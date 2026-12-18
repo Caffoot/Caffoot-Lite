@@ -1,6 +1,6 @@
 """Classify Device placement independently of central rack occupancy."""
 
-from .connected_device_types import IP_CAMERA, NETWORK_VIDEO_RECORDER
+from .connected_device_types import IP_CAMERA, NETWORK_VIDEO_RECORDER, POE_INJECTOR
 
 
 def is_vertical_pdu(device):
@@ -50,6 +50,11 @@ def validate_new_device_placement(device, previous=None):
         rack_shelf = mount == 'Tabletop / Shelf Mounted' and device.get('rackShelfAccessoryId')
         if not recorded and not rack_shelf and mount not in ('Rack Mounted', 'Shelf Mounted', 'On A Desk'):
             raise ValueError('Choose Rack Mounted, On A Shelf or On A Desk for a Network Video Recorder.')
+    if device.get('type') == POE_INJECTOR:
+        mount = device.get('mountType')
+        recorded = previous and previous.get('type') == POE_INJECTOR and previous.get('mountType') == mount
+        if not recorded and mount not in ('Unknown', 'On A Desk', 'Shelf Mounted', 'Rack Mounted', 'Wall Mounted'):
+            raise ValueError('Choose Unknown, On A Desk, On A Shelf, Rack Mounted or Wall Mounted for a PoE Injector.')
     kind = str(device.get('type', '')).strip().lower()
     if kind not in ('printer', 'scanner', 'laptop', 'tablet'):
         return

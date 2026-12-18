@@ -10522,7 +10522,19 @@ function openIpModal(ip) {
             function connectedDraft(deviceId) {
                 const portDetails = [];
                 for (const [number, entry] of drafts) {
-                    const port = entry.firstElementChild?.portPayload?.();
+                    let port;
+                    try { port = entry.firstElementChild?.portPayload?.(); }
+                    catch (error) {
+                        if (error.showPortFieldError) {
+                            const showFieldError = error.showPortFieldError;
+                            error.showPortFieldError = () => {
+                                current = number;
+                                choosePort();
+                                showFieldError();
+                            };
+                        }
+                        throw error;
+                    }
                     if (!port) continue;
                     if (!hasDeclaredPorts() || number > Number(draftDevice().typeDetails.portCount)) {
                         throw Error('Review the Physical Port count before saving this connection.');
@@ -15098,7 +15110,8 @@ void (async () => {
         if (connected) Object.assign(payload, connected);
       } catch (error) {
         document.getElementById('device-form-tab-networking')?.click();
-        showDeviceEditorFeedback(error.message);
+        if (error.showPortFieldError) error.showPortFieldError();
+        else showDeviceEditorFeedback(error.message);
         return false;
       }
       if (networking) {
@@ -17236,7 +17249,7 @@ void (async () => {
     window.caffootNetworkConnectivity?.configure({
       csrf: csrfToken, canRead: section => !!permissions[section], canEdit: section => !!editPermissions[section],
       devices: () => appState.devices, accessories: () => appState.rackAccessories || [],
-      hardware: recordedNetwork, rememberForm, displayInterfaceType, vlans: () => {
+      hardware: recordedNetwork, rememberForm, displayInterfaceType, focusControl: focusDeviceQuickAddControl, vlans: () => {
         if (!permissions.IPAM) return [];
         const vlans = appState.vlans || [];
         return vlans.map(vlan => {

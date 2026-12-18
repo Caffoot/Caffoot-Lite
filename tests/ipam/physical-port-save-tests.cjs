@@ -59,6 +59,11 @@ run(async ({page, context, address}) => {
     const submit = page.getByRole('button',{name:'Save Device',exact:true});
     await submit.click();
     await page.getByRole('alert').filter({hasText:'Select at least one tagged VLAN.'}).waitFor();
+    const tagged = inline.getByLabel('Tagged VLANs');
+    assert.equal(await tagged.getAttribute('aria-invalid'), 'true');
+    const errorId = await tagged.getAttribute('aria-describedby');
+    assert.equal(await inline.locator('#' + errorId).textContent(), 'Select at least one tagged VLAN.');
+    assert.ok(await inline.evaluate(form => form.contains(document.activeElement)), 'Focus returns to the invalid form.');
     assert.equal(await inline.getByLabel('Connected To').inputValue(), 'remote-rack-switch');
     assert.ok(await inline.getByLabel('Provides PoE Power').isChecked());
     await inline.getByLabel('Tagged VLANs').selectOption('not-a-member');

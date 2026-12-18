@@ -69,6 +69,20 @@ class ConnectedDeviceTypeTests(unittest.TestCase):
             require_legacy_replacement_compatible(self.database)
         self.assertEqual(self.database.execute('SELECT count(*) FROM inventory_devices').fetchone(), (1,))
 
+    def test_poe_injector_mount_validation_preserves_unchanged_historical_placement(self):
+        injector = self.record('new-injector', POE_INJECTOR, {'poeChannelCount': 1})
+        for mount in ('Unknown', 'On A Desk', 'Shelf Mounted', 'Rack Mounted', 'Wall Mounted'):
+            with self.subTest(mount=mount):
+                validate_new_device_placement(dict(injector, mountType=mount))
+        historical = dict(injector, mountType='Floor Standing')
+        for before in (None, injector, dict(historical, type='Switch')):
+            with self.subTest(before=before), self.assertRaisesRegex(ValueError, 'for a PoE Injector'):
+                validate_new_device_placement(historical, before)
+        with self.assertRaisesRegex(ValueError, 'for a PoE Injector'):
+            create_device(self.database, self.owner, historical)
+        self.assertEqual(self.database.execute('SELECT count(*) FROM inventory_devices').fetchone(), (0,))
+        validate_new_device_placement(dict(historical, name='Renamed injector'), historical)
+
     def test_camera_mount_options_and_optional_hardware_are_independent(self):
         for index, (mount, camera_type) in enumerate(zip(
                 ('Wall Mounted', 'Ceiling Mounted', 'Pole Mounted', 'On A Desk'),

@@ -6,6 +6,7 @@
         untaggedState: 'not-recorded', untaggedVlanId: null, taggedState: 'not-recorded', taggedVlanIds: [],
     };
     const notRecorded = 'Not Recorded';
+    let portFormIndex = 0;
 
     function element(tag, text = '', attributes = {}) {
         const node = document.createElement(tag);
@@ -161,10 +162,10 @@
     }
 
     function labelledSelect(caption, choices) {
-        const label = element('label', caption);
+        const label = element('label', '', {class: 'device-review-field'});
         const select = element('select', '', {class: 'select input', 'aria-label': caption});
         for (const [value, title] of choices) select.add(element('option', title, {value}));
-        label.append(select);
+        label.append(element('span', caption, {class: 'form-label'}), select);
         return {label, select};
     }
 
@@ -185,7 +186,8 @@
         const title = element('h3', port);
         const caption = element('p', [equipment, inventory?.displayInterfaceType?.(portType) ?? portType]
             .filter(Boolean).join(' · '), {class: 'sub'});
-        const error = element('p', '', {role: 'alert', class: 'form-error documented-port-error'});
+        const error = element('p', '', {role: 'alert', class: 'form-error documented-port-error',
+            id: 'network-port-error-' + ++portFormIndex});
         error.hidden = true;
         form.append(title, caption, error);
 
@@ -211,16 +213,46 @@
         const location = labelledSelect('Location', [
             ['', 'Select Location'], ...locations.map(item => [item.id, item.name]),
         ]);
-        const socketLabel = element('label', 'Socket Reference');
+        const socketLabel = element('label', '', {class: 'device-review-field'});
         const socketSearch = element('input', '', {class: 'input', type: 'search', maxlength: '100'});
-        socketLabel.append(socketSearch);
+        socketLabel.append(element('span', 'Socket Reference', {class: 'form-label'}), socketSearch);
         const socketOptions = labelledSelect('Matching Sockets', [['', 'Select Socket']]);
         // Socket Reference already supplies its own live search.
         socketOptions.select.dataset.caffootSearch = 'native';
         const add = element('button', 'Add Socket', {type: 'button', class: 'btn btn-outline'});
-        function showErrors(message) {
+        let clearFieldError;
+        function showErrors(message, control) {
+            clearFieldError?.();
             error.textContent = message;
             error.hidden = !message;
+            if (!control) {
+                caption.after(error);
+                return;
+            }
+            const field = control.closest('label');
+            field.after(error);
+            const describedBy = control.getAttribute('aria-describedby');
+            const invalid = control.getAttribute('aria-invalid');
+            control.setAttribute('aria-describedby', [describedBy, error.id].filter(Boolean).join(' '));
+            control.setAttribute('aria-invalid', 'true');
+            clearFieldError = () => {
+                field.closest('fieldset')?.removeEventListener('input', clearFieldError);
+                if (describedBy === null) control.removeAttribute('aria-describedby');
+                else control.setAttribute('aria-describedby', describedBy);
+                if (invalid === null) control.removeAttribute('aria-invalid');
+                else control.setAttribute('aria-invalid', invalid);
+                error.textContent = '';
+                error.hidden = true;
+                clearFieldError = undefined;
+            };
+            field.closest('fieldset')?.addEventListener('input', clearFieldError);
+            if (inventory?.focusControl) inventory.focusControl(control);
+            else control.focus();
+        }
+        function portFieldError(message, control) {
+            const failure = Error(message);
+            failure.showPortFieldError = () => showErrors(message, control);
+            return failure;
         }
         function updatePortChoices() {
             const record = candidates.find(item => item.id === targetEquipment.select.value);
@@ -348,8 +380,16 @@
                 const selectedSocket = sockets.find(item => item.id === socketOptions.select.value);
                 const target = type === 'equipment' ? selectedPort?.endpoint :
                     type === 'socket' && selectedSocket ? {kind: 'socket', socketId: selectedSocket.id} : null;
-                if (type && !target) throw Error(type === 'equipment' ? 'Choose a port.' : 'Choose a socket.');
-                if (currentPortIsPoeSource() && !target && !currentCable) throw Error('Choose a connection before recording PoE power.');
+                if (type === 'equipment' && !target) {
+                    if (!targetEquipment.select.value) throw portFieldError('Choose equipment.', targetEquipment.select);
+                    throw portFieldError('Choose a port.', targetPort.select);
+                }
+                if (type === 'socket' && !target) {
+                    if (!location.select.value) throw portFieldError('Choose a Location.', location.select);
+                    throw portFieldError('Choose a socket.', socketOptions.select);
+                }
+                if (currentPortIsPoeSource() && !target && !currentCable)
+                    throw portFieldError('Choose a connection before recording PoE power.', connectionType.select);
                 if (target || currentCable) {
                     const sameTarget = type === currentTarget?.kind && (type === 'equipment' ?
                         targetPort.select.value === currentTarget.portId && targetEquipment.select.value === currentTarget.equipmentId :
@@ -367,7 +407,8 @@
                 const untaggedState = rules.some(([key]) => key === chosen) ? chosen : 'selected';
                 const taggedState = tagged.select.value;
                 const taggedVlanIds = [...selected].filter(id => id !== chosen).sort();
-                if (taggedState === 'selected' && !taggedVlanIds.length) throw Error('Select at least one tagged VLAN.');
+                if (taggedState === 'selected' && !taggedVlanIds.length)
+                    throw portFieldError('Select at least one tagged VLAN.', tagged.select);
                 payload.vlanMembership = {
                     expected: currentMembership || undocumentedMembership,
                     record: {
@@ -391,7 +432,11 @@
             event.preventDefault();
             let payload;
             try { payload = payloadForPort(); }
-            catch (failure) { showErrors(failure.message); return; }
+            catch (failure) {
+                if (failure.showPortFieldError) failure.showPortFieldError();
+                else showErrors(failure.message);
+                return;
+            }
             if (!payload) return cancel();
             showErrors('');
             if (form.dataset.saving === 'true') return;

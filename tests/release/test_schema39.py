@@ -11,6 +11,8 @@ from backend.inventory import ImportRejected, require_legacy_replacement_compati
 from backend.reset_inventory import reset_inventory
 from backend.sessions import _digest
 from enabled_inventory import enable_inventory_features
+from fixtures.schema39_recovery import (CONNECTED_RECOVERY_COUNTS, connected_recovery_view,
+                                        seed_connected_recovery)
 
 
 class PhysicalPortsMigrationTests(unittest.TestCase):
@@ -115,3 +117,44 @@ class PhysicalPortsMigrationTests(unittest.TestCase):
             "SELECT 1 FROM sqlite_schema WHERE name='connected_physical_ports'").fetchone())
         self.assertEqual(self.db.execute('PRAGMA foreign_keys').fetchone(), (1,))
         self.assertEqual(self.db.execute('PRAGMA foreign_key_check').fetchall(), [])
+
+
+class ConnectedRecoveryFixtureTests(unittest.TestCase):
+    def test_populated_schema39_fixture_survives_sqlite_backup_and_reopen(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from backend.connected_infrastructure import read_connected_inventory
+
+        folder = Path(self.enterContext(TemporaryDirectory()))
+        original = self.enterContext(closing(sqlite3.connect(folder / 'original.sqlite3')))
+        original.execute('PRAGMA foreign_keys=ON')
+        initialise_database(original)
+        enable_inventory_features(original)
+        with original:
+            original.execute(
+                "INSERT INTO accounts(id,username,password_hash,is_admin,mfa_confirmed,mfa_secret) "
+                "VALUES(1,'restore-owner','test',1,1,'test')")
+        expected = seed_connected_recovery(original, 1)
+
+        def rows(db):
+            return {table: db.execute(f'SELECT * FROM {table} ORDER BY rowid').fetchall()
+                    for table in CONNECTED_RECOVERY_COUNTS}
+
+        saved_rows = rows(original)
+        self.assertEqual({table: len(values) for table, values in saved_rows.items()},
+                         CONNECTED_RECOVERY_COUNTS)
+        path = folder / 'restored.sqlite3'
+        with closing(sqlite3.connect(path)) as target:
+            original.backup(target)
+        # This exercises the fixture and exact SQLite state, not a Docker image or volume.
+        for _ in range(2):
+            with closing(sqlite3.connect(path)) as restored:
+                restored.execute('PRAGMA foreign_keys=ON')
+                initialise_database(restored)
+                self.assertEqual(restored.execute('PRAGMA user_version').fetchone(), (39,))
+                self.assertEqual(restored.execute('SELECT MAX(version) FROM schema_migrations').fetchone(), (39,))
+                self.assertEqual(rows(restored), saved_rows)
+                self.assertEqual(connected_recovery_view(read_connected_inventory(
+                    restored, 1, '/api/inventory/connected-infrastructure')), expected)
+                self.assertEqual(restored.execute('PRAGMA integrity_check').fetchall(), [('ok',)])
+                self.assertEqual(restored.execute('PRAGMA foreign_key_check').fetchall(), [])

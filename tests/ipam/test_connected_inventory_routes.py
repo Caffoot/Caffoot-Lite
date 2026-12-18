@@ -284,6 +284,17 @@ class ConnectedInventoryRoutesTests(unittest.TestCase):
                 self.assertEqual(graph['vlanMemberships'][identity], tagged)
         self.assertEqual(self.db.execute("SELECT count(*) FROM connected_network_endpoints WHERE device_id='switch'"
                                         ).fetchone(), (2,))
+        for token in (self.owner_token, self.reader_token):
+            status, history = self.request('history', token=token)
+            self.assertEqual(status, 200, history)
+            ports = [change for event in history['changeHistory'] for change in event['changes']
+                     if change['kind'] == 'Physical Ports']
+            self.assertEqual(ports, [dict(kind='Physical Ports', action='Updated',
+                                          label='Workshop switch', fields=[])] * 2)
+        with self.db:
+            self.db.execute("DELETE FROM account_permission_overrides WHERE account_id=2")
+        self.assertEqual(self.request('history', token=self.reader_token), (403, {'error': 'forbidden'}))
+
 
     def test_existing_numbered_endpoint_is_readable_before_recovery_and_keeps_its_references(self):
         with self.db:

@@ -38,13 +38,14 @@ _SAFE_REASONS = frozenset((
 
 
 _CONNECTED_SECTIONS = frozenset(("Devices", "Racks", "IPAM"))
-_CONNECTED_KINDS = frozenset(("Network Connection", "Power Connection", "Wall Socket"))
+_CONNECTED_KINDS = frozenset(("Network Connection", "Power Connection", "Wall Socket", "Physical Ports"))
 _CONNECTED_FIELDS = {
     "Device": ("VLAN membership",),
     "Rack": ("VLAN membership",),
     "Network Connection": (),
     "Power Connection": (),
     "Wall Socket": (),
+    "Physical Ports": (),
 }
 _CONNECTED_SUBJECTS = {"Device": {"Device"}, "Rack": {"Rack", "Rack Accessory"}}
 
@@ -70,7 +71,7 @@ def _visible_connected_change(change, sections):
         return None
     required = _KIND_SECTIONS.get(kind)
     if (required and not {required, "IPAM"}.issubset(scope)
-            or kind == "Wall Socket" and set(scope) != {"Devices"}
+            or kind in ("Wall Socket", "Physical Ports") and set(scope) != {"Devices"}
             or kind in ("Network Connection", "Power Connection") and
             not {"Devices", "Racks"}.intersection(scope)):
         return None

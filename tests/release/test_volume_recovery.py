@@ -1,4 +1,4 @@
-"""Opt-in final 10→38 upgrade and complete stopped-volume recovery verification.
+"""Opt-in final 10→39 upgrade and complete stopped-volume recovery verification.
 
 Uses shared transport, archive and fictional data helpers.
 No production resources.
@@ -12,6 +12,7 @@ import unittest
 
 from fixtures import volume_recovery as recovery
 from fixtures.schema36_recovery import batch1_recovery_view
+from fixtures.schema39_recovery import CONNECTED_RECOVERY_COUNTS, connected_recovery_view
 
 PUBLISHED = 'c3237114108cad9f7d4e57657b6aed5e0091a5ef'
 ROOT = Path(__file__).resolve().parents[2]
@@ -34,12 +35,13 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
         historical = (fixtures / 'recovery_inventory.py').read_text().split("if __name__ == '__main__':")[0]
         precondition = "assert db.execute('SELECT max(version) FROM schema_migrations').fetchone() == (28,)"
         self.assertEqual(historical.count(precondition), 1)
-        historical = historical.replace(precondition, precondition.replace('(28,)', '(38,)'))
+        historical = historical.replace(precondition, precondition.replace('(28,)', '(39,)'))
         self.fixture = '\n'.join([
             (fixtures / 'upgrade_inventory.py').read_text(), historical,
             (fixtures / 'schema32_recovery.py').read_text().split("if __name__ == '__main__':")[0],
             (fixtures / 'schema36_recovery.py').read_text(),
             (fixtures / 'schema37_recovery.py').read_text(),
+            (fixtures / 'schema39_recovery.py').read_text(),
             (fixtures / 'schema35_recovery.py').read_text(),
         ])
         self.evidence = Path(os.environ['CAFFOOT_FINAL_EVIDENCE']) if os.environ.get('CAFFOOT_FINAL_EVIDENCE') else None
@@ -81,8 +83,8 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
         if not any(name.casefold() == 'mobile working' for name in expected_locations):
             expected_locations.append('Mobile Working')
         self.assertEqual(locations, expected_locations)
-        self.assertEqual(after['version'], 38)
-        self.assertEqual(after['tables']['schema_migrations'][0], 38)
+        self.assertEqual(after['version'], 39)
+        self.assertEqual(after['tables']['schema_migrations'][0], 39)
         for table in ('device_inventory_view_preferences', 'device_duplication_operations'):
             self.assertEqual(after['tables'][table][0], 0, table)
         self.assertEqual(after['tables']['account_sessions'][0], 0)
@@ -94,7 +96,7 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
                 self.assertEqual(after['files'][name], value, name)
         for field in ('mode', 'uid', 'gid'):
             self.assertEqual(after['files']['caffoot.sqlite3'][field], before['files']['caffoot.sqlite3'][field])
-        print('UPGRADE PASS: 10→38, all original table projections, eight Staff links, '
+        print('UPGRADE PASS: 10→39, all original table projections, eight Staff links, '
               'five sessions and one email proof revoked; private/hidden files retained', flush=True)
 
     def functional_final(self, data):
@@ -139,6 +141,11 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
             self.assertIn('192.0.2.10', ipam_inventory['ipAllocations'])
             full_inventory = get('/api/inventory/state')
             self.assertEqual(batch1_recovery_view(full_inventory, full_inventory['batch1']), data['batch1'])
+            connected = '/api/inventory/connected-infrastructure'
+            self.assertEqual(connected_recovery_view(get(connected)), data['connectedInfrastructure'])
+            self.assertEqual(get('/api/inventory/power-connections')['powerConnections'],
+                             data['connectedInfrastructure']['powerConnections'])
+            get(connected, staff, status=403)
             facts = json.loads(self.helper(self.review, self.restored, 'batch2-facts'))
             self.assertEqual(facts['rows'], data['batch2']['rows'])
             for name, session in (('restore-owner', owner), ('editor', editor)):
@@ -267,8 +274,8 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
     def test_complete_named_volume_recovery_and_matching_rollback(self):
         original = self.volume('source10')
         restore10 = self.volume('restore10')
-        self.upgrade = self.volume('upgrade38')
-        restored = self.volume('restore38')
+        self.upgrade = self.volume('upgrade39')
+        restored = self.volume('restore39')
         rollback = self.volume('rollback10')
         self.backups = self.volume('archives')
         source = self.compose('source10', self.published, original)
@@ -295,7 +302,7 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
 
         self.helper(self.review, self.upgrade, 'restore', 'schema10')
         self.compare(self.snapshot(self.review, self.upgrade), saved10)
-        upgrade = self.compose('upgrade38', self.review, self.upgrade)
+        upgrade = self.compose('upgrade39', self.review, self.upgrade)
         container = self.start(upgrade, self.upgrade, self.review)
         self.stop(upgrade, container)
         upgraded = self.snapshot(self.review, self.upgrade)
@@ -304,43 +311,46 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
         print(self.helper(self.review, self.upgrade, 'verify-upgrade-security'), flush=True)
         self.compare(self.snapshot(self.published, original), saved10)
         data = json.loads(self.helper(self.review, self.upgrade, 'seed-final'))
-        saved38 = self.snapshot(self.review, self.upgrade)
+        saved39 = self.snapshot(self.review, self.upgrade)
         for table in ('device_inventory_view_preferences', 'device_duplication_operations'):
-            self.assertEqual(saved38['tables'][table][0], 2, table)
+            self.assertEqual(saved39['tables'][table][0], 2, table)
         populated = json.loads(self.helper(self.review, self.upgrade, 'batch2-facts'))
         self.assertEqual(populated['rows'], data['batch2']['rows'])
         self.assertTrue(all(len(account['result']['deviceIds']) == 2 for account in data['batch2']['accounts'].values()))
         print(self.helper(self.review, self.upgrade, 'verify-final-security'), flush=True)
-        self.assertEqual(saved38['tables']['service_desk_attachments'][0], 4)
-        self.assertEqual(saved38['tables']['service_desk_ticket_reads'][0], 1)
-        self.assertGreater(saved38['tables']['service_desk_message_reads'][0], 0)
-        self.assertGreater(saved38['tables']['device_equipment_associations'][0], 0)
+        self.assertEqual(saved39['tables']['service_desk_attachments'][0], 4)
+        self.assertEqual(saved39['tables']['service_desk_ticket_reads'][0], 1)
+        self.assertGreater(saved39['tables']['service_desk_message_reads'][0], 0)
+        self.assertGreater(saved39['tables']['device_equipment_associations'][0], 0)
         tables = ('inventory_batch1_devices', 'inventory_batch1_subnets', 'inventory_batch1_allocations')
         for table, count in zip(tables, (2, 1, 2)):
             self.assertEqual(upgraded['tables'][table][0], 0, table)
-            self.assertEqual(saved38['tables'][table][0], count, table)
-        self.record_archive(self.review, self.upgrade, saved38)
+            self.assertEqual(saved39['tables'][table][0], count, table)
+        for table, count in CONNECTED_RECOVERY_COUNTS.items():
+            self.assertEqual(upgraded['tables'][table][0], 0, table)
+            self.assertEqual(saved39['tables'][table][0], count, table)
+        self.record_archive(self.review, self.upgrade, saved39)
 
-        self.helper(self.review, restored, 'restore', 'schema38')
-        self.compare(self.snapshot(self.review, restored), saved38)
+        self.helper(self.review, restored, 'restore', 'schema39')
+        self.compare(self.snapshot(self.review, restored), saved39)
         self.restored = restored
-        target = self.compose('restore38', self.review, restored)
+        target = self.compose('restore39', self.review, restored)
         container = self.start(target, restored, self.review)
         self.functional_final(data)
         self.docker(*target, 'restart')
         self.wait_ready(target)
         self.functional_final(data)
         self.stop(target, container)
-        self.compare(self.snapshot(self.review, restored), saved38, after_start=True)
+        self.compare(self.snapshot(self.review, restored), saved39, after_start=True)
         print(self.helper(self.review, restored, 'verify-final-security'), flush=True)
-        self.record_json('restored38-after-restart', self.snapshot(self.review, restored))
+        self.record_json('restored39-after-restart', self.snapshot(self.review, restored))
         replacement = self.start(target, restored, self.review, recreate=True)
         self.assertNotEqual(container, replacement)
         self.functional_final(data)
         self.stop(target, replacement)
-        self.compare(self.snapshot(self.review, restored), saved38, after_start=True)
-        print('SCHEMA 38 RESTORE PASS: exact rows/files, trusted HTTPS, access, attachments, '
-              'Batch 1 records and bindings, personal views and exact duplication replay without new copies/audit, shared custody, private notes and independent ticket/message receipts after restart/recreation', flush=True)
+        self.compare(self.snapshot(self.review, restored), saved39, after_start=True)
+        print('SCHEMA 39 RESTORE PASS: exact rows/files, trusted HTTPS, access, attachments, '
+              'connected ports, cables, VLAN and power identities, Batch 1 records and bindings, personal views and exact duplication replay without new copies/audit, shared custody, private notes and independent ticket/message receipts after restart/recreation', flush=True)
 
         # Change one employee receipt, then prove it survives recreation and
         # another employee's state is still independent. Only receipts may change.
@@ -351,12 +361,12 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
         self.verify_acknowledged_member(data)
         self.stop(target, replacement)
         after = self.snapshot(self.review, restored)
-        self.record_json('restored38-after-receipt', after)
-        expected = dict(saved38['tables'], service_desk_message_reads=after['tables']['service_desk_message_reads'],
+        self.record_json('restored39-after-receipt', after)
+        expected = dict(saved39['tables'], service_desk_message_reads=after['tables']['service_desk_message_reads'],
                         service_desk_ticket_reads=after['tables']['service_desk_ticket_reads'])
         self.assertEqual(after['tables']['service_desk_ticket_reads'][0], 2)
-        self.assertGreater(after['tables']['service_desk_message_reads'][0], saved38['tables']['service_desk_message_reads'][0])
-        self.compare(after, dict(saved38, tables=expected), after_start=True)
+        self.assertGreater(after['tables']['service_desk_message_reads'][0], saved39['tables']['service_desk_message_reads'][0])
+        self.compare(after, dict(saved39, tables=expected), after_start=True)
         replacement = self.start(target, restored, self.review, recreate=True)
         self.verify_acknowledged_member(data)
         self.stop(target, replacement)
@@ -376,7 +386,7 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
         self.stop(command, replacement)
         self.compare(self.snapshot(self.published, rollback), saved10, after_start=True)
         self.compare(self.snapshot(self.published, original), saved10)
-        self.compare(self.snapshot(self.review, self.upgrade), saved38)
+        self.compare(self.snapshot(self.review, self.upgrade), saved39)
         print('ROLLBACK PASS: complete schema-10 restore with v2.1 and recreation; original unchanged', flush=True)
-        self.focus_bind(saved38)
+        self.focus_bind(saved39)
         print('FINAL REHEARSAL PASS', flush=True)
