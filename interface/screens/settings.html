@@ -332,7 +332,7 @@ sudo docker inspect --format '{{.Config.Image}} {{.Image}}' caffoot-lite</code><
         <div><h3>Warning Periods</h3><p>Each warning period accepts 0 to 3,650 days. Use 0 for warnings on the date itself. Past dates still appear as expired or overdue.</p></div>
       </div>
       <div class="settings-grid smtp-fields">
-        <label class="setting-field">Warranty Expiry (Days)<input type="number" name="warrantyDays" min="0" max="3650" step="1" required value="{{slot:0}}"></label>
+        <div class="setting-field"><label for="lifecycle-warranty-days">Warranty Expiry (Days)</label><input id="lifecycle-warranty-days" type="number" name="warrantyDays" min="0" max="3650" step="1" required value="{{slot:0}}"></div>
         <label class="setting-field">Planned Replacement (Days)<input type="number" name="replacementDays" min="0" max="3650" step="1" required value="{{slot:1}}"></label>
       </div>
     </section>

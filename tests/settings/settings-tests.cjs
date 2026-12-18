@@ -556,6 +556,14 @@ async function checkLifecycleSettings({page,context,address}) {
   assert.ok(await warning.evaluate(input=>input===document.activeElement));
   await layout.measure(page,'lifecycle-invalid');
   assert.equal(await feedback.textContent(),'Enter a whole warning period from 0 to 3,650 days.');
+  assert.equal(await form.getByRole('spinbutton',{name:'Warranty Expiry (Days)',exact:true}).count(),1);
+  assert.ok(await warning.evaluate(field=>{
+    const message=document.getElementById(field.getAttribute('aria-describedby'));
+    const label=field.labels[0];
+    return message?.previousElementSibling===field && !label.contains(message) &&
+      message.parentElement===field.parentElement &&
+      message.getBoundingClientRect().top>=field.getBoundingClientRect().bottom;
+  }), 'Warranty Expiry feedback is below the field, associated without changing its accessible name');
   assert.equal(await page.locator('#toast-message').textContent(),toast);
   await lifespan.fill('101');
   assert.ok(await feedback.isVisible());
@@ -572,6 +580,8 @@ async function checkLifecycleSettings({page,context,address}) {
   await submit.click();
   await feedback.waitFor();
   assert.match(await feedback.textContent(),/Lifecycle Settings changed/);
+  assert.ok(await feedback.evaluate(element=>element.parentElement.id==='lifecycle-settings-form' &&
+    element.nextElementSibling.matches('.form-actions')));
   await layout.measure(page,'lifecycle-conflict');
   assert.equal(await form.locator('[aria-invalid]').count(),0);
   assert.equal(await lifespan.inputValue(),'4');
