@@ -73,6 +73,7 @@ async function checkPatchPanels({browser, address, tmp}) {
             await accessory.press('Enter');
             const schematic = page.getByRole('dialog',{name,exact:true});
             await schematic.locator('[data-rack-pdu-schematic] .connected-power-schematic').waitFor();
+            assert.equal(await schematic.getByText(name,{exact:true}).count(),1);
             if (outlet) {
                 const control = schematic.getByRole('button',{name:outlet,exact:true});
                 await control.press('Space');

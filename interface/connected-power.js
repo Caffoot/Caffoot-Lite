@@ -33,7 +33,7 @@
     }
 
     function mountSchematic(host, {
-        kind, name, outletCount = 0, vertical = false, capacityText, feeds = [], sourceLabel, inputReadout,
+        kind, name, outletCount = 0, vertical = false, capacityText, feeds = [], sourceLabel, inputReadout, showName = true,
         channelCount = 0, connections = [], onEditInput, onDisconnectInput, onEditPort, initialEndpoint
     }) {
         if (!['UPS', 'PDU', 'PoE Injector'].includes(kind)) throw Error('Unsupported power schematic.');
@@ -81,13 +81,13 @@
                 outlets.push(button(`Outlet ${n}`, n, outletArt, feed ? 'Connected' : notRecorded));
             }
             return (kind === 'UPS' ? `<div class="connected-power-capacity">${batteryArt}<div>
-                ${kind === 'UPS' ? '' : `<h3>${escapeText(name)}</h3>`}${capacityText ? `<small>${escapeText(capacityText)} · Documented Capacity</small>` : ''}</div></div>` : '') +
+                ${showName ? `<h3>${escapeText(name)}</h3>` : ''}${capacityText ? `<small>${escapeText(capacityText)} · Documented Capacity</small>` : ''}</div></div>` : '') +
                 `<div class="connected-power-outlets" data-orientation="${vertical ? 'vertical' : 'horizontal'}" data-equipment="${kind}">
                     ${outlets.join('') || `<p>${notRecorded}</p>`}</div>`;
         }
 
         host.innerHTML = `<section class="connected-power-schematic">
-            <h3>${escapeText(name)}</h3>
+            ${kind === 'UPS' || !showName ? '' : `<h3>${escapeText(name)}</h3>`}
             ${injector ? (channelCount ? `<p>${channelCount} ${channelCount === 1 ? 'Channel' : 'Channels'}</p>` : '') :
                 `<p>${outletCount ? `${outletCount} ${outletCount === 1 ? 'Outlet' : 'Outlets'}` : 'Outlet Count Not Recorded'}</p>`}
             <div data-power-schematic-paging>${paging(schematicPage, pageCount, 'schematic')}</div>
@@ -370,7 +370,7 @@
     async function mountEquipment(host, {
         equipment, accessory = false, devices, accessories, canRead, canEdit, canAddSocket, enhance,
         getPower, openEditor, closeEditor, savePower, disconnectPower, createSocket,
-        networkConnections = [], openNetworkPort, initialEndpoint
+        networkConnections = [], openNetworkPort, initialEndpoint, showSchematicName = true
     }) {
         const storedKind = equipmentKind(equipment, accessory);
         if (!storedKind) return;
@@ -516,7 +516,7 @@
             const editableInput = !inputCount && defaultInputs.length === 1 && canEditFeed(defaultInputs[0].feed) ?
                 () => editInput(defaultInputs[0].number, defaultInputs[0].feed) : null;
             mountSchematic(host, {
-                kind, name: displayName, outletCount: recordedOutletCount(equipment, accessory),
+                kind, name: displayName, outletCount: recordedOutletCount(equipment, accessory), showName: showSchematicName,
                 vertical: equipment.pduMountingOrientation === 'Vertical (0U)' || equipment.type === 'pdu_vertical',
                 capacityText: capacities.join(' · '),
                 feeds: downstreamFeeds.map(feed => ({

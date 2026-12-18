@@ -13769,7 +13769,7 @@ void (async () => {
             showToast(error.message, 'error');
           }
         } : null,
-      getPower: readConnectedPower,
+      getPower: readConnectedPower, showSchematicName: !readOnly,
       openEditor: mount => {
         if (placementForm?.dataset.saving === 'true') return;
         if (placementForm && formHasChanges(placementForm)) {
