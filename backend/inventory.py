@@ -434,7 +434,7 @@ def require_legacy_replacement_compatible(connection):
             raise ImportRejected('Legacy replacement cannot remove shared VLAN associations. Use matching-version SQLite recovery.')
         scopes.add(identity)
     if not legacy_can_represent_subnet_vlan_associations(connection):
-        raise ImportRejected('Legacy replacement cannot preserve recorded subnet VLAN identities. Use matching-version SQLite recovery.')
+        raise ImportRejected('Legacy replacement cannot preserve subnet VLAN associations exactly. Use matching-version SQLite recovery.')
 
 
 def reconstruct_inventory(connection: sqlite3.Connection):

@@ -66,6 +66,33 @@ async function main() {
         assert.deepEqual(payload.vlanMembership.record, {
             untaggedState: 'selected', untaggedVlanId: 'staff', taggedState: 'selected', taggedVlanIds: ['voice'],
         });
+        await page.getByLabel('Untagged VLAN').selectOption('not-recorded');
+        await page.getByRole('checkbox', {name:'20 — Staff'}).check();
+        await page.getByLabel('Untagged VLAN').selectOption('staff');
+        assert.equal(await page.getByRole('checkbox',{name:'20 — Staff'}).isChecked(), false);
+        await page.getByLabel('Untagged VLAN').selectOption('not-recorded');
+        assert.equal(await page.getByRole('checkbox',{name:'20 — Staff'}).isChecked(), true);
+        await page.getByLabel('Connection Type').selectOption('');
+        await page.getByRole('button',{name:'Save',exact:true}).click();
+        assert.match(await page.getByRole('alert').textContent(), /Choose a connection before recording PoE power/);
+        assert.deepEqual(await page.evaluate(() => window.savedPort),payload);
+
+        await page.evaluate(() => {
+            const endpoint = {kind:'patch',accessoryId:'panel',position:1};
+            window.caffootNetworkConnectivity.renderPortForm(document.querySelector('#form'), {
+                equipment:'Willow Switch', port:'Port 12', portType:'Ethernet', currentPortId:'switch-port',
+                endpoint:'switch-port', currentCable:{id:'saved',endpointA:'switch-port',endpointB:'patch-port',poeSource:'switch-port'},
+                currentTarget:{kind:'equipment',equipmentId:'panel',portId:'panel-port'},
+                candidates:[{id:'panel',label:'Alder Patch Panel',ports:[{id:'panel-port',label:'Port 1',endpoint}]}],
+                vlans:[{id:'staff',label:'20 — Staff'}], canProvidePoe:true,
+                save(payload) { window.savedPort = payload; }, cancel() {}
+            });
+        });
+        await page.getByLabel('Untagged VLAN').selectOption('staff');
+        await page.getByRole('button',{name:'Save',exact:true}).click();
+        const membershipOnly = await page.evaluate(() => window.savedPort);
+        assert.equal(Object.hasOwn(membershipOnly,'connection'),false);
+        assert.equal(membershipOnly.vlanMembership.record.untaggedVlanId,'staff');
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
     } finally {
         await browser.close();

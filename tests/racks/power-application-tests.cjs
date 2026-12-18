@@ -128,6 +128,22 @@ async function checkPower({context, address, page}) {
     assert.equal((await (await context.request.get(address + '/api/inventory/state')).json()).devices
         .find(device => device.id === switchId).typeDetails.powerInputCount, '2');
     await page.evaluate(() => closeModal(true));
+    await page.evaluate(id => openDeviceDetailView(id), switchId);
+    await page.getByRole('tab', {name:'Hardware',exact:true}).click();
+    const disconnect = details.getByRole('button',{name:'Disconnect PSU 2',exact:true});
+    page.once('dialog', dialog => dialog.dismiss());
+    await disconnect.click();
+    assert.deepEqual((await (await context.request.get(address + '/api/inventory/power-connections')).json()).powerConnections,feeds);
+    page.once('dialog', dialog => dialog.accept());
+    const [removed] = await Promise.all([
+        page.waitForResponse(response => response.url().endsWith('/api/inventory/power-connections/delete') &&
+            response.request().method() === 'POST'), disconnect.click()
+    ]);
+    assert.equal(removed.status(),200,await removed.text());
+    await disconnect.waitFor({state:'hidden'});
+    assert.deepEqual((await (await context.request.get(address + '/api/inventory/power-connections')).json())
+        .powerConnections.filter(row => row.inputDeviceId === switchId), [feed]);
+    await page.evaluate(() => closeModal(true));
 
     const rackId = 'rack';
     const accessory = {id: 'power-fixture-pdu', name: 'Fictional Rack PDU', rackId, face: 'front',

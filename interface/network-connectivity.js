@@ -79,8 +79,11 @@
                     button.setAttribute('aria-pressed', 'true');
                     details.replaceChildren(describePort(record));
                     try {
-                        const value = await selectPort(record, button);
-                        if (active === generation && value) details.replaceChildren(describePort(record, value));
+                        const updateSummary = value => {
+                            if (active === generation && value) details.replaceChildren(describePort(record, value));
+                        };
+                        const value = await selectPort(record, button, updateSummary);
+                        updateSummary(value);
                     } catch (error) {
                         if (active === generation) details.append(element('p', error.message, {role: 'alert'}));
                     }
@@ -283,10 +286,7 @@
             choices.hidden = tagged.select.value !== 'selected';
             for (const {item, input} of vlanChoices) {
                 input.disabled = untagged.select.value === item.id;
-                if (input.disabled) {
-                    selected.delete(item.id);
-                    input.checked = false;
-                }
+                input.checked = !input.disabled && selected.has(item.id);
             }
         }
         untagged.select.addEventListener('change', updateMembershipChoices);
@@ -320,25 +320,30 @@
                 const target = type === 'equipment' ? selectedPort?.endpoint :
                     type === 'socket' && selectedSocket ? {kind: 'socket', socketId: selectedSocket.id} : null;
                 if (type && !target) return showErrors(type === 'equipment' ? 'Choose a port.' : 'Choose a socket.');
+                if (currentPortIsPoeSource() && !target && !currentCable) return showErrors('Choose a connection before recording PoE power.');
                 if (target || currentCable) {
                     const sameTarget = type === currentTarget?.kind && (type === 'equipment' ?
                         targetPort.select.value === currentTarget.portId && targetEquipment.select.value === currentTarget.equipmentId :
                         socketOptions.select.value === currentTarget.socketId);
-                    const source = currentPortIsPoeSource() ? 'a' :
-                        sameTarget && currentCable?.poeSource && currentCable.poeSource !== options.currentPortId ? 'b' : null;
-                    payload.connection = {endpoint: target, poeSource: target ? source : null, expected: currentCable};
+                    const source = currentPortIsPoeSource() ? 'a' : sameTarget && currentCable?.poeSource ?
+                        (currentCable.poeSource !== options.currentPortId ? 'b' : canProvidePoe ? null : 'a') : null;
+                    const recorded = currentCable?.poeSource ?
+                        (currentCable.poeSource === options.currentPortId ? 'a' : 'b') : null;
+                    if (!sameTarget || recorded !== source)
+                        payload.connection = {endpoint: target, poeSource: target ? source : null, expected: currentCable};
                 }
             }
             if (canEditMembership) {
                 const chosen = untagged.select.value;
                 const untaggedState = rules.some(([key]) => key === chosen) ? chosen : 'selected';
                 const taggedState = tagged.select.value;
-                if (taggedState === 'selected' && !selected.size) return showErrors('Select at least one tagged VLAN.');
+                const taggedVlanIds = [...selected].filter(id => id !== chosen).sort();
+                if (taggedState === 'selected' && !taggedVlanIds.length) return showErrors('Select at least one tagged VLAN.');
                 payload.vlanMembership = {
                     expected: currentMembership || undocumentedMembership,
                     record: {
                         untaggedState, untaggedVlanId: untaggedState === 'selected' ? chosen : null,
-                        taggedState, taggedVlanIds: taggedState === 'selected' ? [...selected].sort() : [],
+                        taggedState, taggedVlanIds: taggedState === 'selected' ? taggedVlanIds : [],
                     },
                 };
             }
@@ -346,13 +351,13 @@
             showErrors('');
             if (form.dataset.saving === 'true') return;
             form.dataset.saving = 'true';
-            submit.disabled = true;
+            cancelButton.disabled = submit.disabled = true;
             try {
                 await save(payload);
             } catch (failure) {
                 showErrors(failure.message);
             } finally {
-                submit.disabled = false;
+                cancelButton.disabled = submit.disabled = false;
                 delete form.dataset.saving;
             }
         });
@@ -422,6 +427,27 @@
         };
     }
 
+    function injectorPortOwner(device) {
+        const value = device.typeDetails?.poeChannelCount;
+        const channels = typeof value === 'string' && /^[0-9]{1,16}$/.test(value) ? Number(value) : value;
+        if (!Number.isSafeInteger(channels) || channels < 1 || !Number.isSafeInteger(channels * 2)) return null;
+        return {
+            count:channels * 2,
+            display(index) {
+                const kind = index % 2 ? 'injector-in' : 'injector-out';
+                const position = Math.ceil(index / 2);
+                return {label:endpointLabel({kind, position}), endpoint:{kind, deviceId:device.id, position}};
+            },
+            index(kind, position) {
+                return position > 0 && position <= channels ? position * 2 - Number(kind === 'injector-in') : null;
+            },
+        };
+    }
+
+    function numberedPortId(endpoint) {
+        return (endpoint.groupId || endpoint.kind) + ':' + endpoint.position;
+    }
+
     function endpointLabel(row) {
         const value = row.kind === 'group' ? row.number : row.position;
         if (row.interface) return row.interface;
@@ -488,7 +514,8 @@
                 const ports = endpoints((hardware.networkInterfaces || []).filter(row => row.name)
                     .map(row => ({id: row.id, label: row.name})),
                 row => ({kind: 'interface', deviceId: device.id, interfaceId: row.id}));
-                const known = groupPortOwner(hardware.portGroups || [], device.id);
+                const known = inventory.isInjector(device) ? injectorPortOwner(device) :
+                    groupPortOwner(hardware.portGroups || [], device.id);
                 const numbered = known && {
                     count: known.count, index: known.index,
                     ports(start) {
@@ -497,7 +524,7 @@
                         for (let offset = 0; offset < remaining; offset++) {
                             const port = known.display(start + offset);
                             if (port && available(port.endpoint)) visible.push({
-                                id: port.endpoint.groupId + ':' + port.endpoint.position,
+                                id: numberedPortId(port.endpoint),
                                 label: port.label, endpoint: port.endpoint,
                             });
                         }
@@ -539,18 +566,19 @@
         const existingPort = existingEquipment?.ports.find(item => stableEndpoint(graph, item.endpoint)?.id === remote.id);
         const sockets = (graph.sockets || []).filter(row => row.kind === 'network').map(row => ({...row}));
         const targetSocket = remote?.socketId && sockets.find(row => row.id === remote.socketId);
-        const savedIndex = remote?.kind === 'group' && existingEquipment?.numbered?.index(remote.groupId, remote.position);
+        const savedIndex = ['group', 'injector-in', 'injector-out'].includes(remote?.kind) &&
+            existingEquipment?.numbered?.index(remote.groupId || remote.kind, remote.position);
         const currentTarget = targetSocket ? {kind: 'socket', locationId: targetSocket.locationId,
             socketId: targetSocket.id} : existingPort ? {kind: 'equipment',
             equipmentId: existingEquipment.id, portId: existingPort.id} : savedIndex ?
-            {kind: 'equipment', equipmentId: existingEquipment.id, portId: remote.groupId + ':' + remote.position, number: savedIndex} : null;
+            {kind: 'equipment', equipmentId: existingEquipment.id, portId: numberedPortId(remote), number: savedIndex} : null;
         const locations = (graph.locations || []).map(row => ({...row, id: row.id || row.name}));
         const review = locateMembership(graph, stable?.id);
         const membership = review ? {
             untaggedState: review.untaggedState, untaggedVlanId: review.untaggedVlanId,
             taggedState: review.taggedState, taggedVlanIds: review.taggedVlanIds,
         } : null;
-        const canEditConnection = !remote || !!currentTarget;
+        const canEditConnection = !remote || !!currentTarget && inventory.canEdit(remote.kind === 'patch' ? 'Racks' : 'Devices');
         const canEditMembership = inventory.canRead('IPAM') && !review?.restricted &&
             ['interface', 'group', 'patch'].includes(stable?.kind || port.endpoint.kind);
         if (!canEditConnection && !canEditMembership) return;

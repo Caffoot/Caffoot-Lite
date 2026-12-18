@@ -80,11 +80,9 @@ def populate_subnet_vlan_associations(connection, subnets, vlans):
 def legacy_can_represent_subnet_vlan_associations(connection):
     """Reject destructive replacement when the old contract cannot recover an exact link."""
     associations = read_subnet_vlan_associations(connection)
-    if not associations:
-        return True
     legacy = dict(_matching_rows(_recorded_inventory(connection, 'inventory_subnets'),
                                  _recorded_inventory(connection, 'inventory_vlans')))
-    return all(legacy.get(subnet_id) == vlan_id for subnet_id, vlan_id in associations.items())
+    return associations == legacy
 
 
 def initialise_subnet_vlan_associations(connection):

@@ -61,14 +61,9 @@ def require_ipam_vlan_match(vlans, expected):
 
 def validate_vlan_mutation(record, previous, subnets_before, subnets_after):
     """Protect saved VLAN references and require an explicit, valid scope."""
-    def linked_to(vlan, subnet):
-        return ((not subnet.get("kind") or subnet.get("kind") == "network") and
-                (subnet.get("parentId") or "") == (vlan.get("parentId") or "") and
-                _number(subnet.get("vlan")) == _number(vlan.get("vlanId")))
-
     if record is None:
-        if any(linked_to(previous, subnet) for subnet in (*subnets_before, *subnets_after)):
-            raise ValueError("Delete or reassign the linked subnet before deleting this VLAN.")
+        # The caller protects saved subnet and port references by VLAN ID.
+        # A historical subnet number alone is not a saved catalogue link.
         return
 
     name = record.get("name")

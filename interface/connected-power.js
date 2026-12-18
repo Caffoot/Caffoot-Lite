@@ -34,7 +34,7 @@
 
     function mountSchematic(host, {
         kind, name, outletCount = 0, vertical = false, capacityText, feeds = [], sourceLabel, inputReadout,
-        channelCount = 0, connections = [], onEditInput, onEditPort, initialEndpoint
+        channelCount = 0, connections = [], onEditInput, onDisconnectInput, onEditPort, initialEndpoint
     }) {
         if (!['UPS', 'PDU', 'PoE Injector'].includes(kind)) throw Error('Unsupported power schematic.');
         const injector = kind === 'PoE Injector';
@@ -68,7 +68,7 @@
                     rows.push(`<div class="connected-power-channel">${injectorPort('in', n)}${injectorArt}${injectorPort('out', n)}</div>`);
                 }
                 selectedDetails.set('power', {label: 'Power Input', rows: detailsRow('Power Source', inputReadout?.source) +
-                    detailsRow('Connection', inputReadout?.connection), edit: onEditInput});
+                    detailsRow('Connection', inputReadout?.connection), edit: onEditInput, disconnect: onDisconnectInput});
                 return rows.join('') + `<div class="connected-power-input">${button('Power Input', 'power', plugArt)}</div>`;
             }
             const outlets = [];
@@ -94,7 +94,8 @@
             <div class="connected-power-chassis">${schematicMarkup(schematicPage * schematicWindow + 1)}</div>
             <div class="connected-power-detail" aria-live="polite"></div>
             ${injector ? '' : `<dl>${detailsRow(`${kind} Power Source`, sourceLabel)}</dl>
-                ${onEditInput ? '<button class="btn btn-outline" type="button" data-power-source-edit>Power Connection</button>' : ''}`}
+                ${onEditInput ? '<button class="btn btn-outline" type="button" data-power-source-edit>Power Connection</button>' : ''}
+                ${onDisconnectInput ? '<button class="btn btn-outline danger-button" type="button" data-power-source-disconnect>Disconnect</button>' : ''}`}
         </section>`;
         const detail = host.querySelector('.connected-power-detail');
         let selected;
@@ -105,7 +106,8 @@
                 endpoint.setAttribute('aria-pressed', String(endpoint.dataset.powerEndpoint === key));
             }
             detail.innerHTML = `<h4>${escapeText(selected.label)}</h4><dl>${selected.rows}</dl>
-                ${selected.edit ? `<button class="btn btn-outline" type="button" data-power-detail-edit>${key === 'power' ? 'Power Connection' : 'Network Port Details'}</button>` : ''}`;
+                ${selected.edit ? `<button class="btn btn-outline" type="button" data-power-detail-edit>${key === 'power' ? 'Power Connection' : 'Network Port Details'}</button>` : ''}
+                ${selected.disconnect ? '<button class="btn btn-outline danger-button" type="button" data-power-detail-disconnect>Disconnect</button>' : ''}`;
         }
         const chassis = host.querySelector('.connected-power-chassis');
         chassis.addEventListener('click', event => {
@@ -128,8 +130,12 @@
         detail.addEventListener('click', event => {
             const trigger = event.target.closest('[data-power-detail-edit]');
             if (trigger) selected?.edit?.(trigger);
+            const disconnect = event.target.closest('[data-power-detail-disconnect]');
+            if (disconnect) selected?.disconnect?.(disconnect);
         });
         host.querySelector('[data-power-source-edit]')?.addEventListener('click', onEditInput);
+        host.querySelector('[data-power-source-disconnect]')?.addEventListener('click',
+            event => onDisconnectInput(event.currentTarget));
         showEndpoint(selectedDetails.has(initialEndpoint) ? initialEndpoint :
             injector ? (selectedDetails.has('out:1') ? 'out:1' : 'power') : '1');
     }
@@ -363,7 +369,7 @@
 
     async function mountEquipment(host, {
         equipment, accessory = false, devices, accessories, canRead, canEdit, canAddSocket, enhance,
-        getPower, openEditor, closeEditor, savePower, createSocket,
+        getPower, openEditor, closeEditor, savePower, disconnectPower, createSocket,
         networkConnections = [], openNetworkPort, initialEndpoint
     }) {
         const storedKind = equipmentKind(equipment, accessory);
@@ -414,7 +420,7 @@
             })),
             ...accessories.filter(item => canEdit('Racks') && accessoryKinds.has(item.type) &&
                 (!accessory || item.id !== equipment.id)).map(item => ({
-                id: item.id, label: item.label || item.name, kind: 'PDU', accessory: true, outletCount: recordedOutletCount(item, true)
+                id: item.id, label: item.label || item.name || accessoryLabels[item.type], kind: 'PDU', accessory: true, outletCount: recordedOutletCount(item, true)
             }))
         ].sort((left, right) => String(left.label).localeCompare(String(right.label), 'en-GB'));
         const physicalLabel = (deviceId, accessoryId) => {
@@ -453,6 +459,26 @@
         }
         const canEditFeed = feed => canEdit(sourceKind) && (!feed?.sourceDeviceId || canEdit('Devices')) &&
             (!feed?.sourceAccessoryId || canEdit('Racks')) && (!feed?.sourceSocketId || canEdit('Devices'));
+        let disconnecting = false;
+        async function disconnectFeed(feed, trigger) {
+            if (!feed || !disconnectPower || !canEditFeed(feed) || disconnecting) return;
+            if (!window.confirm('Disconnect this documented power feed? Equipment, outlets and sockets will be retained.')) return;
+            disconnecting = true;
+            trigger.disabled = true;
+            try {
+                await disconnectPower(feed);
+            } catch (error) {
+                const feedback = window.document.createElement('p');
+                feedback.setAttribute('role','alert');
+                feedback.textContent = error.message;
+                host.querySelector('[data-power-disconnect-error]')?.remove();
+                feedback.dataset.powerDisconnectError = '';
+                host.append(feedback);
+            } finally {
+                disconnecting = false;
+                trigger.disabled = false;
+            }
+        }
         const displayName = equipment.label || equipment.name || (accessory && accessoryLabels[equipment.type]) || (storedKind === nvrType ? 'Network Video Recorder (NVR)' : kind);
         function editInput(number = null, existing = null) {
             if (!canEdit(sourceKind)) return;
@@ -499,7 +525,9 @@
                     inputLabel: inputLabel(feed.inputNumber)
                 })).filter(feed => feed.connectedLabel),
                 sourceLabel: source, inputReadout, channelCount: readoutCount(equipment.typeDetails?.poeChannelCount),
-                connections: networkConnections, onEditPort: openNetworkPort, onEditInput: editableInput, initialEndpoint
+                connections: networkConnections, onEditPort: openNetworkPort, onEditInput: editableInput,
+                onDisconnectInput: editableInput && defaultInputs[0].feed && disconnectPower ?
+                    trigger => disconnectFeed(defaultInputs[0].feed, trigger) : null, initialEndpoint
             });
             const outletsNotRecorded = downstreamFeeds.filter(feed => feed.outletNumber == null)
                 .map(feed => {
@@ -518,7 +546,10 @@
             inputs.innerHTML = displayedInputs().map(({number, feed}, index) =>
                 '<dl>' + detailsRow(inputLabel(number), feed && sourceLabel(feed)) + '</dl>' +
                 (canEditFeed(feed) ? `<button class="btn btn-outline" type="button" data-power-existing-input="${index}"
-                    ${inputCount || number != null ? `aria-label="Power Connection: ${inputLabel(number)}"` : ''}>Power Connection</button>` : '')
+                    ${inputCount || number != null ? `aria-label="Power Connection: ${inputLabel(number)}"` : ''}>Power Connection</button>` : '') +
+                (feed && disconnectPower && canEditFeed(feed) ?
+                    `<button class="btn btn-outline danger-button" type="button" data-power-disconnect-input="${index}"
+                        aria-label="Disconnect ${inputLabel(number)}">Disconnect</button>` : '')
             ).join('') + paging(inputPage, inputPageCount, 'input') + poe.map(([source, target]) => '<dl>' + detailsRow(
                 source === equipment.id ? 'Provides PoE Power To' : 'Receives PoE Power From',
                 devicesById.get(source === equipment.id ? target : source)?.name
@@ -531,6 +562,12 @@
             if (button) {
                 const {number, feed} = displayedInputs()[Number(button.dataset.powerExistingInput)];
                 editInput(number, feed ?? null);
+                return;
+            }
+            const disconnect = event.target.closest('[data-power-disconnect-input]');
+            if (disconnect) {
+                const {feed} = displayedInputs()[Number(disconnect.dataset.powerDisconnectInput)];
+                void disconnectFeed(feed, disconnect);
                 return;
             }
             const next = event.target.closest('[data-power-paging="input"] [data-power-page]');

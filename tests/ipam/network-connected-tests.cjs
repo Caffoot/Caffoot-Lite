@@ -49,6 +49,7 @@ async function checkNetworkConnectivity({page, context, address}) {
     });
     assert.equal(saved.status(), 200, await saved.text());
     await form.waitFor({state: 'hidden'});
+    await networking.locator('.documented-port-summary').getByText('Birch Switch · Port 1',{exact:true}).waitFor();
     await networking.getByRole('button', {name: 'Port 12', exact: true}).click();
     await form.waitFor();
     assert.equal(await form.getByLabel('Connected To').inputValue(), 'birch');
@@ -62,6 +63,8 @@ async function checkNetworkConnectivity({page, context, address}) {
             poeSource: null, expected: current},
     }});
     assert.equal(edit.status(), 200, await edit.text());
+    // Submit an actual attempted cable change; a VLAN-only save must not re-save an untouched cable.
+    await form.getByLabel('Port', {exact:true}).selectOption({label:'Port 3'});
     const [stale] = await Promise.all([
         page.waitForResponse(response => response.url() === url && response.request().method() === 'POST'),
         form.getByRole('button', {name: 'Save', exact: true}).click(),
@@ -78,6 +81,30 @@ async function checkNetworkConnectivity({page, context, address}) {
     const destination = graph.endpoints.find(row => row.deviceId === 'birch' &&
         [graph.cables[0].endpointA, graph.cables[0].endpointB].includes(row.id));
     assert.equal(destination.position, 2, 'Rejected stale form did not overwrite the new destination.');
+    const id = 'fictional-injector';
+    const injector = await context.request.post(address + '/api/devices/create', {headers, data:{
+        record:{id,name:'Fictional Injector',type:'__caffoot_builtin_poe_injector__',mountType:'On A Desk',
+            location:'Office',typeDetails:{poeChannelCount:'48'}}
+    }});
+    assert.equal(injector.status(),200,await injector.text());
+    await page.reload();
+    await page.locator('#app[aria-busy="false"]').waitFor();
+    await page.evaluate(() => openDeviceDetailView('willow'));
+    await page.getByRole('tab',{name:'Network',exact:true}).click();
+    await networking.getByRole('button',{name:'Port 12',exact:true}).click();
+    await form.getByLabel('Connected To').selectOption(id);
+    await form.getByRole('button',{name:'Next Ports',exact:true}).click();
+    await form.getByLabel('Port',{exact:true}).selectOption({label:'Data In 25'});
+    const [injectorSave] = await Promise.all([
+        page.waitForResponse(response => response.url() === url && response.request().method() === 'POST'),
+        form.getByRole('button',{name:'Save',exact:true}).click()
+    ]);
+    assert.equal(injectorSave.status(),200,await injectorSave.text());
+    await form.waitFor({state:'hidden'});
+    await networking.getByRole('button',{name:'Port 12',exact:true}).click();
+    assert.equal(await form.getByLabel('Connected To').inputValue(),id);
+    assert.equal(await form.getByLabel('Port',{exact:true}).locator(':checked').textContent(),'Data In 25');
+
 }
 
 module.exports = {checkNetworkConnectivity};

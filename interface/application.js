@@ -13798,6 +13798,15 @@ void (async () => {
           delete form.dataset.saving;
         }
       },
+      disconnectPower: readOnly ? null : async feed => {
+        await postInventory('/api/inventory/power-connections/delete', {id:feed.id, expected:feed});
+        showToast('Power connection disconnected.');
+        if (host.isConnected) {
+          await loadConnectedEquipmentPower(host, equipment, {accessory, placementForm, returnToEquipment,
+            initialEndpoint: window.caffootConnectedPower.isInjector(equipment) ? 'power' : initialEndpoint});
+          (host.querySelector('[data-power-source-edit],[data-power-detail-edit],[data-power-existing-input]'))?.focus();
+        }
+      },
       closeEditor: saved => closeModal(saved === true, returnToEquipment || returnToHardware)
     });
   }
@@ -13947,6 +13956,13 @@ void (async () => {
 
   async function loadDeviceDependencies(panel) {
     const deviceId = panel.dataset.dependencyDevice;
+    const status = panel.querySelector('[data-dependency-status]');
+    const addButton = panel.querySelector('[data-dependency-add]');
+    for (const list of panel.querySelectorAll('[data-dependency-outgoing],[data-dependency-incoming]'))
+      list.replaceChildren();
+    addButton.hidden = true;
+    status.textContent = 'Loading dependencies…';
+    status.hidden = false;
     try {
       const response = await fetch('/api/devices/dependencies');
       if (!response.ok) throw new Error('Unable to load dependencies.');
@@ -13958,12 +13974,11 @@ void (async () => {
         .filter(row => row[key] === deviceId && names.has(row[other]))
         .map(row => renderInterfaceTemplate('devices/dependency-row', [
           escapeHtml(names.get(row[other])),
-          escapeHtml([row.vmHosting ? 'VM Hosting' : '', row.dependencyType, row.notes].filter(Boolean).join(' · ')),
+          escapeHtml([row.vmHosting ? row.derived ? 'VM Hosting' : 'VM Hosting And Recorded Dependency' : '', row.dependencyType, row.notes].filter(Boolean).join(' · ')),
           canEdit && !incoming && !row.derived
             ? renderInterfaceTemplate('devices/dependency-row-actions', [escapeHtml(row.id)]) : ''
         ])).join('');
-      const addButton = panel.querySelector('[data-dependency-add]');
-      panel.querySelector('[data-dependency-status]').hidden = true;
+      status.hidden = true;
       panel.querySelector('[data-dependency-outgoing]').innerHTML =
         rows('sourceDeviceId', 'targetDeviceId') || '<li>No dependencies recorded.</li>';
       panel.querySelector('[data-dependency-incoming]').innerHTML =
@@ -13981,7 +13996,7 @@ void (async () => {
         delete panel.dataset.returnFocus;
       }
     } catch (error) {
-      if (panel.isConnected) panel.querySelector('[data-dependency-status]').textContent = error.message;
+      if (panel.isConnected) status.textContent = error.message;
     }
   }
 
@@ -14032,7 +14047,9 @@ void (async () => {
   }
 
   function confirmRemoveDependency(deviceId, row, targetName) {
-    openModal(renderInterfaceTemplate('devices/dependency-remove', [escapeHtml(targetName)]));
+    openModal(renderInterfaceTemplate('devices/dependency-remove', [
+      escapeHtml(targetName), row.vmHosting ? 'The existing VM hosting relationship will remain.' : ''
+    ]));
     const form = document.getElementById('device-dependency-remove-form');
     form.querySelector('[data-dependency-cancel]').onclick = () =>
       closeModal(true, () => returnToDependencies(deviceId));
@@ -14048,7 +14065,7 @@ void (async () => {
         });
         delete form.dataset.saving;
         if (form.isConnected) closeModal(true, () => returnToDependencies(deviceId));
-        showToast('Dependency removed.');
+        showToast(row.vmHosting ? 'Recorded dependency removed. VM hosting was not changed.' : 'Dependency removed.');
       } catch (error) {
         form.querySelector('[role="alert"]').textContent = error.message;
       } finally {

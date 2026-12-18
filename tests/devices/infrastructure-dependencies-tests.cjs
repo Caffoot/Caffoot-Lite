@@ -84,7 +84,17 @@ async function checkInfrastructureDependencies({page, context, address}) {
   assert.equal(await incoming.getByText('Secondary network equipment', {exact: true}).count(), 1);
   assert.equal(await incoming.getByRole('button', {name: 'Edit', exact: true}).count(), 0);
   await openDependencies(source);
+  const deny = route => route.fulfill({status:403, body:'{}', contentType:'application/json'});
+  await page.route(endpoint,deny);
+  await page.locator('#device-details-tab-overview').click();
+  await page.getByRole('tab',{name:'Dependencies',exact:true}).click();
+  await page.locator('#device-details-panel-dependencies [role="status"]').getByText('Unable to load dependencies.').waitFor();
+  assert.equal(await outgoing.getByText(target,{exact:true}).count(),0);
+  assert.equal(await page.getByRole('button',{name:'Add Dependency',exact:true}).isVisible(),false);
+  await page.unroute(endpoint,deny);
+  await openDependencies(source);
   await outgoing.getByRole('button', {name: 'Edit', exact: true}).click();
+
   await form.getByLabel('Dependency Type (Optional)').selectOption('Storage');
   await form.getByRole('button', {name: 'Save', exact: true}).click();
   await outgoing.getByText('Storage · Secondary network equipment', {exact: true}).waitFor();

@@ -257,6 +257,22 @@ class IpamTests(unittest.TestCase):
         change_inventory_record(self.database, self.owner, 'vlans', first['id'], None, expected_record=first)
         self.assertEqual(reconstruct_inventory(self.database)['vlans'], [renamed, scoped])
 
+    def test_unused_catalogue_vlan_does_not_delete_or_claim_historical_number(self):
+        historical = dict(self.network, vlan=30)
+        with self.database:
+            self.database.execute("UPDATE inventory_subnets SET record_json=? WHERE id=?",
+                                  (json.dumps(historical), historical['id']))
+        vlan = dict(id='standalone', vlanId=30, name='Independent VLAN', parentId=None)
+        change_inventory_record(self.database, self.owner, 'vlans', vlan['id'], vlan, expected_record=None)
+        self.assertEqual(read_subnet_vlan_associations(self.database), {})
+        with self.assertRaisesRegex(ImportRejected, 'preserve subnet VLAN associations exactly'):
+            require_legacy_replacement_compatible(self.database)
+        change_inventory_record(self.database, self.owner, 'vlans', vlan['id'], None, expected_record=vlan)
+        self.assertEqual(reconstruct_inventory(self.database)['subnets'], [historical])
+        self.assertEqual(reconstruct_inventory(self.database)['vlans'], [])
+        self.assertEqual(read_subnet_vlan_associations(self.database), {})
+        require_legacy_replacement_compatible(self.database)
+
     def test_only_absent_scope_can_be_separately_reconciled_from_unique_legacy_evidence(self):
         block = dict(id='legacy-block', name='Legacy Block', kind='container', cidr='10.64.0.0/16')
         self.save_subnets(block, dict(self.network, parentId=block['id'], vlan=29))

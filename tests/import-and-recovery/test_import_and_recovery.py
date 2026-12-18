@@ -83,6 +83,20 @@ class ImportAndRecoveryTests(unittest.TestCase):
             drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
         self.assertEqual(list(self.database.iterdump()), before)
 
+    def test_legacy_replacement_cannot_create_an_absent_saved_vlan_link(self):
+        from backend.import_service import preview_published_export
+
+        subnet = dict(id='historical', name='Historical LAN', kind='network',
+                      cidr='192.0.2.0/24', vlan=30)
+        vlan = dict(id='independent', name='Independent VLAN', vlanId=30, parentId=None)
+        with self.database:
+            self.database.execute("INSERT INTO inventory_subnets VALUES (?,?,?)", ('historical',json.dumps(subnet),0))
+            self.database.execute("INSERT INTO inventory_vlans VALUES (?,?,?)", ('independent',json.dumps(vlan),0))
+        before = list(self.database.iterdump())
+        with self.assertRaisesRegex(ImportRejected, 'preserve subnet VLAN associations exactly'):
+            preview_published_export(self.database, self.raw(), **self.proofs)
+        self.assertEqual(list(self.database.iterdump()), before)
+
     def test_optional_network_details_import_and_sqlite_recovery(self):
         # The historical import keeps optional details; it is not a new JSON export.
         details = [{}, {'portCount': '10', 'legacyNote': 'Keep fictional detail'},

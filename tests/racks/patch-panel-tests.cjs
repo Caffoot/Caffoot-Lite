@@ -83,6 +83,7 @@ async function checkPatchPanels({browser, address, tmp}) {
             assert.equal(await schematic.getByText('Mounted Switch',{exact:false}).count(),0);
             assert.equal(await schematic.locator(':is(input,select,textarea,button[type=submit])').count(),0);
             assert.equal(await schematic.getByRole('button',{name:'Power Connection',exact:true}).count(),0);
+            assert.equal(await schematic.getByRole('button',{name:/^Disconnect/}).count(),0);
             for (const theme of ['light','dark']) {
                 await page.evaluate(value => caffootSetTheme(value),theme);
                 for (const width of [1440,390,320]) {

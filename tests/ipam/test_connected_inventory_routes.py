@@ -119,6 +119,26 @@ class ConnectedInventoryRoutesTests(unittest.TestCase):
         self.assertEqual(owner['cables'], [])
         self.assertEqual(owner['vlanMemberships'], {saved['endpointId']: after})
 
+    def test_vlan_only_save_does_not_require_editing_the_cable_counterpart(self):
+        endpoint = dict(kind='group', deviceId='switch', groupId='ports', position=1)
+        target = dict(kind='patch', accessoryId='panel', position=1)
+        status, saved = self.request('network-port-details', token=self.owner_token, body={
+            'endpoint': endpoint, 'connection': dict(endpoint=target, poeSource=None, expected=None)})
+        self.assertEqual(status, 200, saved)
+        with self.db:
+            self.db.execute("DELETE FROM account_permission_overrides WHERE account_id=2")
+            self.db.execute("INSERT INTO account_permission_overrides VALUES (2,'Devices','edit')")
+            self.db.executemany("INSERT INTO account_permission_overrides VALUES (2,?,'read')", [('IPAM',), ('Racks',)])
+        expected = dict(untaggedState='not-recorded', untaggedVlanId=None, taggedState='not-recorded',
+                        taggedVlanIds=[])
+        changed = dict(expected, untaggedState='selected', untaggedVlanId='vlan')
+        payload = dict(endpoint=saved['endpointId'], vlanMembership=dict(expected=expected, record=changed))
+        status, visible = self.request('network-port-details', token=self.reader_token, body=payload)
+        self.assertEqual(status, 200, visible)
+        owner = self.request('connected-infrastructure', token=self.owner_token)[1]
+        self.assertEqual(owner['cables'], [saved['connection']])
+        self.assertEqual(owner['vlanMemberships'][saved['endpointId']], changed)
+
     def test_subnet_vlan_identity_is_only_projected_with_ipam_read(self):
         with self.db:
             subnet = dict(id='subnet', name='Workshop network', kind='network', cidr='192.0.2.0/24', vlan=40)
