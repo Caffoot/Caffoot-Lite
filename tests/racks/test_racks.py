@@ -95,6 +95,19 @@ class RackTests(unittest.TestCase):
         self.save('rackAccessories', dict(pdu, pduOutletCount=None))
         self.assertIsNone(self.record('rackAccessories', 'pdu')['pduOutletCount'])
 
+    def test_optional_horizontal_pdu_outlet_count(self):
+        pdu = self.accessory('horizontal', 'pdu_horizontal', 1)
+        self.save('rackAccessories', pdu)
+        self.assertNotIn('pduOutletCount', self.record('rackAccessories', 'horizontal'))
+        for count in (8, 12, None):
+            self.save('rackAccessories', dict(pdu, pduOutletCount=count))
+            self.assertEqual(self.record('rackAccessories', 'horizontal')['pduOutletCount'], count)
+        for count in (0, -1, 1.5, True, '8'):
+            self.rejected(ValueError, 'invalid number of power outlets', self.save,
+                          'rackAccessories', dict(pdu, pduOutletCount=count))
+        self.rejected(PermissionError, 'edit permission', self.save,
+                      'rackAccessories', dict(pdu, pduOutletCount=8), 2)
+
     def test_rack_placement_and_dependencies(self):
         device = self.mounted_device('moving', 1, 2)
         self.mounted_device('fixed', 5, 2)

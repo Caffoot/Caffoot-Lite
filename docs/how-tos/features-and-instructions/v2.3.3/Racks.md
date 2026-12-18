@@ -156,14 +156,20 @@ In a saved rack, choose **View Patch Panel Connections** on the patch panel. Sel
 1. Select a free U position on the intended face. In **Place Device / Horizontal Accessory at U…**, set **Placement Type → Horizontal Accessory**.
 2. Choose **Horizontal Accessory Type**: Blanking plate, Patch panel, Brush panel, Cable manager, Rack shelf, Horizontal rack PDU, Ventilation panel, Fan tray or Environmental sensor (rack-mounted).
 3. Enter an **Accessory Name** where useful, for example *Training Patch Panel*. Check **Rack Face**, **Start U** and **Height (U)**. Horizontal accessories support 1–12U, constrained by the actual rack height/free space.
-4. For a Patch panel choose **Patch Panel Ports**: 12, 24 or 48. This is a recorded port count; it does not create cable connections or live port monitoring.
+4. For a patch panel, choose **Patch Panel Ports**: 12, 24 or 48. For a horizontal rack PDU, enter **Number Of Power Outlets (Optional)** if known. These counts describe equipment. They do not create connections or monitor it.
 5. Select **Place Equipment**, then reopen the elevation and equipment list. Cancel saves nothing. Collisions, invalid height/ports or a failed save leave the previous inventory unchanged.
 6. Open an existing accessory to use **Edit Horizontal Accessory Placement**. Review its type, Name, Face, Start U, Height and any port count, then **Save Changes**. Use **Cancel**, the header close button or Escape to leave the editor. For changed fields, **Keep Editing** retains the draft; **Discard Changes** leaves the saved placement unchanged.
-7. Dragging a supported horizontal accessory to a valid new position saves immediately on drop, subject to the same collision checks. Devices resting on a shelf derive its current position; they do not acquire separate U slots when the shelf moves.
+7. An existing 24-port patch panel shows one row; a 48-port panel shows two rows of 24. On narrow screens, scroll across the schematic to reach the rest of the row. Select a numbered port to see its documented path.
+8. Dragging a supported horizontal accessory to a valid new position saves immediately on drop, subject to the same collision checks. Devices resting on a shelf derive its current position; they do not acquire separate U slots when the shelf moves.
 
 ![Horizontal Accessory placement for Training Additional Patch Panel at Front U1, height 1U and 24 patch-panel ports.](../v2.2/screenshots/batch-7a/racks-accessory-placement.png)
 
 *A horizontal patch panel uses central U space on the selected face; this placement is an unsaved draft.*
+
+![Fictional 48-port patch panel editor showing two rows of 24 numbered ports above the placement fields.](screenshots/patch-panel-48-port-editor.png)
+
+The [Dark Mode mobile view](screenshots/patch-panel-48-port-editor-mobile-dark.png) retains both physical rows inside the scrollable schematic.
+
 
 <a id="read-and-use-the-vertical-rails"></a>
 

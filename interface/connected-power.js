@@ -34,7 +34,7 @@
 
     function mountSchematic(host, {
         kind, name, outletCount = 0, vertical = false, capacityText, feeds = [], sourceLabel, inputReadout, showName = true,
-        channelCount = 0, connections = [], onEditInput, onDisconnectInput, onEditPort, initialEndpoint
+        channelCount = 0, connections = [], onEditInput, onDisconnectInput, onEditPort, onEditOutlet, initialEndpoint
     }) {
         if (!['UPS', 'PDU', 'PoE Injector'].includes(kind)) throw Error('Unsupported power schematic.');
         const injector = kind === 'PoE Injector';
@@ -76,7 +76,8 @@
                 const feed = feedByOutlet.get(n);
                 selectedDetails.set(String(n), {
                     label: `Outlet ${n}`,
-                    rows: detailsRow('Connected To', feed?.connectedLabel) + (feed?.inputLabel ? detailsRow('Power Input', feed.inputLabel) : '')
+                    rows: detailsRow('Connected To', feed?.connectedLabel) + (feed?.inputLabel ? detailsRow('Power Input', feed.inputLabel) : ''),
+                    edit: !feed && onEditOutlet ? () => onEditOutlet(n) : null
                 });
                 outlets.push(button(`Outlet ${n}`, n, outletArt, feed ? 'Connected' : notRecorded));
             }
@@ -106,7 +107,7 @@
                 endpoint.setAttribute('aria-pressed', String(endpoint.dataset.powerEndpoint === key));
             }
             detail.innerHTML = `<h4>${escapeText(selected.label)}</h4><dl>${selected.rows}</dl>
-                ${selected.edit ? `<button class="btn btn-outline" type="button" data-power-detail-edit>${key === 'power' ? 'Power Connection' : 'Network Port Details'}</button>` : ''}
+                ${selected.edit ? `<button class="btn btn-outline" type="button" data-power-detail-edit>${!injector ? 'Connect Receiving Device' : key === 'power' ? 'Power Connection' : 'Network Port Details'}</button>` : ''}
                 ${selected.disconnect ? '<button class="btn btn-outline danger-button" type="button" data-power-detail-disconnect>Disconnect</button>' : ''}`;
         }
         const chassis = host.querySelector('.connected-power-chassis');
@@ -145,19 +146,22 @@
     }
 
     function mountConnectionForm(host, {
-        input, expected = null, sources, locations, sockets, onSave, onAddSocket, onCancel, enhance
+        input, expected = null, sources = [], locations = [], sockets = [], receiving, onSave, onAddSocket, onCancel, enhance
     }) {
         const recordId = expected?.id ?? globalThis.crypto.randomUUID();
         const initialSource = sources.find(item => item.id === (expected?.sourceDeviceId ?? expected?.sourceAccessoryId) &&
             Boolean(item.accessory) === Boolean(expected?.sourceAccessoryId));
         const initialKind = expected?.sourceLocationId ? 'Wall Socket' : initialSource?.kind || '';
-        host.innerHTML = `<form id="connected-power-form" class="device-review-dialog" data-power-owner-section="${input.accessoryId ? 'Racks' : 'Devices'}">
+        host.innerHTML = `<form id="connected-power-form" class="device-review-dialog" data-power-owner-section="${(receiving ? receiving.source.accessory : input.accessoryId) ? 'Racks' : 'Devices'}">
             <header class="device-review-head"><h2>Power Connection</h2></header>
             <div class="device-review-body connected-power-form-fields">
-                <p>${escapeText(input.label)}</p>
-                <div class="device-review-field"><label for="connected-power-kind">Power Source</label><select id="connected-power-kind" name="kind" required>
+                <p>${escapeText(receiving ? receiving.source.label : input.label)}</p>
+                ${receiving ? `<div class="device-review-field"><label for="connected-power-kind">Receiving Device</label>
+                    <select id="connected-power-kind" name="kind" required data-connected-power-search>
+                    ${options([{id: '', label: 'Select Receiving Device'}, ...receiving.targets], '')}
+                    </select></div>` : `<div class="device-review-field"><label for="connected-power-kind">Power Source</label><select id="connected-power-kind" name="kind" required>
                     ${options([{id: '', label: 'Select Power Source'}, ...['PDU', 'UPS', 'Wall Socket'].map(kind => ({id: kind, label: kind}))], initialKind)}
-                </select></div>
+                </select></div>`}
                 <div class="connected-power-form-fields" data-power-source-fields></div>
                 <p class="device-review-quiet" role="alert" data-power-error hidden></p>
             </div>
@@ -180,6 +184,8 @@
         let locationKey = expected?.sourceLocationId ?? '';
         let socketId = expected?.sourceSocketId ?? '';
         let pending = false;
+        let receivingPage = 0;
+        let receivingInput = '';
 
         function availableLocationSockets() {
             const location = locationsByKey.get(locationKey);
@@ -203,6 +209,34 @@
 
         function renderFields() {
             const kind = kindField.value;
+            if (receiving) {
+                const target = receiving.targets.find(item => item.id === kind);
+                fields.replaceChildren();
+                if (target?.inputCount) {
+                    const start = receivingPage * pickerWindow + 1;
+                    const end = Math.min(target.inputCount, start + pickerWindow - 1);
+                    const choices = [{id: '', label: 'Select Device Power Input'}];
+                    if (receivingInput && (+receivingInput < start || +receivingInput > end))
+                        choices.push({id: receivingInput, label: `PSU ${receivingInput}`});
+                    for (let offset = 0; offset <= end - start; offset++) {
+                        const number = start + offset;
+                        choices.push({id: number, label: `PSU ${number}`});
+                    }
+                    fields.innerHTML = `<div class="device-review-field">
+                        <label for="connected-power-receiving-input">Device Power Input</label>
+                        <select id="connected-power-receiving-input" name="receivingInput" required>
+                            ${options(choices, receivingInput)}
+                        </select>
+                        ${paging(receivingPage, Math.ceil(target.inputCount / pickerWindow), 'receiving')}
+                        </div>`;
+                } else if (target) {
+                    const readout = window.document.createElement('p');
+                    readout.textContent = 'Device Power Input: Not Recorded';
+                    fields.append(readout);
+                }
+                enhance?.();
+                return;
+            }
             fields.innerHTML = kind === 'Wall Socket' ? `
                 <div class="device-review-field"><label for="connected-power-location">Location</label><select id="connected-power-location" name="location" data-connected-power-search required>
                     ${options([{id: '', label: 'Select Location'}, ...locations.map(item => ({id: item.id || item.name, label: item.name}))], locationKey)}
@@ -237,6 +271,8 @@
         form.addEventListener('change', event => {
             switch (event.target.name) {
                 case 'kind':
+                    receivingPage = 0;
+                    receivingInput = '';
                     source = outlet = locationKey = socketId = '';
                     outletPage = 0;
                     renderFields();
@@ -256,6 +292,7 @@
                     restorePickerFocus('equipment');
                     break;
                 case 'outlet': outlet = event.target.value; break;
+                case 'receivingInput': receivingInput = event.target.value; break;
             }
         });
         form.addEventListener('click', async event => {
@@ -263,14 +300,15 @@
                 if (!pending) onCancel();
                 return;
             }
-            const page = event.target.closest('[data-power-paging="outlet"] [data-power-page]');
+            const page = event.target.closest('[data-power-paging="outlet"] [data-power-page], [data-power-paging="receiving"] [data-power-page]');
             if (page) {
                 const direction = Number(page.dataset.powerPage);
-                outletPage += direction;
+                if (receiving) receivingPage += direction;
+                else outletPage += direction;
                 renderFields();
                 const replacement = fields.querySelector(`[data-power-page="${direction}"]:not(:disabled)`);
                 if (replacement) replacement.focus();
-                else restorePickerFocus('outlet');
+                else restorePickerFocus(receiving ? 'receivingInput' : 'outlet');
                 return;
             }
             const socketFields = form.querySelector('[data-power-new-socket]');
@@ -311,6 +349,30 @@
             if (pending) return;
             if (form.querySelector('[data-power-new-socket]:not([hidden])')) {
                 form.querySelector('[data-power-socket-save]').click();
+                return;
+            }
+            if (receiving) {
+                const target = receiving.targets.find(item => item.id === kindField.value);
+                const number = target?.inputCount ? Number(form.elements.namedItem('receivingInput')?.value) : null;
+                if (!target || (target.inputCount && (!Number.isSafeInteger(number) || number < 1 || number > target.inputCount))) {
+                    reportError('Select an available Device Power Input.');
+                    return;
+                }
+                pending = true;
+                reportError('');
+                try {
+                    await onSave({expected: null, record: {
+                        id: recordId, inputDeviceId: target.accessory ? null : target.recordId,
+                        inputAccessoryId: target.accessory ? target.recordId : null, inputNumber: number,
+                        sourceDeviceId: receiving.source.accessory ? null : receiving.source.id,
+                        sourceAccessoryId: receiving.source.accessory ? receiving.source.id : null,
+                        sourceLocationId: null, sourceSocketId: null, outletNumber: receiving.source.outlet,
+                    }});
+                } catch (failure) {
+                    reportError(failure.message);
+                } finally {
+                    pending = false;
+                }
                 return;
             }
             const wall = kindField.value === 'Wall Socket';
@@ -515,6 +577,27 @@
             };
             const editableInput = !inputCount && defaultInputs.length === 1 && canEditFeed(defaultInputs[0].feed) ?
                 () => editInput(defaultInputs[0].number, defaultInputs[0].feed) : null;
+            function editOutlet(outlet) {
+                const targets = [
+                    ...devices.filter(item => canEdit('Devices') && equipmentKind(item) &&
+                        (accessory || item.id !== equipment.id)).map(item => ({
+                        id: 'device:' + item.id, recordId: item.id, label: item.name,
+                        inputCount: readoutCount(item.typeDetails?.powerInputCount)
+                    })),
+                    ...accessories.filter(item => canEdit('Racks') && equipmentKind(item, true) &&
+                        (!accessory || item.id !== equipment.id)).map(item => ({
+                        id: 'accessory:' + item.id, recordId: item.id,
+                        label: item.name || accessoryLabels[item.type], accessory: true, inputCount: 0
+                    }))
+                ].sort((left, right) => String(left.label).localeCompare(String(right.label), 'en-GB'));
+                if (!canEdit(sourceKind) || !targets.length) return;
+                openEditor(editor => mountConnectionForm(editor, {
+                    receiving: {source: {id: equipment.id, accessory, outlet,
+                        label: displayName + ' · Outlet ' + outlet}, targets},
+                    onSave: async payload => { await savePower(payload); closeEditor(true); },
+                    onCancel: () => closeEditor(false), enhance
+                }));
+            }
             mountSchematic(host, {
                 kind, name: displayName, outletCount: recordedOutletCount(equipment, accessory), showName: showSchematicName,
                 vertical: equipment.pduMountingOrientation === 'Vertical (0U)' || equipment.type === 'pdu_vertical',
@@ -526,6 +609,7 @@
                 })).filter(feed => feed.connectedLabel),
                 sourceLabel: source, inputReadout, channelCount: readoutCount(equipment.typeDetails?.poeChannelCount),
                 connections: networkConnections, onEditPort: openNetworkPort, onEditInput: editableInput,
+                onEditOutlet: canEdit(sourceKind) && (canEdit('Devices') || canEdit('Racks')) ? editOutlet : null,
                 onDisconnectInput: editableInput && defaultInputs[0].feed && disconnectPower ?
                     trigger => disconnectFeed(defaultInputs[0].feed, trigger) : null, initialEndpoint
             });

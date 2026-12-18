@@ -24,12 +24,15 @@
     gap: 9px;
 }
 
-.connected-power-outlets[data-equipment="PDU"] {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+.connected-power-outlets[data-equipment="PDU"][data-orientation="horizontal"] {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(72px, 1fr);
+    overflow-x: auto;
 }
 
 .connected-power-outlets[data-equipment="UPS"] {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .connected-power-outlets[data-orientation="vertical"] {
@@ -67,6 +70,10 @@
     font-size: 13px;
     cursor: pointer;
     overflow-wrap: anywhere;
+}
+
+.connected-power-channel .connected-power-endpoint, .connected-power-input .connected-power-endpoint {
+    width: min(100%, 100px);
 }
 
 .connected-power-endpoint:hover, .connected-power-endpoint[aria-pressed="true"] {
@@ -109,6 +116,8 @@
     gap: 9px;
 }
 
+.connected-power-capacity h3 { color: inherit; }
+
 .connected-power-capacity small {
     display: block;
 }
@@ -145,12 +154,6 @@
 
 .connected-power-form-fields > .btn {
     justify-self: start;
-}
-
-@media (max-width: 520px) {
-    .connected-power-outlets[data-orientation="horizontal"] {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
 }
 
 .connected-power-paging {

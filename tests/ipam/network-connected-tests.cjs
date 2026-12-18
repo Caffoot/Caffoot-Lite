@@ -105,6 +105,32 @@ async function checkNetworkConnectivity({page, context, address}) {
     assert.equal(await form.getByLabel('Connected To').inputValue(),id);
     assert.equal(await form.getByLabel('Port',{exact:true}).locator(':checked').textContent(),'Data In 25');
 
+    // Save explicit PoE from the injector Hardware editor rather than the receiving port.
+    await page.evaluate(deviceId => openDeviceDetailView(deviceId), id);
+    await page.getByRole('tab', {name:'Hardware', exact:true}).click();
+    const injectorPower = page.locator('[data-device-power]');
+    await injectorPower.getByRole('button', {name:'PoE Out 1', exact:true}).click();
+    await injectorPower.getByRole('button', {name:'Network Port Details', exact:true}).click();
+    const injectorForm = page.locator('[data-connected-injector-editor] .documented-port-form');
+    await injectorForm.getByLabel('Connection Type').selectOption('equipment');
+    await injectorForm.getByLabel('Connected To').selectOption('birch');
+    await injectorForm.getByLabel('Port', {exact:true}).selectOption({label:'Port 3'});
+    await injectorForm.getByLabel('Provides PoE Power').check();
+    const [poeSaved] = await Promise.all([
+        page.waitForResponse(response => response.url() === url && response.request().method() === 'POST'),
+        injectorForm.getByRole('button', {name:'Save', exact:true}).click()
+    ]);
+    assert.equal(poeSaved.status(), 200, await poeSaved.text());
+    await injectorPower.getByText('Port 3 · Provides PoE Power', {exact:true}).waitFor();
+    const afterPoe = await (await context.request.get(address + '/api/inventory/connected-infrastructure')).json();
+    const source = afterPoe.endpoints.find(row => row.deviceId === id && row.kind === 'injector-out' && row.position === 1);
+    const cable = afterPoe.cables.find(row => row.poeSource === source?.id);
+    assert.ok(cable, 'The explicitly documented injector outlet is persisted as the PoE source.');
+    const receiver = afterPoe.endpoints.find(row => row.deviceId === 'birch' && row.position === 3);
+    assert.ok([cable.endpointA, cable.endpointB].includes(receiver?.id));
+    await injectorPower.getByRole('button', {name:'Network Port Details', exact:true}).click();
+    assert.equal(await injectorForm.getByLabel('Connected To').inputValue(), 'birch');
+    assert.ok(await injectorForm.getByLabel('Provides PoE Power').isChecked());
 }
 
 module.exports = {checkNetworkConnectivity};

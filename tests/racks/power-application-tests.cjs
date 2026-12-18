@@ -189,6 +189,31 @@ async function checkPower({context, address, page}) {
     await rackPower.getByText('Fictional Power UPS · Outlet 4', {exact: true}).waitFor();
     assert.equal(await nameField.inputValue(), accessory.name);
 
+    // Record the outgoing outlet as one feed on the receiving Device, not a second PDU supply.
+    await rackPower.getByRole('button', {name: 'Outlet 2 Not Recorded', exact: true}).click();
+    await rackPower.getByRole('button', {name: 'Connect Receiving Device', exact: true}).click();
+    await form.getByRole('button', {name: 'Receiving Device', exact: true}).click();
+    await page.getByRole('listbox').getByRole('option', {name: 'Fictional Power Switch', exact: true}).click();
+    await form.getByLabel('Device Power Input', {exact: true}).selectOption('2');
+    const [outgoing] = await Promise.all([
+        page.waitForResponse(response => response.url().endsWith('/api/inventory/power-connections') &&
+            response.request().method() === 'POST'),
+        form.getByRole('button', {name: 'Save', exact: true}).click()
+    ]);
+    assert.equal(outgoing.status(), 200, await outgoing.text());
+    const outgoingFeed = (await outgoing.json()).record;
+    assert.equal(outgoingFeed.sourceAccessoryId, accessory.id);
+    assert.equal(outgoingFeed.inputDeviceId, switchId);
+    assert.equal(outgoingFeed.inputNumber, 2);
+    assert.equal(outgoingFeed.outletNumber, 2);
+    await rackPower.getByRole('button', {name: 'Outlet 2 Connected', exact: true}).click();
+    await rackPower.getByText(switchId, {exact: true}).waitFor();
+    await rackPower.getByText('Fictional Power UPS · Outlet 4', {exact: true}).waitFor();
+    await page.evaluate(id => { closeModal(true); openDeviceDetailView(id); }, switchId);
+    await page.getByRole('tab', {name:'Hardware',exact:true}).click();
+    await details.getByText('Fictional Rack PDU · Outlet 2', {exact:true}).waitFor();
+    assert.deepEqual((await (await context.request.get(address + '/api/inventory/power-connections')).json())
+        .powerConnections.filter(row => row.sourceAccessoryId === accessory.id), [outgoingFeed]);
 }
 module.exports = {checkPower};
 if (require.main === module) run(checkPower, {profile: 'placement'}).catch(error => {

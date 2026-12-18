@@ -6321,6 +6321,7 @@ function openIpModal(ip) {
             const startSelect = form.querySelector('#assign-u-start');
             const portField = form.querySelector('#place-port-field');
             const portSelect = form.querySelector('#place-port-count');
+            const outletInput = form.elements.pduOutletCount;
             const errorField = form.querySelector('[data-form-error]');
             let preferredU = u;
             function refresh() {
@@ -6333,6 +6334,8 @@ function openIpModal(ip) {
                 const patch = !deviceMode && typeSelect.value === 'patch';
                 portField.hidden = !patch;
                 portSelect.disabled = !patch;
+                outletInput.disabled = deviceMode || typeSelect.value !== 'pdu_horizontal';
+                outletInput.closest('label').hidden = outletInput.disabled;
                 const device = appState.devices.find(d => d.id === deviceSelect.value);
                 if (deviceMode) {
                     heightInput.max = String(Number(rack.heightU));
@@ -6391,6 +6394,12 @@ function openIpModal(ip) {
                     heightU:Number(data.get('heightU')),side:null,
                     portCount:String(data.get('accessoryType'))==='patch'?Number(data.get('portCount')):null
                 };
+                if (!outletInput.disabled && outletInput.value !== '') {
+                    const count = Number(outletInput.value);
+                    if (!Number.isSafeInteger(count) || count < 1) return showRackFormFeedback(form,
+                        'Enter a positive whole number of power outlets, or leave it blank.', outletInput);
+                    candidate.pduOutletCount = count;
+                }
                 const invalid = !rackPersistenceBridge?.canEdit() ? 'Racks edit permission required.'
                     : !startSelect.value ? 'No free U position is available.'
                     : (candidate.type==='patch' && ![12,24,48].includes(candidate.portCount)) ? 'Choose a valid patch-panel port count.'
@@ -6937,7 +6946,7 @@ function openIpModal(ip) {
             const linkedTickets = window.caffootServiceDesk.canRead() && inventoryIntegrityRepairBridge?.canViewSection('Devices')
                 ? window.caffootServiceDesk.equipmentPanel('device', d.id) : '';
             openDeviceReviewModal(renderInterfaceTemplate("devices/open-device-detail-view-7",[safe(d.name),safe(publicDeviceTypeName(d.type)),safe(d.location),safe(status),[['overview','Overview'],...(showVirtualMachinesTab ? [['virtual-machines','Virtual Machines']] : []),...(!isVirtualDevice ? [['hardware','Hardware']] : []),['network','Network'],...(dependencyDevice(d) ? [['dependencies','Dependencies']] : []),['software','Software'],['location','Location'],...(!isVirtualDevice ? [['assigned','Assigned To']] : []),...(window.caffootEquipment?.canReadAssociations()?[['associated','Associated Equipment']]:[]),...(historyRows?[['history','History']]:[]),...(linkedTickets?[['tickets','Tickets']]:[])].map(([key,label],i)=>`<button type="button" role="tab" id="device-details-tab-${key}" aria-controls="device-details-panel-${key}" aria-selected="${i===0?'true':'false'}" tabindex="${i===0?'0':'-1'}" data-action="select-device-details-tab" data-name="${key}" class="device-details-tab device-review-tab ${i===0?'device-details-tab-active':''}">${label}</button>`).join(''),section('Device Overview', 'fa-circle-info',
-                            field('Device Name',d.name)+field('Type',d.type)+field('Status',status)+field('Primary IP',recordedPrimaryIp(d))+field('Location Area',d.location)+field('Operating System',getEffectiveDevicePlatform(d))+supplierField, false, 'Recorded identity and status'),isVirtualDevice ? virtualHardware :
+                            field('Device Name',d.name)+field('Type',publicDeviceTypeName(d.type))+field('Status',status)+field('Primary IP',recordedPrimaryIp(d))+field('Location Area',d.location)+field('Operating System',getEffectiveDevicePlatform(d))+supplierField, false, 'Recorded identity and status'),isVirtualDevice ? virtualHardware :
                             section('At A Glance','fa-microchip',
                               field('Manufacturer',d.manufacturer)+field('Model',d.model)+field('Serial Number',d.serialNumber)+
                               field('Mounting',publicDeviceMountName(d.mountType||(mounted?'Rack Mounted':'Desktop'),d.rackShelfAccessoryId))+field('Rack',d.rackShelfAccessoryId?getRackShelfLocation(d):mounted?rack.name:'Not Racked'), false, 'Existing inventory and mounting details'),d.type==='Server - Physical'?'':hostingSection,d.notes?safe(d.notes):'No additional notes have been recorded.',showVirtualMachinesTab ? renderInterfaceTemplate("devices/open-device-detail-view-1",[hypervisorNotice,hostingSection]) : '',!isVirtualDevice ? renderInterfaceTemplate("devices/open-device-detail-view-3",[section('Hardware & Lifecycle', 'fa-microchip', hardware + field('Device Type', publicDeviceTypeName(d.type)) + field('Status', status) + field('Mount Type', publicDeviceMountName(d.mountType || (mounted ? 'Rack Mounted' : 'Desktop'),d.rackShelfAccessoryId)) + (detailRows ? renderInterfaceTemplate("devices/open-device-detail-view-2",[safe(publicDeviceTypeName(d.type)),detailRows]) : ''), true, 'Physical hardware and device identity')]) : '',section('Network Identity', 'fa-network-wired', field('Primary IP', recordedPrimaryIp(d)) + field('Subnet', subnetLabel) + field('IP Reserved', d.ipReserved ? 'Yes' : 'No') + field('Status', status) + (deviceIpamLinkBridge?.canLink(d)?renderInterfaceTemplate("device-details/link-ipam-action",[safe(d.id)]):''), true, 'Recorded IPAM information'),section('Operating System / Platform', 'fa-desktop',platformDetails || field('Operating System','Not Recorded'), false, 'Recorded software platform'),section('Installed Software', 'fa-laptop-code', installedSoftware || '<p class="device-review-quiet">No installed software recorded.</p>', false, 'Installed on this device', true),isHypervisorHost ? section('Hypervisor Service', 'fa-server', field('Hosts Virtual Machines','Yes') + field('Hypervisor Software',deviceDetails.hypervisorProduct || 'Not Recorded') + field('Version', deviceDetails.hypervisorVersion || 'Not Recorded'), true, 'The virtualisation product is recorded on the physical host.') : '',serverServices?section('Server Services', 'fa-server',serverServices):'',section('Mounting & Location', 'fa-location-dot', isVirtualDevice ? field('Location Area', d.location) + field('Physical Host', d.virtualHostId ? (appState.devices.find(host => host.id === d.virtualHostId)?.name || 'Missing or unavailable host (legacy reference preserved)') : 'Not Assigned') : field('Location Area', d.location) + field('Mounting', publicDeviceMountName(d.mountType || (mounted ? 'Rack Mounted' : 'Desktop'),d.rackShelfAccessoryId)) + rackRows, true, 'Virtual machines are not physically mounted in racks.'),mounted && !isVirtualDevice ? renderInterfaceTemplate("devices/open-device-detail-view-4",[safe(d.id)]) : '',historyRows?renderInterfaceTemplate("devices/open-device-detail-view-5",[historyRows,scannerHistory?'Previously Recorded Details':'Previous Device Type Details']):'',safe(d.id),mounted ? renderInterfaceTemplate("devices/open-device-detail-view-6",[safe(d.id)]) : '',safe(d.id),safe(d.id),linkedTickets ? renderInterfaceTemplate("devices/device-tickets-panel",[linkedTickets]) : '',!isVirtualDevice ? renderInterfaceTemplate("devices/device-assigned-panel",[]) : '']));
@@ -6953,13 +6962,14 @@ function openIpModal(ip) {
             window.caffootNetworkConnectivity?.mountDevice(d, document.querySelector('#device-details-panel-hardware'),
                 document.querySelector('#device-details-panel-network'));
             if (window.caffootConnectedPower?.equipmentKind(d)) {
-                document.getElementById('device-details-panel-hardware')?.insertAdjacentHTML('beforeend',
+                document.getElementById('device-details-panel-hardware')?.insertAdjacentHTML(
+                    d.type === 'UPS' || d.type === poeInjectorType ? 'afterbegin' : 'beforeend',
                     '<section class="device-review-panel full"><h3>Power</h3><div data-device-power="' + safe(d.id) + '"></div></section>');
             }
 
             const lifecycle=lifecycleDeviceDates.get(d.id);
             if(lifecycle){
-                document.querySelector('#device-details-panel-hardware .device-review-panel')
+                document.querySelector('#device-details-panel-hardware .device-review-panel:not(:has([data-device-power]))')
                   ?.insertAdjacentHTML('beforeend',window.caffootLifecycle.renderDetails(lifecycle,d.type,field));
             }
         }
@@ -9439,6 +9449,7 @@ function openIpModal(ip) {
             if(['print server','print servers'].includes(normalisedDeviceType)) return ['On A Desk','Shelf Mounted','Floor Standing','Rack Mounted','Unknown'];
             if(type===ipCameraType) return ['Wall Mounted','Ceiling Mounted','Pole Mounted','On A Desk'];
             if(type===networkVideoRecorderType) return ['Rack Mounted','Shelf Mounted','On A Desk'];
+            if(type===poeInjectorType) return ['Unknown','On A Desk','Shelf Mounted','Rack Mounted','Wall Mounted'];
             if(normalisedDeviceType==='nas') return ['Rack Mounted','On A Desk','Under-Desk Mounted','Shelf Mounted','Floor Standing','Unknown'];
             if(normalisedDeviceType==='ups') return ['Rack Mounted','Under-Desk Mounted','On A Desk','Shelf Mounted','Floor Standing','Unknown'];
             if(normalisedDeviceType==='pdu') return ['Rack Mounted','Under-Desk Mounted','On A Desk','Shelf Mounted','Wall Mounted','Floor Standing','Unknown'];
@@ -10255,6 +10266,10 @@ function openIpModal(ip) {
             return 'new-' + crypto.randomUUID();
         }
 
+        function displayInterfaceType(value) {
+            return typeof value === 'string' ? value.toUpperCase() : '';
+        }
+
         function fieldMarkup(label, key, value, options = null, fieldClass = 'device-review-field') {
             const control = options
                 ? '<select data-field="' + key + '">' + options.map(([id, name]) =>
@@ -10498,6 +10513,7 @@ function openIpModal(ip) {
                 const rows = [...hardware.querySelectorAll('[data-network-port-group]')].map(row => ({
                     id: row.dataset.networkPortGroup, count: row.querySelector('[data-field="count"]').value,
                     firstPortNumber: row.querySelector('[data-field="firstPortNumber"]').value,
+                    portType: row.querySelector('[data-field="portType"]').value,
                 }));
                 const name = form.querySelector('#dev-name')?.value || '';
                 window.caffootNetworkConnectivity?.mountPreview(slot, {id: device?.id, name}, rows);
@@ -10570,7 +10586,7 @@ function openIpModal(ip) {
                 const separateHardware=interfaceHardware && !virtual;
                 const named=model?.networkInterfaces.filter(row=>row.name!==null)||[];
                 const groupOptions = [['','None'], ...portGroups.map((row,index) =>
-                    [row.id,[row.portType,row.maxSpeed].filter(Boolean).join(' · ') || 'Port Group ' + (index + 1)])];
+                    [row.id,[displayInterfaceType(row.portType),row.maxSpeed].filter(Boolean).join(' · ') || 'Port Group ' + (index + 1)])];
                 const interfaceIdentity=row=>fieldMarkup('Interface Name','name',row.name)+fieldMarkup('MAC Address','mac',row.mac);
                 const portSpecifications=row=>!virtual ? fieldMarkup('Port Type','portType',row.portType)+fieldMarkup('Maximum Port Speed','maxSpeed',row.maxSpeed)+
                     (groupOptions.length>1?fieldMarkup('Port Group','portGroupId',row.portGroupId,groupOptions):''):'';
@@ -10882,6 +10898,17 @@ function openIpModal(ip) {
                 if (event.target.matches('#dev-dhcp-assigned,#dev-subnet')) queueMicrotask(updateSimpleAdapterAccess);
             });
             form.addEventListener('input',event=>{
+                const target = event.target;
+                if (target.matches('input[data-field="portType"]') && !event.isComposing) {
+                    const {selectionStart, selectionEnd} = target;
+                    const original = target.value;
+                    const upper = displayInterfaceType(original);
+                    if (upper !== original) {
+                        target.value = upper;
+                        target.setSelectionRange(displayInterfaceType(original.slice(0, selectionStart)).length,
+                            displayInterfaceType(original.slice(0, selectionEnd)).length);
+                    }
+                }
                 if (event.target.matches('#dev-ip')) updateSimpleAdapterAccess();
                 if (event.target.matches('#dev-ip,[data-field="address"]')) refreshRepeatableAddressOptions();
             });
@@ -10955,8 +10982,8 @@ function openIpModal(ip) {
             const active = recordedNetwork(device.id);
             if (!active.networkInterfaces) return '';
             const rows = active.networkInterfaces.map(intf => '<li><strong>' + escapeHtml(intf.name ?? 'IP Addresses') + '</strong>' +
-                ([intf.mac,intf.portType,intf.maxSpeed].filter(Boolean).length
-                    ? ' · ' + [intf.mac,intf.portType,intf.maxSpeed].filter(Boolean).map(escapeHtml).join(' · ') : '') +
+                ([intf.mac,displayInterfaceType(intf.portType),intf.maxSpeed].filter(Boolean).length
+                    ? ' · ' + [intf.mac,displayInterfaceType(intf.portType),intf.maxSpeed].filter(Boolean).map(escapeHtml).join(' · ') : '') +
                 (intf.dhcpAssigned ? '<div>DHCP Assigned</div>' : '') +
                 intf.addresses.map(a => '<div>' + escapeHtml(a.address) + ' · ' +
                     escapeHtml({managed:'Managed',basic:'Basic',upstream:'WAN Upstream','interface-local':'IPv6 Link-Local'}[a.mode]) +
@@ -10978,7 +11005,7 @@ function openIpModal(ip) {
             const groups = recordedNetwork(device.id).portGroups || [];
             if (!groups.length || isRecordedVirtualMachine(device)) return '';
             const list = groups.map((group,index) => '<li>' +
-                ([group.portType,group.maxSpeed,group.count && group.count + (group.count === 1 ? ' port' : ' ports'),
+                ([displayInterfaceType(group.portType),group.maxSpeed,group.count && group.count + (group.count === 1 ? ' port' : ' ports'),
                     group.firstPortNumber && 'First Port Number: ' + group.firstPortNumber]
                     .filter(Boolean).map(escapeHtml).join(' · ') || 'Port Group ' + (index + 1)) + '</li>');
             return '<section class="device-details-section device-review-panel full"><h3>Port Groups</h3><ul>' +
@@ -12599,9 +12626,11 @@ function openIpModal(ip) {
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             const form=modal.querySelector('#rack-accessory-form');
-            window.caffootNetworkConnectivity?.mountPatch(form.parentElement, existing);
+            const patchHost = form.querySelector('[data-accessory-patch]');
+            window.caffootNetworkConnectivity?.mountPatch(patchHost, existing);
             modal.querySelector('#rack-accessory-remove-button')?.addEventListener('click',()=>requestRackAccessoryDeletion(existing.id));
             const typeSelect=modal.querySelector('#rack-accessory-form [name="type"]');
+            const accessoryDialog = form.closest('.accessory-modal');
             const portField=modal.querySelector('#rack-port-field');
             const portSelect=modal.querySelector('#rack-accessory-form [name="portCount"]');
             const outletField=modal.querySelector('#rack-pdu-outlet-field');
@@ -12622,9 +12651,11 @@ function openIpModal(ip) {
                 portField.style.display=isPatch?'':'none';
                 portSelect.disabled=!isPatch;
                 portSelect.required=isPatch;
-                const isVerticalPdu=typeSelect.value==='pdu_vertical';
-                outletField.style.display=isVerticalPdu?'':'none';
-                outletInput.disabled=!isVerticalPdu;
+                const isRackPdu = ['pdu_horizontal', 'pdu_vertical'].includes(typeSelect.value);
+                accessoryDialog.classList.toggle('rack-equipment-modal', isPatch || isRackPdu);
+                patchHost.hidden = !isPatch || existing?.type !== 'patch';
+                outletField.style.display=isRackPdu?'':'none';
+                outletInput.disabled=!isRackPdu;
                 const h=Number(heightInput.value);
                 const options=[];
                 if(Number.isInteger(h)&&h>=1&&h<=(isVertical?rackLimit:12)) {
@@ -12662,9 +12693,15 @@ function openIpModal(ip) {
             rememberForm(form);
             if (existing && window.caffootConnectedPower?.equipmentKind(existing, true)) {
                 const powerPanel = document.createElement('section');
-                powerPanel.className = 'device-review-panel full';
+                powerPanel.className = 'device-review-panel';
                 powerPanel.innerHTML = '<h3>Power</h3><div data-rack-accessory-power></div>';
-                form.after(powerPanel);
+                const fields = form.querySelector('.rack-form-grid');
+                if (existing.type === 'pdu_vertical') {
+                    const columns = document.createElement('div');
+                    columns.className = 'rack-accessory-power-columns';
+                    fields.before(columns);
+                    columns.append(powerPanel, fields);
+                } else fields.before(powerPanel);
                 void connectedPowerBridge?.load(powerPanel.lastElementChild, existing, {
                     accessory: true, placementForm: form,
                     returnToEquipment: () => openRackAccessoryEditor(rackId, startU, editId)
@@ -12678,7 +12715,7 @@ function openIpModal(ip) {
                     'Choose an available Start U before saving this accessory.',startSelect,[typeSelect,faceSelect,sideSelect,heightInput]);
                 const data=new FormData(event.currentTarget);
                 const candidate={id:existing?.id||('acc-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)),rackId,type:rackShelfReturnContext?'shelf':String(data.get('type')),name:String(data.get('name')).trim(),face:String(data.get('face')),startU:Number(data.get('startU')),heightU:Number(data.get('heightU')),side:rackAccessoryTypeDefinitions[String(data.get('type'))]?.vertical?String(data.get('side')):null,portCount:String(data.get('type'))==='patch'?Number(data.get('portCount')):null};
-                if(candidate.type==='pdu_vertical'&&outletInput.value!==''){
+                if(!outletInput.disabled&&outletInput.value!==''){
                     const count=Number(outletInput.value);
                     if(!Number.isSafeInteger(count)||count<1)return showRackFormFeedback(form,
                         'Enter a positive whole number of power outlets, or leave it blank.',outletInput);
@@ -14946,7 +14983,10 @@ void (async () => {
       showToast('Device saved.');
       return true;
     } catch (error) {
-      if(!showDeviceEditorFeedback(error.message))showToast(error.message,'error');
+      const message = error.message === 'Device edit reservation is no longer valid'
+        ? 'This editing session has ended. Reopen Edit Device before saving again. No changes were saved.'
+        : error.message;
+      if(!showDeviceEditorFeedback(message))showToast(message,'error');
       return false;
     } finally { pendingSave=false; }
   }
@@ -17004,7 +17044,7 @@ void (async () => {
     window.caffootNetworkConnectivity?.configure({
       csrf: csrfToken, canRead: section => !!permissions[section], canEdit: section => !!editPermissions[section],
       devices: () => appState.devices, accessories: () => appState.rackAccessories || [],
-      hardware: recordedNetwork, rememberForm, vlans: () => {
+      hardware: recordedNetwork, rememberForm, displayInterfaceType, vlans: () => {
         if (!permissions.IPAM) return [];
         const vlans = appState.vlans || [];
         return vlans.map(vlan => {

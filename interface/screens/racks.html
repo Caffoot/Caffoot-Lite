@@ -257,6 +257,7 @@
                             <label class="rack-field" id="place-accessory-name">Accessory Name<input type="text" id="place-accessory-name-input" name="accessoryName" maxlength="80" placeholder="Patch panel"></label>
                             <label class="rack-field">Start U<select name="startU" id="assign-u-start" required aria-label="Available start U position"></select></label>
                             <label class="rack-field">Height (U)<input name="heightU" id="place-height" type="number" min="1" max="{{slot:10}}" value="{{slot:11}}" required></label>
+                            <label class="rack-field" hidden>Number Of Power Outlets (Optional)<input name="pduOutletCount" type="number" min="1" step="1" disabled></label>
                             <label class="rack-field" id="place-port-field">Patch Panel Ports<select name="portCount" id="place-port-count"><option value="12">12 Ports</option><option value="24" selected>24 Ports</option><option value="48">48 Ports</option></select></label>
                         </div>
                         <div class="rack-modal-info">U positions cannot overlap other devices or horizontal accessories on the same face. The left and right vertical 0U rails are managed directly from the rails, not here.</div>
@@ -273,6 +274,7 @@
 <!-- interface-template:racks/open-rack-accessory-editor-2 --><div role="dialog" aria-modal="true" aria-label="Rack accessory" class="rack-modal accessory-modal">
                 <div class="rack-modal-top"><div><h2>{{slot:0}}</h2></div><button type="button" class="rack-modal-close app-modal-close" data-action="close-modal">Close ×</button></div><p>{{slot:1}}</p>
                 <form id="rack-accessory-form" class="rack-editor-form">
+                  <div data-accessory-patch hidden></div>
                   <div class="rack-form-grid">
                     <label class="rack-field">{{slot:2}}<select name="type" required class="rack-accessory-field">{{slot:3}}</select></label>
                     <label id="rack-port-field" class="rack-field" style="{{slot:4}}">Patch Panel Ports<select name="portCount" class="rack-accessory-field" {{slot:5}}><option value="12" {{slot:6}}>12 Ports</option><option value="24" {{slot:7}}>24 Ports</option><option value="48" {{slot:8}}>48 Ports</option></select></label>

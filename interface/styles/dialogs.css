@@ -1036,3 +1036,19 @@
   #software-platform #device-form-windows-licence-row{margin-top:10px}
  }
 }
+
+.rack-modal.rack-equipment-modal { width: min(1030px, 100%); }
+
+.rack-accessory-power-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: start;
+    gap: 13px;
+}
+
+@media (max-width: 700px) {
+    .rack-accessory-power-columns { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Keep the saved spelling of untouched historical records; display port types consistently. */
+#device-editor-form [data-field="portType"] { text-transform: uppercase; }

@@ -1,8 +1,9 @@
 // Verify approved connected-infrastructure Device fields in the existing editor.
 const assert = require('node:assert/strict');
+const path = require('node:path');
 const {run, persisted} = require('../fixtures/browser-session.cjs');
 
-run(async ({page, context, address}) => {
+run(async ({page, context, address, python, tmp}) => {
   const session = await (await context.request.get(address + '/api/session')).json();
   const headers = {Origin: address, 'X-CSRF-Token': session.csrf_token};
   for (const kind of ['Network Video Recorder (NVR)', 'PoE Injector', 'IP Camera']) {
@@ -52,7 +53,9 @@ run(async ({page, context, address}) => {
   await page.getByLabel('Storage Unit', {exact: true}).selectOption('TB');
   await page.getByRole('button', {name: 'Add Port Group', exact: true}).click();
   assert.equal(await page.getByRole('group', {name: 'Port Group', exact: true}).count(), 1);
-  await page.getByLabel('Port Type', {exact: true}).fill('RJ45');
+  const portType = page.getByLabel('Port Type', {exact: true});
+  await portType.fill('rj45');
+  assert.equal(await portType.inputValue(), 'RJ45');
   await page.getByLabel('Maximum Port Speed', {exact: true}).fill('1 Gbps');
   await page.getByLabel('Port Count', {exact: true}).fill('8');
   await page.locator('button[form="device-editor-form"][type="submit"]').click();
@@ -64,6 +67,7 @@ run(async ({page, context, address}) => {
   assert.equal(nvr.typeDetails.storageType, 'SATA HDD');
   assert.equal(nvr.typeDetails.storageUnit, 'TB');
   assert.equal(savedNvr.batch1.devices[nvr.id].portGroups[0].count, 8);
+  assert.equal(savedNvr.batch1.devices[nvr.id].portGroups[0].portType, 'RJ45');
   assert.equal(nvr.primaryIp || '', '');
   await page.locator('#modal-container').waitFor({state: 'hidden'});
 
@@ -72,6 +76,9 @@ run(async ({page, context, address}) => {
   await type.selectOption({label: 'PoE Injector'});
   await page.locator('#dev-location').selectOption('Office');
   await page.locator('#device-form-tab-hardware').click();
+  assert.deepEqual(await mount.locator('option:not(:disabled)').allTextContents(), [
+    'Unknown', 'On A Desk', 'On A Shelf', 'Rack Mounted', 'Wall Mounted'
+  ]);
   await page.getByLabel('Number Of PoE Channels', {exact: true}).fill('4');
   assert.equal(await page.getByRole('button', {name: 'Add Port Group', exact: true}).count(), 0);
   await page.locator('button[form="device-editor-form"][type="submit"]').click();
@@ -107,8 +114,28 @@ run(async ({page, context, address}) => {
   assert.equal(savedCamera.batch1?.devices?.[camera.id]?.networkInterfaces, undefined);
   await page.locator('#modal-container').waitFor({state: 'hidden'});
   await page.evaluate(id => openDeviceDetailView(id), camera.id);
+  for (const [record, label] of [[camera, 'IP Camera'], [injector, 'PoE Injector'], [nvr, 'Network Video Recorder (NVR)']]) {
+    await page.evaluate(id => openDeviceDetailView(id), record.id);
+    const overview = page.locator('#device-details-panel-overview');
+    await overview.getByText(label, {exact: true}).waitFor();
+    assert.ok(!(await overview.textContent()).includes(record.type));
+  }
+  await page.evaluate(id => openDeviceDetailView(id), camera.id);
   await page.getByRole('tab', {name: 'Hardware', exact: true}).click();
   await page.locator('#device-details-panel-hardware').getByText('Camera Type', {exact: true}).waitFor();
+  await page.evaluate(id => { closeModal(true); openDeviceModal(id); }, camera.id);
+  await page.locator('#dev-name').fill('Unsaved Camera Name');
+  python(`
+import sqlite3, sys
+with sqlite3.connect(sys.argv[1]) as connection:
+    connection.execute('UPDATE device_edit_reservations SET expires_at=0 WHERE device_id=?', (sys.argv[2],))
+`, [path.join(tmp, 'inventory.sqlite3'), camera.id]);
+  await page.locator('button[form="device-editor-form"][type="submit"]').click();
+  await page.getByRole('alert').filter({hasText:'This editing session has ended.'}).waitFor();
+  assert.equal(await page.locator('#dev-name').inputValue(), 'Unsaved Camera Name');
+  await persisted(page, state => state.devices.some(device => device.id === camera.id &&
+    device.name === camera.name), 'unchanged camera after rejected edit');
+
 }).catch(error => {
   console.error(error);
   process.exitCode = 1;

@@ -47,12 +47,19 @@
         return fragment;
     }
 
-    function renderSchematic(root, {name, count, portAt, selectPort}) {
+    function renderSchematic(root, {name, count, portAt, selectPort, portsPerRow}) {
         if (!Number.isSafeInteger(count) || count < 1) return;
         const face = element('section', '', {class: 'documented-port-schematic', 'aria-label': name});
         const heading = element('div', '', {class: 'documented-port-heading'});
         heading.append(element('strong', name), element('span', count + (count === 1 ? ' Port' : ' Ports')));
         const grid = element('div', '', {class: 'documented-port-grid'});
+        if (portsPerRow) {
+            grid.classList.add('documented-port-grid-fixed');
+            grid.style.setProperty('--ports-per-row', portsPerRow);
+            grid.tabIndex = 0;
+            grid.setAttribute('aria-label', 'Port Layout');
+            grid.setAttribute('role', 'group');
+        }
         const details = element('div', '', {class: 'documented-port-summary'});
         const paging = element('div', '', {class: 'documented-port-paging'});
         let selected = 0;
@@ -154,7 +161,8 @@
         } = options;
         const form = element('form', '', {class: 'documented-port-form'});
         const title = element('h3', port);
-        const caption = element('p', [equipment, portType].filter(Boolean).join(' · '), {class: 'sub'});
+        const caption = element('p', [equipment, inventory?.displayInterfaceType?.(portType) ?? portType]
+            .filter(Boolean).join(' · '), {class: 'sub'});
         const error = element('p', '', {role: 'alert', class: 'documented-port-error'});
         error.hidden = true;
         form.append(title, caption, error);
@@ -758,6 +766,7 @@
         placement.append(region);
         renderSchematic(diagram, {
             name: accessory.name || 'Patch Panel', count: Number(accessory.portCount),
+            portsPerRow: [24, 48].includes(Number(accessory.portCount)) ? 24 : undefined,
             portAt(position) { return {number: position}; },
             async selectPort(port, button) {
                 const graph = await request('connected-infrastructure');

@@ -16,6 +16,8 @@ connection.execute('PRAGMA foreign_keys=ON')
 panels = [
     dict(id="panel-a", rackId="rack", name="Alder Panel", type="patch", face="front", startU=7, heightU=1, portCount=12),
     dict(id="panel-b", rackId="rack", name="Birch Panel", type="patch", face="front", startU=8, heightU=1, portCount=12),
+    dict(id="panel-24", rackId="rack", name="Fictional 24 Port Panel", type="patch", face="front", startU=10, heightU=1, portCount=24),
+    dict(id="panel-48", rackId="rack", name="Fictional 48 Port Panel", type="patch", face="front", startU=11, heightU=1, portCount=48),
     dict(id="horizontal-pdu", rackId="rack", name="Fictional Horizontal PDU", type="pdu_horizontal", face="front", startU=9, heightU=1),
     dict(id="vertical-pdu", rackId="rack", name="Fictional Vertical PDU", type="pdu_vertical", face="front", side="left", startU=1, heightU=10, pduOutletCount=4),
 ]
@@ -106,8 +108,44 @@ async function checkPatchPanels({browser, address, tmp}) {
     }
 }
 
+async function checkPhysicalPatchRows({page}) {
+    for (const count of [24, 48]) {
+        await page.evaluate(id => openRackAccessoryEditor('rack', 11, id), 'panel-' + count);
+        const modal = page.getByRole('dialog', {name: 'Rack accessory'});
+        const grid = modal.locator('.documented-port-grid-fixed');
+        assert.equal(await grid.getByRole('button').count(), count);
+        assert.ok(await modal.locator('#rack-accessory-form').evaluate(form =>
+            !!(form.querySelector('[data-accessory-patch]').compareDocumentPosition(form.querySelector('[type="submit"]')) &
+                Node.DOCUMENT_POSITION_FOLLOWING)));
+        for (const theme of ['light', 'dark']) {
+            await page.evaluate(value => caffootSetTheme(value), theme);
+            for (const width of [1440, 390, 320]) {
+                await page.setViewportSize({width, height: 900});
+                const rows = await grid.getByRole('button').evaluateAll(ports =>
+                    [...new Set(ports.map(port => port.getBoundingClientRect().top))]);
+                assert.equal(rows.length, count / 24, theme + ' at ' + width + ' px');
+                assert.ok(await modal.evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth + 1));
+                await grid.focus();
+                await grid.getByRole('button', {name: 'Port ' + count, exact: true}).focus();
+                assert.ok(await grid.getByRole('button', {name: 'Port ' + count, exact: true}).evaluate(port => {
+                    const outer = port.closest('.documented-port-grid').getBoundingClientRect();
+                    const inner = port.getBoundingClientRect();
+                    return inner.left >= outer.left - 1 && inner.right <= outer.right + 1;
+                }));
+                if (process.env.CAFFOOT_STAGE1_CAPTURES && count === 48 &&
+                        (theme === 'light' && width === 1440 || theme === 'dark' && width === 390)) {
+                    await grid.evaluate(node => { node.scrollLeft = 0; node.blur(); });
+                    await page.screenshot({path: path.join(process.env.CAFFOOT_STAGE1_CAPTURES,
+                        width === 1440 ? 'patch-panel-48-port-editor.png' : 'patch-panel-48-port-editor-mobile-dark.png')});
+                }
+            }
+        }
+        await modal.getByRole('button', {name:'Cancel', exact:true}).click();
+    }
+}
+
 module.exports = {checkPatchPanels};
-if (require.main === module) run(checkPatchPanels, {profile: 'placement', prepare: setup}).catch(error => {
+if (require.main === module) run(async session => { await checkPatchPanels(session); await checkPhysicalPatchRows(session); }, {profile: 'placement', prepare: setup}).catch(error => {
     console.error(error);
     process.exitCode = 1;
 });

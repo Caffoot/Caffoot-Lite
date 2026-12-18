@@ -19,6 +19,18 @@
     gap: 4px;
     grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
 }
+/* Keep the documented patch-panel rows intact on small screens. */
+.documented-port-grid-fixed {
+    grid-template-columns: repeat(var(--ports-per-row), minmax(34px, 1fr));
+    overflow-x: auto;
+}
+.documented-port-grid-fixed:focus-visible { outline: 2px solid #bfdbfe; outline-offset: 2px; }
+.documented-port-grid-fixed .documented-port-tile { scroll-margin-inline: 4px; }
+
+@media (max-width: 700px) {
+    .documented-port-grid-fixed { grid-template-columns: repeat(var(--ports-per-row), minmax(44px, 1fr)); }
+}
+
 .documented-port-tile {
     align-items: center;
     background: #252b32;
