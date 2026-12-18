@@ -31,6 +31,54 @@ async function checkNativeDashboard({page},layout) {
   await waitForDashboardTab(page, 'overview');
 }
 
+// The navigation preference must agree with the exposed state before any interaction.
+async function checkSidebarState({page}) {
+  const sidebar = page.getByRole('complementary', {name:'Application Navigation'});
+  const toggle = sidebar.getByRole('button', {name:'Collapse Or Expand Menu'});
+  const key = 'caffoot-sidebar-collapsed';
+  async function check(expanded, expectedPreference, focused = false) {
+    const actual = await toggle.evaluate(button => ({
+      expanded:button.getAttribute('aria-expanded'),
+      sidebarCollapsed:button.closest('#sidebar').classList.contains('collapsed'),
+      shellCollapsed:button.closest('#app').classList.contains('collapsed'),
+      focused:button === document.activeElement
+    }));
+    assert.equal(actual.expanded, String(expanded));
+    assert.equal(actual.sidebarCollapsed, !expanded);
+    assert.equal(actual.shellCollapsed, !expanded);
+    if (focused) assert.ok(actual.focused, 'The toggle retains focus');
+    assert.equal(await page.evaluate(key => localStorage.getItem(key),key),expectedPreference);
+  }
+  const originalViewport = page.viewportSize();
+  const originalTheme = await page.evaluate(() => caffootThemePreference());
+  for (const theme of ['light','dark']) for (const width of [320,390,720,721]) {
+    await page.setViewportSize({width,height:900});
+    await page.evaluate(({key,theme}) => { localStorage.removeItem(key); caffootSetTheme(theme); },{key,theme});
+    await page.reload();
+    await page.locator('#app[aria-busy="false"]').waitFor();
+    await check(true,null);
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+    await check(false,'true',true);
+    await page.reload();
+    await page.locator('#app[aria-busy="false"]').waitFor();
+    await check(false,'true');
+    await toggle.focus();
+    await page.keyboard.press('Space');
+    await check(true,'false',true);
+    await page.reload();
+    await page.locator('#app[aria-busy="false"]').waitFor();
+    await check(true,'false');
+    await toggle.click();
+    await check(false,'true',true);
+    await toggle.click();
+    await check(true,'false',true);
+  }
+  await page.evaluate(({key,theme}) => { localStorage.removeItem(key); caffootSetTheme(theme); },
+    {key,theme:originalTheme});
+  await page.setViewportSize(originalViewport);
+}
+
 async function checkDashboard(session) {
   const {layoutSuite}=require('../fixtures/ui-layout.cjs');
   const one={count:1}, action={count:1,title:true,reachable:true};
@@ -46,6 +94,7 @@ async function checkDashboard(session) {
     lifecycle,empty:lifecycle,reset:lifecycle
   });
   const {page, context, address} = session;
+  await checkSidebarState(session);
   const before = await state(page);
   await checkNativeDashboard(session,layout);
   await page.getByRole('tab',{name:'Network Insights',exact:true}).click();
@@ -277,4 +326,5 @@ async function checkDashboard(session) {
 }
 
 module.exports.runNative = () => run(checkNativeDashboard);
+module.exports.runSidebar = () => run(checkSidebarState);
 if (require.main === module) run(checkDashboard).catch(error => {console.error(error); process.exitCode = 1;});
