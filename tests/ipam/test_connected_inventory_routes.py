@@ -413,7 +413,8 @@ class ConnectedInventoryRoutesTests(unittest.TestCase):
             device = dict(id='switch', name='Workshop switch', type='Switch', rackId='rack',
                           primaryIp='192.0.2.8', primaryIpMode='basic', notes='Private equipment note',
                           mountType='Rack Mounted', rackUHeight=2,
-                          typeDetails=dict(portCount='24', macAddress='Private hardware attribute'))
+                          typeDetails=dict(portCount='24', macAddress='Private hardware attribute',
+                                           cameraType='Private unrelated classification', powerOutlets=77))
             self.db.execute('UPDATE inventory_devices SET record_json=? WHERE id=?', (json.dumps(device), 'switch'))
             self.db.execute("UPDATE inventory_batch1_devices SET details=json_remove(details, '$.networkInterfaces') WHERE identity='switch'")
             subnet = dict(id='subnet', name='Workshop network', kind='network',
@@ -428,6 +429,7 @@ class ConnectedInventoryRoutesTests(unittest.TestCase):
         self.assertNotIn('Private equipment note', json.dumps(owner))
         self.assertNotIn('Private subnet note', json.dumps(owner))
         self.assertNotIn('Private hardware attribute', json.dumps(owner))
+        self.assertNotIn('Private unrelated classification', json.dumps(owner))
         self.assertEqual(owner['inventory']['devices'][0]['graphic'],
                          dict(type='Switch', mountType='Rack Mounted', rackUHeight=2, portCount=24))
         self.assertEqual(owner['inventory']['accessories'][0]['graphic'], dict(type='patch', portCount=6))

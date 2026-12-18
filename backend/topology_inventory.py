@@ -2,6 +2,7 @@
 import json
 
 from .advanced_inventory_storage import read_advanced_inventory
+from .connected_device_types import IP_CAMERA, POE_INJECTOR
 from .connected_infrastructure import read_connected_inventory
 from .network_connectivity import network_poe_paths
 from .network_interfaces import canonical_ip
@@ -33,22 +34,33 @@ def _graphic_count(value):
 
 
 def _graphic_projection(row, details, *, accessory=False):
-    # Share only the facts used to select an approved original design.
+    # Only the applicable Device or accessory fields may select an approved design.
     graphic = {}
-    for key in ('type', 'mountType', 'pduMountingOrientation'):
-        value = row.pop(key, None)
+    device_type = row.pop('type', None)
+    kind = device_type.strip().lower() if isinstance(device_type, str) else ''
+    mounting = row.pop('mountType', None)
+    orientation = row.pop('pduMountingOrientation', None)
+    for key, value in (('type', device_type), ('mountType', mounting)):
         if isinstance(value, str) and 0 < len(value) <= 100:
             graphic[key] = value
+    if kind == 'pdu' and orientation in ('Horizontal', 'Vertical (0U)'):
+        graphic['pduMountingOrientation'] = orientation
     if row.pop('isVirtual', None) is True:
         graphic['isVirtual'] = True
-    for key in ('cameraType', 'printerType', 'scannerType'):
-        value = details.get(key)
-        if isinstance(value, str) and 0 < len(value) <= 100:
-            graphic[key] = value
+    variant = {IP_CAMERA:'cameraType', 'printer':'printerType', 'scanner':'scannerType'}.get(kind)
+    value = details.get(variant) if variant else None
+    if isinstance(value, str) and 0 < len(value) <= 100:
+        graphic[variant] = value
+    count_field = ({
+        'switch':'portCount', 'layer 3 switch':'portCount', 'router':'portCount', 'firewall':'portCount',
+        'ups':'powerOutlets', 'pdu':'pduOutletCount', POE_INJECTOR:'poeChannelCount',
+    } if not accessory else {
+        'patch':'portCount', 'pdu_vertical':'pduOutletCount', 'pdu_horizontal':'pduOutletCount',
+    }).get(kind)
     for key in ('portCount', 'powerOutlets', 'pduOutletCount', 'poeChannelCount'):
-        value = _graphic_count(row.pop(key, None) if accessory else details.get(key))
-        if value is not None:
-            graphic[key] = value
+        value = row.pop(key, None) if accessory else details.get(key)
+        if key == count_field and (count := _graphic_count(value)) is not None:
+            graphic[key] = count
     height = _graphic_count(row.pop('rackUHeight', None))
     if height is not None:
         graphic['rackUHeight'] = height

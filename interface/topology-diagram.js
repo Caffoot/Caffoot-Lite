@@ -31,6 +31,7 @@
         const name = description && node.label.endsWith(suffix) ? node.label.slice(0, -suffix.length) : node.label;
         const notes = detail ? [...new Set([description, ...addresses, node.pathLimit].filter(Boolean))]
             .filter(value => !name.endsWith(' · ' + value)) : [];
+        if (node.rackHeightLabel) notes.unshift(node.rackHeightLabel);
         return {name, notes};
     }
 

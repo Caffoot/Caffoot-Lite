@@ -79,7 +79,7 @@ async function checkProjectedExports() {
                 {id:'mixed', name:'Fictional Mixed Laptop', location:'Workshop', wireless:true,
                     graphic:{type:'Laptop'}},
                 {id:'switch', name:'Fictional Switch', location:'Workshop',
-                    graphic:{type:'Switch', mountType:'Rack Mounted', portCount:24}},
+                    graphic:{type:'Switch', mountType:'Rack Mounted', portCount:24, rackUHeight:2}},
                 {id:'away', name:'Other Location Sentinel', location:'Elsewhere', wireless:true,
                     graphic:{type:'Desktop'}}
             ]};
@@ -117,6 +117,7 @@ async function checkProjectedExports() {
                     assert.match(contents, /\[3 5\] 0 d/);
                     assert.equal((contents.match(/\/Subtype \/Image \/Width 520 \/Height /g) || []).length, 2);
                     assert.match(contents, / re W n /, 'Equipment graphics are clipped to the PDF page bounds.');
+                    assert.match(contents, /\(2U\)/);
                 }
             } else {
                 assert.match(contents, /Wireless/);
@@ -136,6 +137,7 @@ async function checkProjectedExports() {
                     const expected = await page.evaluate(() => window.expectedEquipmentArtwork);
                     assert.ok(expected.every(value => value.startsWith('<svg')));
                     assert.deepEqual(graphics.map(item => item.svg).sort(), expected.sort());
+                    assert.match(contents, /Fictional Switch&#10;2U/);
                     assert.ok(graphics.every(item => /^node-\d+$/.test(item.parent)));
                 } else {
                     assert.match(contents, /Port 7/);

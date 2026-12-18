@@ -365,7 +365,11 @@
         for (const node of seen.values()) {
             const record = node.kind === 'device' ? devices.get(node.deviceId) :
                 node.kind === 'accessory' ? accessories.get(node.id.slice('accessory:'.length)) : null;
-            if (record?.graphic) node.graphic = record.graphic;
+            if (record?.graphic) {
+                node.graphic = record.graphic;
+                const height = endpointNumber(record.graphic.rackUHeight);
+                if (height && record.graphic.mountType === 'Rack Mounted') node.rackHeightLabel = height + 'U';
+            }
         }
         const connectionList = window.caffootTopologyConnectionList?.project({view, records:selected, graph, inventory});
         return {title:`${titles[view]} Topology`, nodes:[...seen.values()].sort(order), edges, columns, rows,

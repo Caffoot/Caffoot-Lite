@@ -639,8 +639,8 @@
             if (placed.has(node.id)) return true;
             if (!Array.isArray(layout) && ['vlan','subnet'].includes(node.kind)) return false;
             throw new TypeError('Topology layout is out of date.');
-        }).map(({id, kind, label, addresses, pathLimit, graphic}) => ({id,
-            label:[label, ...(addresses ?? []), pathLimit].filter(Boolean).join(' · '),
+        }).map(({id, kind, label, addresses, pathLimit, graphic, rackHeightLabel}) => ({id,
+            label:[[label, ...(addresses ?? []), pathLimit].filter(Boolean).join(' · '), rackHeightLabel].filter(Boolean).join('\n'),
             ...(kind === 'wireless' ? {wireless:true} : {}), ...(graphic ? {graphic} : {}),
             ...position(placed.get(id))}));
         const drawn = geometry.edges ? new Set(geometry.edges.map(edge => edge.id)) : null;
