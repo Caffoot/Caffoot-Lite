@@ -504,15 +504,15 @@ Check the saved Device after a permitted catalogue change. Cancel a change you d
 
 ## Record Port Groups
 
-Add Port Groups on a physical Switch, Layer 3 Switch, Router or Firewall to record ports of different types or speeds. Groups already recorded on other Device types remain available to review or correct, but you cannot add another there. For example, record eight 1 Gbit/s RJ45 ports as one group and two 10 Gbit/s SFP+ ports as another. You don't need to list each individual port.
+Add Port Groups on a physical Switch, Layer 3 Switch, Router, Firewall or Network Video Recorder (NVR) to record ports of different types or speeds. Groups already recorded on other Device types remain available to review or correct, but you cannot add another there. For example, record eight 1 Gbit/s RJ45 ports as one group and two 10 Gbit/s SFP+ ports as another. You don't need to list each individual port.
 
 1. Open the Device editor and select **Hardware → Port Groups → Add Port Group**.
-2. Record the known **Port Type**, **Maximum Port Speed** and **Port Count**. Leave unknown details blank. Add another group if needed.
+2. Record the known **Port Type**, **Maximum Port Speed** and **Port Count**. Enter **First Port Number** only if you know where this group’s numbering begins. For example, 24 ports starting at 1 and four ports starting at 25 form two separate confirmed ranges. Leave it blank if the numbering is unknown. Ranges on the same Device cannot overlap.
 3. Select **Save Device**, then open **Device Details → Hardware** to check the saved groups.
 
-This does not enter or move a Primary IP, create a network interface, or change DHCP or IPAM. If you already record individual Network Interfaces, you can select a saved group on a physical interface. Removing a group clears that association, not the interface or any address.
+Recording a group does not create connections or interfaces, change IP addressing or number existing unconfirmed ports. If you record individual Network Interfaces, you can select a saved group on a physical interface. A change that would remove or renumber a port with a documented relationship is refused. Resolve the affected relationship before saving.
 
-![Hardware tab showing separate groups of eight 1 Gbit/s RJ45 ports and two 10 Gbit/s SFP+ ports.](../v2.3.2/screenshots/switch-hardware-port-groups.png)
+![Hardware Port Group for four SFP+ ports at 10 Gbps, with First Port Number set to 25.](screenshots/first-port-number-hardware.png)
 
 ## Record Physical Network Ports And PoE
 
@@ -554,6 +554,12 @@ For example, a physical branch Router with 24 total ports and 8 PoE ports shows 
 ![Saved Hardware Details for a physical Firewall showing 8 total ports, All Ports Support PoE, 8 PoE ports and 0 non-PoE ports.](../../../development-handovers/evidence/poe-physical-network/firewall-details-light-1440.png)
 
 *All ports supply power on this fictional Firewall. Hardware Details calculates the two counts from the saved total and capability.*
+
+## Record Power Inputs
+
+For eligible physical equipment, open **Hardware** in the Device editor and use **Number Of Power Inputs** if you know how many inputs are fitted. Leave it blank if the count is unknown, then select **Save Device**.
+
+A recorded count makes numbered inputs available in **Device Details → Hardware → Power** so separate feeds can be documented. It does not create a feed or assign a number to an existing unnumbered feed. If a count change would remove an input that has a recorded connection, resolve that connection before changing the count.
 
 ## Record Additional Physical Hardware Specifications
 
