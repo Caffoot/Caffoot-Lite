@@ -58,7 +58,7 @@ class VlanMembershipTests(unittest.TestCase):
                            mountType="On A Desk", location="Office", primaryIp="")
         self.group_id = "new-00000000000000000000000000000001"
         create_device(self.db, self.owner, self.device, networking={
-            "details": {"portGroups": [dict(id=self.group_id, portType="RJ45", count=4)]},
+            "details": {"portGroups": [dict(id=self.group_id, portType="RJ45", count=4, firstPortNumber=1)]},
             "reviews": {},
         })
         rack = dict(id="rack", name="Fictional Rack", heightU=12, location="Office")

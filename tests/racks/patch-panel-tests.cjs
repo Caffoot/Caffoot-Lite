@@ -19,7 +19,7 @@ panels = [
 connection.executemany("INSERT INTO inventory_rack_accessories VALUES (?,?,?,?)",
                        [(row["id"], row["rackId"], json.dumps(row), 100 + index) for index, row in enumerate(panels)])
 connection.execute("INSERT INTO inventory_batch1_devices VALUES (?,?)",
-                   ("mounted", json.dumps(dict(portGroups=[dict(id="fixture", count=4)]))))
+                   ("mounted", json.dumps(dict(portGroups=[dict(id="fixture", count=4, firstPortNumber=1)]))))
 connection.commit()
 owner = connection.execute("SELECT id FROM accounts WHERE username='owner'").fetchone()[0]
 port = lambda identity: dict(kind="patch", accessoryId=identity, position=1)

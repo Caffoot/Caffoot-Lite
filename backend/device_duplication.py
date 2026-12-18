@@ -7,6 +7,7 @@ import time
 import uuid
 from pathlib import Path
 
+from .power_connections import EQUIPMENT_TYPES
 from .advanced_inventory_storage import active_records
 from .device_saves import create_device_in_transaction, _is_vm
 from .inventory import reconstruct_inventory
@@ -90,6 +91,8 @@ def copied_detail_fields(source, state):
             allowed -= {'graphics','networkCard'}
     if group in ('computer','server'):
         allowed.add('os')
+    if not virtual and kind in EQUIPMENT_TYPES:
+        allowed.add('powerInputCount')
     if not virtual and kind in ('Switch','Layer 3 Switch','Router','Firewall'):
         allowed |= {'portCount','poeSupport','poePortCount'}
     if virtual:
@@ -155,7 +158,7 @@ def empty_network(active):
     groups = {row['id']:'new-'+str(uuid.uuid4()) for row in active.get('portGroups', [])}
     result = {'networkInterfaces':[], 'portGroups':[], 'wanConnections':[]}
     for row in active.get('portGroups', []):
-        result['portGroups'].append(dict(id=groups[row['id']], **{key:row[key] for key in ('portType','maxSpeed','count') if key in row}))
+        result['portGroups'].append(dict(id=groups[row['id']], **{key:row[key] for key in ('portType','maxSpeed','count','firstPortNumber') if key in row}))
     if not named_interfaces:
         return {'portGroups':result['portGroups']}
     for row in named_interfaces:
@@ -175,7 +178,7 @@ def network_specifications(network):
             raise ValueError('Review the shared network interface specifications.')
     groups = {row['id']:index for index,row in enumerate(network.get('portGroups', []))}
     return {
-        'portGroups':[{key:row[key] for key in ('portType','maxSpeed','count') if key in row} for row in network.get('portGroups',[])],
+        'portGroups':[{key:row[key] for key in ('portType','maxSpeed','count','firstPortNumber') if key in row} for row in network.get('portGroups',[])],
         'networkInterfaces':[dict({key:row[key] for key in ('name','portType','maxSpeed') if key in row},
             **({'portGroup':groups.get(row['portGroupId'])} if row.get('portGroupId') else {})) for row in network.get('networkInterfaces',[]) if row.get('name') is not None and 'adapterNumber' not in row]}
 

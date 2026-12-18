@@ -11,7 +11,7 @@ async function checkNetworkConnectivity({page, context, address}) {
         const response = await context.request.post(address + '/api/devices/create', {headers, data: {
             record: {id, name: id === 'willow' ? 'Willow Switch' : 'Birch Switch',
                 type: 'Switch', mountType: 'Desktop', location: 'Office'},
-            networking: {details: {portGroups: [{id: 'new-0123456789abcdef', portType: 'Ethernet', count: 12}]}, reviews: {}},
+            networking: {details: {portGroups: [{id: 'new-0123456789abcdef', portType: 'Ethernet', count: 12, firstPortNumber: 1}]}, reviews: {}},
         }});
         assert.equal(response.status(), 200, await response.text());
     }

@@ -11,7 +11,7 @@ from backend.permissions import create_user
 from backend.power_connections import (
     delete_power_connection,
     protect_power_equipment_change, read_power_connections, save_power_connection,
-    validate_power_cycles,
+    validate_power_connection_storage, validate_power_cycles,
 )
 from backend.schema import initialise_database
 from enabled_inventory import enable_inventory_features
@@ -35,10 +35,10 @@ class PowerConnectionTests(unittest.TestCase):
             ('other-wall','store','power','A12','a12')
         """)
         for order, (identity, kind, fields) in enumerate((
-                ('ups', 'UPS', {'powerOutlets': '8'}),
-                ('pdu', 'PDU', {'pduOutletCount': 4}),
-                ('server', 'Server - Physical', {}),
-                ('switch', 'Switch', {}),
+                ('ups', 'UPS', {'powerOutlets': '8', 'powerInputCount': 4}),
+                ('pdu', 'PDU', {'pduOutletCount': 4, 'powerInputCount': 4}),
+                ('server', 'Server - Physical', {'powerInputCount': 4}),
+                ('switch', 'Switch', {'powerInputCount': 4}),
                 ('desktop', 'Desktop', {}),
         )):
             record = dict(id=identity, name=identity, type=kind, typeDetails=fields)
@@ -81,6 +81,39 @@ class PowerConnectionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'already in use'):
             self.save(self.record('duplicate-unnumbered', inputNumber=None))
         self.assertIn(feed, read_power_connections(self.db, self.owner))
+
+    def test_numbered_input_requires_confirmed_count_and_preserves_existing_feeds(self):
+        old = self.save(self.record('unnumbered', inputNumber=None))
+        numbered = self.save(self.record('numbered', inputNumber=4))
+        with self.assertRaisesRegex(ValueError, 'within the documented Hardware count'):
+            self.save(self.record('out-of-range', inputNumber=5))
+        previous = {'id': 'server', 'type': 'Server - Physical', 'typeDetails': {'powerInputCount': 4}}
+        for count in (3, None):
+            candidate = previous | {'typeDetails': {'powerInputCount': count} if count else {}}
+            with self.assertRaisesRegex(ValueError, 'documented power input connections'):
+                protect_power_equipment_change(self.db, previous, candidate)
+        protect_power_equipment_change(self.db, previous, previous | {'typeDetails': {'powerInputCount': 5}})
+        self.assertCountEqual(read_power_connections(self.db, self.owner), [old, numbered])
+
+    def test_large_confirmed_count_preserves_high_input_numbers(self):
+        record = {'id': 'server', 'name': 'server', 'type': 'Server - Physical',
+                  'typeDetails': {'powerInputCount': '1000000'}}
+        self.db.execute('UPDATE inventory_devices SET record_json=? WHERE id=?', (json.dumps(record), 'server'))
+        self.db.commit()
+        saved = self.save(self.record(inputNumber=1000000))
+        self.assertEqual(saved['inputNumber'], 1000000)
+        with self.assertRaisesRegex(ValueError, 'within the documented Hardware count'):
+            self.save(self.record('past-count', inputNumber=1000001))
+
+    def test_legacy_numbered_feed_without_count_can_reopen_but_not_gain_unconfirmed_inputs(self):
+        legacy = self.save(self.record('legacy', inputNumber=3))
+        self.db.execute(
+            "UPDATE inventory_devices SET record_json=json_remove(record_json,'$.typeDetails.powerInputCount') WHERE id='server'")
+        self.db.commit()
+        validate_power_connection_storage(self.db)
+        self.save(legacy | {'outletNumber': 2}, expected=legacy)
+        with self.assertRaisesRegex(ValueError, 'within the documented Hardware count'):
+            self.save(self.record('unconfirmed', inputNumber=4))
 
     def test_wall_location_without_device_and_named_socket_occupancy(self):
         first = self.save(self.record(sourceDeviceId=None, sourceLocationId='office'))

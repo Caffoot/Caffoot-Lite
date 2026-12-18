@@ -4179,8 +4179,9 @@ function hierarchyValidateTypes(subnets) {
                     if (!owner || !endpoint.equipment) continue;
                     const groupId = (endpoint.deviceId ? 'device:' : 'accessory:') + owner;
                     if (!groups.has(groupId)) groups.set(groupId, {id:owner, accessoryId:endpoint.accessoryId, name:endpoint.equipment, ports:[]});
-                    groups.get(groupId).ports.push({id:endpoint.id, number:endpoint.position || 0,
-                        label:endpoint.position ? 'Port '+endpoint.position : endpoint.interface || 'Not Recorded',
+                    const number = endpoint.kind === 'group' ? endpoint.number : endpoint.position;
+                    groups.get(groupId).ports.push({id:endpoint.id, number:number || 0,
+                        label:number ? 'Port '+number : endpoint.interface || 'Port Number Not Recorded',
                         membership:tagged ? 'tagged' : 'untagged',
                         canEdit:endpoint.deviceId ? ipamPersistenceBridge.canEditDevice() : ipamPersistenceBridge.canEditRack()});
                 }
@@ -7255,7 +7256,7 @@ function openIpModal(ip) {
         function reconcileDuplicationNetworks(draft,fresh) {
             // Match complete shared specifications; a renamed or changed interface needs review.
             const signature=(network,row)=>JSON.stringify([row.name||'',row.portType||'',row.maxSpeed||'',
-                row.portGroupId?(network.portGroups||[]).filter(group=>group.id===row.portGroupId).map(group=>[group.portType||'',group.maxSpeed||'',group.count]):null]);
+                row.portGroupId?(network.portGroups||[]).filter(group=>group.id===row.portGroupId).map(group=>[group.portType||'',group.maxSpeed||'',group.count,group.firstPortNumber]):null]);
             for(const row of draft.rows){
                 const previous=row._network;
                 if(!fresh.networking&&!draft.preview.networking&&!previous?.networkInterfaces?.some(item=>item.adapterNumber))continue;
@@ -7826,7 +7827,7 @@ function openIpModal(ip) {
             storageType:['HDD','SATA HDD','SAS HDD','SATA SSD','SAS SSD','NVMe SSD','Other'],
             raid:['None','RAID 0','RAID 1','RAID 5','RAID 6','RAID 10','Other']
         };
-        Object.assign(deviceDetailFieldLabels,{portCount:'Number Of Ports',wifiGeneration:'Wi-Fi Generation',uplinkSpeed:'Uplink Speed',powerInput:'Power Input',upsRatingVA:'Power Rating (VA)',upsRatingW:'Power Rating (W)',pduType:'PDU Type',pduCurrentRating:'Current Rating (A)',pduOutletCount:'Number Of Power Outlets',cameraChannelCount:'Number Of Camera Channels',poeChannelCount:'Number Of PoE Channels',cameraType:'Camera Type',scannerType:'Scanner Type',scannerDocumentSize:'Maximum Document Size',scannerAdf:'Automatic Document Feeder',scannerDuplex:'Duplex Scanning'});
+        Object.assign(deviceDetailFieldLabels,{portCount:'Number Of Ports',wifiGeneration:'Wi-Fi Generation',uplinkSpeed:'Uplink Speed',powerInput:'Power Input',powerInputCount:'Number Of Power Inputs',upsRatingVA:'Power Rating (VA)',upsRatingW:'Power Rating (W)',pduType:'PDU Type',pduCurrentRating:'Current Rating (A)',pduOutletCount:'Number Of Power Outlets',cameraChannelCount:'Number Of Camera Channels',poeChannelCount:'Number Of PoE Channels',cameraType:'Camera Type',scannerType:'Scanner Type',scannerDocumentSize:'Maximum Document Size',scannerAdf:'Automatic Document Feeder',scannerDuplex:'Duplex Scanning'});
         Object.assign(deviceDetailFieldChoices,{
             cameraType:['Dome','Bullet','Turret','PTZ','Other'],
             wifiGeneration:['802.11a/b/g','Wi-Fi 4','Wi-Fi 5','Wi-Fi 6','Wi-Fi 6E','Wi-Fi 7','Other'],
@@ -7835,7 +7836,7 @@ function openIpModal(ip) {
             pduType:['Basic','Metered','Monitored','Switched','Other'],scannerType:['Flatbed','Sheet-fed','Flatbed with Feeder','Portable','Other'],
             scannerDocumentSize:['A6','A5','A4','A3','A2','Letter','Legal','Other'],scannerAdf:['yes','no'],scannerDuplex:['yes','no']
         });
-        const wholeHardwareNumbers = new Set(['pduOutletCount', 'cameraChannelCount', 'poeChannelCount']);
+        const wholeHardwareNumbers = new Set(['pduOutletCount', 'cameraChannelCount', 'poeChannelCount', 'powerInputCount']);
         const optionalHardwareNumbers = new Set(['upsRatingVA','upsRatingW','pduCurrentRating',...wholeHardwareNumbers]);
         const optionalPhysicalHardwareFields = new Set(['cameraType','wifiGeneration','uplinkSpeed','powerInput','pduType','scannerType','scannerDocumentSize','scannerAdf','scannerDuplex',...optionalHardwareNumbers]);
         function hardwareDetailValue(key,value) {
@@ -7847,7 +7848,7 @@ function openIpModal(ip) {
         function prepareOptionalHardwareDetails(type,details,virtual,previous={}) {
             const allowed=new Set(getDetailFieldsForDeviceType(type,virtual));
             for(const key of [...optionalPhysicalHardwareFields,'portCount']) {
-                if(!allowed.has(key)) { if(!Object.hasOwn(previous,key))delete details[key]; continue; }
+                if(!allowed.has(key)) { if(key==='powerInputCount'||!Object.hasOwn(previous,key))delete details[key]; continue; }
                 if(key==='portCount'&&!supportsPhysicalDevicePoe(type,virtual))continue;
                 if(JSON.stringify(details[key])===JSON.stringify(previous[key]))continue;
                 const raw=String(details[key]??'').trim();
@@ -7974,12 +7975,13 @@ function openIpModal(ip) {
         }
         const historicalTabletHardwareFields=['graphics','networkCard'];
         function getDetailFieldsForDeviceType(type,virtual=false) {
+            const powerInputs = !virtual && window.caffootConnectedPower?.equipmentKind({type}) ? ['powerInputCount'] : [];
             const group=type===networkVideoRecorderType?'nvr':type===poeInjectorType?'poeInjector':type===ipCameraType?'ipCamera':deviceTypeDetailGroups[String(type||'').toLowerCase().trim()];
-            if(supportsPhysicalDevicePoe(type,virtual))return ['portCount','poeSupport','poePortCount',
+            if(supportsPhysicalDevicePoe(type,virtual))return [...powerInputs,'portCount','poeSupport','poePortCount',
                 ...(type==='Layer 3 Switch'?deviceDetailFieldProfiles.network:(deviceDetailFieldProfiles[group]||[])).filter(key=>key!=='portCount'),...getSoftwareFieldsForDeviceType(type)];
-            if(group==='computer')return [...(['Desktop','Laptop'].includes(type)?['storageType']:[]),...deviceDetailFieldProfiles.computer.filter(k=>!legacySoftwareFieldKeys.includes(k)&&(type!=='Tablet'||!historicalTabletHardwareFields.includes(k))),...getSoftwareFieldsForDeviceType(type)];
-            if(group==='server')return [...(type==='Server - Physical'?['storageType']:[]),...deviceDetailFieldProfiles.server.filter(k=>!legacyServerServiceFieldKeys.includes(k)),...getAvailableServerServiceFieldKeys(),...getSoftwareFieldsForDeviceType(type)];
-            return [...(deviceDetailFieldProfiles[group] || []).filter(key=>!virtual||!optionalPhysicalHardwareFields.has(key)&&!(group==='nas'&&key==='storageType')),...getSoftwareFieldsForDeviceType(type)];
+            if(group==='computer')return [...powerInputs,...(['Desktop','Laptop'].includes(type)?['storageType']:[]),...deviceDetailFieldProfiles.computer.filter(k=>!legacySoftwareFieldKeys.includes(k)&&(type!=='Tablet'||!historicalTabletHardwareFields.includes(k))),...getSoftwareFieldsForDeviceType(type)];
+            if(group==='server')return [...powerInputs,...(type==='Server - Physical'?['storageType']:[]),...deviceDetailFieldProfiles.server.filter(k=>!legacyServerServiceFieldKeys.includes(k)),...getAvailableServerServiceFieldKeys(),...getSoftwareFieldsForDeviceType(type)];
+            return [...powerInputs,...(deviceDetailFieldProfiles[group] || []).filter(key=>!virtual||!optionalPhysicalHardwareFields.has(key)&&!(group==='nas'&&key==='storageType')),...getSoftwareFieldsForDeviceType(type)];
         }
         // Keep persisted typeDetails keys unchanged while separating physical and software controls.
         function isSoftwareDetailField(key) {
@@ -10418,7 +10420,7 @@ function openIpModal(ip) {
             }
             function capture() {
                 hardware?.querySelectorAll('[data-network-port-group]').forEach(root => {
-                    readFields(root,portGroups.find(row => row.id === root.dataset.networkPortGroup),['count']);
+                    readFields(root,portGroups.find(row => row.id === root.dataset.networkPortGroup),['count','firstPortNumber']);
                 });
                 const groups = isVirtualDeviceForm() ? [] : portGroups;
                 if (!model) return groups.length || initial.portGroups?.length ? {portGroups:groups} : null;
@@ -10474,6 +10476,7 @@ function openIpModal(ip) {
                 if (!slot) return;
                 const rows = [...hardware.querySelectorAll('[data-network-port-group]')].map(row => ({
                     id: row.dataset.networkPortGroup, count: row.querySelector('[data-field="count"]').value,
+                    firstPortNumber: row.querySelector('[data-field="firstPortNumber"]').value,
                 }));
                 const name = form.querySelector('#dev-name')?.value || '';
                 window.caffootNetworkConnectivity?.mountPreview(slot, {id: device?.id, name}, rows);
@@ -10491,6 +10494,7 @@ function openIpModal(ip) {
                             fieldMarkup('Port Type','portType',row.portType) +
                             fieldMarkup('Maximum Port Speed','maxSpeed',row.maxSpeed) +
                             fieldMarkup('Port Count','count',row.count) +
+                            fieldMarkup('First Port Number','firstPortNumber',row.firstPortNumber) +
                             editorButton('Remove Port Group','remove-port-group') + '</div></fieldset>').join('') +
                         (allowNew ? editorButton('Add Port Group','add-port-group') : '') +
                         '<div data-documentation-port-schematic></div>';
@@ -10745,7 +10749,7 @@ function openIpModal(ip) {
             panel.addEventListener('click',handleNetworkClick);
             direct.addEventListener('click',handleNetworkClick);
             hardware?.addEventListener('input', event => {
-                if (event.target.matches('[data-field="count"]')) updatePortSchematic();
+                if (event.target.matches('[data-field="count"],[data-field="firstPortNumber"]')) updatePortSchematic();
             });
             hardware?.addEventListener('click',event => {
                 const button = event.target.closest('[data-network-edit]');
@@ -10953,7 +10957,8 @@ function openIpModal(ip) {
             const groups = recordedNetwork(device.id).portGroups || [];
             if (!groups.length || isRecordedVirtualMachine(device)) return '';
             const list = groups.map((group,index) => '<li>' +
-                ([group.portType,group.maxSpeed,group.count && group.count + (group.count === 1 ? ' port' : ' ports')]
+                ([group.portType,group.maxSpeed,group.count && group.count + (group.count === 1 ? ' port' : ' ports'),
+                    group.firstPortNumber && 'First Port Number: ' + group.firstPortNumber]
                     .filter(Boolean).map(escapeHtml).join(' · ') || 'Port Group ' + (index + 1)) + '</li>');
             return '<section class="device-details-section device-review-panel full"><h3>Port Groups</h3><ul>' +
                 list.join('') + '</ul></section>';
@@ -14783,6 +14788,8 @@ void (async () => {
             return rejectDeviceField(field, 'Enter a six-octet MAC address.');
           if (field.dataset.field === 'count' && value && (!Number.isSafeInteger(Number(value)) || Number(value) < 1))
             return rejectDeviceField(field, 'Port group count must be a positive whole number.');
+          if (field.dataset.field === 'firstPortNumber' && value && (!Number.isSafeInteger(Number(value)) || Number(value) < 1))
+            return rejectDeviceField(field, 'First Port Number must be a positive whole number.');
           if (field.dataset.field === 'interfaceId' && !value) {
             const id = field.closest('[data-network-wan]').dataset.networkWan;
             const saved = recordedNetwork(deviceId).wanConnections?.find(row => row.id === id);

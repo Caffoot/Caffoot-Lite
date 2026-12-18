@@ -25,7 +25,7 @@ def _rack(connection, identity):
 
 
 def _port(endpoint):
-    number = endpoint.get('position')
+    number = endpoint.get('number') if endpoint['kind'] == 'group' else endpoint.get('position')
     if endpoint.get('interface'):
         return endpoint['interface']
     if number is not None:

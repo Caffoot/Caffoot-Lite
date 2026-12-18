@@ -383,16 +383,56 @@
                 row.interfaceId === descriptor.interfaceId;
             if (row.kind !== descriptor.kind) return false;
             return row.kind === 'group' ? row.deviceId === descriptor.deviceId &&
-                row.groupId === descriptor.groupId && row.position === descriptor.position :
+                row.groupId === descriptor.groupId && row.position === descriptor.position &&
+                (descriptor.number === undefined || row.number === descriptor.number) :
                 row.kind === 'patch' ? row.accessoryId === descriptor.accessoryId && row.position === descriptor.position :
                 row.kind === 'socket' ? row.socketId === descriptor.socketId :
                 row.deviceId === descriptor.deviceId && row.position === descriptor.position;
         });
     }
 
+    function groupPortOwner(groups, deviceId) {
+        let count = 0;
+        const ranges = [];
+        for (const group of groups.map(row => ({...row, first: Number(row.firstPortNumber), count: Number(row.count)}))
+            .filter(row => Number.isSafeInteger(row.first) && row.first > 0 &&
+                Number.isSafeInteger(row.count) && row.count > 0 &&
+                Number.isSafeInteger(row.first + (row.count - 1)))
+            .sort((a, b) => a.first - b.first)) {
+            const previous = ranges.at(-1);
+            if (previous && previous.first + (previous.count - 1) >= group.first) return null;
+            ranges.push({...group, offset: count});
+            count += group.count;
+        }
+        if (!count) return null;
+        return {
+            count,
+            display(index) {
+                const group = ranges.find(row => row.offset < index && index - row.offset <= row.count);
+                if (!group) return null;
+                const position = index - group.offset;
+                const number = group.first + (position - 1);
+                return {number, label: 'Port ' + number, type: group.portType,
+                    endpoint: {kind: 'group', deviceId, groupId: group.id, position, number}};
+            },
+            index(groupId, position) {
+                const group = ranges.find(row => row.id === groupId);
+                return group && position > 0 && position <= group.count ? group.offset + position : null;
+            },
+        };
+    }
+
+    function endpointLabel(row) {
+        const value = row.kind === 'group' ? row.number : row.position;
+        if (row.interface) return row.interface;
+        if (!value) return 'Port Number Not Recorded';
+        const prefix = {'injector-in': 'Data In', 'injector-out': 'PoE Out'}[row.kind] || 'Port';
+        return prefix + ' ' + value;
+    }
+
     function listedEnd(row) {
         return row?.kind === 'socket' ? row.location + ' · ' + row.reference :
-            row ? [row.equipment, row.interface || (row.position ? 'Port ' + row.position : '')].filter(Boolean).join(' · ') : '';
+            row ? [row.equipment, endpointLabel(row)].filter(Boolean).join(' · ') : '';
     }
 
     function touching(graph, id) {
@@ -430,11 +470,11 @@
         };
     }
 
-    function portCandidates(graph, source) {
+    function portCandidates(graph, source, local) {
         const targets = [];
         function available(descriptor) {
             const row = stableEndpoint(graph, descriptor);
-            return !row || row.id === source || !touching(graph, row.id).length;
+            return !row || row.id !== local && (row.id === source || !touching(graph, row.id).length);
         }
         function endpoints(records, descriptor) {
             return records.filter(record => available(descriptor(record))).map(record => ({
@@ -448,26 +488,25 @@
                 const ports = endpoints((hardware.networkInterfaces || []).filter(row => row.name)
                     .map(row => ({id: row.id, label: row.name})),
                 row => ({kind: 'interface', deviceId: device.id, interfaceId: row.id}));
-                const groups = hardware.portGroups || [];
-                let numbered;
-                if (groups.length === 1) {
-                    const group = groups[0];
-                    const count = Number(group.count);
-                    const endpoint = position => ({kind: 'group', deviceId: device.id, groupId: group.id, position});
-                    if (Number.isSafeInteger(count) && count > 0) numbered = {
-                        count, groupId: group.id,
-                        ports(start) {
-                            const visible = [];
-                            for (let position = start; position < start + pageSize && position <= count; position++) {
-                                const descriptor = endpoint(position);
-                                if (available(descriptor)) visible.push({
-                                    id: group.id + ':' + position, label: 'Port ' + position, endpoint: descriptor,
-                                });
-                            }
-                            return visible;
-                        },
-                    };
-                }
+                const known = groupPortOwner(hardware.portGroups || [], device.id);
+                const numbered = known && {
+                    count: known.count, index: known.index,
+                    ports(start) {
+                        const visible = [];
+                        const remaining = Math.min(pageSize, known.count - start + 1);
+                        for (let offset = 0; offset < remaining; offset++) {
+                            const port = known.display(start + offset);
+                            if (port && available(port.endpoint)) visible.push({
+                                id: port.endpoint.groupId + ':' + port.endpoint.position,
+                                label: port.label, endpoint: port.endpoint,
+                            });
+                        }
+                        return visible;
+                    },
+                };
+                const existing = graph.endpoints.find(row => row.id === source && row.deviceId === device.id &&
+                    row.kind === 'group' && !row.number && !row.interfaceId);
+                if (existing) ports.push({id: existing.id, label: endpointLabel(existing), endpoint: existing.id});
                 if (ports.length || numbered) targets.push({id: device.id, label: device.name, ports, numbered});
             }
         }
@@ -491,7 +530,7 @@
         const stable = stableEndpoint(graph, port.endpoint);
         const currentCable = touching(graph, stable?.id)[0] || null;
         const remote = currentCable && otherEnd(graph, currentCable, stable.id);
-        const candidates = portCandidates(graph, remote?.id);
+        const candidates = portCandidates(graph, remote?.id, stable?.id);
         if (stable) {
             for (const target of candidates) target.ports = target.ports.filter(item =>
                 stableEndpoint(graph, item.endpoint)?.id !== stable.id);
@@ -500,12 +539,11 @@
         const existingPort = existingEquipment?.ports.find(item => stableEndpoint(graph, item.endpoint)?.id === remote.id);
         const sockets = (graph.sockets || []).filter(row => row.kind === 'network').map(row => ({...row}));
         const targetSocket = remote?.socketId && sockets.find(row => row.id === remote.socketId);
-        const savedNumber = remote?.kind === 'group' && existingEquipment?.numbered?.groupId === remote.groupId &&
-            remote.position > 0 ? remote.position : null;
+        const savedIndex = remote?.kind === 'group' && existingEquipment?.numbered?.index(remote.groupId, remote.position);
         const currentTarget = targetSocket ? {kind: 'socket', locationId: targetSocket.locationId,
             socketId: targetSocket.id} : existingPort ? {kind: 'equipment',
-            equipmentId: existingEquipment.id, portId: existingPort.id} : savedNumber ?
-            {kind: 'equipment', equipmentId: existingEquipment.id, portId: remote.groupId + ':' + savedNumber, number: savedNumber} : null;
+            equipmentId: existingEquipment.id, portId: existingPort.id} : savedIndex ?
+            {kind: 'equipment', equipmentId: existingEquipment.id, portId: remote.groupId + ':' + remote.position, number: savedIndex} : null;
         const locations = (graph.locations || []).map(row => ({...row, id: row.id || row.name}));
         const review = locateMembership(graph, stable?.id);
         const membership = review ? {
@@ -542,22 +580,14 @@
         if (!placement || !inventory || inventory.isVirtual(device) || !groups.length) return;
         const section = element('section', '', {class: 'device-details-section device-review-panel full'});
         section.append(element('h3', 'Network Ports'));
-        // Existing Hardware fields do not record a starting number for
-        // mixed Port Groups; do not guess manufacturer socket positions.
-        if (groups.length !== 1) return;
-        const group = groups[0];
+        const ports = groupPortOwner(groups, device.id);
+        if (!ports) return;
         const diagram = element('div');
         const editor = element('div');
         section.append(diagram, editor);
         placement.append(section);
         renderSchematic(diagram, {
-            name: device.name, count: Number(group.count),
-            portAt(position) {
-                return {
-                    number: position, label: 'Port ' + position, type: group.portType,
-                    endpoint: {kind: 'group', deviceId: device.id, groupId: group.id, position},
-                };
-            },
+            name: device.name, count: ports.count, portAt: ports.display,
             async selectPort(port, button) {
                 const graph = await request('connected-infrastructure');
                 if (editable && editor.isConnected && button.getAttribute('aria-pressed') === 'true') {
@@ -578,7 +608,7 @@
         if (!endpoint) throw Error('Open Device Details and select a documented network port.');
         const group = inventory.hardware(deviceId).portGroups?.find(row => row.id === endpoint.groupId);
         openDocumentedPort(root, device, {
-            label: endpoint.position ? 'Port ' + endpoint.position : endpoint.interface,
+            label: endpointLabel(endpoint),
             type: group?.portType, endpoint: endpoint.id,
         }, graph, trigger, onSaved);
     }
@@ -620,16 +650,13 @@
 
     function mountPreview(root, device, groups) {
         root.replaceChildren();
-        if (groups.length !== 1 || inventory?.isVirtual(device)) return;
-        const group = groups[0];
+        const ports = groupPortOwner(groups, device.id);
+        if (!ports || inventory?.isVirtual(device)) return;
         renderSchematic(root, {
-            name: device.name || 'Network Equipment', count: Number(group.count),
-            portAt(position) { return {number: position}; },
+            name: device.name || 'Network Equipment', count: ports.count, portAt: ports.display,
             selectPort(record) {
-                if (!inventory?.canRead('Devices') || !device.id || !group.id) return {};
-                return request('connected-infrastructure').then(graph => portSummary(graph, {
-                    kind: 'group', deviceId: device.id, groupId: group.id, position: record.number,
-                }));
+                if (!inventory?.canRead('Devices') || !device.id || !record.endpoint.groupId) return {};
+                return request('connected-infrastructure').then(graph => portSummary(graph, record.endpoint));
             },
         });
     }
@@ -641,20 +668,18 @@
         devicePorts(device, groups, hardware, false);
         devicePorts(device, groups, networking, inventory.canEdit('Devices'));
         const inputs = (record.networkInterfaces || []).filter(row => row.name);
-        if (!networking || !inputs.length) return;
+        if (!networking || !inputs.length && !groups.some(row => !row.firstPortNumber)) return;
         const section = element('section', '', {class: 'device-details-section device-review-panel full'});
         const list = element('ul');
         const details = element('div', '', {class: 'documented-port-summary'});
         const editor = element('div');
         section.append(element('h3', 'Recorded Network Ports'), list, details, editor);
         let generation = 0;
-        for (const input of inputs) {
+        function addPort(port) {
             const row = element('li');
-            const button = element('button', input.name, {type: 'button', class: 'btn btn-outline'});
+            const button = element('button', port.label, {type: 'button', class: 'btn btn-outline'});
             button.addEventListener('click', async () => {
                 const active = ++generation;
-                const port = {label: input.name, type: input.portType,
-                    endpoint: {kind: 'interface', deviceId: device.id, interfaceId: input.id}};
                 editor.replaceChildren();
                 try {
                     const graph = await request('connected-infrastructure');
@@ -668,7 +693,19 @@
             row.append(button);
             list.append(row);
         }
-        networking.append(section);
+        for (const input of inputs) addPort({label: input.name, type: input.portType,
+            endpoint: {kind: 'interface', deviceId: device.id, interfaceId: input.id}});
+        if (inputs.length) networking.append(section);
+        if (groups.some(row => !row.firstPortNumber)) {
+            request('connected-infrastructure').then(graph => {
+                if (!networking.isConnected) return;
+                for (const endpoint of graph.endpoints.filter(row => row.kind === 'group' && row.deviceId === device.id &&
+                        !row.number && !row.interfaceId)) {
+                    addPort({label: endpointLabel(endpoint), endpoint: endpoint.id});
+                }
+                if (list.childElementCount && !section.isConnected) networking.append(section);
+            }).catch(() => {});
+        }
     }
 
     function canViewPatch() {
@@ -691,7 +728,7 @@
                 const connections = touching(graph, endpoint?.id).map(cable => otherEnd(graph, cable, endpoint.id))
                     .map(row => ({
                         equipment: row.kind === 'socket' ? row.location : row.equipment,
-                        port: row.kind === 'socket' ? row.reference : row.interface || 'Port ' + row.position,
+                        port: row.kind === 'socket' ? row.reference : endpointLabel(row),
                         socket: row.kind === 'socket',
                     }));
                 if (path.isConnected && button.getAttribute('aria-pressed') === 'true') {

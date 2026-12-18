@@ -269,12 +269,18 @@ def guard_device_network_endpoints(connection, device_id, proposed_device, propo
         raise RuntimeError('Endpoint changes require an inventory transaction')
     if not has_network_connectivity_storage(connection):
         return
-    active = proposed_active if proposed_active is not None else _active_device(connection, device_id)
+    previous = _active_device(connection, device_id)
+    active = proposed_active if proposed_active is not None else previous
     for endpoint in connection.execute(
             f'SELECT {_ENDPOINT_COLUMNS} FROM connected_network_endpoints WHERE device_id=?',
             (device_id,)).fetchall():
         if not _device_endpoint_is_valid(endpoint, proposed_device, active):
             _remove_unused_endpoint(connection, endpoint[0])
+        elif endpoint[1] == 'group' and (
+                (_group_by_id(previous, endpoint[5]) or {}).get('firstPortNumber') !=
+                (_group_by_id(active, endpoint[5]) or {}).get('firstPortNumber')):
+            if endpoint[7] or _endpoint_in_use(connection, endpoint[0]):
+                raise ValueError('Resolve documented endpoint relationships before changing First Port Number')
         elif (not _eligible_poe_source(endpoint, proposed_device) and connection.execute(
                 'SELECT 1 FROM connected_network_cables WHERE poe_source_endpoint=? LIMIT 1',
                 (endpoint[0],)).fetchone()):
@@ -296,7 +302,7 @@ def guard_accessory_network_endpoints(connection, accessory_id, proposed_accesso
             _remove_unused_endpoint(connection, endpoint_id)
 
 
-def _remove_unused_endpoint(connection, endpoint_id):
+def _endpoint_in_use(connection, endpoint_id):
     linked = connection.execute(
         'SELECT 1 FROM connected_network_cables WHERE endpoint_a=? OR endpoint_b=? LIMIT 1',
         (endpoint_id, endpoint_id),
@@ -304,7 +310,11 @@ def _remove_unused_endpoint(connection, endpoint_id):
     membership = has_vlan_membership_storage(connection) and connection.execute(
         'SELECT 1 FROM connected_vlan_memberships WHERE endpoint_id=? LIMIT 1', (endpoint_id,),
     ).fetchone()
-    if linked or membership:
+    return bool(linked or membership)
+
+
+def _remove_unused_endpoint(connection, endpoint_id):
+    if _endpoint_in_use(connection, endpoint_id):
         raise ValueError('Resolve documented endpoint relationships before saving this change')
     try:
         connection.execute('DELETE FROM connected_network_endpoints WHERE id=?', (endpoint_id,))
@@ -355,11 +365,11 @@ def _port_input(descriptor):
     if not isinstance(kind, str) or kind not in expected:
         raise ValueError('Choose a supported network endpoint type')
     keys = set(descriptor)
-    permitted = expected[kind] | ({'interfaceId'} if kind == 'group' else set())
+    permitted = expected[kind] | ({'interfaceId', 'number'} if kind == 'group' else set())
     if not expected[kind] <= keys <= permitted:
         raise ValueError('Choose a valid network endpoint')
     values = {key: text(value, 'endpoint identifier', limit=100)
-              for key, value in descriptor.items() if key not in ('kind', 'position')}
+              for key, value in descriptor.items() if key not in ('kind', 'position', 'number')}
     position = descriptor.get('position', 0)
     if 'position' in keys and (type(position) is not int or not 1 <= position <= _MAX_PORT_NUMBER):
         raise ValueError('Enter a valid documented port number')
@@ -422,6 +432,14 @@ def resolve_network_endpoint(connection, account_id, reference):
         existing = named
     else:
         existing = _find_numbered_endpoint(connection, proposed)
+    if kind == 'group':
+        group = _group_by_id(_active_device(connection, device_id), group_id)
+        start = _count(group.get('firstPortNumber'))
+        if 'number' in reference and (type(reference['number']) is not int or not start or
+                                     reference['number'] != start + position - 1):
+            raise ValueError('Port numbering has changed. Reopen the editor and choose the recorded port')
+        if not start and (not existing or interface_id and existing[-1] != interface_id):
+            raise ValueError('Confirm First Port Number for this Hardware Port Group')
     if named and kind == 'group' and (not existing or existing[0] != named[0]):
         # If a named-only endpoint already owns a cable or membership, preserve
         # its identity when it is explicitly mapped to a previously unused slot.
@@ -460,6 +478,10 @@ def _public_endpoint(connection, endpoint):
                 result['interface'] = _display_text(details['name'])
         if group:
             result['groupId'] = group
+            hardware = _group_by_id(_active_device(connection, device), group)
+            first = _count(hardware.get('firstPortNumber')) if hardware else 0
+            if first and position:
+                result['number'] = first + position - 1
     if accessory:
         record = _source_record(connection, 'inventory_rack_accessories', accessory) or {}
         result.update(accessoryId=accessory, equipment=_display_text(record.get('name') or 'Patch Panel'),
@@ -484,7 +506,8 @@ def _endpoint_audit_label(connection, endpoint):
     if endpoint[1] in ('injector-in', 'injector-out'):
         port = 'Data In' if endpoint[1] == 'injector-in' else 'PoE Out'
         return f'{record.get("equipment")} {port} {record["position"]}'
-    port = record.get('interface') or ('Port ' + str(record.get('position', 'Not Recorded')))
+    number = record.get('number') if endpoint[1] == 'group' else record.get('position')
+    port = record.get('interface') or (f'Port {number}' if number else 'Port Number Not Recorded')
     return f'{record.get("equipment")} {port}'
 
 

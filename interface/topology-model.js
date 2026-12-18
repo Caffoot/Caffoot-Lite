@@ -77,7 +77,7 @@
             if (!['patch', 'group', 'interface', 'injector-in', 'injector-out'].includes(kind)) return null;
             const owner = equipmentNode(accessoryId ? 'accessory' : 'device', accessoryId || deviceId);
             if (!owner) return null;
-            const number = endpointNumber(position);
+            const number = endpointNumber(kind === 'group' ? endpoint.number : position);
             const interfaceName = text(endpoint.interface);
             const port = number ? `${kind === 'injector-in' ? 'Data In' :
                 kind === 'injector-out' ? 'PoE Out' : 'Port'} ${number}` : '';

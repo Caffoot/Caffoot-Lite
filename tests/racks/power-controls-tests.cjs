@@ -54,6 +54,26 @@ async function check(page, width, dark) {
     await page.getByRole('button', {name: 'Network Port Details', exact: true}).press('Enter');
     assert.deepEqual(await page.evaluate(() => window.selectedPort), ['out', 2]);
 
+    await page.evaluate(async () => {
+        const power = window.caffootConnectedPower;
+        const root = document.getElementById('power');
+        await power.mountEquipment(root, {
+            equipment: {id: 'large-switch', name: 'Fictional Large Switch', type: 'Switch',
+                typeDetails: {powerInputCount: '1000000'}},
+            devices: [], accessories: [], canEdit: () => true,
+            getPower: () => ({powerConnections: [], sockets: [], locations: []})
+        });
+    });
+    const inputButtons = page.locator('[data-power-existing-input]');
+    assert.equal(await inputButtons.count(), 24);
+    assert.equal(await page.getByRole('button', {name: 'Power Connection: PSU 1', exact: true}).count(), 1);
+    assert.equal(await page.getByRole('status').textContent(), 'Page 1 of 41667');
+    await page.getByRole('button', {name: 'Next', exact: true}).press('Enter');
+    assert.equal(await inputButtons.count(), 24);
+    assert.equal(await page.getByRole('button', {name: 'Power Connection: PSU 25', exact: true}).count(), 1);
+    assert.equal(await page.getByRole('button', {name: 'Power Connection: PSU 1', exact: true}).count(), 0);
+    assert.equal(await page.getByRole('status').textContent(), 'Page 2 of 41667');
+
     await page.evaluate(() => {
         const input = {label: 'Fictional Server · Power Input', deviceId: 'server'};
         window.caffootConnectedPower.mountConnectionForm(document.getElementById('power'), {

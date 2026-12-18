@@ -52,7 +52,7 @@ class ConnectedInventoryRoutesTests(unittest.TestCase):
             self.db.execute('INSERT INTO inventory_devices VALUES (?,?,?,?,?)',
                             ('switch', switch['name'], json.dumps(switch), 0, 0))
             self.db.execute('INSERT INTO inventory_batch1_devices VALUES (?,?)', ('switch', json.dumps(
-                {'portGroups': [{'id': 'ports', 'count': 6}], 'networkInterfaces': []})))
+                {'portGroups': [{'id': 'ports', 'count': 6, 'firstPortNumber': 1}], 'networkInterfaces': []})))
             self.db.execute('INSERT INTO inventory_racks VALUES (?,?,?)',
                             ('rack', json.dumps({'id': 'rack', 'name': 'Cabinet'}), 0))
             self.db.execute('INSERT INTO inventory_rack_accessories VALUES (?,?,?,?)',

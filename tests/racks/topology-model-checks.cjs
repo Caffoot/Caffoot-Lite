@@ -37,10 +37,10 @@ const inventory = {
 
 const graph = {
     endpoints:[
-        {id:'port-1', kind:'group', deviceId:'router', equipment:'Willow Router', position:25, interface:'SFP+'},
+        {id:'port-1', kind:'group', deviceId:'router', equipment:'Willow Router', position:1, number:25, interface:'SFP+'},
         {id:'port-2', kind:'interface', deviceId:'switch', equipment:'Birch Switch', interface:'Uplink'},
-        {id:'port-3', kind:'group', deviceId:'switch', equipment:'Birch Switch', position:2},
-        {id:'port-4', kind:'group', deviceId:'switch', equipment:'Birch Switch', position:3}
+        {id:'port-3', kind:'group', deviceId:'switch', equipment:'Birch Switch', position:2, number:2},
+        {id:'port-4', kind:'group', deviceId:'switch', equipment:'Birch Switch', position:3, number:3}
     ],
     cables:[{id:'cable', endpointA:'port-1', endpointB:'port-2'}],
     injectorPairs:[],

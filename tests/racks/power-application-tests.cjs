@@ -2,7 +2,7 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const {run} = require('../fixtures/browser-session.cjs');
+const {run, persisted} = require('../fixtures/browser-session.cjs');
 
 async function checkPower({context, address, page}) {
     const token = (await (await context.request.get(address + '/api/session')).json()).csrf_token;
@@ -86,6 +86,47 @@ async function checkPower({context, address, page}) {
     assert.equal(feed.sourceDeviceId, null);
     assert.equal(feed.outletNumber, null);
 
+
+    // A confirmed Hardware count does not convert the existing equipment-level feed.
+    const switchId = 'Fictional Power Switch';
+    await page.evaluate(id => { closeModal(true); openDeviceModal(id); }, switchId);
+    await page.locator('#device-form-tab-hardware').click();
+    const count = page.getByLabel('Number Of Power Inputs', {exact: true});
+    assert.equal(await count.inputValue(), '');
+    await count.fill('2');
+    const saveDevice = page.locator('button[form="device-editor-form"][type="submit"]');
+    await saveDevice.click();
+    await persisted(page, state => state.devices.some(device => device.id === switchId &&
+        device.typeDetails?.powerInputCount === '2'), 'confirmed Power Input count');
+    await page.locator('#modal-container').waitFor({state: 'hidden'});
+    let feeds = (await (await context.request.get(address + '/api/inventory/power-connections')).json()).powerConnections;
+    assert.deepEqual(feeds.filter(row => row.inputDeviceId === switchId), [feed]);
+
+    await page.evaluate(id => openDeviceDetailView(id), switchId);
+    await page.getByRole('tab', {name: 'Hardware', exact: true}).click();
+    const details = page.locator('[data-device-power]');
+    await details.getByText('Office · Fictional A12', {exact: true}).waitFor();
+    await details.getByRole('button', {name: 'Power Connection: PSU 2', exact: true}).click();
+    assert.equal(await form.getByText('Fictional Power Switch · PSU 2', {exact: true}).count(), 1);
+    assert.equal(await form.getByLabel('Power Source').inputValue(), '');
+    await form.getByLabel('Power Source').selectOption('UPS');
+    await form.getByRole('button', {name: 'UPS', exact: true}).click();
+    await page.getByRole('listbox').getByRole('option', {name: 'Fictional Power UPS', exact: true}).click();
+    await form.getByLabel('Outlet', {exact: true}).selectOption('5');
+    await form.getByRole('button', {name: 'Save', exact: true}).click();
+    await details.getByText('Fictional Power UPS · Outlet 5', {exact: true}).waitFor();
+    feeds = (await (await context.request.get(address + '/api/inventory/power-connections')).json()).powerConnections;
+    assert.deepEqual(feeds.find(row => row.id === feed.id), feed);
+    assert.equal(feeds.find(row => row.inputDeviceId === switchId && row.inputNumber === 2)?.outletNumber, 5);
+    await page.evaluate(id => { closeModal(true); openDeviceModal(id); }, switchId);
+    await page.locator('#device-form-tab-hardware').click();
+    assert.equal(await count.inputValue(), '2');
+    await count.fill('1');
+    await saveDevice.click();
+    await page.getByText(/resolve the documented power input connections/i).waitFor();
+    assert.equal((await (await context.request.get(address + '/api/inventory/state')).json()).devices
+        .find(device => device.id === switchId).typeDetails.powerInputCount, '2');
+    await page.evaluate(() => closeModal(true));
 
     const rackId = 'rack';
     const accessory = {id: 'power-fixture-pdu', name: 'Fictional Rack PDU', rackId, face: 'front',

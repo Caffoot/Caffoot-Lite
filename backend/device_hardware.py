@@ -1,6 +1,7 @@
 """Validate reviewed optional physical hardware without rewriting historical values."""
 from .connected_device_types import IP_CAMERA, NETWORK_VIDEO_RECORDER, POE_INJECTOR
 from .device_storage import storage_number
+from .power_connections import EQUIPMENT_TYPES, number_of_power_inputs
 
 
 HARDWARE_CHOICES = {
@@ -48,6 +49,11 @@ def validate_device_hardware(record, previous=None):
         if virtual or record.get('type') != kind:
             raise ValueError(key + ' applies only to physical ' + kind + ' Devices.')
         storage_number(details[key], key, whole=whole)
+    if 'powerInputCount' in details and not (same_identity and unchanged(details, older, 'powerInputCount')):
+        if virtual or record.get('type') not in EQUIPMENT_TYPES:
+            raise ValueError('Number Of Power Inputs applies only to eligible physical Devices.')
+        if number_of_power_inputs(record) is None:
+            raise ValueError('Enter a positive whole number of Power Inputs, or leave it blank.')
     if record.get('type') == IP_CAMERA and 'cameraType' in details and not (
             same_identity and unchanged(details, older, 'cameraType')):
         if virtual or details['cameraType'] not in CAMERA_TYPES:

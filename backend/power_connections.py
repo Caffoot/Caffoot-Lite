@@ -120,6 +120,15 @@ def _outlet_count(record, accessory=False):
     return count
 
 
+def number_of_power_inputs(record):
+    """Return only a valid explicitly recorded Hardware count."""
+    details = record.get('typeDetails')
+    value = details.get('powerInputCount') if isinstance(details, dict) else None
+    if isinstance(value, str) and value.isascii() and value.isdecimal() and len(value) <= 16:
+        value = int(value)
+    return value if _positive_number(value) else None
+
+
 def _record(value):
     if not isinstance(value, dict) or set(value) != set(POWER_FIELDS):
         raise ValueError('Invalid power connection')
@@ -156,17 +165,21 @@ def _equipment(connection, device_id, accessory_id, *, source):
         allowed = {'UPS', 'PDU'} if source else EQUIPMENT_TYPES
         if record.get('type') not in allowed or record.get('isVirtual'):
             raise ValueError('Select eligible physical power equipment')
-        return _outlet_count(record)
+        return _outlet_count(record) if source else number_of_power_inputs(record)
     row = connection.execute(
         'SELECT record_json FROM inventory_rack_accessories WHERE id=?', (accessory_id,)).fetchone()
     record = json.loads(row[0]) if row else {}
     if record.get('type') not in RACK_PDU_TYPES:
         raise ValueError('Select a rack power distribution unit')
-    return _outlet_count(record, accessory=True)
+    return _outlet_count(record, accessory=True) if source else None
 
 
-def _validate_references(connection, record):
-    _equipment(connection, record['inputDeviceId'], record['inputAccessoryId'], source=False)
+def _validate_references(connection, record, *, allow_legacy_numbered=False):
+    input_count = _equipment(connection, record['inputDeviceId'], record['inputAccessoryId'], source=False)
+    number = record['inputNumber']
+    if number is not None and (input_count is None and not allow_legacy_numbered or
+                               input_count is not None and number > input_count):
+        raise ValueError('Select a power input within the documented Hardware count')
     location = record['sourceLocationId']
     if location is None:
         count = _equipment(connection, record['sourceDeviceId'], record['sourceAccessoryId'], source=True)
@@ -223,7 +236,7 @@ def validate_power_cycles(connection, documented_poe_edges=()):
 def validate_power_connection_storage(connection, documented_poe_edges=()):
     """Validate restored power feeds, including JSON-derived equipment and socket scope."""
     for stored in _rows(connection):
-        _validate_references(connection, _record(stored))
+        _validate_references(connection, _record(stored), allow_legacy_numbered=True)
     validate_power_cycles(connection, documented_poe_edges)
 
 
@@ -259,7 +272,7 @@ def save_power_connection(connection, account_id, record, *, expected=None,
         if source_location is not None:
             from .network_connectivity import connectivity_location_id
             record['sourceLocationId'] = connectivity_location_id(connection, source_location)
-        _validate_references(connection, record)
+        _validate_references(connection, record, allow_legacy_numbered=prior is not None)
         try:
             connection.execute("""
                 INSERT INTO connected_power_feeds VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -309,7 +322,7 @@ def protect_power_equipment_change(connection, previous, proposed, *, accessory=
     consumer = 'inputAccessoryId' if accessory else 'inputDeviceId'
     rows = _rows(connection, equipment_id=previous['id'], accessory=accessory)
     outgoing = [row for row in rows if row[source] == previous['id']]
-    incoming = any(row[consumer] == previous['id'] for row in rows)
+    incoming = [row for row in rows if row[consumer] == previous['id']]
     if not outgoing and not incoming:
         return
     candidate = proposed or {}
@@ -319,6 +332,13 @@ def protect_power_equipment_change(connection, previous, proposed, *, accessory=
     if ((incoming and kind not in input_kinds) or (outgoing and kind not in output_kinds)
             or candidate.get('isVirtual')):
         raise ValueError('Resolve the documented power connections before changing or removing this equipment')
+    if not accessory:
+        inputs = [row['inputNumber'] for row in incoming if row['inputNumber'] is not None]
+        input_count = number_of_power_inputs(candidate)
+        old_input_count = number_of_power_inputs(previous)
+        if inputs and (input_count is not None and max(inputs) > input_count
+                       or input_count is None and old_input_count is not None):
+            raise ValueError('Resolve the documented power input connections before reducing or clearing the input count')
     count = _outlet_count(candidate, accessory=accessory)
     known = [row['outletNumber'] for row in outgoing if row['outletNumber'] is not None]
     if known and (not _positive_number(count) or max(known) > count):

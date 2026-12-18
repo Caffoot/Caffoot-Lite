@@ -39,10 +39,12 @@ class RackConnectionReviewTests(unittest.TestCase):
             record = dict(id=identity, name=name, type=kind, rackId=rack)
             if kind == 'UPS':
                 record['typeDetails'] = {'powerOutlets': 8}
+            if identity == 'switch':
+                record['typeDetails'] = {'powerInputCount': 1}
             self.db.execute('INSERT INTO inventory_devices VALUES (?,?,?,?,?)',
                             (identity, name, json.dumps(record), 0, order))
             self.db.execute('INSERT INTO inventory_batch1_devices VALUES (?,?)',
-                            (identity, json.dumps({'portGroups': [{'id': 'ports', 'count': 8}]})))
+                            (identity, json.dumps({'portGroups': [{'id': 'ports', 'count': 8, 'firstPortNumber': 1}]})))
         self.db.execute('INSERT INTO inventory_rack_accessories VALUES (?,?,?,0)',
                         ('panel', 'second', json.dumps(dict(id='panel', rackId='second',
                                                            name='Alder Panel', type='patch', portCount=12))))

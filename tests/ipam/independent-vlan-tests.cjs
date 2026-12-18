@@ -4,7 +4,7 @@ const {run, persisted} = require('../fixtures/browser-session.cjs');
 
 const name = 'Workshop Training';
 const changed = 'Workshop Devices';
-const inventoriedGroup = {id:'new-0123456789abcdef',portType:'Ethernet',count:4};
+const inventoriedGroup = {id:'new-0123456789abcdef',portType:'Ethernet',count:4,firstPortNumber:1};
 
 async function check({page}) {
     await page.evaluate(() => switchTab('ipam'));

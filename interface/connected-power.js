@@ -425,19 +425,34 @@
             if (!label) return '';
             return label + ' · ' + (feed.outletNumber == null ? 'Outlet Not Recorded' : `Outlet ${feed.outletNumber}`);
         };
-        const incoming = ownFeeds.length ? ownFeeds : [null];
+        const storedInputCount = equipment.typeDetails?.powerInputCount;
+        const inputCount = !accessory && (typeof storedInputCount === 'number' ||
+            typeof storedInputCount === 'string' && /^[0-9]+$/.test(storedInputCount)) ? readoutCount(storedInputCount) : 0;
+        const inputsByNumber = new Map(ownFeeds.map(feed => [feed.inputNumber, feed]));
+        const inputPageCount = Math.ceil(inputCount / schematicWindow);
+        let inputPage = 0;
+        function displayedInputs() {
+            if (!inputCount) return ownFeeds.length ? ownFeeds.map(feed => ({number: feed.inputNumber, feed})) :
+                [{number: null, feed: null}];
+            const first = inputPage * schematicWindow + 1;
+            const last = Math.min(inputCount, first + schematicWindow - 1);
+            const entries = [];
+            if (inputsByNumber.has(null)) entries.push({number: null, feed: inputsByNumber.get(null)});
+            for (let number = first; number <= last; number++) entries.push({number, feed: inputsByNumber.get(number)});
+            return entries;
+        }
         const canEditFeed = feed => canEdit(sourceKind) && (!feed?.sourceDeviceId || canEdit('Devices')) &&
             (!feed?.sourceAccessoryId || canEdit('Racks')) && (!feed?.sourceSocketId || canEdit('Devices'));
         const displayName = equipment.label || equipment.name || (storedKind === nvrType ? 'Network Video Recorder (NVR)' : kind);
-        function editInput(existing = null) {
+        function editInput(number = null, existing = null) {
             if (!canEdit(sourceKind)) return;
             if (existing?.sourceDeviceId && !canEdit('Devices') || existing?.sourceAccessoryId && !canEdit('Racks')
                 || existing?.sourceSocketId && !canEdit('Devices')) return;
             openEditor(editor => mountConnectionForm(editor, {
                 input: {
-                    label: displayName + ' · ' + inputLabel(existing?.inputNumber),
+                    label: displayName + ' · ' + inputLabel(number),
                     ...(accessory ? {accessoryId: equipment.id} : {deviceId: equipment.id}),
-                    number: existing?.inputNumber ?? null
+                    number
                 },
                 expected: existing, sources, locations: document.locations,
                 sockets: canEdit('Devices') ? document.sockets.map(socket => ({
@@ -455,9 +470,10 @@
                 const value = Number(equipment.typeDetails?.[key]);
                 return Number.isFinite(value) && value > 0 ? `${value} ${unit}` : null;
             }).filter(Boolean);
-            const source = incoming.map(feed => feed && sourceLabel(feed)).filter(Boolean).join(' / ');
-            const editableInput = incoming.length === 1 && canEditFeed(incoming[0]) ?
-                () => editInput(incoming[0]) : null;
+            const defaultInputs = displayedInputs();
+            const source = ownFeeds.map(sourceLabel).filter(Boolean).join(' / ');
+            const editableInput = !inputCount && defaultInputs.length === 1 && canEditFeed(defaultInputs[0].feed) ?
+                () => editInput(defaultInputs[0].number, defaultInputs[0].feed) : null;
             mountSchematic(host, {
                 kind, name: displayName, outletCount: recordedOutletCount(equipment, accessory),
                 vertical: equipment.pduMountingOrientation === 'Vertical (0U)' || equipment.type === 'pdu_vertical',
@@ -479,21 +495,36 @@
                 host.querySelector('.connected-power-schematic').insertAdjacentHTML('beforeend',
                     `<section><h4>Outlet Not Recorded</h4><dl>${outletsNotRecorded}</dl></section>`);
             }
-            if (incoming.length === 1 && !document.poeEdges?.some(edge => edge.includes(equipment.id))) return;
+            if (!inputCount && defaultInputs.length === 1 && !document.poeEdges?.some(edge => edge.includes(equipment.id))) return;
         } else host.innerHTML = '';
         const inputs = window.document.createElement('div');
         const poe = accessory ? [] : (document.poeEdges || []).filter(edge => edge.includes(equipment.id));
-        inputs.innerHTML = incoming.map((feed, index) =>
-            '<dl>' + detailsRow(inputLabel(feed?.inputNumber), feed && sourceLabel(feed)) + '</dl>' +
-            (canEditFeed(feed) ? `<button class="btn btn-outline" type="button" data-power-existing-input="${index}">Power Connection</button>` : '')
-        ).join('') + poe.map(([source, target]) => '<dl>' + detailsRow(
-            source === equipment.id ? 'Provides PoE Power To' : 'Receives PoE Power From',
-            devicesById.get(source === equipment.id ? target : source)?.name
-        ) + '</dl>').join('');
-        host.append(inputs);
-        for (const button of inputs.querySelectorAll('[data-power-existing-input]')) {
-            button.addEventListener('click', () => editInput(incoming[Number(button.dataset.powerExistingInput)]));
+        function drawInputs() {
+            inputs.innerHTML = displayedInputs().map(({number, feed}, index) =>
+                '<dl>' + detailsRow(inputLabel(number), feed && sourceLabel(feed)) + '</dl>' +
+                (canEditFeed(feed) ? `<button class="btn btn-outline" type="button" data-power-existing-input="${index}"
+                    ${inputCount || number != null ? `aria-label="Power Connection: ${inputLabel(number)}"` : ''}>Power Connection</button>` : '')
+            ).join('') + paging(inputPage, inputPageCount, 'input') + poe.map(([source, target]) => '<dl>' + detailsRow(
+                source === equipment.id ? 'Provides PoE Power To' : 'Receives PoE Power From',
+                devicesById.get(source === equipment.id ? target : source)?.name
+            ) + '</dl>').join('');
         }
+        drawInputs();
+        host.append(inputs);
+        inputs.addEventListener('click', event => {
+            const button = event.target.closest('[data-power-existing-input]');
+            if (button) {
+                const {number, feed} = displayedInputs()[Number(button.dataset.powerExistingInput)];
+                editInput(number, feed ?? null);
+                return;
+            }
+            const next = event.target.closest('[data-power-paging="input"] [data-power-page]');
+            if (!next) return;
+            inputPage += Number(next.dataset.powerPage);
+            drawInputs();
+            (inputs.querySelector(`[data-power-page="${next.dataset.powerPage}"]:not(:disabled)`) ||
+                inputs.querySelector('[data-power-existing-input]'))?.focus();
+        });
     }
 
     window.caffootConnectedPower = {mountSchematic, mountConnectionForm, mountEquipment, equipmentKind, isInjector: equipment => equipmentKind(equipment) === injectorType};

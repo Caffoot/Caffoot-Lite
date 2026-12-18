@@ -121,14 +121,30 @@ def optional_text(result, row, *names):
 
 
 def _port_group(row, old, refs):
-    fields(row, {'id'}, {'portType', 'maxSpeed', 'count'}, 'port group')
+    fields(row, {'id'}, {'portType', 'maxSpeed', 'count', 'firstPortNumber'}, 'port group')
     group = {'id': child_id(row, old, refs)}
     optional_text(group, row, 'portType', 'maxSpeed')
     if 'count' in row:
         if type(row['count']) is not int or not 1 <= row['count'] <= 9007199254740991:
             raise ValueError('Port group count must be a positive whole number')
         group['count'] = row['count']
+    if 'firstPortNumber' in row:
+        first, count = row['firstPortNumber'], group.get('count')
+        if type(first) is not int or first < 1:
+            raise ValueError('First Port Number must be a positive whole number')
+        if count is None:
+            raise ValueError('Record Port Count before entering First Port Number')
+        if first + count - 1 > 9007199254740991:
+            raise ValueError('The confirmed Port Group range exceeds the supported port number')
+        group['firstPortNumber'] = first
     return group
+
+
+def _validate_numbered_groups(groups):
+    ranges = sorted((group['firstPortNumber'], group['firstPortNumber'] + group['count'] - 1)
+                    for group in groups if 'firstPortNumber' in group)
+    if any(previous_end >= next_start for (_, previous_end), (next_start, _) in zip(ranges, ranges[1:])):
+        raise ValueError('Confirmed Port Group number ranges must not overlap')
 
 
 def _address(row, old, refs):
@@ -234,6 +250,7 @@ def validate_interface_input(record, previous, submitted):
     old_groups = {row['id']: row for row in previous.get('portGroups', [])}
     groups = [_port_group(row, old_groups, port_refs)
               for row in bounded_rows(submitted.get('portGroups', []), 'Port groups')]
+    _validate_numbered_groups(groups)
     if virtual and groups:
         raise ValueError('Port groups require a physical Device')
     old_interfaces = {row['id']: row for row in previous.get('networkInterfaces', [])}

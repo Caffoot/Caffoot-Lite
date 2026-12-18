@@ -18,6 +18,7 @@ from backend.network_connectivity import (
     network_poe_edges, resolve_network_endpoint, save_network_cable, trace_network_endpoint,
     validate_network_connectivity_storage,
 )
+from backend.network_interfaces import validate_interface_input
 from backend.permissions import create_user
 from backend.schema import initialise_database
 from backend.vlan_memberships import create_vlan_membership_tables, has_vlan_membership_storage
@@ -76,7 +77,7 @@ class NetworkConnectivityTests(unittest.TestCase):
                 record['typeDetails'] = {'poeChannelCount': 2}
             self.db.execute('INSERT INTO inventory_devices VALUES (?,?,?,?,?)',
                             (identity, name, json.dumps(record), 0, ordinal))
-            details = {'portGroups': [{'id': 'hardware', 'count': 1000000}],
+            details = {'portGroups': [{'id': 'hardware', 'count': 1000000, 'firstPortNumber': 1}],
                        'networkInterfaces': [{'id': 'named', 'name': 'Recorded port name',
                                               'portGroupId': 'hardware', 'addresses': []}]}
             self.db.execute('INSERT INTO inventory_batch1_devices VALUES (?,?)', (identity, json.dumps(details)))
@@ -147,7 +148,7 @@ class NetworkConnectivityTests(unittest.TestCase):
         self.assertEqual(self.db.execute('SELECT COUNT(*) FROM connected_network_endpoints').fetchone(), (2,))
         cable = self.cable(last, group('server', 1))
         proposed = {'id': 'switch', 'name': 'Switch 01', 'type': 'Switch'}
-        reduced = {'portGroups': [{'id': 'hardware', 'count': 8}]}
+        reduced = {'portGroups': [{'id': 'hardware', 'count': 8, 'firstPortNumber': 1}]}
         self.db.execute('BEGIN IMMEDIATE')
         with self.assertRaisesRegex(ValueError, 'Resolve documented'):
             guard_device_network_endpoints(self.db, 'switch', proposed, reduced)
@@ -234,6 +235,72 @@ class NetworkConnectivityTests(unittest.TestCase):
             guard_device_network_endpoints(self.db, 'switch', {'type': 'Server'})
         self.db.rollback()
         self.assertEqual(list(self.db.iterdump()), snapshot)
+
+    def test_confirmed_port_group_ranges_use_explicit_nonoverlapping_numbers(self):
+        groups = [
+            {'id':'new-0123456789abcdef', 'count':24, 'firstPortNumber':1},
+            {'id':'new-0123456789abcdef-2', 'count':4, 'firstPortNumber':25},
+            {'id':'new-0123456789abcdef-3', 'count':10},
+        ]
+        validated = validate_interface_input({'type':'Switch'}, {}, {'portGroups':groups})
+        self.assertEqual([row.get('firstPortNumber') for row in validated['portGroups']], [1, 25, None])
+        groups[1]['firstPortNumber'] = 24
+        with self.assertRaisesRegex(ValueError, 'ranges must not overlap'):
+            validate_interface_input({'type':'Switch'}, {}, {'portGroups':groups})
+        for field in (False, 0, -2, '25', 9007199254740991):
+            groups[1]['firstPortNumber'] = field
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                validate_interface_input({'type':'Switch'}, {}, {'portGroups':groups})
+        groups[1]['firstPortNumber'] = 25
+        del groups[1]['count']
+        with self.assertRaisesRegex(ValueError, 'Record Port Count'):
+            validate_interface_input({'type':'Switch'}, {}, {'portGroups':groups})
+
+    def test_legacy_group_endpoint_is_retained_without_inventing_numbers(self):
+        raw = {'portGroups': [{'id': 'hardware', 'count': 8}]}
+        self.db.execute('UPDATE inventory_batch1_devices SET details=? WHERE identity=?', (json.dumps(raw), 'switch'))
+        self.db.execute("""INSERT INTO connected_network_endpoints (id,kind,device_id,group_id,position)
+                           VALUES ('recorded', 'group', 'switch', 'hardware', 4)""")
+        self.db.commit()
+        self.assertEqual(self.endpoint_id('recorded'), 'recorded')
+        with self.assertRaisesRegex(ValueError, 'Confirm First Port Number'):
+            self.endpoint_id(group('switch', 5))
+        graph = network_connectivity(self.db, self.owner)
+        saved = next(row for row in graph['endpoints'] if row['id'] == 'recorded')
+        self.assertEqual(saved['position'], 4)
+        self.assertNotIn('number', saved)
+        self.cable('recorded', group('server', 1))
+        self.db.execute('BEGIN IMMEDIATE')
+        try:
+            with self.assertRaisesRegex(ValueError, 'First Port Number'):
+                guard_device_network_endpoints(self.db, 'switch', {'type':'Switch'},
+                                               {'portGroups':[dict(raw['portGroups'][0], firstPortNumber=10)]})
+        finally:
+            self.db.rollback()
+        self.assertEqual(len(network_connectivity(self.db, self.owner)['cables']), 1)
+
+    def test_confirmed_number_is_distinct_from_identity_and_stale_choices_fail(self):
+        descriptor = group('switch', 3) | {'number':3}
+        identity = self.endpoint_id(descriptor)
+        changed = {'portGroups':[{'id':'hardware', 'count':8, 'firstPortNumber':25}]}
+        self.db.execute('BEGIN IMMEDIATE')
+        guard_device_network_endpoints(self.db, 'switch', {'type':'Switch'}, changed)
+        self.db.execute('UPDATE inventory_batch1_devices SET details=? WHERE identity=?', (json.dumps(changed), 'switch'))
+        self.db.commit()
+        with self.assertRaisesRegex(ValueError, 'Port numbering has changed'):
+            self.endpoint_id(descriptor)
+        self.assertEqual(self.endpoint_id(descriptor | {'number':27}), identity)
+        entry = next(row for row in network_connectivity(self.db, self.owner)['endpoints'] if row['id'] == identity)
+        self.assertEqual((entry['position'], entry['number']), (3, 27))
+        self.cable(identity, group('server', 1))
+        self.db.execute('BEGIN IMMEDIATE')
+        try:
+            with self.assertRaisesRegex(ValueError, 'First Port Number'):
+                guard_device_network_endpoints(self.db, 'switch', {'type':'Switch'},
+                                               {'portGroups':[{'id':'hardware', 'count':8}]})
+        finally:
+            self.db.rollback()
+        self.assertEqual(self.endpoint_id(identity), identity)
 
     def test_custom_types_with_matching_display_names_do_not_gain_specialised_ports(self):
         with self.assertRaisesRegex(ValueError, 'available network endpoint'):
