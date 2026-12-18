@@ -321,6 +321,18 @@ A subnet must fit entirely inside a larger block. If the save is rejected, check
 
 VLAN IDs on subnets are optional integers 1–4094. Zero is not an unassigned VLAN. VLAN identity is scoped by its parent IP Address Block, with all standalone networks sharing the **Unassigned VLAN Domain**. The same number can exist in different block domains. Within one domain, subnets using the same number share one VLAN record. Enter a different number to change the subnet association, or clear **VLAN ID** to remove it. Neither action deletes the previous VLAN. If the new scope and number match a saved VLAN, **Save Subnet** reuses it without changing its name or description. A Device's displayed logical VLAN follows its subnet. These records document the network; they do not configure a switch or permit overlapping address ranges.
 
+### Manage VLANs Independently
+
+With **IPAM Edit**, open **Organise Networks → VLANs** and select **Create VLAN**. Enter the **VLAN ID** and **VLAN Name**. Choose an **IP Address Block** if it defines this VLAN’s scope, or leave it **Unassigned**. Select **Save VLAN**. A VLAN does not need a subnet, and subnets using the same VLAN record can be in the same scope without changing its name.
+
+Use **Edit VLAN** to change the name or description. The number and scope of a saved VLAN are shown for reference. Before using **Delete VLAN**, remove or reassign its subnet and port memberships. Deleting a subnet does not delete its VLAN.
+
+### View Documented Port Membership
+
+Select **View Membership** beside a VLAN. Expand the relevant equipment group, use the Device search or choose **All**, **Tagged** or **Untagged**. The groups and counts include only records your account can see. If you have access to edit the port, select it to open **Network Port Details**.
+
+Port membership describes what you have recorded on a physical port. It is separate from a subnet’s logical VLAN association and does not configure network hardware. **Not Recorded** means the information is unknown. **Not A Member** records an explicit choice. For **Tagged VLANs**, use **Select VLANs** only when you can select at least one VLAN. A port cannot record the same VLAN as both tagged and untagged.
+
 ### Review Historical VLAN Ownership
 
 1. In **Organise Networks**, read **VLAN Ownership Check**. It distinguishes uniquely identified block ownership, valid unassigned-domain records, ambiguous matches and orphaned records.
@@ -328,7 +340,7 @@ VLAN IDs on subnets are optional integers 1–4094. Zero is not an unassigned VL
 3. Only when the check offers **Update VLAN Ownership ([number])** and has no unresolved ambiguous/orphaned matches, review and confirm its proposed update. Cancel leaves ownership unchanged. A conflicting or changed inventory rejects the update.
 4. Reopen Organise Networks and confirm the correct group. An unassigned domain is permitted and need not be put in an invented block. Explicitly unassigned VLANs are not candidates for legacy ownership reconciliation.
 
-A linked VLAN cannot be removed independently while a subnet uses it: delete or reassign the subnet association first through the reviewed network workflow. Do not use ownership reconciliation to adopt independent networks silently.
+Do not use ownership reconciliation to adopt independent networks silently. An older reference that cannot be matched unambiguously is retained for review, not shown as a confirmed association.
 
 ## Delete A Subnet Or Block Safely
 

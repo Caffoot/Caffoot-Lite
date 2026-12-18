@@ -182,6 +182,14 @@ New VMs do not show physical mounting controls.
 
 The supported **v1.3.3 JSON import** retains its existing review and validation steps. If asked to correct a legacy Access Point mounting, review and select the actual mounting before confirming. Inventory JSON is not a complete Docker backup or recovery method.
 
+## Record Wall Sockets In A Location
+
+With **Devices Edit**, open **Devices → Locations** and choose **Manage Locations**. Select **Add Socket** to record one reference, or **Add Sockets** to record a numbered range. Choose **Network** or **Power**, then select an existing **Location**. Network and power references are separate, so each type can have its own A1 at that Location.
+
+For a range, enter an optional **Socket Prefix**, a **Start Number** and an **End Number**. Check the **Preview**, then select **Add Sockets**. For example, prefix A and range 1 to 3 add A1, A2 and A3. Each save can add up to 100 sockets. This is not a limit on the Location’s total. An existing reference stops the whole save without overwriting it.
+
+When documenting a connection, select the Location and its recorded **Socket Reference**. Use **Add Socket** in the connection form if the reference does not yet exist. A power connection can also record the Location without a socket reference. A documented connection does not indicate live status.
+
 ## Prepare Before You Add A Device
 
 - Enable Devices in [Optional Features](Optional-Features-and-Link-To-IPAM.md). You need **Devices Edit** to add or edit a Device, and the account must meet its MFA requirements. Devices Read allows inspection, not changes.

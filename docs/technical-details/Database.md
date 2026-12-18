@@ -27,7 +27,7 @@ Reconstruction and IPAM/state projections include the collection only for IPAM r
 
 ## Connected Infrastructure — Schema 38
 
-Schema 38 adds tables for saved physical endpoints and cables, Location sockets, explicit port VLAN memberships, Device dependencies and conventional power connections. The application applies the migration within its existing SQLite upgrade transaction. Existing Device, Rack, interface, address and VLAN identities and historical records remain in place. Creating the tables does not infer physical connections or populate the new records from equipment counts.
+Schema 38 adds tables for saved physical endpoints and cables, Location sockets, explicit port VLAN memberships, stable subnet-to-VLAN associations, Device dependencies and conventional power connections. The application applies the migration within its existing SQLite upgrade transaction. Existing Device, Rack, interface, address and VLAN identities and historical records remain in place. Creating the tables does not infer physical connections or populate the new records from equipment counts.
 
 The existing section grants determine who can read or edit each participant. The application filters relationships before handing them to a view; it rejects stale or disallowed writes in the same transaction as the audit event. Recorded port and outlet references protect their owning equipment from being removed or reduced. Clean Start clears operational connected records in dependency order and retains existing accounts and history.
 

@@ -139,6 +139,10 @@ After removal, the recorded mounting depends on the Device:
 
 If removal is rejected by type/mounting validation or a protected relationship, keep the record and use the Device editor to choose a valid type-appropriate non-Rack mounting method with the required permissions. A Retired status alone does not unmount a Device. Do not delete or duplicate equipment to bypass placement validation.
 
+## View Documented Patch Panel Connections
+
+In a saved rack, choose **View Patch Panel Connections** on the patch panel. Select a numbered port to see the connections already documented there. One patch-panel port can show up to two recorded connections. With one connection, the display stops there. Your account only shows details it has permission to read. The patch panel’s rack face does not assign a connection direction.
+
 ## Add And Maintain Horizontal Accessories
 
 1. Select a free U position on the intended face. In **Place Device / Horizontal Accessory at U…**, set **Placement Type → Horizontal Accessory**.
