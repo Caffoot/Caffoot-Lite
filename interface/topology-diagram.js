@@ -128,11 +128,10 @@
                 const {name, notes} = cardContent(original, detail);
                 if (logicalNode(original)) notes.push('Logical Network');
                 const label = [name, ...notes].join('\n');
-                const hasActions = detail && original.kind === 'port' && original.deviceId;
                 const lines = label.split('\n').reduce((count, line) => count + Math.max(1, Math.ceil(line.length / 20)), 0);
                 const item = {...original, label, name, notes, accessibleLabel:original.label,
                     x:left, y:top, width:cardWidth,
-                    height:Math.max(44, lines * 19 + 20 + (hasActions ? 49 : 0))};
+                    height:Math.max(44, lines * 19 + 20)};
                 const anchored = groupsByAnchor.get(id) ?? [];
                 let groupTop = top;
                 for (const group of anchored) {
@@ -291,8 +290,7 @@
         section.append(alternatives);
         for (const item of geometry.nodes) {
             const open = item.deviceId && typeof onOpenDevice === 'function';
-            const openAction = open && view === 'network' && detail && item.kind === 'port';
-            const tag = open && !openAction ? 'button' : 'div';
+            const tag = open ? 'button' : 'div';
             const logical = ['vlan', 'subnet'].includes(item.kind);
             const card = element(tag, 'topology-diagram-node' + (logical ? ' is-logical' : ''));
             place(card, item);
@@ -304,15 +302,6 @@
                 card.type = 'button';
                 card.setAttribute('aria-label', 'Open ' + item.accessibleLabel);
                 card.onclick = () => onOpenDevice(item.deviceId, card);
-            }
-            if (openAction) {
-                const actions = element('div', 'topology-diagram-actions');
-                const openButton = element('button', 'btn btn-outline topology-diagram-link', 'View Device');
-                openButton.type = 'button';
-                openButton.setAttribute('aria-label', 'Open ' + item.accessibleLabel);
-                openButton.onclick = () => onOpenDevice(item.deviceId, openButton);
-                actions.append(openButton);
-                card.append(actions);
             }
             chart.append(card);
         }

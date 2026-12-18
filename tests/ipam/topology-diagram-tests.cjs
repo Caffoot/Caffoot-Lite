@@ -72,7 +72,9 @@ async function checkTopologyDiagram() {
         assert.equal(await page.locator('.topology-diagram-edge').count(),2);
         assert.equal(await page.getByText('Documented path ends here in this view.', {exact:true}).count(),4);
         const openControl = page.getByRole('button', {name:'Open Fictional Switch · Port 3'});
-        assert.match(await openControl.getAttribute('class'), /\bbtn btn-outline\b/);
+        assert.match(await openControl.getAttribute('class'), /\btopology-diagram-node\b/);
+        assert.equal(await openControl.locator('button').count(),0);
+        assert.equal(await page.getByRole('button',{name:'View Device',exact:true}).count(),0);
         assert.ok((await openControl.boundingBox()).height >= 44);
         const table = page.getByRole('table', {name:'Documented Port Membership'});
         assert.match(await table.getByRole('row', {name:/Switch · Port 1/}).innerText(), /Not A Member\s+VLAN 10.*VLAN 20/s);

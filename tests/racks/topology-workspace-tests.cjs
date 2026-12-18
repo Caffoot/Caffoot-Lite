@@ -73,7 +73,7 @@ async function checkWorkspace({page, context, address, browser, tmp}) {
             const facts = await root.evaluate(workspace => {
                 const heading = workspace.querySelector('.topology-diagram-node-label');
                 const boundary = workspace.querySelector('.topology-diagram-vlan.is-single-member');
-                const control = workspace.querySelector('.topology-diagram-actions button');
+                const control = workspace.querySelector('button.topology-diagram-node');
                 const physical = workspace.querySelector('.topology-diagram-edge');
                 const member = [...workspace.querySelectorAll('.topology-diagram-node')]
                     .find(node => node.textContent.includes('Fictional Switch'));
@@ -86,12 +86,14 @@ async function checkWorkspace({page, context, address, browser, tmp}) {
                     typography:getComputedStyle(heading).fontSize,
                     sameRow:Math.abs(boundaryBox.y - memberBox.y) < 1 && boundaryBox.x > memberBox.right,
                     controlHeight:control.getBoundingClientRect().height,
-                    sharedButton:control.matches('.btn.btn-outline')
+                    selectableCard:control.matches('button.topology-diagram-node') && !control.querySelector('button')
                 };
             });
-            assert.deepEqual({...facts,controlHeight:Math.round(facts.controlHeight)},
+            assert.ok(facts.controlHeight >= 44, 'The equipment card retains the 44 px minimum at normal scale');
+            const {controlHeight, ...layout} = facts;
+            assert.deepEqual(layout,
                 {pageFits:true,style:'dashed',physicalStyle:'none',typography:'14px',sameRow:true,
-                    controlHeight:44,sharedButton:true}, theme + ' ' + width + ' px');
+                    selectableCard:true}, theme + ' ' + width + ' px');
         }
     }
     await page.setViewportSize({width:1440,height:950});
@@ -99,13 +101,17 @@ async function checkWorkspace({page, context, address, browser, tmp}) {
 
     await root.locator('.topology-diagram-edge').first().waitFor();
     assert.equal(await root.getByRole('button',{name:/^Trace/}).count(),0);
+    assert.equal(await root.getByText('View Device',{exact:true}).count(),0);
     assert.equal(await root.locator('.topology-diagram-edge').count(),1);
     assert.equal(await root.getByText('Documented path ends here in this view.', {exact:true}).count(),2);
-    await root.getByRole('button',{name:/Open Fictional Server · Port 25/}).click();
+    const equipment = root.getByRole('button',{name:/Open Fictional Server · Port 25/});
+    await equipment.focus();
+    await page.keyboard.press('Enter');
     await page.locator('#modal-container .device-review-dialog').waitFor();
     assert.match(await page.locator('#modal-container').innerText(), /Fictional Server/);
     await page.keyboard.press('Escape');
     await page.locator('#modal-container').waitFor({state:'hidden'});
+    assert.equal(await equipment.evaluate(node => node === document.activeElement),true);
     const download = async (button, suffix) => {
         const pending = page.waitForEvent('download');
         await button.click();

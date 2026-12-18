@@ -132,17 +132,6 @@ html.dark .topology-diagram {
     line-height: 19px;
     white-space: pre-line;
 }
-.topology-diagram-actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 6px;
-    margin-block-start: 3px;
-}
-.topology-diagram-actions .btn {
-    min-height: 44px;
-    padding-inline: 8px;
-}
 .topology-diagram-lines marker path {
     fill: currentColor;
     stroke: none;
