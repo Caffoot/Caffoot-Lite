@@ -10,11 +10,11 @@
 
 Steve approved repository preparation for v2.3.3 (Connected Infrastructure) and [accepted repository readiness](https://github.com/Caffoot/Caffoot-Lite/pull/604#issuecomment-7813011538). v2.3.2 remains the published application and website baseline; the independent website version is v1.0.0. The v2.3.3 image and release are not yet available. Verify both before promoting or using the installation examples.
 
-The branch starts from protected main at [`da13c00`](https://github.com/Caffoot/Caffoot-Lite/commit/da13c007cc7c19e8ea944cf3cb04a87502ca2eb3) and retains schema 37. The [v2.3.3 test record](../development-handovers/v2.3.3-Tests.md) records required coverage; no implementation tests have been completed. The [consolidated design](#v233-design--connected-infrastructure) records decisions for Alan’s review and Steve’s final approval. Application development still requires explicit approval. Update this status to published only once v2.3.3 publication has been verified. Final documentation acceptance, the accepted immutable release Help pin, image verification and separate publication and deployment approval remain required.
+The branch starts from protected main at [`da13c00`](https://github.com/Caffoot/Caffoot-Lite/commit/da13c007cc7c19e8ea944cf3cb04a87502ca2eb3) and retains schema 37. The [v2.3.3 test record](../development-handovers/v2.3.3-Tests.md) records required coverage and actual results against tested revisions. The [consolidated design](#v233-design--connected-infrastructure) records decisions for Alan’s review and Steve’s final approval. [Steve authorised application development](https://github.com/Caffoot/Caffoot-Lite/pull/604#issuecomment-7833842849) under the approved scope. Publication and deployment are not authorised. Update this status to published only once v2.3.3 publication has been verified. Final documentation acceptance, the accepted immutable release Help pin, image verification and separate publication and deployment approval remain required.
 
 ## v2.3.3 Design — Connected Infrastructure
 
-This is the release development specification for [#235], [#315], [#314] and [#313]. It consolidates Steve’s approved product designs through 18 December 2026. The designs are settled; technical and evidence gaps are listed separately. The work is not implemented, and this document does not authorise coding. The [technical feasibility review](https://github.com/Caffoot/Caffoot-Lite/issues/235#issuecomment-7814427186) and [Visio proof](https://github.com/Caffoot/Caffoot-Lite/issues/235#issuecomment-7815512530) are evidence, not extra requirements.
+This is the release development specification for [#235], [#315], [#314] and [#313]. It consolidates Steve’s approved product designs through 18 December 2026. The designs are settled; technical and evidence gaps are listed separately. Implementation status is tracked in the checkpoints below; this specification does not grant further approval. The [technical feasibility review](https://github.com/Caffoot/Caffoot-Lite/issues/235#issuecomment-7814427186) and [Visio proof](https://github.com/Caffoot/Caffoot-Lite/issues/235#issuecomment-7815512530) are evidence, not extra requirements.
 
 ### Shared Topology And Connection Lists
 
@@ -107,6 +107,10 @@ Original source or rendered evidence not found in the reviewed GitHub records:
 
 Alan can supply the existing originals or durable references where available. Do not recreate missing material or infer a different design. Reference any additional originals from this document under existing asset and provenance standards.
 
+### Development Checkpoints
+
+- **IPAM Subnet Deletion And VLAN Scope Protection:** At [`5b74806`](https://github.com/Caffoot/Caffoot-Lite/commit/5b74806f04457bf92785a3feccc6254b08b8a362), deleting a subnet no longer deletes its VLAN. A retained VLAN protects its Address Block from deletion in all existing subnet write paths. The current browser confirms the effect; existing reservation, allocation, Device detachment and stale-review safeguards remain. This does not complete independent VLAN management: new shared association saves, reassignment and intentionally retained unassigned VLAN handling in the legacy ownership diagnostic are still to be reconciled. The tested shared case is an existing two-subnet fixture, not proof that the editor can create or manage every shared association. The [release test record](../development-handovers/v2.3.3-Tests.md) distinguishes evidence from remaining verification. Alan’s technical review is pending.
+
 ### Technical Implementation Preparation
 
 Reviewed existing source at `217392175b427c25c69b58c6cf5826082c1308c3` and Alan’s checkpoints for [physical connections](https://github.com/Caffoot/Caffoot-Lite/pull/604#issuecomment-7833359421), [Locations and VLANs](https://github.com/Caffoot/Caffoot-Lite/pull/604#issuecomment-7833380542), [dependencies and power](https://github.com/Caffoot/Caffoot-Lite/pull/604#issuecomment-7833396238), and [permissions, recovery and exports](https://github.com/Caffoot/Caffoot-Lite/pull/604#issuecomment-7833414434). The following is the proposed implementation approach for Alan’s technical review, not a new product approval, schema decision or runtime result.
@@ -122,7 +126,7 @@ Reviewed existing source at `217392175b427c25c69b58c6cf5826082c1308c3` and Alan�
 
 ### Verification And Acceptance
 
-Use the existing [testing standard](../standards/Testing-and-Maintenance.md) and [single v2.3.3 release test record](../development-handovers/v2.3.3-Tests.md). The required checks, including export interoperability, permissions and upgrade/recovery, are listed in that record rather than duplicated here. Reuse valid evidence and record actual results at the tested revision only. This preparation does not authorise implementation or claim any application verification has passed.
+Use the existing [testing standard](../standards/Testing-and-Maintenance.md) and [single v2.3.3 release test record](../development-handovers/v2.3.3-Tests.md). The required checks, including export interoperability, permissions and upgrade/recovery, are listed in that record rather than duplicated here. Reuse valid evidence and record actual results at the tested revision only. The source-review and isolated feasibility results do not count as application passes. Steve’s separate authorisation and exact application results are recorded above and in the release test record.
 
 ### Approved Website Wording
 
@@ -155,7 +159,7 @@ The [release test record](https://github.com/Caffoot/Caffoot-Lite/blob/da13c007c
 
 <a id="earlier-v232-checkpoints"></a>
 
-The [dated development checkpoints](https://github.com/Caffoot/Caffoot-Lite/blob/681da8c122ffba86e38bc508f2ba530bca29a0c1/docs/development-guide/Development-Status.md#earlier-v232-checkpoints) retain their original evidence and status. The provisional v2.3.3 scope is not authorised development. [#346](https://github.com/Caffoot/Caffoot-Lite/issues/346) is a separate future increment without a release number; [#558](https://github.com/Caffoot/Caffoot-Lite/issues/558) is deferred and unscheduled. [#580](https://github.com/Caffoot/Caffoot-Lite/issues/580) closed as not planned; the [private application acceptance procedure](Private-Raspberry-Pi-Acceptance.md) remains unchanged.
+The [dated development checkpoints](https://github.com/Caffoot/Caffoot-Lite/blob/681da8c122ffba86e38bc508f2ba530bca29a0c1/docs/development-guide/Development-Status.md#earlier-v232-checkpoints) retain their original evidence and status. At those checkpoints the provisional v2.3.3 scope had not been authorised for development. [#346](https://github.com/Caffoot/Caffoot-Lite/issues/346) is a separate future increment without a release number; [#558](https://github.com/Caffoot/Caffoot-Lite/issues/558) is deferred and unscheduled. [#580](https://github.com/Caffoot/Caffoot-Lite/issues/580) closed as not planned; the [private application acceptance procedure](Private-Raspberry-Pi-Acceptance.md) remains unchanged.
 
 <a id="current-boundary--v231"></a>
 

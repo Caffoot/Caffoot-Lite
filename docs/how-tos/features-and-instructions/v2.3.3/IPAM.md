@@ -335,9 +335,9 @@ A linked VLAN cannot be removed independently while a subnet uses it: delete or 
 Deletion is permanent and can remove active address relationships. It is not a way to release one spare IP.
 
 1. Open the exact **Edit Subnet** or **Edit IP Address Block** dialog and select its **Delete** action.
-2. A block with explicitly linked children cannot be deleted until those relationships are resolved. An independent subnet contained in a block is not its child and is preserved if the empty block is deleted.
+2. A block cannot be deleted while it owns VLANs or has explicitly linked children. Resolve those records first. Deleting an empty block does not delete an independent subnet that happens to fall within its address range.
 3. A network with independent allocations, reservations, missing/ambiguous ownership or unsafe dependencies shows a blocked notice. Investigate each listed IPAM record instead of deleting it to force the operation. Even a retained Available record with notes can be a dependency.
-4. If the only allocations are matching Device-owned primary addresses, the confirmation lists affected Devices and offers **Move Devices & Delete Subnet**. Here “Move” clears those Devices' active primary IPs, retains the former IP as history metadata and deletes the related active allocations and uniquely linked VLAN. It does not relocate equipment or select replacement addresses. Devices remain in inventory. This established IPAM operation uses IPAM Edit; it does not grant general Device editing.
+4. If the only allocations are matching Device-owned primary addresses, the confirmation lists affected Devices and offers **Move Devices & Delete Subnet**. Here “Move” clears those Devices' active primary IPs, retains the former IP as history metadata and deletes the related active allocations. It does not relocate equipment or select replacement addresses. The VLAN record stays in IPAM, even if this was its last subnet. Devices remain in inventory. This established IPAM operation uses IPAM Edit; it does not grant general Device editing.
 5. Check every listed effect. Choose **Cancel** if uncertain, or the exact **Delete Subnet**, **Delete IP Address Block** or **Move Devices & Delete Subnet** confirmation only when intended.
 6. Reopen the remaining network and Device records to check the outcome. Current permissions, enabled Devices where detachment is needed, dependency sets, VLAN ownership and active Device edits are rechecked. Stale/changed previews or another editor's reservation reject the entire operation; refresh and review again.
 
@@ -349,7 +349,11 @@ Basic Device addresses are not detached by subnet deletion. They remain basic an
 
 ![Delete Subnet review listing training-review-switch at 198.51.100.10 and warning that its active primary IP will be cleared before deletion.](../v2.2/screenshots/batch-7a/ipam-move-devices-review.png)
 
-*Move Devices & Delete Subnet would clear the listed active primary IP; it does not physically relocate equipment. This is a review only.*
+*Move Devices & Delete Subnet would clear the listed active primary IP; it does not physically relocate equipment. This earlier example has no VLAN and shows the unchanged Device review.*
+
+![Confirm Subnet Deletion for a Training VLAN Subnet showing VLAN 42, its IP Address Block and the note that the VLAN is retained.](screenshots/ipam-delete-subnet-retains-vlan.png)
+
+*The confirmation shows that deleting Training VLAN Subnet leaves VLAN 42 in IPAM.*
 
 ## Investigate A Consistency Warning
 
