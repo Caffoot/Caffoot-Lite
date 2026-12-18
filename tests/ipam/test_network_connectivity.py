@@ -11,6 +11,7 @@ import unittest
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
 from backend.connected_device_types import NETWORK_VIDEO_RECORDER, POE_INJECTOR
 from backend.connected_infrastructure import read_connected_inventory
+from backend.device_saves import create_device, save_reserved_device
 from backend.mfa import code_at, new_secret
 from backend.network_connectivity import (
     create_network_connectivity_tables, create_wall_sockets, delete_network_cable,
@@ -127,6 +128,84 @@ class NetworkConnectivityTests(unittest.TestCase):
         self.assertEqual([row['id'] for row in trace_network_endpoint(self.db, self.owner, switch)['cables']],
                          [first['id']])
         self.assertEqual(self.endpoint_id(socket(wall['id'])), network_endpoint_for_socket(self.db, wall['id']))
+
+    def test_ordinary_connection_is_atomic_with_protected_device_save(self):
+        with self.db:
+            self.db.execute("UPDATE inventory_racks SET record_json=json_set(record_json,'$.heightU',12)")
+            self.db.execute("UPDATE inventory_rack_accessories SET record_json=json_set(record_json, "
+                            "'$.face','front','$.startU',1,'$.heightU',1,'$.portCount',12)")
+        record = {'id': 'plain', 'name': 'Fictional Workstation', 'type': 'Desktop',
+                  'mountType': 'On A Desk', 'location': 'Unknown', 'primaryIp': ''}
+        local = {'kind': 'ordinary', 'deviceId': 'plain'}
+        initial = dict(endpoint=local, connection=dict(endpoint=group('switch', 1), poeSource=None, expected=None))
+        self.assertEqual(create_device(self.db, self.owner, record, port_details=initial), 0)
+
+        def current():
+            return network_connectivity(self.db, self.owner)
+
+        selected, = [row for row in current()['endpoints'] if row.get('deviceId') == 'plain']
+        self.assertEqual(selected, dict(id=selected['id'], kind='interface', deviceId='plain',
+                                       equipment=record['name'], ordinary=True))
+        self.assertEqual(current()['physicalPorts'], [])
+        self.assertIsNone(self.db.execute(
+            "SELECT details FROM inventory_batch1_devices WHERE identity='plain'").fetchone())
+        first, = current()['cables']
+        self.cable(group('switch', 2), group('access', 1))
+        self.db.execute('INSERT INTO device_edit_reservations VALUES(?,?,?,?)',
+                        ('plain', self.owner, int(time.time()) + 120, 0))
+        self.db.commit()
+        update = dict(endpoint=selected['id'], connection=dict(
+            endpoint=group('switch', 2), poeSource=None, expected=first))
+        before = list(self.db.iterdump())
+        with self.assertRaisesRegex(ValueError, 'selected endpoints is unavailable'):
+            save_reserved_device(self.db, self.owner, 'plain', 0,
+                                 {**record, 'notes': 'Pending repair'}, port_details=update)
+        self.assertEqual(list(self.db.iterdump()), before, 'Conflict preserves the cable, history and reservation')
+        update['connection']['endpoint'] = group('switch', 3)
+        self.assertEqual(save_reserved_device(self.db, self.owner, 'plain', 0,
+                                             {**record, 'notes': 'Recorded'}, port_details=update), 1)
+        saved = next(row for row in current()['cables'] if row['id'] == first['id'])
+        self.assertIn(selected['id'], (saved['endpointA'], saved['endpointB']))
+        self.assertNotEqual(saved, first)
+        self.assertEqual(self.endpoint_id(local), selected['id'])
+        self.assertIsNone(self.db.execute("SELECT 1 FROM device_edit_reservations WHERE device_id='plain'").fetchone())
+        validate_network_connectivity_storage(self.db)
+
+    def test_ordinary_connection_does_not_bind_existing_named_or_address_only_interfaces(self):
+        device_id = 'server'
+        named = dict(kind='interface', deviceId=device_id, interfaceId='named')
+        address_only = dict(kind='interface', deviceId=device_id, interfaceId='address-only')
+        ordinary = dict(kind='ordinary', deviceId=device_id)
+        detail = json.loads(self.db.execute("SELECT details FROM inventory_batch1_devices WHERE identity=?",
+                                           (device_id,)).fetchone()[0])
+        detail['networkInterfaces'].append(dict(id='address-only', name=None, addresses=[
+            dict(id='old-v4', address='192.0.2.17', family=4, mode='basic'),
+            dict(id='old-v6', address='2001:db8::17', family=6, mode='basic'),
+        ]))
+        with self.db:
+            self.db.execute("UPDATE inventory_batch1_devices SET details=? WHERE identity=?",
+                            (json.dumps(detail), device_id))
+        with self.assertRaises(ValueError):
+            self.endpoint_id(ordinary)
+        with self.assertRaises(ValueError):
+            self.endpoint_id(address_only)
+        named_id = self.endpoint_id(named)
+        from backend.power_connections import validate_power_cycles
+        saved = self.cable(ordinary, group('switch', 1), poe_source='b', validate_power=validate_power_cycles)
+        ordinary_id = self.endpoint_id(ordinary)
+        self.assertNotEqual(ordinary_id, named_id)
+        self.assertEqual(saved['poeSource'], self.endpoint_id(group('switch', 1)))
+        self.assertEqual(self.endpoint_id(named), named_id)
+        self.assertEqual(json.loads(self.db.execute(
+            "SELECT details FROM inventory_batch1_devices WHERE identity=?", (device_id,)).fetchone()[0]), detail)
+        before = list(self.db.iterdump())
+        for endpoint in (dict(kind='ordinary', deviceId='missing'),
+                         dict(kind='ordinary', deviceId='injector'),
+                         dict(kind='ordinary', deviceId='switch'),
+                         address_only):
+            with self.assertRaises(ValueError):
+                self.cable(group('access', 2), endpoint)
+            self.assertEqual(list(self.db.iterdump()), before)
 
     def test_named_interface_maps_only_when_explicit_and_preserves_id(self):
         named = {'kind': 'interface', 'deviceId': 'switch', 'interfaceId': 'named'}

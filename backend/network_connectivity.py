@@ -21,6 +21,10 @@ _POE_DEVICE_TYPES = frozenset(('Switch', 'Layer 3 Switch', 'Router', 'Firewall',
 _ENDPOINT_COLUMNS = 'id, kind, device_id, accessory_id, socket_id, group_id, position, interface_id'
 _SOCKET_COLUMNS = 'id, location_id, kind, reference'
 _CABLE_COLUMNS = 'id, endpoint_a, endpoint_b, poe_source_endpoint'
+# This reserved slot is not a saved inventory interface. Control characters
+# are not valid child IDs, and existing address-only rows remain independent.
+_ORDINARY_INTERFACE_SLOT = '\x1fordinary'
+_DEDICATED_PORT_TYPES = frozenset(('Switch', 'Layer 3 Switch', 'Router', 'Firewall', POE_INJECTOR))
 _MAX_PORT_NUMBER = 9007199254740991
 MAX_SOCKET_BATCH = 100
 
@@ -447,6 +451,10 @@ def _interface_by_id(active, interface_id):
                  if row.get('id') == interface_id and row.get('name')), None)
 
 
+def _has_ordinary_slot_collision(active):
+    return any(row.get('id') == _ORDINARY_INTERFACE_SLOT for row in active.get('networkInterfaces', ()))
+
+
 def _group_by_id(active, group_id):
     return next((row for row in active.get('portGroups', ()) if row.get('id') == group_id), None)
 
@@ -465,6 +473,8 @@ def _device_endpoint_is_valid(endpoint, device, active):
     _, kind, _, _, _, group_id, position, interface_id = endpoint
     interface = _interface_by_id(active, interface_id) if interface_id else None
     if kind == 'interface':
+        if interface_id == _ORDINARY_INTERFACE_SLOT:
+            return not _has_ordinary_slot_collision(active)
         return interface is not None
     if kind == 'physical':
         return position <= physical_port_count(device) and (interface_id is None or interface is not None)
@@ -593,6 +603,7 @@ def _port_input(descriptor):
     kind = descriptor.get('kind')
     expected = {
         'interface': {'kind', 'deviceId', 'interfaceId'},
+        'ordinary': {'kind', 'deviceId'},
         'group': {'kind', 'deviceId', 'groupId', 'position'},
         'physical': {'kind', 'deviceId', 'position'},
         'patch': {'kind', 'accessoryId', 'position'},
@@ -611,6 +622,9 @@ def _port_input(descriptor):
     position = descriptor.get('position', 0)
     if 'position' in keys and (type(position) is not int or not 1 <= position <= _MAX_PORT_NUMBER):
         raise ValueError('Enter a valid documented port number')
+    if kind == 'ordinary':
+        kind = 'interface'
+        values['interfaceId'] = _ORDINARY_INTERFACE_SLOT
     return (None, kind, values.get('deviceId'), values.get('accessoryId'), values.get('socketId'),
             values.get('groupId'), position, values.get('interfaceId'))
 
@@ -651,7 +665,8 @@ def _find_interface_endpoint(connection, device_id, interface_id):
     ).fetchone()
 
 
-def resolve_network_endpoint(connection, account_id, reference, *, owner_device_id=None):
+def resolve_network_endpoint(connection, account_id, reference, *, owner_device_id=None,
+                             allow_ordinary=False):
     """Reuse or materialise one selected endpoint inside an authorised transaction.
 
     Existing IDs may be passed directly. A descriptor may explicitly link a
@@ -676,6 +691,13 @@ def resolve_network_endpoint(connection, account_id, reference, *, owner_device_
     _verify_endpoint_permission(connection, account_id, _endpoint_section(proposed), edit=True)
     if not _endpoint_is_valid(connection, proposed):
         raise ValueError('Reopen the editor and choose an available network endpoint')
+    if interface_id == _ORDINARY_INTERFACE_SLOT:
+        existing = _find_interface_endpoint(connection, device_id, interface_id)
+        if existing and existing[1] == 'interface':
+            return existing[0]
+        device = _source_record(connection, 'inventory_devices', device_id)
+        if existing or not allow_ordinary or device.get('type') in _DEDICATED_PORT_TYPES:
+            raise ValueError('Choose an existing interface or record a wired connection for this Device')
     active = _active_device(connection, device_id) if device_id else {}
     if kind == 'physical':
         if not has_physical_port_storage(connection):
@@ -759,7 +781,9 @@ def _public_endpoint(connection, endpoint):
     if device:
         record = _source_record(connection, 'inventory_devices', device) or {}
         result.update(deviceId=device, equipment=_display_text(record.get('name', 'Device')))
-        if interface:
+        if interface == _ORDINARY_INTERFACE_SLOT:
+            result['ordinary'] = True
+        elif interface:
             details = _interface_by_id(_active_device(connection, device), interface)
             result.update(interfaceId=interface)
             if details:
@@ -802,6 +826,8 @@ def _endpoint_audit_label(connection, endpoint):
     if endpoint[1] in ('injector-in', 'injector-out'):
         port = 'Data In' if endpoint[1] == 'injector-in' else 'PoE Out'
         return f'{record.get("equipment")} {port} {record["position"]}'
+    if record.get('ordinary'):
+        return f'{record.get("equipment")} Port Not Recorded'
     number = record.get('number') if endpoint[1] == 'group' else record.get('position')
     port = record.get('interface') or (f'Port {number}' if number else 'Port Number Not Recorded')
     return f'{record.get("equipment")} {port}'
@@ -873,8 +899,8 @@ def stage_network_cable(connection, account_id, *, endpoint_a, endpoint_b, poe_s
         elif expected is not None:
             raise ValueError('Invalid expected network connection')
         before = connection.total_changes
-        first = resolve_network_endpoint(connection, account_id, endpoint_a)
-        second = resolve_network_endpoint(connection, account_id, endpoint_b)
+        first = resolve_network_endpoint(connection, account_id, endpoint_a, allow_ordinary=True)
+        second = resolve_network_endpoint(connection, account_id, endpoint_b, allow_ordinary=True)
         if first == second:
             raise ValueError('Choose two different network endpoints')
         endpoint_ids = tuple(sorted((first, second)))

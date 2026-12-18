@@ -7,6 +7,7 @@
     };
     const notRecorded = 'Not Recorded';
     let portFormIndex = 0;
+    let portControlIndex = 0;
 
     function element(tag, text = '', attributes = {}) {
         const node = document.createElement(tag);
@@ -136,6 +137,13 @@
         face.append(heading, grid, paging);
         root.replaceChildren(face, element('p', 'Select a port to view its details.', {class: 'sub'}), details);
         show();
+        return {
+            refreshSelection(clearAnchor = false) {
+                if (clearAnchor) selected = 0;
+                for (const [number, tile] of currentPage)
+                    tile.setAttribute('aria-pressed', String(selection.has(number)));
+            }
+        };
     }
 
     function renderPatchPath(root, {panel, port, connections}) {
@@ -161,12 +169,17 @@
             element('p', 'Automatically generated from existing connections.', {class: 'sub'}));
     }
 
+    function labelledControl(caption, control) {
+        const field = element('div', '', {class: 'device-review-field'});
+        control.id = 'network-port-field-' + ++portControlIndex;
+        field.append(element('label', caption, {for: control.id}), control);
+        return field;
+    }
+
     function labelledSelect(caption, choices) {
-        const label = element('label', '', {class: 'device-review-field'});
         const select = element('select', '', {class: 'select input', 'aria-label': caption});
         for (const [value, title] of choices) select.add(element('option', title, {value}));
-        label.append(element('span', caption, {class: 'form-label'}), select);
-        return {label, select};
+        return {label: labelledControl(caption, select), select};
     }
 
     function fieldset(title) {
@@ -213,9 +226,8 @@
         const location = labelledSelect('Location', [
             ['', 'Select Location'], ...locations.map(item => [item.id, item.name]),
         ]);
-        const socketLabel = element('label', '', {class: 'device-review-field'});
         const socketSearch = element('input', '', {class: 'input', type: 'search', maxlength: '100'});
-        socketLabel.append(element('span', 'Socket Reference', {class: 'form-label'}), socketSearch);
+        const socketLabel = labelledControl('Socket Reference', socketSearch);
         const socketOptions = labelledSelect('Matching Sockets', [['', 'Select Socket']]);
         // Socket Reference already supplies its own live search.
         socketOptions.select.dataset.caffootSearch = 'native';
@@ -229,8 +241,8 @@
                 caption.after(error);
                 return;
             }
-            const field = control.closest('label');
-            field.after(error);
+            const field = control.closest('.device-review-field');
+            control.before(error);
             const describedBy = control.getAttribute('aria-describedby');
             const invalid = control.getAttribute('aria-invalid');
             control.setAttribute('aria-describedby', [describedBy, error.id].filter(Boolean).join(' '));
@@ -248,6 +260,7 @@
             field.closest('fieldset')?.addEventListener('input', clearFieldError);
             if (inventory?.focusControl) inventory.focusControl(control);
             else control.focus();
+            field.scrollIntoView({block: 'nearest', inline: 'nearest'});
         }
         function portFieldError(message, control) {
             const failure = Error(message);
@@ -474,6 +487,7 @@
     function stableEndpoint(graph, descriptor) {
         if (typeof descriptor === 'string') return graph.endpoints.find(row => row.id === descriptor);
         const match = graph.endpoints.find(row => {
+            if (descriptor.kind === 'ordinary') return row.ordinary && row.deviceId === descriptor.deviceId;
             if (descriptor.kind === 'interface') return row.deviceId === descriptor.deviceId &&
                 row.interfaceId === descriptor.interfaceId;
             if (descriptor.kind === 'physical') return row.deviceId === descriptor.deviceId &&
@@ -539,29 +553,28 @@
             const matches = ranges.filter(row => row.start <= number && number <= row.end);
             return matches.length === 1 ? matches[0].id : null;
         }
+        function recordedGroup(number) {
+            return rows.has(number) ? rows.get(number).groupId : confirmedGroup(number);
+        }
+        function membershipRanges() {
+            const ports = [...new Set([...rows.keys(), ...changes.keys()])].filter(number => number >= 1 && number <= count);
+            const boundaries = [...new Set([1, count + 1, ...ranges.flatMap(row => [row.start, row.end + 1]),
+                ...ports.flatMap(number => [number, number + 1])])].sort((a, b) => a - b);
+            return boundaries.slice(1).map((end, index) => {
+                const start = boundaries[index];
+                return {start, end: end - 1, id: changes.has(start) ? changes.get(start).groupId : recordedGroup(start)};
+            });
+        }
         return {
-            count,
-            recordedGroup(number) {
-                if (rows.has(number)) return rows.get(number).groupId;
-                return confirmedGroup(number);
-            },
+            count, recordedGroup,
             groupCounts() {
-                // Count uniquely confirmed spans without expanding large recorded equipment.
-                const boundaries = [...new Set(ranges.flatMap(row => [row.start,row.end+1]))].sort((a,b)=>a-b);
-                const counts = new Map(groups.map(group=>[group.id,0]));
-                for (let index = 1; index < boundaries.length; index++) {
-                    const first = boundaries[index-1], id = confirmedGroup(first);
-                    if (id) counts.set(id, counts.get(id) + (boundaries[index] - first));
-                }
-                const overrides = new Map([...rows].map(([number,row])=>[number,row.groupId]));
-                for (const [number, change] of changes) overrides.set(number, change.groupId);
-                for (const [number, id] of overrides) {
-                    if (number < 1 || number > count) continue;
-                    const earlier = confirmedGroup(number);
-                    if (earlier) counts.set(earlier, counts.get(earlier) - 1);
-                    if (counts.has(id)) counts.set(id, counts.get(id) + 1);
-                }
+                const counts = new Map(groups.map(group => [group.id, 0]));
+                for (const {start, end, id} of membershipRanges())
+                    if (counts.has(id)) counts.set(id, counts.get(id) + (end - start + 1));
                 return counts;
+            },
+            groupRanges(groupId) {
+                return membershipRanges().filter(row => row.id === groupId).map(row => [row.start, row.end]);
             },
             display(number) {
                 if (number < 1 || number > count) return null;
@@ -644,7 +657,12 @@
         };
     }
 
-    function portCandidates(graph, source, local) {
+    function supportsOrdinaryConnection(device) {
+        return device.type && !inventory.isVirtual(device) &&
+            !['Switch', 'Layer 3 Switch', 'Router', 'Firewall'].includes(device.type) && !inventory.isInjector(device);
+    }
+
+    function portCandidates(graph, source, local, localDeviceId) {
         const targets = [];
         function available(descriptor) {
             const row = stableEndpoint(graph, descriptor);
@@ -659,8 +677,8 @@
             for (const device of inventory.devices()) {
                 const hardware = inventory.hardware(device.id);
                 if (inventory.isVirtual(device)) continue;
-                const ports = endpoints((hardware.networkInterfaces || []).filter(row => row.name)
-                    .map(row => ({id: row.id, label: row.name})),
+                const interfaces = (hardware.networkInterfaces || []).filter(row => row.name);
+                const ports = endpoints(interfaces.map(row => ({id: row.id, label: row.name})),
                 row => ({kind: 'interface', deviceId: device.id, interfaceId: row.id}));
                 const physical = physicalPortOwner(device, hardware.portGroups || [], graph);
                 const known = inventory.isInjector(device) ? injectorPortOwner(device) :
@@ -680,6 +698,11 @@
                         return visible;
                     },
                 };
+                const ordinary = {kind: 'ordinary', deviceId: device.id};
+                const ordinaryExists = stableEndpoint(graph, ordinary);
+                if (device.id !== localDeviceId && supportsOrdinaryConnection(device) &&
+                        (ordinaryExists && ordinaryExists.id === source || !interfaces.length && !numbered) && available(ordinary))
+                    ports.push({id: 'ordinary', label: notRecorded, endpoint: ordinary});
                 const existing = graph.endpoints.find(row => row.id === source && row.deviceId === device.id &&
                     row.kind === 'group' && !row.physicalPosition && !row.interfaceId &&
                     (!row.number || physical || !known));
@@ -707,7 +730,7 @@
         const stable = stableEndpoint(graph, port.endpoint);
         const currentCable = touching(graph, stable?.id)[0] || null;
         const remote = currentCable && otherEnd(graph, currentCable, stable.id);
-        const candidates = portCandidates(graph, remote?.id, stable?.id);
+        const candidates = portCandidates(graph, remote?.id, stable?.id, device.id);
         if (stable) {
             for (const target of candidates) target.ports = target.ports.filter(item =>
                 stableEndpoint(graph, item.endpoint)?.id !== stable.id);
@@ -733,7 +756,7 @@
         } : null;
         const canEditConnection = !remote || !!currentTarget && inventory.canEdit(remote.kind === 'patch' ? 'Racks' : 'Devices');
         const canEditMembership = inventory.canRead('IPAM') && !review?.restricted &&
-            ['interface', 'group', 'patch', 'physical'].includes(stable?.kind || port.endpoint.kind);
+            ['interface', 'group', 'patch', 'physical', 'ordinary'].includes(stable?.kind || port.endpoint.kind);
         if (!canEditConnection && !canEditMembership) return;
         const close = () => { root.replaceChildren(); button?.focus({preventScroll: true}); };
         const form = renderPortForm(root, {
@@ -866,28 +889,40 @@
         });
     }
 
-    function mountDevice(device, hardware, networking) {
+    function mountDevice(device, hardware, networking, renderPortGroups) {
         if (!inventory?.canRead('Devices') || inventory.isVirtual(device)) return;
         const record = inventory.hardware(device.id);
         const groups = record.portGroups || [];
         devicePorts(device, groups, hardware, false);
         const physical = physicalPortOwner(device, groups);
-        if (!physical) devicePorts(device, groups, networking, inventory.canEdit('Devices'));
-        if (physical && networking) {
-            void request('connected-infrastructure').then(graph => {
-                if (!networking.isConnected) return;
+        if (!physical) {
+            devicePorts(device, groups, networking, inventory.canEdit('Devices'));
+            renderPortGroups?.();
+        }
+        const ordinary = supportsOrdinaryConnection(device);
+        const graphReady = (physical || groups.length || ordinary) && request('connected-infrastructure');
+        if (physical) {
+            void graphReady.then(graph => {
+                if (hardware?.isConnected && groups.length)
+                    renderPortGroups?.(physicalPortOwner(device, groups, graph).groupCounts());
+                if (!networking?.isConnected) return;
                 const saved = graph.endpoints.filter(row => row.deviceId === device.id && row.physicalPosition);
                 if (!saved.length) return;
                 const summary = element('section', '', {class:'device-details-section device-review-panel full'});
                 summary.append(element('h3', 'Documented Physical Ports'));
-                for (const row of saved)
-                    summary.append(describePort({label:'Port ' + row.physicalPosition}, portSummary(graph, row.id)));
+                for (const row of saved) {
+                    const port = 'Port ' + row.physicalPosition;
+                    const label = row.interface ? port + ' · ' + row.interface : port;
+                    summary.append(describePort({label}, portSummary(graph, row.id)));
+                }
                 networking.append(summary);
-            }).catch(() => {});
+            }).catch(() => {
+                if (hardware?.isConnected && groups.length) renderPortGroups?.(null);
+            });
         }
         const inputs = (record.networkInterfaces || []).filter(row => row.name);
         const numbered = groupPortOwner(groups, device.id);
-        if (!networking || !inputs.length && !groups.length) return;
+        if (!networking || !inputs.length && !groups.length && !ordinary) return;
         const section = element('section', '', {class: 'device-details-section device-review-panel full'});
         const list = element('ul');
         const details = element('div', '', {class: 'documented-port-summary'});
@@ -913,19 +948,30 @@
             row.append(button);
             list.append(row);
         }
-        for (const input of inputs) addPort({label: input.name, type: input.portType,
-            endpoint: {kind: 'interface', deviceId: device.id, interfaceId: input.id}});
-        if (inputs.length) networking.append(section);
-        if (groups.length) {
-            request('connected-infrastructure').then(graph => {
-                if (!networking.isConnected) return;
-                for (const endpoint of graph.endpoints.filter(row => row.kind === 'group' && row.deviceId === device.id &&
-                        !row.physicalPosition && !row.interfaceId && (!row.number || physical || !numbered))) {
-                    addPort({label: endpointLabel(endpoint), endpoint: endpoint.id});
-                }
-                if (list.childElementCount && !section.isConnected) networking.append(section);
-            }).catch(() => {});
+        function showRecordedPorts(graph) {
+            if (!networking.isConnected) return;
+            const mappedInterfaces = new Set(physical ? (graph?.endpoints || []).filter(row =>
+                row.deviceId === device.id && row.physicalPosition && row.interfaceId).map(row => row.interfaceId) : []);
+            for (const input of inputs) {
+                if (!mappedInterfaces.has(input.id)) addPort({label: input.name, type: input.portType,
+                    endpoint: {kind: 'interface', deviceId: device.id, interfaceId: input.id}});
+            }
+            for (const endpoint of (graph?.endpoints || []).filter(row => row.kind === 'group' &&
+                    row.deviceId === device.id && !row.physicalPosition && !row.interfaceId &&
+                    (!row.number || physical || !numbered))) {
+                addPort({label: endpointLabel(endpoint), endpoint: endpoint.id});
+            }
+            const ordinaryEndpoint = graph?.endpoints.find(row => row.ordinary && row.deviceId === device.id);
+            if (ordinaryEndpoint) {
+                const summary = element('section', '', {class: 'device-details-section device-review-panel full'});
+                summary.append(describePort({label: 'Network Connection'}, portSummary(graph, ordinaryEndpoint.id)));
+                networking.append(summary);
+            }
+            if (list.childElementCount) networking.append(section);
         }
+        if (graphReady) void graphReady.then(showRecordedPorts, () => showRecordedPorts());
+        else showRecordedPorts();
+
     }
 
     function canViewPatch() {
@@ -960,5 +1006,5 @@
         });
     }
 
-    window.caffootNetworkConnectivity = {configure, mountDevice, canViewPatch, mountPatch, mountPreview, openInjectorPort, openRecordedPort, openRecordedPatchMembership, renderSchematic, renderPatchPath, renderPortForm, physicalPortOwner, openDocumentedPort, readGraph: () => request('connected-infrastructure')};
+    window.caffootNetworkConnectivity = {configure, mountDevice, canViewPatch, mountPatch, mountPreview, openInjectorPort, openRecordedPort, openRecordedPatchMembership, renderSchematic, renderPatchPath, renderPortForm, physicalPortOwner, supportsOrdinaryConnection, openDocumentedPort, readGraph: () => request('connected-infrastructure')};
 })();

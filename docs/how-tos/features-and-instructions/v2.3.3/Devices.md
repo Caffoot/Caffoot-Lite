@@ -126,6 +126,12 @@ If you change the type in a new Device and the choice is no longer suitable, the
 
 **On A Shelf** does not require a rack. If you choose a rack, you must select an existing shelf within it. See [Network Racks: Mounting And Shelf Placement](Racks.md).
 
+### Printers And Tape Drives
+
+On a **Printer**, you can record **Printer Type** as **Standard** or **Multifunction** in **General → Device Identity**. Leave it unrecorded if unknown. A multifunction printer is one Device.
+
+For a **Tape Drive**, you can record **Tape Drive Type** as **Standalone Tape Drive** or **Tape Library** in **General → Device Identity**. For a Tape Library, open **Hardware** to record **Number Of Tape Slots** if known. This is the library’s cartridge capacity, not the number of tapes loaded or the storage capacity in bytes. Selecting a **Manufacturer** or **Model** does not fill in these values.
+
 ### IP Cameras And Network Video Recorders
 
 For an **IP Camera**, choose its mounting in **General**, then record the **Camera Type** under **Device Identity** on the same tab if known. **Other** is a camera type, not a mounting choice.
@@ -508,7 +514,7 @@ Check the saved Device after a permitted catalogue change. Cancel a change you d
 
 ## Record Physical Network Ports
 
-On supported network equipment, enter **Number Of Ports** in **Hardware**. The schematic shows the declared ports in numbered order. Until you record the manufacturer’s numbering, those labels identify positions in the schematic. Select ports to assign or unassign a Port Group; the group summary counts the chosen ports. Reassigning a group does not move a saved cable or VLAN membership. When a saved group port matches one physical position, both selections show the same connection. If older numbering is missing or overlaps, review the existing record in **Device Details → Network** rather than choosing a position by guesswork.
+On supported network equipment, enter **Number Of Ports** in **Hardware**. The schematic shows the declared ports in numbered order. Until you record the manufacturer’s numbering, those labels identify positions in the schematic. Select individual ports, use **Select All** across the schematic or use a group’s **Select Ports**. **Clear Selection** clears the selection without changing any assignments. Assign or unassign the selected ports; the group summary counts its current members. Reassigning a group does not move a saved cable or VLAN membership. When a saved group port matches one physical position, both selections show the same connection. If older numbering is missing or overlaps, review the existing record in **Device Details → Network** rather than choosing a position by guesswork.
 
 ![Fictional 48-port switch with SFP+ assigned to ports 1 and 8 and the other ports unassigned.](screenshots/physical-port-group-assignments.png)
 
@@ -527,6 +533,12 @@ Recording a group does not create connections or interfaces, change IP addressin
 ![Hardware Port Group for four SFP+ ports at 10 Gbps, with First Port Number set to 25.](screenshots/first-port-number-hardware.png)
 
 ## Document A Physical Connection
+
+For ordinary equipment, such as a Workstation PC or an NVR, open **Networking** in the Device editor. Choose the connected equipment and port, or a documented wall socket, then select **Save Device**. You do not need to record a local port count or name first. When recording an individual port explicitly in **Hardware**, **Add Network Interface** proposes a port name such as **Port 1**. You can use your own name; existing names and addresses are retained.
+
+On a Device with **Network Connection Method**, choose **Wi-Fi** only if it is documented. This does not select an Access Point or replace a separate recorded wired connection.
+
+For a documented port in **Device Details**:
 
 1. Open **Device Details → Network** and select the documented port. With edit access, **Network Port Details** lets you choose the connected equipment and port, or a documented wall socket.
 2. Select **Provides PoE Power** only on an eligible source port that supplies power through the recorded connection. An injector’s **Data In** documents the network connection; select the relevant **PoE Out** to record delivery.

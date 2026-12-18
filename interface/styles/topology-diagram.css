@@ -81,6 +81,9 @@ html.dark .topology-diagram {
     stroke: var(--topology-logical);
     stroke-dasharray: 5 5;
 }
+.topology-diagram-edge.is-wireless {
+    stroke-dasharray: 3 5;
+}
 .topology-diagram-edge-label {
     position: absolute;
     max-width: 170px;

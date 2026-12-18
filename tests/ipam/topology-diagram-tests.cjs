@@ -152,6 +152,29 @@ async function checkTopologyDiagram() {
         assert.equal(await page.locator('.topology-diagram-node.is-logical').count(),2);
         assert.equal(await page.locator('.topology-diagram-edge:not(.is-logical)').count(),0);
         assert.equal(await page.getByRole('button',{name:/^Open /}).count(),0);
+        const wireless = await page.evaluate(() => {
+            const inventory = {devices:[
+                {id:'laptop',name:'Fictional Laptop',wireless:true},
+                {id:'switch',name:'Fictional Switch'},
+                {id:'tablet',name:'Fictional Tablet',wireless:true}
+            ]};
+            const graph = {endpoints:[
+                {id:'first',kind:'interface',interface:'Wired',deviceId:'laptop'},
+                {id:'second',kind:'physical',position:4,deviceId:'switch'}
+            ], cables:[{id:'wired',endpointA:'first',endpointB:'second'}]};
+            const projection = caffootTopologyModel.project(graph, inventory);
+            return caffootTopologyDiagram.mount(document.querySelector('#test-root'),{projection}).geometry();
+        });
+        assert.deepEqual(wireless.edges.map(edge => edge.id).sort(), ['cable:wired','wireless:laptop','wireless:tablet']);
+        assert.equal(await page.locator('.topology-diagram-node').filter({hasText:'Wireless'}).locator('svg polyline').count(), 4);
+        assert.equal(await page.locator('.topology-diagram-edge.is-wireless').count(), 2);
+        assert.equal(await page.locator('.topology-diagram-edge:not(.is-wireless)').count(), 1);
+        assert.match(await page.locator('.topology-diagram-legend').innerText(), /dashed line: Documented Wireless/);
+        for (const dark of [false,true]) {
+            await page.evaluate(value => document.documentElement.classList.toggle('dark',value), dark);
+            assert.equal(await page.locator('.topology-diagram-edge.is-wireless').first().evaluate(
+                node => getComputedStyle(node).strokeDasharray), '3px, 5px');
+        }
     } finally {
         await browser.close();
     }

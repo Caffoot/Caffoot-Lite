@@ -16,7 +16,7 @@
 
     function endpointDetail(endpoint) {
         if (!endpoint) return '';
-        const number = recordedNumber(endpoint.kind === 'group' ? endpoint.number : endpoint.position);
+        const number = window.caffootTopologyModel.endpointDisplayNumber(endpoint);
         const numbered = !number ? '' : (endpoint.kind === 'injector-in' ? 'Data In ' :
             endpoint.kind === 'injector-out' ? 'PoE Out ' : 'Port ') + number;
         return [...new Set([numbered, text(endpoint.interface)].filter(Boolean))].join(' · ');
@@ -64,7 +64,9 @@
             if (seen.has(record.id)) continue;
             seen.add(record.id);
             let cells;
-            if (view === 'network') {
+            if (view === 'network' && record.id.startsWith('wireless:')) {
+                cells = [record.source.label, 'Wireless', notRecorded];
+            } else if (view === 'network') {
                 if (!record.id.startsWith('cable:')) continue;
                 const cable = cables.get(record.id.slice(6));
                 const first = endpoints.get(cable?.endpointA), second = endpoints.get(cable?.endpointB);

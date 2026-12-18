@@ -84,6 +84,63 @@ test('projects one saved network graph, preserves port states and never merges s
     assert.equal(project(graph, inventory, {view:'network', location:'Unrepresented Location'}).edges.length, 0);
 });
 
+test('uses one durable physical endpoint for saved cables and VLAN membership in overview and detail', () => {
+    const mixed = structuredClone(graph);
+    const [physical] = mixed.endpoints;
+    Object.assign(physical, {kind:'physical', position:25, physicalPosition:25});
+    for (const detail of [false, true]) {
+        const result = project(mixed, inventory, {view:'network', detail});
+        assert.ok(result.edges.some(edge => edge.id === 'cable:cable'));
+        assert.ok(result.edges.some(edge => edge.id === 'membership:port-1:workshop-vlan'));
+        assert.equal(result.connectionList.rows.length, 1);
+        assert.match(result.connectionList.rows[0][1], /Port 25 · SFP\+/);
+        assert.ok(result.nodes.some(node => node.id === (detail ? 'port:port-1' : 'device:router')));
+    }
+    const filtered = project(mixed, inventory, {view:'network', detail:true, vlan:'workshop-vlan'});
+    assert.equal(filtered.edges.find(edge => edge.id === 'cable:cable').source, 'port:port-1');
+    assert.equal(filtered.nodes.find(node => node.id === 'port:port-1').contextLabel, '192.0.2.9 · Port 25 · SFP+');
+    Object.assign(physical, {kind:'group', groupId:'different-group', position:1, number:1});
+    const mapped = project(mixed, inventory, {view:'network', detail:true});
+    assert.equal(mapped.nodes.find(node => node.id === 'port:port-1').contextLabel, '192.0.2.9 · Port 25 · SFP+');
+    assert.equal(mapped.connectionList.rows[0][1], 'Willow Router / Port 25 · SFP+');
+    delete physical.physicalPosition;
+    delete physical.number;
+    const unmapped = project(mixed, inventory, {view:'network', detail:true});
+    assert.equal(unmapped.nodes.find(node => node.id === 'port:port-1').contextLabel, '192.0.2.9 · SFP+');
+    assert.ok(unmapped.edges.some(edge => edge.id === 'cable:cable'));
+});
+
+test('documented wireless is separate from a mixed device’s cable, IP and VLAN evidence', () => {
+    const saved = structuredClone(inventory);
+    saved.devices.find(device => device.id === 'router').wireless = true;
+    saved.devices.find(device => device.id === 'camera').wireless = true;
+    for (const detail of [false, true]) {
+        const result = project(graph, saved, {view:'network', detail});
+        assert.ok(result.edges.some(edge => edge.id === 'cable:cable'));
+        const annotations = result.edges.filter(edge => edge.id.startsWith('wireless:'));
+        assert.deepEqual(annotations.map(({source, target, label}) => [source, target, label]), [
+            ['device:camera', 'annotation:wireless', 'Wireless'],
+            ['device:router', 'annotation:wireless', 'Wireless']
+        ]);
+        const symbol = result.nodes.find(node => node.id === 'annotation:wireless');
+        assert.equal(symbol.kind, 'wireless');
+        assert.equal(symbol.deviceId, undefined);
+        assert.equal(result.connectionList.rows.length, 3);
+        assert.ok(result.connectionList.rows.some(row => row.slice(1).join(' / ') ===
+            'Willow Router / Wireless / Not Recorded'));
+    }
+    const location = project(graph, saved, {view:'network', location:'Workshop'});
+    assert.deepEqual(location.edges.filter(edge => edge.id.startsWith('wireless:')).map(edge => edge.id), ['wireless:router']);
+    for (const filters of [{network:'block'}, {vlan:'workshop-vlan'}, {view:'power'}]) {
+        const result = project(graph, saved, filters);
+        assert.ok(!result.nodes.some(node => node.kind === 'wireless'));
+    }
+    const noDevices = project(graph, {...saved, devices:[]}, {view:'network'});
+    assert.ok(!noDevices.nodes.some(node => node.kind === 'wireless'));
+    const restricted = project(graph, {...saved, devices:saved.devices.filter(device => device.id !== 'router')});
+    assert.ok(!restricted.edges.some(edge => edge.id === 'wireless:router' || edge.id === 'cable:cable'));
+});
+
 test('dependency and power lists use the same visible edges, including only documented PoE and VM hosting', () => {
     const power = project(graph, inventory, {view:'power', detail:true});
     assert.equal(power.rows.length, power.edges.length);

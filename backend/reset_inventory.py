@@ -53,6 +53,9 @@ def _restore_operational_defaults(connection, tables):
                                    ((name, name.casefold()) for name in names))
     if 'equipment_lifecycle_settings' in tables:
         seed_equipment_lifecycle_defaults(connection)
+        if connection.execute('SELECT 1 FROM schema_migrations WHERE version=39').fetchone():
+            from .connected_device_types import activate_specialist_device_types
+            activate_specialist_device_types(connection)
 
 
 def _clear_operational_records(connection):

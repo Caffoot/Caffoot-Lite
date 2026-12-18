@@ -55,6 +55,23 @@ async function checkPower({context, address, page}) {
     await page.locator('[data-device-power]').getByText('Fictional Power UPS · Outlet 3', {exact: true}).waitFor();
     await openPower('Fictional Power UPS');
     assert.equal(await page.locator('[data-device-power]').getByText('Fictional Power UPS',{exact:true}).count(),1);
+    for (const theme of ['light', 'dark']) {
+        await page.evaluate(value => caffootSetTheme(value), theme);
+        const name = page.locator('[data-device-power] .connected-power-capacity h3');
+        const ratio = await name.evaluate(node => {
+            const luminance = colour => {
+                const channels = colour.match(/[\d.]+/g).slice(0, 3).map(value => {
+                    const level = Number(value) / 255;
+                    return level <= 0.04045 ? level / 12.92 : ((level + 0.055) / 1.055) ** 2.4;
+                });
+                return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+            };
+            const text = luminance(getComputedStyle(node).color);
+            const surface = luminance(getComputedStyle(node.closest('.connected-power-chassis')).backgroundColor);
+            return (Math.max(text, surface) + 0.05) / (Math.min(text, surface) + 0.05);
+        });
+        assert.ok(ratio >= 4.5, `UPS name is ${ratio.toFixed(2)}:1 in ${theme} mode`);
+    }
     await page.getByRole('button', {name: 'Outlet 3 Connected', exact: true}).click();
     await page.locator('[data-device-power]').getByText('Fictional Power Switch', {exact: true}).waitFor();
 
@@ -239,6 +256,15 @@ async function checkPower({context, address, page}) {
     const inventory = await persisted(page, state => state.rackAccessories.some(row =>
         row.name === 'Fictional Horizontal Rack PDU' && row.pduOutletCount === 8), 'horizontal PDU count');
     const horizontal = inventory.rackAccessories.find(row => row.name === 'Fictional Horizontal Rack PDU');
+    const importChecks = await page.evaluate(({rack, accessory}) => {
+        const check = changed => findRackImportConflicts({devices:[], racks:[rack], rackAccessories:[changed]});
+        return {valid:check(accessory), invalidCount:check({...accessory, pduOutletCount:0}),
+            invalidType:check({...accessory, type:'brush'})};
+    }, {rack:inventory.racks.find(row => row.id === horizontal.rackId), accessory:horizontal});
+    assert.deepEqual(importChecks.valid, [], 'A saved horizontal PDU count is valid in backup review.');
+    assert.match(importChecks.invalidCount.join(' '), /invalid number of power outlets/);
+    assert.match(importChecks.invalidType.join(' '), /invalid number of power outlets/);
+    await placement.waitFor({state:'hidden'});
     await page.evaluate(row => openRackAccessoryEditor(row.rackId, row.startU, row.id), horizontal);
     const horizontalEditor = page.locator('#rack-accessory-form');
     assert.equal(await horizontalEditor.getByLabel('Number Of Power Outlets (Optional)').inputValue(), '8');

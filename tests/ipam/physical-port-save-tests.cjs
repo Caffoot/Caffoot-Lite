@@ -38,6 +38,20 @@ run(async ({page, context, address}) => {
         assert.ok(await face.evaluate(node=>node.scrollWidth <= node.clientWidth + 1));
     }
     await page.setViewportSize({width:1440,height:950});
+    const selected = hardware.locator('[data-physical-selection]');
+    const selectAll = hardware.getByRole('button', {name:'Select All', exact:true});
+    const clearSelection = hardware.getByRole('button', {name:'Clear Selection', exact:true});
+    await hardware.getByLabel('Number Of Ports', {exact:true}).fill('120');
+    await selectAll.click();
+    assert.equal(await selected.textContent(), '120 Ports Selected');
+    const nextPorts = face.getByRole('button', {name:'Next Ports', exact:true});
+    await nextPorts.click();
+    await nextPorts.click();
+    assert.equal(await face.getByRole('button', {name:'Port 120', exact:true}).getAttribute('aria-pressed'), 'true');
+    await clearSelection.click();
+    assert.equal(await selected.textContent(), '0 Ports Selected');
+    assert.equal(await face.getByRole('button', {name:'Port 120', exact:true}).getAttribute('aria-pressed'), 'false');
+    await hardware.getByLabel('Number Of Ports', {exact:true}).fill('48');
     await hardware.getByRole('button', {name:'Add Port Group', exact:true}).click();
     await hardware.getByLabel('Port Type', {exact:true}).fill('sfp+');
     await hardware.getByLabel('Maximum Port Speed', {exact:true}).fill('10 Gbps');
@@ -113,7 +127,12 @@ run(async ({page, context, address}) => {
     await page.locator('#modal-container').waitFor({state:'hidden'});
     await page.evaluate(id=>openDeviceModal(id),created.id);
     await page.locator('#device-form-tab-hardware').click();
-    await face.getByRole('button',{name:'Port 8',exact:true}).click();
+    const selectGroup = hardware.getByRole('button', {name:'Select Ports: SFP+ · 10 Gbps', exact:true});
+    await selectGroup.click();
+    assert.equal(await selected.textContent(), '2 Ports Selected');
+    assert.equal(await face.getByRole('button',{name:'Port 1',exact:true}).getAttribute('aria-pressed'), 'true');
+    assert.equal(await face.getByRole('button',{name:'Port 8',exact:true}).getAttribute('aria-pressed'), 'true');
+    await face.getByRole('button',{name:'Port 1',exact:true}).click();
     await hardware.getByRole('button', {name:'Unassign Selected Ports',exact:true}).click();
     await submit.click();
     await page.locator('#modal-container').waitFor({state:'hidden'});
@@ -123,6 +142,13 @@ run(async ({page, context, address}) => {
     const same = after.physicalPorts.find(row=>row.deviceId===created.id && row.position===8);
     assert.equal(same.endpointId, endpoint.id);
     assert.equal(same.groupId,null);
+    await page.evaluate(id=>openDeviceDetailView(id),created.id);
+    await page.getByRole('tab', {name:'Hardware', exact:true}).click();
+    const details = page.locator('#device-details-panel-hardware .device-details-section').filter({
+        has:page.getByRole('heading', {name:'Port Groups', exact:true})
+    });
+    await details.getByText('SFP+ · 10 Gbps · 1 port', {exact:true}).waitFor();
+    await page.evaluate(() => closeModal(true));
     await page.evaluate(id=>openDeviceModal(id),created.id);
     await page.locator('#device-form-tab-hardware').click();
     await hardware.getByLabel('Number Of Ports', {exact:true}).fill('4');
@@ -132,4 +158,52 @@ run(async ({page, context, address}) => {
     assert.deepEqual(protectedGraph.cables,after.cables);
     assert.deepEqual(protectedGraph.vlanMemberships,after.vlanMemberships);
     assert.ok(protectedGraph.physicalPorts.some(row=>row.endpointId===endpoint.id));
+    await page.evaluate(() => closeModal(true));
+
+    const mappedName = 'Fictional Mapped Switch';
+    const mapped = await context.request.post(address + '/api/devices/create', {headers, data:{
+        record: {id:'named-switch', name:mappedName, type:'Switch',
+            mountType:'On A Desk', location:'Office', typeDetails:{portCount:8}},
+        networking: {details:{
+            networkInterfaces:[
+                {id:'new-11111111111111111111111111111111', name:'Existing LAN', addresses:[]},
+                {id:'new-22222222222222222222222222222222', name:'Management LAN', addresses:[]}
+            ],
+            portGroups:[{id:'new-33333333333333333333333333333333', portType:'RJ45', count:4, firstPortNumber:1}]
+        }, reviews:{}}
+    }});
+    assert.equal(mapped.status(), 200, await mapped.text());
+    const mappedState = await (await context.request.get(address+'/api/inventory/state')).json();
+    const mappedHardware = mappedState.batch1.devices['named-switch'];
+    const recorded = await context.request.post(route, {headers, data:{
+        endpoint: {kind:'group', deviceId:'named-switch', groupId:mappedHardware.portGroups[0].id,
+            position:1, number:1, interfaceId:mappedHardware.networkInterfaces[0].id},
+        connection: {endpoint:{kind:'physical', deviceId:'remote-rack-switch', position:2}, poeSource:null, expected:null}
+    }});
+    assert.equal(recorded.status(), 200, await recorded.text());
+    await page.reload();
+    await page.locator('#app[aria-busy="false"]').waitFor();
+    await page.evaluate(() => openDeviceDetailView('named-switch'));
+    await page.getByRole('tab', {name:'Network', exact:true}).click();
+    const networkDetails = page.locator('#device-details-panel-network');
+    await networkDetails.getByRole('heading', {name:'Port 1 · Existing LAN', exact:true}).waitFor();
+    await networkDetails.getByRole('heading', {name:'Network Interfaces', exact:true}).waitFor();
+    await networkDetails.getByRole('button', {name:'Management LAN', exact:true}).waitFor();
+    assert.equal(await networkDetails.getByRole('button', {name:'Existing LAN', exact:true}).count(), 0);
+    assert.equal(await networkDetails.getByText('Fictional Rack Switch · Port 2', {exact:true}).count(), 1);
+    await page.evaluate(() => closeModal(true));
+    await page.evaluate(() => openDeviceModal('named-switch'));
+    await page.locator('#device-form-tab-hardware').click();
+    await face.getByRole('button', {name:'Port 1', exact:true}).click();
+    await hardware.getByRole('button', {name:'Unassign Selected Ports', exact:true}).click();
+    await hardware.getByText('RJ45 · 3 Ports', {exact:true}).waitFor();
+    await submit.click();
+    await page.locator('#modal-container').waitFor({state:'hidden'});
+    await page.evaluate(() => openDeviceDetailView('named-switch'));
+    await page.getByRole('tab', {name:'Hardware', exact:true}).click();
+    await details.getByText('RJ45 · 3 ports · First Port Number: 1', {exact:true}).waitFor();
+    const mappedAfter = await (await context.request.get(address+'/api/inventory/connected-infrastructure')).json();
+    const original = await recorded.json();
+    assert.ok(mappedAfter.cables.some(cable => cable.id === original.connection.id &&
+        [cable.endpointA, cable.endpointB].includes(original.endpointId)));
 }).catch(error=>{console.error(error);process.exitCode=1;});

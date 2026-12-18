@@ -131,6 +131,53 @@ async function checkNetworkConnectivity({page, context, address}) {
     await injectorPower.getByRole('button', {name:'Network Port Details', exact:true}).click();
     assert.equal(await injectorForm.getByLabel('Connected To').inputValue(), 'birch');
     assert.ok(await injectorForm.getByLabel('Provides PoE Power').isChecked());
+
+    await page.reload();
+    await page.locator('#app[aria-busy="false"]').waitFor();
+    await page.evaluate(() => openDeviceModal());
+    await page.locator('#dev-name').fill('Fictional Workstation');
+    await page.locator('#dev-type').selectOption({label:'Workstation PC'});
+    await page.locator('#dev-location').selectOption('Office');
+    await page.locator('#dev-mount-type').selectOption('On A Desk');
+    await page.locator('#device-form-tab-networking').click();
+    const ordinary = page.locator('#device-form-panel-networking .documented-port-form:visible');
+    await ordinary.getByLabel('Connection Type').selectOption('equipment');
+    await ordinary.getByLabel('Connected To').selectOption('birch');
+    await ordinary.getByLabel('Port', {exact:true}).selectOption({label:'Port 4'});
+    const [ordinarySave] = await Promise.all([
+        page.waitForResponse(response => response.url() === address + '/api/devices/create' && response.request().method() === 'POST'),
+        page.getByRole('button', {name:'Save Device', exact:true}).click()
+    ]);
+    assert.equal(ordinarySave.status(), 200, await ordinarySave.text());
+    await page.locator('[data-device-form="true"]').waitFor({state:'hidden'});
+    const savedGraph = await (await context.request.get(address + '/api/inventory/connected-infrastructure')).json();
+    const ordinaryEnd = savedGraph.endpoints.find(row => row.equipment === 'Fictional Workstation');
+    assert.ok(ordinaryEnd?.ordinary);
+    assert.equal(ordinaryEnd.interfaceId, undefined);
+    assert.equal(ordinaryEnd.position, undefined);
+    assert.equal(savedGraph.physicalPorts.some(row => row.deviceId === ordinaryEnd.deviceId), false);
+    const ordinaryCable = savedGraph.cables.find(row => [row.endpointA, row.endpointB].includes(ordinaryEnd.id));
+    assert.ok(ordinaryCable);
+    await page.evaluate(deviceId => openDeviceDetailView(deviceId), ordinaryEnd.deviceId);
+    await page.getByRole('tab', {name:'Network', exact:true}).click();
+    await page.getByText('Birch Switch · Port 4', {exact:true}).waitFor();
+    await page.evaluate(deviceId => { closeModal(true); openDeviceModal(deviceId); }, ordinaryEnd.deviceId);
+    await page.locator('#device-form-tab-hardware').click();
+    const hardwareFields = page.locator('#device-interface-hardware');
+    const addInterface = hardwareFields.getByRole('button', {name:'Add Network Interface', exact:true});
+    await addInterface.click();
+    assert.equal(await hardwareFields.getByLabel('Interface Name').inputValue(), 'Port 1');
+    await hardwareFields.getByLabel('Interface Name').fill('Workshop LAN');
+    await addInterface.click();
+    assert.deepEqual(await hardwareFields.getByLabel('Interface Name').evaluateAll(fields =>
+        fields.map(field => field.value)), ['Workshop LAN', 'Port 2']);
+    const [namedSave] = await Promise.all([
+        page.waitForResponse(response => response.url() === address + '/api/devices/edit/save' && response.request().method() === 'POST'),
+        page.getByRole('button', {name:'Save Device', exact:true}).click()
+    ]);
+    assert.equal(namedSave.status(), 200, await namedSave.text());
+    const namedGraph = await (await context.request.get(address + '/api/inventory/connected-infrastructure')).json();
+    assert.deepEqual(namedGraph.cables.find(row => row.id === ordinaryCable.id), ordinaryCable);
 }
 
 module.exports = {checkNetworkConnectivity};

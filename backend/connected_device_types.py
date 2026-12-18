@@ -3,13 +3,20 @@
 IP_CAMERA = '__caffoot_builtin_ip_camera__'
 NETWORK_VIDEO_RECORDER = '__caffoot_builtin_nvr__'
 POE_INJECTOR = '__caffoot_builtin_poe_injector__'
+IP_PHONE = '__caffoot_builtin_ip_phone__'
+PRINT_SERVER = '__caffoot_builtin_print_server__'
+TAPE_DRIVE = '__caffoot_builtin_tape_drive__'
+SPECIALIST_DEVICE_TYPES = (IP_PHONE, PRINT_SERVER, TAPE_DRIVE)
+SCHEMA_38_DEVICE_TYPES = (IP_CAMERA, NETWORK_VIDEO_RECORDER, POE_INJECTOR)
 CONNECTED_DEVICE_LABELS = {
     IP_CAMERA: 'IP Camera',
     NETWORK_VIDEO_RECORDER: 'Network Video Recorder (NVR)',
     POE_INJECTOR: 'PoE Injector',
+    IP_PHONE: 'IP Phone',
+    PRINT_SERVER: 'Print Server',
+    TAPE_DRIVE: 'Tape Drive',
 }
 CONNECTED_DEVICE_TYPES = tuple(CONNECTED_DEVICE_LABELS)
-CONNECTED_TYPE_PLACEHOLDERS = ", ".join("?" for _ in CONNECTED_DEVICE_TYPES)
 
 
 def public_connected_device_type_name(device_type):
@@ -32,10 +39,9 @@ def validate_legacy_connected_device_keys(candidate):
                          'Import cannot change the meaning of a saved custom type.')
 
 
-def validate_unclaimed_connected_device_keys(connection):
+def validate_unclaimed_connected_device_keys(connection, keys=SCHEMA_38_DEVICE_TYPES):
     """Refuse to interpret a historically saved custom key as a new built-in."""
-    keys = CONNECTED_DEVICE_TYPES
-    placeholders = CONNECTED_TYPE_PLACEHOLDERS
+    placeholders = ", ".join("?" for _ in keys)
     collision = connection.execute(f"""
         SELECT 1 FROM inventory_devices WHERE json_extract(record_json, '$.type') IN ({placeholders})
         UNION ALL
@@ -48,3 +54,21 @@ def validate_unclaimed_connected_device_keys(connection):
     if collision:
         raise ValueError('A saved custom Device Type uses a reserved Connected Infrastructure key. '
                          'No inventory has changed. Contact your administrator before upgrading.')
+
+
+def activate_specialist_device_types(connection):
+    """Claim new keys before exposing them, without changing schema 39.
+
+    The existing lifecycle original name identifies previously registered
+    built-ins. Check all unregistered keys before inserting any of them.
+    """
+    registered = {row[0] for row in connection.execute(
+        'SELECT original_name FROM equipment_lifecycle_types')}
+    pending = [key for key in SPECIALIST_DEVICE_TYPES if key not in registered]
+    if not pending:
+        return
+    validate_unclaimed_connected_device_keys(connection, tuple(pending))
+    connection.executemany(
+        'INSERT INTO equipment_lifecycle_types(name,original_name) VALUES(?,?)',
+        ((key, key) for key in pending),
+    )

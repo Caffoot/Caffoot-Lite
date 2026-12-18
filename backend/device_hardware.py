@@ -1,5 +1,5 @@
 """Validate reviewed optional physical hardware without rewriting historical values."""
-from .connected_device_types import IP_CAMERA, NETWORK_VIDEO_RECORDER, POE_INJECTOR
+from .connected_device_types import IP_CAMERA, NETWORK_VIDEO_RECORDER, POE_INJECTOR, TAPE_DRIVE
 from .device_storage import storage_number
 from .power_connections import EQUIPMENT_TYPES, number_of_power_inputs
 
@@ -8,6 +8,8 @@ HARDWARE_CHOICES = {
     'wifiGeneration': ('Access Point', ('802.11a/b/g', 'Wi-Fi 4', 'Wi-Fi 5', 'Wi-Fi 6', 'Wi-Fi 6E', 'Wi-Fi 7', 'Other')),
     'uplinkSpeed': ('Access Point', ('10 Mbps', '100 Mbps', '1 Gbps', '2.5 Gbps', '5 Gbps', '10 Gbps', 'Other')),
     'powerInput': ('Access Point', ('PoE', 'PoE+', 'PoE++', 'Passive PoE', 'DC Adapter', 'AC Mains', 'Other')),
+    'printerType': ('Printer', ('Standard', 'Multifunction')),
+    'tapeDriveType': (TAPE_DRIVE, ('Standalone Tape Drive', 'Tape Library')),
     'pduType': ('PDU', ('Basic', 'Metered', 'Monitored', 'Switched', 'Other')),
     'scannerType': ('Scanner', ('Flatbed', 'Sheet-fed', 'Flatbed with Feeder', 'Portable', 'Other')),
     'scannerDocumentSize': ('Scanner', ('A6', 'A5', 'A4', 'A3', 'A2', 'Letter', 'Legal', 'Other')),
@@ -43,13 +45,24 @@ def validate_device_hardware(record, previous=None):
         if key not in details or same_identity and unchanged(details, older, key):
             continue
         if virtual or record.get('type') != kind or not isinstance(details[key], str) or details[key] not in choices:
-            raise ValueError('Choose a valid physical ' + kind + ' ' + key + ', or remove the field.')
+            label = {'printerType': 'Printer Type', 'tapeDriveType': 'Tape Drive Type'}.get(
+                key, 'physical ' + kind + ' ' + key)
+            raise ValueError('Choose a valid ' + label + ', or remove the field.')
     for key, (kind, whole) in HARDWARE_NUMBERS.items():
         if key not in details or same_identity and unchanged(details, older, key):
             continue
         if virtual or record.get('type') != kind:
             raise ValueError(key + ' applies only to physical ' + kind + ' Devices.')
         storage_number(details[key], key, whole=whole)
+    if 'tapeSlotCount' in details and not (same_identity and unchanged(details, older, 'tapeSlotCount')
+            and unchanged(details, older, 'tapeDriveType')):
+        if virtual or record.get('type') != TAPE_DRIVE or details.get('tapeDriveType') != 'Tape Library':
+            raise ValueError('Clear Number Of Tape Slots or select Tape Library.')
+        slots = details['tapeSlotCount']
+        if isinstance(slots, str) and slots.isascii() and slots.isdecimal() and len(slots) <= 16:
+            slots = int(slots)
+        if type(slots) is not int or not 0 < slots <= 9007199254740991:
+            raise ValueError('Enter a positive whole Number Of Tape Slots, or leave it blank.')
     if 'powerInputCount' in details and not (same_identity and unchanged(details, older, 'powerInputCount')):
         if virtual or record.get('type') not in EQUIPMENT_TYPES:
             raise ValueError('Number Of Power Inputs applies only to eligible physical Devices.')

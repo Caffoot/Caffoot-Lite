@@ -7,6 +7,7 @@ import time
 import uuid
 from pathlib import Path
 
+from .connected_device_types import IP_PHONE, PRINT_SERVER, TAPE_DRIVE
 from .power_connections import EQUIPMENT_TYPES
 from .advanced_inventory_storage import active_records
 from .device_saves import create_device_in_transaction, _is_vm
@@ -103,6 +104,12 @@ def copied_detail_fields(source, state):
     if kind == 'Server - Physical':
         allowed |= {'hypervisorProduct','hypervisorVersion'}
     details = source.get('typeDetails') or {}
+    if not virtual and kind == TAPE_DRIVE:
+        allowed.add('tapeDriveType')
+        if details.get('tapeDriveType') == 'Tape Library':
+            allowed.add('tapeSlotCount')
+    if virtual:
+        allowed.discard('printerType')
     result = {key:copy.deepcopy(value) for key,value in details.items() if key in allowed}
     for key in choices:
         value = details.get(key, source.get(key))
@@ -328,7 +335,7 @@ def duplicate_devices(connection, actor, token, payload):
 
 # These keys describe the hardware that can be copied for each Device profile.
 DETAIL_PROFILES = {'network': ['networkCard', 'networkConnection'],
- 'printer': ['networkCard', 'networkConnection', 'printerColour', 'printerDesign'],
+ 'printer': ['networkCard', 'networkConnection', 'printerColour', 'printerDesign', 'printerType'],
  'computer': ['windowsLicence',
               'os',
               'networkCard',
@@ -400,7 +407,8 @@ DETAIL_PROFILES = {'network': ['networkCard', 'networkConnection'],
              'scannerAdf',
              'scannerDuplex'],
  'pdu': ['pduType', 'pduCurrentRating', 'pduOutletCount']}
-TYPE_GROUPS = {'switch': 'switch',
+TYPE_GROUPS = {IP_PHONE: 'network', PRINT_SERVER: 'network', TAPE_DRIVE: 'tape',
+ 'switch': 'switch',
  'router': 'router',
  'firewall': 'network',
  'print servers': 'network',

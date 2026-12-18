@@ -116,7 +116,7 @@
     gap: 9px;
 }
 
-.connected-power-capacity h3 { color: inherit; }
+.connected-power-chassis .connected-power-capacity h3 { color: inherit; }
 
 .connected-power-capacity small {
     display: block;

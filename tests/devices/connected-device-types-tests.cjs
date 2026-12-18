@@ -151,6 +151,73 @@ with sqlite3.connect(sys.argv[1]) as connection:
   await persisted(page, state => state.devices.some(device => device.id === camera.id &&
     device.name === camera.name), 'unchanged camera after rejected edit');
 
+
+
+  await page.evaluate(() => { closeModal(true); openDeviceModal(); });
+  const general = page.locator('#device-form-panel-general');
+  const hardware = page.locator('#device-form-panel-hardware');
+  const save = page.locator('button[form="device-editor-form"][type="submit"]');
+  for (const label of ['IP Phone', 'Print Server', 'Tape Drive']) {
+    assert.equal((await type.locator('option').allTextContents()).filter(text => text === label).length, 1);
+  }
+  await page.locator('#dev-name').fill('Fictional Tape Library');
+  await type.selectOption({label: 'Tape Drive'});
+  await page.locator('#dev-location').selectOption('Office');
+  await mount.selectOption('On A Desk');
+  const maker = general.locator('#dev-manufacturer-select');
+  const model = general.locator('#dev-model-select');
+  const subtype = general.getByLabel('Tape Drive Type', {exact: true});
+  assert.equal(await subtype.inputValue(), '');
+  await maker.selectOption({label: 'IBM'});
+  await model.selectOption({label: 'TS4300'});
+  assert.equal(await subtype.inputValue(), '');
+  assert.deepEqual(await subtype.locator('option').allTextContents(),
+    ['Not Recorded', 'Standalone Tape Drive', 'Tape Library']);
+  assert.equal(await hardware.getByLabel('Number Of Tape Slots', {exact: true}).count(), 0);
+  await subtype.selectOption('Tape Library');
+  await page.locator('#device-form-tab-hardware').click();
+  const slots = hardware.getByLabel('Number Of Tape Slots', {exact: true});
+  assert.equal(await slots.inputValue(), '');
+  await slots.fill('32');
+  await save.click();
+  const tapeState = await persisted(page, state => state.devices.some(row => row.name === 'Fictional Tape Library'),
+    'Tape Library');
+  const tape = tapeState.devices.find(row => row.name === 'Fictional Tape Library');
+  assert.deepEqual([tape.type, tape.manufacturer, tape.model, tape.typeDetails.tapeDriveType, tape.typeDetails.tapeSlotCount],
+    ['__caffoot_builtin_tape_drive__', 'IBM', 'TS4300', 'Tape Library', '32']);
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+  await page.evaluate(id => openDeviceModal(id), tape.id);
+  await subtype.selectOption('Standalone Tape Drive');
+  await save.click();
+  await page.getByRole('alert').filter({hasText: 'Clear Number Of Tape Slots or select Tape Library.'}).waitFor();
+  assert.equal(await slots.inputValue(), '32');
+  await slots.fill('');
+  await save.click();
+  const changed = await persisted(page,
+    state => state.devices.find(row => row.id === tape.id).typeDetails.tapeDriveType === 'Standalone Tape Drive',
+    'updated tape subtype');
+  assert.equal(changed.devices.find(row => row.id === tape.id).typeDetails.tapeSlotCount, undefined);
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+
+  await page.evaluate(() => openDeviceModal());
+  await page.locator('#dev-name').fill('Fictional Multifunction Printer');
+  await type.selectOption({label: 'Printer'});
+  await page.locator('#dev-location').selectOption('Office');
+  await mount.selectOption('On A Desk');
+  const printerType = general.getByLabel('Printer Type', {exact: true});
+  assert.deepEqual(await printerType.locator('option').allTextContents(), ['Not Recorded', 'Standard', 'Multifunction']);
+  assert.equal(await printerType.inputValue(), '');
+  await printerType.selectOption('Multifunction');
+  await save.click();
+  const printed = await persisted(page, state => state.devices.some(row => row.name === 'Fictional Multifunction Printer'),
+    'Multifunction Printer');
+  const printer = printed.devices.find(row => row.name === 'Fictional Multifunction Printer');
+  assert.equal(printer.type, 'Printer');
+  assert.equal(printer.typeDetails.printerType, 'Multifunction');
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+  await page.evaluate(id => openDeviceDetailView(id), printer.id);
+  const overview = page.locator('#device-details-panel-overview');
+  await overview.getByText('Multifunction', {exact: true}).waitFor();
 }).catch(error => {
   console.error(error);
   process.exitCode = 1;

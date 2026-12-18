@@ -434,6 +434,34 @@ class ConnectedInventoryRoutesTests(unittest.TestCase):
         self.assertNotIn('Private panel', json.dumps(reader))
         self.assertNotIn('Private VLAN', json.dumps(reader))
 
+    def test_topology_projects_only_an_applicable_saved_wireless_fact(self):
+        devices = [
+            ('laptop', 'Laptop', {'networkConnection': 'Wi-Fi', 'networkCard': 'Unshared hardware'}),
+            ('tablet', 'Tablet', {'networkConnection': 'Wi-Fi'}),
+            ('desktop', 'Desktop', {'networkConnection': 'Ethernet', 'networkCard': 'Wi-Fi'}),
+            ('router', 'Router', {'networkConnection': 'Wi-Fi'}),
+            ('ap', 'Access Point', {'wifiGeneration': 'Wi-Fi 7'}),
+        ]
+        with self.db:
+            for ordinal, (identity, kind, details) in enumerate(devices, 1):
+                row = {'id': identity, 'name': identity, 'type': kind, 'typeDetails': details}
+                self.db.execute('INSERT INTO inventory_devices VALUES (?,?,?,?,?)',
+                                (identity, identity, json.dumps(row), 0, ordinal))
+        status, result = self.request('topology', token=self.reader_token)
+        self.assertEqual(status, 200, result)
+        inventory = {row['id']: row for row in result['inventory']['devices']}
+        self.assertEqual({key for key, row in inventory.items() if row.get('wireless')}, {'laptop', 'tablet'})
+        self.assertTrue(all('typeDetails' not in row and 'type' not in row for row in inventory.values()))
+        self.assertEqual(result['graph']['cables'], [])
+        self.assertEqual(result['graph']['endpoints'], [])
+        with self.db:
+            self.db.execute("UPDATE account_permission_overrides SET level='deny' "
+                            "WHERE account_id=2 AND section='Devices'")
+            self.db.execute("INSERT INTO account_permission_overrides VALUES(2,'Racks','read')")
+        status, result = self.request('topology', token=self.reader_token)
+        self.assertEqual(status, 200, result)
+        self.assertNotIn('devices', result['inventory'])
+
     def test_optional_wall_location_is_saved_without_inventing_a_socket(self):
         feed = dict(id='wall-feed', inputDeviceId='switch', inputAccessoryId=None, inputNumber=None,
                     sourceDeviceId=None, sourceAccessoryId=None, sourceLocationId=None, sourceSocketId=None,

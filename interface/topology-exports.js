@@ -37,7 +37,8 @@
             byId.set(item.id, {
                 x: coordinate(item.x), y: coordinate(item.y),
                 width: positiveSize(item.width), height: positiveSize(item.height),
-                label: exportText(item.label)
+                label: exportText(item.label),
+                wireless: item.wireless === true
             });
         }
         return byId;
@@ -57,14 +58,25 @@
         for (const [id, node] of locations) {
             const key = 'node-' + ids.size;
             ids.set(id, key);
+            if (node.wireless) {
+                const image = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#334866" stroke-width="1.5">' +
+                    window.caffootTopologyModel.wirelessSymbol().map(line => '<polyline points="' +
+                        line.map(point => point.join(',')).join(' ') + '"/>').join('') + '</svg>';
+                cells.push('<mxCell id="' + key + '-symbol" value="" style="shape=image;image=data:image/svg+xml,' +
+                    escapedXml(encodeURIComponent(image)) + ';" vertex="1" parent="1"><mxGeometry x="' +
+                    (node.x + (node.width - 24) / 2) + '" y="' + (node.y + 3) +
+                    '" width="24" height="24" as="geometry"/></mxCell>');
+            }
             cells.push('<mxCell id="' + key + '" value="' + escapedXml(node.label) +
-                '" style="rounded=1;whiteSpace=wrap;html=0;" vertex="1" parent="1"><mxGeometry x="' +
+                '" style="rounded=1;whiteSpace=wrap;html=0;' + (node.wireless ? 'fillColor=none;spacingTop=24;' : '') +
+                '" vertex="1" parent="1"><mxGeometry x="' +
                 node.x + '" y="' + node.y + '" width="' + node.width + '" height="' +
                 node.height + '" as="geometry"/></mxCell>');
         }
         for (const [index, edge] of edges.entries()) {
             if (!ids.has(edge.source) || !ids.has(edge.target)) continue;
-            const dashed = logicalLink(edge) ? 'dashed=1;strokeColor=#6553ac;' : '';
+            const dashed = logicalLink(edge) ? 'dashed=1;strokeColor=#6553ac;' :
+                wirelessLink(edge) ? 'dashed=1;dashPattern=3 5;' : '';
             cells.push('<mxCell id="edge-' + index + '" value="' + escapedXml(edge.label) +
                 '" style="html=0;' + dashed + 'endArrow=' + (edge.directed ? 'classic' : 'none') + ';" edge="1" parent="1" source="' + ids.get(edge.source) +
                 '" target="' + ids.get(edge.target) + '"><mxGeometry relative="1" as="geometry"/></mxCell>');
@@ -188,10 +200,14 @@
         return ['Subnet VLAN','Recorded Address','Tagged VLAN','Untagged VLAN'].includes(edge.label);
     }
 
+    function wirelessLink(edge) {
+        return typeof edge.id === 'string' && edge.id.startsWith('wireless:');
+    }
+
     function pdfShape(item, height) {
         const x = coordinate(item.x), y = coordinate(height - coordinate(item.y));
         const stroke = pdfColour(item.stroke, '#334866');
-        const dash = item.dashed ? '[5 4] 0 d ' : '';
+        const dash = item.dashed === 'wireless' ? '[3 5] 0 d ' : item.dashed ? '[5 4] 0 d ' : '';
         if (item.kind === 'line') return 'q ' + dash + stroke + ' RG ' + x + ' ' + y + ' m ' + coordinate(item.x2) + ' ' +
             coordinate(height - coordinate(item.y2)) + ' l S Q\n';
         if (item.kind !== 'rect') throw new TypeError('Unknown PDF drawing item.');
@@ -363,7 +379,7 @@
             const source = locations.get(edge.source), target = locations.get(edge.target);
             if (!source || !target) continue;
             const [x1, y1] = connectorPoint(source, target), [x2, y2] = connectorPoint(target, source);
-            drawing.push({kind:'line', x:x1, y:y1, x2, y2, dashed:logicalLink(edge),
+            drawing.push({kind:'line', x:x1, y:y1, x2, y2, dashed:wirelessLink(edge) ? 'wireless' : logicalLink(edge),
                 ...(logicalLink(edge) ? {stroke:'#6553ac'} : {})});
             if (edge.directed) drawing.push(...arrowSegments(x1, y1, x2, y2));
             if (edge.label) {
@@ -377,10 +393,18 @@
         }
         for (const node of placedNodes) {
             const lines = wrappedLines(node.label, context, Math.max(1, node.width - 12));
-            const tall = Math.max(node.height, 10 + lines.length * lineHeight);
+            const symbolHeight = node.wireless ? 24 : 0;
+            const tall = Math.max(node.height, 10 + lines.length * lineHeight + symbolHeight);
             drawing.push({kind:'rect', x:node.x, y:node.y, width:node.width, height:tall, fill:'#ffffff'});
+            if (node.wireless) {
+                const left = node.x + (node.width - 24) / 2, top = node.y + 2;
+                for (const line of window.caffootTopologyModel.wirelessSymbol())
+                    for (const [i, [x, y]] of line.slice(0, -1).entries())
+                        drawing.push({kind:'line', x:left + x, y:top + y,
+                            x2:left + line[i + 1][0], y2:top + line[i + 1][1]});
+            }
             for (const [index, text] of lines.entries())
-                drawing.push({kind:'text', x:node.x + 6, y:node.y + 13 + index * lineHeight, text, size:font,
+                drawing.push({kind:'text', x:node.x + 6, y:node.y + 13 + index * lineHeight + symbolHeight, text, size:font,
                     wide:context.measureText(text).width});
         }
         const left = drawing.reduce((edge, item) => Math.min(edge, item.x - 4, (item.x2 ?? item.x) - 4), Infinity);
@@ -528,8 +552,9 @@
             if (placed.has(node.id)) return true;
             if (!Array.isArray(layout) && ['vlan','subnet'].includes(node.kind)) return false;
             throw new TypeError('Topology layout is out of date.');
-        }).map(({id, label, addresses, pathLimit}) => ({id,
-            label:[label, ...(addresses ?? []), pathLimit].filter(Boolean).join(' · '), ...position(placed.get(id))}));
+        }).map(({id, kind, label, addresses, pathLimit}) => ({id,
+            label:[label, ...(addresses ?? []), pathLimit].filter(Boolean).join(' · '),
+            ...(kind === 'wireless' ? {wireless:true} : {}), ...position(placed.get(id))}));
         const drawn = geometry.edges ? new Set(geometry.edges.map(edge => edge.id)) : null;
         const edges = projection.edges.filter(edge => placed.has(edge.source) && placed.has(edge.target) &&
             (!drawn || drawn.has(edge.id)));

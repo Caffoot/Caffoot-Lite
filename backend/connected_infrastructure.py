@@ -82,7 +82,8 @@ def stage_network_port_details(connection, account_id, payload, *, owner_device_
         raise PermissionError("Devices feature is disabled")
     endpoint = resolve_network_endpoint(
         connection, account_id, _reviewed_device_reference(payload["endpoint"], owner_device_id, references),
-        owner_device_id=owner_device_id)
+        owner_device_id=owner_device_id,
+        allow_ordinary=connection_change is not None and connection_change["endpoint"] is not None)
     result = {"status": "saved", "endpointId": endpoint}
     if connection_change:
         target = _reviewed_device_reference(connection_change["endpoint"], owner_device_id, references)

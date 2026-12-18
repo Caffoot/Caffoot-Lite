@@ -17,6 +17,24 @@ def _records(connection, table, fields):
     ]
 
 
+# Match the shared Device form's network method profiles, excluding the Router's WAN field.
+WIRELESS_METHOD_TYPES = frozenset((
+    'desktop', 'laptop', 'tablet', 'server', 'server - physical', 'server - virtual',
+    'physical server', 'virtual server', 'nas', 'switch', 'layer 3 switch', 'firewall',
+    'print server', 'print servers', 'printer', 'scanner', 'tape drive', 'wireless lan controller',
+    '__caffoot_builtin_ip_phone__', '__caffoot_builtin_print_server__', '__caffoot_builtin_tape_drive__',
+))
+
+
+def _device_projection(row):
+    detail = row.pop('typeDetails', None)
+    device_type = row.pop('type', '')
+    if (isinstance(device_type, str) and device_type.strip().lower() in WIRELESS_METHOD_TYPES
+            and isinstance(detail, dict) and detail.get('networkConnection') == 'Wi-Fi'):
+        row['wireless'] = True
+    return row
+
+
 def _addresses(connection, devices, subnets, endpoints):
     active = read_advanced_inventory(connection, 'devices')
     by_interface = {(row['deviceId'], row['interfaceId']): row['id'] for row in endpoints
@@ -57,8 +75,9 @@ def read_topology_inventory(connection, account_id):
         inventory['vlans'] = _records(connection, 'inventory_vlans', ('id', 'name', 'vlanId', 'parentId'))
         inventory['subnetVlanAssociations'] = read_subnet_vlan_associations(connection)
     if sections['Devices']:
-        fields = ('id', 'name', 'location', 'primaryIp') + (('rackId',) if sections['Racks'] else ())
-        inventory['devices'] = _records(connection, 'inventory_devices', fields)
+        fields = ('id', 'name', 'location', 'primaryIp', 'type', 'typeDetails') + (
+            ('rackId',) if sections['Racks'] else ())
+        inventory['devices'] = [_device_projection(row) for row in _records(connection, 'inventory_devices', fields)]
         inventory['addresses'] = _addresses(connection, inventory['devices'], inventory.get('subnets', []), graph['endpoints'])
     if sections['Racks']:
         inventory['racks'] = _records(connection, 'inventory_racks', ('id', 'name', 'location'))

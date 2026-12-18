@@ -71,6 +71,56 @@ async function checkProjectedExports() {
                 assert.match(contents, /Αθήνα Router/);
             }
         }
+        await page.addScriptTag({path:require.resolve('../../interface/topology-connection-list.js')});
+        await page.addScriptTag({path:require.resolve('../../interface/topology-diagram.js')});
+        await page.evaluate(() => {
+            const inventory = {devices:[
+                {id:'mixed', name:'Fictional Mixed Laptop', location:'Workshop', wireless:true},
+                {id:'switch', name:'Fictional Switch', location:'Workshop'},
+                {id:'away', name:'Other Location Sentinel', location:'Elsewhere', wireless:true}
+            ]};
+            const graph = {endpoints:[
+                {id:'laptop-port', kind:'interface', interface:'Ethernet', deviceId:'mixed'},
+                {id:'switch-port', kind:'physical', position:7, deviceId:'switch'}
+            ], cables:[{id:'wired', endpointA:'laptop-port', endpointB:'switch-port'}]};
+            const projection = caffootTopologyModel.project(graph, inventory, {location:'Workshop'});
+            const layout = caffootTopologyDiagram.layout(projection, 'network', false);
+            window.activateExport = (method, format) => {
+                document.querySelector('button').onclick = () => {
+                    if (method === 'diagram') caffootTopologyExports.downloadProjectedDiagram(format, projection, layout);
+                    else caffootTopologyExports.downloadProjectedConnectionList(format, projection.connectionList);
+                };
+            };
+        });
+        for (const [method, format] of [
+            ['diagram','drawio'], ['diagram','pdf'], ['list','pdf'], ['list','csv'], ['list','txt']
+        ]) {
+            await page.evaluate(([kind, type]) => window.activateExport(kind, type), [method, format]);
+            const wait = page.waitForEvent('download');
+            await page.getByRole('button', {name:'Download'}).click();
+            const download = await wait;
+            assert.equal(await download.failure(), null);
+            const contents = await readFile(await download.path(), format === 'pdf' ? 'latin1' : 'utf8');
+            assert.doesNotMatch(contents, /Other Location Sentinel/);
+            if (format === 'pdf') {
+                assert.match(contents, /^%PDF-1\.4/);
+                assert.match(contents, /\(Wireless\)/);
+                assert.match(contents, /\(Fictional Mixed Laptop/);
+                assert.match(contents, /\(Fictional Switch/);
+                if (method === 'diagram') assert.match(contents, /\[3 5\] 0 d/);
+            } else {
+                assert.match(contents, /Wireless/);
+                assert.match(contents, /Fictional Mixed Laptop/);
+                assert.match(contents, /Fictional Switch/);
+                if (format === 'drawio') {
+                    assert.match(contents, /value="Physical Connection" style="html=0;endArrow=none;/);
+                    assert.match(contents, /value="Wireless" style="html=0;dashed=1;dashPattern=3 5;/);
+                    assert.match(contents, /shape=image;image=data:image\/svg\+xml,/);
+                } else {
+                    assert.match(contents, /Port 7/);
+                }
+            }
+        }
         assert.equal(browser.contexts()[0].pages().length, 1);
         console.log('Five direct downloads used one filtered authorised projection, preserving Unicode and checked geometry.');
     } finally {

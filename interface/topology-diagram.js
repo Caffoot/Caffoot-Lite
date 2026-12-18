@@ -6,6 +6,7 @@
     const cardWidth = 190, gapX = 42, gapY = 75, padding = 22;
     const isMembership = edge => edge.id.startsWith('membership:');
     const isPhysical = edge => edge.id.startsWith('cable:') || edge.id.startsWith('pair:');
+    const isWireless = edge => edge.id.startsWith('wireless:');
     const titleCase = key => ({tagged:'Tagged VLANs', untagged:'Untagged VLAN'})[key];
     let nextDiagram = 0;
 
@@ -85,9 +86,13 @@
             ? projection.nodes.filter(node => logicalNode(node) && !grouped.has(node.id)) : [];
         const shown = new Map([...physical, ...logical].map(node => [node.id, node]));
         const edges = projection.edges.filter(edge => shown.has(edge.source) && shown.has(edge.target) &&
-            (view !== 'network' || isPhysical(edge) || edge.id.startsWith('subnet-vlan:')))
+            (view !== 'network' || isPhysical(edge) || isWireless(edge) || edge.id.startsWith('subnet-vlan:')))
             .map(edge => edge.id.startsWith('subnet-vlan:') ? {...edge, logical:true} : edge);
-        const rows = levelRows([...shown.values()], edges, view);
+        // The symbol is not a traversable root or a path between wireless devices.
+        const rows = levelRows([...shown.values()].filter(node => node.kind !== 'wireless'),
+            edges.filter(edge => !isWireless(edge)), view);
+        const wireless = physical.find(node => node.kind === 'wireless');
+        if (wireless) rows.unshift([wireless.id]);
         // Bound line lengths rather than shrinking text; a panning canvas holds larger installations.
         const ordered = rows.flatMap(row => Array.from({length: Math.ceil(row.length / 8)}, (_, i) => row.slice(i * 8, i * 8 + 8)));
         const groups = [];
@@ -131,7 +136,7 @@
                 const lines = label.split('\n').reduce((count, line) => count + Math.max(1, Math.ceil(line.length / 20)), 0);
                 const item = {...original, label, name, notes, accessibleLabel:original.label,
                     x:left, y:top, width:cardWidth,
-                    height:Math.max(44, lines * 19 + 20)};
+                    height:Math.max(44, lines * 19 + 20 + (original.kind === 'wireless' ? 24 : 0))};
                 const anchored = groupsByAnchor.get(id) ?? [];
                 let groupTop = top;
                 for (const group of anchored) {
@@ -270,11 +275,12 @@
             const family = parallels.get(JSON.stringify([edge.source, edge.target].sort()));
             const shift = Math.max(-35, Math.min(35, (family.indexOf(edge) - (family.length - 1) / 2) * 7));
             const route = edgePath(points.get(edge.source), points.get(edge.target), shift);
-            const path = svgElement('path', {d:route.d, class:'topology-diagram-edge' + (edge.logical ? ' is-logical' : ''), fill:'none'});
+            const path = svgElement('path', {d:route.d, class:'topology-diagram-edge' +
+                (edge.logical ? ' is-logical' : isWireless(edge) ? ' is-wireless' : ''), fill:'none'});
             if (edge.directed) path.setAttribute('marker-end', 'url(#' + arrowId + ')');
             paths.append(path);
             // Visible captions distinguish related but different recorded edge types.
-            if (view !== 'network' || edge.logical || edge.id.startsWith('pair:')) {
+            if (view !== 'network' || edge.logical || edge.id.startsWith('pair:') || isWireless(edge)) {
                 const caption = element('span', 'topology-diagram-edge-label', edge.label);
                 caption.style.left = route.x + 'px';
                 caption.style.top = route.y + 'px';
@@ -294,6 +300,13 @@
             const logical = ['vlan', 'subnet'].includes(item.kind);
             const card = element(tag, 'topology-diagram-node' + (logical ? ' is-logical' : ''));
             place(card, item);
+            if (item.kind === 'wireless') {
+                const icon = svgElement('svg', {viewBox:'0 0 24 24', width:24, height:24,
+                    'aria-hidden':true, fill:'none', stroke:'currentColor', 'stroke-width':1.5});
+                for (const line of window.caffootTopologyModel.wirelessSymbol())
+                    icon.append(svgElement('polyline', {points:line.map(point => point.join(',')).join(' ')}));
+                card.append(icon);
+            }
             card.append(element('span', 'topology-diagram-node-label', item.name));
             const context = item.notes.filter(note => note !== item.pathLimit);
             if (context.length) card.append(element('span', 'topology-diagram-node-context', context.join('\n')));
@@ -319,11 +332,15 @@
             boundary.append(list);
             chart.append(boundary);
         }
-        if (view === 'network' && detail) {
-            section.append(element('p', 'topology-diagram-legend',
-                'Solid line: Physical Connection; dashed boundary: Logical VLAN Membership.'));
-            const table = membershipTable(projection);
-            if (table) section.append(table);
+        if (view === 'network' && (detail || geometry.edges.some(isWireless))) {
+            const legend = ['Solid line: Physical Connection'];
+            if (geometry.edges.some(isWireless)) legend.push('dashed line: Documented Wireless');
+            if (detail) legend.push('dashed boundary: Logical VLAN Membership');
+            section.append(element('p', 'topology-diagram-legend', legend.join('; ') + '.'));
+            if (detail) {
+                const table = membershipTable(projection);
+                if (table) section.append(table);
+            }
         }
         section.append(element('p', 'topology-diagram-note', 'Documented connections only. Not live status.'));
         host.replaceChildren(section);

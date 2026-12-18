@@ -126,5 +126,4 @@
         grid-template-columns: repeat(12, minmax(44px, 1fr));
     }
 }
-[data-physical-face] + .device-review-form-grid { margin-top: 13px; }
-[data-physical-face] + .device-review-form-grid > .device-review-actions { align-self: end; }
+[data-physical-face] ~ .device-review-form-grid > .device-review-actions { align-self: end; }

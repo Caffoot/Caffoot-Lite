@@ -12,6 +12,23 @@
     const endpointNumber = value => Number.isInteger(value) && value > 0 ? value : null;
     const membershipStates = Object.freeze({'not-recorded':notRecorded, 'not-a-member':'Not A Member', selected:'Selected'});
 
+    // Share the approved three arcs and a dot between the diagram and its local exports.
+    function wirelessSymbol() {
+        const arc = radius => Array.from({length:13}, (_, i) => {
+            const angle = (i - 6) * Math.PI / 24;
+            return [12 + Math.sin(angle) * radius, 20 - Math.cos(angle) * radius];
+        });
+        const dot = Array.from({length:13}, (_, i) => {
+            const angle = i * Math.PI / 6;
+            return [12 + Math.cos(angle), 20 + Math.sin(angle)];
+        });
+        return [arc(13), arc(9), arc(5), dot];
+    }
+
+    function endpointDisplayNumber(endpoint) {
+        return endpointNumber(endpoint.physicalPosition ?? (endpoint.kind === 'group' ? endpoint.number : endpoint.position));
+    }
+
     function vlanNumber(value) {
         const number = typeof value === 'string' && /^\d+$/.test(value) ? Number(value) : value;
         return Number.isInteger(number) && number >= 1 && number <= 4094 ? number : null;
@@ -84,16 +101,16 @@
         }
         function endpointNode(endpoint) {
             if (!endpoint) return null;
-            const {id, kind, deviceId, accessoryId, socketId, position} = endpoint;
+            const {id, kind, deviceId, accessoryId, socketId} = endpoint;
             if (kind === 'socket') return socketNode(socketId, 'network');
-            if (!['patch', 'group', 'interface', 'injector-in', 'injector-out'].includes(kind)) return null;
+            if (!['patch', 'group', 'interface', 'physical', 'injector-in', 'injector-out'].includes(kind)) return null;
             const owner = equipmentNode(accessoryId ? 'accessory' : 'device', accessoryId || deviceId);
             if (!owner) return null;
-            const number = endpointNumber(kind === 'group' ? endpoint.number : position);
+            const number = endpointDisplayNumber(endpoint);
             const interfaceName = text(endpoint.interface);
             const port = number ? `${kind === 'injector-in' ? 'Data In' :
                 kind === 'injector-out' ? 'PoE Out' : 'Port'} ${number}` : '';
-            const description = [port, interfaceName].filter(Boolean).join(' · ') || notRecorded;
+            const description = [...new Set([port, interfaceName].filter(Boolean))].join(' · ') || notRecorded;
             return detail
                 ? {...owner, id:`port:${id}`, kind:'port', label:`${owner.label} · ${description}`, description,
                     addresses:addressLabels.get(id) ?? []}
@@ -153,6 +170,11 @@
         }
 
         if (view === 'network') {
+            // Wireless is a documented status, not a cable, endpoint or membership.
+            for (const device of devices.values()) {
+                if (device.wireless === true) add(`wireless:${device.id}`, equipmentNode('device', device.id),
+                    {id:'annotation:wireless', kind:'wireless', label:'Wireless', locations:[]}, 'Wireless');
+            }
             for (const row of records(graph.cables)) {
                 const first = endpoints.get(row.endpointA);
                 const second = endpoints.get(row.endpointB);
@@ -345,5 +367,5 @@
             connectionList, filters:{locations:locationOptions, networks:networkOptions, vlans:vlanOptions}};
     }
 
-    window.caffootTopologyModel = Object.freeze({project:topologyProject, membershipStates});
+    window.caffootTopologyModel = Object.freeze({project:topologyProject, membershipStates, endpointDisplayNumber, wirelessSymbol});
 })();

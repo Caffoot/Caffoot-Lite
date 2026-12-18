@@ -420,6 +420,8 @@ def _initialise_database(connection):
                 connection.execute('INSERT INTO schema_migrations(version) VALUES(39)')
                 connection.execute('PRAGMA user_version=39')
             validate_physical_port_storage(connection)
+            from backend.connected_device_types import activate_specialist_device_types
+            activate_specialist_device_types(connection)
         connection.commit()
     except BaseException:
         connection.rollback()
