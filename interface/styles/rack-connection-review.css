@@ -1,0 +1,36 @@
+.rack-connection-review {
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    color: var(--ink);
+    margin: auto;
+    max-height: min(90vh, 760px);
+    padding: 0;
+    height: auto;
+    width: min(690px, calc(100vw - 26px));
+}
+.rack-connection-review[open] { display: flex; flex-direction: column; }
+.rack-connection-review::backdrop { background: rgb(15 23 42 / 65%); }
+.rack-connection-review .device-review-head { border-bottom: 1px solid var(--line); flex: none; padding: 13px; }
+.rack-connection-review .device-review-headline { align-items: center; display: flex; gap: 13px; justify-content: space-between; }
+.rack-connection-review .device-review-head h2 { color: var(--ink); margin: 0; }
+.rack-connection-review .device-review-close { font-size: 20px; min-height: 44px; min-width: 44px; padding: 0; }
+.rack-connection-review svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.75; }
+.rack-connection-review .rack-review-body { display: grid; gap: 13px; min-height: 0; overflow-y: auto; padding: 13px; }
+.rack-review-device { align-items: center; display: flex; gap: 13px; }
+.rack-review-device span, .rack-review-section td span, .rack-review-footer p span { display: block; }
+.rack-review-racks { align-items: center; display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.rack-review-card { align-content: start; border: 1px solid var(--line); border-radius: 8px; display: grid; gap: 4px; height: 100%; padding: 8px; }
+.rack-review-card :is(span, strong), .rack-review-section :is(th, td) { overflow-wrap: anywhere; }
+.rack-review-section { border-top: 1px solid var(--line); min-width: 0; padding-top: 13px; }
+.rack-review-section header { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+.rack-review-count { border: 1px solid var(--line); border-radius: 8px; padding: 2px 6px; }
+.rack-review-section table { border-collapse: collapse; margin-top: 8px; table-layout: fixed; width: 100%; }
+.rack-review-section :is(th, td) { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: start; vertical-align: top; }
+.rack-review-section th:first-child { width: 36%; }
+.rack-review-footer { border-top: 1px solid var(--line); flex: none; padding: 13px; }
+.rack-review-actions { display: flex; flex-wrap: wrap; gap: 13px; justify-content: flex-end; margin-top: 13px; }
+@media (max-width: 359px) {
+    .rack-review-racks { grid-template-columns: 1fr; }
+    .rack-review-racks > span[aria-hidden] { justify-self: center; transform: rotate(90deg); }
+}

@@ -140,3 +140,22 @@ test('does not infer an unrecorded association or reuse stale unauthorised endpo
     assert.doesNotMatch(JSON.stringify(stale), /Birch Switch/);
     assert.equal(stale.edges.some(row => row.label === 'Physical Connection'), false);
 });
+
+test('trace follows a recorded patch pass-through and stops at an ordinary equipment port', () => {
+    const projectedGraph = {...graph, endpoints:[
+        ...graph.endpoints,
+        {id:'patch',kind:'patch',accessoryId:'panel',position:1},
+        {id:'server-port',kind:'interface',deviceId:'server',interface:'Internet'},
+        {id:'other-switch-port',kind:'group',deviceId:'switch',number:4}
+    ], cables:[
+        {id:'start',endpointA:'port-1',endpointB:'patch'},
+        {id:'passive',endpointA:'patch',endpointB:'port-2'},
+        {id:'unrelated',endpointA:'other-switch-port',endpointB:'server-port'}
+    ]};
+    const scoped = {...inventory, accessories:[{id:'panel',name:'Office Panel'}]};
+    const view = project(projectedGraph, scoped, {view:'network',detail:true});
+    const trace = sandbox.window.caffootTopologyModel.trace(projectedGraph, view, 'port-1');
+    assert.deepEqual([...trace.edgeIds].sort(), ['cable:passive','cable:start']);
+    assert.ok(trace.nodeIds.includes('port:patch'));
+    assert.equal(trace.nodeIds.includes('port:server-port'), false);
+});

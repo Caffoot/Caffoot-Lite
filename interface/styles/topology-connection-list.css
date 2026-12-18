@@ -1,0 +1,46 @@
+.topology-connection-list {
+    min-width: 0;
+    display: grid;
+    gap: 14px;
+    overflow-wrap: anywhere;
+}
+
+.topology-connection-list :is(h2, h3, p) {
+    margin: 0;
+}
+
+.topology-connection-list-header,
+.topology-connection-list-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.topology-connection-list-actions {
+    justify-content: flex-start;
+}
+
+.topology-connection-list-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+.topology-connection-list-table :is(th, td) {
+    padding: 8px;
+    border-bottom: 1px solid var(--line, currentColor);
+    text-align: start;
+    vertical-align: top;
+}
+
+@media (max-width: 700px) {
+    .topology-connection-list-actions button {
+        min-height: 44px;
+    }
+
+    .topology-connection-list-table :is(th, td) {
+        padding-inline: 4px;
+    }
+}

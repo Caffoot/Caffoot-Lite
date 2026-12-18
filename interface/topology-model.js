@@ -37,11 +37,20 @@
         const membershipById = graph.vlanMemberships ?? {};
         const connected = [];
         const standalone = [];
-        const savedAddresses = records(inventory.addresses).filter(row => {
+        const savedAddresses = records(inventory.addresses).filter(row => text(row.address) && devices.has(row.deviceId) &&
+            (!row.subnetId || subnets.has(row.subnetId) && subnets.get(row.subnetId).kind !== 'container') &&
+            (!row.endpointId || endpoints.get(row.endpointId)?.deviceId === row.deviceId));
+        const addressLabels = new Map();
+        for (const row of savedAddresses) {
             const subnet = subnets.get(row.subnetId);
-            return subnet && subnet.kind !== 'container' && text(row.address) && devices.has(row.deviceId) &&
-                (!row.endpointId || endpoints.get(row.endpointId)?.deviceId === row.deviceId);
-        });
+            if ((network && subnet?.id !== network && subnet?.parentId !== network) ||
+                (vlan && inventory.subnetVlanAssociations?.[row.subnetId] !== vlan)) continue;
+            for (const key of [row.deviceId, row.endpointId].filter(Boolean)) {
+                const known = addressLabels.get(key) ?? [];
+                if (!known.includes(row.address)) known.push(row.address);
+                addressLabels.set(key, known);
+            }
+        }
         const networksByDevice = new Map();
         const networksByEndpoint = new Map();
         for (const row of savedAddresses) {
@@ -62,7 +71,8 @@
             if (!label) return null;
             const rack = racks.get(row?.rackId);
             return {id:`${kind}:${id}`, kind, label, locations:place(row?.location, rack?.location),
-                ...(kind === 'device' ? {deviceId:id} : {})};
+                ...(kind === 'device' ? {deviceId:id,
+                    ...(view === 'network' && addressLabels.has(id) ? {addresses:addressLabels.get(id)} : {})} : {})};
         }
         function socketNode(id, kind) {
             const row = sockets.get(id);
@@ -83,7 +93,8 @@
                 kind === 'injector-out' ? 'PoE Out' : 'Port'} ${number}` : '';
             const description = [port, interfaceName].filter(Boolean).join(' · ') || notRecorded;
             return detail
-                ? {...owner, id:`port:${id}`, kind:'port', label:`${owner.label} · ${description}`, description}
+                ? {...owner, id:`port:${id}`, kind:'port', label:`${owner.label} · ${description}`, description,
+                    addresses:addressLabels.get(id) ?? []}
                 : {...owner, description};
         }
         function subnetNode(row) {
@@ -121,9 +132,9 @@
                     ...(networksByEndpoint.get(endpoint.id) ?? []), ...vlanIds.map(id => vlans.get(id).parentId)]
             };
         }
-        function add(id, source, target, label, {directed = false, networks = [], vlanIds = []} = {}) {
+        function add(id, source, target, label, {directed = false, networks = [], vlanIds = [], poePath} = {}) {
             if (!text(id) || !source || !target) return;
-            connected.push({id, source, target, label, directed,
+            connected.push({id, source, target, label, directed, ...(poePath ? {poePath} : {}),
                 locations:place(...source.locations, ...target.locations),
                 networks:[...new Set(networks.filter(id => subnets.has(id)))],
                 vlans:[...new Set(vlanIds.filter(id => vlans.has(id)))]});
@@ -176,15 +187,34 @@
                     {networks:[subnet.id, parentScope(subnet)], vlanIds:[associatedVlan(subnet)?.id]});
             }
             // A subnet-to-VLAN association is logical and requires one explicit authorised identity.
+            const vlanNetworks = new Map();
             for (const row of subnets.values()) {
                 if (row.kind === 'container') continue;
                 const owner = parentScope(row);
                 const savedVlan = associatedVlan(row);
                 const node = subnetNode(row);
                 if (node) standalone.push({node, networks:[row.id, owner], vlanIds:savedVlan ? [savedVlan.id] : []});
-                if (savedVlan)
-                    add(`subnet-vlan:${row.id}:${savedVlan.id}`, subnetNode(row), vlanNode(savedVlan), 'Subnet VLAN',
+                if (savedVlan) {
+                    add(`subnet-vlan:${row.id}:${savedVlan.id}`, node, vlanNode(savedVlan), 'Subnet VLAN',
                         {networks:[row.id, owner], vlanIds:[savedVlan.id]});
+                    if (!vlanNetworks.has(savedVlan.id)) vlanNetworks.set(savedVlan.id, []);
+                    vlanNetworks.get(savedVlan.id).push(row.id);
+                }
+            }
+            const scoped = new Map();
+            for (const record of vlans.values()) {
+                if (!Object.hasOwn(record, 'parentId')) continue;
+                const number = vlanNumber(record.vlanId ?? record.number);
+                if (number === null) continue;
+                const key = JSON.stringify([record.parentId, number]);
+                scoped.set(key, (scoped.get(key) ?? []).concat(record));
+            }
+            for (const matches of scoped.values()) {
+                if (matches.length !== 1) continue;
+                const [record] = matches;
+                const node = vlanNode(record);
+                if (node) standalone.push({node, networks:[record.parentId, ...(vlanNetworks.get(record.id) ?? [])],
+                    vlanIds:[record.id]});
             }
         } else if (view === 'dependencies') {
             for (const row of records(graph.dependencies)) {
@@ -215,10 +245,21 @@
                     powerNode(consumer, 'input', input, targetDescription),
                     row.sourceSocketId || (!source && wallLocation) ? 'Wall Power' : 'Power Connection', {directed:true});
             }
-            for (const pair of Array.isArray(graph.poeEdges) ? graph.poeEdges : []) {
-                if (!Array.isArray(pair) || pair.length !== 2 || pair[0] === pair[1]) continue;
-                add(`poe:${pair[0]}:${pair[1]}`, equipmentNode('device', pair[0]),
-                    equipmentNode('device', pair[1]), 'PoE', {directed:true});
+            const poeRecords = graph.poePaths ?? graph.poeEdges ?? [];
+            for (const path of poeRecords) {
+                if (!Array.isArray(path) || ![2,4].includes(path.length) || path[0] === path[1]) continue;
+                const [provider, consumer, sourceEnd, targetEnd] = path;
+                const source = equipmentNode('device', provider), target = equipmentNode('device', consumer);
+                if (!source || !target) continue;
+                const from = endpoints.get(sourceEnd), to = endpoints.get(targetEnd);
+                if (path.length === 4 && (from?.deviceId !== provider || to?.deviceId !== consumer)) continue;
+                const position = from?.kind === 'group' ? from.number : from?.position;
+                const description = from?.interface || (position ?
+                    (from.kind === 'injector-out' ? 'PoE Out ' : 'Port ') + position : notRecorded);
+                const sourceNode = detail && sourceEnd ? {...source, id:`poe-port:${sourceEnd}`, kind:'port',
+                    label:`${source.label} · ${description}`, description} : {...source, description};
+                add('poe:' + path.join(':'), sourceNode, {...target, description:'PoE'},
+                    'PoE', {directed:true, poePath:path.length === 4 ? path : undefined});
             }
         }
 
@@ -228,7 +269,8 @@
             .filter(id => subnets.has(id) && subnetNode(subnets.get(id))).map(id => ({
                 id, label:subnetNode(subnets.get(id)).label
             })).sort(order);
-        const vlanOptions = [...new Set(connected.flatMap(row => row.vlans))].map(id => ({
+        const vlanOptions = [...new Set([...connected.flatMap(row => row.vlans),
+            ...standalone.flatMap(row => row.vlanIds ?? [])])].map(id => ({
             id, label:vlanLabel(vlans.get(id))
         })).sort(order);
         function matches(locations, networks, vlanIds) {
@@ -260,9 +302,51 @@
                 seen.set(node.id, {...seen.get(node.id), ...summary});
             }
         }
+        const connectionList = window.caffootTopologyConnectionList?.project({view, records:selected, graph, inventory});
         return {title:`${titles[view]} Topology`, nodes:[...seen.values()].sort(order), edges, columns, rows,
-            filters:{locations:locationOptions, networks:networkOptions, vlans:vlanOptions}};
+            connectionList, filters:{locations:locationOptions, networks:networkOptions, vlans:vlanOptions}};
     }
 
-    window.caffootTopologyModel = Object.freeze({project:topologyProject, membershipStates});
+    function tracePath(graph, projection, start) {
+        const visible = new Set(projection.edges.map(edge => edge.id));
+        const nodeIds = new Set();
+        const edgeIds = new Set();
+        const endpoints = index(graph.endpoints);
+        if (!endpoints.has(start)) return {nodeIds:[], edgeIds:[]};
+        const nextByEndpoint = new Map();
+        const add = (from, to, id, passive) => {
+            if (!nextByEndpoint.has(from)) nextByEndpoint.set(from, []);
+            nextByEndpoint.get(from).push([to, id, passive]);
+        };
+        for (const cable of records(graph.cables)) {
+            const id = 'cable:' + cable.id;
+            if (!visible.has(id) || !endpoints.has(cable.endpointA) || !endpoints.has(cable.endpointB)) continue;
+            add(cable.endpointA, cable.endpointB, id, false);
+            add(cable.endpointB, cable.endpointA, id, false);
+        }
+        for (const [first, second] of graph.injectorPairs ?? []) {
+            const id = 'pair:' + first + ':' + second;
+            if (!visible.has(id) || !endpoints.has(first) || !endpoints.has(second)) continue;
+            add(first, second, id, true);
+            add(second, first, id, true);
+        }
+        const visited = new Set();
+        const queue = [[start, true]];
+        for (let i = 0; i < queue.length; i++) {
+            const [identity, forward] = queue[i];
+            const key = JSON.stringify([identity, forward]);
+            if (visited.has(key)) continue;
+            visited.add(key);
+            const current = endpoints.get(identity);
+            nodeIds.add(current.kind === 'socket' ? 'socket:' + current.socketId : 'port:' + identity);
+            for (const [target, edgeId, pair] of nextByEndpoint.get(identity) ?? []) {
+                if (edgeIds.has(edgeId) || !forward && !pair) continue;
+                edgeIds.add(edgeId);
+                queue.push([target, pair || ['patch','socket'].includes(endpoints.get(target).kind)]);
+            }
+        }
+        return {nodeIds:[...nodeIds], edgeIds:[...edgeIds]};
+    }
+
+    window.caffootTopologyModel = Object.freeze({project:topologyProject, trace:tracePath, membershipStates});
 })();

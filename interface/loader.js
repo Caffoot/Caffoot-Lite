@@ -79,7 +79,7 @@ async function initialiseInterface() {
     const screenNames = [
         'audit-trail', 'dashboard', 'migration', 'my-account', 'users',
         'settings', 'racks', 'ipam', 'device-management', 'device-details',
-        'devices', 'device-inventory', 'service-desk', 'shared'
+        'devices', 'device-inventory', 'service-desk', 'topology', 'shared'
     ];
     const [catalogueText, ...files] = await Promise.all([
         loadInterfaceText('installed-software-catalogue.json'),
@@ -97,7 +97,7 @@ async function initialiseInterface() {
         'device-inventory', 'device-management', 'ipam', 'racks', 'users',
         'audit-trail', 'staff', 'equipment', 'stock', 'suppliers', 'connected-power',
         'dashboard-lifecycle', 'settings-lifecycle', 'device-details-lifecycle', 'device-management-lifecycle', 'service-desk',
-        'settings-email-templates'
+        'settings-email-templates', 'topology', 'topology-diagram', 'topology-connection-list'
     ];
     await Promise.all(pageStylesheetNames.map(async name => {
         interfaceStyles.set(name, await loadInterfaceText('styles/' + name + '.css'));
@@ -107,6 +107,8 @@ async function initialiseInterface() {
         interfaceStyles.set(name, interfaceStyles.get(name) + interfaceStyles.get(name + '-lifecycle'));
     interfaceStyles.set('settings', interfaceStyles.get('settings') + interfaceStyles.get('settings-email-templates'));
     interfaceStyles.set('service-desk-queue', interfaceStyles.get('device-inventory'));
+    interfaceStyles.set('topology', ['topology','topology-diagram','topology-connection-list']
+        .map(name => interfaceStyles.get(name)).join('\n'));
     const serviceDeskStyle = document.createElement('style');
     serviceDeskStyle.textContent = interfaceStyles.get('service-desk');
     document.head.append(serviceDeskStyle);

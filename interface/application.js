@@ -1960,6 +1960,7 @@ function hierarchyValidateTypes(subnets) {
                 suppliers: 'Suppliers',
                 purchasing: 'Purchasing',
                 racks: 'Network Racks',
+                topology: 'Topology',
 
 
                 audit: 'Audit Trail',
@@ -2054,6 +2055,8 @@ function hierarchyValidateTypes(subnets) {
             }
         });
 
+        let topologyBridge = null;
+
         function renderContent(discardSettings = false) {
             if(inventoryViewBridge){
                 const inventory=currentTab==='devices'&&activeDeviceDetailsTab==='inventory';
@@ -2086,6 +2089,7 @@ function hierarchyValidateTypes(subnets) {
             else if (currentTab === 'ipam') html = renderIpamHTML();
             else if (currentTab === 'devices') html = renderDevicesHTML();
             else if (currentTab === 'racks') html = renderRacksWorkspaceHTML();
+            else if (currentTab === 'topology') html = renderInterfaceTemplate('topology/workspace');
             else if (currentTab === 'audit') html = renderAuditHTML();
             else if (currentTab === 'users') html = renderUsersPageHTML();
             else if (currentTab === 'service-desk') html = window.caffootServiceDesk.render();
@@ -2111,6 +2115,9 @@ function hierarchyValidateTypes(subnets) {
             container.innerHTML = html;
             mountInventoryViewControls();
             if (currentTab === 'ipam') void hydrateVlanMembership(container);
+            if (currentTab === 'topology') {
+                window.caffootTopologyPage.mount(container.querySelector('[data-topology-workspace]'), topologyBridge);
+            }
             container.querySelector('[data-inventory-view-retry]')?.addEventListener('click',()=>{void enterInventoryViews();renderContent();});
             if (departmentLayer) {
                 container.append(departmentLayer);
@@ -6493,6 +6500,7 @@ function openIpModal(ip) {
                 showRackFormFeedback(form,'Only devices configured as Rack Mounted can be placed in a rack.',selectedDevice);
                 return;
             }
+            let review;
             if (device) {
                 const height = Math.max(1, Number(device.rackUHeight) || (Number(device.rackUEnd) - Number(device.rackUStart) + 1) || 1);
                 const endU = uStart + height - 1;
@@ -6502,6 +6510,8 @@ function openIpModal(ip) {
                     return;
                 }
 
+                review=await reviewRackTransition(device,rackId,message=>showRackFormFeedback(form,message));
+                if(!review.approved)return;
                 device.rackId = rackId;
                 device.face = face;
                 device.rackUStart = uStart;
@@ -6512,7 +6522,7 @@ function openIpModal(ip) {
             }
 
             let saveError;
-            if (!rackPersistenceBridge || !await rackPersistenceBridge.savePlacement(deviceId,message=>{saveError=message;})) {
+            if (!rackPersistenceBridge || !await rackPersistenceBridge.savePlacement(deviceId,message=>{saveError=message;},review?.revision)) {
                 appState = JSON.parse(before);
                 showRackFormFeedback(form,saveError||'Rack move was not saved. Review the placement and try again.');
                 return;
@@ -6520,6 +6530,17 @@ function openIpModal(ip) {
             closeModal(true);
             activeRackFace = face;
             renderContent();
+        }
+
+        async function reviewRackTransition(device, destination, onError = message=>showToast(message,'error')) {
+            if (!device?.rackId || !destination || device.rackId === destination) return {approved:true};
+            try {
+                if (!rackPersistenceBridge) throw Error('Rack placement is unavailable.');
+                return await rackPersistenceBridge.reviewMovement(device,destination);
+            } catch (error) {
+                onError(error.message);
+                return {approved:false};
+            }
         }
 
         async function unassignDevice(deviceId) {
@@ -11478,6 +11499,10 @@ function openIpModal(ip) {
                         document.getElementById('host-platform')?.value.trim() !== nextHypervisor) return;
                 }
             }
+            const rackReview=await reviewRackTransition(existingDevice,
+                preservePortable ? retainedPortablePlacement.rackId : rackId,
+                message=>showDeviceEditorFeedback(message));
+            if(!rackReview.approved)return;
             const beforeDeviceSave = JSON.stringify(appState);
             if (existingDevice) {
                 if(isVirtualServer && hostChanged) recordVirtualMachineMigration(existingDevice,virtualHost);
@@ -11519,7 +11544,7 @@ function openIpModal(ip) {
                     {platform:guest.virtualPlatform || '', hostId:deviceId, changedAt:new Date().toISOString()}];
                 guest.virtualPlatform = nextHypervisor;
             }
-            if (!devicePersistenceBridge || !await devicePersistenceBridge.save(beforeDeviceSave, deviceId)) {
+            if (!devicePersistenceBridge || !await devicePersistenceBridge.save(beforeDeviceSave, deviceId, rackReview.revision)) {
                 appState = JSON.parse(beforeDeviceSave);
                 return;
             }
@@ -12532,8 +12557,10 @@ function openIpModal(ip) {
                 form.dataset.saving='true';
                 let saved;
                 try{
+                    const review=await reviewRackTransition(d,rackId,message=>showRackFormFeedback(form,message));
+                    if(!review.approved)return;
                     Object.assign(d,{mountType:'Rack Mounted',rackId,face,rackSide:rail,rackUStart:start,rackUHeight:span,rackUEnd:start+span-1});
-                    saved=await rackPersistenceBridge.savePlacement(d.id,message=>showRackFormFeedback(form,message));
+                    saved=await rackPersistenceBridge.savePlacement(d.id,message=>showRackFormFeedback(form,message),review.revision);
                     if(!saved)appState=JSON.parse(before);
                 }finally{delete form.dataset.saving;}
                 if(saved){closeModal(true);activeRackFace=face;renderRackViewPreservingScrollPosition();}
@@ -12741,6 +12768,8 @@ function openIpModal(ip) {
             const end = start + height - 1;
             const error = validateRackPlacement(device.id, rackId, activeRackFace, start, end);
             if (error) { showToast(error, 'error'); return false; }
+            const review=await reviewRackTransition(device,rackId);
+            if(!review.approved)return false;
             const before = JSON.stringify(appState);
             device.rackId = rackId;
             device.face = activeRackFace;
@@ -12749,7 +12778,7 @@ function openIpModal(ip) {
             device.rackUHeight = height;
             device.mountType = 'Rack Mounted';
             // Drag-and-drop rack placement must preserve the physical location.
-            if (!rackPersistenceBridge || !await rackPersistenceBridge.savePlacement(deviceId)) {
+            if (!rackPersistenceBridge || !await rackPersistenceBridge.savePlacement(deviceId,undefined,review.revision)) {
                 appState = JSON.parse(before);
                 showToast('Move could not be saved; original placement restored.', 'error');
                 return false;
@@ -12899,8 +12928,11 @@ function openIpModal(ip) {
             const before=JSON.stringify(appState);
             if(a.deviceId){
                 const d=getDeviceById(a.deviceId),c=placement.candidate;
+                if(!d)return;
+                const review=await reviewRackTransition(d,c.rackId);
+                if(!review.approved)return;
                 Object.assign(d,{rackId:c.rackId,face:c.face,rackSide:c.side,rackUStart:c.startU,rackUHeight:c.heightU,rackUEnd:c.startU+c.heightU-1});
-                if(!await rackPersistenceBridge.savePlacement(d.id)){appState=JSON.parse(before);return;}
+                if(!await rackPersistenceBridge.savePlacement(d.id,undefined,review.revision)){appState=JSON.parse(before);return;}
                 renderRackViewPreservingScrollPosition();return;
             }
             Object.assign(a,placement.candidate);
@@ -13479,6 +13511,7 @@ function openIpModal(ip) {
                 }
                 case 'dashboard-racks-overview': activeRackSection='overview'; isRackDetailOpen=false; switchTab('racks'); break;
                 case 'tab-racks': switchTab('racks'); break;
+                case 'tab-topology': switchTab('topology'); break;
                 case 'toggle-dark-mode': toggleDarkMode(); break;
                 case 'export-data': exportData(); break;
                 case 'cancel-subnet-modal': returnToDeviceFormFromSubnet(); break;
@@ -13533,6 +13566,16 @@ void (async () => {
   let inventoryPermissionsRequest = 0;
   const sidebar = document.getElementById('sidebar');
   const inventorySectionAccess = () => ['Devices','IPAM','Racks'].some(key=>permissions[key]);
+  topologyBridge = {
+    async read() {
+      const response = await fetch('/api/inventory/topology', {cache:'no-store'});
+      if (!response.ok) throw new Error('Unable to load documented connections.');
+      return response.json();
+    },
+    openDevice(id) {
+      if (permissions.Devices && appState.devices.some(device => device.id === id)) openDeviceDetailView(id);
+    }
+  };
   function addDirectoryAccess(){
     permissions['Staff Members']=!!sessionDirectoryPermissions.staffMembers?.read;
     permissions.Departments=!!sessionDirectoryPermissions.departments?.read;
@@ -14014,6 +14057,7 @@ void (async () => {
       const area={devices:'Devices',subnets:'IPAM',racks:'Racks'}[element?.dataset.report];
       if(area&&!permissions[area])return true;
     }
+    if (action === 'tab-topology') return !inventorySectionAccess();
     if (readOnlyActions.has(action)) return false;
     if (action === 'reset-smtp-settings') return !sessionIsAdmin;
     if (['open-device-modal','duplicate-device-single','duplicate-device-multiple','duplicate-device-from-details'].includes(action))
@@ -14047,7 +14091,7 @@ void (async () => {
       if(area)button.hidden=!permissions[area];
       if(button.dataset.tab==='my-tickets')button.hidden=!sessionCanUseMyTickets;
       if(button.dataset.tab==='dashboard')button.hidden=!sessionIsAdmin&&!inventorySectionAccess();
-      if(button.dataset.tab==='audit')button.hidden=!inventorySectionAccess();
+      if (['audit','topology'].includes(button.dataset.tab)) button.hidden=!inventorySectionAccess();
     });
     document.querySelectorAll('#sidebar [data-nav-group]').forEach(group=>{
       const anyVisible=[...group.querySelectorAll('.sidebar-group-children [data-tab]')]
@@ -14277,7 +14321,7 @@ void (async () => {
   // Refresh SQLite-backed inventory when another user may have changed it.
   // Only read/navigation actions are deferred; do not replace an open edit draft.
   const freshNavigationActions = new Set([
-    'tab-dashboard','tab-devices','tab-ipam','tab-racks','tab-audit','tab-settings',
+    'tab-dashboard','tab-devices','tab-ipam','tab-racks','tab-topology','tab-audit','tab-settings',
     'dashboard-tab','inventory-tab','device-intelligence-tab',
     'select-ipam-tab','ipam-open-block','ipam-show-all-blocks',
     'select-rack','select-rack-tab','rack-face-front','rack-face-rear',
@@ -14366,7 +14410,7 @@ void (async () => {
     const destination = window.location.hash.slice(1);
     const legacyDestination = {
       dashboard:'dashboard', devices:'devices', ipam:'ipam',
-      racks:'racks', audit:'audit', users:'users',
+      racks:'racks', topology:'topology', audit:'audit', users:'users',
       settings:'settings', account:'account',equipment:'equipment',staff:'staff',departments:'departments','it-assets':'it-assets'
     }[destination];
     const canOpen = (legacyDestination === 'dashboard' && (sessionIsAdmin||inventorySectionAccess())) || legacyDestination === 'account' || legacyDestination === 'equipment' ||
@@ -14376,13 +14420,13 @@ void (async () => {
       (legacyDestination === 'devices' && permissions.Devices) ||
       (legacyDestination === 'ipam' && permissions.IPAM) ||
       (legacyDestination === 'racks' && permissions.Racks) ||
-      (legacyDestination === 'audit' && ['Devices','IPAM','Racks'].some(area => permissions[area])) ||
+      (['audit','topology'].includes(legacyDestination) && inventorySectionAccess()) ||
       (sessionIsAdmin && ['users','settings'].includes(legacyDestination));
     return canOpen ? legacyDestination : '';
   }
   switchTab = function(tab, fromRoute = false) {
     if ((tab === 'my-tickets' && !sessionCanUseMyTickets) ||
-        (!sessionCanEnterInventory && !['account','equipment','staff','departments','it-assets','suppliers','purchasing','service-desk','my-tickets'].includes(tab) && !(sessionIsAdmin && ['dashboard','users','settings'].includes(tab))) || ((tab==='dashboard'&&!sessionIsAdmin||tab==='audit') && !inventorySectionAccess()) || ((tab === 'users' || tab === 'settings') && !sessionIsAdmin) ||
+        (!sessionCanEnterInventory && !['account','equipment','staff','departments','it-assets','suppliers','purchasing','service-desk','my-tickets'].includes(tab) && !(sessionIsAdmin && ['dashboard','users','settings'].includes(tab))) || ((tab==='dashboard'&&!sessionIsAdmin||['audit','topology'].includes(tab)) && !inventorySectionAccess()) || ((tab === 'users' || tab === 'settings') && !sessionIsAdmin) ||
         (section[tab] && !permissions[section[tab]])) {
       showToast('You do not have access to this section.', 'error');
       return;
@@ -14414,6 +14458,12 @@ void (async () => {
     }
   };
   function enterWorkspaceTab(tab, fromRoute) {
+    if (currentTab === 'topology' && tab !== 'topology' && location.hash === '#topology' && !fromRoute)
+      history.replaceState(null, '', location.pathname + location.search);
+    if (tab === 'topology') {
+      setDepartmentExpanded('it', true);
+      if (!fromRoute && location.hash !== '#topology') history.pushState(null, '', '#topology');
+    }
     if (isSupplierPage(currentTab) && !isSupplierPage(tab)) {
       window.caffootSuppliers.leave();
       if (tab !== 'dashboard' && (supplierHash.test(location.hash) || purchasingHash.test(location.hash)))
@@ -14727,7 +14777,7 @@ void (async () => {
     }
     return related;
   }
-  async function saveDevice(beforeJson, deviceId) {
+  async function saveDevice(beforeJson, deviceId, rackConnectionReview) {
     if (pendingSave) return false;
     pendingSave = true;
     try {
@@ -14758,7 +14808,7 @@ void (async () => {
         }
       }
       const payload = deviceId
-        ? {deviceId, revision:activeEdit.revision, record:outboundRecord, relatedDevices}
+        ? {deviceId, revision:activeEdit.revision, record:outboundRecord, relatedDevices, rackConnectionReview}
         : {record:outboundRecord};
       const form=document.querySelector('[data-device-form="true"]');
       function rejectDeviceField(field, message) {
@@ -15346,7 +15396,24 @@ void (async () => {
       } finally { pendingSave=false; }
     }
   };
+  let rackMovementReviewPending = false;
   rackPersistenceBridge = {
+    async reviewMovement(device, destination) {
+      if (rackMovementReviewPending) return {approved:false};
+      if (!editPermissions.Racks) throw Error('Racks edit permission required.');
+      const oldRack=device.rackId;
+      rackMovementReviewPending=true;
+      try {
+        const query=new URLSearchParams({deviceId:device.id,destinationRackId:destination});
+        const reply=await fetch('/api/inventory/rack-connection-review?'+query,{cache:'no-store'});
+        const data=await reply.json();
+        if(!reply.ok)throw Error(data.error||'Unable to review rack connections.');
+        const approved=!data.review||await window.caffootRackConnectionReview.present(data.review,publicDeviceTypeName(device.type));
+        if(approved && (getDeviceById(device.id)!==device || device.rackId!==oldRack))
+          throw Error('Device placement changed. Refresh before moving it.');
+        return {approved,revision:data.revision??undefined};
+      } finally {rackMovementReviewPending=false;}
+    },
     canRead: () => !!permissions.Racks,
     async reviewShelf(id) {
       if(!editPermissions.Devices||!editPermissions.Racks)throw Error('Devices and Racks edit permissions are required to review a linked shelf.');
@@ -15366,7 +15433,7 @@ void (async () => {
       }finally{pendingSave=false;}
     },
     canEdit: () => !!editPermissions.Racks,
-    async savePlacement(deviceId, onError = message=>showToast(message,'error')) {
+    async savePlacement(deviceId, onError = message=>showToast(message,'error'), rackConnectionReview) {
       if (!editPermissions.Racks || pendingSave) {
         onError('Racks edit permission required or another save is in progress.');
         return false;
@@ -15382,7 +15449,7 @@ void (async () => {
             deviceRevisions[deviceId] !== reservation.revision)
           throw new Error('Device has changed since editing began. Refresh the inventory.');
         await postInventory('/api/devices/edit/save',{
-          deviceId,revision:reservation.revision,record,section:'Racks'
+          deviceId,revision:reservation.revision,record,section:'Racks',rackConnectionReview
         });
         reserved=false;
         try { await refreshCentralInventory(false); }

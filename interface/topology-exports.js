@@ -43,11 +43,17 @@
         return byId;
     }
 
-    function drawioDiagram({title, nodes, edges}) {
+    function drawioDiagram({title, nodes, edges, groups = []}) {
         const locations = diagramNodes(nodes);
         // Draw.io reserves IDs 0 and 1 for the root and its default layer.
         const cells = [0, 1].map(id => '<mxCell id="' + id + '"' + (id ? ' parent="0"' : '') + '/>');
         const ids = new Map();
+        for (const [index, group] of groups.entries()) {
+            cells.push('<mxCell id="vlan-group-' + index + '" value="' + [group.label,...(group.details ?? [])].map(escapedXml).join('&#10;') +
+                '" style="rounded=1;dashed=1;strokeColor=#6553ac;fillColor=none;verticalAlign=top;html=0;" vertex="1" parent="1"><mxGeometry x="' +
+                group.x + '" y="' + group.y + '" width="' + group.width + '" height="' +
+                group.height + '" as="geometry"/></mxCell>');
+        }
         for (const [id, node] of locations) {
             const key = 'node-' + ids.size;
             ids.set(id, key);
@@ -58,8 +64,9 @@
         }
         for (const [index, edge] of edges.entries()) {
             if (!ids.has(edge.source) || !ids.has(edge.target)) continue;
+            const dashed = logicalLink(edge) ? 'dashed=1;strokeColor=#6553ac;' : '';
             cells.push('<mxCell id="edge-' + index + '" value="' + escapedXml(edge.label) +
-                '" style="html=0;endArrow=' + (edge.directed ? 'classic' : 'none') + ';" edge="1" parent="1" source="' + ids.get(edge.source) +
+                '" style="html=0;' + dashed + 'endArrow=' + (edge.directed ? 'classic' : 'none') + ';" edge="1" parent="1" source="' + ids.get(edge.source) +
                 '" target="' + ids.get(edge.target) + '"><mxGeometry relative="1" as="geometry"/></mxCell>');
         }
         return '<?xml version="1.0" encoding="UTF-8"?><mxfile compressed="false"><diagram id="topology" name="' +
@@ -177,14 +184,19 @@
             '3 Tr (.) Tj ET Q EMC\n';
     }
 
+    function logicalLink(edge) {
+        return ['Subnet VLAN','Recorded Address','Tagged VLAN','Untagged VLAN'].includes(edge.label);
+    }
+
     function pdfShape(item, height) {
         const x = coordinate(item.x), y = coordinate(height - coordinate(item.y));
         const stroke = pdfColour(item.stroke, '#334866');
-        if (item.kind === 'line') return 'q ' + stroke + ' RG ' + x + ' ' + y + ' m ' + coordinate(item.x2) + ' ' +
+        const dash = item.dashed ? '[5 4] 0 d ' : '';
+        if (item.kind === 'line') return 'q ' + dash + stroke + ' RG ' + x + ' ' + y + ' m ' + coordinate(item.x2) + ' ' +
             coordinate(height - coordinate(item.y2)) + ' l S Q\n';
         if (item.kind !== 'rect') throw new TypeError('Unknown PDF drawing item.');
         const width = positiveSize(item.width), tall = positiveSize(item.height);
-        return 'q ' + stroke + ' RG ' + (item.fill ? pdfColour(item.fill, '#ffffff') + ' rg ' : '') +
+        return 'q ' + dash + stroke + ' RG ' + (item.fill ? pdfColour(item.fill, '#ffffff') + ' rg ' : '') +
             x + ' ' + coordinate(y - tall) + ' ' + width + ' ' + tall + ' re ' + (item.fill ? 'B' : 'S') + ' Q\n';
     }
 
@@ -326,7 +338,7 @@
             x2:item.x + deltaX * end, y2:item.y + deltaY * end};
     }
 
-    function diagramPdf({title, nodes, edges}) {
+    function diagramPdf({title, nodes, edges, groups = []}) {
         const locations = diagramNodes(nodes), placedNodes = [...locations.values()];
         const [width, height] = landscape;
         const inset = 36, font = 10, lineHeight = 12, overlap = 43;
@@ -337,11 +349,22 @@
         if (!placedNodes.length) return pdfDocument([{width, height, items:heading}]);
         const context = drawingContext(document.createElement('canvas'), font);
         const drawing = [];
+        for (const group of groups) {
+            const {x,y,width:wide,height:tall,label} = group;
+            const right = x + wide, bottom = y + tall;
+            for (const [x1,y1,x2,y2] of [[x,y,right,y],[right,y,right,bottom],[right,bottom,x,bottom],[x,bottom,x,y]])
+                drawing.push({kind:'line', x:x1, y:y1, x2, y2, dashed:true, stroke:'#6553ac'});
+            const lines = [label,...(group.details ?? [])].flatMap(text => wrappedLines(text, context, Math.max(1, wide - 12)));
+            for (const [index, text] of lines.entries())
+                drawing.push({kind:'text', x:x + 6, y:y + 13 + index * lineHeight, text, size:font,
+                    wide:context.measureText(text).width, colour:'#4c3485'});
+        }
         for (const edge of edges) {
             const source = locations.get(edge.source), target = locations.get(edge.target);
             if (!source || !target) continue;
             const [x1, y1] = connectorPoint(source, target), [x2, y2] = connectorPoint(target, source);
-            drawing.push({kind:'line', x:x1, y:y1, x2, y2});
+            drawing.push({kind:'line', x:x1, y:y1, x2, y2, dashed:logicalLink(edge),
+                ...(logicalLink(edge) ? {stroke:'#6553ac'} : {})});
             if (edge.directed) drawing.push(...arrowSegments(x1, y1, x2, y2));
             if (edge.label) {
                 const centre = (x1 + x2) / 2;
@@ -489,20 +512,44 @@
     // Only the active saved-data projection supplies labels, links and list cells.
     // A diagram layout supplies geometry, never an extra record or a replacement label.
     function projectDiagram(projection, layout) {
-        const ids = new Set(projection.nodes.map(node => node.id));
+        const authorised = new Map(projection.nodes.map(node => [node.id, node]));
+        const geometry = Array.isArray(layout) ? {nodes:layout} : layout;
         const placed = new Map();
-        for (const item of layout) {
-            if (!ids.has(item.id)) continue;
+        for (const item of geometry.nodes) {
+            if (!authorised.has(item.id)) continue;
             if (placed.has(item.id)) throw new TypeError('Topology layout contains a duplicate record.');
             placed.set(item.id, item);
         }
-        const nodes = projection.nodes.map(({id, label}) => {
-            if (!placed.has(id)) throw new TypeError('Topology layout is out of date.');
-            const {x, y, width, height} = placed.get(id);
-            return {id, label, x:coordinate(x), y:coordinate(y), width:positiveSize(width), height:positiveSize(height)};
-        });
-        const edges = projection.edges.filter(edge => ids.has(edge.source) && ids.has(edge.target));
-        return {title:projection.title, nodes, edges};
+        function position(item) {
+            return {x:coordinate(item.x), y:coordinate(item.y), width:positiveSize(item.width),
+                height:positiveSize(item.height)};
+        }
+        const nodes = [...authorised.values()].filter(node => {
+            if (placed.has(node.id)) return true;
+            if (!Array.isArray(layout) && ['vlan','subnet'].includes(node.kind)) return false;
+            throw new TypeError('Topology layout is out of date.');
+        }).map(({id, label, addresses}) => ({id, label:[label, ...(addresses ?? [])].join(' · '), ...position(placed.get(id))}));
+        const drawn = geometry.edges ? new Set(geometry.edges.map(edge => edge.id)) : null;
+        const edges = projection.edges.filter(edge => placed.has(edge.source) && placed.has(edge.target) &&
+            (!drawn || drawn.has(edge.id)));
+        const groups = [];
+        const groupIds = new Set();
+        for (const group of geometry.groups ?? []) {
+            const vlan = authorised.get(group.vlanId);
+            if (vlan?.kind !== 'vlan' || groupIds.has(vlan.id)) continue;
+            const members = new Set(projection.edges.filter(edge => edge.target === vlan.id &&
+                ['Tagged VLAN','Untagged VLAN'].includes(edge.label)).map(edge => edge.source));
+            if (!Array.isArray(group.memberIds) || !group.memberIds.length ||
+                    !group.memberIds.every(id => members.has(id))) continue;
+            groupIds.add(vlan.id);
+            const subnets = projection.edges.filter(edge => edge.target === vlan.id && edge.label === 'Subnet VLAN')
+                .map(edge => authorised.get(edge.source)?.label).filter(Boolean);
+            const labels = projection.edges.filter(edge => edge.target === vlan.id && group.memberIds.includes(edge.source) &&
+                ['Tagged VLAN','Untagged VLAN'].includes(edge.label)).map(edge =>
+                authorised.get(edge.source).label + ' · ' + (edge.label === 'Tagged VLAN' ? 'Tagged' : 'Untagged'));
+            groups.push({label:vlan.label, details:[...subnets, ...labels], ...position(group)});
+        }
+        return {title:projection.title, nodes, edges, groups};
     }
 
     function downloadProjectedDiagram(format, projection, layout, fileStem) {

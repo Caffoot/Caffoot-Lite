@@ -134,6 +134,32 @@ class ConnectedInventoryRoutesTests(unittest.TestCase):
         self.assertNotIn('Private VLAN', json.dumps(reader))
         self.assertEqual(self.request('ipam', token=self.reader_token)[0], 403)
 
+    def test_topology_uses_one_permitted_saved_snapshot(self):
+        with self.db:
+            device = dict(id='switch', name='Workshop switch', type='Switch', rackId='rack',
+                          primaryIp='192.0.2.8', primaryIpMode='basic', notes='Private equipment note')
+            self.db.execute('UPDATE inventory_devices SET record_json=? WHERE id=?', (json.dumps(device), 'switch'))
+            self.db.execute("UPDATE inventory_batch1_devices SET details=json_remove(details, '$.networkInterfaces') WHERE identity='switch'")
+            subnet = dict(id='subnet', name='Workshop network', kind='network',
+                          cidr='192.0.2.0/24', vlan=40, notes='Private subnet note')
+            self.db.execute('INSERT INTO inventory_subnets VALUES (?,?,?)', ('subnet', json.dumps(subnet), 0))
+            self.db.execute('INSERT INTO connected_subnet_vlans VALUES (?,?)', ('subnet', 'vlan'))
+        self.assertEqual(self.request('topology')[0], 401)
+        status, owner = self.request('topology', token=self.owner_token)
+        self.assertEqual(status, 200, owner)
+        self.assertEqual(owner['inventory']['subnetVlanAssociations'], {'subnet': 'vlan'})
+        self.assertEqual(owner['inventory']['addresses'], [{'deviceId': 'switch', 'address': '192.0.2.8'}])
+        self.assertNotIn('Private equipment note', json.dumps(owner))
+        self.assertNotIn('Private subnet note', json.dumps(owner))
+        status, reader = self.request('topology', token=self.reader_token)
+        self.assertEqual(status, 200, reader)
+        self.assertNotIn('vlans', reader['inventory'])
+        self.assertNotIn('subnets', reader['inventory'])
+        self.assertNotIn('racks', reader['inventory'])
+        self.assertNotIn('rackId', reader['inventory']['devices'][0])
+        self.assertNotIn('Private panel', json.dumps(reader))
+        self.assertNotIn('Private VLAN', json.dumps(reader))
+
     def test_optional_wall_location_is_saved_without_inventing_a_socket(self):
         feed = dict(id='wall-feed', inputDeviceId='switch', inputAccessoryId=None, inputNumber=None,
                     sourceDeviceId=None, sourceAccessoryId=None, sourceLocationId=None, sourceSocketId=None,

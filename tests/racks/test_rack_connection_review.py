@@ -9,7 +9,8 @@ from backend.mfa import code_at, new_secret
 from backend.network_connectivity import save_network_cable
 from backend.permissions import create_user
 from backend.power_connections import save_power_connection, validate_power_cycles
-from backend.rack_connection_review import project_rack_connection_review
+from backend.rack_connection_review import (StaleRackConnectionReview, project_rack_connection_review,
+                                            rack_connection_review, require_rack_connection_review)
 from backend.schema import initialise_database
 from enabled_inventory import enable_inventory_features
 
@@ -103,6 +104,24 @@ class RackConnectionReviewTests(unittest.TestCase):
         unprivileged = self.actor('rack-reader', {'Racks': 'read', 'Devices': 'read'})
         with self.assertRaises(PermissionError):
             project_rack_connection_review(self.db, unprivileged, 'switch', 'second')
+
+    def test_visible_review_revision_is_rechecked_before_saving(self):
+        before, proposed = {'id': 'switch', 'rackId': 'first'}, {'rackId': 'second'}
+        require_rack_connection_review(self.db, self.owner, before, proposed, None)
+        self.cable(endpoint('switch'), endpoint('camera'))
+        with self.assertRaises(StaleRackConnectionReview):
+            require_rack_connection_review(self.db, self.owner, before, proposed, None)
+        preview = rack_connection_review(self.db, self.owner, 'switch', 'second')
+        self.assertEqual(len(preview['revision']), 64)
+        require_rack_connection_review(self.db, self.owner, before, proposed, preview['revision'])
+        # A newly documented visible route changes the decision the user reviewed.
+        self.cable(endpoint('switch', 2), endpoint('camera', 2))
+        with self.assertRaises(StaleRackConnectionReview):
+            require_rack_connection_review(self.db, self.owner, before, proposed, preview['revision'])
+        restricted = self.actor('limited-rack-editor', {'Racks': 'edit'})
+        self.assertEqual(rack_connection_review(self.db, restricted, 'switch', 'second'),
+                         {'review': None, 'revision': None})
+        require_rack_connection_review(self.db, restricted, before, proposed, None)
 
     def test_uses_an_existing_transaction_without_ending_it(self):
         self.db.execute('BEGIN IMMEDIATE')

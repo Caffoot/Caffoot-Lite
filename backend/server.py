@@ -17,8 +17,10 @@ from .ipam_linking import link_device_to_ipam, unique_link_fields
 from .dhcp_claims import reviewed_pool_rows
 from .network_groups import change_network_group
 from .ipam_saves import change_independent_allocation, change_bulk_allocations
+from .rack_connection_review import StaleRackConnectionReview, rack_connection_review
 from .connected_infrastructure import (CONNECTED_READ_ROUTES, CONNECTED_WRITE_ROUTES,
                                        change_connected_inventory, read_connected_inventory)
+from .topology_inventory import read_topology_inventory
 from .collection_saves import (StaleIpamReview, change_inventory_record, remove_linked_rack_shelf,
                                change_ipam_subnet_and_vlan_records,
                                delete_subnet_with_dependencies)
@@ -465,7 +467,24 @@ class Handler(BaseHTTPRequestHandler):
                     self.respond(403, {"error": "forbidden"})
                 except InventoryViewConflict as exc:
                     self.respond(409, {"error": str(exc), "code": "inventory_views_conflict"})
-        elif self.path in CONNECTED_READ_ROUTES:
+        elif path == "/api/inventory/rack-connection-review":
+            with connect() as connection:
+                connection.execute("BEGIN")
+                actor = authenticated_account(connection, self.headers.get("Cookie"))
+                if actor is None:
+                    self.respond(401, {"error": "unauthorised"})
+                    return
+                try:
+                    values = parse_qs(parsed.query, keep_blank_values=True, max_num_fields=2)
+                    if set(values) != {"deviceId", "destinationRackId"} or any(len(rows) != 1 for rows in values.values()):
+                        raise ValueError("Choose a Device and destination rack")
+                    self.respond(200, rack_connection_review(
+                        connection, actor, values["deviceId"][0], values["destinationRackId"][0]))
+                except PermissionError:
+                    self.respond(403, {"error": "forbidden"})
+                except ValueError as error:
+                    self.respond(400, {"error": str(error)})
+        elif self.path in CONNECTED_READ_ROUTES or self.path == "/api/inventory/topology":
             with connect() as connection:
                 connection.execute("BEGIN")
                 account_id = authenticated_account(connection, self.headers.get("Cookie"))
@@ -473,7 +492,8 @@ class Handler(BaseHTTPRequestHandler):
                     self.respond(401, {"error": "unauthorised"})
                     return
                 try:
-                    result = read_connected_inventory(connection, account_id, self.path)
+                    result = (read_topology_inventory(connection, account_id) if self.path == "/api/inventory/topology"
+                              else read_connected_inventory(connection, account_id, self.path))
                 except PermissionError:
                     self.respond(403, {"error": "forbidden"})
                     return
@@ -1765,7 +1785,7 @@ class Handler(BaseHTTPRequestHandler):
                                                         virtual_drives=payload.get("virtualDrives"))}
                 elif self.path == "/api/devices/edit/save":
                     required = {"deviceId", "revision", "record"}
-                    if not required <= set(payload) <= required | {"section", "relatedDevices", "supplier", "lifecycle", "addressReview", "networking", "virtualDrives", "honeypotEdits"}:
+                    if not required <= set(payload) <= required | {"section", "relatedDevices", "supplier", "lifecycle", "addressReview", "networking", "virtualDrives", "honeypotEdits", "rackConnectionReview"}:
                         raise ValueError("Invalid device save request")
                     if 'virtualDrives' in payload and not isinstance(payload['virtualDrives'], list):
                         raise ValueError('Virtual Drives must be a list')
@@ -1774,7 +1794,8 @@ class Handler(BaseHTTPRequestHandler):
                         payload["record"], payload.get("section", "Devices"),
                         payload.get("relatedDevices"), supplier=payload.get("supplier", UNCHANGED_SUPPLIER),
                         lifecycle=payload.get("lifecycle", UNCHANGED_LIFECYCLE), address_review=payload.get("addressReview"), networking=payload.get("networking"),
-                        virtual_drives=payload.get("virtualDrives"), honeypot_edits=payload.get("honeypotEdits"))}
+                        virtual_drives=payload.get("virtualDrives"), honeypot_edits=payload.get("honeypotEdits"),
+                        rack_review=payload.get("rackConnectionReview"))}
                 elif self.path in ("/api/devices/edit/start", "/api/devices/edit/cancel"):
                     if set(payload) not in ({"deviceId"}, {"deviceId", "section"}) or not isinstance(payload["deviceId"], str):
                         raise ValueError("Device identifier required")
@@ -2003,7 +2024,7 @@ class Handler(BaseHTTPRequestHandler):
         except DuplicationRowError as exc:
             self.respond(400, {"error": str(exc), "row": exc.row, "field": exc.field})
             return
-        except (StaleIpamReview, StaleDependency) as exc:
+        except (StaleIpamReview, StaleDependency, StaleRackConnectionReview) as exc:
             self.respond(409, {"error": str(exc)})
             return
         except (ValueError, TypeError, sqlite3.IntegrityError) as exc:

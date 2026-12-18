@@ -17,6 +17,7 @@ from .device_placement import validate_new_device_placement
 from .dhcp_claims import require_address_review, pool_networks, expected_status, STATIC_CONFIRMATION, RESERVATION
 from .infrastructure_dependencies import require_device_dependencies_resolved
 from .network_connectivity import guard_device_network_endpoints
+from .rack_connection_review import require_rack_connection_review
 from .power_connections import protect_power_equipment_change
 from .device_storage import validate_device_storage
 from .device_hardware import validate_device_hardware
@@ -268,7 +269,7 @@ def validate_device_location(record, previous, state):
 
 
 def save_reserved_device(connection, account_id, device_id, revision, record, section="Devices", related_devices=None,
-                         *, supplier=UNCHANGED_SUPPLIER, lifecycle=UNCHANGED_LIFECYCLE, address_review=None, networking=None, virtual_drives=None, honeypot_edits=None):
+                         *, supplier=UNCHANGED_SUPPLIER, lifecycle=UNCHANGED_LIFECYCLE, address_review=None, networking=None, virtual_drives=None, honeypot_edits=None, rack_review=None):
     """Commit one reserved device change only if its original revision still matches."""
     if section not in ("Devices", "IPAM", "Racks") or not can_access(
         connection, account_id, section, edit=True
@@ -351,6 +352,7 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
             if (rack_placement_changed and
                     not can_access(connection, account_id, "Racks", edit=True)):
                 raise PermissionError("Racks edit permission required for rack placement changes")
+        require_rack_connection_review(connection, account_id, previous, record, rack_review)
         validate_device_location(record, previous, candidate)
         require_selectable_device_type(connection, record.get('type'), previous.get('type'))
         _validate_device_identity_change(connection, previous, record)

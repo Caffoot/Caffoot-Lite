@@ -1,4 +1,5 @@
 """Project the documented relationships for an authorised between-Rack Device move."""
+import hashlib
 import json
 
 from .network_connectivity import network_connectivity, network_poe_paths
@@ -147,3 +148,29 @@ def _review(connection, account_id, device_id, destination_rack_id):
         'currentRack': current, 'destinationRack': destination,
         'networkConnections': network, 'powerConnections': power,
     }
+
+
+
+class StaleRackConnectionReview(ValueError):
+    """A displayed between-Rack review no longer matches the saved connections."""
+
+
+def rack_connection_review(connection, account_id, device_id, destination_rack_id):
+    """Return the authorised review and a comparison token, without reserving a move."""
+    review = project_rack_connection_review(connection, account_id, device_id, destination_rack_id)
+    if not review:
+        return {"review": None, "revision": None}
+    data = json.dumps(review, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return {"review": review, "revision": hashlib.sha256(data.encode("utf-8")).hexdigest()}
+
+
+def require_rack_connection_review(connection, account_id, previous, proposed, expected):
+    """Recheck confirmation while the existing reserved Device writer owns its lock."""
+    current, destination = previous.get("rackId"), proposed.get("rackId")
+    if current and destination and current != destination:
+        actual = rack_connection_review(connection, account_id, previous["id"], destination)["revision"]
+        if actual == expected:
+            return
+    elif expected is None:
+        return
+    raise StaleRackConnectionReview("Documented connections have changed. Review the move again.")

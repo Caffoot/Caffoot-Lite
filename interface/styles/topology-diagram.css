@@ -1,0 +1,215 @@
+/* Shared diagram viewer: graph pans inside its own region, never the page. */
+.topology-diagram {
+    --topology-physical: #55718b;
+    --topology-logical: #574ca2;
+    --topology-trace: #084892;
+    max-width: 100%;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--white);
+    color: var(--ink);
+}
+html.dark .topology-diagram {
+    --topology-physical: #a9bbce;
+    --topology-logical: #b7aefb;
+    --topology-trace: #9dc9ff;
+}
+.topology-diagram-head,
+.topology-diagram-zoom {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.topology-diagram-head {
+    justify-content: space-between;
+    margin-block-end: 12px;
+}
+.topology-diagram-head h2,
+.topology-diagram-vlan h3 {
+    margin: 0;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+.topology-diagram-zoom .btn {
+    display: inline-grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    border-color: var(--theme-control-border, #607a91);
+}
+.topology-zoom-value {
+    min-width: 3.2em;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+.topology-diagram-viewport {
+    position: relative;
+    box-sizing: border-box;
+    min-width: 0;
+    width: 100%;
+    max-height: min(64vh, 550px);
+    min-height: 110px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--canvas);
+}
+.topology-diagram-bounds {
+    position: relative;
+    margin-inline: auto;
+    overflow: clip;
+}
+.topology-diagram-chart {
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: 0;
+    transform-origin: left top;
+}
+.topology-diagram-lines {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    color: var(--topology-physical);
+}
+.topology-diagram-edge {
+    stroke: currentColor;
+    stroke-width: 2;
+}
+.topology-diagram-edge.is-logical {
+    stroke: var(--topology-logical);
+    stroke-dasharray: 5 5;
+}
+.topology-diagram-edge.is-traced {
+    color: var(--topology-trace);
+    stroke-width: 4;
+}
+.topology-diagram-edge-label {
+    position: absolute;
+    max-width: 170px;
+    padding: 0 4px;
+    transform: translateX(-50%);
+    background: var(--canvas);
+    color: var(--ink);
+    font-size: 12px;
+    text-align: center;
+    overflow-wrap: anywhere;
+    pointer-events: none;
+}
+.topology-diagram-node,
+.topology-diagram-vlan {
+    position: absolute;
+    box-sizing: border-box;
+    padding: 9px 12px;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+.topology-diagram-node {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 2px 8px;
+    border: 1px solid var(--theme-control-border, #607a91);
+    border-radius: 9px;
+    background: var(--white);
+    text-align: center;
+}
+.topology-diagram-node.is-logical {
+    border: 2px dashed var(--topology-logical);
+}
+.topology-diagram-node-label {
+    width: 100%;
+    font-size: 14px;
+    line-height: 19px;
+    font-weight: 650;
+    white-space: pre-line;
+}
+.topology-diagram button.topology-diagram-node:hover {
+    background: var(--theme-hover, #eaf2fa);
+}
+.topology-diagram-node.is-traced {
+    outline: 3px solid var(--topology-trace);
+    outline-offset: 1px;
+}
+.topology-diagram-link {
+    min-height: 44px;
+    padding-inline: 6px;
+    color: var(--theme-link, #084892);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 650;
+}
+.topology-diagram :is(button,[tabindex]):focus-visible {
+    outline: 3px solid var(--theme-focus, #084892);
+    outline-offset: 2px;
+}
+.topology-diagram-vlan {
+    border: 2px dashed var(--topology-logical);
+    border-radius: 9px;
+    background: var(--white);
+    font-size: 13px;
+    line-height: 17px;
+}
+.topology-diagram-vlan h3 {
+    color: var(--topology-logical);
+}
+.topology-diagram-vlan ul {
+    margin: 5px 0 0;
+    padding-inline-start: 16px;
+    list-style: disc;
+}
+.topology-membership {
+    margin-block: 12px;
+    width: 100%;
+    max-width: 100%;
+}
+.topology-membership table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+.topology-membership caption {
+    padding: 0 0 8px;
+    text-align: start;
+    font-weight: 700;
+}
+.topology-membership :is(th,td) {
+    padding: 7px 8px;
+    border-block-end: 1px solid var(--line);
+    text-align: start;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+.topology-diagram-empty,
+.topology-diagram-note,
+.topology-diagram-legend {
+    margin: 9px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+}
+.topology-diagram-empty {
+    padding-inline: 12px;
+}
+.topology-diagram-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+@media (max-width: 390px) {
+    .topology-diagram,
+    .topology-membership :is(th,td) {
+        padding: 8px;
+    }
+}

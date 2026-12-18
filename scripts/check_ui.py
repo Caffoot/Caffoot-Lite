@@ -22,7 +22,9 @@ def expected(text):
         if re.fullmatch(r'v[0-9]+|mm|vCPUs?', word):
             return word
         return TERMS.get(word.lower(), word[0].upper() + word[1:])
-    return re.sub(r"[A-Za-z][A-Za-z0-9]*(?:['’][a-z]+)?", capitalise, text)
+    return re.sub(r"\bDraw\.io\b|[A-Za-z][A-Za-z0-9]*(?:['’][a-z]+)?",
+                  lambda match: 'Draw.io' if match[0].lower() == 'draw.io' else capitalise(match),
+                  text, flags=re.IGNORECASE)
 
 
 DEVELOPMENT_WORDS = re.compile(r"\b(?:TODO|FIXME|HACK|prototype|temporary development|(?:batch|phase|stage|milestone)[ -]?\d+[a-z]?)\b", re.I)

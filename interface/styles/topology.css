@@ -1,0 +1,25 @@
+.topology-workspace{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;color:var(--ink)}
+.topology-workspace>[role="tabpanel"]{min-width:0}
+.topology-page-heading,.topology-view-tabs,.topology-filters,.topology-detail-controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.topology-page-heading{justify-content:space-between}
+.topology-page-heading h1{font-size:clamp(20px,2.5vw,28px);font-weight:750;margin:0}
+.topology-view-tabs.subnav{margin:0;overflow:visible}
+.topology-view-tabs .section-tab-control{min-height:44px;padding-block:0}
+.topology-filters [data-topology-filter-field]{display:grid;flex:1 1 175px;min-width:0;gap:6px;margin:0}
+.topology-filters select{min-width:0;width:100%;min-height:44px}
+.topology-workspace .btn{min-height:44px}
+.topology-detail-controls{margin-bottom:14px}
+.topology-detail-controls [aria-pressed="true"]{border-color:var(--orange);outline:1px solid var(--orange);outline-offset:-2px}
+.topology-list-link{display:flex;justify-content:space-between;width:100%;margin-top:14px}
+.topology-status{margin:0 0 14px}
+.topology-export{position:relative}
+.topology-export summary{list-style:none;cursor:pointer}
+.topology-export summary::-webkit-details-marker{display:none}
+.topology-export-menu{position:absolute;z-index:4;inset-inline-end:0;min-width:max-content;
+  display:grid;gap:6px;padding:8px;border:1px solid var(--line);border-radius:10px;
+  background:var(--topology-menu-bg,#fff);box-shadow:var(--shadow)}
+.dark .topology-workspace{--topology-menu-bg:#1e293b}
+.topology-workspace :focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.topology-workspace [hidden]{display:none!important}
+@media(max-width:500px){.topology-workspace{gap:12px}.topology-view-tabs,.topology-filters,.topology-detail-controls{gap:8px}}
+.topology-workspace svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.75}

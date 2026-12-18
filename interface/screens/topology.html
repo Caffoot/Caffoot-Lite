@@ -1,0 +1,37 @@
+<!-- interface-template:topology/workspace -->
+<section class="topology-workspace" aria-labelledby="topology-page-heading" data-topology-workspace>
+  <div class="topology-page-heading">
+    <h1 id="topology-page-heading">Topology</h1>
+    <details class="topology-export" data-topology-export hidden>
+      <summary class="btn btn-outline"><svg width="18" height="18" aria-hidden="true"><use href="#i-download"></use></svg>Export</summary>
+      <div class="topology-export-menu">
+        <button type="button" class="btn btn-outline" data-topology-download="drawio">Download Draw.io</button>
+        <button type="button" class="btn btn-outline" data-topology-download="pdf">Download PDF</button>
+      </div>
+    </details>
+    <button type="button" class="btn btn-outline" data-topology-diagram aria-label="Back To Diagram" hidden><span aria-hidden="true">←</span> Diagram</button>
+  </div>
+  <div class="subnav topology-view-tabs" role="tablist" aria-label="Topology Views">
+    <button type="button" id="topology-view-network" role="tab" aria-controls="topology-view-panel" class="section-tab-control" data-topology-view="network" hidden>Network</button>
+    <button type="button" id="topology-view-dependencies" role="tab" aria-controls="topology-view-panel" class="section-tab-control" data-topology-view="dependencies" hidden>Dependencies</button>
+    <button type="button" id="topology-view-power" role="tab" aria-controls="topology-view-panel" class="section-tab-control" data-topology-view="power" hidden>Power</button>
+  </div>
+  <div class="topology-filters" data-topology-filters hidden>
+    <div class="field" data-topology-filter-field><label class="form-label" for="topology-filter-location">Location</label><select class="input" id="topology-filter-location" data-topology-filter="location"><option value="">All Locations</option></select></div>
+    <div class="field" data-topology-filter-field><label class="form-label" for="topology-filter-network">Network</label><select class="input" id="topology-filter-network" data-topology-filter="network"><option value="">All Networks</option></select></div>
+    <div class="field" data-topology-filter-field><label class="form-label" for="topology-filter-vlan">VLAN</label><select class="input" id="topology-filter-vlan" data-topology-filter="vlan"><option value="">All VLANs</option></select></div>
+  </div>
+  <div id="topology-view-panel" role="tabpanel" aria-labelledby="topology-view-network">
+    <p class="topology-status" data-topology-status role="status" aria-live="polite">Loading documented connections…</p>
+    <div class="topology-detail-controls" role="group" aria-label="Topology Detail" data-topology-detail hidden>
+      <button type="button" class="btn btn-outline" data-topology-level="overview" aria-pressed="true">Overview</button>
+      <button type="button" class="btn btn-outline" data-topology-level="detail" aria-pressed="false">Port Detail</button>
+    </div>
+    <div data-topology-diagram-host></div>
+    <div data-topology-list-host hidden></div>
+    <button type="button" class="btn btn-outline topology-list-link" data-topology-list hidden>
+      Connection List<svg width="18" height="18" aria-hidden="true"><use href="#i-chevron"></use></svg>
+    </button>
+  </div>
+</section>
+<!-- /interface-template -->
