@@ -111,7 +111,8 @@
 .documented-port-fieldset .input { min-inline-size: 0; width: 100%; }
 .documented-port-fieldset [hidden] { display: none !important; }
 .documented-tagged-vlans { display: grid; gap: 8px; }
-.documented-port-error { color: var(--theme-danger-text); overflow-wrap: anywhere; }
+.documented-port-error { color: var(--theme-danger-text, #892020); overflow-wrap: anywhere; }
+.documented-port-error[hidden] { display: none !important; }
 
 #device-port-groups label[hidden] { display: none; }
 
@@ -126,4 +127,4 @@
         grid-template-columns: repeat(12, minmax(44px, 1fr));
     }
 }
-[data-physical-face] ~ .device-review-form-grid > .device-review-actions { align-self: end; }
+[data-physical-face] ~ .device-review-form-grid > .device-review-actions { align-self: end; margin: 0; }

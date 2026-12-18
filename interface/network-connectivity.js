@@ -199,7 +199,7 @@
         const title = element('h3', port);
         const caption = element('p', [equipment, inventory?.displayInterfaceType?.(portType) ?? portType]
             .filter(Boolean).join(' · '), {class: 'sub'});
-        const error = element('p', '', {role: 'alert', class: 'form-error documented-port-error',
+        const error = element('span', '', {role: 'alert', class: 'form-error documented-port-error device-editor-field-error',
             id: 'network-port-error-' + ++portFormIndex});
         error.hidden = true;
         form.append(title, caption, error);
