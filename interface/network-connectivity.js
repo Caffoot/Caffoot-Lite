@@ -428,7 +428,7 @@
 
     function stableEndpoint(graph, descriptor) {
         if (typeof descriptor === 'string') return graph.endpoints.find(row => row.id === descriptor);
-        return graph.endpoints.find(row => {
+        const match = graph.endpoints.find(row => {
             if (descriptor.kind === 'interface') return row.deviceId === descriptor.deviceId &&
                 row.interfaceId === descriptor.interfaceId;
             if (descriptor.kind === 'physical') return row.deviceId === descriptor.deviceId &&
@@ -441,6 +441,9 @@
                 row.kind === 'socket' ? row.socketId === descriptor.socketId :
                 row.deviceId === descriptor.deviceId && row.position === descriptor.position;
         });
+        return match || (descriptor.kind === 'group' && descriptor.number !== undefined ?
+            graph.endpoints.find(row => row.deviceId === descriptor.deviceId && row.physicalPosition === descriptor.number) :
+            undefined);
     }
 
     function groupPortOwner(groups, deviceId) {
@@ -614,9 +617,9 @@
                 const ports = endpoints((hardware.networkInterfaces || []).filter(row => row.name)
                     .map(row => ({id: row.id, label: row.name})),
                 row => ({kind: 'interface', deviceId: device.id, interfaceId: row.id}));
+                const physical = physicalPortOwner(device, hardware.portGroups || [], graph);
                 const known = inventory.isInjector(device) ? injectorPortOwner(device) :
-                    physicalPortOwner(device, hardware.portGroups || [], graph) ||
-                    groupPortOwner(hardware.portGroups || [], device.id);
+                    physical || groupPortOwner(hardware.portGroups || [], device.id);
                 const numbered = known && {
                     count: known.count, index: known.index,
                     ports(start) {
@@ -633,7 +636,8 @@
                     },
                 };
                 const existing = graph.endpoints.find(row => row.id === source && row.deviceId === device.id &&
-                    row.kind === 'group' && !row.number && !row.interfaceId);
+                    row.kind === 'group' && !row.physicalPosition && !row.interfaceId &&
+                    (!row.number || physical || !known));
                 if (existing) ports.push({id: existing.id, label: endpointLabel(existing), endpoint: existing.id});
                 if (ports.length || numbered) targets.push({id: device.id, label: device.name, ports, numbered});
             }
@@ -756,7 +760,8 @@
         const graph = await request('connected-infrastructure');
         const endpoint = graph.endpoints.find(row => row.deviceId === deviceId && row.id === portId);
         if (!endpoint) throw Error('Open Device Details and select a documented network port.');
-        const group = inventory.hardware(deviceId).portGroups?.find(row => row.id === endpoint.groupId);
+        const groupId = endpoint.physicalPosition ? endpoint.physicalGroupId : endpoint.groupId;
+        const group = inventory.hardware(deviceId).portGroups?.find(row => row.id === groupId);
         openDocumentedPort(root, device, {
             label: endpointLabel(endpoint),
             type: group?.portType, endpoint: endpoint.id,
@@ -836,7 +841,8 @@
             }).catch(() => {});
         }
         const inputs = (record.networkInterfaces || []).filter(row => row.name);
-        if (!networking || !inputs.length && !groups.some(row => !row.firstPortNumber)) return;
+        const numbered = groupPortOwner(groups, device.id);
+        if (!networking || !inputs.length && !groups.length) return;
         const section = element('section', '', {class: 'device-details-section device-review-panel full'});
         const list = element('ul');
         const details = element('div', '', {class: 'documented-port-summary'});
@@ -865,11 +871,11 @@
         for (const input of inputs) addPort({label: input.name, type: input.portType,
             endpoint: {kind: 'interface', deviceId: device.id, interfaceId: input.id}});
         if (inputs.length) networking.append(section);
-        if (groups.some(row => !row.firstPortNumber)) {
+        if (groups.length) {
             request('connected-infrastructure').then(graph => {
                 if (!networking.isConnected) return;
                 for (const endpoint of graph.endpoints.filter(row => row.kind === 'group' && row.deviceId === device.id &&
-                        !row.number && !row.interfaceId)) {
+                        !row.physicalPosition && !row.interfaceId && (!row.number || physical || !numbered))) {
                     addPort({label: endpointLabel(endpoint), endpoint: endpoint.id});
                 }
                 if (list.childElementCount && !section.isConnected) networking.append(section);

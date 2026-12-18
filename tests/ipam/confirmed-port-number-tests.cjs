@@ -101,6 +101,62 @@ async function checkConfirmedPortNumbers({page, context, address}) {
     await preview.locator('.documented-port-details dd').first().getByText('Not Recorded', {exact: true}).waitFor();
     assert.equal(await preview.getByText('Birch Endpoint · Port 1', {exact: true}).count(), 0,
         'Unsaved numbering never presents an existing connection under a different number.');
+    await page.evaluate(() => closeModal(true));
+    const original = await recorded.json();
+    const network = page.locator('#device-details-panel-network');
+    await page.evaluate(id => openDeviceDetailView(id), source);
+    await page.getByRole('tab', {name:'Network', exact:true}).click();
+    await network.getByRole('button', {name:'Port 1', exact:true}).click();
+    const standalone = network.locator('.documented-port-form');
+    await standalone.waitFor();
+    assert.equal(await standalone.getByLabel('Connected To').inputValue(), target);
+    assert.equal(await standalone.getByLabel('Port', {exact:true}).locator(':checked').textContent(), 'Port 1');
+    await page.evaluate(() => closeModal(true));
+
+    // Add the real Hardware count later; the saved group endpoint predates the physical picker.
+    const started = await context.request.post(address + '/api/devices/edit/start', {
+        headers, data:{deviceId:target},
+    });
+    assert.equal(started.status(), 200, await started.text());
+    const reservation = await started.json();
+    const record = state.devices.find(row => row.id === target);
+    const counted = await context.request.post(address + '/api/devices/edit/save', {headers, data:{
+        deviceId:target, revision:reservation.revision, record:{...record, typeDetails:{portCount:4}},
+    }});
+    assert.equal(counted.status(), 200, await counted.text());
+    await page.reload();
+    await page.locator('#app[aria-busy="false"]').waitFor();
+    await page.evaluate(id => openDeviceDetailView(id), source);
+    await page.getByRole('tab', {name:'Network', exact:true}).click();
+    await network.getByRole('button', {name:'Port 1', exact:true}).click();
+    await standalone.waitFor();
+    assert.equal(await standalone.getByLabel('Connected To').inputValue(), target);
+    assert.equal(await standalone.getByLabel('Port',{exact:true}).locator(':checked').textContent(), 'Port 1');
+    await page.evaluate(() => closeModal(true));
+
+    await page.evaluate(id => openDeviceModal(id), target);
+    await page.locator('#device-form-tab-hardware').click();
+    await form.locator('[data-physical-face]').getByRole('button', {name:'Port 1', exact:true}).click();
+    await page.locator('#device-form-tab-networking').click();
+    const inline = form.locator('.documented-port-form:visible');
+    await inline.waitFor();
+    assert.equal(await inline.getByLabel('Connected To').inputValue(), source);
+    await inline.getByLabel('Tagged VLANs').selectOption('not-a-member');
+    const [compatibility] = await Promise.all([
+        page.waitForResponse(reply => reply.url().endsWith('/api/devices/edit/save') && reply.request().method() === 'POST'),
+        save.click(),
+    ]);
+    assert.equal(compatibility.status(), 200, await compatibility.text());
+    const after = await (await context.request.get(address + '/api/inventory/connected-infrastructure')).json();
+    assert.deepEqual(after.cables, [original.connection]);
+    const targetEndpoints = after.endpoints.filter(row => row.deviceId === target);
+    assert.equal(targetEndpoints.length, 1);
+    assert.equal(targetEndpoints[0].physicalPosition, 1);
+    assert.ok([original.connection.endpointA, original.connection.endpointB].includes(targetEndpoints[0].id));
+    assert.equal(after.vlanMemberships[targetEndpoints[0].id].taggedState, 'not-a-member');
+    assert.ok(after.physicalPorts.some(row => row.deviceId === target && row.position === 1 &&
+        row.endpointId === targetEndpoints[0].id), 'The existing ID is durably recorded on the physical slot.');
+
 }
 
 module.exports = {checkConfirmedPortNumbers};

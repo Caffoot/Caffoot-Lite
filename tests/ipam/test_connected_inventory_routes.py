@@ -235,6 +235,133 @@ class ConnectedInventoryRoutesTests(unittest.TestCase):
         self.assertRegex(rejected[1]['error'], r'(?i)already|available|occupied')
         self.assertEqual(before, snapshot())
 
+    def test_numbered_and_physical_port_routes_keep_one_endpoint_in_both_orders(self):
+        with self.db:
+            self.db.execute("UPDATE inventory_devices SET record_json=json_set(record_json, "
+                            "'$.mountType','On A Desk','$.location','Workshop','$.typeDetails.portCount',8)")
+            self.db.execute("UPDATE inventory_racks SET record_json=json_set(record_json, '$.heightU', 12)")
+            self.db.execute("UPDATE inventory_rack_accessories SET record_json=json_set(record_json, "
+                            "'$.face', 'front', '$.startU', 1, '$.heightU', 1, '$.portCount', 12)")
+            self.db.execute("UPDATE inventory_batch1_devices SET details=json_set(details,'$.networkInterfaces',"
+                            "json('[{\"id\":\"named-1\",\"name\":\"LAN 1\",\"addresses\":[]},"
+                            "{\"id\":\"named-2\",\"name\":\"LAN 2\",\"addresses\":[]}]'),"
+                            "'$.portGroups[1]',json('{\"id\":\"reassigned\",\"count\":1}'))")
+        record = json.loads(self.db.execute('SELECT record_json FROM inventory_devices').fetchone()[0])
+        clean = dict(untaggedState='not-recorded', untaggedVlanId=None, taggedState='not-recorded',
+                     taggedVlanIds=[])
+        tagged = dict(clean, taggedState='selected', taggedVlanIds=['vlan'])
+        for position, legacy_first in ((1, True), (2, False)):
+            with self.subTest(legacy_first=legacy_first):
+                group = dict(kind='group', deviceId='switch', groupId='ports', position=position,
+                             number=position, interfaceId=f'named-{position}')
+                physical = dict(kind='physical', deviceId='switch', position=position)
+                membership = dict(record=tagged, expected=clean)
+                target = dict(kind='patch', accessoryId='panel', position=position)
+                initial = self.request('network-port-details', token=self.owner_token, body=dict(
+                    endpoint=group if legacy_first else physical,
+                    connection=dict(endpoint=target, poeSource='a', expected=None), vlanMembership=membership))
+                self.assertEqual(initial[0], 200, initial[1])
+                identity, cable = initial[1]['endpointId'], initial[1]['connection']
+                reservation = self.request('/api/devices/edit/start', token=self.owner_token, body={'deviceId':'switch'})
+                self.assertEqual(reservation[0], 200, reservation[1])
+                result = self.request('/api/devices/edit/save', token=self.owner_token, body=dict(
+                    deviceId='switch', revision=reservation[1]['revision'], record=record,
+                    physicalPorts=[dict(position=position, expectedGroupId='ports', groupId='reassigned')],
+                    portDetails=dict(endpoint=physical if legacy_first else group,
+                                     connection=dict(endpoint=target, poeSource='a', expected=cable),
+                                     vlanMembership=dict(record=tagged, expected=tagged))))
+                self.assertEqual(result[0], 200, result[1])
+                named = self.request('network-port-details', token=self.owner_token, body=dict(
+                    endpoint=dict(kind='interface', deviceId='switch', interfaceId=f'named-{position}'),
+                    vlanMembership=dict(record=tagged, expected=tagged)))
+                self.assertEqual(named, (200, {'status':'saved', 'endpointId':identity}))
+                graph = self.request('connected-infrastructure', token=self.owner_token)[1]
+                rows = [row for row in graph['endpoints'] if row.get('deviceId') == 'switch'
+                        and row.get('physicalPosition') == position]
+                self.assertEqual([(row['id'], row.get('physicalGroupId'), row.get('interfaceId'))
+                                  for row in rows], [(identity, 'reassigned', f'named-{position}')])
+                self.assertIn(cable, graph['cables'])
+                self.assertEqual(graph['vlanMemberships'][identity], tagged)
+        self.assertEqual(self.db.execute("SELECT count(*) FROM connected_network_endpoints WHERE device_id='switch'"
+                                        ).fetchone(), (2,))
+
+    def test_existing_numbered_endpoint_is_readable_before_recovery_and_keeps_its_references(self):
+        with self.db:
+            self.db.execute("UPDATE inventory_devices SET record_json=json_set(record_json,'$.typeDetails.portCount',8)")
+            self.db.execute("INSERT INTO connected_network_endpoints VALUES "
+                            "('old-port','group','switch',NULL,NULL,'ports',2,NULL),"
+                            "('old-patch','patch',NULL,'panel',NULL,NULL,2,NULL)")
+            self.db.execute("INSERT INTO connected_network_cables VALUES ('old-cable','old-patch','old-port','old-port')")
+            self.db.execute("INSERT INTO connected_vlan_memberships VALUES ('old-port','selected','vlan','not-recorded')")
+        graph = self.request('connected-infrastructure', token=self.owner_token)[1]
+        old = next(row for row in graph['endpoints'] if row['id'] == 'old-port')
+        self.assertEqual(old['physicalPosition'], 2)
+        self.assertEqual(self.db.execute('SELECT * FROM connected_physical_ports').fetchall(), [])
+        cable = graph['cables'][0]
+        request = dict(endpoint=dict(kind='physical', deviceId='switch', position=2),
+                       connection=dict(endpoint='old-patch', poeSource='a', expected=cable))
+        self.assertEqual(self.request('network-port-details', token=self.owner_token, body=request),
+                         (200, {'status':'saved','endpointId':'old-port','connection':cable}))
+        self.assertEqual(self.db.execute('SELECT * FROM connected_physical_ports').fetchall(),
+                         [('switch',2,'old-port','ports')])
+        self.assertEqual(self.db.execute('SELECT endpoint_id,untagged_vlan_id FROM connected_vlan_memberships'
+                                        ).fetchall(), [('old-port','vlan')])
+
+    def test_ambiguous_group_stays_accessible_without_claiming_a_physical_slot(self):
+        with self.db:
+            self.db.execute("UPDATE inventory_devices SET record_json=json_set(record_json,'$.typeDetails.portCount',8)")
+            self.db.execute("UPDATE inventory_batch1_devices SET details=json_set(details,'$.portGroups[1]',"
+                            "json('{\"id\":\"overlap\",\"count\":4,\"firstPortNumber\":2}'))")
+            self.db.execute("INSERT INTO connected_network_endpoints VALUES "
+                            "('old-port','group','switch',NULL,NULL,'ports',2,NULL),"
+                            "('old-patch','patch',NULL,'panel',NULL,NULL,2,NULL)")
+            self.db.execute("INSERT INTO connected_network_cables VALUES ('old-cable','old-patch','old-port',NULL)")
+        graph = self.request('connected-infrastructure', token=self.owner_token)[1]
+        row = next(row for row in graph['endpoints'] if row['id'] == 'old-port')
+        self.assertNotIn('physicalPosition', row)
+        cable = graph['cables'][0]
+        payload = dict(connection=dict(endpoint='old-patch', poeSource=None, expected=cable))
+        for descriptor in (dict(kind='physical', deviceId='switch', position=2),
+                           dict(kind='group', deviceId='switch', groupId='overlap', position=1, number=2)):
+            rejected = self.request('network-port-details', token=self.owner_token,
+                                    body=dict(payload, endpoint=descriptor))
+            self.assertEqual(rejected[0], 400, rejected[1])
+        accepted = self.request('network-port-details', token=self.owner_token,
+                                body=dict(payload, endpoint=dict(kind='group',deviceId='switch',groupId='ports',position=2)))
+        self.assertEqual(accepted, (200, {'status':'saved','endpointId':'old-port','connection':cable}))
+        self.assertEqual(self.db.execute('SELECT * FROM connected_physical_ports').fetchall(), [])
+        self.assertEqual(self.request('connected-infrastructure', token=self.owner_token)[1], graph)
+
+    def test_explicit_binding_keeps_a_named_endpoint_and_does_not_merge_distinct_records(self):
+        with self.db:
+            self.db.execute("UPDATE inventory_devices SET record_json=json_set(record_json,'$.typeDetails.portCount',8)")
+            self.db.execute("UPDATE inventory_batch1_devices SET details=json_set(details,'$.networkInterfaces',"
+                            "json('[{\"id\":\"named\",\"name\":\"Management\",\"addresses\":[]},"
+                            "{\"id\":\"separate\",\"name\":\"Uplink\",\"addresses\":[]}]'))")
+        def save(endpoint, **fields):
+            return self.request('network-port-details', token=self.owner_token, body=dict(endpoint=endpoint, **fields))
+
+        named = dict(kind='interface', deviceId='switch', interfaceId='named')
+        target = dict(kind='patch', accessoryId='panel', position=1)
+        status, saved = save(named, connection=dict(endpoint=target, poeSource=None, expected=None))
+        self.assertEqual(status, 200, saved)
+        cable = saved['connection']
+        grouped = dict(kind='group', deviceId='switch', groupId='ports', position=1, number=1, interfaceId='named')
+        for descriptor in (grouped, dict(kind='physical', deviceId='switch', position=1), named):
+            status, result = save(descriptor, connection=dict(endpoint=target, poeSource=None, expected=cable))
+            self.assertEqual((status, result), (200, saved))
+        clean = dict(untaggedState='not-recorded', untaggedVlanId=None, taggedState='not-recorded', taggedVlanIds=[])
+        membership = dict(expected=clean, record=dict(clean, taggedState='not-a-member'))
+        status, separate = save(dict(named, interfaceId='separate'), vlanMembership=membership)
+        self.assertEqual(status, 200, separate)
+        before = self.request('connected-infrastructure', token=self.owner_token)[1]
+        status, rejection = save(dict(grouped, interfaceId='separate'),
+                                 connection=dict(endpoint=target, poeSource=None, expected=cable))
+        self.assertEqual(status, 400, rejection)
+        self.assertEqual(self.request('connected-infrastructure', token=self.owner_token)[1], before)
+        self.assertEqual(self.db.execute('SELECT * FROM connected_physical_ports').fetchall(),
+                         [('switch',1,saved['endpointId'],'ports')])
+
     def test_vlan_only_save_does_not_require_editing_the_cable_counterpart(self):
         endpoint = dict(kind='group', deviceId='switch', groupId='ports', position=1)
         target = dict(kind='patch', accessoryId='panel', position=1)

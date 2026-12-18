@@ -191,18 +191,51 @@ def _physical_slot_group(connection, device_id, active, position):
     return None, confirmed[0] if len(confirmed) == 1 else None
 
 
-def _unmapped_legacy_endpoint(connection, device_id, active, position):
+def _legacy_port_position(active, endpoint):
+    group = _group_by_id(active, endpoint[5])
+    first = _count(group.get('firstPortNumber')) if group else 0
+    return first + endpoint[6] - 1 if first else None
+
+
+def _unmapped_legacy_endpoints(connection, device_id, active, position):
     # An unnumbered reference may be this port; never silently create a second endpoint.
-    for identity, group_id, offset in connection.execute("""
-        SELECT e.id,e.group_id,e.position FROM connected_network_endpoints e
-        LEFT JOIN connected_physical_ports p ON e.id=p.endpoint_id
-        WHERE e.device_id=? AND e.kind='group' AND p.endpoint_id IS NULL
-    """, (device_id,)):
-        group = _group_by_id(active, group_id)
-        first = _count(group.get('firstPortNumber')) if group else 0
-        if not first or first + offset - 1 == position:
-            return True
-    return False
+    rows = connection.execute(f"""
+        SELECT {_ENDPOINT_COLUMNS} FROM connected_network_endpoints
+        WHERE device_id=? AND kind='group' AND NOT EXISTS (
+            SELECT 1 FROM connected_physical_ports WHERE endpoint_id=connected_network_endpoints.id)
+    """, (device_id,))
+    return [row for row in rows if _legacy_port_position(active, row) in (None, position)]
+
+
+def _confirmed_legacy_endpoint(connection, device_id, active, position):
+    """Recover a numbered endpoint only if there is exactly one proven match."""
+    candidates = _unmapped_legacy_endpoints(connection, device_id, active, position)
+    groups = confirmed_physical_groups(active, position)
+    if len(candidates) == 1 and groups == [candidates[0][5]]:
+        return candidates[0]
+    return None
+
+
+def _confirmed_legacy_slot(connection, endpoint):
+    """Identify an older saved port that can safely be shown or saved as a slot."""
+    if endpoint[1] != 'group' or not has_physical_port_storage(connection) or _mapped_endpoint(connection, endpoint[0]):
+        return None
+    device_id = endpoint[2]
+    active = _active_device(connection, device_id)
+    number = _legacy_port_position(active, endpoint)
+    if not number or number > physical_port_count(_source_record(connection, 'inventory_devices', device_id)):
+        return None
+    identity, group = _physical_slot_group(connection, device_id, active, number)
+    if not identity and _confirmed_legacy_endpoint(connection, device_id, active, number) == endpoint:
+        return number, group
+    return None
+
+
+def _record_physical_endpoint(connection, device_id, position, endpoint_id, group_id):
+    connection.execute(
+        """INSERT INTO connected_physical_ports(device_id,position,endpoint_id,group_id) VALUES(?,?,?,?)
+           ON CONFLICT(device_id, position) DO UPDATE SET endpoint_id=excluded.endpoint_id""",
+        (device_id, position, endpoint_id, group_id))
 
 
 def stage_physical_port_assignments(connection, device, active, changes, *, references=None):
@@ -231,9 +264,14 @@ def stage_physical_port_assignments(connection, device, active, changes, *, refe
         endpoint_id, recorded = _physical_slot_group(connection, device_id, old, position)
         if recorded != expected:
             raise ValueError('A Physical Port assignment changed. Reopen the Device editor')
-        if not endpoint_id and (len(confirmed_physical_groups(old, position)) > 1
-                                or _unmapped_legacy_endpoint(connection, device_id, old, position)):
-            raise ValueError('Resolve the existing physical port identity before assigning this port')
+        if not endpoint_id:
+            legacy = _confirmed_legacy_endpoint(connection, device_id, old, position)
+            if legacy:
+                endpoint_id = legacy[0]
+                _record_physical_endpoint(connection, device_id, position, endpoint_id, recorded)
+            elif (len(confirmed_physical_groups(old, position)) > 1
+                  or _unmapped_legacy_endpoints(connection, device_id, old, position)):
+                raise ValueError('Resolve the existing physical port identity before assigning this port')
         if recorded != group:
             connection.execute("""
                 INSERT INTO connected_physical_ports(device_id,position,endpoint_id,group_id) VALUES(?,?,?,?)
@@ -627,6 +665,9 @@ def resolve_network_endpoint(connection, account_id, reference, *, owner_device_
                 or not can_access(connection, account_id, _endpoint_section(endpoint), edit=True)
                 or not _endpoint_is_valid(connection, endpoint)):
             raise ValueError('Reopen the editor and choose an available network endpoint')
+        slot = _confirmed_legacy_slot(connection, endpoint)
+        if slot:
+            _record_physical_endpoint(connection, endpoint[2], slot[0], endpoint[0], slot[1])
         return endpoint[0]
     proposed = _port_input(reference)
     _, kind, device_id, _, _, group_id, position, interface_id = proposed
@@ -635,48 +676,52 @@ def resolve_network_endpoint(connection, account_id, reference, *, owner_device_
     _verify_endpoint_permission(connection, account_id, _endpoint_section(proposed), edit=True)
     if not _endpoint_is_valid(connection, proposed):
         raise ValueError('Reopen the editor and choose an available network endpoint')
+    active = _active_device(connection, device_id) if device_id else {}
     if kind == 'physical':
         if not has_physical_port_storage(connection):
             raise ValueError('Recorded physical ports are unavailable')
-        saved = connection.execute(
-            'SELECT endpoint_id FROM connected_physical_ports WHERE device_id=? AND position=?',
-            (device_id, position),
-        ).fetchone()
-        if saved and saved[0]:
-            return saved[0]
-        active = _active_device(connection, device_id)
-        if _unmapped_legacy_endpoint(connection, device_id, active, position):
+        identity, recorded_group = _physical_slot_group(connection, device_id, active, position)
+        if identity:
+            return identity
+        legacy = _confirmed_legacy_endpoint(connection, device_id, active, position)
+        if legacy:
+            identity = legacy[0]
+        elif _unmapped_legacy_endpoints(connection, device_id, active, position):
             raise ValueError('Resolve the existing physical port identity before recording this connection')
-        _, recorded_group = _physical_slot_group(connection, device_id, active, position)
-        identity = uuid4().hex
-        connection.execute(
-            f'INSERT INTO connected_network_endpoints ({_ENDPOINT_COLUMNS}) VALUES (?,?,?,?,?,?,?,?)',
-            (identity, *proposed[1:]))
-        connection.execute(
-            """INSERT INTO connected_physical_ports(device_id,position,endpoint_id,group_id) VALUES(?,?,?,?)
-               ON CONFLICT(device_id, position) DO UPDATE SET endpoint_id=excluded.endpoint_id""",
-            (device_id, position, identity, recorded_group))
+        else:
+            identity = uuid4().hex
+            connection.execute(
+                f'INSERT INTO connected_network_endpoints ({_ENDPOINT_COLUMNS}) VALUES (?,?,?,?,?,?,?,?)',
+                (identity, *proposed[1:]))
+        _record_physical_endpoint(connection, device_id, position, identity, recorded_group)
         return identity
     named = _find_interface_endpoint(connection, device_id, interface_id)
-    if kind == 'interface':
-        existing = named
-    else:
-        existing = _find_numbered_endpoint(connection, proposed)
+    existing = named if kind == 'interface' else _find_numbered_endpoint(connection, proposed)
+    slot = None
     if kind == 'group':
-        group = _group_by_id(_active_device(connection, device_id), group_id)
-        start = _count(group.get('firstPortNumber'))
-        if existing is None and start and has_physical_port_storage(connection):
-            declared = connection.execute(
-                'SELECT endpoint_id FROM connected_physical_ports WHERE device_id=? AND position=?',
-                (device_id, start + position - 1),
-            ).fetchone()
-            if declared and declared[0]:
-                raise ValueError('Reopen the editor and choose the recorded physical port')
-        if 'number' in reference and (type(reference['number']) is not int or not start or
-                                     reference['number'] != start + position - 1):
+        number = _legacy_port_position(active, proposed)
+        if 'number' in reference and (type(reference['number']) is not int or reference['number'] != number):
             raise ValueError('Port numbering has changed. Reopen the editor and choose the recorded port')
-        if not start and (not existing or interface_id and existing[-1] != interface_id):
+        if not number and (not existing or interface_id and existing[-1] != interface_id):
             raise ValueError('Confirm First Port Number for this Hardware Port Group')
+        if number and has_physical_port_storage(connection) and number <= physical_port_count(
+                _source_record(connection, 'inventory_devices', device_id)):
+            identity, recorded_group = _physical_slot_group(connection, device_id, active, number)
+            confirmed = confirmed_physical_groups(active, number) == [group_id]
+            if identity:
+                if (existing and existing[0] == identity) or (not existing and confirmed):
+                    existing = _endpoint_by_id(connection, identity)
+                elif not existing:
+                    raise ValueError('Reopen the editor and choose the recorded physical port')
+                # Keep distinct historical group records in an ambiguous range accessible by their own IDs.
+            elif not confirmed and not existing:
+                raise ValueError('Choose a physical port with confirmed numbering')
+            elif confirmed:
+                legacy = _unmapped_legacy_endpoints(connection, device_id, active, number)
+                if not legacy or existing and legacy == [existing]:
+                    slot = number, recorded_group
+                elif not existing:
+                    raise ValueError('Resolve the existing physical port identity before recording this connection')
     if named and kind == 'group' and (not existing or existing[0] != named[0]):
         # If a named-only endpoint already owns a cable or membership, preserve
         # its identity when it is explicitly mapped to a previously unused slot.
@@ -686,6 +731,8 @@ def resolve_network_endpoint(connection, account_id, reference, *, owner_device_
             "UPDATE connected_network_endpoints SET kind='group',group_id=?,position=? WHERE id=?",
             (group_id, position, named[0]),
         )
+        if slot:
+            _record_physical_endpoint(connection, device_id, slot[0], named[0], slot[1])
         return named[0]
     if existing:
         if kind == 'group' and interface_id and existing[-1] != interface_id:
@@ -693,12 +740,16 @@ def resolve_network_endpoint(connection, account_id, reference, *, owner_device_
                 raise ValueError('Resolve the existing interface mapping before changing this port')
             connection.execute('UPDATE connected_network_endpoints SET interface_id=? WHERE id=?',
                                (interface_id, existing[0]))
+        if slot:
+            _record_physical_endpoint(connection, device_id, slot[0], existing[0], slot[1])
         return existing[0]
     identity = uuid4().hex
     connection.execute(
         f'INSERT INTO connected_network_endpoints ({_ENDPOINT_COLUMNS}) VALUES (?,?,?,?,?,?,?,?)',
         (identity, *proposed[1:]),
     )
+    if slot:
+        _record_physical_endpoint(connection, device_id, slot[0], identity, slot[1])
     return identity
 
 
@@ -945,7 +996,18 @@ def network_connectivity(connection, account_id):
     if has_physical_port_storage(connection) and can_access(connection, account_id, 'Devices'):
         slots = [{'deviceId': row[0], 'position': row[1], 'endpointId': row[2], 'groupId': row[3]}
                  for row in connection.execute('SELECT * FROM connected_physical_ports ORDER BY device_id,position')]
-    return {'physicalPorts': slots, 'endpoints': [_public_endpoint(connection, row) for row in endpoints.values()],
+    public_endpoints = []
+    for endpoint in endpoints.values():
+        row = _public_endpoint(connection, endpoint)
+        # Display older confirmed links before the next save records their slot.
+        if row['kind'] == 'group' and 'physicalPosition' not in row:
+            slot = _confirmed_legacy_slot(connection, endpoint)
+            if slot:
+                row['physicalPosition'], group = slot
+                if group:
+                    row['physicalGroupId'] = group
+        public_endpoints.append(row)
+    return {'physicalPorts': slots, 'endpoints': public_endpoints,
             'cables': [_public_cable(row) for row in cables],
             'injectorPairs': [list(pair) for pair in _injector_pairs(endpoints)],
             'sockets': sockets}

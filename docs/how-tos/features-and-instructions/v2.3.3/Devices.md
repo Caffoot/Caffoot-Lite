@@ -508,7 +508,7 @@ Check the saved Device after a permitted catalogue change. Cancel a change you d
 
 ## Record Physical Network Ports
 
-On supported network equipment, enter **Number Of Ports** in **Hardware**. The schematic shows the declared ports in numbered order. Until you record the manufacturer’s numbering, those labels identify positions in the schematic. Select ports to assign or unassign a Port Group; the group summary counts the chosen ports. Reassigning a group does not move a saved cable or VLAN membership.
+On supported network equipment, enter **Number Of Ports** in **Hardware**. The schematic shows the declared ports in numbered order. Until you record the manufacturer’s numbering, those labels identify positions in the schematic. Select ports to assign or unassign a Port Group; the group summary counts the chosen ports. Reassigning a group does not move a saved cable or VLAN membership. When a saved group port matches one physical position, both selections show the same connection. If older numbering is missing or overlaps, review the existing record in **Device Details → Network** rather than choosing a position by guesswork.
 
 ![Fictional 48-port switch with SFP+ assigned to ports 1 and 8 and the other ports unassigned.](screenshots/physical-port-group-assignments.png)
 
