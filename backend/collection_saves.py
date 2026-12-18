@@ -304,8 +304,11 @@ def change_ipam_subnet_and_vlan_records(connection, account_id, changes, *, expe
                 )
 
         # Retain the published form's CIDR dependency and gateway rules.
-        for collection, identifier, record, _ in operations:
-            if collection != "subnets" or record is None:
+        for collection, identifier, record, existing in operations:
+            if collection != "subnets":
+                continue
+            if record is None:
+                validate_subnet_mutation(record, existing, state)
                 continue
             original = next((item for item in before["subnets"]
                              if item["id"] == identifier), None)
@@ -415,6 +418,7 @@ def delete_subnet_with_dependencies(connection, account_id, subnet_id,
         require_ipam_record_match(subnet, expected_subnet)
         if any(s.get("parentId") == subnet_id for s in state["subnets"]):
             raise ValueError("Dependencies changed; deletion cancelled. Review the subnet again.")
+        validate_subnet_mutation(None, subnet, state)
         if any(a.get('status') == RESERVATION for ip,a in state['ipAllocations'].items() if ip_belongs_to_subnet(ip,subnet.get('cidr'))):
             raise ValueError('Resolve every DHCP Reservation before deleting its subnet')
         cidr = subnet.get("cidr")
@@ -459,16 +463,6 @@ def delete_subnet_with_dependencies(connection, account_id, subnet_id,
         require_ipam_vlan_match(linked, expected_vlans)
         if expected_allocations != {ip: state["ipAllocations"][ip] for ip in ips}:
             raise StaleIpamReview("IP allocations changed after preview. Review the subnet again.")
-        if (len(linked) > 1 or
-                (network and not linked and any(
-                    _number(v.get("vlanId")) == _number(subnet.get("vlan")) and
-                    not v.get("parentId") for v in state["vlans"])) or
-                (subnet.get("vlan") not in (None, "") and any(s["id"] != subnet_id and
-                    (not s.get("kind") or s.get("kind") == "network") and
-                    _number(s.get("vlan")) == _number(subnet.get("vlan")) and
-                    (s.get("parentId") or "__unassigned__") == domain
-                    for s in state["subnets"]))):
-            raise ValueError("VLAN ownership changed; deletion cancelled.")
 
         now = int(time.time())
         for device in devices:
@@ -488,8 +482,6 @@ def delete_subnet_with_dependencies(connection, account_id, subnet_id,
             require_honeypot_release(state, ip)
             del state["ipAllocations"][ip]
         state["subnets"] = [s for s in state["subnets"] if s["id"] != subnet_id]
-        if linked:
-            state["vlans"] = [v for v in state["vlans"] if v["id"] != linked[0]["id"]]
         validate_normalisation_vlans(state)
         validate_normalisation_devices(state)
         errors = validate_detached_application_state(state)
@@ -508,8 +500,6 @@ def delete_subnet_with_dependencies(connection, account_id, subnet_id,
         for ip in ips:
             connection.execute("DELETE FROM inventory_ip_allocations WHERE ip=?", (ip,))
         connection.execute("DELETE FROM inventory_subnets WHERE id=?", (subnet_id,))
-        if linked:
-            connection.execute("DELETE FROM inventory_vlans WHERE id=?", (linked[0]["id"],))
         changes = [{"action": "Updated", "kind": "Device",
                     "label": str(d["name"])[:100],
                     **audit_subject("Device", d["id"], d["name"]),
@@ -520,11 +510,6 @@ def delete_subnet_with_dependencies(connection, account_id, subnet_id,
                         "label": str(subnet.get("name") or subnet_id)[:100],
                         **audit_subject("Subnet", subnet_id, subnet.get("name")),
                         "fields": []})
-        if linked:
-            changes.append({"action": "Deleted", "kind": "IPAM",
-                            "label": str(linked[0].get("name") or linked[0]["id"])[:100],
-                            **audit_subject("VLAN", linked[0]["id"], linked[0].get("name")),
-                            "fields": []})
         event = {"at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
                  "reason": "Inventory saved", "changes": changes[:60],
                  "omitted": max(0, len(changes) - 60)}

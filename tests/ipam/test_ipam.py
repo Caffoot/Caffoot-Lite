@@ -6,7 +6,8 @@ import unittest
 
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
 from backend.collection_saves import (
-    StaleIpamReview, change_ipam_subnet_and_vlan_records, delete_subnet_with_dependencies, related_subnet_vlans,
+    StaleIpamReview, change_inventory_record, change_ipam_subnet_and_vlan_records,
+    delete_subnet_with_dependencies, related_subnet_vlans,
 )
 from backend.device_saves import create_device
 from backend.inventory import reconstruct_inventory
@@ -46,7 +47,10 @@ class IpamTests(unittest.TestCase):
         state = reconstruct_inventory(self.database)
         subnet = next(item for item in state['subnets'] if item['id'] == subnet_id)
         delete_subnet_with_dependencies(self.database, self.owner, subnet_id, devices, ips,
-                                        expected_subnet=subnet, expected_vlans=[],
+                                        expected_subnet=subnet, expected_vlans=[vlan for vlan in state['vlans']
+                                            if subnet.get('vlan') is not None and
+                                            vlan.get('vlanId') == subnet.get('vlan') and
+                                            vlan.get('parentId') == subnet.get('parentId')],
                                         expected_allocations={ip: state['ipAllocations'][ip] for ip in ips})
 
     def reject_unchanged(self, exception, operation, *arguments, **keywords):
@@ -75,6 +79,50 @@ class IpamTests(unittest.TestCase):
                               self.database, 999, [dict(collection='subnets', id='network', record=None)], expected_vlans=[])
         self.delete_subnet('vpn', [], [])
         self.assertNotIn('vpn', [item['id'] for item in reconstruct_inventory(self.database)['subnets']])
+
+    def test_subnet_deletion_preserves_shared_and_last_vlan_and_scope(self):
+        block = dict(id='office-space', name='Office Space', kind='container', cidr='10.64.0.0/16')
+        subnet = dict(self.network, parentId=block['id'], vlan=7)
+        vlan = dict(id='office-vlan', vlanId=7, name='Office VLAN', parentId=block['id'])
+        change_ipam_subnet_and_vlan_records(self.database, self.owner, [
+            dict(collection='subnets', id=block['id'], record=block, expected=None),
+            dict(collection='subnets', id=subnet['id'], record=subnet, expected=self.network),
+            dict(collection='vlans', id=vlan['id'], record=vlan, expected=None),
+        ], expected_vlans=[])
+        # Seed an existing shared association; the current subnet editor does
+        # not yet create additional associations for the same saved VLAN.
+        other = dict(subnet, id='shared-network', name='Shared Office LAN',
+                     cidr='10.64.1.0/24', gateway='10.64.1.1')
+        self.database.execute("INSERT INTO inventory_subnets(id, record_json, ordinal) VALUES (?, ?, ?)",
+                              (other['id'], json.dumps(other), 2))
+        self.database.commit()
+
+        for deleted, retained in ((subnet, [block, other]), (other, [block])):
+            with self.subTest(deleted=deleted['id']):
+                self.delete_subnet(deleted['id'], [], [])
+                state = reconstruct_inventory(self.database)
+                self.assertEqual(state['vlans'], [vlan])
+                self.assertEqual(state['subnets'], retained)
+                raw = self.database.execute(
+                    'SELECT record_json FROM inventory_change_history ORDER BY id DESC LIMIT 1').fetchone()[0]
+                changes = json.loads(raw)['changes']
+                self.assertEqual(len(changes), 1)
+                self.assertEqual(changes[0]['action'], 'Deleted')
+                self.assertEqual(changes[0]['recordSubject'],
+                                 dict(kind='Subnet', id=deleted['id'], name=deleted['name']))
+
+        self.reject_unchanged(ValueError, self.delete_subnet, block['id'], [], [])
+        self.reject_unchanged(ValueError, change_inventory_record, self.database, self.owner,
+                              'subnets', block['id'], None,
+                              expected_record=block, expected_vlans=[])
+        fresh = dict(id='new-network', name='Independent LAN', kind='network', purpose='LAN',
+                     cidr='10.67.0.0/24', gateway='10.67.0.1', gatewayState='configured')
+        mixed = [dict(collection='subnets', id=block['id'], record=None, expected=block),
+                 dict(collection='subnets', id=fresh['id'], record=fresh, expected=None)]
+        before = list(self.database.iterdump())
+        with self.assertRaisesRegex(ValueError, 'IP Address Block still scopes VLANs'):
+            change_ipam_subnet_and_vlan_records(self.database, self.owner, mixed, expected_vlans=[])
+        self.assertEqual(list(self.database.iterdump()), before)
 
     def test_retained_reserved_and_loopback_records(self):
         records = [dict(id='reserved-range', name='Recorded Reserve', kind='reserved', cidr='10.66.0.0/24'),

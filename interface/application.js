@@ -5340,7 +5340,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
 }
 
         function confirmInventoryDeletion(subnet,isNetwork,block,deps,deviceRows,subId){
-    openSubnetDeletionReview(renderInterfaceTemplate("shared/confirm-inventory-deletion-3",[isNetwork?'Subnet':'IP Address Block',escapeHtml(subnet.name),escapeHtml(subnet.cidr),isNetwork?renderInterfaceTemplate("shared/confirm-inventory-deletion-1",[escapeHtml(String(subnet.vlan??'Not Assigned'))]):'',escapeHtml(block?.name||'Unassigned'),deps.devices.length?renderInterfaceTemplate("shared/confirm-inventory-deletion-2",[formatInventoryCount(deps.devices.length, 'Device'),deviceRows]):'<p class="ipam-modal-note">No device assignments will be changed.</p>',escapeHtml(subId),deps.devices.length?'Move Devices & Delete Subnet':isNetwork?'Delete Subnet':'Delete IP Address Block']));
+    openSubnetDeletionReview(renderInterfaceTemplate("shared/confirm-inventory-deletion-3",[isNetwork?'Subnet':'IP Address Block',escapeHtml(subnet.name),escapeHtml(subnet.cidr),isNetwork?renderInterfaceTemplate("shared/confirm-inventory-deletion-1",[escapeHtml(String(subnet.vlan??'Not Assigned'))]):'',escapeHtml(block?.name||'Unassigned'),deps.devices.length?renderInterfaceTemplate("shared/confirm-inventory-deletion-2",[formatInventoryCount(deps.devices.length, 'Device'),deviceRows]):'<p class="ipam-modal-note">No device assignments will be changed.</p>',escapeHtml(subId),deps.devices.length?'Move Devices & Delete Subnet':isNetwork?'Delete Subnet':'Delete IP Address Block',isNetwork&&subnetHasVlan(subnet)?'<p class="ipam-modal-note">Deleting the subnet does not delete its VLAN.</p>':'']));
 }
 
         function showSubnetDeletionBlocked(subnet, blockedIps) {
@@ -5363,6 +5363,10 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             const children = appState.subnets.filter(x => String(x.parentId || '') === String(subId));
             if (children.length) {
                 showToast(`Cannot delete ${subnet.name}: ${formatInventoryCount(children.length, 'child subnet or block', 'child subnets or blocks')} must be moved or deleted first.`, 'error');
+                return;
+            }
+            if (subnet.kind === 'container' && appState.vlans.some(v => v.parentId === subId)) {
+                showToast('This IP Address Block still scopes VLANs. Resolve those VLANs before deleting the block.', 'error');
                 return;
             }
             const deps = getDevicesAndIpAllocationsInSubnet(subnet);
@@ -5389,25 +5393,6 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 Number(v.vlanId) === Number(subnet.vlan) &&
                 (v.parentId || '__unassigned__') === domain
             ) : [];
-            if (isNetwork && linked.length > 1) {
-                showToast('Multiple VLAN records match this subnet. Resolve VLAN ownership before deleting.', 'error');
-                return;
-            }
-            if (isNetwork && linked.length === 0 && appState.vlans.some(v =>
-                Number(v.vlanId) === Number(subnet.vlan) && !v.parentId
-            )) {
-                showToast('Legacy VLAN ownership is unresolved. Reconcile VLAN ownership before deleting.', 'error');
-                return;
-            }
-            const otherUsers = linked.length ? appState.subnets.filter(x =>
-                x.id !== subId && (!x.kind || x.kind === 'network') &&
-                Number(x.vlan) === Number(subnet.vlan) &&
-                (x.parentId || '__unassigned__') === domain
-            ) : [];
-            if (otherUsers.length) {
-                showToast('This VLAN is shared by another subnet in the same block. Reassign it before deleting.', 'error');
-                return;
-            }
             const block = appState.subnets.find(x => x.id === subnet.parentId);
             const deviceRows = deps.devices.map(d => renderInterfaceTemplate("devices/device-rows-3",[escapeHtml(d.name),escapeHtml(d.primaryIp)])).join('');
             pendingSubnetDeletion = subnetDeletionSnapshot(subnet, deps, linked);
@@ -5490,12 +5475,8 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 showToast('Dependencies changed; deletion cancelled. Review the subnet again.', 'error');
                 return;
             }
-            const isNetwork = !subnet.kind || subnet.kind === 'network';
-            const domain = subnet.parentId || '__unassigned__';
-            const linked = isNetwork&&subnetHasVlan(subnet) ? appState.vlans.filter(v => Number(v.vlanId) === Number(subnet.vlan) && (v.parentId || '__unassigned__') === domain) : [];
-            if (linked.length > 1 || (isNetwork && linked.length === 0 && appState.vlans.some(v => Number(v.vlanId) === Number(subnet.vlan) && !v.parentId)) ||
-                appState.subnets.some(s => subnetHasVlan(subnet)&&s.id !== subId && (!s.kind || s.kind === 'network') && Number(s.vlan) === Number(subnet.vlan) && (s.parentId || '__unassigned__') === domain)) {
-                showToast('VLAN ownership changed; deletion cancelled.', 'error');
+            if (subnet.kind === 'container' && appState.vlans.some(v => v.parentId === subId)) {
+                showToast('This IP Address Block still scopes VLANs. Resolve those VLANs before deleting the block.', 'error');
                 return;
             }
             if (!ipamPersistenceBridge) {

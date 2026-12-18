@@ -373,6 +373,20 @@ async function checkIpam(session) {
   await persisted(page, inventory => !inventory.subnets.some(item => item.id === emptySubnet.id), 'Subnet deletion');
   await page.locator('#modal-container').waitFor({state: 'hidden'});
 
+  console.log('IPAM: Deleting a subnet retains its VLAN');
+  const vlanSubnet = batch.subnets.find(item => item.cidr === '10.81.0.0/24');
+  await page.evaluate(id => openSubnetModal(id), vlanSubnet.id);
+  await deleteButton.click();
+  await page.getByText('Deleting the subnet does not delete its VLAN.', {exact: true}).waitFor();
+  await confirmation.click();
+  const afterVlanSubnetDeletion = await persisted(
+    page, inventory => !inventory.subnets.some(item => item.id === vlanSubnet.id), 'Subnet deletion retaining VLAN');
+  assert.deepEqual(afterVlanSubnetDeletion.vlans.find(item => item.id === vlan.id), vlan);
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  assert.deepEqual((await state(page)).vlans.find(item => item.id === vlan.id), vlan);
+
   console.log('IPAM: Historical allocation display');
   // A malformed value already in the database stays readable and keeps its notes.
   python(`

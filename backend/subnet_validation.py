@@ -332,6 +332,10 @@ def validate_subnet_mutation(record, existing, state):
     The same rules protect both inventory save routes. Imports can still load
     historical networks which predate purposes; opening them never assigns one.
     """
+    if (existing and existing.get("kind") == "container" and
+            (record is None or record.get("kind") != "container") and
+            any(vlan.get("parentId") == existing["id"] for vlan in state["vlans"])):
+        raise ValueError("This IP Address Block still scopes VLANs. Resolve those VLANs before changing or deleting the block.")
     if record is None or record.get("kind", "network") not in ("network", "container"):
         return
     if existing is None or record.get("name") != existing.get("name"):
