@@ -13796,7 +13796,7 @@ void (async () => {
         function update() {
           const {kind, location, references, count, problem} = collect();
           save.disabled = form.dataset.saving === 'true' || !kind || !location || !references.length;
-          if (countLabel) countLabel.textContent = count ? formatInventoryCount(count, 'socket') : 'Enter a valid number range.';
+          if (countLabel) countLabel.textContent = count ? formatInventoryCount(count, 'socket') : 'No Valid Range';
           if (preview) preview.textContent = references.join(', ');
           error.textContent = problem;
         }
