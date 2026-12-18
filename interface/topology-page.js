@@ -139,17 +139,20 @@
             exportMenu.querySelector('summary').focus();
             event.preventDefault();
         });
-        exportMenu.addEventListener('click', event => {
+        exportMenu.addEventListener('click', async event => {
             const button = event.target.closest('[data-topology-download]');
-            if (!button || !projection || !diagram) return;
+            if (!button || button.disabled || !projection || !diagram) return;
+            button.disabled = true;
             try {
                 const geometry = diagram.geometry();
-                window.caffootTopologyExports.downloadProjectedDiagram(button.dataset.topologyDownload,
+                await window.caffootTopologyExports.downloadProjectedDiagram(button.dataset.topologyDownload,
                     projection, geometry);
                 exportMenu.open = false;
                 exportMenu.querySelector('summary').focus();
             } catch (error) {
                 setStatus(error.message);
+            } finally {
+                button.disabled = false;
             }
         });
 

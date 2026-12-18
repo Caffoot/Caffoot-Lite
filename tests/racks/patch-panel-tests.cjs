@@ -114,6 +114,8 @@ async function checkPhysicalPatchRows({page}) {
         const modal = page.getByRole('dialog', {name: 'Rack accessory'});
         const grid = modal.locator('.documented-port-grid-fixed');
         assert.equal(await grid.getByRole('button').count(), count);
+        assert.equal(await grid.locator('g[data-art-port]').count(), count);
+        assert.equal(await grid.locator('.documented-artwork-port').count(), count);
         assert.ok(await modal.locator('#rack-accessory-form').evaluate(form =>
             !!(form.querySelector('[data-accessory-patch]').compareDocumentPosition(form.querySelector('[type="submit"]')) &
                 Node.DOCUMENT_POSITION_FOLLOWING)));

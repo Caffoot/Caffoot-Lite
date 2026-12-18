@@ -362,6 +362,11 @@
                 if (degree === 0) node.pathLimit = 'No documented connection in this view.';
             }
         }
+        for (const node of seen.values()) {
+            const record = node.kind === 'device' ? devices.get(node.deviceId) :
+                node.kind === 'accessory' ? accessories.get(node.id.slice('accessory:'.length)) : null;
+            if (record?.graphic) node.graphic = record.graphic;
+        }
         const connectionList = window.caffootTopologyConnectionList?.project({view, records:selected, graph, inventory});
         return {title:`${titles[view]} Topology`, nodes:[...seen.values()].sort(order), edges, columns, rows,
             connectionList, filters:{locations:locationOptions, networks:networkOptions, vlans:vlanOptions}};

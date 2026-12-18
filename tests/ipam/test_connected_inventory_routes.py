@@ -411,7 +411,9 @@ class ConnectedInventoryRoutesTests(unittest.TestCase):
     def test_topology_uses_one_permitted_saved_snapshot(self):
         with self.db:
             device = dict(id='switch', name='Workshop switch', type='Switch', rackId='rack',
-                          primaryIp='192.0.2.8', primaryIpMode='basic', notes='Private equipment note')
+                          primaryIp='192.0.2.8', primaryIpMode='basic', notes='Private equipment note',
+                          mountType='Rack Mounted', rackUHeight=2,
+                          typeDetails=dict(portCount='24', macAddress='Private hardware attribute'))
             self.db.execute('UPDATE inventory_devices SET record_json=? WHERE id=?', (json.dumps(device), 'switch'))
             self.db.execute("UPDATE inventory_batch1_devices SET details=json_remove(details, '$.networkInterfaces') WHERE identity='switch'")
             subnet = dict(id='subnet', name='Workshop network', kind='network',
@@ -425,12 +427,19 @@ class ConnectedInventoryRoutesTests(unittest.TestCase):
         self.assertEqual(owner['inventory']['addresses'], [{'deviceId': 'switch', 'address': '192.0.2.8'}])
         self.assertNotIn('Private equipment note', json.dumps(owner))
         self.assertNotIn('Private subnet note', json.dumps(owner))
+        self.assertNotIn('Private hardware attribute', json.dumps(owner))
+        self.assertEqual(owner['inventory']['devices'][0]['graphic'],
+                         dict(type='Switch', mountType='Rack Mounted', rackUHeight=2, portCount=24))
+        self.assertEqual(owner['inventory']['accessories'][0]['graphic'], dict(type='patch', portCount=6))
         status, reader = self.request('topology', token=self.reader_token)
         self.assertEqual(status, 200, reader)
         self.assertNotIn('vlans', reader['inventory'])
         self.assertNotIn('subnets', reader['inventory'])
         self.assertNotIn('racks', reader['inventory'])
         self.assertNotIn('rackId', reader['inventory']['devices'][0])
+        self.assertNotIn('accessories', reader['inventory'])
+        self.assertEqual(reader['inventory']['devices'][0]['graphic'],
+                         dict(type='Switch', mountType='Rack Mounted', portCount=24))
         self.assertNotIn('Private panel', json.dumps(reader))
         self.assertNotIn('Private VLAN', json.dumps(reader))
 

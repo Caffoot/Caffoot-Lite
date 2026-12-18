@@ -26,9 +26,14 @@ run(async ({page, context, address}) => {
     await page.locator('#dev-mount-type').selectOption('On A Desk');
     await page.locator('#device-form-tab-hardware').click();
     const hardware = page.locator('#device-form-panel-hardware');
-    await hardware.getByLabel('Number Of Ports', {exact:true}).fill('48');
     const face = hardware.locator('[data-physical-face]');
+    await hardware.getByLabel('Number Of Ports', {exact:true}).fill('8');
+    await face.getByRole('button', {name:'Port 8', exact:true}).and(face.locator('.documented-artwork-port')).waitFor();
+    assert.equal(await face.locator('g[data-art-port]').count(), 8);
+    await hardware.getByLabel('Number Of Ports', {exact:true}).fill('48');
     await face.getByRole('button', {name:'Port 48', exact:true}).waitFor();
+    assert.equal(await face.locator('.documented-artwork-port').count(), 0,
+        'A desktop mount does not inherit the approved 48-port rack artwork.');
     assert.equal(await face.locator('.documented-port-tile').count(),48);
     for (const [width, rows] of [[1440,2],[390,4],[320,4]]) {
         await page.setViewportSize({width,height:950});
@@ -206,4 +211,41 @@ run(async ({page, context, address}) => {
     const original = await recorded.json();
     assert.ok(mappedAfter.cables.some(cable => cable.id === original.connection.id &&
         [cable.endpointA, cable.endpointB].includes(original.endpointId)));
+    // The approved chassis variants retain original connector positions and use the live button layer.
+    const variants = await page.evaluate(() => {
+        const host = document.createElement('div');
+        document.body.append(host);
+        const layouts = [
+            ...['Switch', 'Router', 'Firewall'].flatMap(type =>
+                [4, 5, 8, 16].map(count => [type, 'On A Desk', count, count === 16 ? 2 : 1])),
+            ...['Switch', 'Router', 'Firewall'].flatMap(type =>
+                (type === 'Switch' ? [16, 24, 48] : [24, 48]).map(count => [type, 'Rack Mounted', count, 2])),
+            ['patch', '', 24, 1], ['patch', '', 48, 2], ['Layer 3 Switch', 'Rack Mounted', 48, 2],
+        ];
+        const result = layouts.map(([type, mountType, count, rows]) => {
+            let selected = 0;
+            window.caffootNetworkConnectivity.renderSchematic(host, {
+                name: type, count, physical: type !== 'patch', artwork: {type, mountType, portCount: count},
+                portAt: number => ({number, type: number === 1 ? 'SFP+' : 'RJ45'}),
+                selection: new Set(), onSelection: value => { selected = value; }
+            });
+            const buttons = [...host.querySelectorAll('.documented-artwork-port')];
+            const art = host.querySelector('.documented-port-artwork');
+            buttons.at(-1)?.click();
+            return {type, mountType, count, rows, selected, buttons: buttons.length,
+                actualRows: new Set(buttons.map(button => button.style.top)).size,
+                presses: buttons.filter(button => button.getAttribute('aria-pressed') === 'true').length,
+                connectors: art?.querySelectorAll('g[data-art-port]').length,
+                sfp: !!art?.querySelector('g[data-art-port="1"] .documented-port-face')};
+        });
+        host.remove();
+        return result;
+    });
+    assert.equal(variants.length, 22);
+    for (const {type, mountType, count, rows, selected, buttons, actualRows, presses, connectors, sfp} of variants) {
+        assert.deepEqual({selected, buttons, actualRows, presses, connectors, sfp},
+            {selected:count, buttons:count, actualRows:rows, presses:1, connectors:count, sfp:type !== 'patch'},
+            `${type} ${mountType} ${count}`);
+    }
+
 }).catch(error=>{console.error(error);process.exitCode=1;});

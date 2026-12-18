@@ -10508,6 +10508,7 @@ function openIpModal(ip) {
             const draftDevice = () => ({
                 id: savedDevice?.id, type: form.querySelector('#dev-type')?.value,
                 name: form.querySelector('#dev-name')?.value || 'Network Equipment',
+                mountType: form.querySelector('#dev-mount-type')?.value,
                 isVirtual: isVirtualDeviceForm(),
                 typeDetails: {portCount:form.querySelector('#device-detail-portCount')?.value}
             });
@@ -10654,6 +10655,7 @@ function openIpModal(ip) {
                 clear.addEventListener('click', () => setSelection([]));
                 schematic = module.renderSchematic(diagram.querySelector('[data-physical-face]'), {
                     name:device.name, count:model.count, physical:true, portAt:number => model.display(number), selection,
+                    artwork:{type:device.type, mountType:device.mountType, portCount:model.count},
                     onSelection(number) { current = number; updateControls(); choosePort(); }
                 });
                 updateControls();
@@ -10667,7 +10669,7 @@ function openIpModal(ip) {
                 if (form.isConnected) refresh();
             });
             form.addEventListener('input', event => {
-                if (event.target.id === 'device-detail-portCount') refresh();
+                if (['device-detail-portCount', 'dev-mount-type'].includes(event.target.id)) refresh();
             });
             form.addEventListener('input', event => {
                 if (event.target.matches('#device-port-groups [data-field="portType"], #device-port-groups [data-field="maxSpeed"], #device-port-groups [data-field="firstPortNumber"]')) {
@@ -13980,14 +13982,26 @@ void (async () => {
   let inventoryPermissionsRequest = 0;
   const sidebar = document.getElementById('sidebar');
   const inventorySectionAccess = () => ['Devices','IPAM','Racks'].some(key=>permissions[key]);
+  let topologyDeviceRequest = 0;
   topologyBridge = {
     async read() {
       const response = await fetch('/api/inventory/topology', {cache:'no-store'});
       if (!response.ok) throw new Error('Unable to load documented connections.');
       return response.json();
     },
-    openDevice(id) {
-      if (permissions.Devices && appState.devices.some(device => device.id === id)) openDeviceDetailView(id);
+    async openDevice(id, trigger) {
+      if (!permissions.Devices) return;
+      const request = ++topologyDeviceRequest;
+      try {
+        // The topology snapshot can be newer than a tab's local Device list.
+        await refreshCentralInventory(false);
+        if (request !== topologyDeviceRequest || currentTab !== 'topology' || !trigger.isConnected) return;
+        if (permissions.Devices && appState.devices.some(device => device.id === id)) openDeviceDetailView(id);
+        else showToast('This Device is no longer available.', 'error');
+      } catch (_) {
+        if (request === topologyDeviceRequest && currentTab === 'topology' && trigger.isConnected)
+          showToast('Unable to load Device Details. Try selecting the Device again.', 'error');
+      }
     }
   };
   function addDirectoryAccess(){

@@ -38,10 +38,16 @@
                 x: coordinate(item.x), y: coordinate(item.y),
                 width: positiveSize(item.width), height: positiveSize(item.height),
                 label: exportText(item.label),
-                wireless: item.wireless === true
+                wireless: item.wireless === true,
+                artwork: item.graphic && window.CaffootEquipmentGraphics?.svg(item.graphic)
             });
         }
         return byId;
+    }
+
+    function equipmentArtworkBox(node) {
+        if (!node.artwork || node.width <= 26) return null;
+        return {x:13, y:10, width:node.width - 26, height:48};
     }
 
     function drawioDiagram({title, nodes, edges, groups = []}) {
@@ -67,19 +73,33 @@
                     (node.x + (node.width - 24) / 2) + '" y="' + (node.y + 3) +
                     '" width="24" height="24" as="geometry"/></mxCell>');
             }
+            const artwork = equipmentArtworkBox(node);
             cells.push('<mxCell id="' + key + '" value="' + escapedXml(node.label) +
                 '" style="rounded=1;whiteSpace=wrap;html=0;' + (node.wireless ? 'fillColor=none;spacingTop=24;' : '') +
+                (artwork ? 'verticalAlign=top;spacingTop=59;' : '') +
                 '" vertex="1" parent="1"><mxGeometry x="' +
                 node.x + '" y="' + node.y + '" width="' + node.width + '" height="' +
                 node.height + '" as="geometry"/></mxCell>');
+            if (artwork) cells.push('<mxCell id="' + key + '-artwork" value="" ' +
+                'style="shape=image;imageAspect=1;movable=0;connectable=0;image=data:image/svg+xml,' +
+                escapedXml(encodeURIComponent(node.artwork)) + ';" vertex="1" parent="' + key + '">' +
+                '<mxGeometry x="' + artwork.x + '" y="' + artwork.y + '" width="' + artwork.width +
+                '" height="' + artwork.height + '" as="geometry"/></mxCell>');
         }
         for (const [index, edge] of edges.entries()) {
             if (!ids.has(edge.source) || !ids.has(edge.target)) continue;
             const dashed = logicalLink(edge) ? 'dashed=1;strokeColor=#6553ac;' :
                 wirelessLink(edge) ? 'dashed=1;dashPattern=3 5;' : '';
+            const wirelessRoute = wirelessLink(edge) && window.caffootTopologyDiagram?.wirelessPoints(
+                locations.get(edge.source), locations.get(edge.target));
+            const waypoints = wirelessRoute ? '<Array as="points">' + wirelessRoute.slice(1, -1)
+                .map(([x,y]) => '<mxPoint x="' + coordinate(x) + '" y="' + coordinate(y) + '"/>')
+                .join('') + '</Array>' : '';
+            const anchors = wirelessRoute ? 'exitX=0.76;exitY=0;entryX=0;entryY=0.5;' : '';
             cells.push('<mxCell id="edge-' + index + '" value="' + escapedXml(edge.label) +
-                '" style="html=0;' + dashed + 'endArrow=' + (edge.directed ? 'classic' : 'none') + ';" edge="1" parent="1" source="' + ids.get(edge.source) +
-                '" target="' + ids.get(edge.target) + '"><mxGeometry relative="1" as="geometry"/></mxCell>');
+                '" style="html=0;' + dashed + 'endArrow=' + (edge.directed ? 'classic' : 'none') + ';' + anchors + '" edge="1" parent="1" source="' +
+                ids.get(edge.source) + '" target="' + ids.get(edge.target) + '"><mxGeometry relative="1" as="geometry">' +
+                waypoints + '</mxGeometry></mxCell>');
         }
         return '<?xml version="1.0" encoding="UTF-8"?><mxfile compressed="false"><diagram id="topology" name="' +
             escapedXml(title) + '"><mxGraphModel><root>' + cells.join('') +
@@ -147,6 +167,12 @@
         return [1,3,5].map(index => coordinate(parseInt(colour.slice(index, index + 2), 16) / 255)).join(' ');
     }
 
+    function jpegBytes(canvas, message) {
+        const jpeg = canvas.toDataURL('image/jpeg', 0.96);
+        if (!jpeg.startsWith('data:image/jpeg;base64,')) throw Error(message);
+        return Uint8Array.from(atob(jpeg.slice(jpeg.indexOf(',') + 1)), character => character.charCodeAt(0));
+    }
+
     function unicodeLabel(canvas, imageCache, objects, text, size, colour, background) {
         const key = JSON.stringify([text, size, colour, background]);
         if (imageCache.has(key)) return imageCache.get(key);
@@ -168,9 +194,7 @@
         context.fillRect(0, 0, pixelWidth / density, pixelHeight / density);
         context.fillStyle = colour;
         context.fillText(text, left, ascent);
-        const jpeg = canvas.toDataURL('image/jpeg', 0.96);
-        if (!jpeg.startsWith('data:image/jpeg;base64,')) throw new Error('Unable to render PDF text.');
-        const bytes = Uint8Array.from(atob(jpeg.slice(jpeg.indexOf(',') + 1)), character => character.charCodeAt(0));
+        const bytes = jpegBytes(canvas, 'Unable to render PDF text.');
         objects.push(pdfStream('/Type /XObject /Subtype /Image /Width ' + pixelWidth + ' /Height ' + pixelHeight +
             ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode', bytes));
         const image = {objectId: objects.length, left, descent, width: pixelWidth / density, height: pixelHeight / density};
@@ -216,6 +240,42 @@
             x + ' ' + coordinate(y - tall) + ' ' + width + ' ' + tall + ' re ' + (item.fill ? 'B' : 'S') + ' Q\n';
     }
 
+    async function rasterEquipmentArtwork(source, canvas) {
+        const image = new Image();
+        image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(source);
+        try { await image.decode(); }
+        catch (_) { throw Error('Unable to render equipment artwork for this PDF.'); }
+        const ratio = image.naturalWidth / image.naturalHeight;
+        if (!Number.isFinite(ratio) || ratio <= 0) throw Error('Invalid equipment artwork dimensions.');
+        const longest = 520;
+        canvas.width = Math.max(1, Math.round(Math.min(longest, longest * ratio)));
+        canvas.height = Math.max(1, Math.round(Math.min(longest, longest / ratio)));
+        const context = drawingContext(canvas, 10);
+        context.fillStyle = '#ffffff';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        return {width:canvas.width, height:canvas.height,
+            bytes:jpegBytes(canvas, 'Unable to render equipment artwork for this PDF.')};
+    }
+
+    function pdfArtwork(item, height, objects, images, imageCache) {
+        const graphic = item.graphic;
+        if (!imageCache.has(graphic)) {
+            objects.push(pdfStream('/Type /XObject /Subtype /Image /Width ' + graphic.width + ' /Height ' + graphic.height +
+                ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode', graphic.bytes));
+            imageCache.set(graphic, objects.length);
+        }
+        const objectId = imageCache.get(graphic);
+        const key = 'Im' + objectId;
+        images.set(key, objectId);
+        const x = coordinate(item.x), y = coordinate(height - item.y - item.height);
+        const clip = item.clip;
+        const mask = [coordinate(clip.x), coordinate(height - clip.y - clip.height),
+            positiveSize(clip.width), positiveSize(clip.height)].join(' ');
+        return 'q ' + mask + ' re W n ' + positiveSize(item.width) + ' 0 0 ' + positiveSize(item.height) +
+            ' ' + x + ' ' + y + ' cm /' + key + ' Do Q\n';
+    }
+
     function pdfDocument(pages) {
         if (!Array.isArray(pages) || !pages.length) throw new TypeError('The PDF has no pages.');
         const pageIds = [], objects = ['<< /Type /Catalog /Pages 2 0 R >>', '',
@@ -227,6 +287,7 @@
             const images = new Map();
             const content = items.map(item => item.kind === 'text'
                 ? pageText(item, pageHeight, objects, images, canvas, imageCache)
+                : item.kind === 'artwork' ? pdfArtwork(item, pageHeight, objects, images, imageCache)
                 : pdfShape(item, pageHeight)).join('');
             objects.push(pdfStream('', encoder.encode(content)));
             const streamId = objects.length;
@@ -354,7 +415,7 @@
             x2:item.x + deltaX * end, y2:item.y + deltaY * end};
     }
 
-    function diagramPdf({title, nodes, edges, groups = []}) {
+    async function diagramPdf({title, nodes, edges, groups = []}) {
         const locations = diagramNodes(nodes), placedNodes = [...locations.values()];
         const [width, height] = landscape;
         const inset = 36, font = 10, lineHeight = 12, overlap = 43;
@@ -365,6 +426,7 @@
         if (!placedNodes.length) return pdfDocument([{width, height, items:heading}]);
         const context = drawingContext(document.createElement('canvas'), font);
         const drawing = [];
+        const artCanvas = document.createElement('canvas'), equipmentImages = new Map();
         for (const group of groups) {
             const {x,y,width:wide,height:tall,label} = group;
             const right = x + wide, bottom = y + tall;
@@ -378,6 +440,18 @@
         for (const edge of edges) {
             const source = locations.get(edge.source), target = locations.get(edge.target);
             if (!source || !target) continue;
+            if (wirelessLink(edge) && window.caffootTopologyDiagram) {
+                const route = window.caffootTopologyDiagram.wirelessPoints(source, target);
+                for (let index = 1; index < route.length; index++) {
+                    const [[x,y],[x2,y2]] = route.slice(index - 1, index + 1);
+                    drawing.push({kind:'line', x, y, x2, y2, dashed:'wireless'});
+                }
+                const [start,bend] = route.slice(1,3);
+                const wide = context.measureText(edge.label).width;
+                drawing.push({kind:'text', x:(start[0] + bend[0] - wide) / 2, y:start[1] - 4,
+                    text:edge.label, size:font, wide});
+                continue;
+            }
             const [x1, y1] = connectorPoint(source, target), [x2, y2] = connectorPoint(target, source);
             drawing.push({kind:'line', x:x1, y:y1, x2, y2, dashed:wirelessLink(edge) ? 'wireless' : logicalLink(edge),
                 ...(logicalLink(edge) ? {stroke:'#6553ac'} : {})});
@@ -393,7 +467,8 @@
         }
         for (const node of placedNodes) {
             const lines = wrappedLines(node.label, context, Math.max(1, node.width - 12));
-            const symbolHeight = node.wireless ? 24 : 0;
+            const artwork = equipmentArtworkBox(node);
+            const symbolHeight = node.wireless ? 24 : artwork ? 50 : 0;
             const tall = Math.max(node.height, 10 + lines.length * lineHeight + symbolHeight);
             drawing.push({kind:'rect', x:node.x, y:node.y, width:node.width, height:tall, fill:'#ffffff'});
             if (node.wireless) {
@@ -402,6 +477,15 @@
                     for (const [i, [x, y]] of line.slice(0, -1).entries())
                         drawing.push({kind:'line', x:left + x, y:top + y,
                             x2:left + line[i + 1][0], y2:top + line[i + 1][1]});
+            }
+            if (artwork) {
+                if (!equipmentImages.has(node.artwork)) equipmentImages.set(node.artwork,
+                    await rasterEquipmentArtwork(node.artwork, artCanvas));
+                const graphic = equipmentImages.get(node.artwork);
+                const scale = Math.min(artwork.width / graphic.width, artwork.height / graphic.height);
+                const width = graphic.width * scale, height = graphic.height * scale;
+                drawing.push({kind:'artwork', x:node.x + artwork.x + (artwork.width - width) / 2,
+                    y:node.y + artwork.y + (artwork.height - height) / 2, width, height, graphic});
             }
             for (const [index, text] of lines.entries())
                 drawing.push({kind:'text', x:node.x + 6, y:node.y + 13 + index * lineHeight + symbolHeight, text, size:font,
@@ -427,11 +511,14 @@
                 if (item.kind === 'line') {
                     const segment = clipSegment(item, pageLeft, pageTop, pageRight, pageBottom);
                     if (segment) items.push({...segment, x:x(segment.x), y:y(segment.y), x2:x(segment.x2), y2:y(segment.y2)});
-                } else if (item.kind === 'rect') {
+                } else if (item.kind === 'rect' || item.kind === 'artwork') {
                     const rectLeft = Math.max(pageLeft, item.x), rectTop = Math.max(pageTop, item.y);
                     const rectRight = Math.min(pageRight, item.x + item.width), rectBottom = Math.min(pageBottom, item.y + item.height);
-                    if (rectLeft < rectRight && rectTop < rectBottom)
-                        items.push({...item, x:x(rectLeft), y:y(rectTop), width:rectRight - rectLeft, height:rectBottom - rectTop});
+                    if (rectLeft < rectRight && rectTop < rectBottom) {
+                        const clipped = {x:x(rectLeft), y:y(rectTop), width:rectRight - rectLeft, height:rectBottom - rectTop};
+                        items.push(item.kind === 'artwork' ? {...item, x:x(item.x), y:y(item.y), clip:clipped} :
+                            {...item, ...clipped});
+                    }
                 } else if (item.x < pageRight && item.x + item.wide > pageLeft &&
                         item.y >= pageTop + font && item.y + 3 <= pageBottom) {
                     // Move a label away from the tile boundary rather than cutting it in half.
@@ -459,8 +546,8 @@
         }
     }
 
-    function downloadDiagram(format, projection, fileStem = 'caffoot-topology') {
-        if (format === 'pdf') localDownload(diagramPdf(projection), fileStem, 'pdf');
+    async function downloadDiagram(format, projection, fileStem = 'caffoot-topology') {
+        if (format === 'pdf') localDownload(await diagramPdf(projection), fileStem, 'pdf');
         else if (format === 'drawio') localDownload(new Blob([drawioDiagram(projection)], {type:'application/xml'}), fileStem, 'drawio');
         else throw new TypeError('Unsupported diagram export format.');
     }
@@ -552,9 +639,10 @@
             if (placed.has(node.id)) return true;
             if (!Array.isArray(layout) && ['vlan','subnet'].includes(node.kind)) return false;
             throw new TypeError('Topology layout is out of date.');
-        }).map(({id, kind, label, addresses, pathLimit}) => ({id,
+        }).map(({id, kind, label, addresses, pathLimit, graphic}) => ({id,
             label:[label, ...(addresses ?? []), pathLimit].filter(Boolean).join(' · '),
-            ...(kind === 'wireless' ? {wireless:true} : {}), ...position(placed.get(id))}));
+            ...(kind === 'wireless' ? {wireless:true} : {}), ...(graphic ? {graphic} : {}),
+            ...position(placed.get(id))}));
         const drawn = geometry.edges ? new Set(geometry.edges.map(edge => edge.id)) : null;
         const edges = projection.edges.filter(edge => placed.has(edge.source) && placed.has(edge.target) &&
             (!drawn || drawn.has(edge.id)));
@@ -579,7 +667,7 @@
     }
 
     function downloadProjectedDiagram(format, projection, layout, fileStem) {
-        downloadDiagram(format, projectDiagram(projection, layout), fileStem);
+        return downloadDiagram(format, projectDiagram(projection, layout), fileStem);
     }
 
     function downloadProjectedConnectionList(format, projection, fileStem) {

@@ -92,7 +92,6 @@
         const rows = levelRows([...shown.values()].filter(node => node.kind !== 'wireless'),
             edges.filter(edge => !isWireless(edge)), view);
         const wireless = physical.find(node => node.kind === 'wireless');
-        if (wireless) rows.unshift([wireless.id]);
         // Bound line lengths rather than shrinking text; a panning canvas holds larger installations.
         const ordered = rows.flatMap(row => Array.from({length: Math.ceil(row.length / 8)}, (_, i) => row.slice(i * 8, i * 8 + 8)));
         const groups = [];
@@ -123,10 +122,11 @@
         const groupGap = 8;
         const rowWidth = row => row.reduce((size, id) => size + cardWidth + gapX +
             (groupsByAnchor.has(id) ? cardWidth + groupGap : 0), -gapX);
-        const width = Math.max(cardWidth, ...ordered.map(rowWidth)) + 2 * padding;
+        const contentWidth = Math.max(cardWidth, ...ordered.map(rowWidth)) + 2 * padding;
+        const width = contentWidth + (wireless ? cardWidth + gapX : 0);
         let top = padding;
         const nodes = ordered.flatMap(row => {
-            let left = (width - rowWidth(row)) / 2;
+            let left = (contentWidth - rowWidth(row)) / 2;
             let rowBottom = top;
             const placed = row.map(id => {
                 const original = shown.get(id);
@@ -134,9 +134,11 @@
                 if (logicalNode(original)) notes.push('Logical Network');
                 const label = [name, ...notes].join('\n');
                 const lines = label.split('\n').reduce((count, line) => count + Math.max(1, Math.ceil(line.length / 20)), 0);
-                const item = {...original, label, name, notes, accessibleLabel:original.label,
+                const equipmentImage = ['device', 'accessory'].includes(original.kind) && original.graphic
+                    ? window.CaffootEquipmentGraphics?.image(original.graphic) ?? '' : '';
+                const item = {...original, label, name, notes, accessibleLabel:original.label, equipmentImage,
                     x:left, y:top, width:cardWidth,
-                    height:Math.max(44, lines * 19 + 20 + (original.kind === 'wireless' ? 24 : 0))};
+                    height:Math.max(44, lines * 19 + 20 + (original.kind === 'wireless' ? 24 : equipmentImage ? 50 : 0))};
                 const anchored = groupsByAnchor.get(id) ?? [];
                 let groupTop = top;
                 for (const group of anchored) {
@@ -157,8 +159,25 @@
             top = rowBottom + gapY;
             return placed;
         });
-        const height = nodes.length ? top - gapY + padding : padding * 2;
+        if (wireless) {
+            const members = new Set(edges.filter(isWireless).map(edge =>
+                edge.source === wireless.id ? edge.target : edge.source));
+            const anchor = nodes.find(node => members.has(node.id));
+            // The side lane keeps wireless status links clear of physical equipment.
+            nodes.push({...wireless, name:wireless.label, notes:[], accessibleLabel:wireless.label,
+                x:contentWidth + gapX - padding, y:anchor?.y ?? padding, width:cardWidth, height:64});
+        }
+        const height = nodes.reduce((extent, node) => Math.max(extent, node.y + node.height + padding),
+            nodes.length ? top - gapY + padding : padding * 2);
         return {title:projection.title, nodes, edges, groups, width, height};
+    }
+
+    function wirelessPoints(equipment, symbol) {
+        const port = equipment.x + equipment.width * 0.76;
+        const lane = symbol.x - gapX / 2;
+        const bend = equipment.y - Math.min(16, padding / 2);
+        const middle = symbol.y + symbol.height / 2;
+        return [[port,equipment.y], [port,bend], [lane,bend], [lane,middle], [symbol.x,middle]];
     }
 
     function edgePath(source, target, shift) {
@@ -274,7 +293,12 @@
         for (const edge of geometry.edges) {
             const family = parallels.get(JSON.stringify([edge.source, edge.target].sort()));
             const shift = Math.max(-35, Math.min(35, (family.indexOf(edge) - (family.length - 1) / 2) * 7));
-            const route = edgePath(points.get(edge.source), points.get(edge.target), shift);
+            const source = points.get(edge.source), target = points.get(edge.target);
+            const wirelessRoute = isWireless(edge) ? wirelessPoints(source, target) : null;
+            const route = wirelessRoute ? {
+                d:wirelessRoute.map(([x,y], i) => (i ? 'L ' : 'M ') + x + ' ' + y).join(' '),
+                x:(wirelessRoute[1][0] + wirelessRoute[2][0]) / 2, y:wirelessRoute[1][1] - 4
+            } : edgePath(source, target, shift);
             const path = svgElement('path', {d:route.d, class:'topology-diagram-edge' +
                 (edge.logical ? ' is-logical' : isWireless(edge) ? ' is-wireless' : ''), fill:'none'});
             if (edge.directed) path.setAttribute('marker-end', 'url(#' + arrowId + ')');
@@ -306,6 +330,12 @@
                 for (const line of window.caffootTopologyModel.wirelessSymbol())
                     icon.append(svgElement('polyline', {points:line.map(point => point.join(',')).join(' ')}));
                 card.append(icon);
+            }
+            if (item.equipmentImage) {
+                const graphic = element('img', 'topology-diagram-equipment-art');
+                graphic.alt = '';
+                graphic.src = item.equipmentImage;
+                card.append(graphic);
             }
             card.append(element('span', 'topology-diagram-node-label', item.name));
             const context = item.notes.filter(note => note !== item.pathLimit);
@@ -392,5 +422,5 @@
         return {geometry:() => geometry, destroy:() => section.remove()};
     }
 
-    window.caffootTopologyDiagram = Object.freeze({layout, mount});
+    window.caffootTopologyDiagram = Object.freeze({layout, mount, wirelessPoints});
 })();

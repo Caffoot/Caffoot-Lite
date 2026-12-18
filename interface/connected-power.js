@@ -7,11 +7,7 @@
     const escapeText = value => String(value ?? '').replace(/[&<>"']/g, character => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     })[character]);
-    const outletArt = '<svg viewBox="0 0 60 45" aria-hidden="true"><path d="M8 3 H52 L57 12 V40 H3 V12Z" fill="#15191e" stroke="currentColor" stroke-width="2"/><g fill="#9ca3af"><rect x="27" y="10" width="6" height="9" rx="1"/><rect x="15" y="23" width="6" height="10" rx="1"/><rect x="39" y="23" width="6" height="10" rx="1"/></g></svg>';
-    const portArt = '<svg viewBox="0 0 40 35" aria-hidden="true"><rect x="2" y="2" width="36" height="31" rx="3" fill="#8795a5" stroke="currentColor" stroke-width="2"/><path d="M7 7 H33 V23 H26 V29 H14 V23 H7Z" fill="#15191e"/></svg>';
-    const injectorArt = '<svg class="connected-power-injector-symbol" viewBox="0 0 70 65" aria-hidden="true"><path d="M0 32 H70 M35 52 V65" fill="none" stroke="#a6b0bd" stroke-width="2"/><rect x="15" y="12" width="40" height="40" rx="5" fill="#374151" stroke="#8795a5"/><path d="M37 18 L26 34 H35 L31 46 L45 29 H36Z" fill="#facc15"/></svg>';
     const batteryArt = '<svg viewBox="0 0 32 24" aria-hidden="true"><rect x="1" y="4" width="25" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M29 9 V15 M15 7 L10 13 H15 L13 17 L19 11 H14Z" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
-    const plugArt = '<svg viewBox="0 0 32 30" aria-hidden="true"><path d="M10 3 V10 M22 3 V10 M7 10 H25 V15 Q25 22 16 22 Q7 22 7 15Z M16 22 V28" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 
     function button(label, key, art, status = '') {
         return `<button type="button" class="connected-power-endpoint" data-power-endpoint="${key}" aria-pressed="false">
@@ -34,10 +30,11 @@
 
     function mountSchematic(host, {
         kind, name, outletCount = 0, vertical = false, capacityText, feeds = [], sourceLabel, inputReadout, showName = true,
-        channelCount = 0, connections = [], onEditInput, onDisconnectInput, onEditPort, onEditOutlet, initialEndpoint, summaryHost
+        channelCount = 0, inputCount = 0, connections = [], onEditInput, onDisconnectInput, onEditPort, onEditOutlet, initialEndpoint, summaryHost
     }) {
         if (!['UPS', 'PDU', 'PoE Injector'].includes(kind)) throw Error('Unsupported power schematic.');
         const injector = kind === 'PoE Injector';
+        const graphics = window.CaffootEquipmentGraphics;
         const selectedDetails = new Map();
         const feedByOutlet = new Map(feeds.filter(feed => feed.outletNumber != null).map(feed => [feed.outletNumber, feed]));
         const connectionByEndpoint = new Map(connections.map(connection => [connection.endpoint, connection]));
@@ -47,10 +44,13 @@
             const connection = connectionByEndpoint.get(endpoint);
             selectedDetails.set(endpoint, {
                 label,
-                rows: detailsRow('Connected To', connection?.label) + detailsRow('Connection', connection?.detail),
+                rows: detailsRow(direction === 'in' ? 'Connected From' : 'Connected To', connection?.label) +
+                    (connection?.detail && !connection.poe ? detailsRow('Connection', connection.detail) : '') +
+                    (direction === 'out' ? detailsRow('PoE Connection', connection?.poe ?
+                        [connection.detail, 'Provides PoE Power'].filter(Boolean).join(' · ') : '') : ''),
                 edit: onEditPort ? trigger => onEditPort(direction, number, trigger) : null
             });
-            return button(label, endpoint, portArt);
+            return button(label, endpoint, graphics.injectorPort());
         }
 
         const count = injector ? channelCount : outletCount;
@@ -65,13 +65,16 @@
             if (injector) {
                 const rows = [];
                 for (let n = first; n <= last; n++) {
-                    rows.push(`<div class="connected-power-channel">${injectorPort('in', n)}${injectorArt}${injectorPort('out', n)}</div>`);
+                    rows.push(`<div class="connected-power-channel"><div class="connected-power-injector-symbol">${graphics.injectorChassis()}</div>
+                        ${injectorPort('in', n)}${injectorPort('out', n)}</div>`);
                 }
                 selectedDetails.set('power', {label: 'Power Input', rows: detailsRow('Power Source', inputReadout?.source) +
                     detailsRow('Connection', inputReadout?.connection), edit: onEditInput, disconnect: onDisconnectInput});
-                return rows.join('') + `<div class="connected-power-input">${button('Power Input', 'power', plugArt)}</div>`;
+                return `<div class="connected-power-injector">${rows.join('')}
+                    <div class="connected-power-input">${button('Power Input', 'power', graphics.injectorInput())}</div></div>`;
             }
             const outlets = [];
+            const socketArt = graphics.outlet(kind, vertical);
             for (let n = first; n <= last; n++) {
                 const feed = feedByOutlet.get(n);
                 selectedDetails.set(String(n), {
@@ -79,7 +82,7 @@
                     rows: detailsRow('Connected To', feed?.connectedLabel) + (feed?.inputLabel ? detailsRow('Power Input', feed.inputLabel) : ''),
                     edit: !feed && onEditOutlet ? () => onEditOutlet(n) : null
                 });
-                outlets.push(button(`Outlet ${n}`, n, outletArt, feed ? 'Connected' : notRecorded));
+                outlets.push(button(`Outlet ${n}`, n, socketArt, feed ? 'Connected' : notRecorded));
             }
             return (kind === 'UPS' ? `<div class="connected-power-capacity">${batteryArt}<div>
                 ${showName ? `<h3>${escapeText(name)}</h3>` : ''}${capacityText ? `<small>${escapeText(capacityText)} · Documented Capacity</small>` : ''}</div></div>` : '') +
@@ -87,10 +90,17 @@
                     ${outlets.join('') || `<p>${notRecorded}</p>`}</div>`;
         }
 
+        const countLabel = (count, label) => `${count} ${label}${count === 1 ? '' : 's'}`;
+        const counts = injector ? (channelCount ? [
+            countLabel(channelCount, 'Data Input'), countLabel(channelCount, 'PoE Output'),
+            ...(inputCount ? [countLabel(inputCount, 'Power Input')] : []),
+        ].join(' · ') : 'Channel Count Not Recorded') : [
+            ...(kind === 'UPS' && inputCount ? [countLabel(inputCount, 'Power Input')] : []),
+            outletCount ? countLabel(outletCount, kind === 'UPS' ? 'Power Outlet' : 'Outlet') : 'Outlet Count Not Recorded',
+        ].join(' · ');
         host.innerHTML = `<section class="connected-power-schematic">
-            ${kind === 'UPS' || !showName ? '' : `<h3>${escapeText(name)}</h3>`}
-            ${injector ? (channelCount ? `<p>${channelCount} ${channelCount === 1 ? 'Channel' : 'Channels'}</p>` : '') :
-                `<p>${outletCount ? `${outletCount} ${outletCount === 1 ? 'Outlet' : 'Outlets'}` : 'Outlet Count Not Recorded'}</p>`}
+            ${!showName ? '' : `<h3>${escapeText(name)}${kind === 'UPS' ? ' — Power' : ''}</h3>`}
+            <p>${counts}</p>
             <div data-power-schematic-paging>${paging(schematicPage, pageCount, 'schematic')}</div>
             <div class="connected-power-chassis">${schematicMarkup(schematicPage * schematicWindow + 1)}</div>
             <div class="connected-power-summary">
@@ -465,7 +475,8 @@
                 return [{
                     endpoint: `${direction}:${local.position}`,
                     label: other.equipment || other.location,
-                    detail: [description, direction === 'out' && cable.poeSource === local.id ? 'Provides PoE Power' : null].filter(Boolean).join(' · ')
+                    detail: description,
+                    poe: direction === 'out' && cable.poeSource === local.id
                 }];
             });
         }
@@ -611,7 +622,7 @@
                     connectedLabel: physicalLabel(feed.inputDeviceId, feed.inputAccessoryId),
                     inputLabel: inputLabel(feed.inputNumber)
                 })).filter(feed => feed.connectedLabel),
-                sourceLabel: source, inputReadout, channelCount: readoutCount(equipment.typeDetails?.poeChannelCount),
+                sourceLabel: source, inputReadout, inputCount, channelCount: readoutCount(equipment.typeDetails?.poeChannelCount),
                 connections: networkConnections, onEditPort: openNetworkPort, onEditInput: editableInput,
                 onEditOutlet: canEdit(sourceKind) && (canEdit('Devices') || canEdit('Racks')) ? editOutlet : null,
                 onDisconnectInput: editableInput && defaultInputs[0].feed && disconnectPower ?

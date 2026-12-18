@@ -128,3 +128,25 @@
     }
 }
 [data-physical-face] ~ .device-review-form-grid > .device-review-actions { align-self: end; margin: 0; }
+
+/* Keep the approved chassis and its port controls in the same coordinate space. */
+.documented-port-grid.documented-port-grid-artwork {
+    display: block;
+    overflow-x: auto;
+}
+.documented-port-artwork { position: relative; }
+.documented-port-artwork > svg { display: block; height: auto; width: 100%; }
+.documented-port-tile.documented-artwork-port {
+    min-height: 0;
+    padding: 0;
+    position: absolute;
+    scroll-margin-inline: 4px;
+}
+.documented-artwork-port:not(:hover):not([aria-pressed=true]) { background: transparent; }
+.documented-artwork-port:is(:hover, [aria-pressed=true]) {
+    background: #246baf55;
+    border-color: #bfdbfe;
+}
+@media (max-width: 700px) {
+    .documented-port-artwork { min-width: var(--artwork-port-min-width); }
+}

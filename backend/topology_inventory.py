@@ -26,13 +26,45 @@ WIRELESS_METHOD_TYPES = frozenset((
 ))
 
 
+def _graphic_count(value):
+    if isinstance(value, str) and len(value) <= 16 and value.isascii() and value.isdecimal():
+        value = int(value)
+    return value if type(value) is int and 0 < value <= 9007199254740991 else None
+
+
+def _graphic_projection(row, details, *, accessory=False):
+    # Share only the facts used to select an approved original design.
+    graphic = {}
+    for key in ('type', 'mountType', 'pduMountingOrientation'):
+        value = row.pop(key, None)
+        if isinstance(value, str) and 0 < len(value) <= 100:
+            graphic[key] = value
+    if row.pop('isVirtual', None) is True:
+        graphic['isVirtual'] = True
+    for key in ('cameraType', 'printerType', 'scannerType'):
+        value = details.get(key)
+        if isinstance(value, str) and 0 < len(value) <= 100:
+            graphic[key] = value
+    for key in ('portCount', 'powerOutlets', 'pduOutletCount', 'poeChannelCount'):
+        value = _graphic_count(row.pop(key, None) if accessory else details.get(key))
+        if value is not None:
+            graphic[key] = value
+    height = _graphic_count(row.pop('rackUHeight', None))
+    if height is not None:
+        graphic['rackUHeight'] = height
+    if graphic:
+        row['graphic'] = graphic
+    return row
+
+
 def _device_projection(row):
     detail = row.pop('typeDetails', None)
-    device_type = row.pop('type', '')
+    detail = detail if isinstance(detail, dict) else {}
+    device_type = row.get('type', '')
     if (isinstance(device_type, str) and device_type.strip().lower() in WIRELESS_METHOD_TYPES
-            and isinstance(detail, dict) and detail.get('networkConnection') == 'Wi-Fi'):
+            and detail.get('networkConnection') == 'Wi-Fi'):
         row['wireless'] = True
-    return row
+    return _graphic_projection(row, detail)
 
 
 def _addresses(connection, devices, subnets, endpoints):
@@ -75,13 +107,15 @@ def read_topology_inventory(connection, account_id):
         inventory['vlans'] = _records(connection, 'inventory_vlans', ('id', 'name', 'vlanId', 'parentId'))
         inventory['subnetVlanAssociations'] = read_subnet_vlan_associations(connection)
     if sections['Devices']:
-        fields = ('id', 'name', 'location', 'primaryIp', 'type', 'typeDetails') + (
-            ('rackId',) if sections['Racks'] else ())
+        fields = ('id', 'name', 'location', 'primaryIp', 'type', 'typeDetails', 'mountType', 'isVirtual',
+                  'pduMountingOrientation') + (('rackId', 'rackUHeight') if sections['Racks'] else ())
         inventory['devices'] = [_device_projection(row) for row in _records(connection, 'inventory_devices', fields)]
         inventory['addresses'] = _addresses(connection, inventory['devices'], inventory.get('subnets', []), graph['endpoints'])
     if sections['Racks']:
         inventory['racks'] = _records(connection, 'inventory_racks', ('id', 'name', 'location'))
-        inventory['accessories'] = _records(connection, 'inventory_rack_accessories', ('id', 'name', 'rackId'))
+        fields = ('id', 'name', 'rackId', 'type', 'portCount', 'pduOutletCount')
+        inventory['accessories'] = [_graphic_projection(row, {}, accessory=True)
+                                    for row in _records(connection, 'inventory_rack_accessories', fields)]
     graph['poePaths'] = [list(item) for item in network_poe_paths(connection, account_id)]
     referenced_locations = {row.get('sourceLocationId') for row in graph['powerConnections']}
     referenced_locations.update(row['locationId'] for row in graph['sockets'])

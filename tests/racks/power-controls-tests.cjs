@@ -16,6 +16,7 @@ async function check(page, width, dark) {
     for (const name of ['shared', 'components', 'device-details', 'connected-power']) {
         await page.addStyleTag({path: path.join(root, 'styles', name + '.css')});
     }
+    await page.addScriptTag({path: path.join(root, 'equipment-graphics.js')});
     await page.addScriptTag({path: path.join(root, 'connected-power.js')});
     const recognised = await page.evaluate(() => {
         const power = window.caffootConnectedPower;
@@ -35,11 +36,28 @@ async function check(page, width, dark) {
             feeds: [{outletNumber: 3, connectedLabel: 'Fictional Server', inputLabel: 'PSU 1'}]
         });
     });
-    await page.getByRole('button', {name: 'Outlet 3 Connected', exact: true}).click();
+    const outlet = page.getByRole('button', {name: 'Outlet 3 Connected', exact: true});
+    assert.equal(await outlet.locator('svg path').getAttribute('d'), 'M16 5H40L45 11V30H11V11Z');
+    await outlet.click();
     assert.equal(await page.getByRole('button', {name: 'Outlet 3 Connected', exact: true}).getAttribute('aria-pressed'), 'true');
     assert.equal(await page.getByText('Fictional Server', {exact: true}).count(), 1);
     assert.equal(await page.getByText('Fictional UPS · Outlet 2', {exact: true}).count(), 1);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+
+    const outletArt = [
+        {kind: 'PDU', vertical: true, outline: 'M9 3H33L38 9V23H4V9Z'},
+        {kind: 'UPS', vertical: false, outline: 'M33 5H61L66 11V30H28V11Z'},
+    ];
+    for (const {kind, vertical, outline} of outletArt) {
+        await page.evaluate(({kind, vertical}) => {
+            window.caffootConnectedPower.mountSchematic(document.getElementById('power'), {
+                kind, vertical, name: 'Fictional Supply', outletCount: 5, inputCount: 2,
+            });
+        }, {kind, vertical});
+        assert.equal(await page.locator('[data-power-endpoint]').count(), 5);
+        assert.equal(await page.locator('[data-power-endpoint="5"] svg path').getAttribute('d'), outline);
+        if (kind === 'UPS') assert.equal(await page.getByText('2 Power Inputs · 5 Power Outlets', {exact:true}).count(), 1);
+    }
 
     await page.evaluate(() => {
         window.caffootConnectedPower.mountSchematic(document.getElementById('power'), {
@@ -49,7 +67,15 @@ async function check(page, width, dark) {
             onEditPort: (direction, number) => { window.selectedPort = [direction, number]; }
         });
     });
-    await page.getByRole('button', {name: 'PoE Out 2', exact: true}).press('Enter');
+    assert.equal(await page.locator('.connected-power-channel').count(), 2);
+    assert.equal(await page.locator('[data-power-endpoint="power"]').count(), 1);
+    const selected = page.getByRole('button', {name: 'PoE Out 2', exact: true});
+    assert.equal(await selected.locator('svg [stroke="#c9ad64"]').count(), 8);
+    assert.equal(await page.locator('.connected-power-injector-symbol rect').first().getAttribute('fill'), '#343b43');
+    await selected.press('Enter');
+    assert.equal(await selected.getAttribute('aria-pressed'), 'true');
+    assert.equal(await selected.evaluate(button => button.getBoundingClientRect().width), 50);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
     assert.equal(await page.getByText('Fictional Camera', {exact: true}).count(), 1);
     assert.equal(await page.getByText('Ethernet · PoE', {exact: true}).count(), 0);
     await page.getByRole('button', {name: 'Network Port Details', exact: true}).press('Enter');

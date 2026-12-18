@@ -14,14 +14,14 @@
     gap: 9px;
     padding: 13px;
     border-radius: 9px;
-    background: #252b32;
+    background: #252a30;
     color: #fff;
 }
 
 .connected-power-outlets {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(90px, 100%), 1fr));
-    gap: 9px;
+    gap: 3px;
 }
 
 .connected-power-outlets[data-equipment="PDU"][data-orientation="horizontal"] {
@@ -40,17 +40,34 @@
     justify-content: center;
 }
 
-.connected-power-channel {
+.connected-power-chassis:has(.connected-power-injector) {
+    background: transparent;
+    color: var(--ink);
+    padding: 0;
+}
+
+.connected-power-injector {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(35px, 70px) minmax(0, 1fr);
-    align-items: center;
     justify-items: center;
+}
+
+.connected-power-channel {
+    position: relative;
+    width: min(100%, 400px);
+}
+
+.connected-power-injector-symbol svg {
+    display: block;
+    width: 100%;
 }
 
 .connected-power-input {
     display: grid;
     justify-content: center;
+    position: relative;
 }
+
+.connected-power-injector[data-has-channels="true"] .connected-power-input { margin-top: -30px; }
 
 .connected-power-endpoint {
     display: grid;
@@ -72,16 +89,47 @@
     overflow-wrap: anywhere;
 }
 
-.connected-power-channel .connected-power-endpoint, .connected-power-input .connected-power-endpoint {
-    width: min(100%, 100px);
+.connected-power-channel .connected-power-endpoint,
+.connected-power-input .connected-power-endpoint {
+    width: 50px;
+    height: 44px;
+    padding: 4px;
+    color: var(--ink);
 }
 
-.connected-power-endpoint:hover, .connected-power-endpoint[aria-pressed="true"] {
-    background: #435c79;
+.connected-power-channel .connected-power-endpoint {
+    position: absolute;
+    top: 68%;
+    transform: translate(-50%, -50%);
+}
+
+.connected-power-channel [data-power-endpoint^="in:"] { left: 28.25%; }
+.connected-power-channel [data-power-endpoint^="out:"] { left: 71.75%; }
+
+.connected-power-channel .connected-power-endpoint > span {
+    position: absolute;
+    width: max-content;
+    max-width: 13vw;
+}
+
+.connected-power-channel [data-power-endpoint^="in:"] > span { right: calc(100% + 4px); }
+.connected-power-channel [data-power-endpoint^="out:"] > span { left: calc(100% + 4px); }
+
+.connected-power-input .connected-power-endpoint > span {
+    position: absolute;
+    top: 100%;
+    width: max-content;
+}
+
+.connected-power-injector { padding-bottom: 23px; }
+
+.connected-power-endpoint:hover,
+.connected-power-endpoint[aria-pressed="true"] {
+    background: #365573;
 }
 
 .connected-power-endpoint[aria-pressed="true"] {
-    border-color: #93c5fd;
+    border-color: #94b9df;
 }
 
 .connected-power-endpoint:focus-visible {
@@ -98,12 +146,13 @@
     color: #93c5fd;
 }
 
-.connected-power-injector-symbol {
-    width: 100%;
-}
+.connected-power-outlets[data-equipment="UPS"] svg { width: min(100%, 94px); }
+.connected-power-outlets[data-equipment="PDU"][data-orientation="horizontal"] svg { width: min(100%, 56px); }
+.connected-power-outlets[data-orientation="vertical"] svg { width: min(100%, 42px); }
+.connected-power-input .connected-power-endpoint svg { width: 32px; }
 
 .connected-power-endpoint small, .connected-power-capacity small {
-    color: #e1e7ef;
+    color: #c4cbd3;
 }
 
 .connected-power-endpoint small[data-connected="true"] {

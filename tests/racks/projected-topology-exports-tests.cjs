@@ -10,6 +10,7 @@ async function checkProjectedExports() {
     try {
         const page = await browser.newPage({acceptDownloads:true});
         await page.setContent('<button type="button">Download</button>');
+        await page.addScriptTag({path:require.resolve('../../interface/equipment-graphics.js')});
         await page.addScriptTag({path:require.resolve('../../interface/topology-model.js')});
         await page.addScriptTag({path:require.resolve('../../interface/topology-exports.js')});
         const result = await page.evaluate(() => {
@@ -75,9 +76,12 @@ async function checkProjectedExports() {
         await page.addScriptTag({path:require.resolve('../../interface/topology-diagram.js')});
         await page.evaluate(() => {
             const inventory = {devices:[
-                {id:'mixed', name:'Fictional Mixed Laptop', location:'Workshop', wireless:true},
-                {id:'switch', name:'Fictional Switch', location:'Workshop'},
-                {id:'away', name:'Other Location Sentinel', location:'Elsewhere', wireless:true}
+                {id:'mixed', name:'Fictional Mixed Laptop', location:'Workshop', wireless:true,
+                    graphic:{type:'Laptop'}},
+                {id:'switch', name:'Fictional Switch', location:'Workshop',
+                    graphic:{type:'Switch', mountType:'Rack Mounted', portCount:24}},
+                {id:'away', name:'Other Location Sentinel', location:'Elsewhere', wireless:true,
+                    graphic:{type:'Desktop'}}
             ]};
             const graph = {endpoints:[
                 {id:'laptop-port', kind:'interface', interface:'Ethernet', deviceId:'mixed'},
@@ -85,6 +89,8 @@ async function checkProjectedExports() {
             ], cables:[{id:'wired', endpointA:'laptop-port', endpointB:'switch-port'}]};
             const projection = caffootTopologyModel.project(graph, inventory, {location:'Workshop'});
             const layout = caffootTopologyDiagram.layout(projection, 'network', false);
+            window.expectedEquipmentArtwork = ['mixed', 'switch'].map(id =>
+                CaffootEquipmentGraphics.svg(inventory.devices.find(row => row.id === id).graphic));
             window.activateExport = (method, format) => {
                 document.querySelector('button').onclick = () => {
                     if (method === 'diagram') caffootTopologyExports.downloadProjectedDiagram(format, projection, layout);
@@ -107,7 +113,11 @@ async function checkProjectedExports() {
                 assert.match(contents, /\(Wireless\)/);
                 assert.match(contents, /\(Fictional Mixed Laptop/);
                 assert.match(contents, /\(Fictional Switch/);
-                if (method === 'diagram') assert.match(contents, /\[3 5\] 0 d/);
+                if (method === 'diagram') {
+                    assert.match(contents, /\[3 5\] 0 d/);
+                    assert.equal((contents.match(/\/Subtype \/Image \/Width 520 \/Height /g) || []).length, 2);
+                    assert.match(contents, / re W n /, 'Equipment graphics are clipped to the PDF page bounds.');
+                }
             } else {
                 assert.match(contents, /Wireless/);
                 assert.match(contents, /Fictional Mixed Laptop/);
@@ -116,6 +126,17 @@ async function checkProjectedExports() {
                     assert.match(contents, /value="Physical Connection" style="html=0;endArrow=none;/);
                     assert.match(contents, /value="Wireless" style="html=0;dashed=1;dashPattern=3 5;/);
                     assert.match(contents, /shape=image;image=data:image\/svg\+xml,/);
+                    const graphics = await page.evaluate(source => {
+                        const doc = new DOMParser().parseFromString(source, 'application/xml');
+                        return [...doc.querySelectorAll('mxCell[id$="-artwork"]')].map(cell => ({
+                            parent: cell.getAttribute('parent'),
+                            svg: decodeURIComponent(cell.getAttribute('style').split('data:image/svg+xml,')[1].slice(0,-1))
+                        }));
+                    }, contents);
+                    const expected = await page.evaluate(() => window.expectedEquipmentArtwork);
+                    assert.ok(expected.every(value => value.startsWith('<svg')));
+                    assert.deepEqual(graphics.map(item => item.svg).sort(), expected.sort());
+                    assert.ok(graphics.every(item => /^node-\d+$/.test(item.parent)));
                 } else {
                     assert.match(contents, /Port 7/);
                 }

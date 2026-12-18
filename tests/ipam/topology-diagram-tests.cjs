@@ -14,7 +14,63 @@ async function checkTopologyDiagram() {
         await page.addStyleTag({path:path.resolve('interface/styles/themes.css')});
         await page.addStyleTag({path:path.resolve('interface/styles/topology-diagram.css')});
         await page.addScriptTag({path:path.resolve('interface/topology-model.js')});
+        await page.addScriptTag({path:path.resolve('interface/equipment-graphics.js')});
         await page.addScriptTag({path:path.resolve('interface/topology-diagram.js')});
+        const artworks = await page.evaluate(() => {
+            const descriptors = [
+                {type:'Desktop'}, {type:'Laptop'}, {type:'Tablet'}, {type:'Server - Virtual'},
+                ...['Server - Physical', 'NAS', '__caffoot_builtin_nvr__', '__caffoot_builtin_tape_drive__']
+                    .flatMap(type => ['On A Desk', 'Rack Mounted'].map(mountType => ({type,mountType}))),
+                ...['Bullet','Dome','Turret','PTZ'].map(cameraType =>
+                    ({type:'__caffoot_builtin_ip_camera__', mountType:'Wall Mounted',cameraType})),
+                {type:'__caffoot_builtin_ip_camera__', mountType:'On A Desk',cameraType:'Dome'},
+                ...['Ceiling Mounted','Wall Mounted','Pole Mounted','Shelf Mounted'].map(mountType => ({type:'Access Point',mountType})),
+                ...['On A Desk','Rack Mounted'].map(mountType => ({type:'Wireless LAN Controller',mountType})),
+                ...['Standard','Multifunction'].flatMap(printerType => ['On A Desk','Floor Standing']
+                    .map(mountType => ({type:'Printer',printerType,mountType}))),
+                ...['Flatbed','Sheet-fed','Flatbed with Feeder','Portable'].map(scannerType => ({type:'Scanner',scannerType})),
+                {type:'__caffoot_builtin_ip_phone__'}, {type:'__caffoot_builtin_print_server__'},
+                ...['On A Desk','Rack Mounted','Unknown'].map(mountType => ({type:'Fictional Custom Item',mountType})),
+                ...[24,48].map(portCount => ({type:'patch',portCount})),
+                ...['Switch','Router','Firewall'].flatMap(type =>
+                    [4,5,8,16].map(portCount => ({type,mountType:'On A Desk',portCount}))
+                        .concat((type === 'Switch' ? [16,24,48] : [24,48])
+                            .map(portCount => ({type,mountType:'Rack Mounted',portCount})))),
+                {type:'UPS',powerOutlets:8}, {type:'pdu_horizontal',pduOutletCount:8},
+                {type:'pdu_vertical',pduOutletCount:8}, {type:'__caffoot_builtin_poe_injector__',poeChannelCount:1}
+            ];
+            const parser = new DOMParser();
+            return descriptors.map(descriptor => {
+                const key = CaffootEquipmentGraphics.key(descriptor);
+                const source = CaffootEquipmentGraphics.svg(descriptor);
+                const node = parser.parseFromString(source,'image/svg+xml');
+                const ports = Array.from(node.querySelectorAll('[data-art-port]'), port => Number(port.dataset.artPort));
+                const expected = Array.from({length:descriptor.portCount ?? 0}, (_, index) => index + 1);
+                return [key, !node.querySelector('parsererror, script, foreignObject, image') &&
+                    node.documentElement.namespaceURI === 'http://www.w3.org/2000/svg' &&
+                    JSON.stringify(ports) === JSON.stringify(expected)];
+            });
+        });
+        assert.equal(await page.evaluate(() =>
+            CaffootEquipmentGraphics.key({type:'Virtual Machine'})), 'virtual-machine');
+        assert.equal(artworks.length, 61);
+        assert.equal(new Set(artworks.map(([key])=>key)).size, 61);
+        assert.ok(artworks.every(([key,valid])=>key&&valid), JSON.stringify(artworks.filter(([,valid])=>!valid)));
+        const graphicPanel = await page.evaluate(async () => {
+            const host = document.querySelector('#test-root');
+            const graphic = {type:'Desktop',mountType:'On A Desk'};
+            const diagram = caffootTopologyDiagram.mount(host,{
+                projection:{title:'Network',nodes:[{id:'device:desktop',kind:'device',label:'Fictional Workstation',
+                    deviceId:'desktop',graphic}],edges:[]},
+                onOpenDevice:() => {}
+            });
+            const artwork = host.querySelector('.topology-diagram-equipment-art');
+            await artwork.decode();
+            return {width:artwork.naturalWidth, alt:artwork.alt, geometry:diagram.geometry().nodes[0]};
+        });
+        assert.ok(graphicPanel.width > 0 && graphicPanel.geometry.height > 44);
+        assert.equal(graphicPanel.alt, '');
+        assert.equal(graphicPanel.geometry.accessibleLabel, 'Fictional Workstation');
         const result = await page.evaluate(() => {
             const equipment = {devices:[
                 {id:'switch',name:'Fictional Switch',location:'Test Office'},
@@ -168,6 +224,12 @@ async function checkTopologyDiagram() {
         assert.deepEqual(wireless.edges.map(edge => edge.id).sort(), ['cable:wired','wireless:laptop','wireless:tablet']);
         assert.equal(await page.locator('.topology-diagram-node').filter({hasText:'Wireless'}).locator('svg polyline').count(), 4);
         assert.equal(await page.locator('.topology-diagram-edge.is-wireless').count(), 2);
+        const passesThroughSwitch = await page.locator('.topology-diagram-edge.is-wireless').evaluateAll((paths, node) =>
+            paths.some(path => Array.from({length:Math.ceil(path.getTotalLength())}, (_, distance) =>
+                path.getPointAtLength(distance)).some(({x,y}) =>
+                x > node.x && x < node.x + node.width && y > node.y && y < node.y + node.height)),
+            wireless.nodes.find(node => node.id === 'device:switch'));
+        assert.equal(passesThroughSwitch, false, 'Wireless status must not appear to connect to a wired-only switch.');
         assert.equal(await page.locator('.topology-diagram-edge:not(.is-wireless)').count(), 1);
         assert.match(await page.locator('.topology-diagram-legend').innerText(), /dashed line: Documented Wireless/);
         for (const dark of [false,true]) {
@@ -180,5 +242,27 @@ async function checkTopologyDiagram() {
     }
 }
 
-checkTopologyDiagram().then(() => console.log('Approved Topology diagram: physical paths, logical groups, export geometry and accessible controls passed.'))
-    .catch(error => {console.error(error);process.exitCode=1;});
+async function checkOpeningSavedEquipment() {
+    const {run} = require('../fixtures/browser-session.cjs');
+    await run(async ({page, context, address}) => {
+        const session = await (await context.request.get(address + '/api/session')).json();
+        const name = 'Fictional Newly Recorded Laptop';
+        const saved = await context.request.post(address + '/api/devices/create', {
+            headers:{Origin:address, 'X-CSRF-Token':session.csrf_token},
+            data:{record:{id:'new-topology-laptop', name, type:'Laptop', location:'Office',
+                mountType:'On A Desk', typeDetails:{networkConnection:'Wi-Fi'}}}
+        });
+        assert.equal(saved.status(), 200, await saved.text());
+        // Keep the original tab open, as if another contributor had just saved the Device.
+        await page.goto(address + '/inventory#topology');
+        await page.setViewportSize({width:320,height:850});
+        const device = page.getByRole('button', {name:'Open ' + name, exact:true});
+        await device.waitFor();
+        await device.press('Enter');
+        await page.getByRole('heading', {name, exact:true}).waitFor();
+    });
+}
+
+checkTopologyDiagram().then(checkOpeningSavedEquipment)
+    .then(() => console.log('Approved Topology artwork, relationships, export geometry and Device Details keyboard activation passed.'))
+    .catch(error => { console.error(error); process.exitCode=1; });

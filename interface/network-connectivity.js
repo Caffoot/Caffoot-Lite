@@ -56,7 +56,68 @@
         return fragment;
     }
 
-    function renderSchematic(root, {name, count, portAt, selectPort, portsPerRow, physical = false, selection, onSelection}) {
+    function approvedPortArtwork(descriptor, count) {
+        const source = descriptor && window.CaffootEquipmentGraphics?.svg(descriptor);
+        if (!source) return null;
+        // Only the local, approved artwork definitions supply markup here.
+        const frame = element('div', '', {class: 'documented-port-artwork'});
+        frame.innerHTML = source;
+        const svg = frame.querySelector('svg');
+        const ports = svg && [...svg.querySelectorAll('g[data-art-port]')];
+        if (!ports || ports.length !== count) return null;
+        svg.setAttribute('aria-hidden', 'true');
+        const {width, height} = svg.viewBox.baseVal;
+        const slots = new Map();
+        let narrowWidth = 0;
+        for (const group of ports) {
+            const face = group.querySelector('rect');
+            const number = Number(group.dataset.artPort);
+            if (!face || !Number.isSafeInteger(number) || number < 1 || number > count || slots.has(number)) return null;
+            let x = 0, y = 0;
+            for (let current = group; current !== svg; current = current.parentElement) {
+                const offset = current.getAttribute('transform');
+                if (!offset) continue;
+                const match = /^translate\((-?[\d.]+)[ ,]+(-?[\d.]+)\)$/.exec(offset);
+                if (!match) return null;
+                x += Number(match[1]);
+                y += Number(match[2]);
+            }
+            const w = face.width.baseVal.value, h = face.height.baseVal.value;
+            const label = group.querySelector('text');
+            if (!w || !h || !label) return null;
+            const hitW = w + 4, hitH = h + 4;
+            slots.set(number, {group, face, label, w, h,
+                left: (x + face.x.baseVal.value - 2) / width * 100,
+                top: (y + face.y.baseVal.value - 2) / height * 100,
+                width: hitW / width * 100, height: hitH / height * 100});
+            narrowWidth = Math.max(narrowWidth, Math.ceil(24 * width / hitW), Math.ceil(24 * width / hitH));
+        }
+        frame.style.setProperty('--artwork-port-min-width', narrowWidth + 'px');
+        return {frame, slots};
+    }
+
+    function styleArtworkPort(button, slot, record, patch) {
+        const {group, face, label, w, h, left, top, width, height} = slot;
+        label.textContent = String(record.number);
+        if (!patch && !/(?:RJ.?45|ETHERNET)/i.test(record.type || '')) {
+            // The original panel is decorative; use the shared connector icon for other recorded types and neutral ports.
+            const connector = portIcon(record.type || '');
+            connector.setAttribute('x', face.getAttribute('x') || '0');
+            connector.setAttribute('y', face.getAttribute('y') || '0');
+            connector.setAttribute('width', String(w));
+            connector.setAttribute('height', String(h));
+            for (const path of group.querySelectorAll(':scope > path')) path.remove();
+            face.replaceWith(connector);
+            if (record.colour) connector.style.setProperty('--recorded-port-colour', record.colour);
+        } else if (record.colour) {
+            face.setAttribute('fill', record.colour);
+        }
+        button.classList.add('documented-artwork-port');
+        for (const [property, value] of Object.entries({left, top, width, height}))
+            button.style.setProperty(property, value + '%');
+    }
+
+    function renderSchematic(root, {name, count, portAt, selectPort, portsPerRow, physical = false, selection, onSelection, artwork}) {
         if (!Number.isSafeInteger(count) || count < 1) return;
         const face = element('section', '', {class: 'documented-port-schematic' + (physical ? ' documented-physical-face' : ''), 'aria-label': name});
         const heading = element('div', '', {class: 'documented-port-heading'});
@@ -78,6 +139,9 @@
         function show() {
             const end = Math.min(count, start + pageSize - 1);
             grid.replaceChildren();
+            const art = start === 1 && end === count ? approvedPortArtwork(artwork, count) : null;
+            grid.classList.toggle('documented-port-grid-artwork', !!art);
+            if (art) grid.append(art.frame);
             currentPage = new Map();
             for (let position = start; position <= end; position++) {
                 const record = portAt(position);
@@ -87,8 +151,11 @@
                     type: 'button', class: 'documented-port-tile', 'aria-label': label,
                     'aria-pressed': String(selection ? selection.has(position) : selected === position),
                 });
-                button.append(portIcon(physical ? record.type || '' : record.type || 'RJ45'), element('span', String(record.number)));
-                if (record.colour) button.style.setProperty('--recorded-port-colour', record.colour);
+                if (art) styleArtworkPort(button, art.slots.get(position), record, artwork.type === 'patch');
+                else {
+                    button.append(portIcon(physical ? record.type || '' : record.type || 'RJ45'), element('span', String(record.number)));
+                    if (record.colour) button.style.setProperty('--recorded-port-colour', record.colour);
+                }
                 button.addEventListener('click', async event => {
                     if (selection) {
                         if (event.shiftKey && selected) {
@@ -119,7 +186,7 @@
                         if (active === generation) details.append(element('p', error.message, {role: 'alert'}));
                     }
                 });
-                grid.append(button);
+                (art ? art.frame : grid).append(button);
                 currentPage.set(position, button);
             }
             if (count > pageSize) {
@@ -796,7 +863,9 @@
         section.append(diagram, editor);
         placement.prepend(section);
         let model = ports;
+        const artwork = physical ? {type: device.type, mountType: device.mountType, portCount: physical.count} : null;
         renderSchematic(diagram, {
+            artwork,
             name: device.name, count: ports.count, physical: !!physical, portAt: number => model.display(number),
             async selectPort(port, button, updateSummary) {
                 const graph = await request('connected-infrastructure');
@@ -814,6 +883,7 @@
             if (!diagram.isConnected || diagram.querySelector('[aria-pressed="true"]')) return;
             model = physicalPortOwner(device, groups, graph);
             renderSchematic(diagram, {
+                artwork,
                 name: device.name, count: model.count, physical: true, portAt: number => model.display(number),
                 async selectPort(port) { return portSummary(await request('connected-infrastructure'), port.endpoint); },
             });
@@ -988,6 +1058,7 @@
         renderSchematic(diagram, {
             name: accessory.name || 'Patch Panel', count: Number(accessory.portCount),
             portsPerRow: [24, 48].includes(Number(accessory.portCount)) ? 24 : undefined,
+            artwork: {type: accessory.type, portCount: accessory.portCount},
             portAt(position) { return {number: position}; },
             async selectPort(port, button) {
                 const graph = await request('connected-infrastructure');

@@ -118,6 +118,13 @@ html.dark .topology-diagram {
 .topology-diagram-node.is-logical {
     border: 2px dashed var(--topology-logical);
 }
+.topology-diagram-equipment-art {
+    display: block;
+    width: 100%;
+    height: 48px;
+    object-fit: contain;
+    pointer-events: none;
+}
 .topology-diagram-node-label {
     width: 100%;
     font-size: 14px;
