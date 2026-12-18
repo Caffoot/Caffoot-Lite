@@ -241,7 +241,7 @@ def _wan(row, old, refs, interfaces):
     return result
 
 
-def validate_interface_input(record, previous, submitted):
+def validate_interface_input(record, previous, submitted, *, references=None):
     """Return validated canonical active networking details for a Device save."""
     if not isinstance(submitted, dict) or not submitted.keys() <= NETWORK_FIELDS:
         raise ValueError('Invalid Network Interfaces input')
@@ -302,4 +302,6 @@ def validate_interface_input(record, previous, submitted):
         result['portGroups'] = groups
     if wans:
         result['wanConnections'] = wans
+    if references is not None:
+        references.update(interfaceId=interface_refs, groupId=port_refs)
     return result

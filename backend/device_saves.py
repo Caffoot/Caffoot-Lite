@@ -17,6 +17,7 @@ from .device_placement import validate_new_device_placement
 from .dhcp_claims import require_address_review, pool_networks, expected_status, STATIC_CONFIRMATION, RESERVATION
 from .infrastructure_dependencies import require_device_dependencies_resolved
 from .network_connectivity import guard_device_network_endpoints
+from .connected_infrastructure import stage_network_port_details
 from .rack_connection_review import require_rack_connection_review
 from .power_connections import protect_power_equipment_change
 from .device_storage import validate_device_storage
@@ -269,7 +270,7 @@ def validate_device_location(record, previous, state):
 
 
 def save_reserved_device(connection, account_id, device_id, revision, record, section="Devices", related_devices=None,
-                         *, supplier=UNCHANGED_SUPPLIER, lifecycle=UNCHANGED_LIFECYCLE, address_review=None, networking=None, virtual_drives=None, honeypot_edits=None, rack_review=None):
+                         *, supplier=UNCHANGED_SUPPLIER, lifecycle=UNCHANGED_LIFECYCLE, address_review=None, networking=None, virtual_drives=None, honeypot_edits=None, rack_review=None, port_details=None):
     """Commit one reserved device change only if its original revision still matches."""
     if section not in ("Devices", "IPAM", "Racks") or not can_access(
         connection, account_id, section, edit=True
@@ -301,6 +302,9 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
             raise PermissionError("Devices Edit is required for Equipment Lifecycle changes")
         if supplier is not UNCHANGED_SUPPLIER and section != "Devices":
             raise PermissionError("Devices edit permission required for Supplier changes")
+        if port_details is not None and section != "Devices":
+            raise PermissionError("Devices Edit is required for Network Port Details")
+        port_references = {} if port_details is not None else None
         supplier_values = (device_supplier_values(connection, supplier)
                            if supplier is not UNCHANGED_SUPPLIER else None)
         candidate = reconstruct_inventory(connection)
@@ -311,9 +315,11 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
             record = preserve_virtual_disk_history(record, previous)
         record = prepare_device_rack_fields(connection, record, previous)
         validate_new_device_placement(record, previous)
-        port_group_change = stage_independent_port_groups(connection, account_id, candidate, record, networking, section)
+        port_group_change = stage_independent_port_groups(connection, account_id, candidate, record, networking, section,
+                                                         references=port_references)
         advanced = prepare_interface_save(connection, account_id, candidate, previous, record,
-                                          None if port_group_change is not None else networking, section)
+                                          None if port_group_change is not None else networking, section,
+                                          references=port_references)
         if advanced is None:
             record = prepare_device_address(connection, account_id, record, previous)
             record = prepare_device_dhcp(connection, account_id, record, previous, candidate)
@@ -495,6 +501,9 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
                     (json.dumps(attribute_event(connection, account_id, event), ensure_ascii=False),),
                 )
 
+        if port_details is not None:
+            stage_network_port_details(connection, account_id, port_details, owner_device_id=device_id,
+                                       references=port_references)
         connection.execute("DELETE FROM device_edit_reservations WHERE device_id=?", (device_id,))
         connection.commit()
         return revision + 1
@@ -503,7 +512,7 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
         raise
 
 
-def create_device_in_transaction(connection, account_id, record, *, address_review=None, networking=None, virtual_drives=None):
+def create_device_in_transaction(connection, account_id, record, *, address_review=None, networking=None, virtual_drives=None, port_details=None):
     """Save the normal Device, allocation and audit within the caller’s transaction."""
     if not connection.in_transaction:
         raise RuntimeError("Device creation requires an active transaction")
@@ -524,7 +533,9 @@ def create_device_in_transaction(connection, account_id, record, *, address_revi
     record = prepare_device_rack_fields(connection, record)
     validate_new_device_placement(record)
     candidate = reconstruct_inventory(connection)
-    port_group_change = stage_independent_port_groups(connection, account_id, candidate, record, networking, "Devices")
+    port_references = {} if port_details is not None else None
+    port_group_change = stage_independent_port_groups(connection, account_id, candidate, record, networking, "Devices",
+                                                     references=port_references)
     if port_group_change is not None:
         networking = None
     if networking is None:
@@ -541,7 +552,8 @@ def create_device_in_transaction(connection, account_id, record, *, address_revi
     if any(device.get("id") == record["id"] for device in candidate["devices"]):
         raise ValueError("Device identifier already exists")
     _validate_vm_record(candidate["devices"], record)
-    advanced = prepare_interface_save(connection, account_id, candidate, {}, record, networking, "Devices")
+    advanced = prepare_interface_save(connection, account_id, candidate, {}, record, networking, "Devices",
+                                      references=port_references)
     if advanced is None:
         record = prepare_device_dhcp(connection, account_id, record, {}, candidate)
         require_address_review(candidate, {}, record, address_review)
@@ -600,15 +612,18 @@ def create_device_in_transaction(connection, account_id, record, *, address_revi
     if drives is not None:
         changes.append(persist_virtual_drives(connection, record, drives))
     append_network_events(connection, account_id, changes)
+    if port_details is not None:
+        stage_network_port_details(connection, account_id, port_details, owner_device_id=record["id"],
+                                   references=port_references)
     return 0
 
 
-def create_device(connection, account_id, record, *, supplier=UNCHANGED_SUPPLIER, address_review=None, networking=None, virtual_drives=None):
+def create_device(connection, account_id, record, *, supplier=UNCHANGED_SUPPLIER, address_review=None, networking=None, virtual_drives=None, port_details=None):
     """Create a normal Device and commit all of its related changes together."""
     connection.execute("BEGIN IMMEDIATE")
     try:
         revision = create_device_in_transaction(connection, account_id, record, address_review=address_review, networking=networking,
-                                                virtual_drives=virtual_drives)
+                                                virtual_drives=virtual_drives, port_details=port_details)
         if supplier is not UNCHANGED_SUPPLIER:
             values = device_supplier_values(connection, supplier)
             write_device_supplier(connection, account_id, record["id"], record["name"], *values)

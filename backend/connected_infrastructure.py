@@ -4,7 +4,7 @@ from .inventory import read_shared_location_names
 from .network_connectivity import (MAX_SOCKET_BATCH, create_wall_sockets, network_connectivity, network_poe_paths,
                                    record_connectivity_audit, resolve_network_endpoint, stage_delete_network_cable,
                                    stage_network_cable)
-from .permissions import can_access
+from .permissions import can_access, feature_enabled
 from .power_connections import (delete_power_connection, read_power_connections, save_power_connection,
                                 validate_power_cycles)
 from .vlan_memberships import read_vlan_memberships, stage_vlan_membership
@@ -45,7 +45,25 @@ def read_connected_inventory(connection, account_id, path):
     return result
 
 
-def _save_network_port_details(connection, account_id, payload):
+def _reviewed_device_reference(reference, device_id, references):
+    """Replace request-local keys using the validated Device draft, never by name."""
+    if device_id is None or not isinstance(reference, dict) or reference.get("deviceId") != device_id:
+        return reference
+    updated = dict(reference)
+    for field in ("interfaceId", "groupId"):
+        key = updated.get(field)
+        aliases = (references or {}).get(field, {})
+        if isinstance(key, str) and key in aliases:
+            updated[field] = aliases[key]
+    return updated
+
+
+def stage_network_port_details(connection, account_id, payload, *, owner_device_id=None, references=None):
+    """Apply one reviewed port draft in the caller's inventory transaction."""
+    if not connection.in_transaction:
+        raise RuntimeError("Network Port Details require an inventory transaction")
+    if not isinstance(payload, dict):
+        raise ValueError("Invalid Network Port Details")
     if (set(payload) not in ({"endpoint", "connection"}, {"endpoint", "vlanMembership"},
                              {"endpoint", "connection", "vlanMembership"})):
         raise ValueError("Choose a network connection or VLAN membership to save")
@@ -58,41 +76,49 @@ def _save_network_port_details(connection, account_id, payload):
                                        set(membership) != {"record", "expected"}):
         raise ValueError("Invalid VLAN membership fields")
 
+    if membership and not can_access(connection, account_id, "IPAM"):
+        raise PermissionError("VLAN membership is unavailable with your current access")
+    if owner_device_id is not None and not feature_enabled(connection, "Devices"):
+        raise PermissionError("Devices feature is disabled")
+    endpoint = resolve_network_endpoint(
+        connection, account_id, _reviewed_device_reference(payload["endpoint"], owner_device_id, references),
+        owner_device_id=owner_device_id)
+    result = {"status": "saved", "endpointId": endpoint}
+    if connection_change:
+        target = _reviewed_device_reference(connection_change["endpoint"], owner_device_id, references)
+        source = connection_change["poeSource"]
+        before = connection_change["expected"]
+        if before is not None and (
+                not isinstance(before, dict) or set(before) != {"id", "endpointA", "endpointB", "poeSource"}
+                or not isinstance(before["id"], str) or not before["id"]
+                or endpoint not in (before["endpointA"], before["endpointB"])):
+            raise ValueError("Reopen the editor and review the connection for this port")
+        if target is None:
+            if before is None or source is not None:
+                raise ValueError("Review the saved network connection before disconnecting")
+            stage_delete_network_cable(connection, account_id, cable_id=before["id"], expected=before,
+                                       validate_power=validate_power_cycles)
+            result["connection"] = None
+        else:
+            result["connection"] = stage_network_cable(
+                connection, account_id, endpoint_a=endpoint, endpoint_b=target, poe_source=source,
+                cable_id=before["id"] if before is not None else None, expected=before,
+                validate_power=validate_power_cycles)
+    if membership:
+        stage_vlan_membership(connection, account_id, endpoint, membership["record"],
+                              expected=membership["expected"])
+    return result
+
+
+def _save_network_port_details(connection, account_id, payload):
     connection.execute("BEGIN IMMEDIATE")
     try:
-        if membership and not can_access(connection, account_id, "IPAM"):
-            raise PermissionError("VLAN membership is unavailable with your current access")
-        endpoint = resolve_network_endpoint(connection, account_id, payload["endpoint"])
-        result = {"status": "saved", "endpointId": endpoint}
-        if connection_change:
-            target = connection_change["endpoint"]
-            source = connection_change["poeSource"]
-            before = connection_change["expected"]
-            if before is not None and (
-                    not isinstance(before, dict) or set(before) != {"id", "endpointA", "endpointB", "poeSource"}
-                    or not isinstance(before["id"], str) or not before["id"]
-                    or endpoint not in (before["endpointA"], before["endpointB"])):
-                raise ValueError("Reopen the editor and review the connection for this port")
-            if target is None:
-                if before is None or source is not None:
-                    raise ValueError("Review the saved network connection before disconnecting")
-                stage_delete_network_cable(connection, account_id, cable_id=before["id"], expected=before,
-                                           validate_power=validate_power_cycles)
-                result["connection"] = None
-            else:
-                result["connection"] = stage_network_cable(
-                    connection, account_id, endpoint_a=endpoint, endpoint_b=target, poe_source=source,
-                    cable_id=before["id"] if before is not None else None, expected=before,
-                    validate_power=validate_power_cycles)
-        if membership:
-            stage_vlan_membership(connection, account_id, endpoint, membership["record"],
-                                  expected=membership["expected"])
+        result = stage_network_port_details(connection, account_id, payload)
         connection.commit()
         return result
     except BaseException:
         connection.rollback()
         raise
-
 
 def _power_audit(connection, account_id, previous, proposed):
     sections = set()

@@ -10,7 +10,7 @@ from .network_interfaces import (NETWORK_FIELDS, ROUTING_TYPES, SUMMARY_FIELDS, 
 from .permissions import can_access, feature_enabled
 
 
-def stage_independent_port_groups(connection, actor, state, record, request, section):
+def stage_independent_port_groups(connection, actor, state, record, request, section, *, references=None):
     """Stage hardware-only changes without changing the Device's IP addressing."""
     if not isinstance(request, dict) or set(request) != {'details', 'reviews'}:
         return None
@@ -27,7 +27,7 @@ def stage_independent_port_groups(connection, actor, state, record, request, sec
         raise ValueError('Keep the recorded Network Interfaces when updating Port Groups')
     updated = dict(previous)
     updated.pop('portGroups', None)
-    updated.update(validate_interface_input(record, previous, details))
+    updated.update(validate_interface_input(record, previous, details, references=references))
     if updated:
         devices[record['id']] = updated
     else:
@@ -35,7 +35,7 @@ def stage_independent_port_groups(connection, actor, state, record, request, sec
     return previous, updated
 
 
-def prepare_interface_save(connection, actor, state, previous, record, request, section):
+def prepare_interface_save(connection, actor, state, previous, record, request, section, *, references=None):
     """Stage trusted Device data and allocation changes in the existing transaction."""
     devices = active_records(state, 'devices')
     old = devices.get(record['id'], {})
@@ -59,7 +59,7 @@ def prepare_interface_save(connection, actor, state, previous, record, request, 
             raise PermissionError('Devices edit permission required')
         for key in NETWORK_FIELDS:
             new.pop(key, None)
-        new.update(validate_interface_input(record, old, request['details']))
+        new.update(validate_interface_input(record, old, request['details'], references=references))
         if 'networkInterfaces' not in new:
             if 'networkInterfaces' in old:
                 raise ValueError('Remove individual interfaces and review their addresses first')

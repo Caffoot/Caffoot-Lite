@@ -76,7 +76,7 @@ class ConnectedInventoryRoutesTests(unittest.TestCase):
             headers.update({'Origin': self.origin, 'Content-Type': 'application/json',
                             'X-CSRF-Token': csrf_for_session(token) if authorised else 'invalid'})
         with closing(http.client.HTTPConnection(*self.server.server_address, timeout=5)) as client:
-            client.request('GET' if body is None else 'POST', self.base + route,
+            client.request('GET' if body is None else 'POST', route if route.startswith('/') else self.base + route,
                            headers=headers, body=json.dumps(body) if body is not None else None)
             response = client.getresponse()
             return response.status, json.loads(response.read())
@@ -118,6 +118,122 @@ class ConnectedInventoryRoutesTests(unittest.TestCase):
         status, owner = self.request('connected-infrastructure', token=self.owner_token)
         self.assertEqual(owner['cables'], [])
         self.assertEqual(owner['vlanMemberships'], {saved['endpointId']: after})
+
+    def test_device_and_network_port_commit_or_rollback_on_create_and_reserved_edit(self):
+        create = '/api/devices/create'
+        edit = '/api/devices/edit/save'
+        with self.db:
+            subnet = dict(id='network', name='Workshop LAN', kind='network', cidr='192.0.2.0/24', gateway='192.0.2.1')
+            self.db.execute('INSERT INTO inventory_subnets VALUES (?,?,?)',
+                            ('network', json.dumps(subnet), 0))
+            self.db.execute("UPDATE inventory_racks SET record_json=json_set(record_json, '$.heightU', 12)")
+            self.db.execute("UPDATE inventory_rack_accessories SET record_json=json_set(record_json, "
+                            "'$.face', 'front', '$.startU', 1, '$.heightU', 1, '$.portCount', 12)")
+
+        def snapshot():
+            return {table: self.db.execute(f'SELECT * FROM {table} ORDER BY rowid').fetchall()
+                    for table in ('inventory_devices', 'inventory_ip_allocations', 'inventory_batch1_devices',
+                                  'connected_network_endpoints', 'connected_network_cables',
+                                  'connected_vlan_memberships', 'inventory_change_history',
+                                  'device_edit_reservations')}
+
+        clean = dict(untaggedState='not-recorded', untaggedVlanId=None,
+                     taggedState='not-recorded', taggedVlanIds=[])
+        valid_vlan = dict(clean, taggedState='selected', taggedVlanIds=['vlan'])
+        record = dict(id='new-switch', name='Fictional Switch', type='Switch', mountType='On A Desk',
+                      location='Workshop', primaryIp='192.0.2.8')
+        temp_group = 'new-0123456789abcdef'
+        details = dict(portGroups=[dict(id=temp_group, count=4, firstPortNumber=1)])
+        local = dict(kind='group', deviceId=record['id'], groupId=temp_group, position=1)
+        cable = dict(endpoint=dict(kind='patch', accessoryId='panel', position=1),
+                     poeSource='a', expected=None)
+        body = dict(record=record, networking=dict(details=details, reviews={}), portDetails=dict(
+            endpoint=local, connection=cable, vlanMembership=dict(
+                expected=clean, record=dict(valid_vlan, taggedVlanIds=['missing']))))
+        before = snapshot()
+        status, response = self.request(create, token=self.owner_token, body=body)
+        self.assertEqual(status, 400, response)
+        self.assertIn('VLAN', response['error'])
+        self.assertEqual(before, snapshot(), 'Rejected VLAN leaves no Device, address, cable or audit changes')
+        body['portDetails']['vlanMembership']['record'] = valid_vlan
+        status, response = self.request(create, token=self.owner_token, body=body)
+        self.assertEqual(status, 200, response)
+        initial = self.request('connected-infrastructure', token=self.owner_token)[1]
+        endpoint = next(row for row in initial['endpoints'] if row.get('deviceId') == record['id'])
+        initial_cable = initial['cables'][0]
+        self.assertEqual(initial_cable['poeSource'], endpoint['id'])
+        self.assertNotEqual(endpoint['groupId'], temp_group)
+        self.assertEqual(initial['vlanMemberships'][endpoint['id']], valid_vlan)
+        self.assertEqual(self.db.execute(
+            "SELECT json_extract(record_json,'$.deviceId') FROM inventory_ip_allocations WHERE ip='192.0.2.8'"
+        ).fetchone(), (record['id'],))
+
+        reserved = self.request('/api/devices/edit/start', token=self.owner_token, body={'deviceId': record['id']})
+        self.assertEqual(reserved[0], 200, reserved[1])
+        updated_vlan = dict(clean, untaggedState='selected', untaggedVlanId='vlan')
+        update = dict(deviceId=record['id'], revision=reserved[1]['revision'],
+                      record=dict(record, notes='Reviewed', primaryIp='192.0.2.9'),
+                      portDetails=dict(endpoint=endpoint['id'], connection={
+                          **cable, 'endpoint': dict(kind='patch', accessoryId='panel', position=2),
+                          'expected': {**initial_cable, 'poeSource': None}},
+                          vlanMembership=dict(expected=valid_vlan, record=updated_vlan)))
+        before = snapshot()
+        bad = self.request(edit, token=self.owner_token, body=update)
+        self.assertEqual(bad[0], 400, bad[1])
+        self.assertEqual(before, snapshot(), 'Stale cable cannot write or release the edit reservation')
+
+        update['portDetails']['connection']['expected'] = initial_cable
+        bad = self.request(edit, token=self.owner_token, body={**update, 'section': 'IPAM'})
+        self.assertEqual(bad[0], 403, bad[1])
+        self.assertEqual(before, snapshot())
+        foreign = next(row for row in initial['endpoints'] if row['id'] != endpoint['id'])
+        bad = self.request(edit, token=self.owner_token, body={
+            **update, 'portDetails': {**update['portDetails'], 'endpoint': foreign['id']}})
+        self.assertEqual(bad[0], 400, bad[1])
+        self.assertEqual(before, snapshot())
+
+        saved = self.request(edit, token=self.owner_token, body=update)
+        self.assertEqual(saved[0], 200, saved[1])
+        final = self.request('connected-infrastructure', token=self.owner_token)[1]
+        self.assertEqual(final['cables'][0]['id'], initial_cable['id'])
+        self.assertEqual(final['cables'][0]['poeSource'], endpoint['id'])
+        self.assertEqual(final['vlanMemberships'][endpoint['id']], updated_vlan)
+        self.assertEqual(self.db.execute(
+            "SELECT json_extract(record_json,'$.primaryIp'),json_extract(record_json,'$.notes') "
+            "FROM inventory_devices WHERE id=?", (record['id'],)).fetchone(), ('192.0.2.9', 'Reviewed'))
+        self.assertEqual(self.db.execute('SELECT * FROM device_edit_reservations').fetchall(), [])
+
+        # Devices Edit can change its own record, but Racks Read cannot save the cable.
+        with self.db:
+            self.db.execute("UPDATE account_permission_overrides SET level='edit' "
+                            "WHERE account_id=2 AND section='Devices'")
+            self.db.execute("INSERT INTO account_permission_overrides VALUES(2,'Racks','read')")
+        denied = dict(record=dict(record, id='denied', name='Denied Device', primaryIp=''),
+                      networking=dict(details=details, reviews={}),
+                      portDetails=dict(endpoint=dict(local, deviceId='denied'), connection=cable))
+        before = snapshot()
+        rejection = self.request(create, token=self.reader_token, body=denied)
+        self.assertEqual(rejection[0], 403, rejection[1])
+        self.assertNotIn('Private panel', json.dumps(rejection[1]))
+        self.assertEqual(before, snapshot())
+
+        # Occupancy rejection after Device and address validation also rolls back.
+        occupied = dict(kind='group', deviceId='switch', groupId='ports', position=1)
+        status, reservation = self.request('/api/devices/edit/start', token=self.owner_token,
+                                           body={'deviceId': record['id']})
+        self.assertEqual(status, 200, reservation)
+        status, result = self.request('network-port-details', token=self.owner_token, body={
+            'endpoint': occupied, 'connection': dict(endpoint=dict(kind='patch', accessoryId='panel', position=3),
+                                                     expected=None, poeSource=None)})
+        self.assertEqual(status, 200, result)
+        before = snapshot()
+        occupied_update = dict(update, revision=reservation['revision'], record=dict(record, primaryIp='192.0.2.10'),
+                               portDetails=dict(endpoint=endpoint['id'], connection={
+                                   **cable, 'endpoint': occupied, 'expected': final['cables'][0]}))
+        rejected = self.request(edit, token=self.owner_token, body=occupied_update)
+        self.assertEqual(rejected[0], 400, rejected[1])
+        self.assertRegex(rejected[1]['error'], r'(?i)already|available|occupied')
+        self.assertEqual(before, snapshot())
 
     def test_vlan_only_save_does_not_require_editing_the_cable_counterpart(self):
         endpoint = dict(kind='group', deviceId='switch', groupId='ports', position=1)

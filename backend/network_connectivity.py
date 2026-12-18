@@ -412,7 +412,7 @@ def _find_interface_endpoint(connection, device_id, interface_id):
     ).fetchone()
 
 
-def resolve_network_endpoint(connection, account_id, reference):
+def resolve_network_endpoint(connection, account_id, reference, *, owner_device_id=None):
     """Reuse or materialise one selected endpoint inside an authorised transaction.
 
     Existing IDs may be passed directly. A descriptor may explicitly link a
@@ -422,12 +422,15 @@ def resolve_network_endpoint(connection, account_id, reference):
         raise RuntimeError('Endpoint changes require an inventory transaction')
     if isinstance(reference, str):
         endpoint = _endpoint_by_id(connection, text(reference, 'network endpoint', limit=100))
-        if (not endpoint or not can_access(connection, account_id, _endpoint_section(endpoint), edit=True)
+        if (not endpoint or (owner_device_id is not None and endpoint[2] != owner_device_id)
+                or not can_access(connection, account_id, _endpoint_section(endpoint), edit=True)
                 or not _endpoint_is_valid(connection, endpoint)):
             raise ValueError('Reopen the editor and choose an available network endpoint')
         return endpoint[0]
     proposed = _port_input(reference)
     _, kind, device_id, _, _, group_id, position, interface_id = proposed
+    if owner_device_id is not None and device_id != owner_device_id:
+        raise ValueError('Reopen the editor and choose an available network endpoint')
     _verify_endpoint_permission(connection, account_id, _endpoint_section(proposed), edit=True)
     if not _endpoint_is_valid(connection, proposed):
         raise ValueError('Reopen the editor and choose an available network endpoint')
