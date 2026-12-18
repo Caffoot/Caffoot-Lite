@@ -8,6 +8,7 @@ const {runInNewContext} = require('node:vm');
 const source = readFileSync(require.resolve('../../interface/topology-model.js'), 'utf8');
 const sandbox = {window:{}};
 runInNewContext(source, sandbox);
+runInNewContext(readFileSync(require.resolve('../../interface/topology-connection-list.js'), 'utf8'), sandbox);
 const project = (graph, inventory, options) => JSON.parse(JSON.stringify(
     sandbox.window.caffootTopologyModel.project(graph, inventory, options)));
 
@@ -141,7 +142,7 @@ test('does not infer an unrecorded association or reuse stale unauthorised endpo
     assert.equal(stale.edges.some(row => row.label === 'Physical Connection'), false);
 });
 
-test('trace follows a recorded patch pass-through and stops at an ordinary equipment port', () => {
+test('automatically draws the recorded patch pass-through and labels physical path limits', () => {
     const projectedGraph = {...graph, endpoints:[
         ...graph.endpoints,
         {id:'patch',kind:'patch',accessoryId:'panel',position:1},
@@ -154,8 +155,46 @@ test('trace follows a recorded patch pass-through and stops at an ordinary equip
     ]};
     const scoped = {...inventory, accessories:[{id:'panel',name:'Office Panel'}]};
     const view = project(projectedGraph, scoped, {view:'network',detail:true});
-    const trace = sandbox.window.caffootTopologyModel.trace(projectedGraph, view, 'port-1');
-    assert.deepEqual([...trace.edgeIds].sort(), ['cable:passive','cable:start']);
-    assert.ok(trace.nodeIds.includes('port:patch'));
-    assert.equal(trace.nodeIds.includes('port:server-port'), false);
+    const edgesAt = id => view.edges.filter(row => row.id.startsWith('cable:') &&
+        [row.source,row.target].includes('port:' + id)).map(row => row.id).sort();
+    assert.deepEqual(edgesAt('patch'), ['cable:passive','cable:start']);
+    assert.deepEqual(edgesAt('port-2'), ['cable:passive']);
+    assert.ok(view.edges.every(row => ![row.source,row.target].includes('port:port-2') ||
+        ![row.source,row.target].includes('port:other-switch-port')));
+    const limit = id => view.nodes.find(row => row.id === 'port:' + id).pathLimit;
+    assert.equal(limit('patch'), undefined);
+    assert.match(limit('port-2'), /ends here/);
+    assert.match(limit('port-4'), /No documented connection/);
+});
+
+test('filters documented injector channels and subnet memberships without exposing other endpoints', () => {
+    const connected = {...graph, endpoints:[...graph.endpoints,
+        {id:'in', kind:'injector-in', deviceId:'injector', position:1},
+        {id:'out', kind:'injector-out', deviceId:'injector', position:1},
+        {id:'consumer', kind:'interface', deviceId:'camera', interface:'Camera Input'}
+    ], cables:[{id:'in',endpointA:'port-1', endpointB:'in'},
+        {id:'out',endpointA:'out', endpointB:'consumer'}],
+    injectorPairs:[['in','out']],
+    poePaths:[['injector','camera','out','consumer']]};
+    const fixtures = {...inventory, devices:[...inventory.devices,{id:'injector',name:'Fictional Injector'}],
+        addresses:[...inventory.addresses,{deviceId:'camera',endpointId:'consumer',subnetId:'subnet',address:'192.0.2.11'}]};
+    const filter = {view:'network', detail:true, network:'subnet'};
+    const result = project(connected, fixtures, filter);
+    assert.deepEqual(result.edges.filter(edge => /^(cable|pair):/.test(edge.id)).map(edge => edge.id).sort(),
+        ['cable:in','cable:out','pair:in:out']);
+    assert.ok(result.edges.some(edge => edge.id === 'membership:port-1:workshop-vlan'));
+    assert.ok(result.connectionList.rows.some(row => row.at(-1) === 'Willow Router / Port 25 · SFP+: Tagged: 20'));
+    assert.equal(result.nodes.find(node => node.id === 'port:out').pathLimit,undefined);
+
+    const hidden = {...fixtures, devices:fixtures.devices.filter(device => device.id !== 'camera')};
+    const limited = project(connected, hidden, filter);
+    assert.equal(limited.edges.some(edge => /^(cable:out|pair:)/.test(edge.id)),false);
+    assert.doesNotMatch(JSON.stringify(limited), /Birch Camera|Camera Input/);
+    assert.match(limited.nodes.find(node => node.id === 'port:in').pathLimit, /ends here/);
+
+    const power = project(connected, fixtures, {view:'power', detail:true});
+    assert.ok(power.connectionList.rows.some(row => row.slice(1).join('|') ===
+        'Birch Camera / PoE|Fictional Injector|PoE Out 1'));
+    const overview = project(connected, fixtures, {view:'power'});
+    assert.deepEqual(overview.connectionList.rows,power.connectionList.rows);
 });

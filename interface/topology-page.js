@@ -92,9 +92,7 @@
             else {
                 listHost.replaceChildren();
                 diagram = window.caffootTopologyDiagram.mount(diagramHost, {projection, view:activeView,
-                    detail:choices.detail, onOpenDevice:openDevice, onTrace: endpoint => {
-                        diagram.setTrace(window.caffootTopologyModel.trace(graph, projection, endpoint));
-                    }});
+                    detail:choices.detail, onOpenDevice:openDevice});
             }
             setStatus('');
         }

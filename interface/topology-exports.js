@@ -528,7 +528,8 @@
             if (placed.has(node.id)) return true;
             if (!Array.isArray(layout) && ['vlan','subnet'].includes(node.kind)) return false;
             throw new TypeError('Topology layout is out of date.');
-        }).map(({id, label, addresses}) => ({id, label:[label, ...(addresses ?? [])].join(' · '), ...position(placed.get(id))}));
+        }).map(({id, label, addresses, pathLimit}) => ({id,
+            label:[label, ...(addresses ?? []), pathLimit].filter(Boolean).join(' · '), ...position(placed.get(id))}));
         const drawn = geometry.edges ? new Set(geometry.edges.map(edge => edge.id)) : null;
         const edges = projection.edges.filter(edge => placed.has(edge.source) && placed.has(edge.target) &&
             (!drawn || drawn.has(edge.id)));

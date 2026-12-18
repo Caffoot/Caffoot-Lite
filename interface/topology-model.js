@@ -36,6 +36,8 @@
         const endpoints = index(graph.endpoints);
         const membershipById = graph.vlanMemberships ?? {};
         const connected = [];
+        const injectorPairs = [];
+        const networksByVlan = new Map();
         const standalone = [];
         const savedAddresses = records(inventory.addresses).filter(row => text(row.address) && devices.has(row.deviceId) &&
             (!row.subnetId || subnets.has(row.subnetId) && subnets.get(row.subnetId).kind !== 'container') &&
@@ -115,6 +117,16 @@
             const recorded = vlans.get(links[subnet.id]);
             return recorded && (recorded.parentId ?? null) === scope && vlanNode(recorded) ? recorded : null;
         }
+        for (const subnet of subnets.values()) {
+            if (subnet.kind === 'container') continue;
+            const saved = associatedVlan(subnet);
+            if (!saved) continue;
+            if (!networksByVlan.has(saved.id)) networksByVlan.set(saved.id, []);
+            networksByVlan.get(saved.id).push(subnet.id);
+        }
+        function membershipNetworks(id) {
+            return [vlans.get(id).parentId, ...(networksByVlan.get(id) ?? [])];
+        }
         function memberships(endpointId) {
             if (!Object.hasOwn(membershipById, endpointId)) return [];
             const row = membershipById[endpointId];
@@ -129,7 +141,7 @@
             return {
                 vlanIds,
                 networks:[...(networksByDevice.get(endpoint.deviceId) ?? []),
-                    ...(networksByEndpoint.get(endpoint.id) ?? []), ...vlanIds.map(id => vlans.get(id).parentId)]
+                    ...(networksByEndpoint.get(endpoint.id) ?? []), ...vlanIds.flatMap(membershipNetworks)]
             };
         }
         function add(id, source, target, label, {directed = false, networks = [], vlanIds = [], poePath} = {}) {
@@ -155,7 +167,11 @@
                 const first = endpoints.get(pair[0]), second = endpoints.get(pair[1]);
                 if (first?.kind !== 'injector-in' || second?.kind !== 'injector-out' ||
                         !first.deviceId || first.deviceId !== second.deviceId) continue;
-                if (detail) add(`pair:${first.id}:${second.id}`, endpointNode(first), endpointNode(second), 'PoE Injector Channel');
+                if (detail) {
+                    const source = endpointNode(first), target = endpointNode(second);
+                    if (source && target) injectorPairs.push({id:`pair:${first.id}:${second.id}`, source, target,
+                        label:'PoE Injector Channel', directed:false, locations:place(...source.locations, ...target.locations)});
+                }
             }
             for (const endpoint of endpoints.values()) {
                 const source = endpointNode(endpoint);
@@ -168,7 +184,7 @@
                 for (const [id, label] of memberships(endpoint.id)) {
                     const row = vlans.get(id);
                     add(`membership:${endpoint.id}:${id}`, source, vlanNode(row), label,
-                        {vlanIds:[id], networks:[row.parentId]});
+                        {vlanIds:[id], networks:membershipNetworks(id)});
                 }
             }
             // The input is the existing authorised address projection, not a scan or subnet guess.
@@ -187,7 +203,6 @@
                     {networks:[subnet.id, parentScope(subnet)], vlanIds:[associatedVlan(subnet)?.id]});
             }
             // A subnet-to-VLAN association is logical and requires one explicit authorised identity.
-            const vlanNetworks = new Map();
             for (const row of subnets.values()) {
                 if (row.kind === 'container') continue;
                 const owner = parentScope(row);
@@ -197,8 +212,6 @@
                 if (savedVlan) {
                     add(`subnet-vlan:${row.id}:${savedVlan.id}`, node, vlanNode(savedVlan), 'Subnet VLAN',
                         {networks:[row.id, owner], vlanIds:[savedVlan.id]});
-                    if (!vlanNetworks.has(savedVlan.id)) vlanNetworks.set(savedVlan.id, []);
-                    vlanNetworks.get(savedVlan.id).push(row.id);
                 }
             }
             const scoped = new Map();
@@ -213,7 +226,7 @@
                 if (matches.length !== 1) continue;
                 const [record] = matches;
                 const node = vlanNode(record);
-                if (node) standalone.push({node, networks:[record.parentId, ...(vlanNetworks.get(record.id) ?? [])],
+                if (node) standalone.push({node, networks:membershipNetworks(record.id),
                     vlanIds:[record.id]});
             }
         } else if (view === 'dependencies') {
@@ -277,9 +290,18 @@
             return (!location || locations.includes(location)) && (!network || networks.includes(network)) &&
                 (!vlan || vlanIds.includes(vlan));
         }
-        const selected = connected.filter(row => matches(row.locations, row.networks, row.vlans))
-            .sort((a, b) => compare(a.source.label, b.source.label) || compare(a.target.label, b.target.label) ||
-                compare(a.label, b.label) || compare(a.id, b.id));
+        const selected = connected.filter(row => matches(row.locations, row.networks, row.vlans));
+        const visibleCableEnds = new Set(selected.filter(row => row.id.startsWith('cable:'))
+            .flatMap(row => [row.source.id, row.target.id]));
+        // A filter cannot create a path or reveal an otherwise hidden end of an injector channel.
+        for (const pair of injectorPairs) {
+            if ((!location && !network && !vlan) ||
+                    (visibleCableEnds.has(pair.source.id) && visibleCableEnds.has(pair.target.id))) {
+                selected.push(pair);
+            }
+        }
+        selected.sort((a, b) => compare(a.source.label, b.source.label) || compare(a.target.label, b.target.label) ||
+            compare(a.label, b.label) || compare(a.id, b.id));
         const seen = new Map();
         const edges = selected.map(row => {
             for (const node of [row.source, row.target]) {
@@ -304,51 +326,24 @@
                 seen.set(node.id, {...seen.get(node.id), ...summary});
             }
         }
+        if (view === 'network' && detail) {
+            const physicalDegree = new Map();
+            for (const edge of edges) {
+                if (!edge.id.startsWith('cable:') && !edge.id.startsWith('pair:')) continue;
+                for (const id of [edge.source, edge.target])
+                    physicalDegree.set(id, (physicalDegree.get(id) ?? 0) + 1);
+            }
+            for (const node of seen.values()) {
+                if (!['port', 'socket'].includes(node.kind)) continue;
+                const degree = physicalDegree.get(node.id) ?? 0;
+                if (degree === 1) node.pathLimit = 'Documented path ends here in this view.';
+                if (degree === 0) node.pathLimit = 'No documented connection in this view.';
+            }
+        }
         const connectionList = window.caffootTopologyConnectionList?.project({view, records:selected, graph, inventory});
         return {title:`${titles[view]} Topology`, nodes:[...seen.values()].sort(order), edges, columns, rows,
             connectionList, filters:{locations:locationOptions, networks:networkOptions, vlans:vlanOptions}};
     }
 
-    function tracePath(graph, projection, start) {
-        const visible = new Set(projection.edges.map(edge => edge.id));
-        const nodeIds = new Set();
-        const edgeIds = new Set();
-        const endpoints = index(graph.endpoints);
-        if (!endpoints.has(start)) return {nodeIds:[], edgeIds:[]};
-        const nextByEndpoint = new Map();
-        const add = (from, to, id, passive) => {
-            if (!nextByEndpoint.has(from)) nextByEndpoint.set(from, []);
-            nextByEndpoint.get(from).push([to, id, passive]);
-        };
-        for (const cable of records(graph.cables)) {
-            const id = 'cable:' + cable.id;
-            if (!visible.has(id) || !endpoints.has(cable.endpointA) || !endpoints.has(cable.endpointB)) continue;
-            add(cable.endpointA, cable.endpointB, id, false);
-            add(cable.endpointB, cable.endpointA, id, false);
-        }
-        for (const [first, second] of graph.injectorPairs ?? []) {
-            const id = 'pair:' + first + ':' + second;
-            if (!visible.has(id) || !endpoints.has(first) || !endpoints.has(second)) continue;
-            add(first, second, id, true);
-            add(second, first, id, true);
-        }
-        const visited = new Set();
-        const queue = [[start, true]];
-        for (let i = 0; i < queue.length; i++) {
-            const [identity, forward] = queue[i];
-            const key = JSON.stringify([identity, forward]);
-            if (visited.has(key)) continue;
-            visited.add(key);
-            const current = endpoints.get(identity);
-            nodeIds.add(current.kind === 'socket' ? 'socket:' + current.socketId : 'port:' + identity);
-            for (const [target, edgeId, pair] of nextByEndpoint.get(identity) ?? []) {
-                if (edgeIds.has(edgeId) || !forward && !pair) continue;
-                edgeIds.add(edgeId);
-                queue.push([target, pair || ['patch','socket'].includes(endpoints.get(target).kind)]);
-            }
-        }
-        return {nodeIds:[...nodeIds], edgeIds:[...edgeIds]};
-    }
-
-    window.caffootTopologyModel = Object.freeze({project:topologyProject, trace:tracePath, membershipStates});
+    window.caffootTopologyModel = Object.freeze({project:topologyProject, membershipStates});
 })();

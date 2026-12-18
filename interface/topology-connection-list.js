@@ -72,8 +72,9 @@
                 const firstName = combined(equipmentLabel(record.source), endpointDetail(first));
                 const secondName = combined(equipmentLabel(record.target), endpointDetail(second));
                 const firstState = portVlanSummary(first.id, graph, vlans), secondState = portVlanSummary(second.id, graph, vlans);
-                const vlan = firstState === secondState ? firstState : firstState === notRecorded ? secondState :
-                    secondState === notRecorded ? firstState : firstName + ': ' + firstState + ' · ' + secondName + ': ' + secondState;
+                const vlan = firstState === secondState ? firstState :
+                    [firstState !== notRecorded && firstName + ': ' + firstState,
+                        secondState !== notRecorded && secondName + ': ' + secondState].filter(Boolean).join(' · ');
                 const firstPoe = poeConsumers.has(first.id) || cable.poeSource === second.id &&
                     !['patch', 'socket', 'injector-in'].includes(first.kind);
                 const secondPoe = poeConsumers.has(second.id) || cable.poeSource === first.id &&
@@ -83,7 +84,7 @@
                 cells = [record.source.label, record.target.label, record.label];
             } else if (record.id.startsWith('poe:')) {
                 const path = record.poePath || poe.get(record.id.slice(4));
-                cells = [combined(record.target.label, 'PoE'), record.source.label,
+                cells = [combined(record.target.label, 'PoE'), equipmentLabel(record.source),
                     endpointDetail(endpoints.get(path?.[2])) || notRecorded];
             } else {
                 const feed = power.get(record.id.slice(6));

@@ -28,7 +28,7 @@
         const description = detail ? node.contextLabel || node.description || '' : '';
         const suffix = ' · ' + description;
         const name = description && node.label.endsWith(suffix) ? node.label.slice(0, -suffix.length) : node.label;
-        const notes = detail ? [...new Set([description, ...addresses].filter(Boolean))]
+        const notes = detail ? [...new Set([description, ...addresses, node.pathLimit].filter(Boolean))]
             .filter(value => !name.endsWith(' · ' + value)) : [];
         return {name, notes};
     }
@@ -128,7 +128,7 @@
                 const {name, notes} = cardContent(original, detail);
                 if (logicalNode(original)) notes.push('Logical Network');
                 const label = [name, ...notes].join('\n');
-                const hasActions = detail && original.kind === 'port';
+                const hasActions = detail && original.kind === 'port' && original.deviceId;
                 const lines = label.split('\n').reduce((count, line) => count + Math.max(1, Math.ceil(line.length / 20)), 0);
                 const item = {...original, label, name, notes, accessibleLabel:original.label,
                     x:left, y:top, width:cardWidth,
@@ -214,7 +214,7 @@
         return region;
     }
 
-    function mount(host, {projection, view = 'network', detail = false, onOpenDevice, onTrace} = {}) {
+    function mount(host, {projection, view = 'network', detail = false, onOpenDevice} = {}) {
         const geometry = layout(projection, view, detail);
         const section = element('section', 'topology-diagram');
         section.setAttribute('aria-label', projection.title);
@@ -251,7 +251,6 @@
         section.append(viewport);
         if (!geometry.nodes.length) viewport.append(element('p', 'topology-diagram-empty', 'No documented connections match this view.'));
         const points = new Map(geometry.nodes.map(node => [node.id, node]));
-        const pathElements = new Map(), nodeElements = new Map();
         const paths = svgElement('svg', {width:geometry.width, height:geometry.height, 'aria-hidden':true,
             class:'topology-diagram-lines'});
         const defs = svgElement('defs');
@@ -275,7 +274,6 @@
             const path = svgElement('path', {d:route.d, class:'topology-diagram-edge' + (edge.logical ? ' is-logical' : ''), fill:'none'});
             if (edge.directed) path.setAttribute('marker-end', 'url(#' + arrowId + ')');
             paths.append(path);
-            pathElements.set(edge.id, path);
             // Visible captions distinguish related but different recorded edge types.
             if (view !== 'network' || edge.logical || edge.id.startsWith('pair:')) {
                 const caption = element('span', 'topology-diagram-edge-label', edge.label);
@@ -292,38 +290,31 @@
                 points.get(edge.target).label + ' · ' + edge.label));
         section.append(alternatives);
         for (const item of geometry.nodes) {
-            const endpointId = item.endpointId || (item.kind === 'port' ? item.id.slice('port:'.length) : null);
-            const trace = view === 'network' && detail && endpointId && typeof onTrace === 'function';
             const open = item.deviceId && typeof onOpenDevice === 'function';
-            const tag = open && !trace ? 'button' : 'div';
+            const openAction = open && view === 'network' && detail && item.kind === 'port';
+            const tag = open && !openAction ? 'button' : 'div';
             const logical = ['vlan', 'subnet'].includes(item.kind);
             const card = element(tag, 'topology-diagram-node' + (logical ? ' is-logical' : ''));
             place(card, item);
             card.append(element('span', 'topology-diagram-node-label', item.name));
-            if (item.notes.length) card.append(element('span', 'topology-diagram-node-context', item.notes.join('\n')));
+            const context = item.notes.filter(note => note !== item.pathLimit);
+            if (context.length) card.append(element('span', 'topology-diagram-node-context', context.join('\n')));
+            if (item.pathLimit) card.append(element('span', 'topology-diagram-node-context', item.pathLimit));
             if (tag === 'button') {
                 card.type = 'button';
                 card.setAttribute('aria-label', 'Open ' + item.accessibleLabel);
                 card.onclick = () => onOpenDevice(item.deviceId, card);
             }
-            if (trace) {
+            if (openAction) {
                 const actions = element('div', 'topology-diagram-actions');
-                const traceButton = element('button', 'btn btn-outline topology-diagram-link', 'Trace');
-                traceButton.type = 'button';
-                traceButton.setAttribute('aria-label', 'Trace ' + item.accessibleLabel);
-                traceButton.onclick = () => onTrace(endpointId, traceButton);
-                actions.append(traceButton);
-                if (open) {
-                    const openButton = element('button', 'btn btn-outline topology-diagram-link', 'View Device');
-                    openButton.type = 'button';
-                    openButton.setAttribute('aria-label', 'Open ' + item.accessibleLabel);
-                    openButton.onclick = () => onOpenDevice(item.deviceId, openButton);
-                    actions.append(openButton);
-                }
+                const openButton = element('button', 'btn btn-outline topology-diagram-link', 'View Device');
+                openButton.type = 'button';
+                openButton.setAttribute('aria-label', 'Open ' + item.accessibleLabel);
+                openButton.onclick = () => onOpenDevice(item.deviceId, openButton);
+                actions.append(openButton);
                 card.append(actions);
             }
             chart.append(card);
-            nodeElements.set(item.id, card);
         }
         for (const group of geometry.groups) {
             const boundary = element('section', 'topology-diagram-vlan');
@@ -392,12 +383,7 @@
         });
         viewport.addEventListener('lostpointercapture', () => { dragging = null; });
         setScale(1);
-        function setTrace({edgeIds = [], nodeIds = []} = {}) {
-            const selectedEdges = new Set(edgeIds), selectedNodes = new Set(nodeIds);
-            for (const [id, path] of pathElements) path.classList.toggle('is-traced', selectedEdges.has(id));
-            for (const [id, card] of nodeElements) card.classList.toggle('is-traced', selectedNodes.has(id));
-        }
-        return {geometry:() => geometry, setTrace, destroy:() => section.remove()};
+        return {geometry:() => geometry, destroy:() => section.remove()};
     }
 
     window.caffootTopologyDiagram = Object.freeze({layout, mount});

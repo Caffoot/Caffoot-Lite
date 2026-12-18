@@ -97,8 +97,10 @@ async function checkWorkspace({page, context, address, browser, tmp}) {
     await page.setViewportSize({width:1440,height:950});
     await page.evaluate(() => caffootSetTheme('light'));
 
-    await root.getByRole('button',{name:/Trace Fictional Switch · Port 25/}).click();
-    assert.equal(await root.locator('.topology-diagram-edge.is-traced').count(),1);
+    await root.locator('.topology-diagram-edge').first().waitFor();
+    assert.equal(await root.getByRole('button',{name:/^Trace/}).count(),0);
+    assert.equal(await root.locator('.topology-diagram-edge').count(),1);
+    assert.equal(await root.getByText('Documented path ends here in this view.', {exact:true}).count(),2);
     await root.getByRole('button',{name:/Open Fictional Server · Port 25/}).click();
     await page.locator('#modal-container .device-review-dialog').waitFor();
     assert.match(await page.locator('#modal-container').innerText(), /Fictional Server/);
@@ -117,6 +119,7 @@ async function checkWorkspace({page, context, address, browser, tmp}) {
     assert.match(diagram,/Fictional Switch/);
     assert.match(diagram,/dashed=1/);
     assert.match(diagram,/192\.0\.2\.8/);
+    assert.match(diagram,/Documented path ends here in this view/);
     assert.match(diagram,/edge="1".*source="node-/);
     assert.doesNotMatch(diagram,/Workshop Sentinel|Private Note Sentinel/);
     await root.getByText('Export',{exact:true}).click();
@@ -124,8 +127,13 @@ async function checkWorkspace({page, context, address, browser, tmp}) {
     await root.getByRole('button',{name:'Connection List',exact:true}).click();
     assert.match(await root.locator('tbody').innerText(), /Fictional Switch.*Port 25/s);
     const text = await download(root.getByRole('button',{name:'Download TXT',exact:true}),'txt');
-    assert.match(text,/Untagged: 42/);
+    assert.match(text,/Fictional Switch \/ Port 25: Tagged: Not A Member · Untagged: 42/);
     assert.doesNotMatch(text,/Workshop Sentinel/);
+    const csv = await download(root.getByRole('button',{name:'Download CSV',exact:true}),'csv');
+    assert.match(csv,/Fictional Switch \/ Port 25: Tagged: Not A Member · Untagged: 42/);
+    const pdf = await download(root.getByRole('button',{name:'Download PDF',exact:true}),'pdf');
+    const attributed = Buffer.from('Untagged: 42','utf16le').swap16().toString('hex');
+    assert.ok(pdf.includes(attributed), 'PDF includes the same endpoint attribution');
     await root.getByRole('tab',{name:'Network',exact:true}).focus();
     await page.keyboard.press('ArrowRight');
     assert.equal(await root.getByRole('tab',{name:'Dependencies',exact:true}).getAttribute('aria-selected'),'true');

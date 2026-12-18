@@ -44,7 +44,7 @@ async function checkTopologyDiagram() {
             window.events = [];
             window.renderer = caffootTopologyDiagram.mount(document.querySelector('#test-root'),{
                 projection, view:'network', detail:true,
-                onOpenDevice:id=>window.events.push(['open',id]), onTrace:id=>window.events.push(['trace',id])
+                onOpenDevice:id=>window.events.push(['open',id])
             });
             return renderer.geometry();
         });
@@ -68,20 +68,20 @@ async function checkTopologyDiagram() {
         assert.ok(result.nodes.some(node=>node.id==='subnet:standalone'&&node.label.includes('192.0.2.0/24')));
         const standalone = page.locator('.topology-diagram-node.is-logical').filter({hasText:'Fictional Standalone Subnet'});
         assert.match(await standalone.innerText(), /Fictional Standalone Subnet · 192\.0\.2\.0\/24\s+Logical Network/);
-        const traceControl = page.getByRole('button', {name:'Trace Fictional Switch · Port 3'});
-        assert.match(await traceControl.getAttribute('class'), /\bbtn btn-outline\b/);
-        assert.ok((await traceControl.boundingBox()).height >= 44);
+        assert.equal(await page.getByRole('button', {name:/^Trace/}).count(),0);
+        assert.equal(await page.locator('.topology-diagram-edge').count(),2);
+        assert.equal(await page.getByText('Documented path ends here in this view.', {exact:true}).count(),4);
+        const openControl = page.getByRole('button', {name:'Open Fictional Switch · Port 3'});
+        assert.match(await openControl.getAttribute('class'), /\bbtn btn-outline\b/);
+        assert.ok((await openControl.boundingBox()).height >= 44);
         const table = page.getByRole('table', {name:'Documented Port Membership'});
         assert.match(await table.getByRole('row', {name:/Switch · Port 1/}).innerText(), /Not A Member\s+VLAN 10.*VLAN 20/s);
         assert.match(await table.getByRole('row', {name:/Switch · Port 5/}).innerText(), /Not Recorded\s+Not Recorded/);
-        await page.getByRole('button',{name:'Trace Fictional Switch · Port 3'}).focus();
+        await openControl.focus();
         await page.keyboard.press('Enter');
         await page.getByRole('button',{name:'Open Fictional Server · Port 1'}).focus();
         await page.keyboard.press('Space');
-        assert.deepEqual(await page.evaluate(()=>window.events), [['trace','port3'],['open','server']]);
-        await page.evaluate(()=>renderer.setTrace({edgeIds:['cable:wire3'],nodeIds:['port:port3']}));
-        assert.equal(await page.locator('.topology-diagram-edge.is-traced').count(),1);
-        assert.equal(await page.locator('.topology-diagram-node.is-traced').count(),1);
+        assert.deepEqual(await page.evaluate(()=>window.events), [['open','switch'],['open','server']]);
         await page.getByRole('button',{name:'Zoom In'}).click();
         assert.equal(await page.locator('.topology-zoom-value').innerText(),'115%');
         await page.getByRole('button',{name:'Fit Diagram'}).click();
@@ -128,12 +128,16 @@ async function checkTopologyDiagram() {
                     {id:'dep:2',source:'two',target:'one',directed:true,label:'Network Infrastructure'}
                 ]
             }});
-            return {powerEdges,markers,powerLabels,dependencies:dependencies.geometry().edges};
+            return {powerEdges,markers,powerLabels,dependencies:dependencies.geometry().edges,
+                dependencyMarkers:host.querySelectorAll('.topology-diagram-edge[marker-end]').length,
+                manualControls:[...host.querySelectorAll('button')].some(button => button.textContent.includes('Trace'))};
         });
         assert.equal(simple.powerEdges[0].directed,true);
         assert.deepEqual(simple.powerLabels,['Fictional PDU · Outlet 2','Fictional Server · Input 1']);
         assert.equal(simple.markers,1);
         assert.deepEqual(simple.dependencies.map(edge=>[edge.source,edge.target]),[['one','two'],['two','one']]);
+        assert.equal(simple.dependencyMarkers,2);
+        assert.equal(simple.manualControls,false);
         const logical = await page.evaluate(() => {
             const projection = caffootTopologyModel.project({},{
                 subnets:[{id:'logical',name:'Fictional Logical Subnet',cidr:'198.51.100.0/24'}],

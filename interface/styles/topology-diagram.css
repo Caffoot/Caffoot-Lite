@@ -2,7 +2,6 @@
 .topology-diagram {
     --topology-physical: #55718b;
     --topology-logical: #574ca2;
-    --topology-trace: #084892;
     max-width: 100%;
     min-width: 0;
     padding: 16px;
@@ -14,7 +13,6 @@
 html.dark .topology-diagram {
     --topology-physical: #a9bbce;
     --topology-logical: #b7aefb;
-    --topology-trace: #9dc9ff;
 }
 .topology-diagram-head,
 .topology-diagram-zoom {
@@ -83,10 +81,6 @@ html.dark .topology-diagram {
     stroke: var(--topology-logical);
     stroke-dasharray: 5 5;
 }
-.topology-diagram-edge.is-traced {
-    color: var(--topology-trace);
-    stroke-width: 4;
-}
 .topology-diagram-edge-label {
     position: absolute;
     max-width: 170px;
@@ -130,10 +124,6 @@ html.dark .topology-diagram {
 }
 .topology-diagram button.topology-diagram-node:hover {
     background: var(--theme-hover, #eaf2fa);
-}
-.topology-diagram-node.is-traced {
-    outline: 3px solid var(--topology-trace);
-    outline-offset: 1px;
 }
 .topology-diagram-node-context {
     width: 100%;
