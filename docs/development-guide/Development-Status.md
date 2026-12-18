@@ -117,6 +117,8 @@ Alan can supply the existing originals or durable references where available. Do
 
 - **Connected Infrastructure Storage And Source Editors:** At [`325288f`](https://github.com/Caffoot/Caffoot-Lite/commit/325288f40b2e7345c2a29ddc93ed245928e78d9c), the additive schema 38 checkpoint integrates authorised network, VLAN, dependency and power relationships. The current test record records only the executed coverage. The final shared Topology presentation, original visual comparisons and release recovery acceptance are separate.
 
+- **IP Camera And NVR:** At [`43a686d`](https://github.com/Caffoot/Caffoot-Lite/commit/43a686d0f66580495a1fdc1874ccb07eafd1bdce), the existing Device editor applies the four fixed Camera mounts and retains the three NVR mounts. **Other** remains a Camera Type. Existing custom Device Types and records are unchanged. The release test record distinguishes verified editor behaviour from remaining Topology checks.
+
 ### Technical Implementation Preparation
 
 Reviewed existing source at `217392175b427c25c69b58c6cf5826082c1308c3` and Alan’s checkpoints for [physical connections](https://github.com/Caffoot/Caffoot-Lite/pull/604#issuecomment-7833359421), [Locations and VLANs](https://github.com/Caffoot/Caffoot-Lite/pull/604#issuecomment-7833380542), [dependencies and power](https://github.com/Caffoot/Caffoot-Lite/pull/604#issuecomment-7833396238), and [permissions, recovery and exports](https://github.com/Caffoot/Caffoot-Lite/pull/604#issuecomment-7833414434). The following is the proposed implementation approach for Alan’s technical review, not a new product approval, schema decision or runtime result.

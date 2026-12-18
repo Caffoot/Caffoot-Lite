@@ -107,6 +107,8 @@ With **Devices Edit**, open **Devices → Add Device** and choose the type. Revi
 | NAS | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Floor Standing, Unknown |
 | Printer | On A Desk | On A Shelf, Floor Standing, Unknown |
 | Scanner | On A Desk | On A Shelf, Floor Standing, Unknown |
+| IP Camera | Wall Mounted | Ceiling Mounted, Pole Mounted, On A Desk |
+| Network Video Recorder (NVR) | Rack Mounted | On A Shelf, On A Desk |
 | Access Point | Ceiling Mounted | Wall Mounted, Pole Mounted, On A Desk, On A Shelf, Unknown |
 | Wireless LAN Controller | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted, Unknown |
 | PDU | Rack Mounted | Under A Desk, On A Desk, On A Shelf, Wall Mounted, Floor Standing, Unknown |
@@ -123,6 +125,12 @@ If you change the type in a new Device and the choice is no longer suitable, the
 **On A Desk**, **Under A Desk** and **On A Shelf** are distinct choices.
 
 **On A Shelf** does not require a rack. If you choose a rack, you must select an existing shelf within it. See [Network Racks: Mounting And Shelf Placement](Racks.md).
+
+### IP Cameras And Network Video Recorders
+
+For an **IP Camera**, choose its mounting in **General**, then record the **Camera Type** in **Hardware** if known. **Other** is a camera type, not a mounting choice.
+
+For a **Network Video Recorder (NVR)**, use **Hardware** to record the **Number Of Camera Channels** and any known drive details. Use the existing storage controls for the type, quantity and size of its drives. Add a Port Group only for physical ports the recorder has. A port count does not record any connection or establish that a camera receives power.
 
 ### Editing Existing Devices
 
