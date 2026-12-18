@@ -16,19 +16,19 @@ Topology shows documented relationships, not live network status. Your permissio
 
 1. Choose a view and, if useful, a **Location**. In **Network**, you can also filter by **Network** or **VLAN** when those records are available to you.
 2. Use **Zoom In**, **Zoom Out** or **Fit Diagram** to inspect the diagram. Pan within the diagram to see more without moving the page sideways.
-3. In **Port Detail**, choose **Trace** to follow documented physical paths. A trace stops where the documentation ends. Select equipment or use **View Device** to open its existing details.
+3. Follow the displayed connections without selecting a separate action. In **Port Detail**, the diagram marks where a physical path ends in the current view. It does not show live reachability or infer connections through equipment. Select equipment or use **View Device** to open its existing details.
 
-![Network Port Detail showing a solid physical cable, dashed VLAN context and the documented membership table](screenshots/topology-network-port-detail.png)
+![Network Port Detail showing the documented cable and where its path ends, alongside VLAN context and the membership table](screenshots/topology-documented-network-path.png)
 
-See the [mobile diagram in Dark Mode](screenshots/topology-network-port-detail-mobile-dark.png), [Dependencies diagram](screenshots/topology-dependencies-dark.png) or [Power Outlet Detail](screenshots/topology-power-outlet-detail.png).
+See the [mobile diagram in Dark Mode](screenshots/topology-documented-network-path-mobile-dark.png), [Dependencies diagram](screenshots/topology-dependencies-dark.png) or [Power Outlet Detail](screenshots/topology-power-outlet-detail.png).
 
 ## Read Or Download A Connection List
 
-1. Choose **Connection List** to see the same filtered records grouped by Location. Check the count for the current view.
+1. Choose **Connection List** to see the same filtered records grouped by Location. Check the count for the current view. If the two ends of a cable have different VLAN information, the list names the port to which each recorded value applies. For PoE, **Power Source** names the supplying equipment and **Outlet** identifies its recorded port.
 2. Choose **Download PDF**, **Download CSV** or **Download TXT**. Choose **Diagram** to return to the diagram.
 3. To download a diagram instead, open **Export** and choose **Download Draw.io** or **Download PDF**.
 
-![Connection List showing documented equipment ports and VLAN context for the selected Location](screenshots/topology-connection-list.png)
+![Connection List showing documented equipment ports and VLAN context for the selected Location](screenshots/topology-network-connection-list.png)
 
 ## Check The Result
 
