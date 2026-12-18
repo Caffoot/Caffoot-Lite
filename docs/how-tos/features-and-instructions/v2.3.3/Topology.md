@@ -16,7 +16,7 @@ Topology shows documented relationships, not live network status. Your permissio
 
 1. Choose a view and, if useful, a **Location**. In **Network**, you can also filter by **Network** or **VLAN** when those records are available to you.
 2. Use **Zoom In**, **Zoom Out** or **Fit Diagram** to inspect the diagram. Pan within the diagram to see more without moving the page sideways.
-3. Follow the displayed connections without selecting a separate action. In **Port Detail**, the diagram marks where a physical path ends in the current view. It does not show live reachability or infer connections through equipment. Select the equipment box to open its existing Device Details. There is no separate button on the box.
+3. Follow the displayed connections without selecting a separate action. In **Port Detail**, the diagram marks where a physical path ends in the current view. It does not show live reachability or infer connections through equipment. Select the equipment box to open its Device Details.
 
 ![Network Port Detail showing the documented cable and where its path ends, alongside VLAN context and the membership table](screenshots/topology-selectable-equipment.png)
 
