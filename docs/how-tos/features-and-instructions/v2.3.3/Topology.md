@@ -1,0 +1,35 @@
+# Topology And Connection Lists
+
+[← All Feature Guides](README.md)
+
+## Before You Start
+
+Topology shows documented relationships, not live network status. Your permissions determine which equipment and connections you can see and export. Open **IT → Topology**. If it is not available, check your section access with an administrator.
+
+## Choose A View
+
+- **Network** shows documented cables and ports. Choose **Port Detail** to see recorded port labels, addresses and VLAN membership. Solid lines represent physical connections; dashed boundaries group recorded VLAN information. An IP address alone does not establish VLAN membership.
+- **Dependencies** shows which equipment depends on another record. Follow the direction of **Depends On**.
+- **Power** shows recorded feeds from the source to the equipment it powers. Choose **Outlet Detail** to see recorded inputs and outlets. Unrecorded values are not inferred.
+
+## Inspect A Diagram
+
+1. Choose a view and, if useful, a **Location**. In **Network**, you can also filter by **Network** or **VLAN** when those records are available to you.
+2. Use **Zoom In**, **Zoom Out** or **Fit Diagram** to inspect the diagram. Pan within the diagram to see more without moving the page sideways.
+3. In **Port Detail**, choose **Trace** to follow documented physical paths. A trace stops where the documentation ends. Select equipment or use **View Device** to open its existing details.
+
+![Network Port Detail showing a solid physical cable, dashed VLAN context and the documented membership table](screenshots/topology-network-port-detail.png)
+
+See the [mobile diagram in Dark Mode](screenshots/topology-network-port-detail-mobile-dark.png), [Dependencies diagram](screenshots/topology-dependencies-dark.png) or [Power Outlet Detail](screenshots/topology-power-outlet-detail.png).
+
+## Read Or Download A Connection List
+
+1. Choose **Connection List** to see the same filtered records grouped by Location. Check the count for the current view.
+2. Choose **Download PDF**, **Download CSV** or **Download TXT**. Choose **Diagram** to return to the diagram.
+3. To download a diagram instead, open **Export** and choose **Download Draw.io** or **Download PDF**.
+
+![Connection List showing documented equipment ports and VLAN context for the selected Location](screenshots/topology-connection-list.png)
+
+## Check The Result
+
+The list and downloads show the documented records you are allowed to see, using the selected view and filters. Topology does not edit records or configure equipment. To change documented VLANs or memberships, use [IPAM and the appropriate port editor](IPAM.md#view-documented-port-membership). To move equipment between racks without changing its connections, see [Review Connections Before Moving Between Racks](Racks.md#review-connections-before-moving-between-racks).

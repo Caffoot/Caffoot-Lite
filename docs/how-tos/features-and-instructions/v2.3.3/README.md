@@ -33,7 +33,7 @@ The same navigation works from [Device Inventory](Devices.md#find-equipment-and-
 
 ## Help & Guides And About
 
-Open **My Account → Help & Guides** to read eleven expandable Quick Help topics offline. Their online links lead to the version-specific documentation snapshot built into that application revision. **About** shows the installed version, official project resources and offline **Software Licences**. Caffoot Lite is free, open-source, self-hosted IT management for small businesses and home labs.
+Open **My Account → Help & Guides** to read eleven expandable Quick Help topics offline. Their online links lead to the version-specific documentation snapshot built into that application revision. For documented network, dependency and power connections, read [Topology And Connection Lists](Topology.md). **About** shows the installed version, official project resources and offline **Software Licences**. Caffoot Lite is free, open-source, self-hosted IT management for small businesses and home labs.
 
 ## Import, Upgrade And Recovery
 
@@ -57,6 +57,7 @@ This is a change to how dates are **entered and shown**, not to the dates alread
 | --- | --- |
 | Find, record, edit and manage physical Devices or virtual machines | [Devices: Creating, Editing And Managing Equipment](Devices.md) |
 | Manage subnets, address blocks, VLANs, reservations and address allocations | [IPAM: Subnets, VLANs And Individual Addresses](IPAM.md) |
+| View or export documented network, infrastructure and power connections | [Topology And Connection Lists](Topology.md) |
 | Record racks, inspect elevations, place equipment and manage shelves/accessories | [Network Racks](Racks.md) |
 | Enable optional features, record basic IPv4 or explicitly link to IPAM | [Optional Features, Basic IPv4 And Link To IPAM](Optional-Features-and-Link-To-IPAM.md) |
 
