@@ -100,10 +100,17 @@ The following ten original mock-up source definitions are preserved in GitHub wi
 | [PoE Injector](https://github.com/Caffoot/Caffoot-Lite/issues/313#issuecomment-7832896976) | [Approval](https://github.com/Caffoot/Caffoot-Lite/issues/313#issuecomment-7831372958) | Single-channel example; [later channel-pairing approval](https://github.com/Caffoot/Caffoot-Lite/issues/313#issuecomment-7832514490) governs multi-port injectors. |
 | [Power Topology: PoE Example](https://github.com/Caffoot/Caffoot-Lite/issues/313#issuecomment-7832968169) | [Approval](https://github.com/Caffoot/Caffoot-Lite/issues/313#issuecomment-7814954302) | Example power path, not the final shared Topology layout. |
 
-Original source or rendered evidence not found in the reviewed GitHub records:
+Steve approved three replacement designs on 18 December 2026. These are written visual transcriptions, not recovered originals or application screenshots:
 
-- The final overall Topology and Connection List visual, across its Network, Dependencies and Power views. The PoE example above does not establish that layout.
-- Power Connection, network and power wall socket selection, inline creation and bulk creation/preview; Add Dependency and Review Connections.
+| Approved Replacement | Layout And Behaviour |
+| --- | --- |
+| [Topology, including VLANs](https://github.com/Caffoot/Caffoot-Lite/pull/604#issuecomment-7835382813) | Shared view selector, filters, applicable detail controls, diagram and Connection List access. In Network Port Detail, solid physical paths and dashed logical VLAN grouping are distinct; the documented port membership table shows each recorded state. Power follows the saved supply direction; Dependencies uses directed **Depends On** arrows. |
+| [Connection List](https://github.com/Caffoot/Caffoot-Lite/pull/604#issuecomment-7835397287) | Location groups, applicable filters, permission-scoped counts and direct PDF, CSV and TXT downloads from the same authorised projection as the diagram. Show equipment and ports with explicit VLAN context, directed dependencies and power consumer/source/outlet. |
+| [Review Connections](https://github.com/Caffoot/Caffoot-Lite/pull/604#issuecomment-7835419543) | Device heading, current and destination Rack cards, grouped Network and Power tables with authorised counts, then the preservation notice and **Cancel**/**Confirm Move**. Existing placement rules and no-review paths remain unchanged. |
+
+Other original source or rendered evidence not found in the reviewed GitHub records:
+
+- Power Connection, network and power wall socket selection, inline creation and bulk creation/preview; Add Dependency.
 - IP Camera and NVR configuration examples. The written approvals settle their mounting and behaviour; absence of the visual examples is not an open design decision.
 - Exact responsive or interaction states not evident from the preserved definitions. For example, the archived Network Port Details source predates the explicit Tagged VLANs states; the written clarification governs that control without changing the layout.
 
@@ -123,7 +130,9 @@ Alan can supply the existing originals or durable references where available. Do
 
 - **VLAN Management, Location Sockets And Connection Projections:** At [`04a87a8`](https://github.com/Caffoot/Caffoot-Lite/commit/04a87a878f28485913ba4c133432a0c5fb9cae2b), the existing IPAM and Location tools support independent VLANs, documented membership and single or bulk socket creation. Unambiguous subnet links use stable VLAN IDs without altering historical IPAM records. An authorised Rack reader can view documented patch-panel paths. The read-only Rack move projection and shared Topology export adapters passed isolated checks; the final approved shared screen and Rack move confirmation are not claimed as implemented.
 
-- **Optional Hardware Numbering And Power Inputs:** At [`fefde50`](https://github.com/Caffoot/Caffoot-Lite/commit/fefde50199c3e2f6c6d4eb4a2f17b12f6f3fb15c), the existing Hardware editor records confirmed port numbers and optional physical power input counts. The changes retain the same port and feed identities and do not create connections. The release test record distinguishes this completed editor work from the pending original Topology, Connection List and Rack move designs.
+- **Optional Hardware Numbering And Power Inputs:** At [`fefde50`](https://github.com/Caffoot/Caffoot-Lite/commit/fefde50199c3e2f6c6d4eb4a2f17b12f6f3fb15c), the existing Hardware editor records confirmed port numbers and optional physical power input counts. The changes retain the same port and feed identities and do not create connections. The release test record distinguishes this completed editor work from the later approved replacement designs.
+
+- **Shared Topology, Connection List And Rack Move Review:** At [`7387101`](https://github.com/Caffoot/Caffoot-Lite/commit/7387101a1f5c3e98d76f56127431173e68d84b89), the three approved replacement designs are implemented. The diagram, list and downloads use authorised recorded data; a confirmed Rack move changes placement only. Local checks and the remaining acceptance work are recorded in the [v2.3.3 test record](../development-handovers/v2.3.3-Tests.md). Independent technical review and release acceptance remain outstanding.
 
 ### Technical Implementation Preparation
 

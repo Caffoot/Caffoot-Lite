@@ -35,6 +35,22 @@ IP Address Management (IPAM) records planned address space and saved allocations
 
 **CIDR** combines a network address and prefix length. For example, `192.0.2.0/24` has usable host addresses `192.0.2.1`–`192.0.2.254`; the network and broadcast boundaries are not usable hosts. A **gateway** is the router address for that network. A **VLAN** is a numbered logical network association, not an address pool by itself. Use **Add Subnet** to record a network with individual IPs. Use **Create IP Address Block** for CIDR containment, or **Create Network Group** to organise networks by place or purpose.
 
+## Read Topology And Connection Lists
+
+Open **IT → Topology** to see the records your account can read. **Network** separates physical cables from logical subnet and VLAN information. **Port Detail** shows explicitly documented tagged and untagged membership. A dashed VLAN boundary does not show a cable, and an IP address does not prove membership.
+
+Choose **Dependencies** for recorded **Depends On** relationships or **Power** to follow documented feeds. **Outlet Detail** shows recorded inputs and outlets. An unrecorded outlet or port remains unrecorded; neither view shows live status.
+
+1. Choose the view and an optional **Location**. In **Network**, you can also filter by **Network** and **VLAN** where your permissions allow it.
+2. Use **Zoom In**, **Zoom Out** and **Fit** to inspect the diagram. In **Port Detail**, **Trace** follows only documented physical paths and stops where they end. Select a Device to open its existing details.
+3. Use **Connection List** to read the same filtered connections by Location. Choose **Download PDF**, **Download CSV** or **Download TXT**, or return to **Diagram**. From the diagram’s **Export** menu you can download a PDF or an editable Draw.io file.
+
+Topology is read-only. Make changes in the authorised Device, IPAM or Rack editor. Restricted records do not appear in the diagram, list or downloads.
+
+![Topology Port Detail showing a physical cable, separate logical VLAN grouping and port membership](screenshots/topology-port-detail.png)
+
+![Connection List grouped by Location with recorded endpoints and VLAN membership](screenshots/topology-connection-list.png)
+
 ### Read Address States And Totals
 
 | Status | What It Means |

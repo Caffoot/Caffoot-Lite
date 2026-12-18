@@ -121,6 +121,14 @@ For new Racks or a change to an existing Rack’s height, enter a whole number f
 
 *U2 is still displayed, but it is unavailable for this placement. Choose another Start U before saving; the editor does not move the item automatically.*
 
+### Review Connections Before Moving Between Racks
+
+When you move a Device to another rack and have access to its documented connections, **Review Connections** shows the current and destination racks followed by the permitted Network and Power connections. Choose **Confirm Move** to save the placement without changing its connections, or **Cancel** to leave placement unchanged. Same-rack moves and moves without connections visible to your account do not need this review.
+
+If the reviewed connections or placement change before confirmation, reopen the move and check the updated information. All existing Rack placement validation still applies. To change a connection, use the authorised Device editor; the Rack move does not disconnect anything.
+
+![Review Connections showing current and destination racks, documented connections and move actions](screenshots/topology-rack-review.png)
+
 ## Move Or Remove A Device From A Rack
 
 1. In Rack View, use the mounted item's **Edit placement** action to choose another offered face/start position and save with **Mount Device**. Check the result before making another change. Cancel leaves the prior position.
