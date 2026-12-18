@@ -1930,7 +1930,6 @@ function hierarchyValidateTypes(subnets) {
         } catch (_) { /* Local preferences may be unavailable in private browsing. */ }
 
         function switchTab(tabId) {
-            document.getElementById('rack-print-frame')?.remove();
             currentTab = tabId;
             document.querySelectorAll('#sidebar .nav-item[data-tab]').forEach(button => {
                 const selected = button.dataset.tab === tabId;
@@ -2588,68 +2587,42 @@ function hierarchyValidateTypes(subnets) {
             }
             return result;
         }
-        function printRackElevation(rackId) {
-            const rack = appState.racks.find(r=>r.id===rackId);
+        function downloadRackElevation(rackId) {
+            if (!inventoryIntegrityRepairBridge?.canViewSection('Racks')) return;
+            const rack = appState.racks.find(record => record.id === rackId);
             if (!rack) { showToast('Rack not found.', 'error'); return; }
-            const safe = value => escapeHtml(String(value ?? ''));
-            const pages=['front','rear'].map(face=>{
-                const usage=getOccupiedRackUnits(rack,face);
-                const slots=Array.from({length:Number(rack.heightU)},(_,i)=>Number(rack.heightU)-i).map(u=>{
-                    const d=appState.devices.find(d=>isCentralRackDevice(d)&&d.rackId===rack.id&&(d.face||'front')===face&&Number(d.rackUStart)<=u&&Number(d.rackUEnd||d.rackUStart)>=u);
-                    const a=(appState.rackAccessories||[]).find(a=>a.rackId===rack.id&&a.face===face&&!['pdu_vertical','cable_vertical'].includes(a.type)&&Number(a.startU)<=u&&Number(a.startU)+Number(a.heightU)-1>=u);
-                    const item=d||a;
-                    const name=d?.name||a?.name||'';
-                    const cls=d?'device':a?'accessory':'empty';
-                    const first=d?u===Number(d.rackUEnd||d.rackUStart):a?u===Number(a.startU)+Number(a.heightU)-1:false;
-                    return renderInterfaceTemplate("racks/slots-1",[cls,u,item&&first?safe(name):item?'↳':'']);
-                }).join('');
-                const rails=[...(appState.rackAccessories||[]).filter(a=>a.rackId===rack.id&&a.face===face&&['pdu_vertical','cable_vertical'].includes(a.type)),...verticalPduRailRecords(rack.id,face)].sort((a,b)=>Number(b.startU)-Number(a.startU)).map(a=>renderInterfaceTemplate("racks/rails-1",[safe(a.name||rackAccessoryTypeDefinitions[a.type]?.label||'Vertical accessory'),safe(a.side==='right'?'Right':'Left'),safe(a.startU),safe(Number(a.startU)+Number(a.heightU)-1)])).join('');
-                return renderInterfaceTemplate("racks/print-capacity-page",[face==='front'?'Front':'Rear',usage.occupied,usage.available,usage.percent,slots,rails?renderInterfaceTemplate("racks/print-equipment-list",[rails]):'<p>None fitted</p>']);
-            }).join('');
-            const html = renderInterfaceTemplate("racks/print-rack-elevation-1",[safe(rack.name),safe(rack.name),safe(rack.location||''),safe(rack.heightU),safe(new Date().toLocaleString('en-GB')),pages]);
-            // Keep normal printing until the same-tab trial passes browser acceptance.
-            if (new URLSearchParams(window.location.search).get('rack-print') === 'same-tab') {
-                printRackElevationInFrame(html);
-                return;
-            }
-            const w=window.open('','_blank');
-            if (!w) { showToast('Allow pop-ups to print the rack elevation.', 'error'); return; }
-            w.document.open();
-            w.document.write(html);
-            w.document.close();
-            w.focus();
-            // User initiates the browser print/PDF flow explicitly via the toolbar.
-            w.print();
-        }
-
-        function printRackElevationInFrame(html) {
-            document.getElementById('rack-print-frame')?.remove();
-            const frame = document.createElement('iframe');
-            const previousFocus = document.activeElement;
-            const position = {left: window.scrollX, top: window.scrollY};
-            frame.id = 'rack-print-frame';
-            frame.title = 'Rack Elevation Print Trial';
-            frame.tabIndex = -1;
-            frame.setAttribute('aria-hidden', 'true');
-            frame.style.cssText = 'position:fixed;left:-20000px;top:0;width:800px;height:1100px;border:0;pointer-events:none';
-            frame.onload = async () => {
-                try {
-                    await frame.contentDocument.fonts.ready;
-                    frame.contentWindow.addEventListener('afterprint', () => {
-                        previousFocus?.focus({preventScroll: true});
-                        window.scrollTo(position);
-                    }, {once: true});
-                    frame.contentWindow.focus();
-                    frame.contentWindow.print();
-                } catch (error) {
-                    showToast('Print trial unavailable. Remove ?rack-print=same-tab from the address and use Print / PDF again.', 'error');
-                }
-            };
-            frame.srcdoc = html;
-            // Keep the document after printing: browsers differ in when afterprint fires.
-            // The next trial or navigation removes it without interrupting PDF saving.
-            // The application shell is hidden in print media; keep this document outside it.
-            document.body.append(frame);
+            const canReadDevices = inventoryIntegrityRepairBridge.canViewSection('Devices');
+            const height = Number(rack.heightU);
+            const accessories = (appState.rackAccessories || []).filter(record => record.rackId === rackId);
+            const devices = canReadDevices ? appState.devices.filter(device => device.rackId === rackId) : [];
+            const faces = ['front', 'rear'].map(face => {
+                const mounted = devices.filter(device => isCentralRackDevice(device) && (device.face || 'front') === face);
+                const horizontal = accessories.filter(record => record.face === face && !['pdu_vertical', 'cable_vertical'].includes(record.type));
+                const rows = Array.from({length: Number.isInteger(height) && height > 0 && height <= 100 ? height : 0}, (_, index) => {
+                    const unit = height - index;
+                    const device = mounted.find(record => Number(record.rackUStart) <= unit && Number(record.rackUEnd || record.rackUStart) >= unit);
+                    const accessory = horizontal.find(record => Number(record.startU) <= unit && Number(record.startU) + Number(record.heightU) - 1 >= unit);
+                    const item = device || accessory;
+                    const top = device ? Number(device.rackUEnd || device.rackUStart) :
+                        accessory ? Number(accessory.startU) + Number(accessory.heightU) - 1 : null;
+                    return {unit, kind: device ? 'device' : accessory ? 'accessory' : 'empty',
+                        name: item ? unit === top ? item.name : '↳' : ''};
+                });
+                const rails = [...accessories.filter(record => record.face === face && ['pdu_vertical', 'cable_vertical'].includes(record.type)),
+                    ...(canReadDevices ? verticalPduRailRecords(rackId, face) : [])]
+                    .sort((left, right) => Number(right.startU) - Number(left.startU))
+                    .map(record => ({
+                        name: record.name || rackAccessoryTypeDefinitions[record.type]?.label || 'Vertical accessory',
+                        side: record.side === 'right' ? 'Right' : 'Left',
+                        start: record.startU,
+                        end: Number(record.startU) + Number(record.heightU) - 1
+                    }));
+                const occupied = rows.filter(row => row.kind !== 'empty').length;
+                return {face: face === 'front' ? 'Front' : 'Rear', occupied, available: rows.length - occupied,
+                    percent: rows.length ? Math.round(occupied / rows.length * 100) : 0, rows, rails};
+            });
+            window.caffootTopologyExports.downloadRack({name: rack.name, location: rack.location, height: rack.heightU,
+                exportedAt: new Date().toLocaleString('en-GB'), faces}, rack.name + ' - Rack Elevations');
         }
 
         // Render the selected Rack Overview, Inventory or Accessories view.
@@ -12989,7 +12962,7 @@ function openIpModal(ip) {
                 case 'rack-face-front': activeRackFace = 'front'; renderContent(); break;
                 case 'rack-face-rear': activeRackFace = 'rear'; renderContent(); break;
                 case 'rack-face-device': activeRackFace = target.dataset.face || 'front'; activeRackTab = 'view'; renderContent(); break;
-                case 'print-rack-capacity-details': printRackElevation(id || selectedRackId); break;
+                case 'download-rack-pdf': downloadRackElevation(id || selectedRackId); break;
                 case 'select-rack-accessory-height': rackAccessoryPlacementHeightU = Number(target.dataset.height) || 1; renderContent(); break;
                 case 'mount-rack-accessory': openAssignDeviceModal(selectedRackId, Number(target.dataset.u)); break;
                 case 'mount-rack-accessory': {

@@ -161,7 +161,13 @@ async function initialiseInterface() {
                                 const emailTemplatesScript = document.createElement('script');
                                 emailTemplatesScript.src = '/interface/email-templates.js';
                                 emailTemplatesScript.onerror = showInterfaceLoadError;
-                                emailTemplatesScript.onload = loadApplication;
+                                emailTemplatesScript.onload = () => {
+                                    const exportScript = document.createElement('script');
+                                    exportScript.src = '/interface/topology-exports.js';
+                                    exportScript.onerror = showInterfaceLoadError;
+                                    exportScript.onload = loadApplication;
+                                    document.body.append(exportScript);
+                                };
                                 document.body.append(emailTemplatesScript);
                             };
                             document.body.append(serviceDeskScript);

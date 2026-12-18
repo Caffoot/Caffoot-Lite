@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {run, state, persisted} = require('../fixtures/browser-session.cjs');
+const {readDownloadedPdf} = require('../fixtures/pdf-download.cjs');
 const {layoutSuite} = require('../fixtures/ui-layout.cjs');
 
 const deviceById = (inventory, id) => inventory.devices.find(device => device.id === id);
@@ -841,36 +842,40 @@ async function checkRackLayout(session) {
   assert.deepEqual(overflowing, [], 'Full Rack page must fit the viewport');
 }
 
-async function checkPrinting(page, context, rackId) {
+async function downloadRackPdf(page, control) {
+  const download = page.waitForEvent('download');
+  await control.click();
+  const file = await download;
+  assert.equal(await file.failure(), null);
+  assert.match(file.suggestedFilename(), /Rack Elevations\.pdf$/);
+  return readDownloadedPdf(await file.path());
+}
+
+async function checkPdfDownload(page, context, rackId) {
   const before = savedRecords(await state(page));
-  // Capture only the print output; the application's print function builds the whole document.
-  const output = await page.evaluate(id => {
-    const original = window.open;
-    let html = '', calls = 0;
-    window.open = () => ({document: {open() {}, write(value) {html = value;}, close() {}}, focus() {}, print() {calls++;}});
-    try { printRackElevation(id); } finally { window.open = original; }
-    return {html, calls};
-  }, rackId);
-  assert.equal(output.calls, 1);
-  const printPage = await context.newPage();
-  try {
-    await printPage.setContent(output.html);
-    assert.equal(await printPage.locator('h1').innerText(), 'Test Rack <&>');
-    assert.equal(await printPage.locator('tr').count(), 28);
-    for (const text of ['rack-test-fixed', 'rack-test-moving', 'Test Patch Panel', 'Test Vertical PDU'])
-      assert.ok((await printPage.locator('body').innerText()).includes(text));
-    await printPage.emulateMedia({media: 'print'});
-    assert.ok(await printPage.locator('.print-actions').isHidden());
-    for (const format of ['A4', 'Letter']) assert.ok((await printPage.pdf({format})).length > 100);
-  } finally { await printPage.close(); }
-  await context.addInitScript(() => {window.print = () => {window.printCalls = (window.printCalls || 0) + 1;};});
-  await page.evaluate(() => history.replaceState(null, '', '?rack-print=same-tab'));
-  await page.evaluate(id => printRackElevation(id), rackId);
-  await page.waitForFunction(() => document.getElementById('rack-print-frame')?.contentWindow.printCalls === 1);
-  const html = await page.locator('#rack-print-frame').getAttribute('srcdoc');
-  assert.equal(html.replace(/Printed [^<]+/, 'Printed DATE'), output.html.replace(/Printed [^<]+/, 'Printed DATE'));
-  await page.evaluate(() => {history.replaceState(null, '', '/inventory'); switchTab('devices');});
-  assert.equal(await page.locator('#rack-print-frame').count(), 0);
+  await openRack(page, rackId);
+  const originalPages = context.pages().length;
+  await page.evaluate(() => {
+    window.printCalls = 0;
+    window.popupCalls = 0;
+    window.print = () => { window.printCalls++; };
+    window.open = () => { window.popupCalls++; };
+  });
+  const controls = page.getByRole('button', {name: '▤ Download PDF', exact: true});
+  assert.equal(await controls.count(), 2);
+  for (const control of await controls.all()) {
+    const {labels, pageCount} = await downloadRackPdf(page, control);
+    assert.equal(pageCount, 2);
+    assert.deepEqual(labels.filter(label => /^U\d+$/.test(label)),
+      Array.from({length: 28}, (_, index) => 'U' + (14 - index % 14)));
+    for (const label of ['Test Rack <&>', 'Front Elevation', 'Rear Elevation', 'rack-test-fixed', 'rack-test-moving', 'Test Patch Panel'])
+      assert.ok(labels.includes(label), label);
+    assert.ok(labels.some(label => /^Test Vertical PDU · (?:Left|Right) side · U\d+–U\d+$/.test(label)));
+    assert.equal(labels.filter(label => /^\d+U occupied · \d+U available · \d+% utilised$/.test(label)).length, 2);
+  }
+  assert.equal(context.pages().length, originalPages);
+  assert.deepEqual(await page.evaluate(() => [window.printCalls, window.popupCalls]), [0, 0]);
+  await page.evaluate(() => switchTab('devices'));
   assert.deepEqual(savedRecords(await state(page)), before);
 }
 
@@ -967,6 +972,11 @@ async function checkAccessAndReservations(session, rackId) {
     const visible = await state(readerPage);
     assert.ok(!('devices' in visible));
     assert.ok(!JSON.stringify(visible).includes('rack-test-fixed'));
+    const {labels} = await downloadRackPdf(readerPage, readerPage.getByRole('button', {name: '▤ Download PDF', exact: true}).first());
+    assert.ok(labels.includes('Test Rack <&>'));
+    assert.ok(labels.includes('Test Patch Panel'));
+    assert.ok(!labels.includes('rack-test-fixed'));
+    assert.ok(!labels.includes('rack-test-moving'));
     // A second user cannot start editing the same device or overwrite its placement.
     const route = '/api/devices/edit/start', deviceId = 'rack-test-fixed';
     await post(context, address, route, {deviceId, section: 'Racks'});
@@ -1126,7 +1136,7 @@ async function checkRacks(session) {
   await checkPlacement(session, rackId);
   const accessories = await checkAccessories(session.page, rackId);
   await checkRackNavigation(session.page, rackId);
-  await checkPrinting(session.page, session.context, rackId);
+  await checkPdfDownload(session.page, session.context, rackId);
   await checkShelfEditor(session.page);
   await checkAccessAndReservations(session, rackId);
   await checkRemoval(session.page, rackId, accessories);
@@ -1178,7 +1188,7 @@ async function checkRackFieldFeedback(page) {
 }
 
 // Firefox and WebKit run the checks that depend on their native form controls.
-// Chromium also checks the remaining Rack interface, including print output.
+// Chromium also checks the remaining Rack interface, including direct PDF output.
 module.exports.runNative = () => run(checkNativeControls, {profile: 'placement'}).then(()=>run(checkRackViewport));
 if (require.main === module) {
   run(checkRacks, {profile: 'placement'})

@@ -1,5 +1,6 @@
 // Approved #573: physical hardware and a single authoritative vertical PDU Device.
 const assert=require('node:assert/strict');
+const {readDownloadedPdf} = require('../fixtures/pdf-download.cjs');
 const fs=require('node:fs');
 const path=require('node:path');
 const {run,state}=require('../fixtures/browser-session.cjs');
@@ -125,13 +126,18 @@ async function checkInventoryCompleteness({page,context,address}) {
   assert.equal(remounted.rackId,'rack-0');assert.equal(remounted.face,'rear');assert.equal(remounted.rackSide,'left');
   assert.equal(remounted.rackUStart,1);assert.equal(remounted.rackUHeight,8);assert.equal(remounted.rackUEnd,8);
   assert.equal(remounted.pduMountingOrientation,'Vertical (0U)');assert.equal(placed.rackAccessories.length,usage.count);
-  const printable=await page.evaluate(()=>{
-    const original=window.open;let html='';
-    try{window.open=()=>({document:{open(){},write(value){html=value;},close(){}},focus(){},print(){}});
-      printRackElevation('rack-0');return new DOMParser().parseFromString(html,'text/html').body.innerText||new DOMParser().parseFromString(html,'text/html').body.textContent;
-    }finally{window.open=original;}
+  await page.evaluate(() => {
+    switchTab('racks');
+    activeRackSection = 'inventory';
+    isRackDetailOpen = true;
+    selectedRackId = 'rack-0';
+    activeRackTab = 'view';
+    renderContent();
   });
-  assert.equal((printable.match(/Fictional Vertical PDU · PDU Device/g)||[]).length,1);
+  const rackPdf = page.waitForEvent('download');
+  await page.getByRole('button', {name: '▤ Download PDF', exact: true}).first().click();
+  const {labels} = readDownloadedPdf(await (await rackPdf).path());
+  assert.equal(labels.filter(label => label === 'Fictional Vertical PDU · PDU Device · Left side · U1–U8').length, 1);
   const download=page.waitForEvent('download');await page.evaluate(()=>downloadInventoryReportCsv('devices'));
   const csv=fs.readFileSync(await(await download).path(),'utf8');
   const rows=csv.split('\r\n').filter(row=>row.startsWith('"Fictional Vertical PDU",'));
@@ -151,7 +157,7 @@ async function checkInventoryCompleteness({page,context,address}) {
   current=(await state(page)).devices.find(d=>d.id==='hardware-pdu');
   assert.equal(current.pduMountingOrientation,'Vertical (0U)');assert.equal(current.rackSide,'left');
   assert.equal((await state(page)).rackAccessories.length,usage.count);
-  console.log('#573 optional hardware Details/history, SAS choices, single Device rail rendering/movement, zero central capacity, reviewed cancellation, unmount, existing-Device placement, print/CSV and deliberate orientation changes passed.');
+  console.log('#573 optional hardware Details/history, SAS choices, single Device rail rendering/movement, zero central capacity, reviewed cancellation, unmount, existing-Device placement, direct PDF/CSV and deliberate orientation changes passed.');
 }
 if(require.main===module)run(checkInventoryCompleteness).then(()=>run(checkHardwareEditors)).catch(e=>{console.error(e);process.exitCode=1});
 module.exports={checkInventoryCompleteness};

@@ -3,16 +3,6 @@
                     <span class="db-badge">{{slot:2}}U</span>
                 </div><!-- /interface-template -->
 
-<!-- interface-template:racks/slots-1 --><tr class="{{slot:0}}"><th>U{{slot:1}}</th><td>{{slot:2}}</td></tr><!-- /interface-template -->
-
-<!-- interface-template:racks/rails-1 --><li>{{slot:0}} · {{slot:1}} side · U{{slot:2}}–U{{slot:3}}</li><!-- /interface-template -->
-
-<!-- interface-template:racks/print-equipment-list --><ul>{{slot:0}}</ul><!-- /interface-template -->
-
-<!-- interface-template:racks/print-capacity-page --><section><h2>{{slot:0}} Elevation</h2><p>{{slot:1}}U occupied · {{slot:2}}U available · {{slot:3}}% utilised</p><table>{{slot:4}}</table><h3>Vertical Accessories</h3>{{slot:5}}</section><!-- /interface-template -->
-
-<!-- interface-template:racks/print-rack-elevation-1 --><!doctype html><html><head><meta charset="utf-8"><title>{{slot:0}} — Rack elevations</title><style>body{font:13px system-ui,sans-serif;color:#0f172a;margin:20px}h1{margin:0 0 4px}section{break-before:page;page-break-before:always}section:first-of-type{break-before:auto;page-break-before:auto}.print-actions{display:flex;gap:12px;margin:0 0 14px}.print-actions button{padding:8px 14px;cursor:pointer}h3{font-size:13px;margin:14px 0 4px}ul{margin:4px 0 0;padding-left:20px}table{width:100%;border-collapse:collapse;table-layout:fixed}tr{height:19px}th{width:55px;background:#1e293b;color:#fff;font-size:10px}td{padding:1px 12px;text-align:center;font-weight:600;border:1px solid #94a3b8}.device td{background:#14532d;color:white}.accessory td{background:#334155;color:white}.empty td{background:#f1f5f9}p{color:#475569}@media print{.print-actions{display:none}body{margin:8mm}section{break-inside:avoid}thead{display:table-header-group}}</style></head><body><div class="print-actions"><button type="button" onclick="window.print()">Print / PDF</button><button type="button" onclick="window.close()">Close Print View</button></div><h1>{{slot:1}}</h1><p>{{slot:2}} · {{slot:3}}U · Printed {{slot:4}}</p>{{slot:5}}</body></html><!-- /interface-template -->
-
 <!-- interface-template:racks/card-1 --><div class="rack-stat"><span class="metric-name"><i class="fa-solid {{slot:0}} mr-2" aria-hidden="true"></i>{{slot:1}}</span><strong>{{slot:2}}</strong><small>Saved inventory</small></div><!-- /interface-template -->
 
 <!-- interface-template:racks/chart-box-1 --><div class="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-5 space-y-4"><div><h3 class="font-bold text-slate-900 dark:text-white">{{slot:0}}</h3><p class="text-xs text-slate-500 dark:text-slate-400 mt-1">{{slot:1}}</p></div>{{slot:2}}</div><!-- /interface-template -->
@@ -153,7 +143,7 @@
                                     {{slot:6}}
                                 </select>
                             </label>
-                            <button class="btn btn-outline" type="button" data-action="print-rack-capacity-details" data-id="{{slot:7}}">▤ Print / PDF</button>
+                            <button class="btn btn-outline" type="button" data-action="download-rack-pdf" data-id="{{slot:7}}">▤ Download PDF</button>
                         </div>
                     </div>
                     <nav class="rack-subtabs" role="tablist" aria-label="Selected rack sections">
@@ -191,7 +181,7 @@
                             <section class="rack-card pad"><div class="rack-card-head"><div><h3>Rack Capacity &amp; Details</h3><p>Face-by-face usage, independent of physical height.</p></div></div>
                                 {{slot:29}}
                                 {{slot:30}}
-                                <button type="button" class="btn btn-outline" style="width:100%" data-action="print-rack-capacity-details" data-id="{{slot:31}}">▤ Print / PDF</button>
+                                <button type="button" class="btn btn-outline" style="width:100%" data-action="download-rack-pdf" data-id="{{slot:31}}">▤ Download PDF</button>
                             </section>
                             <section class="rack-card pad"><h3>Available U Positions</h3><p>Find uninterrupted positions for equipment on the {{slot:32}} face.</p>
                                 <div class="rack-height-picker">{{slot:33}}</div>

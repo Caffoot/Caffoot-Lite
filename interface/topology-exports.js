@@ -1,0 +1,490 @@
+// Export only the already-authorised records and geometry supplied by the active view.
+(() => {
+    'use strict';
+
+    const encoder = new TextEncoder();
+    const landscape = [841.89, 595.28];
+    const portrait = [595.28, 841.89];
+
+    function exportText(value) {
+        return String(value ?? '').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '')
+            .replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, '\ufffd');
+    }
+
+    function escapedXml(value) {
+        return exportText(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;').replace(/'/g, '&apos;')
+            .replace(/\r\n?|\n/g, '&#10;').replace(/\t/g, '&#9;');
+    }
+
+    function coordinate(value) {
+        if (typeof value !== 'number' || !Number.isFinite(value) || Math.abs(value) > 1e7)
+            throw new TypeError('Invalid diagram coordinate.');
+        return Number(value.toFixed(3));
+    }
+
+    function positiveSize(value) {
+        const size = coordinate(value);
+        if (size <= 0) throw new TypeError('Invalid diagram size.');
+        return size;
+    }
+
+    function diagramNodes(nodes) {
+        const byId = new Map();
+        for (const item of nodes) {
+            if (typeof item.id !== 'string' || !item.id || byId.has(item.id))
+                throw new TypeError('Diagram objects need distinct identifiers.');
+            byId.set(item.id, {
+                x: coordinate(item.x), y: coordinate(item.y),
+                width: positiveSize(item.width), height: positiveSize(item.height),
+                label: exportText(item.label)
+            });
+        }
+        return byId;
+    }
+
+    function drawioDiagram({title, nodes, edges}) {
+        const locations = diagramNodes(nodes);
+        // Draw.io reserves IDs 0 and 1 for the root and its default layer.
+        const cells = [0, 1].map(id => '<mxCell id="' + id + '"' + (id ? ' parent="0"' : '') + '/>');
+        const ids = new Map();
+        for (const [id, node] of locations) {
+            const key = 'node-' + ids.size;
+            ids.set(id, key);
+            cells.push('<mxCell id="' + key + '" value="' + escapedXml(node.label) +
+                '" style="rounded=1;whiteSpace=wrap;html=0;" vertex="1" parent="1"><mxGeometry x="' +
+                node.x + '" y="' + node.y + '" width="' + node.width + '" height="' +
+                node.height + '" as="geometry"/></mxCell>');
+        }
+        for (const [index, edge] of edges.entries()) {
+            if (!ids.has(edge.source) || !ids.has(edge.target)) continue;
+            cells.push('<mxCell id="edge-' + index + '" value="' + escapedXml(edge.label) +
+                '" style="html=0;endArrow=' + (edge.directed ? 'classic' : 'none') + ';" edge="1" parent="1" source="' + ids.get(edge.source) +
+                '" target="' + ids.get(edge.target) + '"><mxGeometry relative="1" as="geometry"/></mxCell>');
+        }
+        return '<?xml version="1.0" encoding="UTF-8"?><mxfile compressed="false"><diagram id="topology" name="' +
+            escapedXml(title) + '"><mxGraphModel><root>' + cells.join('') +
+            '</root></mxGraphModel></diagram></mxfile>';
+    }
+
+    function csvCell(value) {
+        const text = exportText(value);
+        // Preserve numbers and ordinary prose; neutralise formula text only in the export.
+        const safe = /^[\t\r\n]|^[\s\p{Cf}]*[=+\-@]/u.test(text) ? "'" + text : text;
+        return '"' + safe.replace(/"/g, '""') + '"';
+    }
+
+    function listCsv(columns, rows) {
+        return '\ufeff' + [columns, ...rows].map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
+    }
+
+    function listText(title, columns, rows) {
+        return [exportText(title), ...rows.map(row => columns.map((column, index) =>
+            exportText(column) + ': ' + exportText(row[index]).replace(/\r\n?|\n/g, '\n  ')).join('\n'))].join('\n\n') + '\n';
+    }
+
+    function pdfString(text) {
+        return '(' + text.replace(/[()\\]/g, '\\$&') + ')';
+    }
+
+    function utf16PdfText(text) {
+        let hex = 'feff';
+        for (let index = 0; index < text.length; index++)
+            hex += text.charCodeAt(index).toString(16).padStart(4, '0');
+        return '<' + hex + '>';
+    }
+
+    function pdfStream(dictionary, bytes) {
+        return [encoder.encode('<< /Length ' + bytes.length + ' ' + dictionary + ' >>\nstream\n'),
+            bytes, encoder.encode('\nendstream')];
+    }
+
+    function pdfBytes(objects) {
+        const parts = [encoder.encode('%PDF-1.4\n'), Uint8Array.of(37, 226, 227, 207, 211, 10)];
+        const offsets = [0];
+        let length = parts.reduce((sum, part) => sum + part.length, 0);
+        for (const [index, object] of objects.entries()) {
+            offsets.push(length);
+            const chunks = [encoder.encode((index + 1) + ' 0 obj\n'),
+                ...(typeof object === 'string' ? [encoder.encode(object)] : object),
+                encoder.encode('\nendobj\n')];
+            for (const chunk of chunks) { parts.push(chunk); length += chunk.length; }
+        }
+        parts.push(encoder.encode('xref\n0 ' + offsets.length + '\n0000000000 65535 f \n' +
+            offsets.slice(1).map(offset => String(offset).padStart(10, '0') + ' 00000 n \n').join('') +
+            'trailer\n<< /Size ' + offsets.length + ' /Root 1 0 R >>\nstartxref\n' + length + '\n%%EOF\n'));
+        return new Blob(parts, {type: 'application/pdf'});
+    }
+
+    function drawingContext(canvas, size) {
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('Unable to render PDF labels in this browser.');
+        context.font = size + 'px Arial, sans-serif';
+        return context;
+    }
+
+    function pdfColour(value, fallback) {
+        const colour = /^#[0-9a-f]{6}$/i.test(value || '') ? value : fallback;
+        return [1,3,5].map(index => coordinate(parseInt(colour.slice(index, index + 2), 16) / 255)).join(' ');
+    }
+
+    function unicodeLabel(canvas, imageCache, objects, text, size, colour, background) {
+        const key = JSON.stringify([text, size, colour, background]);
+        if (imageCache.has(key)) return imageCache.get(key);
+        const density = 3;
+        const measure = drawingContext(canvas, size);
+        const metrics = measure.measureText(text);
+        const left = Math.max(0, metrics.actualBoundingBoxLeft) + 1;
+        const right = Math.max(metrics.width, metrics.actualBoundingBoxRight) + 1;
+        const ascent = Math.max(size, metrics.actualBoundingBoxAscent) + 1;
+        const descent = Math.max(size * 0.25, metrics.actualBoundingBoxDescent) + 1;
+        const pixelWidth = Math.ceil((left + right) * density);
+        const pixelHeight = Math.ceil((ascent + descent) * density);
+        if (pixelWidth > 16384 || pixelHeight > 2048) throw new TypeError('PDF label does not fit the page.');
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+        const context = drawingContext(canvas, size);
+        context.scale(density, density);
+        context.fillStyle = background;
+        context.fillRect(0, 0, pixelWidth / density, pixelHeight / density);
+        context.fillStyle = colour;
+        context.fillText(text, left, ascent);
+        const jpeg = canvas.toDataURL('image/jpeg', 0.96);
+        if (!jpeg.startsWith('data:image/jpeg;base64,')) throw new Error('Unable to render PDF text.');
+        const bytes = Uint8Array.from(atob(jpeg.slice(jpeg.indexOf(',') + 1)), character => character.charCodeAt(0));
+        objects.push(pdfStream('/Type /XObject /Subtype /Image /Width ' + pixelWidth + ' /Height ' + pixelHeight +
+            ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode', bytes));
+        const image = {objectId: objects.length, left, descent, width: pixelWidth / density, height: pixelHeight / density};
+        imageCache.set(key, image);
+        return image;
+    }
+
+    function pageText(item, height, objects, images, canvas, imageCache) {
+        const x = coordinate(item.x), y = coordinate(height - coordinate(item.y)), size = positiveSize(item.size ?? 11);
+        const text = exportText(item.text).replace(/[\r\n\t]/g, ' ');
+        const colour = /^#[0-9a-f]{6}$/i.test(item.colour || '') ? item.colour : '#11213a';
+        if (!text) return '';
+        const command = 'BT /F1 ' + size + ' Tf 1 0 0 1 ' + x + ' ' + y + ' Tm ';
+        if (/^[\u0020-\u007e]+$/.test(text))
+            return 'q ' + pdfColour(colour, '#11213a') + ' rg ' + command + pdfString(text) + ' Tj ET Q\n';
+        const background = /^#[0-9a-f]{6}$/i.test(item.background || '') ? item.background : '#ffffff';
+        const image = unicodeLabel(canvas, imageCache, objects, text, size, colour, background);
+        const key = 'Im' + image.objectId;
+        images.set(key, image.objectId);
+        return 'q ' + coordinate(image.width) + ' 0 0 ' + coordinate(image.height) + ' ' +
+            coordinate(x - image.left) + ' ' + coordinate(y - image.descent) + ' cm /' + key + ' Do Q\n' +
+            '/Span << /ActualText ' + utf16PdfText(text) + ' >> BDC q ' + command +
+            '3 Tr (.) Tj ET Q EMC\n';
+    }
+
+    function pdfShape(item, height) {
+        const x = coordinate(item.x), y = coordinate(height - coordinate(item.y));
+        const stroke = pdfColour(item.stroke, '#334866');
+        if (item.kind === 'line') return 'q ' + stroke + ' RG ' + x + ' ' + y + ' m ' + coordinate(item.x2) + ' ' +
+            coordinate(height - coordinate(item.y2)) + ' l S Q\n';
+        if (item.kind !== 'rect') throw new TypeError('Unknown PDF drawing item.');
+        const width = positiveSize(item.width), tall = positiveSize(item.height);
+        return 'q ' + stroke + ' RG ' + (item.fill ? pdfColour(item.fill, '#ffffff') + ' rg ' : '') +
+            x + ' ' + coordinate(y - tall) + ' ' + width + ' ' + tall + ' re ' + (item.fill ? 'B' : 'S') + ' Q\n';
+    }
+
+    function pdfDocument(pages) {
+        if (!Array.isArray(pages) || !pages.length) throw new TypeError('The PDF has no pages.');
+        const pageIds = [], objects = ['<< /Type /Catalog /Pages 2 0 R >>', '',
+            '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'];
+        const canvas = document.createElement('canvas'), imageCache = new Map();
+        for (const {width, height, items} of pages) {
+            const pageWidth = positiveSize(width), pageHeight = positiveSize(height);
+            if (pageWidth > 14400 || pageHeight > 14400) throw new TypeError('PDF page exceeds the supported size.');
+            const images = new Map();
+            const content = items.map(item => item.kind === 'text'
+                ? pageText(item, pageHeight, objects, images, canvas, imageCache)
+                : pdfShape(item, pageHeight)).join('');
+            objects.push(pdfStream('', encoder.encode(content)));
+            const streamId = objects.length;
+            const resources = [...images].map(([key, ref]) => '/' + key + ' ' + ref + ' 0 R').join(' ');
+            objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pageWidth + ' ' + pageHeight +
+                '] /Resources << /Font << /F1 3 0 R >> /XObject << ' + resources +
+                ' >> >> /Contents ' + streamId + ' 0 R >>');
+            pageIds.push(objects.length);
+        }
+        objects[1] = '<< /Type /Pages /Count ' + pageIds.length + ' /Kids [' +
+            pageIds.map(ref => ref + ' 0 R').join(' ') + '] >>';
+        return pdfBytes(objects);
+    }
+
+    function wrappedLines(text, context, available) {
+        const output = [];
+        for (const paragraph of exportText(text).replace(/\r\n?/g, '\n').split('\n')) {
+            let line = '';
+            for (const word of paragraph.trim().split(/\s+/)) {
+                if (line && context.measureText(line + ' ' + word).width > available) {
+                    output.push(line);
+                    line = '';
+                }
+                if (context.measureText(word).width <= available) {
+                    line = line ? line + ' ' + word : word;
+                    continue;
+                }
+                for (const character of word) {
+                    if (line && context.measureText(line + character).width > available) {
+                        output.push(line);
+                        line = '';
+                    }
+                    line += character;
+                }
+            }
+            output.push(line);
+        }
+        return output;
+    }
+
+    function titleItems(title, width, context) {
+        return wrappedLines(title, context, width - 80)
+            .map((text, index) => ({kind: 'text', text, size: 15, x: 36, y: 38 + index * 18}));
+    }
+
+    function listPdf(title, columns, rows) {
+        const [width, height] = landscape, pages = [], inset = 36, size = 10, lineHeight = 15;
+        const bodyContext = drawingContext(document.createElement('canvas'), size);
+        const headingContext = drawingContext(document.createElement('canvas'), 15);
+        const heading = titleItems(title, width, headingContext);
+        const columnWidth = (width - inset * 2) / columns.length;
+        const wrapped = row => row.map(cell => wrappedLines(cell, bodyContext, columnWidth - 16));
+        let items, y;
+        function startPage() {
+            items = [...heading];
+            y = 48 + heading.length * 18;
+            pages.push({width, height, items});
+        }
+        function drawCells(cells, offset, count, header) {
+            const rowHeight = count * lineHeight + 10;
+            for (const [column, lines] of cells.entries()) {
+                const x = inset + column * columnWidth;
+                items.push({kind:'rect', x, y, width:columnWidth, height:rowHeight,
+                    ...(header ? {fill:'#e9f0f9'} : {})});
+                for (let row = 0; row < count; row++) {
+                    const text = lines[offset + row];
+                    if (text) items.push({kind:'text', x:x + 7, y:y + 16 + lineHeight * row, size, text});
+                }
+            }
+            y += rowHeight;
+        }
+        const headers = wrapped(columns);
+        const headerLines = Math.max(...headers.map(lines => lines.length));
+        function beginTable() {
+            startPage();
+            if (y + headerLines * lineHeight + 35 >= height - inset)
+                throw new TypeError('Connection List column headings do not fit the PDF page.');
+            drawCells(headers, 0, headerLines, true);
+        }
+        beginTable();
+        for (const row of rows) {
+            const cells = wrapped(row);
+            const lines = Math.max(...cells.map(cell => cell.length));
+            for (let offset = 0; offset < lines;) {
+                if (height - inset - y < lineHeight + 10) beginTable();
+                const count = Math.min(lines - offset, Math.floor((height - inset - y - 10) / lineHeight));
+                drawCells(cells, offset, count, false);
+                offset += count;
+            }
+        }
+        return pdfDocument(pages);
+    }
+
+    function connectorPoint(node, other) {
+        const x = node.x + node.width / 2, y = node.y + node.height / 2;
+        const deltaX = other.x + other.width / 2 - x, deltaY = other.y + other.height / 2 - y;
+        const ratio = Math.min(node.width / 2 / Math.abs(deltaX), node.height / 2 / Math.abs(deltaY));
+        return Number.isFinite(ratio) ? [x + deltaX * ratio, y + deltaY * ratio] : [x, y];
+    }
+
+    function arrowSegments(x1, y1, x2, y2) {
+        if (x1 === x2 && y1 === y2) return [];
+        const angle = Math.atan2(y2 - y1, x2 - x1);
+        return [-0.5, 0.5].map(offset => ({kind:'line', x:x2, y:y2,
+            x2:x2 - 8 * Math.cos(angle + offset), y2:y2 - 8 * Math.sin(angle + offset)}));
+    }
+
+    function clipSegment(item, left, top, right, bottom) {
+        const deltaX = item.x2 - item.x, deltaY = item.y2 - item.y;
+        const directions = [-deltaX, deltaX, -deltaY, deltaY];
+        const distances = [item.x - left, right - item.x, item.y - top, bottom - item.y];
+        let start = 0, end = 1;
+        for (const [index, direction] of directions.entries()) {
+            const distance = distances[index];
+            if (!direction) {
+                if (distance < 0) return null;
+                continue;
+            }
+            const boundary = distance / direction;
+            if (direction < 0) start = Math.max(start, boundary);
+            else end = Math.min(end, boundary);
+            if (start > end) return null;
+        }
+        return {...item, x:item.x + deltaX * start, y:item.y + deltaY * start,
+            x2:item.x + deltaX * end, y2:item.y + deltaY * end};
+    }
+
+    function diagramPdf({title, nodes, edges}) {
+        const locations = diagramNodes(nodes), placedNodes = [...locations.values()];
+        const [width, height] = landscape;
+        const inset = 36, font = 10, lineHeight = 12, overlap = 43;
+        const heading = titleItems(title, width, drawingContext(document.createElement('canvas'), 15));
+        const contentTop = 52 + heading.length * 18;
+        const pageWidth = width - inset * 2, pageHeight = height - contentTop - inset;
+        if (pageHeight <= overlap) throw new TypeError('Topology title does not fit the PDF page.');
+        if (!placedNodes.length) return pdfDocument([{width, height, items:heading}]);
+        const context = drawingContext(document.createElement('canvas'), font);
+        const drawing = [];
+        for (const edge of edges) {
+            const source = locations.get(edge.source), target = locations.get(edge.target);
+            if (!source || !target) continue;
+            const [x1, y1] = connectorPoint(source, target), [x2, y2] = connectorPoint(target, source);
+            drawing.push({kind:'line', x:x1, y:y1, x2, y2});
+            if (edge.directed) drawing.push(...arrowSegments(x1, y1, x2, y2));
+            if (edge.label) {
+                const centre = (x1 + x2) / 2;
+                for (const [index, text] of wrappedLines(edge.label, context, 180).entries()) {
+                    const wide = context.measureText(text).width;
+                    drawing.push({kind:'text', x:centre - wide / 2, y:(y1 + y2) / 2 - 7 + index * lineHeight,
+                        text, size:font, wide});
+                }
+            }
+        }
+        for (const node of placedNodes) {
+            const lines = wrappedLines(node.label, context, Math.max(1, node.width - 12));
+            const tall = Math.max(node.height, 10 + lines.length * lineHeight);
+            drawing.push({kind:'rect', x:node.x, y:node.y, width:node.width, height:tall, fill:'#ffffff'});
+            for (const [index, text] of lines.entries())
+                drawing.push({kind:'text', x:node.x + 6, y:node.y + 13 + index * lineHeight, text, size:font,
+                    wide:context.measureText(text).width});
+        }
+        const left = drawing.reduce((edge, item) => Math.min(edge, item.x - 4, (item.x2 ?? item.x) - 4), Infinity);
+        const top = drawing.reduce((edge, item) => Math.min(edge, item.y - font - 4, (item.y2 ?? item.y) - 4), Infinity);
+        const right = drawing.reduce((edge, item) => Math.max(edge, item.x + (item.width ?? item.wide ?? 0) + 4,
+            (item.x2 ?? item.x) + 4), -Infinity);
+        const bottom = drawing.reduce((edge, item) => Math.max(edge, item.y + (item.height ?? 0) + 4,
+            (item.y2 ?? item.y) + 4), -Infinity);
+        const columns = Math.max(1, Math.ceil((right - left - overlap) / (pageWidth - overlap)));
+        const rows = Math.max(1, Math.ceil((bottom - top - overlap) / (pageHeight - overlap)));
+        if (columns * rows > 250) throw new TypeError('Use a narrower Topology filter to export this diagram as PDF.');
+        const pages = [];
+        for (let row = 0; row < rows; row++) for (let column = 0; column < columns; column++) {
+            const pageLeft = left + column * (pageWidth - overlap), pageTop = top + row * (pageHeight - overlap);
+            const pageRight = pageLeft + pageWidth, pageBottom = pageTop + pageHeight;
+            const items = [...heading];
+            for (const item of drawing) {
+                const x = value => value - pageLeft + inset;
+                const y = value => value - pageTop + contentTop;
+                if (item.kind === 'line') {
+                    const segment = clipSegment(item, pageLeft, pageTop, pageRight, pageBottom);
+                    if (segment) items.push({...segment, x:x(segment.x), y:y(segment.y), x2:x(segment.x2), y2:y(segment.y2)});
+                } else if (item.kind === 'rect') {
+                    const rectLeft = Math.max(pageLeft, item.x), rectTop = Math.max(pageTop, item.y);
+                    const rectRight = Math.min(pageRight, item.x + item.width), rectBottom = Math.min(pageBottom, item.y + item.height);
+                    if (rectLeft < rectRight && rectTop < rectBottom)
+                        items.push({...item, x:x(rectLeft), y:y(rectTop), width:rectRight - rectLeft, height:rectBottom - rectTop});
+                } else if (item.x < pageRight && item.x + item.wide > pageLeft &&
+                        item.y >= pageTop + font && item.y + 3 <= pageBottom) {
+                    // Move a label away from the tile boundary rather than cutting it in half.
+                    items.push({...item, x:Math.max(inset + 2, Math.min(x(item.x), width - inset - item.wide - 2)),
+                        y:y(item.y)});
+                }
+            }
+            if (items.length > heading.length)
+                pages.push({width, height, items});
+        }
+        return pdfDocument(pages.length ? pages : [{width, height, items:heading}]);
+    }
+
+    function localDownload(blob, fileStem, extension) {
+        const safe = exportText(fileStem).trim().replace(/[^\p{L}\p{N} _-]/gu, '-').slice(0, 100).trim() || 'caffoot-lite';
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = safe + '.' + extension;
+        document.body.append(anchor);
+        try { anchor.click(); }
+        finally {
+            anchor.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 30000);
+        }
+    }
+
+    function downloadDiagram(format, projection, fileStem = 'caffoot-topology') {
+        if (format === 'pdf') localDownload(diagramPdf(projection), fileStem, 'pdf');
+        else if (format === 'drawio') localDownload(new Blob([drawioDiagram(projection)], {type:'application/xml'}), fileStem, 'drawio');
+        else throw new TypeError('Unsupported diagram export format.');
+    }
+
+    function downloadConnectionList(format, {title, columns, rows}, fileStem = 'caffoot-connections') {
+        if (!Array.isArray(columns) || !columns.length || !Array.isArray(rows) ||
+                rows.some(row => !Array.isArray(row) || row.length !== columns.length))
+            throw new TypeError('Invalid Connection List export data.');
+        if (format === 'pdf') localDownload(listPdf(title, columns, rows), fileStem, 'pdf');
+        else if (format === 'csv') localDownload(new Blob([listCsv(columns, rows)], {type:'text/csv;charset=utf-8'}), fileStem, 'csv');
+        else if (format === 'txt') localDownload(new Blob([listText(title, columns, rows)], {type:'text/plain;charset=utf-8'}), fileStem, 'txt');
+        else throw new TypeError('Unsupported Connection List export format.');
+    }
+
+    function downloadPdfPages({pages}, fileStem = 'caffoot-rack') {
+        localDownload(pdfDocument(pages.map(page => ({width:portrait[0], height:portrait[1], ...page}))), fileStem, 'pdf');
+    }
+
+    // Keep the same descending U rows, face capacity and side-rail list as the former print document.
+    function downloadRack({name, location, height, exportedAt, faces}, fileStem) {
+        const [width, pageHeight] = portrait, margin = 38, maxY = pageHeight - margin;
+        const canvas = document.createElement('canvas');
+        const pages = [];
+        for (const {face, occupied, available, percent, rows, rails} of faces) {
+            let items, y;
+            function startPage() {
+                items = [];
+                pages.push({items});
+                y = margin;
+                writeLines(name, 17, 21);
+                writeLines([location, exportText(height) + 'U', 'Exported ' + exportedAt].filter(Boolean).join(' · '), 10, 15);
+                writeLines(face + ' Elevation', 14, 19);
+                writeLines(occupied + 'U occupied · ' + available + 'U available · ' + percent + '% utilised', 10, 14);
+                y += 8;
+            }
+            function writeLines(text, size, lineHeight) {
+                for (const line of wrappedLines(text, drawingContext(canvas, size), width - 2 * margin)) {
+                    items.push({kind: 'text', x: margin, y, text: line, size});
+                    y += lineHeight;
+                }
+            }
+            startPage();
+            for (const {unit, kind, name: label} of rows) {
+                const lines = wrappedLines(label, drawingContext(canvas, 10), width - 2 * margin - 64);
+                const rowHeight = Math.max(19, lines.length * 12 + 6);
+                if (y + rowHeight > maxY) startPage();
+                const fill = kind === 'device' ? '#14532d' : kind === 'accessory' ? '#334155' : '#f1f5f9';
+                items.push({kind: 'rect', x: margin, y, width: 45, height: rowHeight, fill: '#1e293b'});
+                items.push({kind: 'rect', x: margin + 45, y, width: width - 2 * margin - 45, height: rowHeight, fill, stroke: '#94a3b8'});
+                items.push({kind: 'text', x: margin + 10, y: y + 13, text: 'U' + unit, size: 10, colour: '#ffffff'});
+                for (const [index, text] of lines.entries())
+                    items.push({kind: 'text', x: margin + 55, y: y + 13 + 12 * index, text, size: 10,
+                        colour: kind === 'empty' ? '#0f172a' : '#ffffff', background: fill});
+                y += rowHeight;
+            }
+            function railHeading() {
+                y += 15;
+                writeLines('Vertical Accessories', 12, 17);
+            }
+            if (y + 48 > maxY) startPage();
+            railHeading();
+            if (!rails.length) writeLines('None fitted', 10, 14);
+            for (const {name: label, side, start, end} of rails) {
+                const details = label + ' · ' + side + ' side · U' + start + '–U' + end;
+                const lines = wrappedLines(details, drawingContext(canvas, 10), width - 2 * margin);
+                if (y + lines.length * 14 > maxY) { startPage(); railHeading(); }
+                writeLines(details, 10, 14);
+            }
+        }
+        downloadPdfPages({pages}, fileStem);
+    }
+
+    window.caffootTopologyExports = Object.freeze({downloadDiagram, downloadConnectionList, downloadPdfPages, downloadRack});
+})();
