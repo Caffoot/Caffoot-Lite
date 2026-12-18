@@ -337,10 +337,11 @@
 
     const injectorType = '__caffoot_builtin_poe_injector__';
     const nvrType = '__caffoot_builtin_nvr__';
+    const cameraType = '__caffoot_builtin_ip_camera__';
     const deviceKinds = new Set([
         'Server - Physical', 'NAS', 'Switch', 'Layer 3 Switch', 'Router', 'Firewall',
         'Access Point', 'Wireless LAN Controller', 'UPS', 'PDU', injectorType,
-        'IP Camera', nvrType
+        cameraType, nvrType
     ]);
     const accessoryKinds = new Set(['pdu_horizontal', 'pdu_vertical']);
     const readoutCount = value => Number.isSafeInteger(Number(value)) && Number(value) > 0 ? Number(value) : 0;

@@ -1,6 +1,6 @@
 """Classify Device placement independently of central rack occupancy."""
 
-from .connected_device_types import NETWORK_VIDEO_RECORDER
+from .connected_device_types import IP_CAMERA, NETWORK_VIDEO_RECORDER
 
 
 def is_vertical_pdu(device):
@@ -39,6 +39,11 @@ def validate_device_placement(device):
 
 def validate_new_device_placement(device, previous=None):
     """Keep historical placements but prevent newly restricted associations."""
+    if device.get('type') == IP_CAMERA:
+        mount = device.get('mountType')
+        recorded = previous and previous.get('type') == IP_CAMERA and previous.get('mountType') == mount
+        if not recorded and mount not in ('Wall Mounted', 'Ceiling Mounted', 'Pole Mounted', 'On A Desk'):
+            raise ValueError('Choose Wall Mounted, Ceiling Mounted, Pole Mounted or On A Desk for an IP Camera.')
     if device.get('type') == NETWORK_VIDEO_RECORDER:
         mount = device.get('mountType')
         recorded = (previous and previous.get('type') == device['type'] and previous.get('mountType') == mount)

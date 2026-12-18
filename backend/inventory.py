@@ -390,8 +390,9 @@ def require_legacy_replacement_compatible(connection):
     """Prevent replacement of relationships the legacy export cannot represent."""
     from .connected_device_types import CONNECTED_DEVICE_TYPES
 
-    if connection.execute("""
-            SELECT 1 FROM inventory_devices WHERE json_extract(record_json, '$.type') IN (?, ?) LIMIT 1
+    type_placeholders = ', '.join('?' for _ in CONNECTED_DEVICE_TYPES)
+    if connection.execute(f"""
+            SELECT 1 FROM inventory_devices WHERE json_extract(record_json, '$.type') IN ({type_placeholders}) LIMIT 1
             """, CONNECTED_DEVICE_TYPES).fetchone():
         raise ImportRejected('Legacy replacement cannot remove Connected Infrastructure Devices. Use matching-version SQLite recovery.')
     tables = {name for name, in connection.execute("SELECT name FROM sqlite_schema WHERE type='table'")}

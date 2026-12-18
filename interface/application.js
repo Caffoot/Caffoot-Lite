@@ -1,6 +1,8 @@
-const networkVideoRecorderType = '__caffoot_builtin_nvr__';
+const ipCameraType = '__caffoot_builtin_ip_camera__';
+        const networkVideoRecorderType = '__caffoot_builtin_nvr__';
         const poeInjectorType = '__caffoot_builtin_poe_injector__';
         const connectedDeviceTypeLabels = Object.freeze({
+            [ipCameraType]: 'IP Camera',
             [networkVideoRecorderType]: 'Network Video Recorder (NVR)',
             [poeInjectorType]: 'PoE Injector'
         });
@@ -7300,6 +7302,7 @@ function openIpModal(ip) {
         const nasStorageDetailKeys = ['storageType', 'driveCount', 'storage', 'storageUnit', 'raid'];
         deviceDetailFieldProfiles.nvr = ['cameraChannelCount', ...nasStorageDetailKeys];
         deviceDetailFieldProfiles.poeInjector = ['poeChannelCount'];
+        deviceDetailFieldProfiles.ipCamera = ['cameraType'];
         // User-managed server roles: the list is preserved in older compatible backups and can
         // be edited without changing device types or deleting historical device values.
         const legacyServerServiceFieldKeys = ['SwanServer','SQLServer','TMSServer','printserver','keriserver','ActiveDirectory','AntivirusSoftware','DNS','DHCP','ExchangeServer','BackupSoftware','PlanetDB','SystemsDatabaseBackEndTables','PDASystem'];
@@ -7663,8 +7666,9 @@ function openIpModal(ip) {
             storageType:['HDD','SATA HDD','SAS HDD','SATA SSD','SAS SSD','NVMe SSD','Other'],
             raid:['None','RAID 0','RAID 1','RAID 5','RAID 6','RAID 10','Other']
         };
-        Object.assign(deviceDetailFieldLabels,{portCount:'Number Of Ports',wifiGeneration:'Wi-Fi Generation',uplinkSpeed:'Uplink Speed',powerInput:'Power Input',upsRatingVA:'Power Rating (VA)',upsRatingW:'Power Rating (W)',pduType:'PDU Type',pduCurrentRating:'Current Rating (A)',pduOutletCount:'Number Of Power Outlets',cameraChannelCount:'Number Of Camera Channels',poeChannelCount:'Number Of PoE Channels',scannerType:'Scanner Type',scannerDocumentSize:'Maximum Document Size',scannerAdf:'Automatic Document Feeder',scannerDuplex:'Duplex Scanning'});
+        Object.assign(deviceDetailFieldLabels,{portCount:'Number Of Ports',wifiGeneration:'Wi-Fi Generation',uplinkSpeed:'Uplink Speed',powerInput:'Power Input',upsRatingVA:'Power Rating (VA)',upsRatingW:'Power Rating (W)',pduType:'PDU Type',pduCurrentRating:'Current Rating (A)',pduOutletCount:'Number Of Power Outlets',cameraChannelCount:'Number Of Camera Channels',poeChannelCount:'Number Of PoE Channels',cameraType:'Camera Type',scannerType:'Scanner Type',scannerDocumentSize:'Maximum Document Size',scannerAdf:'Automatic Document Feeder',scannerDuplex:'Duplex Scanning'});
         Object.assign(deviceDetailFieldChoices,{
+            cameraType:['Dome','Bullet','Turret','PTZ','Other'],
             wifiGeneration:['802.11a/b/g','Wi-Fi 4','Wi-Fi 5','Wi-Fi 6','Wi-Fi 6E','Wi-Fi 7','Other'],
             uplinkSpeed:['10 Mbps','100 Mbps','1 Gbps','2.5 Gbps','5 Gbps','10 Gbps','Other'],
             powerInput:['PoE','PoE+','PoE++','Passive PoE','DC Adapter','AC Mains','Other'],
@@ -7673,7 +7677,7 @@ function openIpModal(ip) {
         });
         const wholeHardwareNumbers = new Set(['pduOutletCount', 'cameraChannelCount', 'poeChannelCount']);
         const optionalHardwareNumbers = new Set(['upsRatingVA','upsRatingW','pduCurrentRating',...wholeHardwareNumbers]);
-        const optionalPhysicalHardwareFields = new Set(['wifiGeneration','uplinkSpeed','powerInput','pduType','scannerType','scannerDocumentSize','scannerAdf','scannerDuplex',...optionalHardwareNumbers]);
+        const optionalPhysicalHardwareFields = new Set(['cameraType','wifiGeneration','uplinkSpeed','powerInput','pduType','scannerType','scannerDocumentSize','scannerAdf','scannerDuplex',...optionalHardwareNumbers]);
         function hardwareDetailValue(key,value) {
             if(key==='storageType')return storageMediumLabel(value);
             if(['scannerAdf','scannerDuplex'].includes(key))return value==='yes'?'Yes':value==='no'?'No':value;
@@ -7810,7 +7814,7 @@ function openIpModal(ip) {
         }
         const historicalTabletHardwareFields=['graphics','networkCard'];
         function getDetailFieldsForDeviceType(type,virtual=false) {
-            const group=type===networkVideoRecorderType?'nvr':type===poeInjectorType?'poeInjector':deviceTypeDetailGroups[String(type||'').toLowerCase().trim()];
+            const group=type===networkVideoRecorderType?'nvr':type===poeInjectorType?'poeInjector':type===ipCameraType?'ipCamera':deviceTypeDetailGroups[String(type||'').toLowerCase().trim()];
             if(supportsPhysicalDevicePoe(type,virtual))return ['portCount','poeSupport','poePortCount',
                 ...(type==='Layer 3 Switch'?deviceDetailFieldProfiles.network:(deviceDetailFieldProfiles[group]||[])).filter(key=>key!=='portCount'),...getSoftwareFieldsForDeviceType(type)];
             if(group==='computer')return [...(['Desktop','Laptop'].includes(type)?['storageType']:[]),...deviceDetailFieldProfiles.computer.filter(k=>!legacySoftwareFieldKeys.includes(k)&&(type!=='Tablet'||!historicalTabletHardwareFields.includes(k))),...getSoftwareFieldsForDeviceType(type)];
@@ -9250,6 +9254,7 @@ function openIpModal(ip) {
             if(['server - virtual','virtual server'].includes(normalisedDeviceType)) return ['Not Applicable'];
             if(isPrinterOrScanner(type)) return ['On A Desk','Shelf Mounted','Floor Standing','Unknown'];
             if(['print server','print servers'].includes(normalisedDeviceType)) return ['On A Desk','Shelf Mounted','Floor Standing','Rack Mounted','Unknown'];
+            if(type===ipCameraType) return ['Wall Mounted','Ceiling Mounted','Pole Mounted','On A Desk'];
             if(type===networkVideoRecorderType) return ['Rack Mounted','Shelf Mounted','On A Desk'];
             if(normalisedDeviceType==='nas') return ['Rack Mounted','On A Desk','Under-Desk Mounted','Shelf Mounted','Floor Standing','Unknown'];
             if(normalisedDeviceType==='ups') return ['Rack Mounted','Under-Desk Mounted','On A Desk','Shelf Mounted','Floor Standing','Unknown'];

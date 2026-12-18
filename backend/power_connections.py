@@ -3,13 +3,13 @@
 import json
 import sqlite3
 
-from .connected_device_types import NETWORK_VIDEO_RECORDER, POE_INJECTOR
+from .connected_device_types import IP_CAMERA, NETWORK_VIDEO_RECORDER, POE_INJECTOR
 from .permissions import can_access
 
 EQUIPMENT_TYPES = frozenset((
     'Server - Physical', 'NAS', 'Switch', 'Layer 3 Switch', 'Router',
     'Firewall', 'Access Point', 'Wireless LAN Controller', 'UPS', 'PDU',
-    POE_INJECTOR, 'IP Camera', NETWORK_VIDEO_RECORDER,
+    POE_INJECTOR, IP_CAMERA, NETWORK_VIDEO_RECORDER,
 ))
 RACK_PDU_TYPES = frozenset(('pdu_horizontal', 'pdu_vertical'))
 POWER_TABLES = ('connected_power_feeds',)

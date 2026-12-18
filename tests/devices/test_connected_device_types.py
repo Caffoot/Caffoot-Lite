@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
 from backend.advanced_inventory_storage import active_records
-from backend.connected_device_types import NETWORK_VIDEO_RECORDER, POE_INJECTOR
+from backend.connected_device_types import IP_CAMERA, NETWORK_VIDEO_RECORDER, POE_INJECTOR
 from backend.device_catalogue import change_device_catalogue
 from backend.device_hardware import validate_device_hardware
 from backend.device_placement import validate_new_device_placement
@@ -69,6 +69,26 @@ class ConnectedDeviceTypeTests(unittest.TestCase):
             require_legacy_replacement_compatible(self.database)
         self.assertEqual(self.database.execute('SELECT count(*) FROM inventory_devices').fetchone(), (1,))
 
+    def test_camera_mount_options_and_optional_hardware_are_independent(self):
+        for index, (mount, camera_type) in enumerate(zip(
+                ('Wall Mounted', 'Ceiling Mounted', 'Pole Mounted', 'On A Desk'),
+                ('Dome', 'Bullet', 'PTZ', 'Other'), strict=True)):
+            record = dict(self.record('camera-' + str(index), IP_CAMERA, {'cameraType': camera_type}),
+                          mountType=mount)
+            create_device(self.database, self.owner, record)
+        for invalid in ('Other', 'Floor Standing', 'Rack Mounted'):
+            record = dict(self.record('invalid', IP_CAMERA, {}), mountType=invalid)
+            with self.assertRaisesRegex(ValueError, 'Choose Wall Mounted, Ceiling Mounted, Pole Mounted or On A Desk'):
+                create_device(self.database, self.owner, record)
+        with self.assertRaisesRegex(ValueError, 'valid Camera Type'):
+            create_device(self.database, self.owner, self.record('invalid', IP_CAMERA, {'cameraType': 'Custom Type'}))
+        create_device(self.database, self.owner, self.record('without-subtype', IP_CAMERA, {}))
+        saved = reconstruct_inventory(self.database)
+        self.assertEqual([row['typeDetails'].get('cameraType') for row in saved['devices']],
+                         ['Dome', 'Bullet', 'PTZ', 'Other', None])
+        self.assertEqual(active_records(saved, 'devices'), {})
+        self.assertFalse(saved['ipAllocations'])
+
     def old_database(self):
         old = sqlite3.connect(':memory:')
         self.addCleanup(old.close)
@@ -85,7 +105,8 @@ class ConnectedDeviceTypeTests(unittest.TestCase):
         for identity, label, key in (
                 ('old-nvr', 'Network Video Recorder (NVR)', 'cameraChannelCount'),
                 ('old-injector', 'PoE Injector', 'poeChannelCount'),
-                ('old-alias', 'PoE Injector - Custom', 'poeChannelCount')):
+                ('old-alias', 'PoE Injector - Custom', 'poeChannelCount'),
+                ('old-camera', 'IP Camera', 'cameraType')):
             with patch('backend.device_catalogue.CONNECTED_DEVICE_TYPES', ()):
                 change_device_catalogue(old, owner, 'type', 'add', '', label, [])
             create_device(old, owner, dict(self.record(identity, label, {key: '3'}), mountType='Wall Mounted'))
@@ -101,7 +122,7 @@ class ConnectedDeviceTypeTests(unittest.TestCase):
     def test_schema_37_reserved_key_collision_stops_before_changing_data(self):
         old, _ = self.old_database()
         old.execute("INSERT INTO inventory_settings(key,value_json) VALUES('deviceTypes',?)",
-                    (json.dumps([NETWORK_VIDEO_RECORDER]),))
+                    (json.dumps([IP_CAMERA]),))
         old.commit()
         before = list(old.iterdump())
         with self.assertRaisesRegex(ValueError, 'uses a reserved Connected Infrastructure key'):

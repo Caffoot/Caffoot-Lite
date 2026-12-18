@@ -5,7 +5,7 @@ const {run, persisted} = require('../fixtures/browser-session.cjs');
 run(async ({page, context, address}) => {
   const session = await (await context.request.get(address + '/api/session')).json();
   const headers = {Origin: address, 'X-CSRF-Token': session.csrf_token};
-  for (const kind of ['Network Video Recorder (NVR)', 'PoE Injector']) {
+  for (const kind of ['Network Video Recorder (NVR)', 'PoE Injector', 'IP Camera']) {
     const response = await context.request.post(address + '/api/inventory/device-catalogue/change', {
       headers, data: {kind: 'type', operation: 'add', oldName: '', newName: kind, expectedDevices: []}
     });
@@ -26,6 +26,12 @@ run(async ({page, context, address}) => {
   assert.equal(await headings.inputValue(), 'PoE Injector');
   await page.locator('#device-form-tab-hardware').click();
   assert.equal(await page.getByLabel('Number Of PoE Channels', {exact: true}).count(), 0);
+  await page.locator('#device-form-tab-general').click();
+  await headings.selectOption({label: 'IP Camera (Custom)'});
+  assert.equal(await headings.inputValue(), 'IP Camera');
+  assert.ok((await page.locator('#dev-mount-type option:not(:disabled)').allTextContents()).includes('Floor Standing'));
+  await page.locator('#device-form-tab-hardware').click();
+  assert.equal(await page.getByLabel('Camera Type', {exact: true}).count(), 0);
   await page.evaluate(() => closeModal(true));
   await page.locator('#modal-container').waitFor({state: 'hidden'});
   await page.evaluate(() => openDeviceModal());
@@ -76,6 +82,33 @@ run(async ({page, context, address}) => {
   assert.equal(injector.typeDetails.poeChannelCount, '4');
   assert.equal(savedInjector.batch1?.devices?.[injector.id]?.portGroups, undefined);
   assert.equal(savedInjector.batch1?.devices?.[injector.id]?.networkInterfaces, undefined);
+
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+  await page.evaluate(() => openDeviceModal());
+  await page.locator('#dev-name').fill('Fictional Patio Camera');
+  await type.selectOption({label: 'IP Camera'});
+  await page.locator('#dev-location').selectOption('Office');
+  assert.deepEqual(await mount.locator('option:not(:disabled)').allTextContents(), [
+    'Wall Mounted', 'Ceiling Mounted', 'Pole Mounted', 'On A Desk'
+  ]);
+  await mount.selectOption('Pole Mounted');
+  await page.locator('#device-form-tab-hardware').click();
+  const cameraType = page.getByLabel('Camera Type', {exact: true});
+  assert.deepEqual((await cameraType.locator('option').allTextContents()).slice(1),
+    ['Dome', 'Bullet', 'Turret', 'PTZ', 'Other']);
+  await cameraType.selectOption('Other');
+  await page.locator('button[form="device-editor-form"][type="submit"]').click();
+  const savedCamera = await persisted(page, state => state.devices.some(device => device.name === 'Fictional Patio Camera'),
+    'IP Camera');
+  const camera = savedCamera.devices.find(device => device.name === 'Fictional Patio Camera');
+  assert.equal(camera.type, '__caffoot_builtin_ip_camera__');
+  assert.equal(camera.mountType, 'Pole Mounted');
+  assert.equal(camera.typeDetails.cameraType, 'Other');
+  assert.equal(savedCamera.batch1?.devices?.[camera.id]?.networkInterfaces, undefined);
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+  await page.evaluate(id => openDeviceDetailView(id), camera.id);
+  await page.getByRole('tab', {name: 'Hardware', exact: true}).click();
+  await page.locator('#device-details-panel-hardware').getByText('Camera Type', {exact: true}).waitFor();
 }).catch(error => {
   console.error(error);
   process.exitCode = 1;

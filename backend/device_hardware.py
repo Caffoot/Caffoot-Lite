@@ -1,5 +1,5 @@
 """Validate reviewed optional physical hardware without rewriting historical values."""
-from .connected_device_types import NETWORK_VIDEO_RECORDER, POE_INJECTOR
+from .connected_device_types import IP_CAMERA, NETWORK_VIDEO_RECORDER, POE_INJECTOR
 from .device_storage import storage_number
 
 
@@ -17,6 +17,7 @@ HARDWARE_NUMBERS = {
     'upsRatingVA': ('UPS', False), 'upsRatingW': ('UPS', False),
     'pduCurrentRating': ('PDU', False), 'pduOutletCount': ('PDU', True),
 }
+CAMERA_TYPES = ('Dome', 'Bullet', 'Turret', 'PTZ', 'Other')
 CONNECTED_CHANNEL_FIELDS = {
     NETWORK_VIDEO_RECORDER: ('cameraChannelCount', 'Camera Channels'),
     POE_INJECTOR: ('poeChannelCount', 'PoE Channels'),
@@ -47,6 +48,10 @@ def validate_device_hardware(record, previous=None):
         if virtual or record.get('type') != kind:
             raise ValueError(key + ' applies only to physical ' + kind + ' Devices.')
         storage_number(details[key], key, whole=whole)
+    if record.get('type') == IP_CAMERA and 'cameraType' in details and not (
+            same_identity and unchanged(details, older, 'cameraType')):
+        if virtual or details['cameraType'] not in CAMERA_TYPES:
+            raise ValueError('Choose a valid Camera Type or leave it blank.')
     connected = CONNECTED_CHANNEL_FIELDS.get(record.get('type'))
     if connected is not None:
         key, label = connected
