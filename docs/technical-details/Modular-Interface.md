@@ -76,7 +76,7 @@ The five-tab Device editor retains type-specific hardware, custom OS/platform ve
 
 Rack dimension readers accept valid modern/legacy saved fields. Missing/invalid saved dimensions show Not Recorded; only a new Rack gets defaults. Shelf associations use stable shelf IDs and do not copy shelf U allocation into the Device. Vertical drops reuse `renderRackViewPreservingScrollPosition`.
 
-Same-tab printing remains an opt-in trial through `/inventory?rack-print=same-tab`. `printRackElevationInFrame` prints the generated local document outside the shell and retains the frame until the next trial or section navigation. Default `printRackElevation` uses the separate print view. No authenticated URL is framed. Native print/cancel/save acceptance remains distinct from source inspection and Chromium assertions.
+Rack elevation downloads are generated locally in the authenticated interface.
 
 ## Static Test References
 

@@ -250,13 +250,18 @@ Correcting a measurement is different from recording a physically replaced enclo
 
 *Keep Accessory has initial focus. In this example, Escape closes the confirmation without removing the PDU.*
 
-## Print Or Save A PDF
+<a id="print-or-save-a-pdf"></a>
 
-1. Open the intended rack and choose **Print / PDF**.
-2. Allow the application's print window if the browser blocks it. The normal flow opens a separate printable view for front and rear elevations, capacity and side-rail equipment, then the browser print dialog.
-3. Choose the printer or the browser's PDF destination, check pagination and paper size, and print/save. Cancel the print dialog to leave inventory unchanged.
+## Download A Rack PDF
 
-Printed records reflect saved data visible to your account at that time. They may include equipment names, rooms and positions, so store/share them with appropriate care. Check the print preview before saving or printing, as page layout can vary by browser.
+1. Open the intended rack and select **Download PDF**. The file downloads directly without a print dialogue or a new tab.
+2. Open the PDF to check both elevations. It includes the saved front and rear views, capacity and vertical accessories visible to your account.
+
+The PDF does not change inventory. It may contain equipment names, locations and positions, so take care when storing or sharing it. Earlier illustrations in this guide show rack placement and may show the previous print control.
+
+![Rack View for fictional Rack A, with Download PDF next to the Viewing Rack selector.](screenshots/rack-download-pdf.png)
+
+*Use Download PDF to save both elevations for the selected Rack.*
 
 <a id="if-something-looks-wrong"></a>
 

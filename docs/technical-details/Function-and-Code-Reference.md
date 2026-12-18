@@ -200,7 +200,7 @@ The v2.3.1 [vertical rail action](https://github.com/Caffoot/Caffoot-Lite/blob/4
 
 `openRackShelfRemovalReview` gathers explicit reassignment/retirement choices. `/api/inventory/rack-shelves/remove` calls `remove_linked_rack_shelf`, which compares the saved shelf and exact linked Device set, revisions and reservations and commits all chosen Device changes, shelf removal and audit together. This cross-section operation requires both Devices and Racks Edit.
 
-`readRackDimension`/`formatRackDimension` accept valid modern/legacy recorded dimensions; missing values are Not Recorded, not invented defaults. `printRackElevation` generates a browser print document. `printRackElevationInFrame` is only the explicit `rack-print=same-tab` trial. Printing/CSV creation does not persist inventory. See [Modular Interface](Modular-Interface.md) for print-frame lifecycle and native acceptance limits.
+`readRackDimension` and `formatRackDimension` accept valid modern and legacy dimensions. Missing values are **Not Recorded**. `downloadRackElevation` gathers the authorised front and rear elevation, capacity and vertical accessory data; `interface/topology-exports.js` generates the local PDF without writing inventory.
 
 ## Device Custody, Shared Departments And My Equipment
 
