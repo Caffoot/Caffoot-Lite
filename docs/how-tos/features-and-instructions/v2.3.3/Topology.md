@@ -20,6 +20,10 @@ Topology shows documented relationships, not live network status. Your permissio
 
 In **Network**, solid lines show recorded physical connections. A dashed link to the **Wireless** symbol means Wi-Fi is documented on that Device; it does not identify an Access Point, a live connection or a VLAN. A Device can show both an actual wired connection and documented Wi-Fi. The Connection List and downloads retain that distinction.
 
+![Network Overview showing a switch and workstation connected by a solid line, with a separate dashed Wireless link to the workstation.](screenshots/topology-equipment-graphics.png)
+
+Equipment illustrations use the recorded Device Type and applicable mounting or quantities. They help identify equipment; they do not indicate live status. Diagram downloads include the same illustrations for the authorised equipment in the selected view.
+
 ![Network Port Detail showing the documented cable and where its path ends, alongside VLAN context and the membership table](screenshots/topology-selectable-equipment.png)
 
 See the [mobile diagram in Dark Mode](screenshots/topology-selectable-equipment-mobile-dark.png), [Dependencies diagram](screenshots/topology-dependencies-dark.png) or [Power Outlet Detail](screenshots/topology-power-outlet-detail.png).

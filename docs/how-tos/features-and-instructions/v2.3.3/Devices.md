@@ -262,7 +262,7 @@ Use **Networking → Add IP Address** to record more than one IP address on a De
 
 ### Record Named Network Interfaces
 
-On a physical Device, open **Hardware → Individual Network Cards & Ports (Optional)** to describe individual network cards or ports. Select **Add Network Interface** and give it a name, such as **Management LAN**. Enter the MAC address, port type and maximum speed if known. No IP address is required. [Port Groups](#record-port-groups) are a separate way to describe groups of physical ports.
+On a physical Device, open **Hardware → Individual Network Cards & Ports (Optional)** to describe individual network cards or ports. Select **Add Network Interface**. On ordinary equipment, a name such as **Port 1** is proposed; keep it or replace it with a meaningful name such as **Management LAN**. Enter the MAC address, port type and maximum speed if known. No IP address is required. [Port Groups](#record-port-groups) are a separate way to describe groups of physical ports.
 
 1. To record addresses, go to **Networking**. Add an IP address and choose the recorded **Network Interface**, or leave it as **Device-Level Address**. The address stays in the same place in **IP Addresses** when you change its interface or adapter. An interface can have multiple addresses or none.
 2. **Network Configuration** appears below the address controls when there is an interface or WAN connection to configure. To document dynamic addressing, select **DHCP Assigned** on the relevant interface there. No static address is required. A managed address belongs to an IPAM subnet; a basic address is documentation without a managed allocation. IPv6 link-local addresses belong to their interface, not to a shared IPAM subnet.
@@ -597,7 +597,15 @@ In **Device Details → Hardware → Power**, choose **Power Connection** for th
 
 For a numbered outlet on a UPS or PDU, select the outlet and choose **Connect Receiving Device**. Select the receiver and its recorded power input, if numbered. The source and receiver show the same saved feed.
 
+![UPS Hardware showing separate incoming supply and the receiving PDU documented against Outlet 5.](screenshots/ups-outlets-and-supply.png)
+
+
 To remove a saved conventional feed, choose **Disconnect** beside that input and confirm. The equipment, outlet and socket remain; a separate feed to another input is not removed. To change the source instead, reopen **Power Connection**. For PoE, update the recorded network connection rather than entering a second power feed.
+
+For a PoE Injector, select **Data In** for the incoming network connection, **PoE Out** for the receiving equipment and its documented PoE, or **Power Input** for the injector's own supply. Where more than one channel is recorded, each Data In has a matching PoE Out. A channel or capability does not create a connection.
+
+![PoE Injector Hardware showing Data In on the left, PoE Out selected on the right, and Power Input below. The recorded output supplies a fictional switch.](screenshots/poe-injector-channel-connections.png)
+
 
 ## Record A Dependency
 

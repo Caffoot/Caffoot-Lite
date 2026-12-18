@@ -166,9 +166,12 @@ In a saved rack, choose **View Patch Panel Connections** on the patch panel. Sel
 
 *A horizontal patch panel uses central U space on the selected face; this placement is an unsaved draft.*
 
-![Fictional 48-port patch panel editor showing two rows of 24 numbered ports above the placement fields.](screenshots/patch-panel-48-port-editor.png)
+![Fictional 48-port patch panel editor showing two rows of 24 numbered ports above the placement fields.](screenshots/patch-panel-48-port-schematic.png)
 
-The [Dark Mode mobile view](screenshots/patch-panel-48-port-editor-mobile-dark.png) retains both physical rows inside the scrollable schematic.
+The [Dark Mode mobile view](screenshots/patch-panel-48-port-schematic-mobile-dark.png) retains both physical rows inside the scrollable schematic.
+
+![Horizontal Rack PDU with eight recorded numbered outlets, its separate incoming Power Source, and details for the selected outlet.](screenshots/rack-horizontal-pdu-outlets.png)
+
 
 
 <a id="read-and-use-the-vertical-rails"></a>
@@ -187,9 +190,7 @@ Choose **Front** or **Rear** for the selected rack; U1 is at the bottom. Each si
 
 In the editor for a saved Vertical PDU, the diagram sits beside the placement form and connection details on larger screens. On narrow screens they appear in a single column. **PDU Power Source** records power into the PDU; selecting an outlet shows the Device it supplies.
 
-![Vertical PDU editor with a selectable schematic on the left and placement and power details on the right.](screenshots/rack-vertical-pdu-editor.png)
-
-[View the top of the stacked Vertical PDU editor in Dark Mode on mobile.](screenshots/rack-vertical-pdu-editor-mobile-dark.png)
+![Vertical PDU editor with a selectable schematic on the left and placement and power details on the right.](screenshots/rack-vertical-pdu-connections.png)
 
 For example, open the rear-right control and record **Training Rear PDU** with 12 outlets and a span of 12U starting at U1. This gives the accessory U1–U12 on the side rail without using any central positions. The count is an inventory detail, not power monitoring; check physical fit and power suitability separately.
 
@@ -203,7 +204,7 @@ In **Rack View**, select the horizontal or vertical PDU accessory. If you have *
 
 If you have **Racks Edit** access, the existing placement editor opens. Use its **Power** section to inspect the same schematic. Changing or disconnecting a feed requires edit access to the records it affects, not just access to the rack.
 
-![Read-only vertical Rack PDU schematic with four numbered outlets and Outlet 2 selected](screenshots/rack-pdu-read-only.png)
+![Read-only vertical Rack PDU schematic with four numbered outlets and Outlet 2 selected](screenshots/rack-vertical-pdu-read-only.png)
 
 ## Place A Vertical PDU Device
 
