@@ -429,7 +429,7 @@ function hierarchyValidateTypes(subnets) {
 }
         // Read-only ownership assessment: never migrate records during rendering.
         function previewLegacyVlanOwnershipInApp(state = appState) {
-            return state.vlans.filter(v => v && !v.parentId).map(v => {
+            return state.vlans.filter(v => v && !Object.hasOwn(v, 'parentId')).map(v => {
                 const matches = state.subnets.filter(sub =>
                     sub && (!sub.kind || sub.kind === 'network') &&
                     Number(sub.vlan) === Number(v.vlanId));
@@ -671,13 +671,16 @@ function hierarchyValidateTypes(subnets) {
             return state;
         }
 
-        function validateApplicationState(readSections = {Devices:true, IPAM:true, Racks:true}) {
+        function validateApplicationState(readSections = {Devices:true, IPAM:true, Racks:true}, {legacyImport = false} = {}) {
             const errors = [];
             // Apply the same hierarchy rules during live integrity checks as on import.
             errors.push(...hierarchyValidate(appState.subnets));
             errors.push(...hierarchyValidateTypes(appState.subnets));
             const subnetIds = new Set();
             const vlanNumbers = new Set();
+            // Repeated subnet associations still require a saved VLAN in the same scope.
+            const sharedVlans = new Set(legacyImport ? [] : appState.vlans.map(v =>
+                JSON.stringify([v.parentId || '__unassigned__', Number(v.vlanId)])));
             const deviceIds = new Set();
             const primaryIps = new Map();
 
@@ -693,7 +696,7 @@ function hierarchyValidateTypes(subnets) {
                 const vlan = Number(subnet.vlan);
                 const domain = subnet.parentId || '__unassigned__';
                 const vlanKey = JSON.stringify([domain, vlan]);
-                if (!Number.isInteger(vlan) || vlan < 1 || vlan > 4094 || vlanNumbers.has(vlanKey)) errors.push(`Invalid or duplicate VLAN ${subnet.vlan} in this IP Address Block.`);
+                if (!Number.isInteger(vlan) || vlan < 1 || vlan > 4094 || (vlanNumbers.has(vlanKey) && !sharedVlans.has(vlanKey))) errors.push(`Invalid or duplicate VLAN ${subnet.vlan} in this IP Address Block.`);
                 vlanNumbers.add(vlanKey);
             });
 
@@ -4046,13 +4049,19 @@ function hierarchyValidateTypes(subnets) {
                         '<button class="btn btn-outline" type="button" data-action="ipam-open-network-addresses" data-id="'+escapeHtml(n.id)+'">Browse IP Addresses</button>'+
                         '<button class="btn btn-outline" type="button" data-action="edit-subnet" data-id="'+escapeHtml(n.id)+'">Edit Subnet</button></div></div>';
                 }).join('');
-                // Keep legacy VLANs inspectable if they have no unambiguous
-                // linked network, as the existing page already allowed.
-                const unmatched=group.vlans.filter(v=>group.list.filter(n=>Number(n.vlan)===Number(v.vlanId)).length!==1)
-                    .map(v=>'<div class="ipam-subnet-row"><div><strong>'+escapeHtml(v.name||'VLAN')+'</strong> '+
+                // A VLAN can be retained with no subnets or shared by several.
+                const unmatched = group.vlans.map(v => {
+                    const linked = group.list.filter(n => Number(n.vlan) === Number(v.vlanId) &&
+                        (n.parentId || null) === (v.parentId || null));
+                    if (linked.length === 1) return '';
+                    const needsLegacyReview = !Object.hasOwn(v, 'parentId') && !linked.length;
+                    const detail = needsLegacyReview ? 'Review linked subnet and VLAN ownership' :
+                        linked.length ? formatInventoryCount(linked.length, 'linked subnet') : 'No linked subnets';
+                    const edit = needsLegacyReview ? '<div class="ipam-subnet-row-actions"><button class="btn btn-outline" type="button" data-action="open-subnet-by-vlan" data-id="'+escapeHtml(v.id)+'">Edit Subnet</button></div>' : '';
+                    return '<div class="ipam-subnet-row"><div><strong>'+escapeHtml(v.name||'VLAN')+'</strong> '+
                         '<span class="ipam-mini-badge">VLAN '+escapeHtml(v.vlanId??'—')+'</span>'+
-                        '<p>Review linked subnet and VLAN ownership</p></div>'+
-                        '<div class="ipam-subnet-row-actions"><button class="btn btn-outline" type="button" data-action="open-subnet-by-vlan" data-id="'+escapeHtml(v.id)+'">Edit VLAN &amp; Subnet</button></div></div>').join('');
+                        '<p>'+escapeHtml(detail)+'</p></div>'+edit+'</div>';
+                }).join('');
                 return '<details class="ipam-block-group" data-ipam-hierarchy-block="'+escapeHtml(group.id||'__unassigned__')+'" open>'+
                     '<summary class="ipam-block-head"><span><strong>'+escapeHtml(group.name)+'</strong>'+
                     '<small>'+(group.cidr?escapeHtml(group.cidr)+' · ':'')+group.list.length+' network'+(group.list.length===1?'':'s')+'</small></span>'+
@@ -4723,7 +4732,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             // between multiple blocks that reuse the same VLAN number.
             const scoped = matches.filter(s => (s.parentId || '__unassigned__') === domain);
             const subnet = scoped.length === 1 ? scoped[0] :
-                (!vlan.parentId && matches.length === 1 ? matches[0] : null);
+                (!Object.hasOwn(vlan, 'parentId') && matches.length === 1 ? matches[0] : null);
             if (subnet) openSubnetModal(subnet.id);
             else showToast(matches.length > 1
                 ? 'Multiple subnets use this VLAN number; the legacy VLAN record has no unique block association.'
@@ -4868,18 +4877,6 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                     formReview.gatewayReviews[proposedSubnet.id]={gateway:existingSubnet.gateway,confirmed:true};
                 }
             }
-            const otherSubnetWithVlan = vlanIdVal===null?null:appState.subnets.find(s => (!s.kind || s.kind === 'network') && Number(s.vlan) === vlanIdVal && (s.parentId || '__unassigned__') === (parentId || '__unassigned__') && s.id !== subnetId);
-            if (otherSubnetWithVlan) {
-                showSubnetFormError(`VLAN ${vlanIdVal} is already used by ${otherSubnetWithVlan.name}.`,'sub-vlan');
-                return;
-            }
-
-            const otherVlan = vlanIdVal===null?null:appState.vlans.find(v => Number(v.vlanId) === vlanIdVal && (v.parentId || '__unassigned__') === (parentId || '__unassigned__'));
-            if (otherVlan && otherVlan.name !== name && !appState.subnets.some(s => Number(s.vlan) === vlanIdVal && (s.parentId || '__unassigned__') === (parentId || '__unassigned__') && s.id === subnetId)) {
-                showSubnetFormError(`VLAN ${vlanIdVal} already exists with the name ${otherVlan.name}.`,'sub-vlan');
-                return;
-            }
-
             // preserve an unchanged gateway owned by one eligible network device.
             // Do not release or reassign an existing IPAM record during subnet edits.
             const existingGatewaySubnet = subnetId ? appState.subnets.find(s => s.id === subnetId) : null;
@@ -4925,8 +4922,6 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                     showSubnetFormError('Subnet no longer exists.');
                     return;
                 }
-                const previousVlanId = Number(sub.vlan);
-                const previousParentId = sub.parentId || '__unassigned__';
                 if (sub.cidr !== cidr) {
                     const dependentDevices = appState.devices.filter(d => {
                         const rows = recordedNetwork(d.id).networkInterfaces;
@@ -4950,10 +4945,6 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 if(dhcpPool)sub.dhcpPool=dhcpPool;else delete sub.dhcpPool;
                 if (parentId) sub.parentId = parentId;
                 else if(sub.parentId)delete sub.parentId;
-                if (Number.isInteger(previousVlanId)&&previousVlanId>=1&&(previousVlanId !== vlanIdVal || previousParentId !== (parentId || '__unassigned__')) &&
-                    !appState.subnets.some(item => item.id !== sub.id && Number(item.vlan) === previousVlanId && (item.parentId || '__unassigned__') === previousParentId)) {
-                    appState.vlans = appState.vlans.filter(v => !(Number(v.vlanId) === previousVlanId && (v.parentId || '__unassigned__') === previousParentId));
-                }
             } else {
                 const newSub = proposedSubnet;
                 appState.subnets.push(newSub);
@@ -4961,25 +4952,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 if (deviceFormDraft) deviceFormDraft.subnetId = newSub.id;
             }
 
-            if(vlanIdVal!==null){
-            let existingVlan = appState.vlans.find(v => Number(v.vlanId) === vlanIdVal && (v.parentId || '__unassigned__') === (parentId || '__unassigned__'));
-            if (existingVlan) {
-                existingVlan.name = name;
-                existingVlan.description = description;
-            } else {
-                appState.vlans.push({
-                    id: 'vlan_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9),
-                    vlanId: vlanIdVal,
-                    name,
-                    description,
-                    color: 'indigo',
-                    // New VLAN records retain their stable IP Address Block ownership.
-                    // Legacy records are left untouched until explicit reconciliation.
-                    ...(parentId ? { parentId } : {})
-                });
-            }
-
-            }
+            ensureSubnetVlanRecord(proposedSubnet, description);
             if (!ipamPersistenceBridge || !await ipamPersistenceBridge.saveSubnet(beforeSubnetSave, undefined, formReview)) {
                 appState = JSON.parse(beforeSubnetSave);
                 selectedSubnetId = previousSubnetSelection;
@@ -5058,6 +5031,17 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
         let subnetBatchDraft = null;
         function subnetHasVlan(subnet) {
             return subnet?.vlan!==undefined&&subnet?.vlan!==null&&subnet?.vlan!=='';
+        }
+        function ensureSubnetVlanRecord(subnet, description) {
+            if (!subnetHasVlan(subnet)) return;
+            const parentId = subnet.parentId || null;
+            const vlanId = Number(subnet.vlan);
+            // Existing VLANs are independent of the names and descriptions of their subnets.
+            if (appState.vlans.some(v => Number(v.vlanId) === vlanId && (v.parentId || null) === parentId)) return;
+            appState.vlans.push({
+                id: 'vlan_' + crypto.randomUUID(), vlanId, name: subnet.name,
+                ...(description !== undefined ? {description} : {}), color: 'indigo', parentId
+            });
         }
         function updateSubnetGatewayState() {
             const state=document.getElementById('sub-gateway-state'),gateway=document.getElementById('sub-gw');
@@ -5177,7 +5161,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             return draft.rows.map(row=>({id:row.id,kind:'network',cidr:row.cidr,name:row.name.trim(),purpose:row.purpose,description:row.description,gatewayState:row.gatewayState,...(draft.group?{networkGroupId:draft.group}:{}),...(draft.parent?{parentId:draft.parent.id}:{}),...(row.vlan.trim()?{vlan:Number(row.vlan)}:{}),...(row.gatewayState==='configured'&&row.gateway.trim()?{gateway:row.gateway.trim()}:{})}));
         }
         function getSubnetBatchIssues(records) {
-            const issues=[],draft=subnetBatchDraft,vlans=new Set(appState.subnets.filter(subnetHasVlan).map(s=>JSON.stringify([s.parentId||'',Number(s.vlan)])));
+            const issues=[],draft=subnetBatchDraft;
             records.forEach((record,index)=>{
                 const add=(field,message)=>issues.push({index,field,message});
                 if(!record.name)add('name','Enter a subnet name.');
@@ -5186,14 +5170,8 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 const pool=draft.pool?hierarchyParseCidr(draft.pool):null,range=hierarchyParseCidr(record.cidr);
                 if(pool&&range&&(range.start<pool.start||range.end>pool.end))add('cidr','This subnet is outside the selected quick-fill range.');
                 if(!['LAN','Management','VPN'].includes(record.purpose))add('purpose','Select LAN, Management or VPN.');
-                if(subnetHasVlan(record)){
-                    const key=JSON.stringify([record.parentId||'',record.vlan]);
-                    if(!Number.isInteger(record.vlan)||record.vlan<1||record.vlan>4094)add('vlan','VLAN must be an integer from 1 to 4094.');
-                    else if(vlans.has(key))add('vlan','This VLAN is already used in this Address Block.');
-                    vlans.add(key);
-                    const catalogue=appState.vlans.find(v=>Number(v.vlanId)===record.vlan&&(v.parentId||'')===(record.parentId||''));
-                    if(catalogue&&catalogue.name!==record.name)add('vlan','This VLAN already has another catalogue name.');
-                }
+                if(subnetHasVlan(record) && (!Number.isInteger(record.vlan)||record.vlan<1||record.vlan>4094))
+                    add('vlan','VLAN must be an integer from 1 to 4094.');
                 if(!['configured','none','unknown'].includes(record.gatewayState))add('gatewayState','Select Gateway Configured, No Gateway or Not Yet Known.');
                 if(record.gatewayState==='configured'){
                     if(!isUsableHostAddressInSubnet(record.gateway,record.cidr))add('gateway','Enter a usable gateway within '+record.cidr+'.');
@@ -5262,10 +5240,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 const before=JSON.stringify(appState);
                 if(draft.organisation==='new')appState.subnets.push(draft.parent);
                 appState.subnets.push(...records);
-                for(const record of records.filter(subnetHasVlan)){
-                    const existing=appState.vlans.find(v=>Number(v.vlanId)===record.vlan&&(v.parentId||'')===(record.parentId||''));
-                    if(!existing)appState.vlans.push({id:'vlan_'+crypto.randomUUID(),name:record.name,vlanId:record.vlan,color:'indigo',...(record.parentId?{parentId:record.parentId}:{})});
-                }
+                for (const record of records) ensureSubnetVlanRecord(record);
                 form.dataset.saving='true';
                 const controls=[...document.getElementById('modal-content').querySelectorAll('button,input,select,textarea')],disabled=controls.map(control=>control.disabled);
                 controls.forEach(control=>control.disabled=true);
@@ -11957,7 +11932,7 @@ function openIpModal(ip) {
             let issues;
             try {
                 appState = candidate;
-                issues = validateApplicationState();
+                issues = validateApplicationState(undefined, {legacyImport: true});
             } finally {
                 appState = original;
             }

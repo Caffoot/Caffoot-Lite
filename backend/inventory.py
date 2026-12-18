@@ -384,7 +384,7 @@ def stage_inventory(connection: sqlite3.Connection, data, *, pre_write_check=Non
 
 
 def require_legacy_replacement_compatible(connection):
-    """An older backup cannot represent current network and virtual drive relationships."""
+    """Prevent replacement of relationships the legacy export cannot represent."""
     if not has_advanced_inventory_schema(connection):
         return
     has_active_data = any(connection.execute(f'SELECT 1 FROM {table} LIMIT 1').fetchone()
@@ -394,6 +394,21 @@ def require_legacy_replacement_compatible(connection):
     """).fetchone()
     if has_active_data or has_ipv6:
         raise ImportRejected('Legacy replacement cannot remove active Batch 1 inventory. Use matching-version SQLite recovery.')
+
+    from .normalisation_validation import _number
+
+    scopes = set()
+    for raw, in connection.execute("SELECT record_json FROM inventory_subnets"):
+        subnet = json.loads(raw)
+        if subnet.get("kind") not in (None, "", "network"):
+            continue
+        number = _number(subnet.get("vlan"))
+        if not number.is_integer() or not 1 <= number <= 4094:
+            continue
+        identity = (subnet.get("parentId") or "", number)
+        if identity in scopes:
+            raise ImportRejected('Legacy replacement cannot remove shared VLAN associations. Use matching-version SQLite recovery.')
+        scopes.add(identity)
 
 
 def reconstruct_inventory(connection: sqlite3.Connection):

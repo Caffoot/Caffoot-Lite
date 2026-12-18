@@ -15,7 +15,7 @@ from backend.subnet_validation import validate_subnet_hierarchy, validate_subnet
 
 
 def validate_detached_application_state(candidate, *, allow_basic=False):
-    """Keep legacy diagnostics strict; only explicit live callers allow basic IPs."""
+    """Keep legacy diagnostics strict while validating newer live records."""
     errors = []
     subnets = candidate["subnets"]
     devices = candidate["devices"]
@@ -38,6 +38,10 @@ def validate_detached_application_state(candidate, *, allow_basic=False):
     advanced_devices = active_records(candidate, 'devices') if allow_basic else {}
     belongs = live_ip_belongs_to_subnet if allow_basic else ip_belongs_to_subnet
     subnet_ids, vlan_numbers, device_ids, primary_ips = set(), set(), set(), set()
+    # Several live subnets may refer to one saved VLAN in the exact same scope.
+    # A repeated number without that catalogue record is not a known association.
+    shared_vlans = ({(vlan.get("parentId") or "__unassigned__", _number(vlan.get("vlanId")))
+                     for vlan in candidate["vlans"]} if allow_basic else set())
 
     for subnet in subnets:
         identifier = subnet.get("id")
@@ -61,7 +65,7 @@ def validate_detached_application_state(candidate, *, allow_basic=False):
         domain = subnet.get("parentId") or "__unassigned__"
         key = (domain, number)
         if (not number.is_integer() or number < 1 or number > 4094 or
-                key in vlan_numbers):
+                (key in vlan_numbers and key not in shared_vlans)):
             errors.append(
                 f"Invalid or duplicate VLAN {subnet.get('vlan')} in this IP Address Block."
             )

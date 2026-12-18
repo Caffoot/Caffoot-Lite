@@ -52,6 +52,37 @@ class ImportAndRecoveryTests(unittest.TestCase):
     def raw(self, value=None):
         return json.dumps(self.backup if value is None else value).encode()
 
+    def test_legacy_import_preserves_current_shared_vlan_associations(self):
+        from backend.application_integrity import (
+            validate_detached_application_state, validate_live_application_state,
+        )
+        from backend.import_service import preview_published_export
+
+        vlan = dict(id='shared-vlan', vlanId=29, name='Shared VLAN', parentId=None)
+        subnets = [
+            dict(id=f'network-{index}', name=f'Fictional LAN {index}', kind='network',
+                 cidr=f'10.64.{index}.0/24', gateway=f'10.64.{index}.1',
+                 gatewayState='configured', purpose='LAN', vlan=vlan['vlanId'])
+            for index in range(2)
+        ]
+        drafts = ImportDrafts()
+        identity, _ = drafts.begin(self.database, self.raw(), **self.proofs)
+        changes = [dict(collection='subnets', id=record['id'], record=record, expected=None)
+                   for record in subnets]
+        changes.append(dict(collection='vlans', id=vlan['id'], record=vlan, expected=None))
+        change_ipam_subnet_and_vlan_records(self.database, self.owner, changes, expected_vlans=[])
+
+        state = reconstruct_inventory(self.database)
+        self.assertEqual(validate_live_application_state(state), [])
+        self.assertTrue(any('duplicate VLAN' in error
+                            for error in validate_detached_application_state(state)))
+        before = list(self.database.iterdump())
+        with self.assertRaisesRegex(ImportRejected, 'shared VLAN associations'):
+            preview_published_export(self.database, self.raw(), **self.proofs)
+        with self.assertRaisesRegex(ImportRejected, 'shared VLAN associations'):
+            drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
+        self.assertEqual(list(self.database.iterdump()), before)
+
     def test_optional_network_details_import_and_sqlite_recovery(self):
         # The historical import keeps optional details; it is not a new JSON export.
         details = [{}, {'portCount': '10', 'legacyNote': 'Keep fictional detail'},

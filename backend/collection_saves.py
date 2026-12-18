@@ -53,6 +53,52 @@ def require_ipam_vlan_match(vlans, expected):
                               sorted(expected, key=lambda vlan: vlan["id"]))
 
 
+def validate_vlan_mutation(record, previous, subnets_before, subnets_after):
+    """Protect saved VLAN references and require an explicit, valid scope."""
+    def linked_to(vlan, subnet):
+        return ((not subnet.get("kind") or subnet.get("kind") == "network") and
+                (subnet.get("parentId") or "") == (vlan.get("parentId") or "") and
+                _number(subnet.get("vlan")) == _number(vlan.get("vlanId")))
+
+    if record is None:
+        if any(linked_to(previous, subnet) for subnet in (*subnets_before, *subnets_after)):
+            raise ValueError("Delete or reassign the linked subnet before deleting this VLAN.")
+        return
+
+    name = record.get("name")
+    if (previous is None or name != previous.get("name")) and (
+            not isinstance(name, str) or not name.strip() or len(name) > 100):
+        raise ValueError("Enter a VLAN name of 1 to 100 characters.")
+    number = record.get("vlanId")
+    if previous is None:
+        if type(number) is not int or not 1 <= number <= 4094:
+            raise ValueError("VLAN ID must be a whole number from 1 to 4094.")
+    elif type(number) is not type(previous.get("vlanId")) or number != previous.get("vlanId"):
+        raise ValueError("The number of an existing VLAN cannot be changed.")
+
+    scope = record.get("parentId")
+    if previous is not None and (
+            ("parentId" in record, scope) == ("parentId" in previous, previous.get("parentId"))):
+        return
+
+    if scope is not None and not (
+            isinstance(scope, str) and scope and any(
+                subnet.get("id") == scope and subnet.get("kind") == "container"
+                for subnet in subnets_after)):
+        raise ValueError("Choose an existing IP Address Block for this VLAN.")
+
+    if previous is not None:
+        # The existing, separately confirmed legacy reconciliation is the only
+        # scope edit. Explicitly unassigned records must never be adopted by number.
+        matches = [subnet for subnet in subnets_before
+                   if (not subnet.get("kind") or subnet.get("kind") == "network") and
+                   _number(subnet.get("vlan")) == _number(number)]
+        if ("parentId" in previous or not scope or len(matches) != 1 or
+                matches[0].get("parentId") != scope or
+                dict(previous, parentId=scope) != record):
+            raise ValueError("The VLAN scope cannot be changed without a unique legacy subnet match.")
+
+
 def persist_subnet_services(connection, account_id, identity, name, services):
     write_advanced_inventory(connection, 'subnets', identity, services)
     record_actor_event(connection, account_id, kind='IPAM', action='Updated',
@@ -81,6 +127,8 @@ def change_inventory_record(connection, account_id, collection, record_id, recor
         existing = next((item for item in records if item["id"] == record_id), None)
         if collection in ("subnets", "vlans"):
             require_ipam_record_match(existing, expected_record)
+            if collection == "vlans" and (record is not None or existing is not None):
+                validate_vlan_mutation(record, existing, state["subnets"], state["subnets"])
             if collection == "subnets":
                 require_ipam_vlan_match(related_subnet_vlans((existing, record), state["vlans"]),
                                        expected_vlans)
@@ -287,21 +335,14 @@ def change_ipam_subnet_and_vlan_records(connection, account_id, changes, *, expe
         if len(created_networks) > 50:
             raise ValueError("Create between 1 and 50 subnets per operation.")
 
-        # The published VLAN removal workflow refuses to remove a linked VLAN.
-        for collection, identifier, record, existing in operations:
-            if collection != "vlans" or record is not None or existing is None:
+        # Only an explicit VLAN operation may edit or remove an existing VLAN.
+        # The subnet form may create a new catalogue record, but never change one.
+        for collection, _, record, existing in operations:
+            if collection != "vlans" or record == existing:
                 continue
-            domain = existing.get("parentId") or "__unassigned__"
-            linked = any(
-                (not subnet.get("kind") or subnet.get("kind") == "network") and
-                _number(subnet.get("vlan")) == _number(existing.get("vlanId")) and
-                (subnet.get("parentId") or "__unassigned__") == domain
-                for subnet in state["subnets"]
-            )
-            if linked:
-                raise ValueError(
-                    "Delete or reassign the linked subnet before deleting this VLAN."
-                )
+            if reviewed_subnets and existing is not None:
+                raise ValueError("Save existing VLAN changes separately from subnet changes.")
+            validate_vlan_mutation(record, existing, before["subnets"], state["subnets"])
 
         # Retain the published form's CIDR dependency and gateway rules.
         for collection, identifier, record, existing in operations:

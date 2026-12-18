@@ -89,15 +89,14 @@ class IpamTests(unittest.TestCase):
             dict(collection='subnets', id=subnet['id'], record=subnet, expected=self.network),
             dict(collection='vlans', id=vlan['id'], record=vlan, expected=None),
         ], expected_vlans=[])
-        # Seed an existing shared association; the current subnet editor does
-        # not yet create additional associations for the same saved VLAN.
         other = dict(subnet, id='shared-network', name='Shared Office LAN',
                      cidr='10.64.1.0/24', gateway='10.64.1.1')
-        self.database.execute("INSERT INTO inventory_subnets(id, record_json, ordinal) VALUES (?, ?, ?)",
-                              (other['id'], json.dumps(other), 2))
-        self.database.commit()
+        third = dict(subnet, id='third-network', name='Second Shared Office LAN',
+                     cidr='10.64.2.0/24', gateway='10.64.2.1')
+        self.save_subnets(other, third)
 
-        for deleted, retained in ((subnet, [block, other]), (other, [block])):
+        for deleted, retained in ((subnet, [block, other, third]),
+                                  (other, [block, third]), (third, [block])):
             with self.subTest(deleted=deleted['id']):
                 self.delete_subnet(deleted['id'], [], [])
                 state = reconstruct_inventory(self.database)
@@ -123,6 +122,78 @@ class IpamTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'IP Address Block still scopes VLANs'):
             change_ipam_subnet_and_vlan_records(self.database, self.owner, mixed, expected_vlans=[])
         self.assertEqual(list(self.database.iterdump()), before)
+
+    def test_independent_vlan_lifecycle_keeps_catalogue_identity_and_metadata(self):
+        block = dict(id='secondary-block', name='Secondary Block', kind='container', cidr='10.65.0.0/16')
+        self.save_subnets(block)
+        first = dict(id='first-vlan', vlanId=17, name='Kept Name', parentId=None,
+                     description='Kept description', color='indigo')
+        target = dict(id='target-vlan', vlanId=27, name='Target Name', parentId=None,
+                      description='Target description', color='blue')
+        scoped = dict(id='scoped-vlan', vlanId=17, name='Scoped VLAN', parentId=block['id'])
+        for vlan in (first, target, scoped):
+            change_inventory_record(self.database, self.owner, 'vlans', vlan['id'], vlan,
+                                    expected_record=None)
+        untouched = reconstruct_inventory(self.database)
+        self.assertEqual(untouched['vlans'], [first, target, scoped])
+        self.reject_unchanged(ValueError, change_inventory_record, self.database, self.owner,
+                              'vlans', 'duplicate-vlan', dict(first, id='duplicate-vlan'),
+                              expected_record=None)
+        self.reject_unchanged(ValueError, change_inventory_record, self.database, self.owner,
+                              'vlans', 'invalid-scope', dict(first, id='invalid-scope',
+                              parentId=self.network['id']), expected_record=None)
+        self.reject_unchanged(PermissionError, change_inventory_record, self.database, 999,
+                              'vlans', first['id'], None, expected_record=first)
+        self.reject_unchanged(ValueError, change_inventory_record, self.database, self.owner,
+                              'vlans', first['id'], dict(first, parentId=block['id']), expected_record=first)
+
+        original = dict(self.network, vlan=first['vlanId'])
+        self.save_subnets(original)
+        self.reject_unchanged(ValueError, change_inventory_record, self.database, self.owner,
+                              'vlans', first['id'], None, expected_record=first)
+        self.reject_unchanged(ValueError, change_ipam_subnet_and_vlan_records,
+                              self.database, self.owner,
+                              [dict(collection='vlans', id=first['id'], record=None, expected=first)],
+                              expected_vlans=[])
+        proposed = dict(original, name='Renamed Subnet', vlan=target['vlanId'])
+        mixed = [dict(collection='subnets', id=original['id'], record=proposed, expected=original),
+                 dict(collection='vlans', id=first['id'], record=None, expected=first)]
+        self.reject_unchanged(ValueError, change_ipam_subnet_and_vlan_records,
+                              self.database, self.owner, mixed, expected_vlans=[first, target])
+        self.save_subnets(proposed)
+        state = reconstruct_inventory(self.database)
+        self.assertEqual(state['vlans'], [first, target, scoped])
+        self.assertEqual(state['subnets'][0], proposed)
+        renamed = dict(target, name='Independently Renamed VLAN')
+        change_ipam_subnet_and_vlan_records(
+            self.database, self.owner,
+            [dict(collection='vlans', id=target['id'], record=renamed, expected=target)],
+            expected_vlans=[])
+        self.assertEqual(reconstruct_inventory(self.database)['subnets'][0], proposed)
+        self.reject_unchanged(StaleIpamReview, change_inventory_record, self.database, self.owner,
+                              'vlans', target['id'], None, expected_record=target)
+        change_inventory_record(self.database, self.owner, 'vlans', first['id'], None, expected_record=first)
+        self.assertEqual(reconstruct_inventory(self.database)['vlans'], [renamed, scoped])
+
+    def test_only_absent_scope_can_be_separately_reconciled_from_unique_legacy_evidence(self):
+        block = dict(id='legacy-block', name='Legacy Block', kind='container', cidr='10.64.0.0/16')
+        self.save_subnets(block, dict(self.network, parentId=block['id'], vlan=29))
+        legacy = dict(id='legacy-vlan', vlanId=29, name='Legacy VLAN', description='Keep note')
+        # Explicitly unassigned is not an unknown legacy scope, even with one
+        # subnet in a different Address Block recording the same number.
+        explicit = dict(legacy, parentId=None)
+        change_inventory_record(self.database, self.owner, 'vlans', explicit['id'], explicit,
+                                expected_record=None)
+        reconciled = dict(legacy, parentId=block['id'])
+        self.reject_unchanged(ValueError, change_inventory_record, self.database, self.owner,
+                              'vlans', explicit['id'], reconciled, expected_record=explicit)
+        change_inventory_record(self.database, self.owner, 'vlans', explicit['id'], None,
+                                expected_record=explicit)
+        change_inventory_record(self.database, self.owner, 'vlans', legacy['id'], legacy,
+                                expected_record=None)
+        change_inventory_record(self.database, self.owner, 'vlans', legacy['id'], reconciled,
+                                expected_record=legacy)
+        self.assertEqual(reconstruct_inventory(self.database)['vlans'], [reconciled])
 
     def test_retained_reserved_and_loopback_records(self):
         records = [dict(id='reserved-range', name='Recorded Reserve', kind='reserved', cidr='10.66.0.0/24'),

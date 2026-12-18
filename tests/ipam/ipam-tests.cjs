@@ -387,6 +387,81 @@ async function checkIpam(session) {
   await page.locator('#app[aria-busy="false"]').waitFor();
   assert.deepEqual((await state(page)).vlans.find(item => item.id === vlan.id), vlan);
 
+  console.log('IPAM: Subnets share a scoped VLAN without modifying its record');
+  await page.evaluate(() => {switchTab('ipam'); openMultipleSubnets();});
+  await page.locator('#subnet-batch-start').fill('10.82.0.0');
+  await page.locator('#subnet-batch-count').fill('3');
+  await page.locator('#subnet-batch-generator').evaluate(form => form.requestSubmit());
+  const sharedRows = page.locator('#subnet-batch-preview [data-subnet-row]');
+  await sharedRows.last().waitFor();
+  assert.equal(await sharedRows.count(), 3);
+  for (let index = 0; index < 3; index++) {
+    const row = sharedRows.nth(index);
+    await row.locator('[data-subnet-field="name"]').fill('Fictional Shared ' + index);
+    await row.locator('[data-subnet-field="purpose"]').selectOption('LAN');
+    await row.locator('[data-subnet-field="gatewayState"]').selectOption('none');
+    await row.locator('[data-subnet-field="vlan"]').fill(index === 2 ? '81' : '82');
+  }
+  await page.locator('#subnet-batch-preview').evaluate(form => form.requestSubmit());
+  const sharedBatch = await persisted(page, inventory =>
+    inventory.subnets.filter(item => item.vlan === 82 && !item.parentId).length === 2, 'Shared VLAN bulk save');
+  assert.deepEqual(sharedBatch.vlans.find(item => item.id === vlan.id), vlan);
+  assert.equal(sharedBatch.subnets.find(item => item.cidr === '10.82.2.0/24').vlan, 81);
+  const sharedVlans = sharedBatch.vlans.filter(item => item.vlanId === 82 && !item.parentId);
+  assert.equal(sharedVlans.length, 1);
+  assert.equal(sharedVlans[0].parentId, null);
+  assert.equal(sharedVlans[0].name, 'Fictional Shared 0');
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+
+  await page.evaluate(() => openSubnetModal());
+  await page.locator('#sub-name').fill('Fictional Individual Shared Subnet');
+  await page.locator('#sub-cidr').fill('10.83.0.0/24');
+  await page.locator('#sub-purpose').selectOption('LAN');
+  await page.locator('#sub-gateway-state').selectOption('none');
+  await page.locator('#sub-optional-details > summary').click();
+  await page.locator('#sub-vlan').fill('82');
+  await page.locator('#sub-desc').fill('The subnet description is independent.');
+  await page.locator('form[data-form-action="subnet"]').evaluate(form => form.requestSubmit());
+  const joined = await persisted(page, inventory =>
+    inventory.subnets.filter(item => item.vlan === 82 && !item.parentId).length === 3, 'Shared VLAN individual save');
+  assert.deepEqual(joined.vlans.filter(item => item.vlanId === 82 && !item.parentId), sharedVlans);
+  const individual = joined.subnets.find(item => item.cidr === '10.83.0.0/24');
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+
+  for (const item of joined.subnets.filter(item => item.vlan === 82 && !item.parentId)) {
+    await page.evaluate(id => openSubnetModal(id), item.id);
+    if (!await page.locator('#sub-vlan').isVisible()) await page.locator('#sub-optional-details > summary').click();
+    await page.locator('#sub-vlan').fill('81');
+    await page.locator('form[data-form-action="subnet"]').evaluate(form => form.requestSubmit());
+    await persisted(page, inventory =>
+      inventory.subnets.find(subnet => subnet.id === item.id)?.vlan === 81, 'Reassign VLAN without deleting the old record');
+    await page.locator('#modal-container').waitFor({state: 'hidden'});
+  }
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  const reloaded = await state(page);
+  assert.equal(reloaded.subnets.find(item => item.id === individual.id).description, 'The subnet description is independent.');
+  assert.equal(reloaded.subnets.filter(item => item.vlan === 81 && !item.parentId).length, 4);
+  assert.equal(reloaded.subnets.some(item => item.vlan === 82), false);
+  assert.deepEqual(reloaded.vlans.find(item => item.id === vlan.id), vlan);
+  assert.deepEqual(reloaded.vlans.filter(item => item.vlanId === 82 && !item.parentId), sharedVlans);
+  const liveVlanWarnings = await page.evaluate(() => validateApplicationState().filter(issue => /duplicate VLAN/.test(issue)));
+  assert.deepEqual(liveVlanWarnings, []);
+  const legacyVlanWarnings = await page.evaluate(() =>
+    validateApplicationState(undefined, {legacyImport: true}).filter(issue => /duplicate VLAN/.test(issue)));
+  assert.equal(legacyVlanWarnings.length, 3);
+  const missingCatalogueWarnings = await page.evaluate(id => {
+    const savedVlans = appState.vlans;
+    try {
+      appState.vlans = savedVlans.filter(item => item.id !== id);
+      return validateApplicationState().filter(issue => /duplicate VLAN/.test(issue));
+    } finally {
+      appState.vlans = savedVlans;
+    }
+  }, vlan.id);
+  assert.equal(missingCatalogueWarnings.length, 3);
+  assert.equal(await page.evaluate(id => previewLegacyVlanOwnershipInApp().some(item => item.id === id), sharedVlans[0].id), false);
+
   console.log('IPAM: Historical allocation display');
   // A malformed value already in the database stays readable and keeps its notes.
   python(`
