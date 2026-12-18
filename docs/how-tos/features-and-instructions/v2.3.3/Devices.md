@@ -512,7 +512,7 @@ On supported network equipment, enter **Number Of Ports** in **Hardware**. The s
 
 ![Fictional 48-port switch with SFP+ assigned to ports 1 and 8 and the other ports unassigned.](screenshots/physical-port-group-assignments.png)
 
-To record a connection from the Device editor, select the physical port in **Hardware**, then open **Networking**. Choose the connected equipment and port, and record VLAN membership or PoE only where applicable. **Save Device** saves the changes together; if any part is rejected, review the feedback before trying again. Manage independent VLAN records in [IPAM](IPAM.md).
+To record a connection from the Device editor, select the physical port in **Hardware**, then open **Networking**. Choose the connected equipment and port, and record VLAN membership or PoE only where applicable. **Save Device** saves the changes together; if any part is rejected, review the feedback before trying again. Manage independent VLAN records in [IPAM](IPAM.md). [See a retained Networking draft after a rejected save in Dark Mode.](screenshots/physical-port-networking-mobile-dark.png)
 
 ## Record Port Groups
 
