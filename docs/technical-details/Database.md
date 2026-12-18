@@ -1,8 +1,8 @@
 # SQLite Database
 
-> **v2.3.3 and v2.3.2 use schema 37; v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+> **v2.3.3 uses schema 38; v2.3.2 uses schema 37; v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
-[Find current tables and their responsibilities](#current-tables-and-responsibilities) · [Understand schema 37](#device-duplication-and-personal-inventory-views--schema-37) · [See what a backup must include](#supporting-files-and-backup-boundary)
+[Find current tables and their responsibilities](#current-tables-and-responsibilities) · [Understand schema 38](#connected-infrastructure--schema-38) · [See what a backup must include](#supporting-files-and-backup-boundary)
 
 ## In Simple Terms
 
@@ -24,6 +24,14 @@ New addressable subnets require `gatewayState`: `configured`, `none` or `unknown
 Group mutations compare the expected group and complete member snapshots inside `BEGIN IMMEDIATE`, recheck IPAM Edit and commit storage and audit together. Deletion removes the group reference from each member, preserving all subnet identities, parent links, VLANs, Devices and allocations. Subnet mutation paths validate group references through live integrity checks. Both subnet save routes compare effective DHCP bounds and the actual excluded gateway, and require reviewed address types if eligibility changes. Releasing a prior gateway's implicit protection requires explicit confirmation tied to the expected subnet. Existing owners and real claims are retained, with conflicting new gateways rejected.
 
 Reconstruction and IPAM/state projections include the collection only for IPAM readers. Device-only accounts do not receive group records or IPAM audit events. Clean Start clears groups and records their removal while preserving existing history. The v1.3.3 importer keeps its original supported format: it rejects new-format group/state fields. Replacement preview discloses affected groups; server-held snapshots are rechecked under the write lock, and confirmed replacement removes the reviewed groups atomically with appended removal events. Matching-image stopped-volume backup/recovery remains the recovery route; schema 33 is not compatible with a schema-32 image.
+
+## Connected Infrastructure — Schema 38
+
+Schema 38 adds tables for saved physical endpoints and cables, Location sockets, explicit port VLAN memberships, Device dependencies and conventional power connections. The application applies the migration within its existing SQLite upgrade transaction. Existing Device, Rack, interface, address and VLAN identities and historical records remain in place. Creating the tables does not infer physical connections or populate the new records from equipment counts.
+
+The existing section grants determine who can read or edit each participant. The application filters relationships before handing them to a view; it rejects stale or disallowed writes in the same transaction as the audit event. Recorded port and outlet references protect their owning equipment from being removed or reduced. Clean Start clears operational connected records in dependency order and retains existing accounts and history.
+
+Use the matching application image to restore a complete backup. An older image must not use a schema 38 database during rollback; restore the matching pre-upgrade backup. Legacy replacement is blocked where it would discard data it cannot represent, such as recorded relationships or shared VLAN associations.
 
 ## Device Duplication And Personal Inventory Views — Schema 37
 

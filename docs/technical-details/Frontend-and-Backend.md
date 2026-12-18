@@ -1,6 +1,6 @@
 # Frontend, Backend And API
 
-> **Current reference:** v2.3.3 uses [database schema 37](Database.md#device-duplication-and-personal-inventory-views--schema-37). Use the [Function Index](Function-Index.md#scope-and-how-to-read-this-reference) for current source locations. Older examples pinned to [v2.3.0 source](https://github.com/Caffoot/Caffoot-Lite/tree/31414de197d3e2282d120ce71ab775067ec58ebe) describe the schema 32 baseline. See [Development Status](../development-guide/Development-Status.md) for verification limits.
+> **Current reference:** v2.3.3 uses [database schema 38](Database.md#connected-infrastructure--schema-38). Use the [Function Index](Function-Index.md#scope-and-how-to-read-this-reference) for current source locations. Older examples pinned to [v2.3.0 source](https://github.com/Caffoot/Caffoot-Lite/tree/31414de197d3e2282d120ce71ab775067ec58ebe) describe the schema 32 baseline. See [Development Status](../development-guide/Development-Status.md) for verification limits.
 
 ## In Simple Terms
 
@@ -110,6 +110,7 @@ The live route list is defined by the conditions in `Handler.do_GET` and `Handle
 | Own account | `/api/account/password`, `/api/account/mfa/start`, `/api/account/mfa/confirm`, `/api/account/mfa/remove` |
 | Read inventory | `/api/inventory/state`, `/api/inventory/sections`, `/api/inventory/devices`, `/api/inventory/ipam`, `/api/inventory/racks`, `/api/inventory/settings`, `/api/inventory/history` |
 | Device changes | `/api/devices/create`, `/api/devices/edit/start`, `/api/devices/edit/save`, `/api/devices/edit/cancel`, `/api/devices/delete` |
+| Connected Infrastructure | `/api/inventory/connected-infrastructure`, `/api/inventory/network-port-details`, `/api/inventory/wall-sockets`, `/api/inventory/power-connections` and `/api/inventory/power-connections/delete` |
 | IPAM | `/api/ipam/allocation/save`, `/api/ipam/allocation/delete`, `/api/ipam/allocation/bulk`, `/api/ipam/pools/review`, `/api/ipam/subnets/save`, `/api/ipam/subnets/delete`, `/api/inventory/ipam/repair` |
 | Other established inventory | `/api/inventory/record/save`, `/api/inventory/record/delete`, `/api/inventory/settings/save`, `/api/inventory/device-catalogue/change`, `/api/inventory/reset` |
 | Directory and custody | `/api/staff-members`, `/api/departments`, `/api/equipment/…`, `/api/my-equipment`; see [directory](Staff-Directory-APIs.md) and [custody](Device-Assignments.md) contracts |

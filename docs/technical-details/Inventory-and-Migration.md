@@ -1,6 +1,6 @@
 # Inventory Behaviour And v1.3.3 Migration
 
-The v2.3.3 database continues to use [schema 37](Database.md#device-duplication-and-personal-inventory-views--schema-37). Schema 33, 35 and 36 below identify when individual migrations were introduced, not the schema to use when checking a complete v2.3.3 backup.
+The v2.3.3 database uses [schema 38](Database.md#connected-infrastructure--schema-38). Schema 33, 35 and 36 below identify when individual migrations were introduced, not the schema to use when checking a complete v2.3.3 backup.
 
 ## Network Organisation Compatibility — v2.3.2
 

@@ -70,7 +70,7 @@ The approved [#576 first correction batch](https://github.com/Caffoot/Caffoot-Li
 | [application.js](../../interface/application.js) | Main inventory state, navigation, delegated action handling, shared modal/notification components and configured domain bridges |
 | [request_auth.py](../../backend/request_auth.py), [http_security.py](../../backend/http_security.py) | Live session/CSRF/Origin checks, cookies and request security; domain permissions are additional |
 | [permissions.py](../../backend/permissions.py), [role_policy.py](../../backend/role_policy.py) | Shared effective role/override, account, MFA and feature decisions |
-| [schema.py](../../backend/schema.py) | Owns numbered migrations through schema 37 in one upgrade transaction; domain schema modules define and validate their objects |
+| [schema.py](../../backend/schema.py) | Owns numbered migrations through schema 38 in one upgrade transaction; domain schema modules define and validate their objects |
 | [inventory.py](../../backend/inventory.py), [inventory_projection.py](../../backend/inventory_projection.py) | Reconstruct source-shaped inventory, preserve protected rows during replacement, project only authorised collections/metadata |
 | [audit_events.py](../../backend/audit_events.py), [history_permissions.py](../../backend/history_permissions.py) | Attribute bounded human-readable changes and filter visible history without rewriting stored facts |
 
