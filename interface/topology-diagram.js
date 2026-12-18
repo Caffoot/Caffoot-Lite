@@ -137,9 +137,10 @@
                 const lines = label.split('\n').reduce((count, line) => count + Math.max(1, Math.ceil(line.length / 20)), 0);
                 const equipmentImage = ['device', 'accessory'].includes(original.kind) && original.graphic
                     ? window.CaffootEquipmentGraphics?.image(original.graphic) ?? '' : '';
-                const item = {...original, label, name, notes, accessibleLabel:original.label, equipmentImage,
+                const equipmentHeight = equipmentImage ? window.CaffootEquipmentGraphics.displayHeight(original.graphic) : 0;
+                const item = {...original, label, name, notes, accessibleLabel:original.label, equipmentImage, equipmentHeight,
                     x:left, y:top, width:cardWidth,
-                    height:Math.max(44, lines * 19 + 20 + (original.kind === 'wireless' ? 24 : equipmentImage ? 50 : 0))};
+                    height:Math.max(44, lines * 19 + 20 + (original.kind === 'wireless' ? 24 : equipmentHeight ? equipmentHeight + 2 : 0))};
                 const anchored = groupsByAnchor.get(id) ?? [];
                 let groupTop = top;
                 for (const group of anchored) {
@@ -335,6 +336,7 @@
             if (item.equipmentImage) {
                 const graphic = element('img', 'topology-diagram-equipment-art');
                 graphic.alt = '';
+                graphic.style.height = item.equipmentHeight + 'px';
                 graphic.src = item.equipmentImage;
                 card.append(graphic);
             }

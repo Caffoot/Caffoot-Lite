@@ -6,6 +6,18 @@
     const art = Object.create(null);
     const shape = (width, height, body) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" color="#c4cbd3" aria-hidden="true">${body}</svg>`;
 
+    function rackArtworkScale(rackUnits) {
+        // These are overview illustrations, not a scale drawing of the rack elevation.
+        return rackUnits > 1 ? 1 + Math.log2(rackUnits) / 4 : 1;
+    }
+
+    // Keep the approved silhouette at its default proportions when height is unknown.
+    function rackChassis(width, height, body, rackUnits) {
+        const scale = rackArtworkScale(rackUnits);
+        if (scale === 1) return shape(width, height, body);
+        return shape(width, height * scale, `<g transform="scale(1 ${scale})">${body}</g>`);
+    }
+
     // Approval 7846756910.
     art["workstation"] = () => {
         const width = 340;
@@ -60,7 +72,7 @@
     };
 
     // Approval 7846802966.
-    art["server-rack"] = () => {
+    art["server-rack"] = (rackUnits = 0) => {
         const width = 340;
         const height = 125;
         let body = '';
@@ -87,7 +99,7 @@
             body += " width=\"37\" height=\"2\" rx=\"1\" fill=\"#526170\"/>";
         });
         body += "<circle cx=\"299\" cy=\"74\" r=\"4\" fill=\"#46596a\" stroke=\"#8291a1\"/><circle cx=\"299\" cy=\"74\" r=\"1.5\" fill=\"#70c6a0\"/>";
-        return shape(width, height, body);
+        return rackChassis(width, height, body, rackUnits);
     };
 
     // Approval 7846818168.
@@ -323,7 +335,7 @@
     };
 
     // Approval 7846979274.
-    art["controller-rack"] = () => {
+    art["controller-rack"] = (rackUnits = 0) => {
         const width = 360;
         const height = 140;
         let body = '';
@@ -349,7 +361,7 @@
             body += " y=\"56\" width=\"3\" height=\"30\" rx=\"1.5\" fill=\"#526170\"/>";
         });
         body += "<rect x=\"253\" y=\"55\" width=\"61\" height=\"30\" rx=\"3\" fill=\"#17232e\" stroke=\"#526170\"/><circle cx=\"265\" cy=\"70\" r=\"4\" fill=\"#647487\"/><path d=\"M279 65 H305 M279 71 H305 M279 77 H296\" stroke=\"#647487\" stroke-width=\"2\"/>";
-        return shape(width, height, body);
+        return rackChassis(width, height, body, rackUnits);
     };
 
     // Approval 7846979274.
@@ -570,7 +582,7 @@
     };
 
     // Approval 7847201802.
-    art["tape-drive-rack"] = () => {
+    art["tape-drive-rack"] = (rackUnits = 0) => {
         const width = 360;
         const height = 160;
         let body = '';
@@ -590,7 +602,7 @@
             body += '"' + (288+i*6) + '"';
             body += " y=\"57\" width=\"3\" height=\"39\" rx=\"1\" fill=\"#526170\"/>";
         });
-        return shape(width, height, body);
+        return rackChassis(width, height, body, rackUnits);
     };
 
     // Approval 7847231952.
@@ -603,7 +615,7 @@
     };
 
     // Approval 7847231952.
-    art["generic-rack"] = () => {
+    art["generic-rack"] = (rackUnits = 0) => {
         const width = 360;
         const height = 160;
         let body = '';
@@ -618,7 +630,7 @@
             });
         });
         body += "<rect x=\"29\" y=\"38\" width=\"302\" height=\"77\" rx=\"4\" fill=\"#303b48\" stroke=\"#8291a1\" stroke-width=\"1.5\"/><rect x=\"36\" y=\"45\" width=\"288\" height=\"63\" rx=\"2\" fill=\"#222d38\"/><g stroke=\"#8291a1\" stroke-width=\"1.7\" stroke-linejoin=\"round\" fill=\"none\"><path d=\"M180 54 L201 65 V87 L180 98 L159 87 V65 Z\"/><path d=\"M159 65 L180 76 L201 65 M180 76 V98\"/></g>";
-        return shape(width, height, body);
+        return rackChassis(width, height, body, rackUnits);
     };
 
     // Approval 7847231952.
@@ -1159,24 +1171,41 @@
         return shape(width, height, `<rect width="${width}" height="${height}" rx="4" fill="#252a30"/>${sockets.join('')}`);
     };
 
-    // PoE Injector approval 7846521359. Artwork uses the recorded pair count, not cable state.
-    art['poe-injector'] = count => {
-        const width = 400;
-        const step = 51;
-        const offset = (count - 1) * step;
-        const height = 185 + offset;
-        const body = injectorChassisBody.replace('height="119"', 'height="' + (119 + offset) + '"')
+    // Shared geometry for the approved chassis, selectable Hardware connectors and overview artwork.
+    function injectorGeometry(count) {
+        const offset = Math.max(0, count - 1) * 51;
+        return {
+            width: 400, height: 185 + offset, offset,
+            input: {x:200, y:128.5 + offset},
+            channels: Array.from({length:count}, (_, index) => ({
+                inX:113, outX:287, y:93 + index * 51, labelY:97 + index * 51,
+            })),
+        };
+    }
+
+    function injectorBody(offset) {
+        return injectorChassisBody.replace('height="119"', 'height="' + (119 + offset) + '"')
             .replace('height="99"', 'height="' + (99 + offset) + '"');
-        const pairs = Array.from({length:count}, (_, index) => ['Data In', 'PoE Out'].map((name, direction) => {
+    }
+
+    // PoE Injector approval 7846521359 and the multi-channel approval in PR #604.
+    art['poe-injector'] = count => {
+        const {width, height, offset, input, channels} = injectorGeometry(count);
+        const pairs = channels.flatMap((row, index) => ['Data In', 'PoE Out'].map((name, direction) => {
             const suffix = count === 1 ? '' : ` ${index + 1}`;
-            const row = index * step;
-            return `<g transform="translate(${direction ? 267 : 93},${76 + row})">${injectorPortBody}</g>` +
-                `<text x="${direction ? 358 : 42}" y="${97 + row}" fill="currentColor" font-size="12" text-anchor="middle">${name}${suffix}</text>`;
-        }).join(''));
-        return shape(width, height, body + pairs.join('') +
-            `<g transform="translate(184,${116 + offset})">${injectorInputBody}</g>` +
-            `<text x="200" y="${163 + offset}" font-size="12" fill="currentColor" text-anchor="middle">Power Input</text>`);
+            const x = direction ? row.outX : row.inX;
+            return `<g transform="translate(${x - 20},${row.y - 17})">${injectorPortBody}</g>` +
+                `<text x="${direction ? 358 : 42}" y="${row.labelY}" fill="currentColor" font-size="12" text-anchor="middle">${name}${suffix}</text>`;
+        }));
+        return shape(width, height, injectorBody(offset) + pairs.join('') +
+            `<g transform="translate(${input.x - 16},${input.y - 12.5})">${injectorInputBody}</g>` +
+            `<text x="200" y="${input.y + 34.5}" font-size="12" fill="currentColor" text-anchor="middle">Power Input</text>`);
     };
+
+    function injectorChassis(count) {
+        const {width, height, offset} = injectorGeometry(count);
+        return shape(width, height, injectorBody(offset)).replace('<svg ', '<svg preserveAspectRatio="none" ');
+    }
 
     const mount = Object.freeze({
         rack: 'rack mounted', shelf: 'shelf mounted', desk: 'on a desk',
@@ -1207,6 +1236,20 @@
         if ([4, 5].includes(count)) return [device + '-desktop-' + count, 'compact-4-5', [count, device]];
         if ([8, 16].includes(count)) return [device + '-desktop-' + count, 'compact-8-16', [count, device]];
         return [];
+    }
+
+    const heightAwareChassis = new Set(['server-rack', 'controller-rack', 'tape-drive-rack', 'generic-rack']);
+
+    function rackUnitsFor(key, descriptor) {
+        const units = countOf(descriptor?.rackUHeight);
+        // Rack positions are limited to 100U. Do not enlarge an image from invalid historical data.
+        return heightAwareChassis.has(key) && units <= 100 ? units : 0;
+    }
+
+    function displayHeight(descriptor) {
+        const units = rackUnitsFor(choose(descriptor)[0], descriptor);
+        // Keep overview cards bounded without altering the proportions inside the allocated image.
+        return Math.min(96, Math.round(48 * rackArtworkScale(units)));
     }
 
     function choose(descriptor) {
@@ -1281,8 +1324,9 @@
     };
 
     function svg(descriptor) {
-        const [key, template = key, parameters = []] = choose(descriptor);
+        const [key, template = key, defaults = []] = choose(descriptor);
         if (!key) return '';
+        const parameters = heightAwareChassis.has(key) ? [rackUnitsFor(key, descriptor)] : defaults;
         const cacheKey = template + ':' + parameters.join(':');
         if (!artwork.has(cacheKey)) artwork.set(cacheKey, art[template](...parameters));
         return artwork.get(cacheKey);
@@ -1297,9 +1341,9 @@
         return choose(descriptor)[0] ?? '';
     }
 
-    window.CaffootEquipmentGraphics = Object.freeze({image, key, svg, outlet,
+    window.CaffootEquipmentGraphics = Object.freeze({image, key, svg, outlet, displayHeight, injectorGeometry,
         injectorPort: () => shape(40, 34, injectorPortBody),
-        injectorChassis: () => shape(400, 137, injectorChassisBody),
+        injectorChassis,
         injectorInput: () => shape(32, 25, injectorInputBody)
     });
 })();

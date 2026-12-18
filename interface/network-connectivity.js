@@ -269,7 +269,9 @@
         const error = element('span', '', {role: 'alert', class: 'form-error documented-port-error device-editor-field-error',
             id: 'network-port-error-' + ++portFormIndex});
         error.hidden = true;
-        form.append(title, caption, error);
+        const formError = element('span', '', {role: 'alert', class: 'form-error documented-port-error device-editor-field-error'});
+        formError.hidden = true;
+        form.append(title, caption, formError, error);
 
         const connection = fieldset('Network Connection');
         const connectionType = labelledSelect('Connection Type', [
@@ -300,14 +302,20 @@
         socketOptions.select.dataset.caffootSearch = 'native';
         const add = element('button', 'Add Socket', {type: 'button', class: 'btn btn-outline'});
         let clearFieldError;
-        function showErrors(message, control) {
+        let revalidateFieldError;
+        function reportFormError(message) {
+            formError.textContent = message;
+            formError.hidden = !message;
+        }
+        function showErrors(message, control, stillInvalid) {
             clearFieldError?.();
-            error.textContent = message;
-            error.hidden = !message;
             if (!control) {
-                caption.after(error);
+                reportFormError(message);
                 return;
             }
+            reportFormError('');
+            error.textContent = message;
+            error.hidden = false;
             const field = control.closest('.device-review-field');
             control.before(error);
             const describedBy = control.getAttribute('aria-describedby');
@@ -315,23 +323,24 @@
             control.setAttribute('aria-describedby', [describedBy, error.id].filter(Boolean).join(' '));
             control.setAttribute('aria-invalid', 'true');
             clearFieldError = () => {
-                field.closest('fieldset')?.removeEventListener('input', clearFieldError);
                 if (describedBy === null) control.removeAttribute('aria-describedby');
                 else control.setAttribute('aria-describedby', describedBy);
                 if (invalid === null) control.removeAttribute('aria-invalid');
                 else control.setAttribute('aria-invalid', invalid);
                 error.textContent = '';
                 error.hidden = true;
-                clearFieldError = undefined;
+                clearFieldError = revalidateFieldError = undefined;
             };
-            field.closest('fieldset')?.addEventListener('input', clearFieldError);
+            revalidateFieldError = () => {
+                if (!stillInvalid()) clearFieldError?.();
+            };
             if (inventory?.focusControl) inventory.focusControl(control);
             else control.focus();
             field.scrollIntoView({block: 'nearest', inline: 'nearest'});
         }
-        function portFieldError(message, control) {
+        function portFieldError(message, control, stillInvalid) {
             const failure = Error(message);
-            failure.showPortFieldError = () => showErrors(message, control);
+            failure.showPortFieldError = () => showErrors(message, control, stillInvalid);
             return failure;
         }
         function updatePortChoices() {
@@ -384,9 +393,10 @@
                 socketSearch.value = '';
                 updateSocketChoices(recorded.id);
                 socketOptions.select.focus();
-                showErrors('');
+                revalidateFieldError?.();
+                reportFormError('');
             } catch (failure) {
-                showErrors(failure.message);
+                reportFormError(failure.message);
                 updateSocketChoices();
             }
         });
@@ -433,6 +443,8 @@
         }
         untagged.select.addEventListener('change', updateMembershipChoices);
         tagged.select.addEventListener('change', updateMembershipChoices);
+        // Clear a field error only after its recorded condition no longer applies.
+        form.addEventListener('change', () => revalidateFieldError?.());
         updateMembershipChoices();
         if (canEditMembership) {
             memberSection.append(untagged.label, tagged.label, choices);
@@ -452,24 +464,37 @@
         const submit = element('button', 'Save', {class: 'btn btn-primary', type: 'submit'});
         actions.append(cancelButton, submit);
         if (!inline) form.append(actions);
+        function selectedTarget() {
+            const type = connectionType.select.value;
+            if (type === 'equipment') {
+                return currentPorts.find(item => item.id === targetPort.select.value)?.endpoint;
+            }
+            const selectedSocket = sockets.find(item => item.id === socketOptions.select.value);
+            return type === 'socket' && selectedSocket ? {kind: 'socket', socketId: selectedSocket.id} : null;
+        }
+        function selectedTaggedVlanIds() {
+            return [...selected].filter(id => id !== untagged.select.value).sort();
+        }
         function payloadForPort() {
             const payload = {endpoint};
             if (canEditConnection) {
                 const type = connectionType.select.value;
-                const selectedPort = currentPorts.find(item => item.id === targetPort.select.value);
-                const selectedSocket = sockets.find(item => item.id === socketOptions.select.value);
-                const target = type === 'equipment' ? selectedPort?.endpoint :
-                    type === 'socket' && selectedSocket ? {kind: 'socket', socketId: selectedSocket.id} : null;
+                const target = selectedTarget();
                 if (type === 'equipment' && !target) {
-                    if (!targetEquipment.select.value) throw portFieldError('Choose equipment.', targetEquipment.select);
-                    throw portFieldError('Choose a port.', targetPort.select);
+                    if (!targetEquipment.select.value) throw portFieldError('Choose equipment.', targetEquipment.select,
+                        () => connectionType.select.value === 'equipment' && !targetEquipment.select.value);
+                    throw portFieldError('Choose a port.', targetPort.select,
+                        () => connectionType.select.value === 'equipment' && !selectedTarget());
                 }
                 if (type === 'socket' && !target) {
-                    if (!location.select.value) throw portFieldError('Choose a Location.', location.select);
-                    throw portFieldError('Choose a socket.', socketOptions.select);
+                    if (!location.select.value) throw portFieldError('Choose a Location.', location.select,
+                        () => connectionType.select.value === 'socket' && !location.select.value);
+                    throw portFieldError('Choose a socket.', socketOptions.select,
+                        () => connectionType.select.value === 'socket' && !selectedTarget());
                 }
                 if (currentPortIsPoeSource() && !target && !currentCable)
-                    throw portFieldError('Choose a connection before recording PoE power.', connectionType.select);
+                    throw portFieldError('Choose a connection before recording PoE power.', connectionType.select,
+                        () => currentPortIsPoeSource() && !selectedTarget() && !currentCable);
                 if (target || currentCable) {
                     const sameTarget = type === currentTarget?.kind && (type === 'equipment' ?
                         targetPort.select.value === currentTarget.portId && targetEquipment.select.value === currentTarget.equipmentId :
@@ -486,9 +511,10 @@
                 const chosen = untagged.select.value;
                 const untaggedState = rules.some(([key]) => key === chosen) ? chosen : 'selected';
                 const taggedState = tagged.select.value;
-                const taggedVlanIds = [...selected].filter(id => id !== chosen).sort();
+                const taggedVlanIds = selectedTaggedVlanIds();
                 if (taggedState === 'selected' && !taggedVlanIds.length)
-                    throw portFieldError('Select at least one tagged VLAN.', tagged.select);
+                    throw portFieldError('Select at least one tagged VLAN.', tagged.select,
+                        () => tagged.select.value === 'selected' && !selectedTaggedVlanIds().length);
                 payload.vlanMembership = {
                     expected: currentMembership || undocumentedMembership,
                     record: {

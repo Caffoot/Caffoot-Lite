@@ -85,7 +85,15 @@ run(async ({page, context, address}) => {
     assert.ok(await inline.evaluate(form => form.contains(document.activeElement)), 'Focus returns to the invalid form.');
     assert.equal(await inline.getByLabel('Connected To').inputValue(), 'remote-rack-switch');
     assert.ok(await inline.getByLabel('Provides PoE Power').isChecked());
-    await inline.getByLabel('Tagged VLANs').selectOption('not-a-member');
+    await inline.getByLabel('Untagged VLAN').selectOption('not-a-member');
+    assert.equal(await tagged.getAttribute('aria-invalid'), 'true');
+    assert.equal(await tagged.getAttribute('aria-describedby'), errorId);
+    assert.ok(await inline.locator('#' + errorId).isVisible());
+    assert.equal(await inline.locator('#' + errorId).textContent(), 'Select at least one tagged VLAN.');
+    await inline.getByLabel('Untagged VLAN').selectOption('not-recorded');
+    await tagged.selectOption('not-a-member');
+    assert.equal(await tagged.getAttribute('aria-invalid'), null);
+    assert.equal(await tagged.getAttribute('aria-describedby'), null);
     // Occupy the previously visible target after the actual editor has loaded.
     const route = address + '/api/inventory/network-port-details';
     const occupied = await context.request.post(route, {headers, data:{

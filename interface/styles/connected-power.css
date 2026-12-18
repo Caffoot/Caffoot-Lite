@@ -47,27 +47,31 @@
 }
 
 .connected-power-injector {
-    display: grid;
-    justify-items: center;
+    position: relative;
+    width: min(100%, 400px);
+    min-width: 0;
+    height: var(--injector-height);
+    margin-inline: auto;
 }
 
 .connected-power-channel {
-    position: relative;
-    width: min(100%, 400px);
+    position: absolute;
+    inset-inline: 0;
+    top: var(--injector-row);
 }
 
 .connected-power-injector-symbol svg {
     display: block;
     width: 100%;
+    height: var(--injector-height);
 }
 
 .connected-power-input {
-    display: grid;
-    justify-content: center;
-    position: relative;
+    position: absolute;
+    top: var(--injector-power);
+    left: 50%;
+    transform: translate(-50%, -50%);
 }
-
-.connected-power-injector[data-has-channels="true"] .connected-power-input { margin-top: -30px; }
 
 .connected-power-endpoint {
     display: grid;
@@ -99,12 +103,12 @@
 
 .connected-power-channel .connected-power-endpoint {
     position: absolute;
-    top: 68%;
+    top: 0;
     transform: translate(-50%, -50%);
 }
 
-.connected-power-channel [data-power-endpoint^="in:"] { left: 28.25%; }
-.connected-power-channel [data-power-endpoint^="out:"] { left: 71.75%; }
+.connected-power-channel [data-power-endpoint^="in:"] { left: var(--injector-in); }
+.connected-power-channel [data-power-endpoint^="out:"] { left: var(--injector-out); }
 
 .connected-power-channel .connected-power-endpoint > span {
     position: absolute;
@@ -120,8 +124,6 @@
     top: 100%;
     width: max-content;
 }
-
-.connected-power-injector { padding-bottom: 23px; }
 
 .connected-power-endpoint:hover,
 .connected-power-endpoint[aria-pressed="true"] {

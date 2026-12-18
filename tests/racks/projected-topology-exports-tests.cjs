@@ -144,6 +144,59 @@ async function checkProjectedExports() {
                 }
             }
         }
+        await page.evaluate(() => {
+            const inventory = {devices:[
+                {id:'one', name:'Rack Server At One Unit', graphic:{type:'Server - Physical',mountType:'Rack Mounted',rackUHeight:1}},
+                {id:'four', name:'Rack Server At Four Units', graphic:{type:'Server - Physical',mountType:'Rack Mounted',rackUHeight:4}},
+                {id:'hidden', name:'Rack Server With Height Withheld', graphic:{type:'Server - Physical',mountType:'Rack Mounted'}},
+            ]};
+            const graph = {dependencies:[
+                {id:'first', sourceDeviceId:'one', targetDeviceId:'four'},
+                {id:'second', sourceDeviceId:'four', targetDeviceId:'hidden'},
+            ]};
+            const projection = caffootTopologyModel.project(graph, inventory, {view:'dependencies'});
+            const layout = caffootTopologyDiagram.layout(projection, 'dependencies', false);
+            const diagram = caffootTopologyExports.projectDiagram(projection, layout);
+            if (diagram.nodes.length !== 3) throw Error('The rack-height fixture must provide three visible nodes.');
+            window.rackHeightExportBytes = async format => {
+                let blob;
+                const create = URL.createObjectURL;
+                URL.createObjectURL = value => { blob = value; return create.call(URL, value); };
+                try {
+                    await caffootTopologyExports.downloadProjectedDiagram(format, projection, layout);
+                    if (!blob) throw Error('The rack-height export did not reach the download handoff.');
+                    return [...new Uint8Array(await blob.arrayBuffer())];
+                } finally { URL.createObjectURL = create; }
+            };
+        });
+        for (const format of ['drawio', 'pdf']) {
+            const bytes = await page.evaluate(type => window.rackHeightExportBytes(type), format);
+            const contents = Buffer.from(bytes).toString(format === 'pdf' ? 'latin1' : 'utf8');
+            if (format === 'drawio') {
+                const found = await page.evaluate(xml => {
+                    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+                    return [...doc.querySelectorAll('mxCell[id$="-artwork"]')].map(node => [
+                        doc.getElementById(node.getAttribute('parent')).getAttribute('value'),
+                        Number(node.querySelector('mxGeometry').getAttribute('height')),
+                        decodeURIComponent(node.getAttribute('style').split('data:image/svg+xml,')[1].slice(0,-1)),
+                    ]);
+                }, contents);
+                const byName = name => found.find(item => item[0].includes(name));
+                assert.ok(byName('Four Units')[0].endsWith('4U'));
+                assert.ok(byName('One Unit')[0].endsWith('1U'));
+                assert.ok(!byName('Height Withheld')[0].includes('\n'));
+                assert.deepEqual([byName('One Unit')[1],byName('Four Units')[1],byName('Height Withheld')[1]], [48,72,48]);
+                assert.notEqual(byName('Four Units')[2], byName('One Unit')[2]);
+                assert.equal(byName('One Unit')[2], byName('Height Withheld')[2]);
+            } else {
+                assert.match(contents, /\(1U\)/);
+                assert.match(contents, /\(4U\)/);
+                const ratios = [...contents.matchAll(/\/Subtype \/Image \/Width (\d+) \/Height (\d+)/g)]
+                    .map(match => Number(match[2]) / Number(match[1])).sort((a,b)=>a-b);
+                assert.equal(ratios.length, 2, 'The 4U image must not reuse the unscaled cached raster.');
+                assert.ok(Math.abs(ratios[1] / ratios[0] - 1.5) < 0.05);
+            }
+        }
         assert.equal(browser.contexts()[0].pages().length, 1);
         console.log('Five direct downloads used one filtered authorised projection, preserving Unicode and checked geometry.');
     } finally {

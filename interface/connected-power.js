@@ -63,15 +63,16 @@
             const first = Math.floor((current - 1) / schematicWindow) * schematicWindow + 1;
             const last = Math.min(count, first + schematicWindow - 1);
             if (injector) {
-                const rows = [];
-                for (let n = first; n <= last; n++) {
-                    rows.push(`<div class="connected-power-channel"><div class="connected-power-injector-symbol">${graphics.injectorChassis()}</div>
-                        ${injectorPort('in', n)}${injectorPort('out', n)}</div>`);
-                }
+                const countOnPage = Math.max(0, last - first + 1);
+                const {width, height, input, channels} = graphics.injectorGeometry(countOnPage);
+                const rows = channels.map((row, index) =>
+                    `<div class="connected-power-channel" style="--injector-row:${row.y}px;--injector-in:${row.inX / width * 100}%;--injector-out:${row.outX / width * 100}%">
+                        ${injectorPort('in', first + index)}${injectorPort('out', first + index)}</div>`);
                 selectedDetails.set('power', {label: 'Power Input', rows: detailsRow('Power Source', inputReadout?.source) +
                     detailsRow('Connection', inputReadout?.connection), edit: onEditInput, disconnect: onDisconnectInput});
-                return `<div class="connected-power-injector">${rows.join('')}
-                    <div class="connected-power-input">${button('Power Input', 'power', graphics.injectorInput())}</div></div>`;
+                return `<div class="connected-power-injector" style="--injector-height:${countOnPage ? height : 72}px;--injector-power:${countOnPage ? input.y : 22}px">
+                    ${countOnPage ? `<div class="connected-power-injector-symbol">${graphics.injectorChassis(countOnPage)}</div>` : ''}
+                    ${rows.join('')}<div class="connected-power-input">${button('Power Input', 'power', graphics.injectorInput())}</div></div>`;
             }
             const outlets = [];
             const socketArt = graphics.outlet(kind, vertical);
@@ -256,7 +257,9 @@
                 </select></div>
                 <div class="device-review-field"><label for="connected-power-socket">Socket Reference (Optional)</label><select id="connected-power-socket" name="socket" data-connected-power-search></select></div>
                 ${onAddSocket ? `<button type="button" class="btn btn-outline" data-power-add-socket${locationKey ? '' : ' disabled'}>Add Socket</button>
-                    <div class="connected-power-form-fields" data-power-new-socket hidden><div class="device-review-field"><label for="connected-power-new-socket">Socket Reference</label><input id="connected-power-new-socket" name="newSocket" type="text"></div>
+                    <div class="connected-power-form-fields" data-power-new-socket hidden><div class="device-review-field"><label for="connected-power-new-socket">Socket Reference</label>
+                    <span id="connected-power-new-socket-error" class="form-error device-editor-field-error" role="alert" hidden></span>
+                    <input id="connected-power-new-socket" name="newSocket" type="text"></div>
                     <div class="device-review-actions"><button type="button" class="btn btn-outline" data-power-socket-cancel>Cancel</button>
                     <button type="button" class="btn btn-primary" data-power-socket-save>Add Socket</button></div></div>` : ''}` :
                 kind ? `<div class="device-review-field"><label for="connected-power-equipment">${kind}</label><select id="connected-power-equipment" name="equipment" data-connected-power-search required>
@@ -275,6 +278,27 @@
             error.textContent = message || '';
             error.hidden = !message;
         }
+
+        function reportSocketReferenceError(inputField, message) {
+            const socketError = form.querySelector('#connected-power-new-socket-error');
+            socketError.textContent = message;
+            socketError.hidden = !message;
+            const descriptions = (inputField.getAttribute('aria-describedby') || '').split(/\s+/)
+                .filter(id => id && id !== socketError.id);
+            if (message) {
+                descriptions.push(socketError.id);
+                inputField.setAttribute('aria-invalid', 'true');
+            } else {
+                inputField.removeAttribute('aria-invalid');
+            }
+            if (descriptions.length) inputField.setAttribute('aria-describedby', descriptions.join(' '));
+            else inputField.removeAttribute('aria-describedby');
+        }
+
+        form.addEventListener('input', event => {
+            if (event.target.name === 'newSocket' && event.target.value.trim())
+                reportSocketReferenceError(event.target, '');
+        });
 
         function restorePickerFocus(name) {
             const select = form.elements.namedItem(name);
@@ -333,12 +357,21 @@
                 socketFields.hidden = Boolean(cancel);
                 const inputField = form.elements.namedItem('newSocket');
                 if (show) inputField.focus();
-                else form.querySelector('[data-power-add-socket]').focus();
+                else {
+                    reportSocketReferenceError(inputField, '');
+                    form.querySelector('[data-power-add-socket]').focus();
+                }
                 return;
             }
             if (!save) return;
-            const reference = form.elements.namedItem('newSocket').value.trim();
-            if (!reference) { reportError('Enter a Socket Reference.'); return; }
+            const inputField = form.elements.namedItem('newSocket');
+            const reference = inputField.value.trim();
+            if (!reference) {
+                reportSocketReferenceError(inputField, 'Enter a Socket Reference.');
+                inputField.focus();
+                return;
+            }
+            reportSocketReferenceError(inputField, '');
             pending = true;
             reportError('');
             try {

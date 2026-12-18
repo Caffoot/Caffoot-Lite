@@ -39,7 +39,8 @@
                 width: positiveSize(item.width), height: positiveSize(item.height),
                 label: exportText(item.label),
                 wireless: item.wireless === true,
-                artwork: item.graphic && window.CaffootEquipmentGraphics?.svg(item.graphic)
+                artwork: item.graphic && window.CaffootEquipmentGraphics?.svg(item.graphic),
+                equipmentHeight: item.graphic && window.CaffootEquipmentGraphics?.displayHeight(item.graphic)
             });
         }
         return byId;
@@ -47,7 +48,7 @@
 
     function equipmentArtworkBox(node) {
         if (!node.artwork || node.width <= 26) return null;
-        return {x:13, y:10, width:node.width - 26, height:48};
+        return {x:13, y:10, width:node.width - 26, height:node.equipmentHeight || 48};
     }
 
     function drawioDiagram({title, nodes, edges, groups = []}) {
@@ -76,7 +77,7 @@
             const artwork = equipmentArtworkBox(node);
             cells.push('<mxCell id="' + key + '" value="' + escapedXml(node.label) +
                 '" style="rounded=1;whiteSpace=wrap;html=0;' + (node.wireless ? 'fillColor=none;spacingTop=24;' : '') +
-                (artwork ? 'verticalAlign=top;spacingTop=59;' : '') +
+                (artwork ? 'verticalAlign=top;spacingTop=' + (artwork.height + 11) + ';' : '') +
                 '" vertex="1" parent="1"><mxGeometry x="' +
                 node.x + '" y="' + node.y + '" width="' + node.width + '" height="' +
                 node.height + '" as="geometry"/></mxCell>');
@@ -468,7 +469,7 @@
         for (const node of placedNodes) {
             const lines = wrappedLines(node.label, context, Math.max(1, node.width - 12));
             const artwork = equipmentArtworkBox(node);
-            const symbolHeight = node.wireless ? 24 : artwork ? 50 : 0;
+            const symbolHeight = node.wireless ? 24 : artwork ? artwork.height + 2 : 0;
             const tall = Math.max(node.height, 10 + lines.length * lineHeight + symbolHeight);
             drawing.push({kind:'rect', x:node.x, y:node.y, width:node.width, height:tall, fill:'#ffffff'});
             if (node.wireless) {

@@ -56,6 +56,23 @@ async function checkTopologyDiagram() {
         assert.equal(artworks.length, 61);
         assert.equal(new Set(artworks.map(([key])=>key)).size, 61);
         assert.ok(artworks.every(([key,valid])=>key&&valid), JSON.stringify(artworks.filter(([,valid])=>!valid)));
+        const heightResults = await page.evaluate(() => {
+            const graphic = CaffootEquipmentGraphics;
+            const parser = new DOMParser();
+            return ['Server - Physical', 'Wireless LAN Controller', '__caffoot_builtin_tape_drive__', 'Fictional Custom Item'].map(type => {
+                const descriptor = {type, mountType:'Rack Mounted'};
+                const svg = height => graphic.svg({...descriptor, rackUHeight:height});
+                const one = svg(1), four = svg(4), twelve = svg(12);
+                const heightOf = text => Number(parser.parseFromString(text, 'image/svg+xml').documentElement.getAttribute('height'));
+                const layout = caffootTopologyDiagram.layout({title:'Network', nodes:[1,4].map(height => ({
+                    id:'Rack ' + height, kind:'device', label:'Rack ' + height, graphic:{...descriptor,rackUHeight:height}
+                })),edges:[]},'network',false);
+                return [svg(undefined) === one, four === svg('4'), one === svg(1), svg(101) === one,
+                    heightOf(four) / heightOf(one), heightOf(twelve) > heightOf(four),
+                    ...layout.nodes.map(node => node.equipmentHeight).sort((a,b)=>a-b)];
+            });
+        });
+        assert.deepEqual(heightResults, Array.from({length:4}, () => [true,true,true,true,1.5,true,48,72]));
         const graphicPanel = await page.evaluate(async () => {
             const host = document.querySelector('#test-root');
             const graphic = {type:'Desktop',mountType:'On A Desk'};
