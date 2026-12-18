@@ -274,7 +274,7 @@ html:not(.dark) #remove-confirm :is(.rack-secondary,.rack-danger):focus-visible{
 html.dark #remove-confirm :is(.rack-secondary,.rack-danger):focus-visible{outline:2px solid var(--theme-focus);outline-offset:2px}
 
 /* Keep keyboard focus visible inside the clipped elevation controls in both themes. */
-.rack-elevation :is(.rack-empty,.rail-add,.rack-vertical-accessory-placed):focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.rack-elevation :is(.rack-empty,.rail-add,.rack-vertical-accessory-placed,[data-action="view-rack-pdu"]):focus-visible{outline:3px solid #fff;outline-offset:-3px}
 /* Keep the white focus outline against the dark fill on both sides. */
 .rack-elevation .rack-vertical-accessory-placed:focus-visible{border-color:transparent;outline-offset:-4px}
 .rack-elevation .rack-actions button:focus-visible{outline:2px solid #142b43;outline-offset:-2px}

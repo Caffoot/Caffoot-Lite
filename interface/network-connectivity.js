@@ -466,7 +466,7 @@
             untagged: membershipLabel(membership?.untaggedState, vlans.filter(row => row.id === membership?.untaggedVlanId)),
             tagged: membershipLabel(membership?.taggedState, vlans.filter(row => membership?.taggedVlanIds.includes(row.id))),
             poe: cables.some(cable => cable.poeSource === endpoint.id) ? 'Provides PoE Power' :
-                cables.some(cable => cable.poeSource) ? 'Receives PoE Power' : notRecorded,
+                (graph.poePaths || []).some(path => path[3] === endpoint?.id) ? 'Receives PoE Power' : notRecorded,
         };
     }
 
@@ -588,10 +588,14 @@
         placement.append(section);
         renderSchematic(diagram, {
             name: device.name, count: ports.count, portAt: ports.display,
-            async selectPort(port, button) {
+            async selectPort(port, button, updateSummary) {
                 const graph = await request('connected-infrastructure');
                 if (editable && editor.isConnected && button.getAttribute('aria-pressed') === 'true') {
-                    openDocumentedPort(editor, device, port, graph, button);
+                    openDocumentedPort(editor, device, port, graph, button, async () => {
+                        // A successful write remains successful even if the read-back fails.
+                        try { updateSummary(portSummary(await request('connected-infrastructure'), port.endpoint)); }
+                        catch { updateSummary({connection:'Saved. Reselect the port to refresh its details.'}); }
+                    });
                 }
                 return portSummary(graph, port.endpoint);
             },
@@ -739,7 +743,7 @@
                 if (path.isConnected && button.getAttribute('aria-pressed') === 'true') {
                     renderPatchPath(path, {panel: accessory.name || 'Patch Panel', port: 'Port ' + port.number, connections});
                 }
-                return {connection: connections.map(row => [row.equipment, row.port].join(' · ')).join(', ')};
+                return portSummary(graph, endpoint?.id ?? {kind: 'patch', accessoryId: accessory.id, position: port.number});
             },
         });
     }

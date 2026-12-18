@@ -10,6 +10,7 @@ import unittest
 
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
 from backend.connected_device_types import NETWORK_VIDEO_RECORDER, POE_INJECTOR
+from backend.connected_infrastructure import read_connected_inventory
 from backend.mfa import code_at, new_secret
 from backend.network_connectivity import (
     create_network_connectivity_tables, create_wall_sockets, delete_network_cable,
@@ -141,6 +142,16 @@ class NetworkConnectivityTests(unittest.TestCase):
         self.assertEqual(network_connectivity(self.db, self.owner)['cables'], [cable])
         with self.assertRaises(ValueError):
             self.endpoint_id(group('switch', 9, 'named'))
+
+    def test_reducing_group_does_not_discard_retained_named_interface_binding(self):
+        endpoint = self.endpoint_id(group('switch', 8, 'named'))
+        active = {'portGroups': [{'id': 'hardware', 'count': 4, 'firstPortNumber': 1}],
+                  'networkInterfaces': [{'id': 'named', 'name': 'Recorded port name', 'portGroupId': 'hardware'}]}
+        with self.assertRaisesRegex(ValueError, 'documented interface binding'):
+            with self.db:
+                self.db.execute('BEGIN IMMEDIATE')
+                guard_device_network_endpoints(self.db, 'switch', {'type': 'Switch'}, active)
+        self.assertEqual(self.endpoint_id(group('switch', 8, 'named')), endpoint)
 
     def test_sparse_large_group_and_count_change_preserve_referenced_identity(self):
         last = self.endpoint_id(group('switch', 1000000))
@@ -363,7 +374,13 @@ class NetworkConnectivityTests(unittest.TestCase):
         self.assertEqual(list(self.db.iterdump()), before)
         self.cable(patch(2), group('access', 2), validate_power=validator)
         self.assertEqual(network_poe_edges(self.db), (('switch', 'access'),))
-        self.assertEqual(network_poe_edges(self.db, self.device_only_user()), ())
+        reader = self.device_only_user()
+        self.assertEqual(network_poe_edges(self.db, reader), ())
+        route = '/api/inventory/connected-infrastructure'
+        owner = read_connected_inventory(self.db, self.owner, route)
+        self.assertEqual(owner['poePaths'], [['switch', 'access',
+            self.endpoint_id(group('switch', 2)), self.endpoint_id(group('access', 2))]])
+        self.assertEqual(read_connected_inventory(self.db, reader, route)['poePaths'], [])
 
     def test_injector_pairs_only_corresponding_documented_channels(self):
         def entry(direction, number):

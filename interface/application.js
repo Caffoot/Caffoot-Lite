@@ -13246,6 +13246,18 @@ function openIpModal(ip) {
                     window.caffootNetworkConnectivity.mountPatch(document.querySelector('[data-patch-connections]'),accessory);
                     break;
                 }
+                case 'view-rack-pdu': {
+                    const accessory=(appState.rackAccessories||[]).find(row=>row.id===id);
+                    if(!rackPersistenceBridge?.canRead()||!accessory||!window.caffootConnectedPower?.equipmentKind(accessory,true)) break;
+                    const name=accessory.name||rackAccessoryTypeDefinitions[accessory.type].label;
+                    openDeviceReviewModal('<section class="device-review-dialog"><header class="device-review-head">'+
+                        '<div class="device-review-headline"><h2>'+escapeHtml(name)+'</h2>'+
+                        '<button type="button" data-action="close-modal" aria-label="Close Rack PDU" class="device-review-close">×</button>'+
+                        '</div></header><div data-rack-pdu-schematic class="device-review-body"></div></section>');
+                    void connectedPowerBridge?.load(document.querySelector('[data-rack-pdu-schematic]'),accessory,
+                        {accessory:true,readOnly:true});
+                    break;
+                }
                 case 'edit-rack-accessory': {const a=(appState.rackAccessories||[]).find(a=>a.id===id);if(a)openRackAccessoryEditor(a.rackId,a.startU,id);break;}
                 case 'delete-rack-accessory': requestRackAccessoryDeletion(id); break;
                 case 'select-rack-tab': if (['view','equipment','settings'].includes(target.dataset.tab)) { activeRackTab=target.dataset.tab; renderContent(); } break;
@@ -13717,7 +13729,7 @@ void (async () => {
     return result;
   }
 
-  function loadConnectedEquipmentPower(host, equipment, {accessory = false, placementForm, returnToEquipment, initialEndpoint} = {}) {
+  function loadConnectedEquipmentPower(host, equipment, {accessory = false, placementForm, returnToEquipment, initialEndpoint, readOnly = false} = {}) {
     let form;
     const returnToHardware = () => {
       openDeviceDetailView(equipment.id);
@@ -13731,7 +13743,7 @@ void (async () => {
     return window.caffootConnectedPower.mountEquipment(host, {
       equipment, accessory, devices: appState.devices, accessories: appState.rackAccessories || [],
       canRead: section => !!permissions[section],
-      canEdit: section => !!editPermissions[section], canAddSocket: () => !!editPermissions.Devices,
+      canEdit: section => !readOnly && !!editPermissions[section], canAddSocket: () => !readOnly && !!editPermissions.Devices,
       createSocket: async (location, reference) => {
         const result = await postInventory('/api/inventory/wall-sockets', {location: location.name, kind: 'power', references: [reference]});
         return result.sockets[0];
@@ -14124,7 +14136,29 @@ void (async () => {
       if(!root) continue;
       if(!editPermissions.Racks){
         // Keep equipment and empty U positions visible without editing affordances.
+        const pduById = new Map((appState.rackAccessories||[]).filter(row =>
+          window.caffootConnectedPower?.equipmentKind(row,true)).map(row => [row.id,row]));
+        function selectRackPdu(tile, id) {
+          const pdu = permissions.Racks && pduById.get(id);
+          if (!pdu) return false;
+          tile.dataset.action = 'view-rack-pdu';
+          tile.dataset.id = pdu.id;
+          tile.setAttribute('aria-label', 'View ' + (pdu.name || rackAccessoryTypeDefinitions[pdu.type].label));
+          tile.draggable = false;
+          tile.style.cursor = 'pointer';
+          return true;
+        }
+        root.querySelectorAll('div[data-rack-accessory]').forEach(tile => {
+          if (!permissions.Racks || !pduById.has(tile.dataset.rackAccessory)) return;
+          const selection = document.createElement('button');
+          for (const attribute of tile.attributes) selection.setAttribute(attribute.name,attribute.value);
+          selection.type = 'button';
+          selectRackPdu(selection,tile.dataset.rackAccessory);
+          selection.append(...[...tile.children].filter(child => !child.matches('.rack-actions')));
+          tile.replaceWith(selection);
+        });
         root.querySelectorAll('button[data-vertical-accessory],button[data-vertical-pdu-device],button[data-action="place-rack-item"]').forEach(button=>{
+          if (selectRackPdu(button,button.dataset.verticalAccessory)) return;
           const display=document.createElement('span');
           for(const attribute of button.attributes){
             if(!['type','data-action','draggable','aria-label'].includes(attribute.name))
@@ -14140,7 +14174,7 @@ void (async () => {
         });
         root.querySelectorAll('[data-rack-device],[data-rack-accessory],[data-vertical-pdu-device]').forEach(item=>{
           item.draggable=false;
-          item.style.cursor='default';
+          if(item.dataset.action!=='view-rack-pdu') item.style.cursor='default';
         });
       }
       root.querySelectorAll('button').forEach(button=>{

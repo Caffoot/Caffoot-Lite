@@ -54,6 +54,7 @@ async function checkPower({context, address, page}) {
     assert.equal((await result.json()).record.inputNumber, null);
     await page.locator('[data-device-power]').getByText('Fictional Power UPS · Outlet 3', {exact: true}).waitFor();
     await openPower('Fictional Power UPS');
+    assert.equal(await page.locator('[data-device-power]').getByText('Fictional Power UPS',{exact:true}).count(),1);
     await page.getByRole('button', {name: 'Outlet 3 Connected', exact: true}).click();
     await page.locator('[data-device-power]').getByText('Fictional Power Switch', {exact: true}).waitFor();
 

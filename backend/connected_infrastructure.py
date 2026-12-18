@@ -1,7 +1,7 @@
 """Authorised connected inventory reads and atomic Network Port Details saves."""
 from .infrastructure_dependencies import project_dependencies
 from .inventory import read_shared_location_names
-from .network_connectivity import (MAX_SOCKET_BATCH, create_wall_sockets, network_connectivity, network_poe_edges,
+from .network_connectivity import (MAX_SOCKET_BATCH, create_wall_sockets, network_connectivity, network_poe_paths,
                                    record_connectivity_audit, resolve_network_endpoint, stage_delete_network_cable,
                                    stage_network_cable)
 from .permissions import can_access
@@ -37,8 +37,10 @@ def read_connected_inventory(connection, account_id, path):
     locations = _locations(connection, location_ids) if sections.intersection(("Devices", "Racks")) else []
     result = {"powerConnections": power, "sockets": sockets, "locations": locations}
     if path == "/api/inventory/connected-infrastructure":
+        poe_paths = network_poe_paths(connection, account_id)
         result.update(graph, socketBatchLimit=MAX_SOCKET_BATCH, vlanMemberships=read_vlan_memberships(connection, account_id),
-                      poeEdges=[list(edge) for edge in network_poe_edges(connection, account_id)],
+                      poeEdges=[list(edge) for edge in sorted({path[:2] for path in poe_paths})],
+                      poePaths=[list(path) for path in poe_paths],
                       dependencies=project_dependencies(connection, account_id))
     return result
 

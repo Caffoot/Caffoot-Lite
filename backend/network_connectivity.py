@@ -275,6 +275,10 @@ def guard_device_network_endpoints(connection, device_id, proposed_device, propo
             f'SELECT {_ENDPOINT_COLUMNS} FROM connected_network_endpoints WHERE device_id=?',
             (device_id,)).fetchall():
         if not _device_endpoint_is_valid(endpoint, proposed_device, active):
+            interface = _interface_by_id(active, endpoint[7]) if endpoint[7] else None
+            if (proposed_device and endpoint[1] == 'group' and interface and
+                    interface.get('portGroupId') in (None, endpoint[5])):
+                raise ValueError('Resolve the documented interface binding before reducing or removing this port group')
             _remove_unused_endpoint(connection, endpoint[0])
         elif endpoint[1] == 'group' and (
                 (_group_by_id(previous, endpoint[5]) or {}).get('firstPortNumber') !=

@@ -33,7 +33,7 @@
     }
 
     function mountSchematic(host, {
-        kind, name, outletCount = 0, vertical = false, capacityText, feeds = [], sourceLabel,
+        kind, name, outletCount = 0, vertical = false, capacityText, feeds = [], sourceLabel, inputReadout,
         channelCount = 0, connections = [], onEditInput, onEditPort, initialEndpoint
     }) {
         if (!['UPS', 'PDU', 'PoE Injector'].includes(kind)) throw Error('Unsupported power schematic.');
@@ -67,7 +67,8 @@
                 for (let n = first; n <= last; n++) {
                     rows.push(`<div class="connected-power-channel">${injectorPort('in', n)}${injectorArt}${injectorPort('out', n)}</div>`);
                 }
-                selectedDetails.set('power', {label: 'Power Input', rows: detailsRow('Power Source', sourceLabel), edit: onEditInput});
+                selectedDetails.set('power', {label: 'Power Input', rows: detailsRow('Power Source', inputReadout?.source) +
+                    detailsRow('Connection', inputReadout?.connection), edit: onEditInput});
                 return rows.join('') + `<div class="connected-power-input">${button('Power Input', 'power', plugArt)}</div>`;
             }
             const outlets = [];
@@ -80,7 +81,7 @@
                 outlets.push(button(`Outlet ${n}`, n, outletArt, feed ? 'Connected' : notRecorded));
             }
             return (kind === 'UPS' ? `<div class="connected-power-capacity">${batteryArt}<div>
-                <strong>${escapeText(name)}</strong>${capacityText ? `<small>${escapeText(capacityText)} · Documented Capacity</small>` : ''}</div></div>` : '') +
+                ${kind === 'UPS' ? '' : `<h3>${escapeText(name)}</h3>`}${capacityText ? `<small>${escapeText(capacityText)} · Documented Capacity</small>` : ''}</div></div>` : '') +
                 `<div class="connected-power-outlets" data-orientation="${vertical ? 'vertical' : 'horizontal'}" data-equipment="${kind}">
                     ${outlets.join('') || `<p>${notRecorded}</p>`}</div>`;
         }
@@ -343,8 +344,12 @@
         'Access Point', 'Wireless LAN Controller', 'UPS', 'PDU', injectorType,
         cameraType, nvrType
     ]);
-    const accessoryKinds = new Set(['pdu_horizontal', 'pdu_vertical']);
-    const readoutCount = value => Number.isSafeInteger(Number(value)) && Number(value) > 0 ? Number(value) : 0;
+    const accessoryLabels = {pdu_horizontal:'Horizontal Rack PDU', pdu_vertical:'Vertical PDU'};
+    const accessoryKinds = new Set(Object.keys(accessoryLabels));
+    function readoutCount(value) {
+        const count = typeof value === 'string' && /^[0-9]{1,16}$/.test(value) ? Number(value) : value;
+        return Number.isSafeInteger(count) && count > 0 ? count : 0;
+    }
 
     function equipmentKind(record, accessory = false) {
         if (accessory) return accessoryKinds.has(record.type) ? 'PDU' : null;
@@ -382,11 +387,13 @@
                 const other = local === first ? second : first;
                 if (local?.deviceId !== equipment.id || !['injector-in', 'injector-out'].includes(local.kind) || !other) return [];
                 const direction = local.kind === 'injector-in' ? 'in' : 'out';
-                const description = other.interface || (other.position ? `Port ${other.position}` : other.reference);
+                const number = other.kind === 'group' ? other.number : other.position;
+                const prefix = other.kind === 'injector-in' ? 'Data In' : other.kind === 'injector-out' ? 'PoE Out' : 'Port';
+                const description = other.interface || (number ? `${prefix} ${number}` : other.reference);
                 return [{
                     endpoint: `${direction}:${local.position}`,
                     label: other.equipment || other.location,
-                    detail: [description, cable.poeSource ? 'Provides PoE Power' : null].filter(Boolean).join(' · ')
+                    detail: [description, direction === 'out' && cable.poeSource === local.id ? 'Provides PoE Power' : null].filter(Boolean).join(' · ')
                 }];
             });
         }
@@ -412,18 +419,21 @@
         ].sort((left, right) => String(left.label).localeCompare(String(right.label), 'en-GB'));
         const physicalLabel = (deviceId, accessoryId) => {
             const item = deviceId ? devicesById.get(deviceId) : accessoriesById.get(accessoryId);
-            return item?.label || item?.name;
+            return item?.label || item?.name || (!deviceId && item ? accessoryLabels[item.type] : '');
         };
         const inputLabel = number => number == null ? 'Power Input' : `PSU ${number}`;
+        function recordedSource(feed) {
+            if (feed.sourceLocationId) return {
+                source:locationsById.get(feed.sourceLocationId)?.name,
+                connection:socketsById.get(feed.sourceSocketId)?.reference
+            };
+            const source = physicalLabel(feed.sourceDeviceId, feed.sourceAccessoryId);
+            return {source, connection:source ?
+                (feed.outletNumber == null ? 'Outlet Not Recorded' : `Outlet ${feed.outletNumber}`) : ''};
+        }
         const sourceLabel = feed => {
-            if (feed.sourceLocationId) {
-                const location = locationsById.get(feed.sourceLocationId)?.name;
-                const socket = socketsById.get(feed.sourceSocketId)?.reference;
-                return [location, socket].filter(Boolean).join(' · ');
-            }
-            const label = physicalLabel(feed.sourceDeviceId, feed.sourceAccessoryId);
-            if (!label) return '';
-            return label + ' · ' + (feed.outletNumber == null ? 'Outlet Not Recorded' : `Outlet ${feed.outletNumber}`);
+            const {source, connection} = recordedSource(feed);
+            return [source, connection].filter(Boolean).join(' · ');
         };
         const storedInputCount = equipment.typeDetails?.powerInputCount;
         const inputCount = !accessory && (typeof storedInputCount === 'number' ||
@@ -443,7 +453,7 @@
         }
         const canEditFeed = feed => canEdit(sourceKind) && (!feed?.sourceDeviceId || canEdit('Devices')) &&
             (!feed?.sourceAccessoryId || canEdit('Racks')) && (!feed?.sourceSocketId || canEdit('Devices'));
-        const displayName = equipment.label || equipment.name || (storedKind === nvrType ? 'Network Video Recorder (NVR)' : kind);
+        const displayName = equipment.label || equipment.name || (accessory && accessoryLabels[equipment.type]) || (storedKind === nvrType ? 'Network Video Recorder (NVR)' : kind);
         function editInput(number = null, existing = null) {
             if (!canEdit(sourceKind)) return;
             if (existing?.sourceDeviceId && !canEdit('Devices') || existing?.sourceAccessoryId && !canEdit('Racks')
@@ -472,6 +482,11 @@
             }).filter(Boolean);
             const defaultInputs = displayedInputs();
             const source = ownFeeds.map(sourceLabel).filter(Boolean).join(' / ');
+            const capturedInputs = ownFeeds.map(recordedSource);
+            const inputReadout = {
+                source:capturedInputs.map(input => input.source || notRecorded).join(' / '),
+                connection:capturedInputs.map(input => input.connection || notRecorded).join(' / ')
+            };
             const editableInput = !inputCount && defaultInputs.length === 1 && canEditFeed(defaultInputs[0].feed) ?
                 () => editInput(defaultInputs[0].number, defaultInputs[0].feed) : null;
             mountSchematic(host, {
@@ -483,7 +498,7 @@
                     connectedLabel: physicalLabel(feed.inputDeviceId, feed.inputAccessoryId),
                     inputLabel: inputLabel(feed.inputNumber)
                 })).filter(feed => feed.connectedLabel),
-                sourceLabel: source, channelCount: readoutCount(equipment.typeDetails?.poeChannelCount),
+                sourceLabel: source, inputReadout, channelCount: readoutCount(equipment.typeDetails?.poeChannelCount),
                 connections: networkConnections, onEditPort: openNetworkPort, onEditInput: editableInput, initialEndpoint
             });
             const outletsNotRecorded = downstreamFeeds.filter(feed => feed.outletNumber == null)

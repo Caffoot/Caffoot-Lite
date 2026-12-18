@@ -45,6 +45,7 @@ async function check(page, width, dark) {
         window.caffootConnectedPower.mountSchematic(document.getElementById('power'), {
             kind: 'PoE Injector', name: 'Fictional Injector', channelCount: 2,
             sourceLabel: 'Fictional UPS', connections: [{endpoint: 'out:2', label: 'Fictional Camera', detail: 'Ethernet'}],
+            inputReadout:{source:'Fictional UPS',connection:'Outlet 4'},
             onEditPort: (direction, number) => { window.selectedPort = [direction, number]; }
         });
     });
@@ -53,6 +54,11 @@ async function check(page, width, dark) {
     assert.equal(await page.getByText('Ethernet · PoE', {exact: true}).count(), 0);
     await page.getByRole('button', {name: 'Network Port Details', exact: true}).press('Enter');
     assert.deepEqual(await page.evaluate(() => window.selectedPort), ['out', 2]);
+    await page.getByRole('button',{name:'Power Input',exact:true}).press('Enter');
+    const details = page.locator('.connected-power-detail');
+    assert.equal(await details.getByText('Fictional UPS',{exact:true}).count(),1);
+    assert.equal(await details.getByText('Outlet 4',{exact:true}).count(),1);
+
 
     await page.evaluate(async () => {
         const power = window.caffootConnectedPower;
