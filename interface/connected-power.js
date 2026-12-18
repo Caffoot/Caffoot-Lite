@@ -259,7 +259,7 @@
                 ${onAddSocket ? `<button type="button" class="btn btn-outline" data-power-add-socket${locationKey ? '' : ' disabled'}>Add Socket</button>
                     <div class="connected-power-form-fields" data-power-new-socket hidden><div class="device-review-field"><label for="connected-power-new-socket">Socket Reference</label>
                     <span id="connected-power-new-socket-error" class="form-error device-editor-field-error" role="alert" hidden></span>
-                    <input id="connected-power-new-socket" name="newSocket" type="text"></div>
+                    <input id="connected-power-new-socket" name="newSocket" type="text" data-field-validation></div>
                     <div class="device-review-actions"><button type="button" class="btn btn-outline" data-power-socket-cancel>Cancel</button>
                     <button type="button" class="btn btn-primary" data-power-socket-save>Add Socket</button></div></div>` : ''}` :
                 kind ? `<div class="device-review-field"><label for="connected-power-equipment">${kind}</label><select id="connected-power-equipment" name="equipment" data-connected-power-search required>

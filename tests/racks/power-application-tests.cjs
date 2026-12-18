@@ -89,7 +89,31 @@ async function checkPower({context, address, page}) {
     await form.getByRole('button', {name: 'Location', exact: true}).click();
     await page.getByRole('listbox').getByRole('option', {name: 'Office', exact: true}).click();
     await form.getByRole('button', {name: 'Add Socket', exact: true}).click();
-    await form.getByLabel('Socket Reference', {exact: true}).fill('Fictional A12');
+    const reference = form.getByLabel('Socket Reference', {exact: true});
+    const addSocket = form.locator('[data-power-socket-save]');
+    const requests = [];
+    const trackSocket = request => {
+        if (request.method() === 'POST' && request.url().endsWith('/api/inventory/wall-sockets'))
+            requests.push(request);
+    };
+    page.on('request', trackSocket);
+    await addSocket.click();
+    const referenceError = form.locator('#connected-power-new-socket-error');
+    assert.equal(await reference.getAttribute('aria-invalid'), 'true');
+    assert.equal(await reference.getAttribute('aria-describedby'), await referenceError.getAttribute('id'));
+    assert.ok(await reference.evaluate(field => field === document.activeElement));
+    await reference.press('Space');
+    assert.equal(await reference.inputValue(), ' ');
+    assert.equal(await reference.getAttribute('aria-invalid'), 'true');
+    assert.equal(await reference.getAttribute('aria-describedby'), await referenceError.getAttribute('id'));
+    assert.ok(await referenceError.isVisible());
+    assert.equal(await referenceError.textContent(), 'Enter a Socket Reference.');
+    assert.deepEqual(requests, []);
+    await reference.fill('Fictional A12');
+    assert.equal(await reference.getAttribute('aria-invalid'), null);
+    assert.equal(await reference.getAttribute('aria-describedby'), null);
+    assert.ok(await referenceError.isHidden());
+    page.off('request', trackSocket);
     const [socket] = await Promise.all([
         page.waitForResponse(response => response.url().endsWith('/api/inventory/wall-sockets') &&
             response.request().method() === 'POST'),

@@ -4,7 +4,76 @@
 const assert = require('node:assert/strict');
 const {run, persisted} = require('../fixtures/browser-session.cjs');
 
-run(async ({page, context, address}) => {
+async function checkUntouchedEditors({page, context, address}) {
+    const session = await (await context.request.get(address + '/api/session')).json();
+    const headers = {Origin: address, 'X-CSRF-Token': session.csrf_token};
+    for (const [type, mountType, typeDetails] of [
+        ['Switch','On A Desk',{portCount:8}], ['Laptop','Desktop',{}], ['Router','On A Desk',{portCount:4}],
+        ['Firewall','On A Desk',{portCount:4}], ['Layer 3 Switch','On A Desk',{portCount:4}],
+        ['__caffoot_builtin_ip_camera__','Pole Mounted',{}], ['__caffoot_builtin_nvr__','On A Desk',{}],
+        ['__caffoot_builtin_poe_injector__','On A Desk',{poeChannelCount:2}], ['UPS','Desktop',{powerOutlets:4}]
+    ]) {
+        const id = type === 'Switch' ? 'remote-rack-switch' : 'draft-fixture-' + type;
+        const response = await context.request.post(address + '/api/devices/create', {headers, data:{
+            record:{id,name:'Fictional Draft '+type,type,mountType,location:'Office',typeDetails}
+        }});
+        assert.equal(response.status(),200,type + ': ' + await response.text());
+    }
+    await page.reload();
+    await page.locator('#app[aria-busy="false"]').waitFor();
+    const beforeEdits = await (await context.request.get(address + '/api/inventory/state')).json();
+    const editor = page.locator('#device-editor-form');
+    const back = page.locator('.device-review-footer [data-action="device-editor-back"]');
+    for (const record of beforeEdits.devices) {
+        for (const exit of ['Back To Details', 'Escape']) {
+            await page.evaluate(id => openDeviceModal(id), record.id);
+            if (['Switch', 'Router', 'Firewall', 'Layer 3 Switch'].includes(record.type) &&
+                    record.typeDetails?.portCount) {
+                await page.locator('#device-form-tab-hardware').click();
+                await editor.locator('[data-physical-face] button').first().waitFor();
+            } else if (await editor.evaluate(form => window.caffootNetworkConnectivity.supportsOrdinaryConnection({
+                id:form.dataset.deviceId,type:form.querySelector('#dev-type').value,
+                isVirtual:form.querySelector('#dev-form-kind')?.value === 'virtual' ||
+                    form.querySelector('#dev-type').value === 'Server - Virtual'
+            }))) {
+                await editor.locator('[data-physical-port-editor] .documented-port-form').waitFor({state:'attached'});
+            }
+            assert.ok(!await editor.evaluate(form => formHasChanges(form)), record.type);
+            if (exit === 'Back To Details') await back.click();
+            else await page.keyboard.press('Escape');
+            await editor.waitFor({state:'hidden'});
+            assert.equal(await page.locator('#discard-dialog').count(),0, record.type + ' · ' + exit);
+            if (exit === 'Back To Details') await page.keyboard.press('Escape');
+        }
+    }
+    let continueGraph;
+    const graphGate = new Promise(resolve => { continueGraph = resolve; });
+    await page.route('**/api/inventory/connected-infrastructure', async routing => {
+        await graphGate;
+        await routing.continue();
+    });
+    await page.evaluate(() => openDeviceModal('remote-rack-switch'));
+    await page.locator('#dev-name').fill('Fictional Unsaved Name');
+    continueGraph();
+    await page.locator('#device-form-tab-hardware').click();
+    await editor.locator('[data-physical-face] button').first().waitFor();
+    await page.unroute('**/api/inventory/connected-infrastructure');
+    await back.click();
+    const discard = page.getByRole('alertdialog');
+    await discard.getByRole('button',{name:'Keep Editing',exact:true}).click();
+    assert.equal(await page.locator('#dev-name').inputValue(),'Fictional Unsaved Name');
+    await page.keyboard.press('Escape');
+    await discard.getByRole('button',{name:'Discard Changes',exact:true}).click();
+    await editor.waitFor({state:'hidden'});
+    const afterDiscard = await (await context.request.get(address + '/api/inventory/state')).json();
+    assert.deepEqual(afterDiscard.devices, beforeEdits.devices);
+    assert.deepEqual(afterDiscard.ipAllocations, beforeEdits.ipAllocations);
+    assert.deepEqual(afterDiscard.deviceEditors, beforeEdits.deviceEditors);
+    console.log(`Untouched Back To Details and Escape: ${beforeEdits.devices.length} records; types: ${[...new Set(beforeEdits.devices.map(row=>row.type))].join(', ')}.`);
+
+}
+
+async function checkPhysicalPorts({page, context, address}) {
     const session = await (await context.request.get(address + '/api/session')).json();
     const headers = {Origin: address, 'X-CSRF-Token': session.csrf_token};
     const other = await context.request.post(address + '/api/devices/create', {headers, data:{
@@ -210,6 +279,9 @@ run(async ({page, context, address}) => {
     await face.getByRole('button', {name:'Port 1', exact:true}).click();
     await hardware.getByRole('button', {name:'Unassign Selected Ports', exact:true}).click();
     await hardware.getByText('RJ45 · 3 Ports', {exact:true}).waitFor();
+    await page.locator('.device-review-footer [data-action="device-editor-back"]').click();
+    await page.getByRole('alertdialog').getByRole('button',{name:'Keep Editing',exact:true}).click();
+    await hardware.getByText('RJ45 · 3 Ports', {exact:true}).waitFor();
     await submit.click();
     await page.locator('#modal-container').waitFor({state:'hidden'});
     await page.evaluate(() => openDeviceDetailView('named-switch'));
@@ -256,4 +328,7 @@ run(async ({page, context, address}) => {
             `${type} ${mountType} ${count}`);
     }
 
-}).catch(error=>{console.error(error);process.exitCode=1;});
+}
+
+run(checkUntouchedEditors).then(() => run(checkPhysicalPorts))
+    .catch(error => { console.error(error); process.exitCode = 1; });

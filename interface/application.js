@@ -1924,7 +1924,7 @@ function hierarchyValidateTypes(subnets) {
             const field = event.target;
             const form = field.closest && field.closest('#modal-container form');
             if (!form || !field.matches('input,select,textarea')) return;
-            if (!field.closest('#subnet-batch-preview') && field.validity && field.validity.valid) field.removeAttribute('aria-invalid');
+            if (!field.closest('#subnet-batch-preview,[data-field-validation]') && field.validity && field.validity.valid) field.removeAttribute('aria-invalid');
         });
 
         // Use the single approved sidebar across every section.
@@ -5796,9 +5796,11 @@ function openIpModal(ip) {
         // Compare current field values with the initial form, not merely whether a field was touched.
         const modalFormSnapshots = new WeakMap();
         function modalFormSnapshot(form) {
+            // Physical port controls can mount later; their saved changes are tracked by physicalPortDraftChanged.
             return JSON.stringify(Array.from(form.querySelectorAll('input,select,textarea'))
                 .filter(field => !field.classList.contains('caffoot-uk-date-text') &&
-                    !field.matches('[data-department-search],[data-department-choice],[data-equipment-device],[data-installed-software-select],[data-server-service-select],#device-catalogue-search-input,#equipment-recipient-search,#equipment-device-search') &&
+                    !field.closest('[data-physical-port-editor]') &&
+                    !field.matches('[data-physical-group],[data-department-search],[data-department-choice],[data-equipment-device],[data-installed-software-select],[data-server-service-select],#device-catalogue-search-input,#equipment-recipient-search,#equipment-device-search') &&
                     (field.matches('[data-department-selection],[data-equipment-selection],[data-equipment-supplier-id],[data-lifecycle-replacement-mode]') ||
                     !['button','submit','reset','hidden'].includes(field.type)))
                 .map(field => {
@@ -10501,6 +10503,7 @@ function openIpModal(ip) {
             diagram.className = 'device-review-panel full';
             const editor = document.createElement('div');
             editor.className = 'device-review-panel full';
+            editor.dataset.physicalPortEditor = '';
             hardware.prepend(diagram);
             network.append(editor);
             const changes = new Map(), selection = physicalPortSelection(), drafts = new Map();
@@ -12050,7 +12053,7 @@ function openIpModal(ip) {
                     renderInterfaceTemplate("settings/installation-link",[]) +
                     renderInterfaceTemplate("settings/releases-link",[]) +
                     renderInterfaceTemplate("settings/about-offline-note",[]) +
-                    '<p>For offline instructions, open Help & Guides in My account.</p>' +
+                    '<p>For offline instructions, open Help & Guides in My Account.</p>' +
                     '<div class="settings-buttons">' + button('caffoot-licences','Software Licences','fa-file-lines') + '</div></section>';
             }
 
