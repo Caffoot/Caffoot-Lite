@@ -583,7 +583,7 @@ The Audit Trail retains its existing Device update event, without PoE field-leve
 
 For example, a physical branch Router with 24 total ports and 8 PoE ports shows 16 non-PoE ports. A physical Firewall with 8 ports and **All Ports Support PoE** shows 8 PoE and 0 non-PoE. Neither virtual equivalent has a physical PoE editor.
 
-![Switch Hardware showing Manage Hardware Catalogue above the specifications, with 10 ports, Some Ports Support PoE and three PoE ports.](../v2.3.2/screenshots/switch-hardware-poe-ports-desktop-light.png)
+![Switch Hardware showing Manage Hardware Catalogue, Number Of Power Inputs, 10 ports, Some Ports Support PoE and three PoE ports.](screenshots/switch-hardware-poe-ports-desktop-light.png)
 
 *Record the actual Ethernet port total and, when known, the number capable of supplying PoE.*
 

@@ -199,7 +199,7 @@ When Rack information is unavailable, related views may show **Rack information 
 
 *With Network Racks off, the saved Rack relationship protects Location during unrelated Device editing. Hidden controls do not mean the Device has been detached.*
 
-*Related views: [the matching saved shelf Location](../v2.2/screenshots/batch-7a/devices-details-shelf-location.png) and [Training Rack Front elevation](../v2.2/screenshots/batch-7a/racks-front-read-only.png) show the relationship retained while Racks is disabled. A Device linked to a rack shelf displays **On A Shelf**.*
+*Related views: [the matching saved shelf Location](../v2.2/screenshots/batch-7a/devices-details-shelf-location.png) and [Training Rack Front elevation](screenshots/training-rack-front-read-only.png) show the relationship retained while Racks is disabled. A Device linked to a rack shelf displays **On A Shelf**.*
 
 ## Troubleshooting And Safe Recovery
 

@@ -51,11 +51,11 @@ Focus the elevation and use the keyboard to reach lower units, including **U1**.
 
 *Rack Inventory records enclosure dimensions and occupied numbered U across both faces.*
 
-![Read-only Training Rack Front elevation showing training-switch-01 at U10, training-host-01 at U7–U8 and two shelves.](../v2.2/screenshots/batch-7a/racks-front-read-only.png)
+![Read-only Training Rack Front elevation with Download PDF, training-switch-01 at U10, training-host-01 at U7–U8 and two shelves.](screenshots/training-rack-front-read-only.png)
 
 *Front elevation under Racks Read: inspect saved equipment and capacity without placement or drag controls.*
 
-![Read-only Training Rack Rear elevation with Training Patch Panel at U10 and Training Rear PDU on the right 0U rail.](../v2.2/screenshots/batch-7a/racks-rear-read-only.png)
+![Read-only Training Rack Rear elevation with Download PDF, Training Patch Panel at U10 and Training Rear PDU on the right 0U rail.](screenshots/training-rack-rear-read-only.png)
 
 *Rear elevation shows the patch panel and Right 0U PDU; left and right are viewed from the selected face.*
 
@@ -194,9 +194,9 @@ In the editor for a saved Vertical PDU, the diagram sits beside the placement fo
 
 For example, open the rear-right control and record **Training Rear PDU** with 12 outlets and a span of 12U starting at U1. This gives the accessory U1–U12 on the side rail without using any central positions. The count is an inventory detail, not power monitoring; check physical fit and power suitability separately.
 
-![Add Vertical Accessory form with a Vertical PDU, 12 optional power outlets and rear-right placement from U1 to U12.](../v2.3.2/screenshots/add-vertical-pdu-desktop-light.png)
+![Add Vertical Accessory form with a Vertical PDU, 12 optional power outlets and rear-right placement from U1 to U12.](screenshots/add-vertical-pdu.png)
 
-*This fictional PDU accessory is an unsaved draft. It is not the tracked PDU Device shown below.* Captured at [application revision `4f599c4`](https://github.com/Caffoot/Caffoot-Lite/commit/4f599c4959a602da4ea935a5d412a9e783902ebf) in Chromium, 1440 × 950, Light Mode.
+*This fictional PDU accessory is an unsaved draft. It is not the tracked PDU Device shown below.* Captured at [application revision `755cb28`](https://github.com/Caffoot/Caffoot-Lite/commit/755cb286d71411b1d4427aef23380086b5bacf1e) in Chromium, 1440 × 950, Light Mode.
 
 ## Inspect A Rack PDU
 
@@ -216,7 +216,7 @@ Use the Device mounting form when the physical PDU already has a Device record. 
 
 From Rack View you need **Racks Edit** and **Devices Read**. Use **Devices Edit** for Device-editor changes; Rack placement changes there also require the relevant Racks access. Cancel or discard a draft to keep the saved placement. If a position is rejected, recheck the current rack and Device records before retrying.
 
-![Front rack elevation with Training Rack PDU on the right side rail, beside the central positions and capacity panel.](../v2.3.2/screenshots/rack-front-right-vertical-pdu-device-desktop-light.png)
+![Lower Front rack elevation with Training Rack PDU on the right side rail, beside the central positions and Download PDF.](screenshots/rack-front-right-vertical-pdu-device.png)
 
 *Training Rack PDU occupies the front-right rail from U2 to U9. It does not use numbered central U.*
 
