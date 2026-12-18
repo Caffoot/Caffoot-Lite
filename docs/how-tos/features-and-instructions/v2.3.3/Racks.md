@@ -185,6 +185,14 @@ For example, open the rear-right control and record **Training Rear PDU** with 1
 
 *This fictional PDU accessory is an unsaved draft. It is not the tracked PDU Device shown below.* Captured at [application revision `4f599c4`](https://github.com/Caffoot/Caffoot-Lite/commit/4f599c4959a602da4ea935a5d412a9e783902ebf) in Chromium, 1440 × 950, Light Mode.
 
+## Inspect A Rack PDU
+
+In **Rack View**, select the horizontal or vertical PDU accessory. If you have **Racks Read** access, the schematic opens without editing controls. Select an outlet to see its documented connection, and check **PDU Power Source** for its supply. Only authorised records appear. **Not Recorded** is not a live outlet status.
+
+If you have **Racks Edit** access, the existing placement editor opens. Use its **Power** section to inspect the same schematic. Changing or disconnecting a feed requires edit access to the records it affects, not just access to the rack.
+
+![Read-only vertical Rack PDU schematic with four numbered outlets and Outlet 2 selected](screenshots/rack-pdu-read-only.png)
+
 ## Place A Vertical PDU Device
 
 Use the Device mounting form when the physical PDU already has a Device record. Use **Add Vertical Accessory** for a separate item tracked as a simple accessory. Do not create both records for the same physical PDU.

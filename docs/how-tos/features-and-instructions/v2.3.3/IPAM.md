@@ -329,7 +329,7 @@ VLAN IDs on subnets are optional integers 1–4094. Zero is not an unassigned VL
 
 With **IPAM Edit**, open **Organise Networks → VLANs** and select **Create VLAN**. Enter the **VLAN ID** and **VLAN Name**. Choose an **IP Address Block** if it defines this VLAN’s scope, or leave it **Unassigned**. Select **Save VLAN**. A VLAN does not need a subnet, and subnets using the same VLAN record can be in the same scope without changing its name.
 
-Use **Edit VLAN** to change the name or description. The number and scope of a saved VLAN are shown for reference. Before using **Delete VLAN**, remove or reassign its subnet and port memberships. Deleting a subnet does not delete its VLAN.
+Use **Edit VLAN** to change the name or description. The number and scope of a saved VLAN are shown for reference. Before using **Delete VLAN**, remove or reassign its saved subnet and port memberships. A historical subnet may record the same VLAN number without a saved link to that VLAN. Deleting the unused VLAN leaves the historical subnet value unchanged. Deleting a subnet does not delete its VLAN.
 
 ### View Documented Port Membership
 

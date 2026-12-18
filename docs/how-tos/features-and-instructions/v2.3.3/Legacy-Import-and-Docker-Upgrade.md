@@ -41,6 +41,8 @@ The published [v2.2.1 release testing record](../../../historical/development-ha
 
 ## Import Legacy Inventory
 
+Legacy replacement cannot preserve all Connected Infrastructure relationships. In particular, it stops if it would add or remove a saved subnet–VLAN association. Use matching-version SQLite recovery with the complete stopped backup when the legacy format cannot preserve your records.
+
 ### Before You Start
 
 - In the standalone application, check that you are using the [published v1.3.3 HTML version](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v1.3.3). If you use an older HTML version, follow that application's upgrade guidance, open your inventory in v1.3.3 and check it before exporting.

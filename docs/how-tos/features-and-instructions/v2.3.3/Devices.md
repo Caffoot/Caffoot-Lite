@@ -514,6 +514,12 @@ Recording a group does not create connections or interfaces, change IP addressin
 
 ![Hardware Port Group for four SFP+ ports at 10 Gbps, with First Port Number set to 25.](screenshots/first-port-number-hardware.png)
 
+## Document A Physical Connection
+
+1. Open **Device Details → Network** and select the documented port. With edit access, **Network Port Details** lets you choose the connected equipment and port, or a documented wall socket.
+2. Select **Provides PoE Power** only on an eligible source port that supplies power through the recorded connection. An injector’s **Data In** documents the network connection; select the relevant **PoE Out** to record delivery.
+3. Select **Save** and check the selected port’s details. The cable is recorded once and shown from either authorised end. If you only change VLAN membership, the saved cable is not rewritten. See [View Documented Port Membership](IPAM.md#view-documented-port-membership).
+
 ## Record Physical Network Ports And PoE
 
 Power over Ethernet (**PoE**) lets a network port supply power to compatible equipment through its network cable. Here PoE means **power supplied by the ports (output)**, not power received by the Router, Firewall or Switch itself. These fields document known physical hardware capability; they do not configure equipment, discover connected equipment or measure power use.
@@ -560,6 +566,18 @@ For example, a physical branch Router with 24 total ports and 8 PoE ports shows 
 For eligible physical equipment, open **Hardware** in the Device editor and use **Number Of Power Inputs** if you know how many inputs are fitted. Leave it blank if the count is unknown, then select **Save Device**.
 
 A recorded count makes numbered inputs available in **Device Details → Hardware → Power** so separate feeds can be documented. It does not create a feed or assign a number to an existing unnumbered feed. If a count change would remove an input that has a recorded connection, resolve that connection before changing the count.
+
+### Connect Or Disconnect A Power Feed
+
+In **Device Details → Hardware → Power**, choose **Power Connection** for the intended input. Select **PDU**, **UPS** or **Wall Socket** in **Power Source**, then choose the permitted equipment or Location. Record the outlet or socket only if known. Select **Save** and check the input readout.
+
+To remove a saved conventional feed, choose **Disconnect** beside that input and confirm. The equipment, outlet and socket remain; a separate feed to another input is not removed. To change the source instead, reopen **Power Connection**. For PoE, update the recorded network connection rather than entering a second power feed.
+
+## Record A Dependency
+
+On eligible equipment, open **Device Details → Dependencies → Add Dependency**. Choose the Device under **Depends On**. **Dependency Type (Optional)** and **Notes (Optional)** add context if needed. Select **Save**. The same relationship appears under **Used By** on the other Device.
+
+A VM’s existing host already appears as **VM Hosting**. Change the host through the VM’s existing editor, not through a dependency. Removing a separate recorded dependency does not change VM hosting.
 
 ## Record Additional Physical Hardware Specifications
 
