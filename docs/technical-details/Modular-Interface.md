@@ -6,13 +6,15 @@ The browser application uses HTML templates, plain JavaScript and local styleshe
 
 ## Source And Rendering
 
-[loader.js](../../interface/loader.js) loads the installed-software catalogue and fourteen screen files in parallel: Audit Trail, Dashboard, Migration, My Account, Users, Settings, Racks, IPAM, Device Management, Device Details, Devices, Device Inventory, Service Desk and Shared. It extracts named `interface-template` blocks into a map and rejects duplicate names. Navigation is the fifteenth screen file, inserted as the single shared sidebar/header. Together with the two entry documents, these are seventeen runtime HTML files.
+[loader.js](../../interface/loader.js) loads the installed-software catalogue and fifteen screen files in parallel: Audit Trail, Dashboard, Migration, My Account, Users, Settings, Racks, IPAM, Device Management, Device Details, Devices, Device Inventory, Service Desk, Topology and Shared. It extracts named `interface-template` blocks into a map and rejects duplicate names. Navigation is the sixteenth screen file, inserted as the single shared sidebar/header. Together with the two entry documents, these are eighteen runtime HTML files.
 
 `renderInterfaceTemplate` expands explicit `interface-include` markers and numbered `{{slot:n}}` values as strings. It does not escape values or evaluate JavaScript. Callers must use the appropriate escaping before inserting untrusted text into markup. Plain-text DOM updates use `textContent`. HTML escaping and JavaScript-argument serialisation are different operations.
 
 The shell retains the universal modal container and live-region toast. Section navigation replaces the page content and selected page stylesheet rather than loading a second application shell. [application.js](../../interface/application.js) retains inventory calculations, delegated actions, validation, reservations, rights display and central API bridges. Its startup loads session policy and authorised inventory before enabling the corresponding live actions.
 
 ## Module Loading And Shared Callbacks
+
+The shell loads the local QR-code script, then runs these deferred scripts in document order before the loader: `account-names.js`, `network-connectivity.js`, `rack-connection-review.js`, `vlan-membership-view.js`, `topology-connection-list.js`, `topology-model.js`, `equipment-graphics.js`, `topology-diagram.js` and `topology-page.js`.
 
 After templates and styles, the loader inserts scripts in this order:
 
@@ -24,7 +26,9 @@ After templates and styles, the loader inserts scripts in this order:
 6. `uk-date-controls.js`
 7. `service-desk.js`
 8. `email-templates.js`
-9. `application.js`
+9. `topology-exports.js`
+10. `connected-power.js`
+11. `application.js`
 
 These modules expose their existing `window.caffoot…` objects. The application configures the feature modules with current rights, CSRF proof, inventory access, modal/notification callbacks and navigation. For example, Supplier rendering already receives its HTML escaping callback from application startup. Equipment and Stock notify Staff views when equipment changes. Lifecycle is an existing helper object without the same configuration interface; do not assume every module has an identical bridge.
 
@@ -36,9 +40,9 @@ Direct listeners, delegated `data-action` handlers, bridge properties, dynamical
 
 ## Styles And Source Provenance
 
-The inventory document links `utilities.css`, `shared.css`, `components.css`, `dialogs.css`, the initial Dashboard stylesheet, `themes.css` and `uk-date-controls.css`. Font Awesome 6.4.0 and Inter are external presentation requests. Sign In uses its own local sign-in styles and theme handling. The local QRCode script generates authenticator QR codes without an external QR service. See [Dependencies](Dependencies.md) for licences and version evidence.
+The inventory document links `utilities.css`, `shared.css`, `components.css`, `dialogs.css`, `network-connectivity.css`, `rack-connection-review.css`, `vlan-membership.css`, the initial Dashboard stylesheet, `themes.css` and `uk-date-controls.css`. Font Awesome 6.4.0 and Inter are external presentation requests. Sign In uses its own local sign-in styles and theme handling. The local QRCode script generates authenticator QR codes without an external QR service. See [Dependencies](Dependencies.md) for licences and version evidence.
 
-The loader retrieves section styles and appends Lifecycle additions to Dashboard, Settings, Device Details and Device Management; it also appends Email Template settings styles. Equipment, Suppliers and Service Desk styles are mounted globally. Staff and Departments combine Users and Staff styles; IT Assets adds Stock; Suppliers combines inventory-table, Staff, Stock and Supplier rules; Purchasing combines Dashboard and Supplier rules. Service Desk queue uses Device Inventory styling. These combinations and cascade order matter when assessing apparently duplicated rules.
+The loader retrieves section styles and appends Lifecycle additions to Dashboard, Settings, Device Details and Device Management. It adds Email Template styles to Settings and combines the Topology, diagram and Connection List styles for the Topology screen. Service Desk, Equipment, Connected Power and Supplier styles are mounted globally in that order. Staff and Departments combine Users and Staff styles; IT Assets adds Stock. Suppliers combines Device Inventory, Users, Staff and Stock with the global Supplier styles. Purchasing uses Dashboard styles with the global Supplier styles. The Service Desk queue uses Device Inventory styles. These combinations and their order matter when assessing apparently duplicated rules.
 
 In v2.3.0, shared application styles provide component defaults and theme tokens; `themes.css` supplies consolidated Light and Dark Mode overrides. Reuse shared form fields, headings, tabs, feedback and status treatments rather than copying section rules. Section styles still own specialised layouts such as rack elevations. Sign In retains its separate `sign-in-controls.css` treatment. See [Testing And Maintenance](../standards/Testing-and-Maintenance.md#rendered-accessibility-checks) for the contrast method and verification boundary.
 

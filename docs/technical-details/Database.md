@@ -74,7 +74,7 @@ BLOB means stored bytes, such as an image or attachment.
 | `schema_migrations` | Primary key `version`; `applied_at` records each applied migration. | [schema.py](../../backend/schema.py) |
 | `inventory_devices` | Text `id`, case-insensitive unique `name`, JSON `record_json`, non-negative `revision` and unique list position `ordinal`. | [schema.py](../../backend/schema.py) |
 | `inventory_subnets`, `inventory_network_groups`, `inventory_vlans`, `inventory_racks` | Text `id`, JSON `record_json` and unique `ordinal`. | [schema.py](../../backend/schema.py) |
-| `inventory_rack_accessories` | Text `id`, `rack_id`, JSON record and unique `ordinal`; rack lookup index. For a vertical PDU accessory, the JSON may include `pduOutletCount`; an absent or null value means not recorded. `rack_id` is not a SQL foreign key: application validation protects its relationships. | [schema.py](../../backend/schema.py) |
+| `inventory_rack_accessories` | Text `id`, `rack_id`, JSON record and unique `ordinal`; rack lookup index. For a horizontal or vertical PDU accessory, the JSON may include `pduOutletCount`; an absent or null value means not recorded. `rack_id` is not a SQL foreign key: application validation protects its relationships. | [schema.py](../../backend/schema.py) |
 | `inventory_ip_allocations` | IP address primary key and JSON allocation record. | [schema.py](../../backend/schema.py) |
 | `inventory_settings` | Setting `key` and JSON `value_json`; includes managed lists and compatible optional inventory fields. | [schema.py](../../backend/schema.py) |
 | `inventory_change_history` | Increasing numeric `id` and JSON event record; shared infrastructure, account and domain audit history. | [schema.py](../../backend/schema.py) |
@@ -129,27 +129,15 @@ transaction to obtain a consistent view. Write services generally acquire
 roll back. Helpers whose names end in `_in_transaction` participate in their
 caller's operation; they must not commit an incomplete outer operation.
 
-`schema.initialise_database` delegates to `_initialise_database`. The latter
-starts a write transaction, rejects a migration version newer than 32, applies
-missing numbered changes and validates retained domain safeguards. It commits
-only when all required work succeeds and rolls back on any `BaseException`.
-From v2.3.0, the server separately uses SQLite's application-owned
-`PRAGMA user_version` to record its release (major × 1,000,000 + minor × 1,000 + patch).
-It revokes saved sessions and changes that header in one write transaction on a
-release change, leaving schema 32 and inventory unchanged. See [Authentication and
-Permissions](Authentication-and-Permissions.md#application-release-changes--v230-candidate)
-for the rollback procedure.
+The initialiser in [schema.py](../../backend/schema.py) starts one `BEGIN IMMEDIATE` write transaction. It rejects a migration number above 39 in `schema_migrations`, applies missing migrations and checks retained relationships and safeguards. It commits only when all required work succeeds and rolls back on any `BaseException`.
+
+The schema is tracked by `schema_migrations`. Migration 39 writes `PRAGMA user_version=39` in the migration transaction. After migration and Staff profile reconciliation, server startup separately records the application release in that header (major × 1,000,000 + minor × 1,000 + patch). If the value differs, it revokes saved sessions and writes the release identifier in one transaction. For v2.3.3 that identifier is `2003003`. Startup with the same identifier does not revoke sessions again. This release step does not change migration markers or inventory. See [Authentication and Permissions](Authentication-and-Permissions.md#application-release-changes--v230-candidate) for the session lifecycle and the [recovery guide](../how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md) for matching-image rollback.
 
 Existing schema markers are not proof that every table, index and trigger is
 correct: stock, assignment, association, handover, shared-custody and read-receipt
 validators inspect their actual definitions and relationships.
 
-The schema-29 table rebuild is a special case. The outer initialiser temporarily
-disables foreign-key enforcement before starting the transaction when that
-rebuild is required, and restores it afterwards. `replace_table` copies original
-columns, compares both directions with `EXCEPT`, preserves the AUTOINCREMENT
-high-water mark and recreates dependent objects. Relationship validation remains
-part of the upgrade. Ordinary request connections enable foreign keys.
+Migrations 29, 35 and 39 require protected table rebuilds. When one is pending, the outer initialiser temporarily disables foreign-key enforcement if it was enabled, before beginning the write transaction, and restores it on success or failure. The shared rebuild helper for 29 and 35 copies original columns, compares copied rows, retains applicable AUTOINCREMENT state and recreates dependent objects. Migration 39 copies the existing endpoints and their IDs, reinstates indexes, adds physical-slot storage and checks migrated relationships and foreign keys before committing. Ordinary request connections enable foreign-key enforcement.
 
 | Migration numbers | Continuing compatibility responsibility |
 | --- | --- |
@@ -164,6 +152,12 @@ part of the upgrade. Ordinary request connections enable foreign keys.
 | 29 | Equal Department relationships and compatible assignment/stock guard rebuilds. |
 | 30 | Temporary-password flag and limited password-change proofs. |
 | 31–32 | Message and original-request receipts; startup reconciles inactive Staff with linked logins. |
+| 33–34 | Network Groups and compatible gateway handling; Mobile Working. |
+| 35 | Onboarding and General IT Requests. |
+| 36 | Separate active storage for advanced networking and Virtual Drives. |
+| 37 | Device duplication receipts and personal inventory views. |
+| 38 | Documented infrastructure, independent VLAN associations, network endpoints and power feeds. |
+| 39 | Sparse physical port slots and stable endpoint identities. |
 
 `staff_employment.reconcile_employment_logins` disables linked logins for inactive
 Staff and revokes their sessions/proofs. An unsafe last-administrator outcome

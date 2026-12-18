@@ -30,15 +30,7 @@ The published [v2.2.1 release](https://github.com/Caffoot/Caffoot-Lite/releases/
 
 ### Browser Composition And Shared Services
 
-[`inventory.html`](../../inventory.html) contains the application root, shared
-dialogue and toast containers, licence notices and stylesheet references. It loads
-the local QR-code library and [`loader.js`](../../interface/loader.js).
-`initialiseInterface` reads the software catalogue and fourteen screen-template
-files, builds the template map, combines screen styles and inserts
-[`navigation.html`](../../interface/screens/navigation.html). It then loads Staff,
-Equipment, Stock, Suppliers, Lifecycle, UK date controls, Service Desk and Email
-Templates in sequence before loading [`application.js`](../../interface/application.js).
-This ordering makes their exported browser bindings available to the application.
+[`inventory.html`](../../inventory.html) contains the application root, shared dialogue and toast containers, licence notices and stylesheet references. It loads the local QR-code library and the deferred account-name and Connected Infrastructure modules before [`loader.js`](../../interface/loader.js). The loader reads the software catalogue and fifteen screen-template files, including Topology, in parallel. It builds the template map, combines screen styles and inserts [`navigation.html`](../../interface/screens/navigation.html) separately. It then loads the ordered feature scripts, including Topology exports and Connected Power, before [`application.js`](../../interface/application.js). See [Modular Interface](Modular-Interface.md#module-loading-and-shared-callbacks) for the complete loading order.
 
 `application.js` coordinates navigation, infrastructure screens, account controls
 and the shared dialogue. Its authenticated initialisation configures the feature

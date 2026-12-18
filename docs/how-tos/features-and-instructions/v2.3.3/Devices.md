@@ -113,6 +113,10 @@ With **Devices Edit**, open **Devices → Add Device** and choose the type. Revi
 | Wireless LAN Controller | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted, Unknown |
 | PDU | Rack Mounted | Under A Desk, On A Desk, On A Shelf, Wall Mounted, Floor Standing, Unknown |
 | UPS | Rack Mounted | Under A Desk, On A Desk, On A Shelf, Floor Standing, Unknown |
+| PoE Injector | Unknown | On A Desk, On A Shelf, Rack Mounted, Wall Mounted |
+| IP Phone | Unknown | On A Desk, On A Shelf, Rack Mounted, Wall Mounted, Floor Standing |
+| Print Server | On A Desk | On A Shelf, Floor Standing, Rack Mounted, Unknown |
+| Tape Drive | Unknown | On A Desk, On A Shelf, Rack Mounted, Wall Mounted, Floor Standing |
 | Unknown or unrecognised custom type | Unknown | On A Desk, On A Shelf, Rack Mounted, Wall Mounted, Floor Standing |
 | Virtual Machine | Not Applicable | None |
 
@@ -516,7 +520,7 @@ Check the saved Device after a permitted catalogue change. Cancel a change you d
 
 On supported network equipment, enter **Number Of Ports** in **Hardware**. The schematic shows the declared ports in numbered order. Until you record the manufacturer’s numbering, those labels identify positions in the schematic. Select individual ports, use **Select All** across the schematic or use a group’s **Select Ports**. **Clear Selection** clears the selection without changing any assignments. Assign or unassign the selected ports; the group summary counts its current members. Reassigning a group does not move a saved cable or VLAN membership. When a saved group port matches one physical position, both selections show the same connection. If older numbering is missing or overlaps, review the existing record in **Device Details → Network** rather than choosing a position by guesswork.
 
-![Fictional 48-port switch with two SFP+ assignments, the current group count and the selection controls.](screenshots/physical-port-selection.png)
+![Rack-mounted 48-port switch with odd-numbered ports above even-numbered ports, RJ45 and SFP+ groups and port selection controls.](screenshots/physical-port-selection.png)
 
 To record a connection from the Device editor, select the physical port in **Hardware**, then open **Networking**. Choose the connected equipment and port, and record VLAN membership or PoE only where applicable. **Save Device** saves the changes together; if any part is rejected, review the feedback before trying again. Manage independent VLAN records in [IPAM](IPAM.md). If you choose **Select VLANs** without selecting one, the [validation message and focus appear at Tagged VLANs](screenshots/networking-tagged-vlan-validation.png). [See a retained Networking draft after a rejected save in Dark Mode.](screenshots/physical-port-networking-mobile-dark.png)
 
@@ -525,7 +529,9 @@ To record a connection from the Device editor, select the physical port in **Har
 Add Port Groups on a physical Switch, Layer 3 Switch, Router, Firewall or Network Video Recorder (NVR) to record ports of different types or speeds. Groups already recorded on other Device types remain available to review or correct, but you cannot add another there. For example, record eight 1 Gbit/s RJ45 ports as one group and two 10 Gbit/s SFP+ ports as another. You don't need to list each individual port.
 
 1. Open the Device editor and select **Hardware → Port Groups → Add Port Group**.
-2. Record the known **Port Type**, **Maximum Port Speed** and **Port Count**. Enter **First Port Number** only if you know where this group’s numbering begins. For example, 24 ports starting at 1 and four ports starting at 25 form two separate confirmed ranges. Leave it blank if the numbering is unknown. Ranges on the same Device cannot overlap.
+2. Record the known **Port Type** and **Maximum Port Speed**.
+   - **When Network Ports is shown and First Port Number is blank:** select the ports in the schematic, choose the **Port Group** and select **Assign Selected Ports**. The count comes from the assigned ports; the form does not show a separate **Port Count** field.
+   - **When recording a confirmed, consecutive range:** enter its manufacturer's **First Port Number** and **Port Count**. For example, 24 ports starting at 1 and four ports starting at 25 form separate ranges. Ranges on the same Device cannot overlap. If the schematic is not shown, enter the known **Port Count** and leave **First Port Number** blank when the numbering is unknown.
 3. Select **Save Device**, then open **Device Details → Hardware** to check the saved groups.
 
 Recording a group does not create connections or interfaces, change IP addressing or number existing unconfirmed ports. If you record individual Network Interfaces, you can select a saved group on a physical interface. A change that would remove or renumber a port with a documented relationship is refused. Resolve the affected relationship before saving.
@@ -538,11 +544,11 @@ For ordinary equipment, such as a Workstation PC or an NVR, open **Networking** 
 
 On a Device with **Network Connection Method**, choose **Wi-Fi** only if it is documented. This does not select an Access Point or replace a separate recorded wired connection.
 
-For a documented port in **Device Details**:
+In **Device Details → Network**, **Documented Physical Ports** is a read-only summary of mapped ports, even if you can edit the Device. To change a mapped port, select it in **Edit Device → Hardware**, open **Networking** and select **Save Device** after recording the changes.
 
-1. Open **Device Details → Network** and select the documented port. With edit access, **Network Port Details** lets you choose the connected equipment and port, or a documented wall socket.
-2. Select **Provides PoE Power** only on an eligible source port that supplies power through the recorded connection. An injector’s **Data In** documents the network connection; select the relevant **PoE Out** to record delivery.
-3. Select **Save** and check the selected port’s details. The cable is recorded once and shown from either authorised end. If you only change VLAN membership, the saved cable is not rewritten. See [View Documented Port Membership](IPAM.md#view-documented-port-membership).
+For a recorded interface or legacy group port that is not mapped to a physical position, select the port in **Device Details → Network**. With **Devices Edit**, **Network Port Details** lets you choose the connected equipment and port or a documented wall socket. Select **Save** and check the selected port's details.
+
+In either editor, select **Provides PoE Power** only on an eligible source port that supplies power through the recorded connection. An injector's **Data In** documents the network connection; select the relevant **PoE Out** to record delivery. The cable is recorded once and shown from either authorised end. Changing VLAN membership alone does not rewrite the saved cable. See [View Documented Port Membership](IPAM.md#view-documented-port-membership).
 
 ## Record Physical Network Ports And PoE
 
@@ -602,9 +608,9 @@ For a numbered outlet on a UPS or PDU, select the outlet and choose **Connect Re
 
 To remove a saved conventional feed, choose **Disconnect** beside that input and confirm. The equipment, outlet and socket remain; a separate feed to another input is not removed. To change the source instead, reopen **Power Connection**. For PoE, update the recorded network connection rather than entering a second power feed.
 
-For a PoE Injector, select **Data In** for the incoming network connection, **PoE Out** for the receiving equipment and its documented PoE, or **Power Input** for the injector's own supply. Where more than one channel is recorded, each Data In has a matching PoE Out. A channel or capability does not create a connection.
+For a PoE Injector, select **Data In** for the incoming network connection, **PoE Out** for the receiving equipment and its documented PoE, or **Power Input** for the injector's own supply. One chassis shows the recorded number of channels. Each Data In has a matching PoE Out, and all channels share one Power Input. A channel or capability does not create a connection.
 
-![PoE Injector Hardware showing Data In on the left, PoE Out selected on the right, and Power Input below. The recorded output supplies a fictional switch.](screenshots/poe-injector-channel-connections.png)
+![One PoE Injector chassis with four Data In and PoE Out pairs and one shared Power Input. PoE Out 4 is selected and supplies the fictional Access Switch.](screenshots/poe-injector-channel-connections.png)
 
 
 ## Record A Dependency

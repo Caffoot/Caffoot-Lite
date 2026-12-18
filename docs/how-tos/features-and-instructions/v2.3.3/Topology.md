@@ -22,7 +22,7 @@ In **Network**, solid lines show recorded physical connections. A dashed link to
 
 ![Network Overview showing a switch and workstation connected by a solid line, with a separate dashed Wireless link to the workstation.](screenshots/topology-equipment-graphics.png)
 
-Equipment illustrations use the recorded Device Type and applicable mounting or quantities. They help identify equipment; they do not indicate live status. Diagram downloads include the same illustrations for the authorised equipment in the selected view.
+Equipment illustrations use the recorded Device Type and applicable mounting or quantities. The generic rack chassis, Physical Server, Wireless LAN Controller and Tape Drive reflect recorded rack height when you have access to it. When height is unavailable, the illustration does not infer it. They help identify equipment; they do not indicate live status. Diagram downloads include the same illustrations for the authorised equipment in the selected view.
 
 ![Network Port Detail showing the documented cable and where its path ends, alongside VLAN context and the membership table](screenshots/topology-selectable-equipment.png)
 
