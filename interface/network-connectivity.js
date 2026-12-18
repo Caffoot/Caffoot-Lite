@@ -56,7 +56,7 @@
 
     function renderSchematic(root, {name, count, portAt, selectPort, portsPerRow, physical = false, selection, onSelection}) {
         if (!Number.isSafeInteger(count) || count < 1) return;
-        const face = element('section', '', {class: 'documented-port-schematic', 'aria-label': name});
+        const face = element('section', '', {class: 'documented-port-schematic' + (physical ? ' documented-physical-face' : ''), 'aria-label': name});
         const heading = element('div', '', {class: 'documented-port-heading'});
         heading.append(element('strong', name), element('span', count + (count === 1 ? ' Port' : ' Ports')));
         const grid = element('div', '', {class: 'documented-port-grid'});
@@ -481,13 +481,39 @@
         if (!Number.isSafeInteger(count) || count < 1) return null;
         const rows = new Map((graph?.physicalPorts || []).filter(row => row.deviceId === device.id)
             .map(row => [row.position, row]));
+        const ranges = groups.flatMap(group => {
+            const start = Number(group.firstPortNumber), length = Number(group.count);
+            if (!Number.isSafeInteger(start) || start < 1 || !Number.isSafeInteger(length) || length < 1 || start > count)
+                return [];
+            return [{id:group.id, start, end:start + Math.min(length - 1, count - start)}];
+        });
+        function confirmedGroup(number) {
+            const matches = ranges.filter(row => row.start <= number && number <= row.end);
+            return matches.length === 1 ? matches[0].id : null;
+        }
         return {
             count,
             recordedGroup(number) {
                 if (rows.has(number)) return rows.get(number).groupId;
-                const matches = groups.filter(row => Number(row.firstPortNumber) > 0 &&
-                    number >= Number(row.firstPortNumber) && number - Number(row.firstPortNumber) < Number(row.count));
-                return matches.length === 1 ? matches[0].id : null;
+                return confirmedGroup(number);
+            },
+            groupCounts() {
+                // Count uniquely confirmed spans without expanding large recorded equipment.
+                const boundaries = [...new Set(ranges.flatMap(row => [row.start,row.end+1]))].sort((a,b)=>a-b);
+                const counts = new Map(groups.map(group=>[group.id,0]));
+                for (let index = 1; index < boundaries.length; index++) {
+                    const first = boundaries[index-1], id = confirmedGroup(first);
+                    if (id) counts.set(id, counts.get(id) + (boundaries[index] - first));
+                }
+                const overrides = new Map([...rows].map(([number,row])=>[number,row.groupId]));
+                for (const [number, change] of changes) overrides.set(number, change.groupId);
+                for (const [number, id] of overrides) {
+                    if (number < 1 || number > count) continue;
+                    const earlier = confirmedGroup(number);
+                    if (earlier) counts.set(earlier, counts.get(earlier) - 1);
+                    if (counts.has(id)) counts.set(id, counts.get(id) + 1);
+                }
+                return counts;
             },
             display(number) {
                 if (number < 1 || number > count) return null;

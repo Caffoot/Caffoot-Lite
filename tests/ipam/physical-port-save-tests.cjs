@@ -30,6 +30,14 @@ run(async ({page, context, address}) => {
     const face = hardware.locator('[data-physical-face]');
     await face.getByRole('button', {name:'Port 48', exact:true}).waitFor();
     assert.equal(await face.locator('.documented-port-tile').count(),48);
+    for (const [width, rows] of [[1440,2],[390,4],[320,4]]) {
+        await page.setViewportSize({width,height:950});
+        const positions = await face.locator('.documented-port-tile').evaluateAll(tiles =>
+            [...new Set(tiles.map(tile=>tile.getBoundingClientRect().top))]);
+        assert.equal(positions.length,rows);
+        assert.ok(await face.evaluate(node=>node.scrollWidth <= node.clientWidth + 1));
+    }
+    await page.setViewportSize({width:1440,height:950});
     await hardware.getByRole('button', {name:'Add Port Group', exact:true}).click();
     await hardware.getByLabel('Port Type', {exact:true}).fill('sfp+');
     await hardware.getByLabel('Maximum Port Speed', {exact:true}).fill('10 Gbps');

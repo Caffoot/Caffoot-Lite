@@ -114,3 +114,17 @@
 .documented-port-error { color: var(--theme-danger-text); overflow-wrap: anywhere; }
 
 #device-port-groups label[hidden] { display: none; }
+
+/* Preserve the approved 24-column face, with 12 columns on narrow screens.
+   Scroll the face itself where needed rather than narrowing the touch controls. */
+.documented-physical-face .documented-port-grid {
+    grid-template-columns: repeat(24, minmax(44px, 1fr));
+    overflow-x: auto;
+}
+@media (max-width: 550px) {
+    .documented-physical-face .documented-port-grid {
+        grid-template-columns: repeat(12, minmax(44px, 1fr));
+    }
+}
+[data-physical-face] + .device-review-form-grid { margin-top: 13px; }
+[data-physical-face] + .device-review-form-grid > .device-review-actions { align-self: end; }

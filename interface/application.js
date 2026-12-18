@@ -10466,24 +10466,21 @@ function openIpModal(ip) {
                     unassign.disabled = !selection.size;
                     diagram.querySelector('[data-physical-selection]').textContent =
                         selection.size + (selection.size === 1 ? ' Port Selected' : ' Ports Selected');
-                    const overrides = new Map((graph.physicalPorts || []).filter(row => row.deviceId === device.id)
-                        .map(row => [row.position, row.groupId]));
-                    for (const [number, delta] of changes) overrides.set(number, delta.groupId);
+                    const calculated = model.groupCounts();
                     const counts = diagram.querySelector('[data-physical-counts]');
+                    let assigned = 0;
                     counts.replaceChildren(...groups.map((row, index) => {
-                        const first = Number(row.firstPortNumber);
-                        const last = Math.min(model.count, first + Number(row.count) - 1);
-                        let count = first > 0 && last >= first ? last - first + 1 : 0;
-                        for (const [number, groupId] of overrides) {
-                            if (number > model.count) continue;
-                            if (number >= first && number <= last && groupId !== row.id) count--;
-                            if ((number < first || number > last || !first) && groupId === row.id) count++;
-                        }
+                        const count = calculated.get(row.id);
+                        assigned += count;
                         const item = document.createElement('li');
                         item.textContent = (picker.options[index + 1]?.textContent || '') + ' · ' + count +
                             (count === 1 ? ' Port' : ' Ports');
                         return item;
                     }));
+                    const neutral = document.createElement('li');
+                    const remaining = Math.max(0, model.count - assigned);
+                    neutral.textContent = 'Unassigned Ports · ' + remaining;
+                    counts.append(neutral);
                 }
                 function apply(groupId) {
                     captureGroups();
