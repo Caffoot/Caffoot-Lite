@@ -25,22 +25,7 @@ _MAX_PORT_NUMBER = 9007199254740991
 MAX_SOCKET_BATCH = 100
 
 
-def create_network_connectivity_tables(connection):
-    """Create additive tables inside the release migration, without committing it."""
-    for statement in (
-        """CREATE TABLE connected_locations (
-            id TEXT PRIMARY KEY NOT NULL,
-            name TEXT NOT NULL UNIQUE
-        )""",
-        """CREATE TABLE connected_wall_sockets (
-            id TEXT PRIMARY KEY NOT NULL,
-            location_id TEXT NOT NULL REFERENCES connected_locations(id) ON DELETE RESTRICT,
-            kind TEXT NOT NULL CHECK(kind IN ('network','power')),
-            reference TEXT NOT NULL,
-            reference_key TEXT NOT NULL,
-            UNIQUE(location_id,kind,reference_key)
-        )""",
-        """CREATE TABLE connected_network_endpoints (
+_ENDPOINT_TABLE = """CREATE TABLE connected_network_endpoints (
             id TEXT PRIMARY KEY NOT NULL,
             kind TEXT NOT NULL,
             device_id TEXT REFERENCES inventory_devices(id) ON DELETE RESTRICT,
@@ -62,7 +47,8 @@ def create_network_connectivity_tables(connection):
                 OR (kind='socket' AND device_id IS NULL AND accessory_id IS NULL
                     AND socket_id IS NOT NULL AND group_id IS NULL AND position=0 AND interface_id IS NULL)
             )
-        )""",
+        )"""
+_ENDPOINT_INDEXES = (
         """CREATE UNIQUE INDEX connected_network_interface_slot
             ON connected_network_endpoints(device_id, interface_id) WHERE interface_id IS NOT NULL""",
         """CREATE UNIQUE INDEX connected_network_group_slot
@@ -74,6 +60,26 @@ def create_network_connectivity_tables(connection):
             ON connected_network_endpoints(accessory_id, position) WHERE kind='patch'""",
         """CREATE INDEX connected_network_endpoint_device
             ON connected_network_endpoints(device_id) WHERE device_id IS NOT NULL""",
+)
+
+
+def create_network_connectivity_tables(connection):
+    """Create additive tables inside the release migration, without committing it."""
+    for statement in (
+        """CREATE TABLE connected_locations (
+            id TEXT PRIMARY KEY NOT NULL,
+            name TEXT NOT NULL UNIQUE
+        )""",
+        """CREATE TABLE connected_wall_sockets (
+            id TEXT PRIMARY KEY NOT NULL,
+            location_id TEXT NOT NULL REFERENCES connected_locations(id) ON DELETE RESTRICT,
+            kind TEXT NOT NULL CHECK(kind IN ('network','power')),
+            reference TEXT NOT NULL,
+            reference_key TEXT NOT NULL,
+            UNIQUE(location_id,kind,reference_key)
+        )""",
+        _ENDPOINT_TABLE,
+        *_ENDPOINT_INDEXES,
         """CREATE TABLE connected_network_cables (
             id TEXT PRIMARY KEY NOT NULL,
             endpoint_a TEXT NOT NULL REFERENCES connected_network_endpoints(id) ON DELETE RESTRICT,
@@ -86,6 +92,173 @@ def create_network_connectivity_tables(connection):
         """CREATE INDEX connected_network_cable_endpoint_b ON connected_network_cables(endpoint_b)""",
     ):
         connection.execute(statement)
+
+
+def migrate_physical_port_slots(connection):
+    """Add physical slots without changing any existing endpoint or link ID."""
+    if not connection.in_transaction or connection.execute('PRAGMA foreign_keys').fetchone()[0]:
+        raise RuntimeError('Physical port migration requires the protected SQLite table rebuild')
+    table = _ENDPOINT_TABLE.replace('CREATE TABLE connected_network_endpoints (',
+                                    'CREATE TABLE connected_network_endpoints_v39 (', 1)
+    table = table.replace("OR (kind IN ('injector-in','injector-out')", """OR (kind='physical' AND device_id IS NOT NULL AND accessory_id IS NULL
+                    AND socket_id IS NULL AND group_id IS NULL AND position>0)
+                OR (kind IN ('injector-in','injector-out')""", 1)
+    connection.execute(table)
+    connection.execute(f'INSERT INTO connected_network_endpoints_v39 ({_ENDPOINT_COLUMNS}) '
+                       f'SELECT {_ENDPOINT_COLUMNS} FROM connected_network_endpoints')
+    connection.execute('DROP TABLE connected_network_endpoints')
+    connection.execute('ALTER TABLE connected_network_endpoints_v39 RENAME TO connected_network_endpoints')
+    for statement in _ENDPOINT_INDEXES:
+        connection.execute(statement)
+    connection.execute("""
+        CREATE UNIQUE INDEX connected_network_physical_slot ON connected_network_endpoints(device_id, position)
+        WHERE kind='physical'
+    """)
+    connection.execute("""
+        CREATE TABLE connected_physical_ports (
+            device_id TEXT NOT NULL REFERENCES inventory_devices(id) ON DELETE CASCADE,
+            position INTEGER NOT NULL CHECK(position BETWEEN 1 AND 9007199254740991),
+            endpoint_id TEXT UNIQUE REFERENCES connected_network_endpoints(id) ON DELETE CASCADE,
+            group_id TEXT,
+            PRIMARY KEY(device_id, position)
+        )
+    """)
+    # Historical endpoints retain their stored kind, group reference and IDs.
+    source = connection.execute(
+        f"SELECT {_ENDPOINT_COLUMNS} FROM connected_network_endpoints WHERE kind='group'"
+    ).fetchall()
+    devices = {}
+    for endpoint in source:
+        _, _, device_id, _, _, group_id, position, _ = endpoint
+        if device_id not in devices:
+            device = _source_record(connection, 'inventory_devices', device_id)
+            devices[device_id] = physical_port_count(device), _active_device(connection, device_id)
+        count, active = devices[device_id]
+        group = _group_by_id(active, group_id)
+        first = _count(group.get('firstPortNumber')) if group else 0
+        if not first:
+            continue
+        number = first + position - 1
+        matches = confirmed_physical_groups(active, number)
+        if number <= count and matches == [group_id]:
+            connection.execute(
+                'INSERT INTO connected_physical_ports VALUES(?,?,?,?)',
+                (device_id, number, endpoint[0], group_id),
+            )
+    validate_physical_port_storage(connection)
+    if connection.execute('PRAGMA foreign_key_check').fetchone():
+        raise sqlite3.DatabaseError('Saved physical port references are inconsistent')
+
+
+def has_physical_port_storage(connection):
+    return connection.execute("SELECT 1 FROM sqlite_schema WHERE name='connected_physical_ports'").fetchone() is not None
+
+
+def physical_port_count(device):
+    from .device_hardware import GRAPHICAL_PORT_TYPES
+    if not _physical_device(device) or device.get('type') not in GRAPHICAL_PORT_TYPES:
+        return 0
+    details = device.get('typeDetails')
+    return _count(details.get('portCount')) if isinstance(details, dict) else 0
+
+
+def confirmed_physical_groups(active, number):
+    result = []
+    for group in active.get('portGroups', []):
+        first = _count(group.get('firstPortNumber'))
+        count = _count(group.get('count'))
+        if first and count and first <= number < first + count:
+            result.append(group['id'])
+    return result
+
+
+def _mapped_endpoint(connection, identity):
+    if identity is None or not has_physical_port_storage(connection):
+        return None
+    return connection.execute(
+        'SELECT device_id,position,group_id FROM connected_physical_ports WHERE endpoint_id=?', (identity,)
+    ).fetchone()
+
+
+def _physical_slot_group(connection, device_id, active, position):
+    saved = connection.execute(
+        'SELECT endpoint_id,group_id FROM connected_physical_ports WHERE device_id=? AND position=?',
+        (device_id, position),
+    ).fetchone()
+    if saved:
+        return saved
+    confirmed = confirmed_physical_groups(active, position)
+    return None, confirmed[0] if len(confirmed) == 1 else None
+
+
+def _unmapped_legacy_endpoint(connection, device_id, active, position):
+    # An unnumbered reference may be this port; never silently create a second endpoint.
+    for identity, group_id, offset in connection.execute("""
+        SELECT e.id,e.group_id,e.position FROM connected_network_endpoints e
+        LEFT JOIN connected_physical_ports p ON e.id=p.endpoint_id
+        WHERE e.device_id=? AND e.kind='group' AND p.endpoint_id IS NULL
+    """, (device_id,)):
+        group = _group_by_id(active, group_id)
+        first = _count(group.get('firstPortNumber')) if group else 0
+        if not first or first + offset - 1 == position:
+            return True
+    return False
+
+
+def stage_physical_port_assignments(connection, device, active, changes, *, references=None):
+    """Change only the group metadata of explicitly selected physical slots."""
+    if not connection.in_transaction or not has_physical_port_storage(connection):
+        raise RuntimeError('Physical port assignments require the protected Device save')
+    if not isinstance(changes, list) or not changes:
+        raise ValueError('Choose at least one physical port assignment')
+    device_id = device['id']
+    groups = (references or {}).get('groupId', {})
+    count = physical_port_count(device)
+    positions = set()
+    old = _active_device(connection, device_id)
+    for change in changes:
+        if not isinstance(change, dict) or set(change) != {'position', 'expectedGroupId', 'groupId'}:
+            raise ValueError('Invalid Physical Port assignment')
+        position, expected, group = (change[key] for key in ('position', 'expectedGroupId', 'groupId'))
+        if (type(position) is not int or not 1 <= position <= count or position in positions
+                or expected is not None and not isinstance(expected, str)
+                or group is not None and not isinstance(group, str)):
+            raise ValueError('Review the declared Physical Ports before saving')
+        positions.add(position)
+        group = groups.get(group, group)
+        if group is not None and not _group_by_id(active, group):
+            raise ValueError('Choose an existing Port Group for this Device')
+        endpoint_id, recorded = _physical_slot_group(connection, device_id, old, position)
+        if recorded != expected:
+            raise ValueError('A Physical Port assignment changed. Reopen the Device editor')
+        if not endpoint_id and (len(confirmed_physical_groups(old, position)) > 1
+                                or _unmapped_legacy_endpoint(connection, device_id, old, position)):
+            raise ValueError('Resolve the existing physical port identity before assigning this port')
+        if recorded != group:
+            connection.execute("""
+                INSERT INTO connected_physical_ports(device_id,position,endpoint_id,group_id) VALUES(?,?,?,?)
+                ON CONFLICT(device_id,position) DO UPDATE SET group_id=excluded.group_id
+            """, (device_id, position, endpoint_id, group))
+
+
+def validate_physical_port_storage(connection):
+    if not has_physical_port_storage(connection):
+        return
+    for device_id, position, endpoint_id, group_id in connection.execute(
+            'SELECT device_id,position,endpoint_id,group_id FROM connected_physical_ports'):
+        device = _source_record(connection, 'inventory_devices', device_id)
+        endpoint = _endpoint_by_id(connection, endpoint_id) if endpoint_id else None
+        if (position > physical_port_count(device)
+                or (endpoint_id and (not endpoint or endpoint[2] != device_id
+                                     or endpoint[1] not in ('group', 'physical')
+                                     or endpoint[1] == 'physical' and endpoint[6] != position))
+                or (group_id and not _group_by_id(_active_device(connection, device_id), group_id))):
+            raise ValueError('Saved physical port references are inconsistent')
+    if connection.execute("""
+        SELECT 1 FROM connected_network_endpoints e LEFT JOIN connected_physical_ports p ON e.id=p.endpoint_id
+        WHERE e.kind='physical' AND p.endpoint_id IS NULL LIMIT 1
+    """).fetchone():
+        raise ValueError('Saved physical endpoint has no physical port')
 
 
 def has_network_connectivity_storage(connection):
@@ -255,6 +428,8 @@ def _device_endpoint_is_valid(endpoint, device, active):
     interface = _interface_by_id(active, interface_id) if interface_id else None
     if kind == 'interface':
         return interface is not None
+    if kind == 'physical':
+        return position <= physical_port_count(device) and (interface_id is None or interface is not None)
     if kind == 'group':
         group = _group_by_id(active, group_id)
         return (group is not None and position <= _count(group.get('count')) and
@@ -271,16 +446,36 @@ def guard_device_network_endpoints(connection, device_id, proposed_device, propo
         return
     previous = _active_device(connection, device_id)
     active = proposed_active if proposed_active is not None else previous
+    if has_physical_port_storage(connection):
+        if proposed_device:
+            count = physical_port_count(proposed_device)
+            if connection.execute(
+                    'SELECT 1 FROM connected_physical_ports WHERE device_id=? AND position>? '
+                    'AND (endpoint_id IS NOT NULL OR group_id IS NOT NULL) LIMIT 1',
+                    (device_id, count)).fetchone():
+                raise ValueError('Resolve the documented physical ports before reducing the port count')
+            connection.execute(
+                'DELETE FROM connected_physical_ports WHERE device_id=? AND position>? '
+                'AND endpoint_id IS NULL AND group_id IS NULL', (device_id, count))
+        # Groups may change, but mapped endpoint and interface IDs may not.
+        for _, _, group in connection.execute(
+                'SELECT device_id,position,group_id FROM connected_physical_ports WHERE device_id=?', (device_id,)):
+            if proposed_device and group and not _group_by_id(active, group):
+                raise ValueError('Unassign ports before removing their Port Group')
     for endpoint in connection.execute(
             f'SELECT {_ENDPOINT_COLUMNS} FROM connected_network_endpoints WHERE device_id=?',
             (device_id,)).fetchall():
-        if not _device_endpoint_is_valid(endpoint, proposed_device, active):
+        mapped = _mapped_endpoint(connection, endpoint[0])
+        valid = (_physical_device(proposed_device) and mapped[1] <= physical_port_count(proposed_device)
+                 and (not endpoint[7] or _interface_by_id(active, endpoint[7]) is not None)) if mapped else (
+                     _device_endpoint_is_valid(endpoint, proposed_device, active))
+        if not valid:
             interface = _interface_by_id(active, endpoint[7]) if endpoint[7] else None
             if (proposed_device and endpoint[1] == 'group' and interface and
                     interface.get('portGroupId') in (None, endpoint[5])):
                 raise ValueError('Resolve the documented interface binding before reducing or removing this port group')
             _remove_unused_endpoint(connection, endpoint[0])
-        elif endpoint[1] == 'group' and (
+        elif endpoint[1] == 'group' and (mapped is None or _group_by_id(active, endpoint[5])) and (
                 (_group_by_id(previous, endpoint[5]) or {}).get('firstPortNumber') !=
                 (_group_by_id(active, endpoint[5]) or {}).get('firstPortNumber')):
             if endpoint[7] or _endpoint_in_use(connection, endpoint[0]):
@@ -361,6 +556,7 @@ def _port_input(descriptor):
     expected = {
         'interface': {'kind', 'deviceId', 'interfaceId'},
         'group': {'kind', 'deviceId', 'groupId', 'position'},
+        'physical': {'kind', 'deviceId', 'position'},
         'patch': {'kind', 'accessoryId', 'position'},
         'socket': {'kind', 'socketId'},
         'injector-in': {'kind', 'deviceId', 'position'},
@@ -389,8 +585,13 @@ def _endpoint_is_valid(connection, endpoint):
     if kind == 'patch':
         rack = _source_record(connection, 'inventory_rack_accessories', accessory_id)
         return rack and rack.get('type') == 'patch' and position <= _count(rack.get('portCount'))
-    return _device_endpoint_is_valid(endpoint, _source_record(connection, 'inventory_devices', device_id),
-                                    _active_device(connection, device_id))
+    device = _source_record(connection, 'inventory_devices', device_id)
+    active = _active_device(connection, device_id)
+    mapped = _mapped_endpoint(connection, endpoint[0])
+    if mapped:
+        return (_physical_device(device) and mapped[1] <= physical_port_count(device)
+                and (not endpoint[7] or _interface_by_id(active, endpoint[7]) is not None))
+    return _device_endpoint_is_valid(endpoint, device, active)
 
 
 def _find_numbered_endpoint(connection, endpoint):
@@ -434,6 +635,28 @@ def resolve_network_endpoint(connection, account_id, reference, *, owner_device_
     _verify_endpoint_permission(connection, account_id, _endpoint_section(proposed), edit=True)
     if not _endpoint_is_valid(connection, proposed):
         raise ValueError('Reopen the editor and choose an available network endpoint')
+    if kind == 'physical':
+        if not has_physical_port_storage(connection):
+            raise ValueError('Recorded physical ports are unavailable')
+        saved = connection.execute(
+            'SELECT endpoint_id FROM connected_physical_ports WHERE device_id=? AND position=?',
+            (device_id, position),
+        ).fetchone()
+        if saved and saved[0]:
+            return saved[0]
+        active = _active_device(connection, device_id)
+        if _unmapped_legacy_endpoint(connection, device_id, active, position):
+            raise ValueError('Resolve the existing physical port identity before recording this connection')
+        _, recorded_group = _physical_slot_group(connection, device_id, active, position)
+        identity = uuid4().hex
+        connection.execute(
+            f'INSERT INTO connected_network_endpoints ({_ENDPOINT_COLUMNS}) VALUES (?,?,?,?,?,?,?,?)',
+            (identity, *proposed[1:]))
+        connection.execute(
+            """INSERT INTO connected_physical_ports(device_id,position,endpoint_id,group_id) VALUES(?,?,?,?)
+               ON CONFLICT(device_id, position) DO UPDATE SET endpoint_id=excluded.endpoint_id""",
+            (device_id, position, identity, recorded_group))
+        return identity
     named = _find_interface_endpoint(connection, device_id, interface_id)
     if kind == 'interface':
         existing = named
@@ -442,6 +665,13 @@ def resolve_network_endpoint(connection, account_id, reference, *, owner_device_
     if kind == 'group':
         group = _group_by_id(_active_device(connection, device_id), group_id)
         start = _count(group.get('firstPortNumber'))
+        if existing is None and start and has_physical_port_storage(connection):
+            declared = connection.execute(
+                'SELECT endpoint_id FROM connected_physical_ports WHERE device_id=? AND position=?',
+                (device_id, start + position - 1),
+            ).fetchone()
+            if declared and declared[0]:
+                raise ValueError('Reopen the editor and choose the recorded physical port')
         if 'number' in reference and (type(reference['number']) is not int or not start or
                                      reference['number'] != start + position - 1):
             raise ValueError('Port numbering has changed. Reopen the editor and choose the recorded port')
@@ -489,6 +719,14 @@ def _public_endpoint(connection, endpoint):
             first = _count(hardware.get('firstPortNumber')) if hardware else 0
             if first and position:
                 result['number'] = first + position - 1
+    mapped = _mapped_endpoint(connection, identity)
+    if mapped:
+        result['physicalPosition'] = mapped[1]
+        result['number'] = mapped[1]
+        if mapped[2]:
+            result['physicalGroupId'] = mapped[2]
+    if kind == 'physical':
+        result['number'] = position
     if accessory:
         record = _source_record(connection, 'inventory_rack_accessories', accessory) or {}
         result.update(accessoryId=accessory, equipment=_display_text(record.get('name') or 'Patch Panel'),
@@ -547,7 +785,7 @@ def _explicit_poe_source(connection, endpoint):
 def _eligible_poe_source(endpoint, device):
     if endpoint[1] == 'injector-out':
         return True
-    if endpoint[1] not in ('interface', 'group'):
+    if endpoint[1] not in ('interface', 'group', 'physical'):
         return False
     # Capability is documentation, not permission to infer delivery.
     return bool(device and device.get('type') in _POE_DEVICE_TYPES)
@@ -703,7 +941,11 @@ def network_connectivity(connection, account_id):
             for socket in sockets:
                 if socket['kind'] == _NETWORK:
                     socket['status'] = 'Connected' if socket['id'] in used else 'Available'
-    return {'endpoints': [_public_endpoint(connection, row) for row in endpoints.values()],
+    slots = []
+    if has_physical_port_storage(connection) and can_access(connection, account_id, 'Devices'):
+        slots = [{'deviceId': row[0], 'position': row[1], 'endpointId': row[2], 'groupId': row[3]}
+                 for row in connection.execute('SELECT * FROM connected_physical_ports ORDER BY device_id,position')]
+    return {'physicalPorts': slots, 'endpoints': [_public_endpoint(connection, row) for row in endpoints.values()],
             'cables': [_public_cable(row) for row in cables],
             'injectorPairs': [list(pair) for pair in _injector_pairs(endpoints)],
             'sockets': sockets}

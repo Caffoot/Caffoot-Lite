@@ -1,8 +1,8 @@
 # SQLite Database
 
-> **v2.3.3 uses schema 38; v2.3.2 uses schema 37; v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+> **v2.3.3 uses schema 39; v2.3.2 uses schema 37; v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
-[Find current tables and their responsibilities](#current-tables-and-responsibilities) · [Understand schema 38](#connected-infrastructure--schema-38) · [See what a backup must include](#supporting-files-and-backup-boundary)
+[Find current tables and their responsibilities](#current-tables-and-responsibilities) · [Understand schema 39](#physical-port-identities--schema-39) · [See what a backup must include](#supporting-files-and-backup-boundary)
 
 ## In Simple Terms
 
@@ -24,6 +24,12 @@ New addressable subnets require `gatewayState`: `configured`, `none` or `unknown
 Group mutations compare the expected group and complete member snapshots inside `BEGIN IMMEDIATE`, recheck IPAM Edit and commit storage and audit together. Deletion removes the group reference from each member, preserving all subnet identities, parent links, VLANs, Devices and allocations. Subnet mutation paths validate group references through live integrity checks. Both subnet save routes compare effective DHCP bounds and the actual excluded gateway, and require reviewed address types if eligibility changes. Releasing a prior gateway's implicit protection requires explicit confirmation tied to the expected subnet. Existing owners and real claims are retained, with conflicting new gateways rejected.
 
 Reconstruction and IPAM/state projections include the collection only for IPAM readers. Device-only accounts do not receive group records or IPAM audit events. Clean Start clears groups and records their removal while preserving existing history. The v1.3.3 importer keeps its original supported format: it rejects new-format group/state fields. Replacement preview discloses affected groups; server-held snapshots are rechecked under the write lock, and confirmed replacement removes the reviewed groups atomically with appended removal events. Matching-image stopped-volume backup/recovery remains the recovery route; schema 33 is not compatible with a schema-32 image.
+
+## Physical Port Identities — Schema 39
+
+Physical slots are sparse records keyed by Device and position. A slot can refer to an existing network endpoint and an optional Port Group. Reassigning the port changes its group, not the endpoint ID used by recorded cables, VLAN memberships and named interfaces. Unambiguous, in-range historical references retain their IDs. Unnumbered and ambiguous history is left in place; the migration does not guess.
+
+The application verifies foreign keys and the migrated references before completing the upgrade. Restore with the matching image. To return to a schema 38 test build or an earlier release, restore the stopped backup taken with that image instead of opening the migrated data.
 
 ## Connected Infrastructure — Schema 38
 

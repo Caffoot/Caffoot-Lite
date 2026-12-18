@@ -272,8 +272,9 @@ class ConnectedInfrastructureMigrationTests(unittest.TestCase):
         self.assertEqual(db.execute("SELECT max(version) FROM schema_migrations").fetchone(), (37,))
         self.assertEqual(db.execute("SELECT name FROM sqlite_schema WHERE name LIKE 'connected_%'").fetchall(), [])
         self.assertIsNone(db.execute("SELECT name FROM sqlite_schema WHERE name='inventory_dependencies'").fetchone())
-        initialise_database(db)
-        initialise_database(db)
+        with patch.object(schema, "SCHEMA_VERSION", 38):
+            initialise_database(db)
+            initialise_database(db)
         self.assertEqual(db.execute("SELECT max(version) FROM schema_migrations").fetchone(), (38,))
         self.assertEqual(db.execute("SELECT * FROM inventory_vlans").fetchall(), before)
         self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(), [])

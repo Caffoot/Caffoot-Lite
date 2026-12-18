@@ -5813,6 +5813,7 @@ function openIpModal(ip) {
             if (form) modalFormSnapshots.set(form, modalFormSnapshot(form));
         }
         function formHasChanges(form) {
+            if(form?.physicalPortDraftChanged?.()) return true;
             if(form?.id==='device-duplication-form'&&deviceDuplicationDraft)return deviceDuplicationDraft.rows.length>0||Number(deviceDuplicationDraft.count)!==1;
             return !!form && modalFormSnapshots.has(form) && modalFormSnapshot(form) !== modalFormSnapshots.get(form);
         }
@@ -7492,9 +7493,9 @@ function openIpModal(ip) {
         deviceDetailFieldProfiles.pdu=['pduType','pduCurrentRating','pduOutletCount'];
         deviceDetailFieldProfiles.nas.push('storageType');
         const nasStorageDetailKeys = ['storageType', 'driveCount', 'storage', 'storageUnit', 'raid'];
-        deviceDetailFieldProfiles.nvr = ['cameraChannelCount', ...nasStorageDetailKeys];
+        deviceDetailFieldProfiles.nvr = ['portCount', 'cameraChannelCount', ...nasStorageDetailKeys];
         deviceDetailFieldProfiles.poeInjector = ['poeChannelCount'];
-        deviceDetailFieldProfiles.ipCamera = ['cameraType'];
+        deviceDetailFieldProfiles.ipCamera = ['cameraType', 'portCount'];
         // User-managed server roles: the list is preserved in older compatible backups and can
         // be edited without changing device types or deleting historical device values.
         const legacyServerServiceFieldKeys = ['SwanServer','SQLServer','TMSServer','printserver','keriserver','ActiveDirectory','AntivirusSoftware','DNS','DHCP','ExchangeServer','BackupSoftware','PlanetDB','SystemsDatabaseBackEndTables','PDASystem'];
@@ -7880,7 +7881,7 @@ function openIpModal(ip) {
             const allowed=new Set(getDetailFieldsForDeviceType(type,virtual));
             for(const key of [...optionalPhysicalHardwareFields,'portCount']) {
                 if(!allowed.has(key)) { if(key==='powerInputCount'||!Object.hasOwn(previous,key))delete details[key]; continue; }
-                if(key==='portCount'&&!supportsPhysicalDevicePoe(type,virtual))continue;
+                if(key==='portCount'&&!supportsGraphicalPorts(type,virtual)&&!supportsPhysicalDevicePoe(type,virtual))continue;
                 if(JSON.stringify(details[key])===JSON.stringify(previous[key]))continue;
                 const raw=String(details[key]??'').trim();
                 if(!raw){delete details[key];continue;}
@@ -8756,7 +8757,7 @@ function openIpModal(ip) {
                     const tile = section === 'services' || section === 'installed';
                     return tile ? renderInterfaceTemplate("devices/render-device-detail-fields-1",[escapeHtml(key),value===true?'checked':'',escapeHtml(label)]) : renderInterfaceTemplate("devices/render-device-detail-fields-2",[escapeHtml(key),value===true?'checked':'',escapeHtml(label)]);
                 }
-                const physicalPortCount=key==='portCount'&&supportsPhysicalDevicePoe(type,virtual);
+                const physicalPortCount=key==='portCount'&&(supportsGraphicalPorts(type,virtual)||supportsPhysicalDevicePoe(type,virtual));
                 if(physicalPortCount||optionalHardwareNumbers.has(key))return `<div class="device-review-field"><label for="device-detail-${key}">${escapeHtml(label)}</label><input id="device-detail-${key}" data-device-detail-field="${key}" type="text" inputmode="${physicalPortCount||wholeHardwareNumbers.has(key)?'numeric':'decimal'}" value="${escapeHtml(String(value))}" ${physicalPortCount?'aria-describedby="device-port-count-help"':''} class="w-full border rounded-xl px-3 py-2 text-sm dark:bg-slate-700">${physicalPortCount?'<p id="device-port-count-help" class="device-review-quiet">Count Ethernet ports only. Leave blank if unknown.</p>':''}</div>`;
                 const choices=['storageType','raid'].includes(key)?[...new Set([...deviceDetailFieldChoices[key],...(value?[String(value)]:[])])]:optionalPhysicalHardwareFields.has(key)&&deviceDetailFieldChoices[key]?[...new Set([...deviceDetailFieldChoices[key],...(value!==''?[String(value)]:[])])]:deviceDetailFieldChoices[key];
                 if(choices) return renderInterfaceTemplate("devices/render-device-detail-fields-3",[escapeHtml(key),escapeHtml(label),escapeHtml(key),escapeHtml(key),choices.map(opt=>`<option value="${escapeHtml(opt)}" ${(optionalPhysicalHardwareFields.has(key)?String(value)===opt:value===opt)?'selected':''}>${escapeHtml(key==='storageType'?storageMediumLabel(opt):['scannerAdf','scannerDuplex'].includes(key)?(opt==='yes'?'Yes':'No'):opt)}</option>`).join('')]);
@@ -10389,6 +10390,163 @@ function openIpModal(ip) {
                 (protectedAddress?'':editorButton('Remove Address','remove-address'))+'</fieldset>';
         }
 
+        function supportsGraphicalPorts(type, virtual) {
+            return !virtual && ['Switch', 'Layer 3 Switch', 'Router', 'Firewall', networkVideoRecorderType, ipCameraType].includes(type);
+        }
+
+        function installPhysicalPortEditor(form, savedDevice, getGroups, captureGroups) {
+            const module = window.caffootNetworkConnectivity;
+            const hardware = form.querySelector('#device-form-panel-hardware .device-review-grid');
+            const network = form.querySelector('#device-form-panel-networking .device-review-grid');
+            if (!module || !hardware || !network) return null;
+            const diagram = document.createElement('section');
+            diagram.className = 'device-review-panel full';
+            const editor = document.createElement('div');
+            editor.className = 'device-review-panel full';
+            hardware.prepend(diagram);
+            network.append(editor);
+            const changes = new Map(), selection = new Set(), drafts = new Map();
+            let graph, graphError, current = 1, displayed;
+            const draftDevice = () => ({
+                id: savedDevice?.id, type: form.querySelector('#dev-type')?.value,
+                name: form.querySelector('#dev-name')?.value || 'Network Equipment',
+                typeDetails: {portCount:form.querySelector('#device-detail-portCount')?.value}
+            });
+            function hasDeclaredPorts() {
+                const device = draftDevice();
+                return !form.stockRegistration && supportsGraphicalPorts(device.type, isVirtualDeviceForm()) &&
+                    Number.isSafeInteger(Number(device.typeDetails.portCount)) && Number(device.typeDetails.portCount) > 0;
+            }
+            function choosePort() {
+                for (const [number, entry] of drafts) entry.hidden = number !== current;
+                if (drafts.has(current) || !graph) return;
+                const device = draftDevice();
+                const port = module.physicalPortOwner(device, getGroups(), graph, changes)?.display(current);
+                if (!port) return;
+                const entry = document.createElement('div');
+                if (!module.openDocumentedPort(entry, device, port, graph, null, null, true)) return;
+                editor.append(entry);
+                drafts.set(current, entry);
+            }
+            function refresh() {
+                diagram.hidden = editor.hidden = !hasDeclaredPorts();
+                for (const count of form.querySelectorAll('#device-port-groups [data-field="count"]')) {
+                    const group = count.closest('[data-network-port-group]');
+                    count.closest('label').hidden = !diagram.hidden &&
+                        !group.querySelector('[data-field="firstPortNumber"]').value;
+                }
+                if (diagram.hidden) return;
+                if (!graph) {
+                    diagram.textContent = graphError || 'Loading Physical Ports…';
+                    return;
+                }
+                const device = draftDevice();
+                const groups = getGroups();
+                const model = module.physicalPortOwner(device, groups, graph, changes);
+                if (current > model.count) current = 1;
+                if (displayed !== model.count) {
+                    // Rebuild panels on an explicit change of declared count; retain other drafts.
+                    displayed = model.count;
+                    for (const number of selection) if (number > displayed) selection.delete(number);
+                }
+                diagram.innerHTML = '<h3>Network Ports</h3><div data-physical-face></div>' +
+                    '<div class="device-review-form-grid"><label class="device-review-field"><span>Port Group</span>' +
+                    '<select data-physical-group></select></label><div class="device-review-actions">' +
+                    '<button type="button" class="btn btn-outline" data-physical-assign>Assign Selected Ports</button>' +
+                    '<button type="button" class="btn btn-outline" data-physical-unassign>Unassign Selected Ports</button></div></div>' +
+                    '<p class="device-review-quiet" role="status" data-physical-selection></p><ul data-physical-counts></ul>';
+                const picker = diagram.querySelector('[data-physical-group]');
+                picker.add(new Option('Select A Port Group', ''));
+                for (const [index, row] of groups.entries()) picker.add(new Option(
+                    [displayInterfaceType(row.portType), row.maxSpeed].filter(Boolean).join(' · ') || 'Port Group ' + (index + 1), row.id));
+                const assign = diagram.querySelector('[data-physical-assign]');
+                const unassign = diagram.querySelector('[data-physical-unassign]');
+                function updateControls() {
+                    assign.disabled = !selection.size || !picker.value;
+                    unassign.disabled = !selection.size;
+                    diagram.querySelector('[data-physical-selection]').textContent =
+                        selection.size + (selection.size === 1 ? ' Port Selected' : ' Ports Selected');
+                    const overrides = new Map((graph.physicalPorts || []).filter(row => row.deviceId === device.id)
+                        .map(row => [row.position, row.groupId]));
+                    for (const [number, delta] of changes) overrides.set(number, delta.groupId);
+                    const counts = diagram.querySelector('[data-physical-counts]');
+                    counts.replaceChildren(...groups.map((row, index) => {
+                        const first = Number(row.firstPortNumber);
+                        const last = Math.min(model.count, first + Number(row.count) - 1);
+                        let count = first > 0 && last >= first ? last - first + 1 : 0;
+                        for (const [number, groupId] of overrides) {
+                            if (number > model.count) continue;
+                            if (number >= first && number <= last && groupId !== row.id) count--;
+                            if ((number < first || number > last || !first) && groupId === row.id) count++;
+                        }
+                        const item = document.createElement('li');
+                        item.textContent = (picker.options[index + 1]?.textContent || '') + ' · ' + count +
+                            (count === 1 ? ' Port' : ' Ports');
+                        return item;
+                    }));
+                }
+                function apply(groupId) {
+                    captureGroups();
+                    for (const number of selection) {
+                        const expectedGroupId = changes.get(number)?.expectedGroupId ?? model.recordedGroup(number);
+                        if (groupId === expectedGroupId) changes.delete(number);
+                        else changes.set(number, {position:number,groupId,expectedGroupId});
+                    }
+                    selection.clear();
+                    refresh();
+                    diagram.querySelector('[data-physical-group]')?.focus();
+                }
+                picker.addEventListener('change', updateControls);
+                assign.addEventListener('click', () => apply(picker.value));
+                unassign.addEventListener('click', () => apply(null));
+                module.renderSchematic(diagram.querySelector('[data-physical-face]'), {
+                    name:device.name, count:model.count, physical:true, portAt:number => model.display(number), selection,
+                    onSelection(number) { current = number; updateControls(); choosePort(); }
+                });
+                updateControls();
+                if (!drafts.size) choosePort();
+            }
+            void module.readGraph().then(value => {
+                graph = value;
+                if (form.isConnected) refresh();
+            }).catch(error => {
+                graphError = error.message;
+                if (form.isConnected) refresh();
+            });
+            form.addEventListener('input', event => {
+                if (event.target.id === 'device-detail-portCount') refresh();
+            });
+            form.addEventListener('input', event => {
+                if (event.target.matches('#device-port-groups [data-field="portType"], #device-port-groups [data-field="maxSpeed"], #device-port-groups [data-field="firstPortNumber"]')) {
+                    captureGroups();
+                    refresh();
+                }
+            });
+            function connectedDraft(deviceId) {
+                const portDetails = [];
+                for (const [number, entry] of drafts) {
+                    const port = entry.firstElementChild?.portPayload?.();
+                    if (!port) continue;
+                    if (!hasDeclaredPorts() || number > Number(draftDevice().typeDetails.portCount)) {
+                        throw Error('Review the Physical Port count before saving this connection.');
+                    }
+                    if (typeof port.endpoint === 'object' && port.endpoint.kind === 'physical')
+                        port.endpoint = {...port.endpoint, deviceId};
+                    portDetails.push(port);
+                }
+                return {
+                    ...(changes.size ? {physicalPorts:[...changes.values()]} : {}),
+                    ...(portDetails.length ? {portDetails} : {})
+                };
+            }
+            form.physicalConnectivityDraft = connectedDraft;
+            form.physicalPortDraftChanged = () => {
+                try { return Object.keys(connectedDraft(savedDevice?.id)).length > 0; }
+                catch (_) { return true; }
+            };
+            return {hasDeclaredPorts, refresh};
+        }
+
         function installNetworkEditor(form, device, draft, duplicateSource) {
             const panel = form.querySelector('#device-interface-editor');
             const simple = form.querySelector('#device-simple-networking');
@@ -10399,6 +10557,8 @@ function openIpModal(ip) {
             const initial = recordedNetwork(device?.id);
             const hardware = form.querySelector('#device-port-groups');
             const interfaceHardware = form.querySelector('#device-interface-hardware');
+            const physical = form.matches('[data-device-form="true"]') ? installPhysicalPortEditor(form, device,
+                () => portGroups, () => capture()) : null;
             const direct = document.createElement('div');
             direct.id = 'device-address-editor';
             const simpleAdapter=document.createElement('div');
@@ -10526,6 +10686,7 @@ function openIpModal(ip) {
             function updatePortSchematic() {
                 const slot = hardware?.querySelector('[data-documentation-port-schematic]');
                 if (!slot) return;
+                if (physical?.hasDeclaredPorts()) { slot.replaceChildren(); return; }
                 const rows = [...hardware.querySelectorAll('[data-network-port-group]')].map(row => ({
                     id: row.dataset.networkPortGroup, count: row.querySelector('[data-field="count"]').value,
                     firstPortNumber: row.querySelector('[data-field="firstPortNumber"]').value,
@@ -10553,6 +10714,7 @@ function openIpModal(ip) {
                         '<div data-documentation-port-schematic></div>';
                     updatePortSchematic();
                 }
+                physical?.refresh();
                 // Use the same authorised action in either layout without exposing ordinary IP inputs.
                 // Park the existing action outside rows that are about to be rendered.
                 if (shortcut && direct.contains(shortcut)) simple.after(shortcut);
@@ -14933,6 +15095,15 @@ void (async () => {
         return false;
       }
       const networking = form?.networkingDraft?.();
+      // Resolve the current draft against the same Device ID used by this save.
+      try {
+        const connected = form?.physicalConnectivityDraft?.(record.id);
+        if (connected) Object.assign(payload, connected);
+      } catch (error) {
+        document.getElementById('device-form-tab-networking')?.click();
+        showDeviceEditorFeedback(error.message);
+        return false;
+      }
       if (networking) {
         for (const field of form.querySelectorAll(':is(#device-interface-editor,#device-address-editor,#device-interface-hardware,#device-port-groups) [data-field]')) {
           const value = field.value.trim();
@@ -14994,6 +15165,8 @@ void (async () => {
           payload.supplier=choice.id ? {id:choice.id} : {text:choice.name};
       }
       if(stockRegistration){
+        if(payload.portDetails || payload.physicalPorts)
+          throw Error('Save the Device from Stock before documenting Physical Port connections.');
         if(!editPermissions.Devices||!editPermissions['IT Assets'])throw Error('Devices Edit and IT Assets Edit are required. Reopen Get From Stock after access is restored.');
         payload.record.id=stockRegistration.deviceId;
         await postInventory('/api/it-assets/register-device',{record:payload.record,stockItemId:stockRegistration.stockItemId,version:stockRegistration.version,operationId:stockRegistration.operationId,...(payload.addressReview?{addressReview:payload.addressReview}:{}),...(payload.networking?{networking:payload.networking}:{}),...(payload.virtualDrives?{virtualDrives:payload.virtualDrives}:{})});
@@ -17076,6 +17249,7 @@ void (async () => {
           return {id: vlan.id, number: vlan.vlanId, name: vlan.name, scope: duplicate ? scope : undefined};
         });
       },
+      hasPhysicalPortCount: device => supportsGraphicalPorts(device.type, isRecordedVirtualMachine(device)),
       isVirtual: isRecordedVirtualMachine, isInjector: device => device.type === '__caffoot_builtin_poe_injector__',
       canProvidePoe: (device, endpoint) => endpoint.kind === 'injector-out' ||
         ['Switch','Layer 3 Switch','Router','Firewall','__caffoot_builtin_nvr__'].includes(device.type),

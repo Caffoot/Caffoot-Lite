@@ -19,6 +19,7 @@ HARDWARE_NUMBERS = {
     'pduCurrentRating': ('PDU', False), 'pduOutletCount': ('PDU', True),
 }
 CAMERA_TYPES = ('Dome', 'Bullet', 'Turret', 'PTZ', 'Other')
+GRAPHICAL_PORT_TYPES = frozenset(('Switch', 'Layer 3 Switch', 'Router', 'Firewall', NETWORK_VIDEO_RECORDER, IP_CAMERA))
 CONNECTED_CHANNEL_FIELDS = {
     NETWORK_VIDEO_RECORDER: ('cameraChannelCount', 'Camera Channels'),
     POE_INJECTOR: ('poeChannelCount', 'PoE Channels'),
@@ -67,9 +68,9 @@ def validate_device_hardware(record, previous=None):
                 value = int(value)
             if virtual or type(value) is not int or not 0 < value <= 9007199254740991:
                 raise ValueError('Enter a positive whole number of ' + label + ', or leave it blank.')
-    if 'portCount' in details and not (same_identity and unchanged(details,older,'portCount')) and (record.get('type') not in ('Switch','Layer 3 Switch','Router','Firewall') or virtual and record.get('type') != 'Router'):
+    if 'portCount' in details and not (same_identity and unchanged(details,older,'portCount')) and (record.get('type') not in GRAPHICAL_PORT_TYPES or virtual and record.get('type') != 'Router'):
         raise ValueError('New port totals apply only to supported network equipment.')
-    if not virtual and record.get('type') in ('Switch', 'Layer 3 Switch', 'Router', 'Firewall') and 'portCount' in details:
+    if not virtual and record.get('type') in GRAPHICAL_PORT_TYPES and 'portCount' in details:
         if same_identity and unchanged(details, older, 'portCount'):
             return
         value = details['portCount']

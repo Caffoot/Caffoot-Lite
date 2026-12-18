@@ -27,7 +27,7 @@ from backend.staff_employment import reconcile_employment_logins
 
 from backend.shared_device_schema import migrate_shared_devices, validate_relationships
 
-SCHEMA_VERSION = 38
+SCHEMA_VERSION = 39
 
 DDL = """
 CREATE TABLE IF NOT EXISTS inventory_devices (
@@ -87,6 +87,9 @@ def initialise_database(connection: sqlite3.Connection) -> None:
     ).fetchone())
     rebuild = rebuild or (SCHEMA_VERSION >= 35 and (not has_migrations or not connection.execute(
         'SELECT 1 FROM schema_migrations WHERE version=35'
+    ).fetchone()))
+    rebuild = rebuild or (SCHEMA_VERSION >= 39 and (not has_migrations or not connection.execute(
+        'SELECT 1 FROM schema_migrations WHERE version=39'
     ).fetchone()))
     restore_foreign_keys = rebuild and connection.execute('PRAGMA foreign_keys').fetchone()[0]
     if restore_foreign_keys:
@@ -410,6 +413,13 @@ def _initialise_database(connection):
                 validate_power_connection_storage(connection, network_poe_edges(connection))
             except ValueError as error:
                 raise sqlite3.DatabaseError('Invalid Connected Infrastructure power storage') from error
+        if SCHEMA_VERSION >= 39:
+            from backend.network_connectivity import migrate_physical_port_slots, validate_physical_port_storage
+            if 39 not in versions:
+                migrate_physical_port_slots(connection)
+                connection.execute('INSERT INTO schema_migrations(version) VALUES(39)')
+                connection.execute('PRAGMA user_version=39')
+            validate_physical_port_storage(connection)
         connection.commit()
     except BaseException:
         connection.rollback()

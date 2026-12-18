@@ -110,6 +110,20 @@ def stage_network_port_details(connection, account_id, payload, *, owner_device_
     return result
 
 
+def stage_device_port_details(connection, account_id, drafts, *, owner_device_id, references):
+    """Stage all explicitly changed port sections in the one Device transaction."""
+    drafts = drafts if isinstance(drafts, list) else [drafts]
+    if not drafts or len(drafts) > 100:
+        raise ValueError("Choose up to 100 changed Network Ports")
+    seen = set()
+    for draft in drafts:
+        result = stage_network_port_details(connection, account_id, draft, owner_device_id=owner_device_id,
+                                            references=references)
+        if result['endpointId'] in seen:
+            raise ValueError('Review this Network Port only once per Device save')
+        seen.add(result['endpointId'])
+
+
 def _save_network_port_details(connection, account_id, payload):
     connection.execute("BEGIN IMMEDIATE")
     try:

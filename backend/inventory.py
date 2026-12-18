@@ -404,7 +404,7 @@ def require_legacy_replacement_compatible(connection):
     if ('inventory_dependencies' in tables and
             connection.execute('SELECT 1 FROM inventory_dependencies LIMIT 1').fetchone()):
         raise ImportRejected('Legacy replacement cannot remove documented dependencies. Use matching-version SQLite recovery.')
-    connected_tables = ('connected_network_endpoints', 'connected_wall_sockets',
+    connected_tables = ('connected_network_endpoints', 'connected_physical_ports', 'connected_wall_sockets',
                         'connected_power_feeds', 'connected_vlan_memberships')
     if any(connection.execute(f'SELECT 1 FROM {table} LIMIT 1').fetchone()
            for table in connected_tables if table in tables):

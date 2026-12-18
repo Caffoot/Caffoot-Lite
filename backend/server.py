@@ -1776,20 +1776,20 @@ class Handler(BaseHTTPRequestHandler):
                     operation = preview_duplication if self.path.endswith('/preview') else duplicate_devices
                     result = operation(connection, actor, read_session_cookie(self.headers.get("Cookie")), payload)
                 elif self.path == "/api/devices/create":
-                    if "portDetails" in payload and not isinstance(payload["portDetails"], dict):
+                    if "portDetails" in payload and not isinstance(payload["portDetails"], (dict, list)):
                         raise ValueError("Invalid Network Port Details")
-                    if set(payload) - {"addressReview", "networking", "virtualDrives", "portDetails"} not in ({"record"}, {"record", "supplier"}):
+                    if set(payload) - {"addressReview", "networking", "virtualDrives", "portDetails", "physicalPorts"} not in ({"record"}, {"record", "supplier"}):
                         raise ValueError("Invalid device create request")
                     if 'virtualDrives' in payload and not isinstance(payload['virtualDrives'], list):
                         raise ValueError('Virtual Drives must be a list')
                     result = {"revision": create_device(connection, actor, payload["record"],
                                                         supplier=payload.get("supplier", UNCHANGED_SUPPLIER), address_review=payload.get("addressReview"), networking=payload.get("networking"),
-                                                        virtual_drives=payload.get("virtualDrives"), port_details=payload.get("portDetails"))}
+                                                        virtual_drives=payload.get("virtualDrives"), port_details=payload.get("portDetails"), physical_ports=payload.get("physicalPorts"))}
                 elif self.path == "/api/devices/edit/save":
-                    if "portDetails" in payload and not isinstance(payload["portDetails"], dict):
+                    if "portDetails" in payload and not isinstance(payload["portDetails"], (dict, list)):
                         raise ValueError("Invalid Network Port Details")
                     required = {"deviceId", "revision", "record"}
-                    if not required <= set(payload) <= required | {"section", "relatedDevices", "supplier", "lifecycle", "addressReview", "networking", "virtualDrives", "honeypotEdits", "rackConnectionReview", "portDetails"}:
+                    if not required <= set(payload) <= required | {"section", "relatedDevices", "supplier", "lifecycle", "addressReview", "networking", "virtualDrives", "honeypotEdits", "rackConnectionReview", "portDetails", "physicalPorts"}:
                         raise ValueError("Invalid device save request")
                     if 'virtualDrives' in payload and not isinstance(payload['virtualDrives'], list):
                         raise ValueError('Virtual Drives must be a list')
@@ -1799,7 +1799,7 @@ class Handler(BaseHTTPRequestHandler):
                         payload.get("relatedDevices"), supplier=payload.get("supplier", UNCHANGED_SUPPLIER),
                         lifecycle=payload.get("lifecycle", UNCHANGED_LIFECYCLE), address_review=payload.get("addressReview"), networking=payload.get("networking"),
                         virtual_drives=payload.get("virtualDrives"), honeypot_edits=payload.get("honeypotEdits"),
-                        rack_review=payload.get("rackConnectionReview"), port_details=payload.get("portDetails"))}
+                        rack_review=payload.get("rackConnectionReview"), port_details=payload.get("portDetails"), physical_ports=payload.get("physicalPorts"))}
                 elif self.path in ("/api/devices/edit/start", "/api/devices/edit/cancel"):
                     if set(payload) not in ({"deviceId"}, {"deviceId", "section"}) or not isinstance(payload["deviceId"], str):
                         raise ValueError("Device identifier required")

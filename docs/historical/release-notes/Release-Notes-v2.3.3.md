@@ -13,7 +13,7 @@ Use [Portainer, Docker Compose or Docker CLI](../../how-tos/features-and-instruc
 
 ## Database And Recovery
 
-This version uses [database schema 38](../../technical-details/Database.md#connected-infrastructure--schema-38). Keep a stopped backup of the complete installation and its matching image. Verify restore and upgrade using separate storage before changing the live installation. A standalone inventory export is not a Docker backup.
+This version uses [database schema 39](../../technical-details/Database.md#physical-port-identities--schema-39). Keep a stopped backup of the complete installation and its matching image. Verify restore and upgrade using separate storage before changing the live installation. A standalone inventory export is not a Docker backup.
 
 ## Guides And Earlier Releases
 

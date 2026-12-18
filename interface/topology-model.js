@@ -176,7 +176,7 @@
             for (const endpoint of endpoints.values()) {
                 const source = endpointNode(endpoint);
                 const choices = Object.hasOwn(membershipById, endpoint.id) ? membershipById[endpoint.id] : null;
-                if (detail && source && ['group', 'interface', 'patch'].includes(endpoint.kind))
+                if (detail && source && ['group', 'interface', 'patch', 'physical'].includes(endpoint.kind))
                     standalone.push({node:{...source, ...(Array.isArray(inventory.vlans) ? {membership:{
                         tagged:membershipStates[choices?.taggedState] ?? notRecorded,
                         untagged:membershipStates[choices?.untaggedState] ?? notRecorded

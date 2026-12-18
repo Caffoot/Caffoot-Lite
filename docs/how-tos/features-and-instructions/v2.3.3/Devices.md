@@ -506,6 +506,14 @@ Check the saved Device after a permitted catalogue change. Cancel a change you d
 
 <a id="record-switch-ports-and-poe"></a>
 
+## Record Physical Network Ports
+
+On supported network equipment, enter **Number Of Ports** in **Hardware**. The schematic shows the declared ports in numbered order. Until you record the manufacturer’s numbering, those labels identify positions in the schematic. Select ports to assign or unassign a Port Group; the group summary counts the chosen ports. Reassigning a group does not move a saved cable or VLAN membership.
+
+![Fictional 48-port switch with SFP+ assigned to ports 1 and 8 and the other ports unassigned.](screenshots/physical-port-group-assignments.png)
+
+To record a connection from the Device editor, select the physical port in **Hardware**, then open **Networking**. Choose the connected equipment and port, and record VLAN membership or PoE only where applicable. **Save Device** saves the changes together; if any part is rejected, review the feedback before trying again. Manage independent VLAN records in [IPAM](IPAM.md).
+
 ## Record Port Groups
 
 Add Port Groups on a physical Switch, Layer 3 Switch, Router, Firewall or Network Video Recorder (NVR) to record ports of different types or speeds. Groups already recorded on other Device types remain available to review or correct, but you cannot add another there. For example, record eight 1 Gbit/s RJ45 ports as one group and two 10 Gbit/s SFP+ ports as another. You don't need to list each individual port.

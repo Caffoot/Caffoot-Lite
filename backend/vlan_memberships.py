@@ -49,7 +49,7 @@ def validate_vlan_membership_storage(connection):
             connection.execute("""
                 SELECT 1 FROM connected_vlan_memberships AS m
                 JOIN connected_network_endpoints AS e ON e.id=m.endpoint_id
-                WHERE e.kind NOT IN ('interface','group','patch') LIMIT 1
+                WHERE e.kind NOT IN ('interface','group','patch','physical') LIMIT 1
             """).fetchone() or connection.execute("""
         SELECT 1 FROM connected_vlan_memberships AS m
         LEFT JOIN connected_vlan_tagged_memberships AS t ON t.endpoint_id=m.endpoint_id
@@ -127,7 +127,7 @@ def _membership_owner(connection, identity):
     from .network_connectivity import network_endpoint_owner
 
     owner = network_endpoint_owner(connection, identity)
-    return owner if owner and owner["kind"] in ("interface", "group", "patch") else None
+    return owner if owner and owner["kind"] in ("interface", "group", "patch", "physical") else None
 
 
 def read_vlan_memberships(connection, account_id):

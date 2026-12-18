@@ -18,7 +18,7 @@ from .supplier_schema import INITIAL_CATEGORIES
 # before their parents, apart from the cycles in the stock and assignment ledger.
 OPERATIONAL_TABLES = (
     'connected_vlan_tagged_memberships', 'connected_vlan_memberships', 'connected_power_feeds',
-    'connected_network_cables', 'connected_network_endpoints', 'connected_wall_sockets',
+    'connected_network_cables', 'connected_physical_ports', 'connected_network_endpoints', 'connected_wall_sockets',
     'connected_locations', 'inventory_dependencies', 'service_desk_tickets', 'service_desk_categories',
     'device_equipment_associations', 'device_suppliers', 'receipt_suppliers',
     'device_lifecycle', 'it_asset_stock_entries', 'device_assignment_departments', 'device_assignments',
