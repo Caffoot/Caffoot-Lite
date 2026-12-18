@@ -165,15 +165,26 @@ async function checkPower({context, address, page}) {
     }, rackId);
     await page.locator(`[data-vertical-accessory="${accessory.id}"]`).click();
     const rackPower = page.locator('[data-rack-accessory-power]');
+    const rackPowerDetails = page.locator('[data-rack-accessory-power-details]');
+    for (const width of [1440, 390, 320]) {
+        await page.setViewportSize({width, height: 900});
+        assert.ok(await rackPowerDetails.evaluate((details, viewport) => {
+            const diagram = details.closest('form').querySelector('[data-rack-accessory-power]');
+            const a = diagram.getBoundingClientRect();
+            const b = details.getBoundingClientRect();
+            return viewport === 1440 ? b.left > a.right : b.top > a.bottom;
+        }, width), 'Vertical PDU field and details placement at ' + width + ' px');
+    }
+
     await rackPower.getByRole('button', {name: 'Outlet 4 Not Recorded', exact: true}).waitFor();
     assert.equal(await rackPower.getByText('4 Outlets', {exact: true}).count(), 1);
     // Opening Power cannot silently discard an existing Rack placement draft.
     const nameField = page.locator('#rack-accessory-form [name="name"]');
     await nameField.fill('Unsaved Draft');
-    await rackPower.getByRole('button', {name: 'Power Connection', exact: true}).click();
+    await rackPowerDetails.getByRole('button', {name: 'Power Connection', exact: true}).click();
     await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
     assert.equal(await nameField.inputValue(), 'Unsaved Draft');
-    await rackPower.getByRole('button', {name: 'Power Connection', exact: true}).click();
+    await rackPowerDetails.getByRole('button', {name: 'Power Connection', exact: true}).click();
     await page.locator('#discard-dialog [data-action="discard-device-form-changes"]').click();
     await form.getByLabel('Power Source').selectOption('UPS');
     await form.getByRole('button', {name: 'UPS', exact: true}).click();
@@ -186,12 +197,12 @@ async function checkPower({context, address, page}) {
     ]);
     assert.equal(rackFeed.status(), 200, await rackFeed.text());
     assert.equal((await rackFeed.json()).record.inputAccessoryId, accessory.id);
-    await rackPower.getByText('Fictional Power UPS · Outlet 4', {exact: true}).waitFor();
+    await rackPowerDetails.getByText('Fictional Power UPS · Outlet 4', {exact: true}).waitFor();
     assert.equal(await nameField.inputValue(), accessory.name);
 
     // Record the outgoing outlet as one feed on the receiving Device, not a second PDU supply.
     await rackPower.getByRole('button', {name: 'Outlet 2 Not Recorded', exact: true}).click();
-    await rackPower.getByRole('button', {name: 'Connect Receiving Device', exact: true}).click();
+    await rackPowerDetails.getByRole('button', {name: 'Connect Receiving Device', exact: true}).click();
     await form.getByRole('button', {name: 'Receiving Device', exact: true}).click();
     await page.getByRole('listbox').getByRole('option', {name: 'Fictional Power Switch', exact: true}).click();
     await form.getByLabel('Device Power Input', {exact: true}).selectOption('2');
@@ -207,13 +218,50 @@ async function checkPower({context, address, page}) {
     assert.equal(outgoingFeed.inputNumber, 2);
     assert.equal(outgoingFeed.outletNumber, 2);
     await rackPower.getByRole('button', {name: 'Outlet 2 Connected', exact: true}).click();
-    await rackPower.getByText(switchId, {exact: true}).waitFor();
-    await rackPower.getByText('Fictional Power UPS · Outlet 4', {exact: true}).waitFor();
+    await rackPowerDetails.getByText(switchId, {exact: true}).waitFor();
+    await rackPowerDetails.getByText('Fictional Power UPS · Outlet 4', {exact: true}).waitFor();
     await page.evaluate(id => { closeModal(true); openDeviceDetailView(id); }, switchId);
     await page.getByRole('tab', {name:'Hardware',exact:true}).click();
     await details.getByText('Fictional Rack PDU · Outlet 2', {exact:true}).waitFor();
     assert.deepEqual((await (await context.request.get(address + '/api/inventory/power-connections')).json())
         .powerConnections.filter(row => row.sourceAccessoryId === accessory.id), [outgoingFeed]);
+
+    await page.evaluate(id => { closeModal(true); openRackSlotPlacementDialog(id, 12, 'accessory'); }, rackId);
+    const placement = page.locator('#rack-placement-form');
+    await placement.locator('#place-accessory-type').selectOption('pdu_horizontal');
+    const outletCount = placement.getByLabel('Number Of Power Outlets (Optional)', {exact:true});
+    assert.equal(await outletCount.inputValue(), '');
+    await outletCount.fill('8');
+    await placement.locator('#place-accessory-name-input').fill('Fictional Horizontal Rack PDU');
+    const available = placement.locator('#assign-u-start option').nth(1);
+    await placement.locator('#assign-u-start').selectOption(await available.getAttribute('value'));
+    await placement.getByRole('button', {name:'Place Equipment',exact:true}).click();
+    const inventory = await persisted(page, state => state.rackAccessories.some(row =>
+        row.name === 'Fictional Horizontal Rack PDU' && row.pduOutletCount === 8), 'horizontal PDU count');
+    const horizontal = inventory.rackAccessories.find(row => row.name === 'Fictional Horizontal Rack PDU');
+    await page.evaluate(row => openRackAccessoryEditor(row.rackId, row.startU, row.id), horizontal);
+    const horizontalEditor = page.locator('#rack-accessory-form');
+    assert.equal(await horizontalEditor.getByLabel('Number Of Power Outlets (Optional)').inputValue(), '8');
+    const horizontalPower = horizontalEditor.locator('[data-rack-accessory-power]');
+    await horizontalPower.getByRole('button', {name:'Outlet 8 Not Recorded',exact:true}).waitFor();
+    assert.equal(await horizontalPower.locator('[data-orientation="horizontal"]').count(), 1);
+    await openPower('Fictional Power UPS');
+    const ups = page.locator('[data-device-power]');
+    await ups.getByRole('button', {name:'Outlet 5 Not Recorded',exact:true}).click();
+    await ups.getByRole('button', {name:'Connect Receiving Device',exact:true}).click();
+    await form.getByRole('button', {name:'Receiving Device',exact:true}).click();
+    await page.getByRole('listbox').getByRole('option', {name:horizontal.name,exact:true}).click();
+    await form.getByText('Device Power Input: Not Recorded', {exact:true}).waitFor();
+    await form.getByRole('button', {name:'Save',exact:true}).click();
+    await ups.getByRole('button', {name:'Outlet 5 Connected',exact:true}).click();
+    await ups.getByText(horizontal.name, {exact:true}).waitFor();
+    const powerGraph = (await (await context.request.get(address + '/api/inventory/power-connections')).json()).powerConnections;
+    const supply = powerGraph.find(row => row.inputAccessoryId === horizontal.id);
+    assert.equal(supply.sourceDeviceId, 'Fictional Power UPS');
+    assert.equal(supply.outletNumber, 5);
+    assert.equal(supply.inputNumber, null);
+    await page.evaluate(row => { closeModal(true); openRackAccessoryEditor(row.rackId, row.startU, row.id); }, horizontal);
+    await horizontalPower.getByText('Fictional Power UPS · Outlet 5', {exact:true}).waitFor();
 }
 module.exports = {checkPower};
 if (require.main === module) run(checkPower, {profile: 'placement'}).catch(error => {

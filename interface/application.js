@@ -8741,7 +8741,7 @@ function openIpModal(ip) {
             const sharedStorage=usesSharedStorage(type,virtual);
             const keys=getDetailFieldsForDeviceType(type,virtual).filter(key =>
                 !(sharedStorage&&storageSummaryKeys.includes(key)) &&
-                key !== 'os' && key !== 'windowsLicence' && !(type === 'Server - Physical' && key === 'serverService_Hypervisor' && section === 'services') && (section === 'all' || (section === 'hardware' && !isSoftwareDetailField(key)) || (section === 'services' && getAvailableServerServiceFieldKeys().includes(key)) || (section === 'installed' && getAvailableSoftwareCatalogueEntries().some(x=>x.key===key)) || (section === 'software' && isSoftwareDetailField(key))));
+                key !== 'os' && key !== 'windowsLicence' && !(type === 'Server - Physical' && key === 'serverService_Hypervisor' && section === 'services') && (section === 'all' || (section === 'hardware' && key !== 'cameraType' && !isSoftwareDetailField(key)) || (section === 'classification' && key === 'cameraType') || (section === 'services' && getAvailableServerServiceFieldKeys().includes(key)) || (section === 'installed' && getAvailableSoftwareCatalogueEntries().some(x=>x.key===key)) || (section === 'software' && isSoftwareDetailField(key))));
             const recordedTabletFields=type==='Tablet'&&!virtual&&(section==='all'||section==='hardware')&&deviceEditorSoftwareSource?.type==='Tablet'
                 ? historicalTabletHardwareFields.filter(key=>{const value=deviceEditorSoftwareSource.typeDetails?.[key];return value!==undefined&&value!==null&&value!=='';}) : [];
             const historicalTabletEditor=recordedTabletFields.length?'<details class="rounded-xl border border-slate-300 dark:border-slate-600 p-3" id="device-tablet-recorded-hardware"><summary class="cursor-pointer font-semibold">Previously Recorded Hardware</summary><div class="device-review-form-grid mt-3">'+recordedTabletFields.map(key=>renderInterfaceTemplate("devices/render-device-detail-fields-4",[escapeHtml(key),escapeHtml(getDeviceDetailFieldLabel(key,'Tablet')),escapeHtml(key),escapeHtml(key),'text','',escapeHtml(String(values[key]??''))])).join('')+'</div></details>':'';
@@ -9387,6 +9387,17 @@ function openIpModal(ip) {
             row.append(...connection);
         }
 
+        function refreshDeviceClassification(form, type) {
+            const field = form?.querySelector('#device-camera-classification');
+            if (!field) return;
+            const camera = type === ipCameraType && !isVirtualDeviceForm();
+            field.hidden = !camera;
+            if (camera && !field.childElementCount)
+                field.innerHTML = renderDeviceDetailFields(type, deviceDetailFormValues, 'classification');
+            else if (!camera)
+                field.replaceChildren();
+        }
+
         function refreshDeviceDetailFields() {
             refreshPduMountingControls();
             captureSoftwarePlatformFields();
@@ -9400,6 +9411,7 @@ function openIpModal(ip) {
                 if (interfaceCard && panel.contains(interfaceCard)) form.querySelector('#device-form-panel-hardware .device-review-grid').append(interfaceCard);
                 panel.innerHTML=renderDeviceDetailFields(type,deviceDetailFormValues,'hardware');
                 if (form) layoutDeviceHardwareFields(form);
+                refreshDeviceClassification(form, type);
             }
             const serviceFields = document.getElementById('server-services-fields');
             if(serviceFields) serviceFields.innerHTML=renderInlineDevicePicker('services',type,deviceDetailFormValues);
@@ -9408,7 +9420,7 @@ function openIpModal(ip) {
             syncHostingFieldVisibility();
             const installedFields = document.getElementById('device-form-installed-software-fields');
             if(installedFields) installedFields.innerHTML=renderInlineDevicePicker('software',type,deviceDetailFormValues);
-            document.getElementById('details-section')?.classList.toggle('hidden',!getDetailFieldsForDeviceType(type,isVirtualDeviceForm()).some(key=>!isSoftwareDetailField(key)));
+            document.getElementById('details-section')?.classList.toggle('hidden',!getDetailFieldsForDeviceType(type,isVirtualDeviceForm()).some(key=>key!=='cameraType'&&!isSoftwareDetailField(key)));
             document.getElementById('server-services-section')?.classList.toggle('hidden',deviceTypeDetailGroups[String(type||'').toLowerCase().trim()]!=='server');
             const serviceWrapper=document.querySelector('#device-editor-form .device-server-services');
             if(serviceWrapper)serviceWrapper.hidden=deviceTypeDetailGroups[String(type||'').toLowerCase().trim()]!=='server';
@@ -9876,6 +9888,9 @@ function openIpModal(ip) {
             const recordFields = document.createElement('div');
             recordFields.className = 'device-review-form-grid device-editor-record-fields';
             if(locationRow)recordFields.append(locationRow);
+            const cameraClassification = document.createElement('div');
+            cameraClassification.id = 'device-camera-classification';
+            recordFields.append(cameraClassification);
             identityFields.classList.toggle('device-vm-identity-fields',isVirtualDevice);
             if(statusField&&statusField!==identityFields){
                 const previousHelp=statusField.querySelector('p');
@@ -9883,6 +9898,7 @@ function openIpModal(ip) {
                 (isVirtualDevice?identityFields:recordFields).append(statusField);
             }
             sections[0].append(identityFields, recordFields);
+            refreshDeviceClassification(form, form.querySelector('#dev-type')?.value);
             const mountingHeading = sections[2].querySelector(':scope > .form-section-heading');
             const mountingTitle = document.createElement('h3');
             mountingTitle.innerHTML = '<span class="mini-icon" aria-hidden="true">▣</span>Mounting & Rack Configuration';
@@ -10160,7 +10176,7 @@ function openIpModal(ip) {
             const hostOptions = appState.devices.filter(host=>isEligiblePhysicalHypervisor(host) &&
                 host.id !== device?.id && (!device || host.id !== device.virtualHostId));
             const destinationHostId = device && retainedHostId === device.virtualHostId ? '' : retainedHostId;
-            openDeviceReviewModal(renderInterfaceTemplate("device-details/open-device-modal-5",[device ? 'Edit Device' : isDuplicate ? 'Duplicate Device' : 'Add New Device',device ? escapeHtml(device.name)+' · Existing device details' : isDuplicate ? 'Enter a unique name and IP. The original device is unchanged.' : 'Record a physical or virtual device.','',escapeHtml(device?.id || draft?.deviceId || ''),escapeHtml(draft?.name ?? device?.name ?? ''),device ? 'hidden' : '',!isExistingVirtual?'selected':'',hasEligiblePhysicalHost||isExistingVirtual?`<option value="virtual" ${isExistingVirtual?'selected':''}>Virtual Machine (VM)</option>`:'',isExistingVirtual || device ? 'hidden' : '',currentType === '' ? 'selected' : '',availableFormTypes.map(t => `<option value="${escapeHtml(t)}" ${currentType === t ? 'selected' : ''}>${escapeHtml(publicDeviceTypeName(t))}</option>`).join(''),currentType==='Server - Virtual'?'selected':'',isExistingVirtual && !device ? '' : 'hidden',vmPurposes.map(([label,value])=>`<option value="${escapeHtml(value)}" ${currentType===value?'selected':''}>${escapeHtml(label)}</option>`).join(''),device ? renderInterfaceTemplate("device-details/open-device-modal-2",[escapeHtml(isExistingVirtual ? 'Virtual ' : 'Physical '),escapeHtml(currentType === 'Server - Virtual' ? 'Server' : publicDeviceTypeName(currentType))]) : '',['','VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng','Other'].map(x=>'<option value="'+escapeHtml(x)+'" '+((draft?.virtualPlatform ?? device?.virtualPlatform ?? '')===x?'selected':'')+'>'+escapeHtml(x||'Select Platform...')+'</option>').join(''),device ? '' : '(Required)',hostOptions.map(host=>'<option value="'+escapeHtml(host.id)+'" '+(destinationHostId===host.id?'selected':'')+'>'+escapeHtml(host.name)+'</option>').join(''),[['vmVcpu','vCPU Count'],['vmRamGb','Allocated RAM (GB)'],['vmDiskGb','Historical recorded virtual disk capacity (GB, drive count or meaning unknown)'],['vmNicCount','Virtual Network Adapters']].map(([key,label])=>renderInterfaceTemplate("device-details/open-device-modal-3",[key,label,key,key,escapeHtml(deviceDetailFormValues[key] ?? '')])).join(''),deviceDetailFormValues.serverService_Hypervisor === true ? 'checked' : '',deviceDetailFormValues.serverService_Hypervisor === true ? '' : 'hidden',['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].map(p=>`<option value="${escapeHtml(p)}" ${deviceDetailFormValues.hypervisorProduct===p?'selected':''}>${escapeHtml(p)}</option>`).join(''),deviceDetailFormValues.hypervisorProduct && !['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].includes(deviceDetailFormValues.hypervisorProduct)?'selected':'',escapeHtml(deviceDetailFormValues.hypervisorProduct || ''),deviceDetailFormValues.hypervisorProduct && !['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].includes(deviceDetailFormValues.hypervisorProduct)?'':'hidden',escapeHtml(deviceDetailFormValues.hypervisorVersion || ''),renderInterfaceTemplate("device-details/open-device-modal-4",[deviceStatusOptions(isExistingVirtual,device,draft?.status)]),escapeHtml(draft?.manufacturer ?? device?.manufacturer ?? ''),escapeHtml(draft?.model ?? device?.model ?? ''),escapeHtml(draft?.serialNumber ?? device?.serialNumber ?? ''),renderInlineHardwareQuickAdd("manufacturer"),renderInlineHardwareQuickAdd("model"),getDetailFieldsForDeviceType(currentType,isExistingVirtual).length===0?'hidden':'',deviceTypeDetailGroups[String(currentType||'').toLowerCase().trim()]==='server'?'':'hidden',['server','computer'].includes(deviceTypeDetailGroups[String(currentType||'').toLowerCase().trim()])?'':'hidden',renderDeviceDetailFields(currentType,deviceDetailFormValues,'hardware',isExistingVirtual),renderDeviceMountOptions(currentType,mountType),escapeHtml(currentLoc),currentLoc === '' ? 'selected' : '',locations.map(l => `<option value="${escapeHtml(l)}" ${currentLoc === l ? 'selected' : ''}>${escapeHtml(l)}</option>`).join(''),mountType === 'Rack Mounted' ? '' : 'hidden',mountType === 'Rack Mounted' ? '' : 'hidden',!appState.racks.length ? 'selected' : '',appState.racks.length ? 'Select A Network Rack...' : 'No Network Racks Created Yet',appState.racks.map(r => `<option value="${escapeHtml(r.id)}" ${(draft?.rackId ?? device?.rackId) === r.id ? 'selected' : ''}>${escapeHtml(r.name)}</option>`).join(''),(draft?.face ?? device?.face) !== 'rear' ? 'selected' : '',(draft?.face ?? device?.face) === 'rear' ? 'selected' : '',escapeHtml(String(draft?.rackUStart ?? device?.rackUStart ?? 1)),currentHeight,appState.subnets.filter(s => s.kind === 'container').map(b => `<option value="${escapeHtml(b.id)}" ${currentSubnet && getDeviceSubnetTopLevelBlock(currentSubnet)?.id === b.id ? 'selected' : ''}>${escapeHtml(b.name || b.cidr)}</option>`).join(''),currentSubnet && !getDeviceSubnetTopLevelBlock(currentSubnet) ? 'selected' : '',escapeHtml(currentSubnet?.id || ''),escapeHtml(draft?.primaryIp ?? device?.primaryIp ?? ''),(draft?.ipReserved ?? device?.ipReserved ?? (device?.primaryIp && appState.ipAllocations[device.primaryIp]?.status === 'Reserved')) ? 'checked' : '',escapeHtml(draft?.notes ?? device?.notes ?? '')]));
+            openDeviceReviewModal(renderInterfaceTemplate("device-details/open-device-modal-5",[device ? 'Edit Device' : isDuplicate ? 'Duplicate Device' : 'Add New Device',device ? escapeHtml(device.name)+' · Existing device details' : isDuplicate ? 'Enter a unique name and IP. The original device is unchanged.' : 'Record a physical or virtual device.','',escapeHtml(device?.id || draft?.deviceId || ''),escapeHtml(draft?.name ?? device?.name ?? ''),device ? 'hidden' : '',!isExistingVirtual?'selected':'',hasEligiblePhysicalHost||isExistingVirtual?`<option value="virtual" ${isExistingVirtual?'selected':''}>Virtual Machine (VM)</option>`:'',isExistingVirtual || device ? 'hidden' : '',currentType === '' ? 'selected' : '',availableFormTypes.map(t => `<option value="${escapeHtml(t)}" ${currentType === t ? 'selected' : ''}>${escapeHtml(publicDeviceTypeName(t))}</option>`).join(''),currentType==='Server - Virtual'?'selected':'',isExistingVirtual && !device ? '' : 'hidden',vmPurposes.map(([label,value])=>`<option value="${escapeHtml(value)}" ${currentType===value?'selected':''}>${escapeHtml(label)}</option>`).join(''),device ? renderInterfaceTemplate("device-details/open-device-modal-2",[escapeHtml(isExistingVirtual ? 'Virtual ' : 'Physical '),escapeHtml(currentType === 'Server - Virtual' ? 'Server' : publicDeviceTypeName(currentType))]) : '',['','VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng','Other'].map(x=>'<option value="'+escapeHtml(x)+'" '+((draft?.virtualPlatform ?? device?.virtualPlatform ?? '')===x?'selected':'')+'>'+escapeHtml(x||'Select Platform...')+'</option>').join(''),device ? '' : '(Required)',hostOptions.map(host=>'<option value="'+escapeHtml(host.id)+'" '+(destinationHostId===host.id?'selected':'')+'>'+escapeHtml(host.name)+'</option>').join(''),[['vmVcpu','vCPU Count'],['vmRamGb','Allocated RAM (GB)'],['vmDiskGb','Historical recorded virtual disk capacity (GB, drive count or meaning unknown)'],['vmNicCount','Virtual Network Adapters']].map(([key,label])=>renderInterfaceTemplate("device-details/open-device-modal-3",[key,label,key,key,escapeHtml(deviceDetailFormValues[key] ?? '')])).join(''),deviceDetailFormValues.serverService_Hypervisor === true ? 'checked' : '',deviceDetailFormValues.serverService_Hypervisor === true ? '' : 'hidden',['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].map(p=>`<option value="${escapeHtml(p)}" ${deviceDetailFormValues.hypervisorProduct===p?'selected':''}>${escapeHtml(p)}</option>`).join(''),deviceDetailFormValues.hypervisorProduct && !['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].includes(deviceDetailFormValues.hypervisorProduct)?'selected':'',escapeHtml(deviceDetailFormValues.hypervisorProduct || ''),deviceDetailFormValues.hypervisorProduct && !['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].includes(deviceDetailFormValues.hypervisorProduct)?'':'hidden',escapeHtml(deviceDetailFormValues.hypervisorVersion || ''),renderInterfaceTemplate("device-details/open-device-modal-4",[deviceStatusOptions(isExistingVirtual,device,draft?.status)]),escapeHtml(draft?.manufacturer ?? device?.manufacturer ?? ''),escapeHtml(draft?.model ?? device?.model ?? ''),escapeHtml(draft?.serialNumber ?? device?.serialNumber ?? ''),renderInlineHardwareQuickAdd("manufacturer"),renderInlineHardwareQuickAdd("model"),getDetailFieldsForDeviceType(currentType,isExistingVirtual).every(key=>key==='cameraType')?'hidden':'',deviceTypeDetailGroups[String(currentType||'').toLowerCase().trim()]==='server'?'':'hidden',['server','computer'].includes(deviceTypeDetailGroups[String(currentType||'').toLowerCase().trim()])?'':'hidden',renderDeviceDetailFields(currentType,deviceDetailFormValues,'hardware',isExistingVirtual),renderDeviceMountOptions(currentType,mountType),escapeHtml(currentLoc),currentLoc === '' ? 'selected' : '',locations.map(l => `<option value="${escapeHtml(l)}" ${currentLoc === l ? 'selected' : ''}>${escapeHtml(l)}</option>`).join(''),mountType === 'Rack Mounted' ? '' : 'hidden',mountType === 'Rack Mounted' ? '' : 'hidden',!appState.racks.length ? 'selected' : '',appState.racks.length ? 'Select A Network Rack...' : 'No Network Racks Created Yet',appState.racks.map(r => `<option value="${escapeHtml(r.id)}" ${(draft?.rackId ?? device?.rackId) === r.id ? 'selected' : ''}>${escapeHtml(r.name)}</option>`).join(''),(draft?.face ?? device?.face) !== 'rear' ? 'selected' : '',(draft?.face ?? device?.face) === 'rear' ? 'selected' : '',escapeHtml(String(draft?.rackUStart ?? device?.rackUStart ?? 1)),currentHeight,appState.subnets.filter(s => s.kind === 'container').map(b => `<option value="${escapeHtml(b.id)}" ${currentSubnet && getDeviceSubnetTopLevelBlock(currentSubnet)?.id === b.id ? 'selected' : ''}>${escapeHtml(b.name || b.cidr)}</option>`).join(''),currentSubnet && !getDeviceSubnetTopLevelBlock(currentSubnet) ? 'selected' : '',escapeHtml(currentSubnet?.id || ''),escapeHtml(draft?.primaryIp ?? device?.primaryIp ?? ''),(draft?.ipReserved ?? device?.ipReserved ?? (device?.primaryIp && appState.ipAllocations[device.primaryIp]?.status === 'Reserved')) ? 'checked' : '',escapeHtml(draft?.notes ?? device?.notes ?? '')]));
             const tabbedDeviceForm = document.querySelector('[data-device-form="true"]');
             if(tabbedDeviceForm&&isDuplicate)tabbedDeviceForm.dataset.duplicateSourceId=draft.duplicatedFrom;
             if (tabbedDeviceForm && draft?.activeDeviceTab) tabbedDeviceForm.dataset.initialDeviceTab = draft.activeDeviceTab;
@@ -12696,14 +12712,20 @@ function openIpModal(ip) {
                 powerPanel.className = 'device-review-panel';
                 powerPanel.innerHTML = '<h3>Power</h3><div data-rack-accessory-power></div>';
                 const fields = form.querySelector('.rack-form-grid');
+                let summaryHost;
                 if (existing.type === 'pdu_vertical') {
                     const columns = document.createElement('div');
                     columns.className = 'rack-accessory-power-columns';
-                    fields.before(columns);
-                    columns.append(powerPanel, fields);
+                    const right = document.createElement('div');
+                    summaryHost = document.createElement('div');
+                    summaryHost.dataset.rackAccessoryPowerDetails = '';
+                    right.append(fields, summaryHost);
+                    // Insert at the top of the form before moving the shared fields.
+                    form.querySelector('[data-accessory-patch]').after(columns);
+                    columns.append(powerPanel, right);
                 } else fields.before(powerPanel);
                 void connectedPowerBridge?.load(powerPanel.lastElementChild, existing, {
-                    accessory: true, placementForm: form,
+                    accessory: true, placementForm: form, summaryHost,
                     returnToEquipment: () => openRackAccessoryEditor(rackId, startU, editId)
                 });
             }
@@ -13766,7 +13788,7 @@ void (async () => {
     return result;
   }
 
-  function loadConnectedEquipmentPower(host, equipment, {accessory = false, placementForm, returnToEquipment, initialEndpoint, readOnly = false} = {}) {
+  function loadConnectedEquipmentPower(host, equipment, {accessory = false, placementForm, returnToEquipment, initialEndpoint, readOnly = false, summaryHost} = {}) {
     let form;
     const returnToHardware = () => {
       openDeviceDetailView(equipment.id);
@@ -13785,7 +13807,7 @@ void (async () => {
         const result = await postInventory('/api/inventory/wall-sockets', {location: location.name, kind: 'power', references: [reference]});
         return result.sockets[0];
       },
-      initialEndpoint,
+      initialEndpoint, summaryHost,
       openNetworkPort: window.caffootConnectedPower.isInjector(equipment) && editPermissions.Devices && window.caffootNetworkConnectivity ?
         async (direction, position, trigger) => {
           let editor = host.parentElement.querySelector('[data-connected-injector-editor]');
@@ -13839,9 +13861,9 @@ void (async () => {
         await postInventory('/api/inventory/power-connections/delete', {id:feed.id, expected:feed});
         showToast('Power connection disconnected.');
         if (host.isConnected) {
-          await loadConnectedEquipmentPower(host, equipment, {accessory, placementForm, returnToEquipment,
+          await loadConnectedEquipmentPower(host, equipment, {accessory, placementForm, returnToEquipment, summaryHost,
             initialEndpoint: window.caffootConnectedPower.isInjector(equipment) ? 'power' : initialEndpoint});
-          (host.querySelector('[data-power-source-edit],[data-power-detail-edit],[data-power-existing-input]'))?.focus();
+          ((summaryHost || host).querySelector('[data-power-source-edit],[data-power-detail-edit],[data-power-existing-input]'))?.focus();
         }
       },
       closeEditor: saved => closeModal(saved === true, returnToEquipment || returnToHardware)

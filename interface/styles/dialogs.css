@@ -1052,3 +1052,7 @@
 
 /* Keep the saved spelling of untouched historical records; display port types consistently. */
 #device-editor-form [data-field="portType"] { text-transform: uppercase; }
+
+#device-camera-classification .device-review-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+}

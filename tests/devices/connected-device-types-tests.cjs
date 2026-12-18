@@ -99,11 +99,25 @@ run(async ({page, context, address, python, tmp}) => {
     'Wall Mounted', 'Ceiling Mounted', 'Pole Mounted', 'On A Desk'
   ]);
   await mount.selectOption('Pole Mounted');
-  await page.locator('#device-form-tab-hardware').click();
-  const cameraType = page.getByLabel('Camera Type', {exact: true});
+  const cameraType = page.locator('#device-form-panel-general .device-editor-record-fields')
+    .getByLabel('Camera Type', {exact: true});
+  assert.equal(await page.locator('#device-form-panel-hardware').getByLabel('Camera Type', {exact:true}).count(), 0);
   assert.deepEqual((await cameraType.locator('option').allTextContents()).slice(1),
     ['Dome', 'Bullet', 'Turret', 'PTZ', 'Other']);
   await cameraType.selectOption('Other');
+  for (const theme of ['light','dark']) {
+    await page.evaluate(value => caffootSetTheme(value), theme);
+    for (const width of [1440,390,320]) {
+      await page.setViewportSize({width,height:950});
+      await cameraType.scrollIntoViewIfNeeded();
+      assert.ok(await cameraType.evaluate(control => {
+        const box = control.getBoundingClientRect();
+        return box.left >= 0 && box.right <= innerWidth && box.height >= 40;
+      }), theme + ' Camera Type at ' + width + ' px');
+    }
+  }
+  await page.setViewportSize({width:1440,height:950});
+  await page.evaluate(() => caffootSetTheme('light'));
   await page.locator('button[form="device-editor-form"][type="submit"]').click();
   const savedCamera = await persisted(page, state => state.devices.some(device => device.name === 'Fictional Patio Camera'),
     'IP Camera');
@@ -124,6 +138,7 @@ run(async ({page, context, address, python, tmp}) => {
   await page.getByRole('tab', {name: 'Hardware', exact: true}).click();
   await page.locator('#device-details-panel-hardware').getByText('Camera Type', {exact: true}).waitFor();
   await page.evaluate(id => { closeModal(true); openDeviceModal(id); }, camera.id);
+  assert.equal(await cameraType.inputValue(), 'Other');
   await page.locator('#dev-name').fill('Unsaved Camera Name');
   python(`
 import sqlite3, sys

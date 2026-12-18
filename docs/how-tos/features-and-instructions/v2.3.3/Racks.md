@@ -185,6 +185,12 @@ Choose **Front** or **Rear** for the selected rack; U1 is at the bottom. Each si
 4. Select **Place Accessory** and check the correct rail. A vertical item can span up to the rack height and must fit within it. Another vertical item cannot overlap it on the same face and rail. It does not consume central U positions.
 5. Open an existing rail item to edit it and select **Save Changes**, or drag it to an available position on the intended rail using the preview. To remove an outlet count, clear the field and save. Invalid span/collision rejects the change. **Cancel** in the editor preserves saved values. If the draft changed, choose whether to keep editing or discard it.
 
+In the editor for a saved Vertical PDU, the diagram sits beside the placement form and connection details on larger screens. On narrow screens they appear in a single column. **PDU Power Source** records power into the PDU; selecting an outlet shows the Device it supplies.
+
+![Vertical PDU editor with a selectable schematic on the left and placement and power details on the right.](screenshots/rack-vertical-pdu-editor.png)
+
+[View the top of the stacked Vertical PDU editor in Dark Mode on mobile.](screenshots/rack-vertical-pdu-editor-mobile-dark.png)
+
 For example, open the rear-right control and record **Training Rear PDU** with 12 outlets and a span of 12U starting at U1. This gives the accessory U1–U12 on the side rail without using any central positions. The count is an inventory detail, not power monitoring; check physical fit and power suitability separately.
 
 ![Add Vertical Accessory form with a Vertical PDU, 12 optional power outlets and rear-right placement from U1 to U12.](../v2.3.2/screenshots/add-vertical-pdu-desktop-light.png)

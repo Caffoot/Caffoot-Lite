@@ -5,7 +5,7 @@
     overflow-wrap: anywhere;
 }
 
-.connected-power-schematic :is(h3, h4, p, dl, dd) {
+:is(.connected-power-schematic, .connected-power-summary) :is(h3, h4, p, dl, dd) {
     margin: 0;
 }
 
@@ -127,7 +127,19 @@
     flex: 0 0 auto;
 }
 
-.connected-power-detail:not(:empty), .connected-power-schematic > dl {
+.connected-power-summary {
+    display: grid;
+    gap: 13px;
+    min-width: 0;
+    color: var(--ink);
+}
+
+.connected-power-summary dt { color: var(--muted); }
+.connected-power-summary :is(h4, dd) { color: var(--ink); }
+
+[data-rack-accessory-power-details] { margin-top: 13px; }
+
+.connected-power-detail:not(:empty), .connected-power-summary > dl {
     display: grid;
     gap: 9px;
     padding-top: 9px;

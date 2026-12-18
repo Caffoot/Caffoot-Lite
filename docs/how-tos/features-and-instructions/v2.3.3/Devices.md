@@ -128,7 +128,11 @@ If you change the type in a new Device and the choice is no longer suitable, the
 
 ### IP Cameras And Network Video Recorders
 
-For an **IP Camera**, choose its mounting in **General**, then record the **Camera Type** in **Hardware** if known. **Other** is a camera type, not a mounting choice.
+For an **IP Camera**, choose its mounting in **General**, then record the **Camera Type** under **Device Identity** on the same tab if known. **Other** is a camera type, not a mounting choice.
+
+![An IP Camera in Add New Device, with Camera Type inside Device Identity on General.](screenshots/ip-camera-device-identity.png)
+
+[View Device Identity in Dark Mode on mobile.](screenshots/ip-camera-device-identity-mobile-dark.png)
 
 For a **Network Video Recorder (NVR)**, use **Hardware** to record the **Number Of Camera Channels** and any known drive details. Use the existing storage controls for the type, quantity and size of its drives. Add a Port Group only for physical ports the recorder has. A port count does not record any connection or establish that a camera receives power.
 
@@ -570,6 +574,8 @@ A recorded count makes numbered inputs available in **Device Details → Hardwar
 ### Connect Or Disconnect A Power Feed
 
 In **Device Details → Hardware → Power**, choose **Power Connection** for the intended input. Select **PDU**, **UPS** or **Wall Socket** in **Power Source**, then choose the permitted equipment or Location. Record the outlet or socket only if known. Select **Save** and check the input readout.
+
+For a numbered outlet on a UPS or PDU, select the outlet and choose **Connect Receiving Device**. Select the receiver and its recorded power input, if numbered. The source and receiver show the same saved feed.
 
 To remove a saved conventional feed, choose **Disconnect** beside that input and confirm. The equipment, outlet and socket remain; a separate feed to another input is not removed. To change the source instead, reopen **Power Connection**. For PoE, update the recorded network connection rather than entering a second power feed.
 

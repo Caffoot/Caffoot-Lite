@@ -147,7 +147,7 @@
     }
 
     function fieldset(title) {
-        const section = element('fieldset', '', {class: 'documented-port-fieldset'});
+        const section = element('fieldset', '', {class: 'form-section-card documented-port-fieldset'});
         section.append(element('legend', title));
         return section;
     }
@@ -163,7 +163,7 @@
         const title = element('h3', port);
         const caption = element('p', [equipment, inventory?.displayInterfaceType?.(portType) ?? portType]
             .filter(Boolean).join(' · '), {class: 'sub'});
-        const error = element('p', '', {role: 'alert', class: 'documented-port-error'});
+        const error = element('p', '', {role: 'alert', class: 'form-error documented-port-error'});
         error.hidden = true;
         form.append(title, caption, error);
 
@@ -278,7 +278,7 @@
         const choices = element('div', '', {class: 'documented-tagged-vlans'});
         const selected = new Set(currentMembership?.taggedVlanIds || []);
         const vlanChoices = vlans.map(item => {
-            const label = element('label', item.label);
+            const label = element('label', item.label, {class: 'device-review-checkbox'});
             const input = element('input', '', {type: 'checkbox'});
             label.prepend(input);
             choices.append(label);
@@ -306,13 +306,13 @@
         }
 
         const power = fieldset('Power');
-        const poeLabel = element('label', 'Provides PoE Power');
+        const poeLabel = element('label', 'Provides PoE Power', {class: 'device-review-checkbox'});
         const poe = element('input', '', {type: 'checkbox'});
         poe.checked = !!currentCable && currentCable.poeSource === options.currentPortId;
         poeLabel.prepend(poe);
         power.append(poeLabel);
         if (canEditConnection && canProvidePoe) form.append(power);
-        const actions = element('div', '', {class: 'documented-port-actions'});
+        const actions = element('div', '', {class: 'form-actions'});
         const cancelButton = element('button', 'Cancel', {class: 'btn btn-outline', type: 'button'});
         cancelButton.addEventListener('click', cancel);
         const submit = element('button', 'Save', {class: 'btn btn-primary', type: 'submit'});

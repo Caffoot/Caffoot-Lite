@@ -34,7 +34,7 @@
 
     function mountSchematic(host, {
         kind, name, outletCount = 0, vertical = false, capacityText, feeds = [], sourceLabel, inputReadout, showName = true,
-        channelCount = 0, connections = [], onEditInput, onDisconnectInput, onEditPort, onEditOutlet, initialEndpoint
+        channelCount = 0, connections = [], onEditInput, onDisconnectInput, onEditPort, onEditOutlet, initialEndpoint, summaryHost
     }) {
         if (!['UPS', 'PDU', 'PoE Injector'].includes(kind)) throw Error('Unsupported power schematic.');
         const injector = kind === 'PoE Injector';
@@ -93,10 +93,12 @@
                 `<p>${outletCount ? `${outletCount} ${outletCount === 1 ? 'Outlet' : 'Outlets'}` : 'Outlet Count Not Recorded'}</p>`}
             <div data-power-schematic-paging>${paging(schematicPage, pageCount, 'schematic')}</div>
             <div class="connected-power-chassis">${schematicMarkup(schematicPage * schematicWindow + 1)}</div>
-            <div class="connected-power-detail" aria-live="polite"></div>
-            ${injector ? '' : `<dl>${detailsRow(`${kind} Power Source`, sourceLabel)}</dl>
-                ${onEditInput ? '<button class="btn btn-outline" type="button" data-power-source-edit>Power Connection</button>' : ''}
-                ${onDisconnectInput ? '<button class="btn btn-outline danger-button" type="button" data-power-source-disconnect>Disconnect</button>' : ''}`}
+            <div class="connected-power-summary">
+                ${injector ? '' : `<dl>${detailsRow(`${kind} Power Source`, sourceLabel)}</dl>
+                    ${onEditInput ? '<button class="btn btn-outline" type="button" data-power-source-edit>Power Connection</button>' : ''}
+                    ${onDisconnectInput ? '<button class="btn btn-outline danger-button" type="button" data-power-source-disconnect>Disconnect</button>' : ''}`}
+                <div class="connected-power-detail" aria-live="polite"></div>
+            </div>
         </section>`;
         const detail = host.querySelector('.connected-power-detail');
         let selected;
@@ -139,6 +141,7 @@
             event => onDisconnectInput(event.currentTarget));
         showEndpoint(selectedDetails.has(initialEndpoint) ? initialEndpoint :
             injector ? (selectedDetails.has('out:1') ? 'out:1' : 'power') : '1');
+        if (summaryHost) summaryHost.replaceChildren(host.querySelector('.connected-power-summary'));
     }
 
     function options(items, value) {
@@ -432,12 +435,13 @@
     async function mountEquipment(host, {
         equipment, accessory = false, devices, accessories, canRead, canEdit, canAddSocket, enhance,
         getPower, openEditor, closeEditor, savePower, disconnectPower, createSocket,
-        networkConnections = [], openNetworkPort, initialEndpoint, showSchematicName = true
+        networkConnections = [], openNetworkPort, initialEndpoint, showSchematicName = true, summaryHost
     }) {
         const storedKind = equipmentKind(equipment, accessory);
         if (!storedKind) return;
         const kind = storedKind === injectorType ? 'PoE Injector' : storedKind;
         host.innerHTML = '<p role="status">Loading Power Connections…</p>';
+        summaryHost?.replaceChildren();
         let document;
         try { document = await getPower(); }
         catch (failure) {
@@ -611,7 +615,7 @@
                 connections: networkConnections, onEditPort: openNetworkPort, onEditInput: editableInput,
                 onEditOutlet: canEdit(sourceKind) && (canEdit('Devices') || canEdit('Racks')) ? editOutlet : null,
                 onDisconnectInput: editableInput && defaultInputs[0].feed && disconnectPower ?
-                    trigger => disconnectFeed(defaultInputs[0].feed, trigger) : null, initialEndpoint
+                    trigger => disconnectFeed(defaultInputs[0].feed, trigger) : null, initialEndpoint, summaryHost
             });
             const outletsNotRecorded = downstreamFeeds.filter(feed => feed.outletNumber == null)
                 .map(feed => {
@@ -619,7 +623,7 @@
                     return label ? detailsRow(label, inputLabel(feed.inputNumber)) : '';
                 }).join('');
             if (outletsNotRecorded) {
-                host.querySelector('.connected-power-schematic').insertAdjacentHTML('beforeend',
+                (summaryHost || host.querySelector('.connected-power-schematic')).insertAdjacentHTML('beforeend',
                     `<section><h4>Outlet Not Recorded</h4><dl>${outletsNotRecorded}</dl></section>`);
             }
             if (!inputCount && defaultInputs.length === 1 && !document.poeEdges?.some(edge => edge.includes(equipment.id))) return;
