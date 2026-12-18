@@ -655,7 +655,12 @@
         renderSchematic(root, {
             name: device.name || 'Network Equipment', count: ports.count, portAt: ports.display,
             selectPort(record) {
-                if (!inventory?.canRead('Devices') || !device.id || !record.endpoint.groupId) return {};
+                if (!inventory?.canRead('Devices') || !device.id) return {};
+                const {groupId, position, number} = record.endpoint;
+                const saved = inventory.hardware(device.id).portGroups?.find(row => row.id === groupId);
+                const base = Number(saved?.firstPortNumber), count = Number(saved?.count);
+                if (!Number.isSafeInteger(base) || base < 1 || !Number.isSafeInteger(count) ||
+                        position > count || base + (position - 1) !== number) return {};
                 return request('connected-infrastructure').then(graph => portSummary(graph, record.endpoint));
             },
         });

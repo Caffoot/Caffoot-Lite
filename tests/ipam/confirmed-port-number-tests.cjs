@@ -76,6 +76,31 @@ async function checkConfirmedPortNumbers({page, context, address}) {
     const graph = await (await context.request.get(address + '/api/inventory/connected-infrastructure')).json();
     assert.equal(graph.cables.length, 0, 'Documenting manufacturer numbering does not create connections.');
     assert.equal(graph.endpoints.length, 0, 'Documenting manufacturer numbering does not materialise ports.');
+
+    const target = 'connected-target-switch';
+    const created = await context.request.post(address + '/api/devices/create', {headers, data: {
+        record: {id: target, name: 'Birch Endpoint', type: 'Switch', mountType: 'On A Desk', location: 'Office'},
+        networking: {details: {portGroups: [{...group(4, 'Ethernet', 4), firstPortNumber: 1}]}, reviews: {}},
+    }});
+    assert.equal(created.status(), 200, await created.text());
+    const state = await (await context.request.get(address + '/api/inventory/state')).json();
+    const descriptor = id => ({deviceId: id, kind: 'group', groupId: state.batch1.devices[id].portGroups[0].id,
+        position: 1, number: 1});
+    const recorded = await context.request.post(address + '/api/inventory/network-port-details', {headers, data: {
+        endpoint: descriptor(source), connection: {endpoint: descriptor(target), expected: null, poeSource: null},
+    }});
+    assert.equal(recorded.status(), 200, await recorded.text());
+    await page.reload();
+    await page.locator('#app[aria-busy="false"]').waitFor();
+    await page.evaluate(id => openDeviceModal(id), source);
+    await page.locator('#device-form-tab-hardware').click();
+    await preview.getByRole('button', {name: 'Port 1', exact: true}).click();
+    await preview.getByText('Birch Endpoint · Port 1', {exact: true}).waitFor();
+    await starts.nth(0).fill('101');
+    await preview.getByRole('button', {name: 'Port 101', exact: true}).click();
+    await preview.locator('.documented-port-details dd').first().getByText('Not Recorded', {exact: true}).waitFor();
+    assert.equal(await preview.getByText('Birch Endpoint · Port 1', {exact: true}).count(), 0,
+        'Unsaved numbering never presents an existing connection under a different number.');
 }
 
 module.exports = {checkConfirmedPortNumbers};
