@@ -8,7 +8,7 @@ Use [Portainer, Docker Compose or Docker CLI](../../how-tos/features-and-instruc
 
 - Document network ports, cables, patch panels and wall sockets. Record VLANs independently in IPAM and record tagged and untagged port membership separately.
 - Document infrastructure dependencies and conventional power feeds without duplicating VM hosting or recording PoE twice. Inspect authorised PDU, UPS and injector connections through the existing equipment views.
-- Open [Topology And Connection Lists](../../how-tos/features-and-instructions/v2.3.3/Topology.md) to view documented relationships. Select an equipment box to open Device Details. Download editable Draw.io diagrams, direct PDFs and Connection List PDF, CSV and TXT reports. The diagrams show documented records, not live status.
+- Open [Topology And Connection Lists](../../how-tos/features-and-instructions/v2.3.3/Topology.md) to view documented relationships. Select a Device box to open **Device Details**. Rack accessory boxes show information only. Download editable Draw.io diagrams, direct PDFs and Connection List PDF, CSV and TXT reports. The diagrams show documented records, not live status.
 - Use the existing Device editor for IP Cameras and Network Video Recorders. Download Rack diagrams directly as PDFs.
 
 ## Database And Recovery

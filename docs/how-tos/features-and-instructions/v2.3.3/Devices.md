@@ -608,7 +608,7 @@ For a numbered outlet on a UPS or PDU, select the outlet and choose **Connect Re
 
 To remove a saved conventional feed, choose **Disconnect** beside that input and confirm. The equipment, outlet and socket remain; a separate feed to another input is not removed. To change the source instead, reopen **Power Connection**. For PoE, update the recorded network connection rather than entering a second power feed.
 
-For a PoE Injector, select **Data In** for the incoming network connection, **PoE Out** for the receiving equipment and its documented PoE, or **Power Input** for the injector's own supply. One chassis shows the recorded number of channels. Each Data In has a matching PoE Out, and all channels share one Power Input. A channel or capability does not create a connection.
+For a PoE Injector, select **Data In** for the incoming network connection, **PoE Out** for the receiving equipment and its documented PoE, or **Power Input** for the injector's own supply. The Injector is shown as one chassis. Each Data In has a matching PoE Out, and all channels share one Power Input. In **Hardware**, use the page controls when there are more than 24 channels. **Topology** shows a compact chassis summary above 48 channels rather than drawing every connector. A channel or capability does not create a connection.
 
 ![One PoE Injector chassis with four Data In and PoE Out pairs and one shared Power Input. PoE Out 4 is selected and supplies the fictional Access Switch.](screenshots/poe-injector-channel-connections.png)
 
