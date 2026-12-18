@@ -284,6 +284,8 @@
         const edges = selected.map(row => {
             for (const node of [row.source, row.target]) {
                 const {description, ...summary} = node;
+                if (detail && ['port', 'input', 'outlet'].includes(node.kind) && description)
+                    summary.contextLabel = description;
                 seen.set(node.id, summary);
             }
             return {id:row.id, source:row.source.id, target:row.target.id, label:row.label, directed:row.directed};

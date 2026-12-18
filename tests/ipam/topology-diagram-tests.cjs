@@ -54,9 +54,23 @@ async function checkTopologyDiagram() {
         ]);
         assert.ok(result.groups.every(group => group.details.every(line => !line.includes('Fictional Server') &&
             !line.includes('Fictional Camera'))), 'A cable peer is never implicitly a VLAN member');
+        assert.deepEqual(result.groups.map(group => group.anchor), ['port:port3', 'port:port4']);
+        for (const group of result.groups) {
+            const member = result.nodes.find(node => node.id === group.anchor);
+            assert.equal(group.y, member.y);
+            assert.ok(group.x > member.x + member.width, 'VLAN context sits beside a recorded port');
+            for (const node of result.nodes)
+                assert.ok(group.x + group.width <= node.x || node.x + node.width <= group.x ||
+                    group.y + group.height <= node.y || node.y + node.height <= group.y,
+                'A logical caption cannot cover any equipment card');
+        }
         assert.ok(result.nodes.every(node=>node.width>=44&&node.height>=44&&Number.isFinite(node.x+node.y)));
         assert.ok(result.nodes.some(node=>node.id==='subnet:standalone'&&node.label.includes('192.0.2.0/24')));
-        await page.getByText('Fictional Standalone Subnet · 192.0.2.0/24 Logical Network', {exact:true}).waitFor();
+        const standalone = page.locator('.topology-diagram-node.is-logical').filter({hasText:'Fictional Standalone Subnet'});
+        assert.match(await standalone.innerText(), /Fictional Standalone Subnet · 192\.0\.2\.0\/24\s+Logical Network/);
+        const traceControl = page.getByRole('button', {name:'Trace Fictional Switch · Port 3'});
+        assert.match(await traceControl.getAttribute('class'), /\bbtn btn-outline\b/);
+        assert.ok((await traceControl.boundingBox()).height >= 44);
         const table = page.getByRole('table', {name:'Documented Port Membership'});
         assert.match(await table.getByRole('row', {name:/Switch · Port 1/}).innerText(), /Not A Member\s+VLAN 10.*VLAN 20/s);
         assert.match(await table.getByRole('row', {name:/Switch · Port 5/}).innerText(), /Not Recorded\s+Not Recorded/);

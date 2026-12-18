@@ -25,9 +25,12 @@
     function cardContent(node, detail) {
         const addresses = (Array.isArray(node.addresses) ? node.addresses : [])
             .map(value => typeof value === 'string' ? value : value?.address).filter(Boolean);
-        const notes = detail ? [...new Set([node.description, ...addresses].filter(Boolean))]
-            .filter(value => !node.label.endsWith(' · ' + value)) : [];
-        return [node.label, ...notes].join('\n');
+        const description = detail ? node.contextLabel || node.description || '' : '';
+        const suffix = ' · ' + description;
+        const name = description && node.label.endsWith(suffix) ? node.label.slice(0, -suffix.length) : node.label;
+        const notes = detail ? [...new Set([description, ...addresses].filter(Boolean))]
+            .filter(value => !name.endsWith(' · ' + value)) : [];
+        return {name, notes};
     }
 
     function levelRows(nodes, edges, view) {
@@ -87,21 +90,10 @@
         const rows = levelRows([...shown.values()], edges, view);
         // Bound line lengths rather than shrinking text; a panning canvas holds larger installations.
         const ordered = rows.flatMap(row => Array.from({length: Math.ceil(row.length / 8)}, (_, i) => row.slice(i * 8, i * 8 + 8)));
-        const width = Math.max(cardWidth + 2 * padding, ...ordered.map(row => row.length * (cardWidth + gapX) - gapX + 2 * padding));
-        let top = padding;
-        const nodes = ordered.flatMap(row => {
-            const left = (width - (row.length * (cardWidth + gapX) - gapX)) / 2;
-            const placed = row.map((id, index) => {
-                const original = shown.get(id);
-                const label = cardContent(original, detail) + (logicalNode(original) ? '\nLogical Network' : '');
-                const lines = label.split('\n').reduce((count, line) => count + Math.max(1, Math.ceil(line.length / 20)), 0);
-                return {...original, label, x:left + index * (cardWidth + gapX), y:top,
-                    width:cardWidth, height:Math.max(44, lines * 19 + 20 + (detail && original.kind === 'port' ? 44 : 0))};
-            });
-            top += Math.max(...placed.map(node => node.height)) + gapY;
-            return placed;
-        });
         const groups = [];
+        const groupsByAnchor = new Map();
+        const groupCountByMember = new Map();
+        const order = new Map(ordered.flat().map((id, index) => [id, index]));
         if (view === 'network' && detail) {
             for (const vlan of projection.nodes.filter(node => node.kind === 'vlan')) {
                 const members = projection.edges.filter(edge => isMembership(edge) && edge.target === vlan.id && shown.has(edge.source));
@@ -110,20 +102,59 @@
                     .map(edge => projection.nodes.find(node => node.id === edge.source)?.label).filter(Boolean);
                 const details = [...subnets, ...members.map(edge => shown.get(edge.source).label +
                     ' · ' + (edge.label === 'Tagged VLAN' ? 'Tagged' : 'Untagged'))];
-                groups.push({id:vlan.id, vlanId:vlan.id, label:vlan.label, memberIds:[...new Set(members.map(edge => edge.source))], details});
+                // Anchor each boundary at a recorded member, favouring its untagged port.
+                // A cabled peer or nearby subnet never supplies an implicit member.
+                const anchor = [...members].sort((left, right) =>
+                    Number(right.label === 'Untagged VLAN') - Number(left.label === 'Untagged VLAN') ||
+                    order.get(left.source) - order.get(right.source))[0].source;
+                const group = {id:vlan.id, vlanId:vlan.id, label:vlan.label, anchor,
+                    memberIds:[...new Set(members.map(edge => edge.source))], details};
+                if (!groupsByAnchor.has(anchor)) groupsByAnchor.set(anchor, []);
+                groupsByAnchor.get(anchor).push(group);
+                for (const member of group.memberIds) groupCountByMember.set(member, (groupCountByMember.get(member) ?? 0) + 1);
+                groups.push(group);
             }
         }
-        let height = nodes.length ? top - gapY + padding : padding * 2;
-        // Logical groups never enclose a connected peer merely because it has an IP in that subnet.
-        for (const group of groups) {
-            group.x = padding;
-            group.y = height + 12;
-            group.width = width - 2 * padding;
-            group.height = 33 + group.details.reduce((sum, item) =>
-                sum + 17 * Math.max(1, Math.ceil(item.length / Math.max(14, Math.floor(group.width / 9) - 3))), 0);
-            height = group.y + group.height + 4;
-        }
-        return {title:projection.title, nodes, edges, groups, width, height:height + padding};
+        const groupGap = 8;
+        const rowWidth = row => row.reduce((size, id) => size + cardWidth + gapX +
+            (groupsByAnchor.has(id) ? cardWidth + groupGap : 0), -gapX);
+        const width = Math.max(cardWidth, ...ordered.map(rowWidth)) + 2 * padding;
+        let top = padding;
+        const nodes = ordered.flatMap(row => {
+            let left = (width - rowWidth(row)) / 2;
+            let rowBottom = top;
+            const placed = row.map(id => {
+                const original = shown.get(id);
+                const {name, notes} = cardContent(original, detail);
+                if (logicalNode(original)) notes.push('Logical Network');
+                const label = [name, ...notes].join('\n');
+                const hasActions = detail && original.kind === 'port';
+                const lines = label.split('\n').reduce((count, line) => count + Math.max(1, Math.ceil(line.length / 20)), 0);
+                const item = {...original, label, name, notes, accessibleLabel:original.label,
+                    x:left, y:top, width:cardWidth,
+                    height:Math.max(44, lines * 19 + 20 + (hasActions ? 49 : 0))};
+                const anchored = groupsByAnchor.get(id) ?? [];
+                let groupTop = top;
+                for (const group of anchored) {
+                    group.x = item.x + item.width + groupGap;
+                    group.y = groupTop;
+                    group.width = item.width;
+                    const lineCount = [group.label, ...group.details].reduce((sum, value) =>
+                        sum + Math.max(1, Math.ceil(value.length / 17)), 0);
+                    const containsSingleMember = group.memberIds.length === 1 && groupCountByMember.get(id) === 1;
+                    group.height = Math.max(containsSingleMember ? item.height : 0, 24 + lineCount * 18);
+                    group.containsSingleMember = containsSingleMember;
+                    groupTop += group.height + groupGap;
+                }
+                left += item.width + gapX + (anchored.length ? item.width + groupGap : 0);
+                rowBottom = Math.max(rowBottom, top + item.height, groupTop);
+                return item;
+            });
+            top = rowBottom + gapY;
+            return placed;
+        });
+        const height = nodes.length ? top - gapY + padding : padding * 2;
+        return {title:projection.title, nodes, edges, groups, width, height};
     }
 
     function edgePath(source, target, shift) {
@@ -134,11 +165,11 @@
         const first = source.y <= target.y ? source : target;
         const last = source.y <= target.y ? target : source;
         if (first.y === last.y) {
-            const start = source.x < target.x ? source.x + source.width : source.x;
-            const end = source.x < target.x ? target.x : target.x + target.width;
-            const s = source.y + source.height / 2, t = target.y + target.height / 2;
-            const bend = Math.min(s, t) - 14 - Math.abs(shift);
-            return {d:`M ${start} ${s} C ${start} ${bend} ${end} ${bend} ${end} ${t}`, x:(start + end) / 2, y:bend - 10};
+            const start = source.x + source.width / 2 + shift;
+            const end = target.x + target.width / 2 + shift;
+            const bend = Math.max(4, source.y - 14 - Math.abs(shift));
+            return {d:`M ${start} ${source.y} V ${bend} H ${end} V ${target.y}`,
+                x:(start + end) / 2, y:bend - 10};
         }
         const from = source === first ? source.y + source.height : source.y;
         const to = target === last ? target.y : target.y + target.height;
@@ -211,7 +242,6 @@
         viewport.setAttribute('role', 'region');
         viewport.setAttribute('aria-label', projection.title + ' Diagram');
         viewport.tabIndex = 0;
-        viewport.style.height = 'min(' + geometry.height + 'px, 64vh, 550px)';
         const viewportBody = element('div', 'topology-diagram-bounds');
         const chart = element('div', 'topology-diagram-chart');
         chart.style.width = geometry.width + 'px';
@@ -269,25 +299,28 @@
             const logical = ['vlan', 'subnet'].includes(item.kind);
             const card = element(tag, 'topology-diagram-node' + (logical ? ' is-logical' : ''));
             place(card, item);
-            card.append(element('span', 'topology-diagram-node-label', item.label));
+            card.append(element('span', 'topology-diagram-node-label', item.name));
+            if (item.notes.length) card.append(element('span', 'topology-diagram-node-context', item.notes.join('\n')));
             if (tag === 'button') {
                 card.type = 'button';
-                card.setAttribute('aria-label', 'Open ' + item.label.split('\n')[0]);
+                card.setAttribute('aria-label', 'Open ' + item.accessibleLabel);
                 card.onclick = () => onOpenDevice(item.deviceId, card);
             }
             if (trace) {
-                const traceButton = element('button', 'topology-diagram-link', 'Trace');
+                const actions = element('div', 'topology-diagram-actions');
+                const traceButton = element('button', 'btn btn-outline topology-diagram-link', 'Trace');
                 traceButton.type = 'button';
-                traceButton.setAttribute('aria-label', 'Trace ' + item.label.split('\n')[0]);
+                traceButton.setAttribute('aria-label', 'Trace ' + item.accessibleLabel);
                 traceButton.onclick = () => onTrace(endpointId, traceButton);
-                card.append(traceButton);
+                actions.append(traceButton);
                 if (open) {
-                    const openButton = element('button', 'topology-diagram-link', 'View Device');
+                    const openButton = element('button', 'btn btn-outline topology-diagram-link', 'View Device');
                     openButton.type = 'button';
-                    openButton.setAttribute('aria-label', 'Open ' + item.label.split('\n')[0]);
+                    openButton.setAttribute('aria-label', 'Open ' + item.accessibleLabel);
                     openButton.onclick = () => onOpenDevice(item.deviceId, openButton);
-                    card.append(openButton);
+                    actions.append(openButton);
                 }
+                card.append(actions);
             }
             chart.append(card);
             nodeElements.set(item.id, card);
@@ -295,6 +328,11 @@
         for (const group of geometry.groups) {
             const boundary = element('section', 'topology-diagram-vlan');
             place(boundary, group);
+            const anchor = points.get(group.anchor);
+            if (group.containsSingleMember) {
+                boundary.classList.add('is-single-member');
+                boundary.style.setProperty('--topology-vlan-boundary-offset', group.x - anchor.x + 5 + 'px');
+            }
             boundary.append(element('h3', '', group.label));
             const list = element('ul');
             for (const item of group.details) list.append(element('li', '', item));
@@ -319,6 +357,7 @@
             chart.style.transform = 'scale(' + scale + ')';
             viewportBody.style.width = Math.ceil(geometry.width * scale) + 'px';
             viewportBody.style.height = Math.ceil(geometry.height * scale) + 'px';
+            viewport.style.height = 'min(' + Math.ceil(geometry.height * scale + 2) + 'px, 64vh, 550px)';
             viewport.scrollLeft = centerX * scale - viewport.clientWidth / 2;
             viewport.scrollTop = centerY * scale - viewport.clientHeight / 2;
             report.value = Math.round(scale * 100) + '%';
@@ -326,6 +365,7 @@
             increase.disabled = scale >= maxScale;
         }
         function fit() {
+            viewport.style.height = 'min(' + (geometry.height + 2) + 'px, 64vh, 550px)';
             setScale(Math.min(1, (viewport.clientWidth - 4) / geometry.width,
                 (viewport.clientHeight - 4) / geometry.height), true);
             viewport.scrollLeft = 0;

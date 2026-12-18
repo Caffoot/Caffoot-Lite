@@ -65,6 +65,38 @@ async function checkWorkspace({page, context, address, browser, tmp}) {
     await root.getByRole('table',{name:'Documented Port Membership'}).waitFor();
     assert.match(await root.getByRole('table',{name:'Documented Port Membership'}).innerText(), /Fictional Switch.*Port 25.*VLAN 42/s);
     assert.doesNotMatch(await root.innerText(), /Workshop Sentinel|Private Note Sentinel/);
+    for (const theme of ['light','dark']) {
+        await page.evaluate(value => caffootSetTheme(value),theme);
+        for (const width of [1440,390,320]) {
+            await page.setViewportSize({width,height:950});
+            await root.locator('.topology-diagram-vlan.is-single-member').waitFor();
+            const facts = await root.evaluate(workspace => {
+                const heading = workspace.querySelector('.topology-diagram-node-label');
+                const boundary = workspace.querySelector('.topology-diagram-vlan.is-single-member');
+                const control = workspace.querySelector('.topology-diagram-actions button');
+                const physical = workspace.querySelector('.topology-diagram-edge');
+                const member = [...workspace.querySelectorAll('.topology-diagram-node')]
+                    .find(node => node.textContent.includes('Fictional Switch'));
+                const boundaryBox = boundary.getBoundingClientRect();
+                const memberBox = member.getBoundingClientRect();
+                return {
+                    pageFits:document.documentElement.scrollWidth <= innerWidth,
+                    style:getComputedStyle(boundary,'::before').borderTopStyle,
+                    physicalStyle:getComputedStyle(physical).strokeDasharray,
+                    typography:getComputedStyle(heading).fontSize,
+                    sameRow:Math.abs(boundaryBox.y - memberBox.y) < 1 && boundaryBox.x > memberBox.right,
+                    controlHeight:control.getBoundingClientRect().height,
+                    sharedButton:control.matches('.btn.btn-outline')
+                };
+            });
+            assert.deepEqual({...facts,controlHeight:Math.round(facts.controlHeight)},
+                {pageFits:true,style:'dashed',physicalStyle:'none',typography:'14px',sameRow:true,
+                    controlHeight:44,sharedButton:true}, theme + ' ' + width + ' px');
+        }
+    }
+    await page.setViewportSize({width:1440,height:950});
+    await page.evaluate(() => caffootSetTheme('light'));
+
     await root.getByRole('button',{name:/Trace Fictional Switch · Port 25/}).click();
     assert.equal(await root.locator('.topology-diagram-edge.is-traced').count(),1);
     await root.getByRole('button',{name:/Open Fictional Server · Port 25/}).click();
@@ -98,7 +130,7 @@ async function checkWorkspace({page, context, address, browser, tmp}) {
     await page.keyboard.press('ArrowRight');
     assert.equal(await root.getByRole('tab',{name:'Dependencies',exact:true}).getAttribute('aria-selected'),'true');
     await root.getByText('Network Infrastructure',{exact:true}).waitFor();
-    assert.equal(await root.getByLabel('Network',{exact:true}).isVisible(),false);
+    assert.equal(await root.locator('#topology-filter-network').isVisible(),false);
     await root.getByRole('tab',{name:'Power',exact:true}).click();
     assert.match(await root.locator('tbody').innerText(), /PSU 2.*Fictional UPS.*Outlet 2/s);
     assert.equal(await root.getByRole('button',{name:'Outlet Detail',exact:true}).isVisible(),false);
@@ -129,9 +161,9 @@ async function checkWorkspace({page, context, address, browser, tmp}) {
         await reader.goto(address + '/inventory#topology');
         const region = reader.locator('[data-topology-workspace]');
         await region.getByRole('heading',{name:'Network Topology',exact:true}).waitFor();
-        await region.locator('.topology-diagram-node-label').filter({
-            hasText:/Fictional LAN · 192\.0\.2\.0\/24\s*Logical Network/
-        }).waitFor();
+        const logicalNetwork = region.locator('.topology-diagram-node.is-logical').filter({hasText:'Fictional LAN'});
+        await logicalNetwork.waitFor();
+        assert.match(await logicalNetwork.innerText(), /Fictional LAN · 192\.0\.2\.0\/24\s+Logical Network/);
         assert.equal(await reader.locator('#sidebar [data-tab="racks"]').isVisible(),false);
         assert.equal(await region.getByRole('tab',{name:'Power',exact:true}).isVisible(),false);
         assert.equal(await region.getByRole('tab',{name:'Dependencies',exact:true}).isVisible(),false);
