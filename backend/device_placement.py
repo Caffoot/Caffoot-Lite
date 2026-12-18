@@ -1,5 +1,7 @@
 """Classify Device placement independently of central rack occupancy."""
 
+from .connected_device_types import NETWORK_VIDEO_RECORDER
+
 
 def is_vertical_pdu(device):
     return (device.get('type') == 'PDU' and not device.get('isVirtual') and
@@ -37,6 +39,12 @@ def validate_device_placement(device):
 
 def validate_new_device_placement(device, previous=None):
     """Keep historical placements but prevent newly restricted associations."""
+    if device.get('type') == NETWORK_VIDEO_RECORDER:
+        mount = device.get('mountType')
+        recorded = (previous and previous.get('type') == device['type'] and previous.get('mountType') == mount)
+        rack_shelf = mount == 'Tabletop / Shelf Mounted' and device.get('rackShelfAccessoryId')
+        if not recorded and not rack_shelf and mount not in ('Rack Mounted', 'Shelf Mounted', 'On A Desk'):
+            raise ValueError('Choose Rack Mounted, On A Shelf or On A Desk for a Network Video Recorder.')
     kind = str(device.get('type', '')).strip().lower()
     if kind not in ('printer', 'scanner', 'laptop', 'tablet'):
         return

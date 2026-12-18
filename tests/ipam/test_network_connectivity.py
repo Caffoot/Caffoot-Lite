@@ -1,0 +1,322 @@
+"""Fictional inventory tests for durable endpoints, sockets and cables."""
+
+from concurrent.futures import ThreadPoolExecutor
+import json
+from pathlib import Path
+import sqlite3
+from tempfile import TemporaryDirectory
+import time
+import unittest
+
+from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
+from backend.connected_device_types import NETWORK_VIDEO_RECORDER, POE_INJECTOR
+from backend.mfa import code_at, new_secret
+from backend.network_connectivity import (
+    create_network_connectivity_tables, create_wall_sockets, delete_network_cable,
+    guard_accessory_network_endpoints, guard_connectivity_location_change,
+    guard_device_network_endpoints, network_connectivity, network_endpoint_owner,
+    network_poe_edges, resolve_network_endpoint, save_network_cable, trace_network_endpoint,
+    validate_network_connectivity_storage,
+)
+from backend.permissions import create_user
+from backend.schema import initialise_database
+from backend.vlan_memberships import create_vlan_membership_tables, has_vlan_membership_storage
+from enabled_inventory import enable_inventory_features
+
+
+def group(device, position, interface=None):
+    return {'kind': 'group', 'deviceId': device, 'groupId': 'hardware',
+            'position': position, **({'interfaceId': interface} if interface else {})}
+
+
+def patch(position):
+    return {'kind': 'patch', 'accessoryId': 'panel', 'position': position}
+
+
+def socket(socket_id):
+    return {'kind': 'socket', 'socketId': socket_id}
+
+
+def open_database(path):
+    connection = sqlite3.connect(path, timeout=10)
+    connection.execute('PRAGMA foreign_keys=ON')
+    return connection
+
+
+class NetworkConnectivityTests(unittest.TestCase):
+
+    def setUp(self):
+        directory = self.enterContext(TemporaryDirectory())
+        self.path = Path(directory) / 'network-test.sqlite3'
+        self.db = open_database(self.path)
+        self.addCleanup(self.db.close)
+        initialise_database(self.db)
+        enable_inventory_features(self.db)
+        self.owner, secret = bootstrap_first_admin(self.db, 'network-owner', 'Fictional password')
+        confirm_admin_mfa(self.db, self.owner, code_at(secret, time.time()))
+        if not self.db.execute("""SELECT 1 FROM sqlite_schema
+                                  WHERE name='connected_network_endpoints'""").fetchone():
+            self.db.execute('BEGIN IMMEDIATE')
+            create_network_connectivity_tables(self.db)
+            self.db.commit()
+        self.db.execute("INSERT OR REPLACE INTO inventory_settings VALUES('deviceLocations',?)",
+                        (json.dumps(['Office 01', 'Office 02']),))
+        self.db.execute('INSERT INTO inventory_racks VALUES (?,?,?)',
+                        ('rack', json.dumps({'id': 'rack', 'name': 'Network Rack'}), 0))
+        self.db.execute('INSERT INTO inventory_rack_accessories VALUES (?,?,?,?)',
+                        ('panel', 'rack', json.dumps({'id': 'panel', 'rackId': 'rack', 'type': 'patch',
+                                                      'name': 'Patch Panel 01', 'portCount': 24}), 0))
+        for ordinal, (identity, name, device_type) in enumerate((
+                ('switch', 'Switch 01', 'Switch'), ('server', 'Server 01', 'Server - Physical'),
+                ('access', 'Access Point 01', 'Access Point'), ('injector', 'Injector 01', POE_INJECTOR),
+                ('legacy', 'Legacy Injector', 'PoE Injector'), ('legacy-nvr', 'Legacy NVR', 'NVR'),
+                ('nvr', 'Cameras NVR', NETWORK_VIDEO_RECORDER))):
+            record = {'id': identity, 'name': name, 'type': device_type}
+            if identity in ('injector', 'legacy'):
+                record['typeDetails'] = {'poeChannelCount': 2}
+            self.db.execute('INSERT INTO inventory_devices VALUES (?,?,?,?,?)',
+                            (identity, name, json.dumps(record), 0, ordinal))
+            details = {'portGroups': [{'id': 'hardware', 'count': 1000000}],
+                       'networkInterfaces': [{'id': 'named', 'name': 'Recorded port name',
+                                              'portGroupId': 'hardware', 'addresses': []}]}
+            self.db.execute('INSERT INTO inventory_batch1_devices VALUES (?,?)', (identity, json.dumps(details)))
+        self.db.commit()
+
+    def cable(self, first, second, **kwargs):
+        return save_network_cable(self.db, self.owner, endpoint_a=first, endpoint_b=second, **kwargs)
+
+    def endpoint_id(self, reference):
+        self.db.execute('BEGIN IMMEDIATE')
+        try:
+            identity = resolve_network_endpoint(self.db, self.owner, reference)
+            self.db.commit()
+            return identity
+        except BaseException:
+            self.db.rollback()
+            raise
+
+    def device_only_user(self):
+        identity = create_user(self.db, self.owner, 'device-reader', 'Fictional password')
+        self.db.execute('UPDATE accounts SET mfa_secret=?,mfa_confirmed=1 WHERE id=?',
+                        (new_secret(), identity))
+        self.db.execute("INSERT INTO account_permission_overrides VALUES (?,'Devices','edit')", (identity,))
+        self.db.commit()
+        return identity
+
+    def test_canonical_occupancy_and_passive_through_trace(self):
+        wall = create_wall_sockets(self.db, self.owner, location='Office 01',
+                                   kind='network', references=['A12'])[0]
+        first = self.cable(group('switch', 8), patch(12))
+        second = self.cable(patch(12), socket(wall['id']))
+        third = self.cable(socket(wall['id']), group('server', 1))
+        switch = self.endpoint_id(group('switch', 8))
+        server = self.endpoint_id(group('server', 1))
+        wanted = {first['id'], second['id'], third['id']}
+        for start in (switch, server):
+            traced = trace_network_endpoint(self.db, self.owner, start)
+            self.assertEqual({row['id'] for row in traced['cables']}, wanted)
+        for a, b in ((patch(12), group('access', 1)), (socket(wall['id']), group('access', 1)),
+                     (group('access', 1), group('switch', 8)), (patch(12), group('switch', 8))):
+            before = list(self.db.iterdump())
+            with self.assertRaises(ValueError):
+                self.cable(a, b)
+            self.assertEqual(list(self.db.iterdump()), before)
+        delete_network_cable(self.db, self.owner, cable_id=second['id'], expected=second)
+        self.assertEqual([row['id'] for row in trace_network_endpoint(self.db, self.owner, switch)['cables']],
+                         [first['id']])
+        self.assertEqual(self.endpoint_id(socket(wall['id'])), network_endpoint_for_socket(self.db, wall['id']))
+
+    def test_named_interface_maps_only_when_explicit_and_preserves_id(self):
+        named = {'kind': 'interface', 'deviceId': 'switch', 'interfaceId': 'named'}
+        cable = self.cable(named, group('server', 1))
+        named_id = self.endpoint_id(named)
+        self.assertEqual(network_endpoint_owner(self.db, named_id)['kind'], 'interface')
+        before = self.db.execute("SELECT details FROM inventory_batch1_devices WHERE identity='switch'").fetchone()
+        self.assertEqual(self.endpoint_id(group('switch', 8, 'named')), named_id)
+        self.assertEqual(self.endpoint_id(group('switch', 8)), named_id)
+        self.assertEqual(self.endpoint_id(named), named_id)
+        self.assertEqual(self.db.execute("SELECT details FROM inventory_batch1_devices WHERE identity='switch'").fetchone(),
+                         before)
+        self.assertEqual(network_connectivity(self.db, self.owner)['cables'], [cable])
+        with self.assertRaises(ValueError):
+            self.endpoint_id(group('switch', 9, 'named'))
+
+    def test_sparse_large_group_and_count_change_preserve_referenced_identity(self):
+        last = self.endpoint_id(group('switch', 1000000))
+        retained = self.endpoint_id(group('switch', 3))
+        self.assertEqual(self.db.execute('SELECT COUNT(*) FROM connected_network_endpoints').fetchone(), (2,))
+        cable = self.cable(last, group('server', 1))
+        proposed = {'id': 'switch', 'name': 'Switch 01', 'type': 'Switch'}
+        reduced = {'portGroups': [{'id': 'hardware', 'count': 8}]}
+        self.db.execute('BEGIN IMMEDIATE')
+        with self.assertRaisesRegex(ValueError, 'Resolve documented'):
+            guard_device_network_endpoints(self.db, 'switch', proposed, reduced)
+        self.db.rollback()
+        delete_network_cable(self.db, self.owner, cable_id=cable['id'], expected=cable)
+        self.db.execute('BEGIN IMMEDIATE')
+        guard_device_network_endpoints(self.db, 'switch', proposed, reduced)
+        self.db.commit()
+        self.assertIsNone(network_endpoint_owner(self.db, last))
+        self.assertEqual(self.endpoint_id(group('switch', 3)), retained)
+
+    def test_bulk_sockets_preserve_location_id_and_category(self):
+        saved = create_wall_sockets(self.db, self.owner, location='Office 01', kind='network',
+                                    references=['A1', 'A2'])
+        power = create_wall_sockets(self.db, self.owner, location='Office 01', kind='power',
+                                    references=['a1'])
+        self.assertEqual(power[0]['locationId'], saved[0]['locationId'])
+        before = list(self.db.iterdump())
+        with self.assertRaisesRegex(ValueError, 'already exists'):
+            create_wall_sockets(self.db, self.owner, location='Office 01', kind='network',
+                                references=['A3', ' a2 '])
+        self.assertEqual(list(self.db.iterdump()), before)
+        with self.assertRaises(ValueError):
+            self.cable(socket(power[0]['id']), group('server', 2))
+        self.db.execute('BEGIN IMMEDIATE')
+        guard_connectivity_location_change(self.db, 'Office 01', 'Renamed Office')
+        self.db.commit()
+        self.assertEqual(self.db.execute('SELECT id,name FROM connected_locations').fetchone(),
+                         (saved[0]['locationId'], 'Renamed Office'))
+        self.db.execute('BEGIN IMMEDIATE')
+        with self.assertRaisesRegex(ValueError, 'Resolve'):
+            guard_connectivity_location_change(self.db, 'Renamed Office', None)
+        self.db.rollback()
+
+    def test_projection_and_restricted_cross_section_mutation(self):
+        recorded = self.cable(group('switch', 1), patch(1))
+        device_id = self.endpoint_id(group('switch', 1))
+        reader = self.device_only_user()
+        graph = network_connectivity(self.db, reader)
+        self.assertEqual([row['id'] for row in graph['endpoints']], [device_id])
+        self.assertEqual(graph['cables'], [])
+        self.assertEqual(trace_network_endpoint(self.db, reader, device_id)['cables'], [])
+        with self.assertRaises(PermissionError):
+            save_network_cable(self.db, reader, endpoint_a=group('switch', 2), endpoint_b=patch(2))
+        before = list(self.db.iterdump())
+        with self.assertRaises(ValueError):
+            delete_network_cable(self.db, reader, cable_id=recorded['id'], expected=recorded)
+        self.assertEqual(list(self.db.iterdump()), before)
+        event = json.loads(self.db.execute(
+            'SELECT record_json FROM inventory_change_history WHERE record_json LIKE "%Network Connection%" ORDER BY rowid DESC LIMIT 1').fetchone()[0])
+        self.assertEqual(event['changes'][0]['connectedSections'], ['Devices', 'Racks'])
+        self.assertNotIn('record_json', event['changes'][0])
+
+    def test_membership_blocks_shrink_retype_and_delete_without_disclosing_membership(self):
+        endpoint_id = self.endpoint_id(group('switch', 1))
+        if not has_vlan_membership_storage(self.db):
+            create_vlan_membership_tables(self.db)
+        self.db.execute(
+            """INSERT INTO connected_vlan_memberships
+               (endpoint_id,untagged_state,tagged_state) VALUES (?, 'not-a-member','not-recorded')""",
+            (endpoint_id,),
+        )
+        self.db.commit()
+        # Explicit validation remains effective even in an older test/import
+        # connection without SQLite's supplementary foreign-key checking.
+        self.db.execute('PRAGMA foreign_keys=OFF')
+        snapshot = list(self.db.iterdump())
+        for proposed, active in (({'type': 'Switch'}, {'portGroups': []}),
+                                 ({'type': 'Virtual Machine'}, {}), (None, {})):
+            with self.subTest(proposed=proposed):
+                self.db.execute('BEGIN IMMEDIATE')
+                with self.assertRaisesRegex(ValueError, '^Resolve documented endpoint relationships'):
+                    guard_device_network_endpoints(self.db, 'switch', proposed, active)
+                self.db.rollback()
+                self.assertEqual(list(self.db.iterdump()), snapshot)
+
+    def test_retype_preserves_existing_documented_poe_source(self):
+        self.cable(group('switch', 1), group('server', 1), poe_source='a',
+                   validate_power=lambda connection, edges: None)
+        validate_network_connectivity_storage(self.db)
+        snapshot = list(self.db.iterdump())
+        self.db.execute('BEGIN IMMEDIATE')
+        with self.assertRaisesRegex(ValueError, '^Resolve documented endpoint relationships'):
+            guard_device_network_endpoints(self.db, 'switch', {'type': 'Server'})
+        self.db.rollback()
+        self.assertEqual(list(self.db.iterdump()), snapshot)
+
+    def test_custom_types_with_matching_display_names_do_not_gain_specialised_ports(self):
+        with self.assertRaisesRegex(ValueError, 'available network endpoint'):
+            self.endpoint_id({'kind': 'injector-in', 'deviceId': 'legacy', 'position': 1})
+        with self.assertRaisesRegex(ValueError, 'document a PoE source'):
+            self.cable(group('legacy-nvr', 1), group('access', 1), poe_source='a',
+                       validate_power=lambda connection, edges: None)
+        saved = self.cable(group('nvr', 1), group('access', 1), poe_source='a',
+                           validate_power=lambda connection, edges: None)
+        self.assertIsNotNone(saved['poeSource'])
+
+    def test_stale_snapshots_and_referenced_patch_deletion(self):
+        first = self.cable(group('switch', 1), patch(10))
+        modified = self.cable(group('switch', 1), patch(12), cable_id=first['id'], expected=first)
+        before = list(self.db.iterdump())
+        with self.assertRaises(ValueError):
+            delete_network_cable(self.db, self.owner, cable_id=first['id'], expected=first)
+        self.assertEqual(list(self.db.iterdump()), before)
+        self.db.execute('BEGIN IMMEDIATE')
+        with self.assertRaisesRegex(ValueError, 'Resolve documented'):
+            guard_accessory_network_endpoints(self.db, 'panel', None)
+        self.db.rollback()
+        delete_network_cable(self.db, self.owner, cable_id=modified['id'], expected=modified)
+        self.db.execute('BEGIN IMMEDIATE')
+        guard_accessory_network_endpoints(self.db, 'panel', None)
+        self.db.commit()
+        self.assertEqual(self.db.execute(
+            "SELECT COUNT(*) FROM connected_network_endpoints WHERE accessory_id='panel'").fetchone(), (0,))
+
+    def test_concurrent_claims_cannot_occupy_a_single_port_twice(self):
+        def attempt(device):
+            with open_database(self.path) as connection:
+                try:
+                    save_network_cable(connection, self.owner, endpoint_a=group('switch', 5),
+                                       endpoint_b=group(device, 1))
+                except ValueError:
+                    return 'blocked'
+                return 'saved'
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            self.assertEqual(sorted(pool.map(attempt, ('server', 'access'))), ['blocked', 'saved'])
+        self.assertEqual(self.db.execute('SELECT COUNT(*) FROM connected_network_cables').fetchone(), (1,))
+
+    def test_explicit_poe_resolves_passive_path_and_failed_validation_rolls_back(self):
+        evaluations = []
+        validator = lambda _, edges: evaluations.append(edges)
+        self.cable(group('switch', 2), patch(2), poe_source='a', validate_power=validator)
+        self.assertEqual(evaluations, [()])
+        before = list(self.db.iterdump())
+        with self.assertRaises(RuntimeError):
+            self.cable(patch(2), group('access', 2))
+        self.assertEqual(list(self.db.iterdump()), before)
+
+        def reject(_, edges):
+            self.assertEqual(edges, (('switch', 'access'),))
+            raise ValueError('Documented power cycle')
+
+        with self.assertRaisesRegex(ValueError, 'Documented power cycle'):
+            self.cable(patch(2), group('access', 2), validate_power=reject)
+        self.assertEqual(list(self.db.iterdump()), before)
+        self.cable(patch(2), group('access', 2), validate_power=validator)
+        self.assertEqual(network_poe_edges(self.db), (('switch', 'access'),))
+        self.assertEqual(network_poe_edges(self.db, self.device_only_user()), ())
+
+    def test_injector_pairs_only_corresponding_documented_channels(self):
+        def entry(direction, number):
+            return {'kind': 'injector-' + direction, 'deviceId': 'injector', 'position': number}
+
+        self.cable(group('switch', 1), entry('in', 1))
+        self.cable(entry('out', 2), group('server', 1))
+        starting = self.endpoint_id(group('switch', 1))
+        self.assertEqual(len(trace_network_endpoint(self.db, self.owner, starting)['cables']), 1)
+        self.cable(entry('out', 1), group('access', 1), poe_source='a',
+                   validate_power=lambda _connection, _edges: None)
+        self.assertEqual(len(trace_network_endpoint(self.db, self.owner, starting)['cables']), 2)
+        self.assertEqual(network_poe_edges(self.db), (('injector', 'access'),))
+
+
+def network_endpoint_for_socket(connection, identity):
+    return connection.execute(
+        'SELECT id FROM connected_network_endpoints WHERE socket_id=?', (identity,),
+    ).fetchone()[0]
+
+
+if __name__ == '__main__':
+    unittest.main()

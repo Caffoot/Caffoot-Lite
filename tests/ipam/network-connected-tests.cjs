@@ -1,0 +1,87 @@
+/* Verify the approved network editor against authenticated HTTPS and persisted SQLite. */
+'use strict';
+
+const assert = require('node:assert/strict');
+const {run} = require('../fixtures/browser-session.cjs');
+
+async function checkNetworkConnectivity({page, context, address}) {
+    const session = await (await context.request.get(address + '/api/session')).json();
+    const headers = {Origin: address, 'X-CSRF-Token': session.csrf_token};
+    for (const id of ['willow', 'birch']) {
+        const response = await context.request.post(address + '/api/devices/create', {headers, data: {
+            record: {id, name: id === 'willow' ? 'Willow Switch' : 'Birch Switch',
+                type: 'Switch', mountType: 'Desktop', location: 'Office'},
+            networking: {details: {portGroups: [{id: 'new-0123456789abcdef', portType: 'Ethernet', count: 12}]}, reviews: {}},
+        }});
+        assert.equal(response.status(), 200, await response.text());
+    }
+    await page.reload();
+    await page.locator('#app[aria-busy="false"]').waitFor();
+    await page.evaluate(() => openDeviceDetailView('willow'));
+    await page.getByRole('tab', {name: 'Hardware', exact: true}).click();
+    const hardware = page.locator('#device-details-panel-hardware');
+    assert.equal(await hardware.getByRole('button', {name: 'Port 12', exact: true}).count(), 1);
+    await page.getByRole('tab', {name: 'Network', exact: true}).click();
+    const networking = page.locator('#device-details-panel-network');
+    await networking.getByRole('button', {name: 'Port 12', exact: true}).click();
+    const form = networking.locator('.documented-port-form');
+    await form.waitFor();
+    for (const theme of ['light', 'dark']) {
+        await page.evaluate(value => caffootSetTheme(value), theme);
+        for (const width of [1440, 390, 320]) {
+            await page.setViewportSize({width, height: 844});
+            assert.ok(await form.evaluate(node => {
+                const paper = node.closest('#modal-content');
+                return paper.scrollWidth <= paper.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1;
+            }), JSON.stringify({theme, width}));
+        }
+    }
+    await form.getByLabel('Connection Type').selectOption('equipment');
+    await form.getByLabel('Connected To').selectOption('birch');
+    await form.getByLabel('Port', {exact: true}).selectOption({label: 'Port 1'});
+    const url = address + '/api/inventory/network-port-details';
+    const [saved] = await Promise.all([
+        page.waitForResponse(response => response.url() === url && response.request().method() === 'POST'),
+        form.getByRole('button', {name: 'Save', exact: true}).click(),
+    ]).catch(async error => {
+        throw Error(error.message + ': ' + await form.getByRole('alert', {includeHidden: true}).textContent() +
+            ' selects ' + JSON.stringify(await form.locator('select').evaluateAll(items => items.map(item => [item.getAttribute('aria-label'), item.value]))));
+    });
+    assert.equal(saved.status(), 200, await saved.text());
+    await form.waitFor({state: 'hidden'});
+    await networking.getByRole('button', {name: 'Port 12', exact: true}).click();
+    await form.waitFor();
+    assert.equal(await form.getByLabel('Connected To').inputValue(), 'birch');
+    assert.equal(await form.locator('select[aria-label="Port"]').locator(':checked').textContent(), 'Port 1');
+    const graphBefore = await (await context.request.get(address + '/api/inventory/connected-infrastructure')).json();
+    const current = graphBefore.cables[0];
+    const oldTarget = graphBefore.endpoints.find(row => row.deviceId === 'birch');
+    const edit = await context.request.post(url, {headers, data: {
+        endpoint: graphBefore.endpoints.find(row => row.deviceId === 'willow').id,
+        connection: {endpoint: {kind: 'group', deviceId: 'birch', groupId: oldTarget.groupId, position: 2},
+            poeSource: null, expected: current},
+    }});
+    assert.equal(edit.status(), 200, await edit.text());
+    const [stale] = await Promise.all([
+        page.waitForResponse(response => response.url() === url && response.request().method() === 'POST'),
+        form.getByRole('button', {name: 'Save', exact: true}).click(),
+    ]);
+    assert.notEqual(stale.status(), 200);
+    await form.getByRole('alert').waitFor();
+    assert.match(await form.getByRole('alert').textContent(), /no longer available|reopen|changed/i);
+    await form.getByRole('button', {name: 'Cancel'}).click();
+    assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Port 12');
+    const graphResponse = await context.request.get(address + '/api/inventory/connected-infrastructure');
+    assert.equal(graphResponse.status(), 200);
+    const graph = await graphResponse.json();
+    assert.equal(graph.cables.length, 1);
+    const destination = graph.endpoints.find(row => row.deviceId === 'birch' &&
+        [graph.cables[0].endpointA, graph.cables[0].endpointB].includes(row.id));
+    assert.equal(destination.position, 2, 'Rejected stale form did not overwrite the new destination.');
+}
+
+module.exports = {checkNetworkConnectivity};
+if (require.main === module) run(checkNetworkConnectivity).catch(error => {
+    console.error(error);
+    process.exitCode = 1;
+});

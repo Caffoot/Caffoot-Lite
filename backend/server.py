@@ -17,6 +17,8 @@ from .ipam_linking import link_device_to_ipam, unique_link_fields
 from .dhcp_claims import reviewed_pool_rows
 from .network_groups import change_network_group
 from .ipam_saves import change_independent_allocation, change_bulk_allocations
+from .connected_infrastructure import (CONNECTED_READ_ROUTES, CONNECTED_WRITE_ROUTES,
+                                       change_connected_inventory, read_connected_inventory)
 from .collection_saves import (StaleIpamReview, change_inventory_record, remove_linked_rack_shelf,
                                change_ipam_subnet_and_vlan_records,
                                delete_subnet_with_dependencies)
@@ -45,6 +47,8 @@ from .permissions import _admin
 from .smtp_settings import (config_path as smtp_config_path, public_settings as smtp_public_settings,
                             save_settings as save_smtp_settings, send_test_email)
 from .device_catalogue import change_device_catalogue
+from .infrastructure_dependencies import (DEPENDENCY_REQUEST_BYTES, change_dependency, project_dependencies,
+                                          StaleDependency, unique_dependency_fields)
 from .reset_inventory import reset_inventory
 from .service_desk import (read_ticket, read_ticket_assignment_choices, read_ticket_attachment,
                            read_ticket_categories, read_ticket_equipment_choices, read_ticket_list,
@@ -439,6 +443,16 @@ class Handler(BaseHTTPRequestHandler):
                         )],
                     }
                 self.respond(200, project_inventory_response(connection, account_id, result))
+        elif self.path == "/api/devices/dependencies":
+            with connect() as connection:
+                connection.execute("BEGIN")
+                actor = authenticated_account(connection, self.headers.get("Cookie"))
+                if actor is None:
+                    self.respond(401, {"error": "unauthorised"})
+                elif not can_access(connection, actor, "Devices"):
+                    self.respond(403, {"error": "forbidden"})
+                else:
+                    self.respond(200, {"dependencies": project_dependencies(connection, actor)})
         elif self.path == "/api/devices/views":
             with connect() as connection:
                 actor = authenticated_account(connection, self.headers.get("Cookie"))
@@ -451,6 +465,19 @@ class Handler(BaseHTTPRequestHandler):
                     self.respond(403, {"error": "forbidden"})
                 except InventoryViewConflict as exc:
                     self.respond(409, {"error": str(exc), "code": "inventory_views_conflict"})
+        elif self.path in CONNECTED_READ_ROUTES:
+            with connect() as connection:
+                connection.execute("BEGIN")
+                account_id = authenticated_account(connection, self.headers.get("Cookie"))
+                if account_id is None:
+                    self.respond(401, {"error": "unauthorised"})
+                    return
+                try:
+                    result = read_connected_inventory(connection, account_id, self.path)
+                except PermissionError:
+                    self.respond(403, {"error": "forbidden"})
+                    return
+                self.respond(200, result)
         elif self.path == "/api/inventory/state":
             """Return one permission-filtered SQLite snapshot for the inventory UI."""
             with connect() as connection:
@@ -632,7 +659,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/account/photo":
             self.handle_profile_photo()
             return
-        if self.path in ("/api/account/profile", "/api/account/photo/remove",
+        if self.path in CONNECTED_WRITE_ROUTES or self.path in ("/api/account/profile", "/api/account/photo/remove",
                          "/api/users/create", "/api/users/profile", "/api/users/active",
                          "/api/users/admin", "/api/users/delete", "/api/users/reset-password", "/api/settings/email",
                          "/api/settings/email/test", "/api/account/password",
@@ -640,7 +667,8 @@ class Handler(BaseHTTPRequestHandler):
                          "/api/devices/edit/start", "/api/devices/edit/cancel",
                          "/api/devices/edit/save", "/api/devices/create",
                          "/api/devices/duplicate/preview", "/api/devices/duplicate", "/api/devices/views",
-                         "/api/devices/delete", "/api/devices/ipam/link", "/api/ipam/allocation/save",
+                         "/api/devices/delete", "/api/devices/ipam/link", "/api/devices/dependencies",
+                         "/api/ipam/allocation/save",
                          "/api/ipam/allocation/delete", "/api/ipam/allocation/bulk",
                          "/api/ipam/network-groups/save", "/api/ipam/subnets/save", "/api/ipam/subnets/delete", "/api/ipam/pools/review",
                          "/api/inventory/rack-shelves/remove", "/api/inventory/record/save",
@@ -1535,7 +1563,12 @@ class Handler(BaseHTTPRequestHandler):
             return
         length = self.headers.get("Content-Length")
         inventory_path = self.path.startswith(("/api/devices/", "/api/ipam/", "/api/inventory/"))
-        request_limit = MAX_IMPORT_BYTES if inventory_path and self.path != "/api/devices/ipam/link" else MAX_LOGIN_BYTES
+        if self.path == "/api/devices/dependencies":
+            request_limit = DEPENDENCY_REQUEST_BYTES
+        elif inventory_path and self.path != "/api/devices/ipam/link":
+            request_limit = MAX_IMPORT_BYTES
+        else:
+            request_limit = MAX_LOGIN_BYTES
         if length is None or not length.isdecimal() or not 0 < int(length) <= request_limit:
             self.respond(400, {"error": "invalid request size"})
             return
@@ -1554,12 +1587,15 @@ class Handler(BaseHTTPRequestHandler):
                                "/api/devices/duplicate/preview": unique_feature_fields,
                                "/api/devices/duplicate": unique_feature_fields,
                                "/api/devices/views": unique_view_fields,
+                               "/api/devices/dependencies": unique_dependency_fields,
                                "/api/devices/delete": unique_feature_fields,
                                "/api/inventory/record/save": unique_feature_fields,
                                "/api/ipam/subnets/save": unique_feature_fields,
                                "/api/ipam/allocation/save": unique_feature_fields,
                                "/api/ipam/allocation/bulk": unique_feature_fields,
                                "/api/users/reset-password": unique_directory_fields}.get(self.path)
+            if self.path in CONNECTED_WRITE_ROUTES:
+                duplicate_check = unique_feature_fields
             payload = json.loads(self.rfile.read(int(length)), object_pairs_hook=duplicate_check)
             if not isinstance(payload, dict):
                 raise ValueError("Invalid user request")
@@ -1599,6 +1635,8 @@ class Handler(BaseHTTPRequestHandler):
                         raise ValueError("Invalid IPAM repair request")
                     repaired = apply_ipam_repairs(connection, actor, payload["expectedFixes"])
                     result = {"status": "repaired", "count": repaired}
+                elif self.path in CONNECTED_WRITE_ROUTES:
+                    result = change_connected_inventory(connection, actor, self.path, payload)
                 elif self.path == "/api/inventory/reset":
                     if payload != {"confirmed": True}:
                         raise ValueError("Clean Start confirmation required")
@@ -1706,6 +1744,12 @@ class Handler(BaseHTTPRequestHandler):
                 elif self.path == "/api/devices/ipam/link":
                     result = link_device_to_ipam(connection, actor,
                         read_session_cookie(self.headers.get("Cookie")), payload)
+                elif self.path == "/api/devices/dependencies":
+                    if set(payload) != {"dependencyId", "record", "expected"}:
+                        raise ValueError("Invalid dependency request.")
+                    saved = change_dependency(connection, actor, payload["dependencyId"], payload["record"],
+                                              expected=payload["expected"])
+                    result = {"dependency": saved}
                 elif self.path == "/api/devices/views":
                     result = save_inventory_view(connection, actor, read_session_cookie(self.headers.get("Cookie")), payload)
                 elif self.path in ("/api/devices/duplicate/preview", "/api/devices/duplicate"):
@@ -1959,13 +2003,13 @@ class Handler(BaseHTTPRequestHandler):
         except DuplicationRowError as exc:
             self.respond(400, {"error": str(exc), "row": exc.row, "field": exc.field})
             return
-        except StaleIpamReview as exc:
+        except (StaleIpamReview, StaleDependency) as exc:
             self.respond(409, {"error": str(exc)})
             return
         except (ValueError, TypeError, sqlite3.IntegrityError) as exc:
             message = str(exc)
             # This fixed identity message contains no hidden record details.
-            if not isinstance(exc, DeviceIdentityConflict) and self.path not in ("/api/devices/ipam/link", "/api/devices/views") and self.path.startswith(("/api/devices/", "/api/ipam/", "/api/inventory/")):
+            if not isinstance(exc, DeviceIdentityConflict) and self.path not in ("/api/devices/ipam/link", "/api/devices/views", "/api/devices/dependencies") and self.path.startswith(("/api/devices/", "/api/ipam/", "/api/inventory/")):
                 with connect() as connection:
                     actor = authenticated_account(connection, self.headers.get("Cookie"))
                     if not all(can_access(connection, actor, section)

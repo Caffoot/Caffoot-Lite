@@ -9,6 +9,10 @@ from .equipment_lifecycle import DEFAULT_LIFESPANS, VIRTUAL_TYPES
 from .inventory import reconstruct_inventory, shared_location_names
 from .device_rack_fields import prepare_device_rack_fields
 from .device_saves import require_host_guests_resolved
+from .infrastructure_dependencies import require_device_dependencies_resolved
+from .connected_device_types import CONNECTED_DEVICE_TYPES, public_connected_device_type_name
+from .network_connectivity import guard_connectivity_location_change, guard_device_network_endpoints
+from .power_connections import protect_power_equipment_change
 from .normalisation_pipeline import PUBLISHED_DEFAULTS
 from .normalisation_validation import validate_normalisation_devices
 from .permissions import can_access
@@ -37,12 +41,19 @@ def change_device_catalogue(connection, account_id, kind, operation, old_name,
     key = "deviceTypes" if kind == "type" else "deviceLocations"
     field = "type" if kind == "type" else "location"
     name = new_name.strip()
+    if kind == "type" and not archive_operation and (
+            old_name in CONNECTED_DEVICE_TYPES or name in CONNECTED_DEVICE_TYPES):
+        raise ValueError("Use the approved name for this built-in Device Type.")
     connection.execute("BEGIN IMMEDIATE")
     try:
         if not can_access(connection, account_id, "Devices", edit=True):
             raise PermissionError("Section edit permission was revoked")
         state = reconstruct_inventory(connection)
         raw_list = state.get(key, PUBLISHED_DEFAULTS[key])
+        if key == "deviceTypes" and isinstance(raw_list, list):
+            renamed_types = {original for _, original in connection.execute(
+                "SELECT name,original_name FROM equipment_lifecycle_types WHERE name<>original_name")}
+            raw_list = list(dict.fromkeys([*raw_list, *(kind for kind in CONNECTED_DEVICE_TYPES if kind not in renamed_types)]))
         if not isinstance(raw_list, list):
             raise ValueError("Invalid managed catalogue")
         original_list = list(raw_list)
@@ -55,7 +66,7 @@ def change_device_catalogue(connection, account_id, kind, operation, old_name,
         if kind == "type" and operation in ("add", "rename"):
             renamed = {original for _, original in connection.execute(
                 "SELECT name,original_name FROM equipment_lifecycle_types WHERE name<>original_name")}
-            fallback = set(DEFAULT_LIFESPANS) - renamed
+            fallback = (set(DEFAULT_LIFESPANS) | set(CONNECTED_DEVICE_TYPES)) - renamed
             if name.casefold() == "server" and name.casefold() != old_name.casefold():
                 raise ValueError("Server is the existing physical server type.")
             if name != old_name and any(
@@ -115,8 +126,9 @@ def change_device_catalogue(connection, account_id, kind, operation, old_name,
             if bool(current and current[0]) == archived:
                 raise FileExistsError("Device Type availability changed. Refresh the inventory.")
             connection.execute(
-                "INSERT INTO equipment_lifecycle_types(name,archived) VALUES(?,?) "
-                "ON CONFLICT(name) DO UPDATE SET archived=excluded.archived", (old_name, int(archived)))
+                "INSERT INTO equipment_lifecycle_types(name,archived,original_name) VALUES(?,?,?) "
+                "ON CONFLICT(name) DO UPDATE SET archived=excluded.archived",
+                (old_name, int(archived), old_name if old_name in CONNECTED_DEVICE_TYPES else None))
             if old_name not in raw_list:
                 connection.execute(
                     "INSERT INTO inventory_settings(key,value_json) VALUES(?,?) "
@@ -124,7 +136,7 @@ def change_device_catalogue(connection, account_id, kind, operation, old_name,
                     (key, json.dumps([*raw_list, old_name], ensure_ascii=False, allow_nan=False)))
             connection.execute("UPDATE equipment_lifecycle_settings SET revision=revision+1")
             record_actor_event(connection, account_id, kind="Device types", action="Updated",
-                label=old_name, reason="Inventory saved", fields=["Availability"],
+                label=public_connected_device_type_name(old_name), reason="Inventory saved", fields=["Availability"],
                 before={"Availability": "Available" if archived else "Archived"},
                 after={"Availability": "Archived" if archived else "Available"})
             connection.commit()
@@ -149,12 +161,18 @@ def change_device_catalogue(connection, account_id, kind, operation, old_name,
             graphics.pop(old_name, None)
         state["deviceTypeGraphics"] = graphics
 
+        if kind == "location" and operation in ("rename", "delete"):
+            guard_connectivity_location_change(connection, old_name, name if operation == "rename" else None)
+
         new_value = name if operation == "rename" else "Unknown"
         updated = {device["id"]: dict(device, **{field: new_value}) for device in affected}
         for device in affected:
             if kind == "location":
                 prepare_device_rack_fields(connection, updated[device["id"]], device)
             require_host_guests_resolved(state["devices"], device, updated[device["id"]])
+            require_device_dependencies_resolved(connection, device, updated[device["id"]])
+            guard_device_network_endpoints(connection, device["id"], updated[device["id"]])
+            protect_power_equipment_change(connection, device, updated[device["id"]])
         state["devices"] = [updated.get(device["id"], device)
                             for device in state["devices"]]
         updated_racks = {rack["id"]: dict(rack, location=new_value) for rack in affected_racks}
@@ -186,9 +204,10 @@ def change_device_catalogue(connection, account_id, kind, operation, old_name,
             )
         if kind == "type":
             if operation in ("add", "rename"):
+                lifecycle_name = old_name if operation == "rename" else name
                 connection.execute(
-                    "INSERT OR IGNORE INTO equipment_lifecycle_types(name) VALUES(?)",
-                    (old_name if operation == "rename" else name,))
+                    "INSERT OR IGNORE INTO equipment_lifecycle_types(name,original_name) VALUES(?,?)",
+                    (lifecycle_name, lifecycle_name if lifecycle_name in CONNECTED_DEVICE_TYPES else None))
             if operation == "rename":
                 connection.execute(
                     "UPDATE equipment_lifecycle_types SET name=? WHERE name=?", (name, old_name))

@@ -1,0 +1,109 @@
+"""Verify existing Device storage for approved recording and injector hardware."""
+
+import json
+import sqlite3
+import time
+import unittest
+from unittest.mock import patch
+
+from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
+from backend.advanced_inventory_storage import active_records
+from backend.connected_device_types import NETWORK_VIDEO_RECORDER, POE_INJECTOR
+from backend.device_catalogue import change_device_catalogue
+from backend.device_hardware import validate_device_hardware
+from backend.device_placement import validate_new_device_placement
+from backend.device_saves import create_device
+from backend.inventory import ImportRejected, reconstruct_inventory, require_legacy_replacement_compatible
+from backend.mfa import code_at
+from backend.schema import initialise_database
+from enabled_inventory import enable_inventory_features
+
+
+class ConnectedDeviceTypeTests(unittest.TestCase):
+    def setUp(self):
+        self.database = sqlite3.connect(':memory:')
+        self.addCleanup(self.database.close)
+        self.database.execute('PRAGMA foreign_keys=ON')
+        initialise_database(self.database)
+        enable_inventory_features(self.database)
+        self.owner, secret = bootstrap_first_admin(self.database, 'owner', 'Fictional password')
+        confirm_admin_mfa(self.database, self.owner, code_at(secret, time.time()))
+
+    def record(self, identity, kind, details):
+        return dict(id=identity, type=kind, name=identity, location='Office',
+                    mountType='On A Desk', typeDetails=details)
+
+    def test_nvr_reuses_nas_storage_and_independent_port_groups(self):
+        storage = dict(storageType='SATA HDD', driveCount='2', storage='12', storageUnit='TB', raid='RAID 1')
+        nas = self.record('fictional-nas', 'NAS', storage)
+        nvr = self.record('fictional-nvr', NETWORK_VIDEO_RECORDER, dict(storage, cameraChannelCount='8'))
+        groups = [{'id': 'new-0123456789abcdef', 'portType': 'RJ45', 'maxSpeed': '1 Gbps', 'count': 8}]
+        create_device(self.database, self.owner, nas)
+        create_device(self.database, self.owner, nvr, networking={'details': {'portGroups': groups}, 'reviews': {}})
+        snapshot = reconstruct_inventory(self.database)
+        saved = {row['id']: row for row in snapshot['devices']}
+        self.assertEqual(saved['fictional-nas']['typeDetails'], storage)
+        self.assertEqual(saved['fictional-nvr']['typeDetails'], nvr['typeDetails'])
+        recorded_groups = active_records(snapshot, 'devices')['fictional-nvr']['portGroups']
+        self.assertEqual(len(recorded_groups), 1)
+        self.assertNotEqual(recorded_groups[0]['id'], groups[0]['id'])
+        self.assertEqual({key: value for key, value in recorded_groups[0].items() if key != 'id'},
+                         {'portType': 'RJ45', 'maxSpeed': '1 Gbps', 'count': 8})
+        with self.assertRaisesRegex(ValueError, 'Choose Rack Mounted, On A Shelf or On A Desk'):
+            create_device(self.database, self.owner, dict(nvr, id='not-saved', mountType='Standalone'))
+        self.assertFalse(snapshot['ipAllocations'])
+
+    def test_conventional_channel_count_never_creates_interfaces(self):
+        injector = self.record('fictional-injector', POE_INJECTOR, {'poeChannelCount': 6})
+        create_device(self.database, self.owner, injector)
+        saved = json.loads(self.database.execute(
+            'SELECT record_json FROM inventory_devices WHERE id=?', (injector['id'],)).fetchone()[0])
+        self.assertEqual(saved['typeDetails'], {'poeChannelCount': 6})
+        self.assertNotIn('networkInterfaces', saved)
+        for kind in (POE_INJECTOR, NETWORK_VIDEO_RECORDER):
+            key = 'poeChannelCount' if kind == POE_INJECTOR else 'cameraChannelCount'
+            for value in (0, -1, 1.5, True, '2.0', '2e1', 'other', '9007199254740992'):
+                with self.subTest(kind=kind, value=value), self.assertRaisesRegex(ValueError, 'positive whole'):
+                    create_device(self.database, self.owner, self.record('invalid', kind, {key: value}))
+        with self.assertRaisesRegex(ImportRejected, 'cannot remove Connected Infrastructure'):
+            require_legacy_replacement_compatible(self.database)
+        self.assertEqual(self.database.execute('SELECT count(*) FROM inventory_devices').fetchone(), (1,))
+
+    def old_database(self):
+        old = sqlite3.connect(':memory:')
+        self.addCleanup(old.close)
+        old.execute('PRAGMA foreign_keys=ON')
+        with patch('backend.schema.SCHEMA_VERSION', 37):
+            initialise_database(old)
+        enable_inventory_features(old)
+        owner, secret = bootstrap_first_admin(old, 'owner', 'Fictional password')
+        confirm_admin_mfa(old, owner, code_at(secret, time.time()))
+        return old, owner
+
+    def test_schema_37_exact_custom_labels_and_hardware_have_no_new_meaning(self):
+        old, owner = self.old_database()
+        for identity, label, key in (
+                ('old-nvr', 'Network Video Recorder (NVR)', 'cameraChannelCount'),
+                ('old-injector', 'PoE Injector', 'poeChannelCount'),
+                ('old-alias', 'PoE Injector - Custom', 'poeChannelCount')):
+            with patch('backend.device_catalogue.CONNECTED_DEVICE_TYPES', ()):
+                change_device_catalogue(old, owner, 'type', 'add', '', label, [])
+            create_device(old, owner, dict(self.record(identity, label, {key: '3'}), mountType='Wall Mounted'))
+        saved = old.execute('SELECT id,name,record_json,revision,ordinal FROM inventory_devices ORDER BY id').fetchall()
+        initialise_database(old)
+        self.assertEqual(old.execute('SELECT id,name,record_json,revision,ordinal FROM inventory_devices ORDER BY id').fetchall(), saved)
+        for _, _, raw, _, _ in saved:
+            record = json.loads(raw)
+            key = next(iter(record['typeDetails']))
+            validate_device_hardware(dict(record, typeDetails={key: 'Still a custom field'}), record)
+            validate_new_device_placement(dict(record, mountType='Floor Standing'), record)
+
+    def test_schema_37_reserved_key_collision_stops_before_changing_data(self):
+        old, _ = self.old_database()
+        old.execute("INSERT INTO inventory_settings(key,value_json) VALUES('deviceTypes',?)",
+                    (json.dumps([NETWORK_VIDEO_RECORDER]),))
+        old.commit()
+        before = list(old.iterdump())
+        with self.assertRaisesRegex(ValueError, 'uses a reserved Connected Infrastructure key'):
+            initialise_database(old)
+        self.assertEqual(list(old.iterdump()), before)

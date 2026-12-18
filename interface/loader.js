@@ -95,7 +95,7 @@ async function initialiseInterface() {
     const pageStylesheetNames = [
         'dashboard', 'my-account', 'settings', 'device-details', 'devices',
         'device-inventory', 'device-management', 'ipam', 'racks', 'users',
-        'audit-trail', 'staff', 'equipment', 'stock', 'suppliers',
+        'audit-trail', 'staff', 'equipment', 'stock', 'suppliers', 'connected-power',
         'dashboard-lifecycle', 'settings-lifecycle', 'device-details-lifecycle', 'device-management-lifecycle', 'service-desk',
         'settings-email-templates'
     ];
@@ -113,6 +113,9 @@ async function initialiseInterface() {
     const equipmentStyle = document.createElement('style');
     equipmentStyle.textContent = interfaceStyles.get('equipment');
     document.head.append(equipmentStyle);
+    const connectedPowerStyle = document.createElement('style');
+    connectedPowerStyle.textContent = interfaceStyles.get('connected-power');
+    document.head.append(connectedPowerStyle);
     const supplierStyle = document.createElement('style');
     supplierStyle.textContent = interfaceStyles.get('suppliers');
     document.head.append(supplierStyle);
@@ -165,7 +168,13 @@ async function initialiseInterface() {
                                     const exportScript = document.createElement('script');
                                     exportScript.src = '/interface/topology-exports.js';
                                     exportScript.onerror = showInterfaceLoadError;
-                                    exportScript.onload = loadApplication;
+                                    exportScript.onload = () => {
+                                        const connectedPowerScript = document.createElement('script');
+                                        connectedPowerScript.src = '/interface/connected-power.js';
+                                        connectedPowerScript.onerror = showInterfaceLoadError;
+                                        connectedPowerScript.onload = loadApplication;
+                                        document.body.append(connectedPowerScript);
+                                    };
                                     document.body.append(exportScript);
                                 };
                                 document.body.append(emailTemplatesScript);

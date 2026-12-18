@@ -15,6 +15,9 @@ from .device_addresses import prepare_device_address, prepare_device_dhcp, is_ba
 from .device_rack_fields import prepare_device_rack_fields
 from .device_placement import validate_new_device_placement
 from .dhcp_claims import require_address_review, pool_networks, expected_status, STATIC_CONFIRMATION, RESERVATION
+from .infrastructure_dependencies import require_device_dependencies_resolved
+from .network_connectivity import guard_device_network_endpoints
+from .power_connections import protect_power_equipment_change
 from .device_storage import validate_device_storage
 from .device_hardware import validate_device_hardware
 from .equipment_lifecycle import (UNCHANGED_LIFECYCLE, require_selectable_device_type,
@@ -302,6 +305,7 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
         candidate = reconstruct_inventory(connection)
         previous = next(device for device in candidate["devices"] if device["id"] == device_id)
         record = preserve_device_collisions(record, previous)
+        require_device_dependencies_resolved(connection, previous, record)
         if _is_vm(previous):
             record = preserve_virtual_disk_history(record, previous)
         record = prepare_device_rack_fields(connection, record, previous)
@@ -351,6 +355,10 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
         require_selectable_device_type(connection, record.get('type'), previous.get('type'))
         _validate_device_identity_change(connection, previous, record)
         _validate_vm_record(candidate["devices"], record, previous)
+        pending_network = (advanced[2] if advanced is not None else
+                           port_group_change[1] if port_group_change is not None else None)
+        guard_device_network_endpoints(connection, device_id, record, pending_network)
+        protect_power_equipment_change(connection, previous, record)
         drives = stage_virtual_drives(connection, account_id, candidate, record,
                                       virtual_drives, section, virtual=_is_vm(record))
         guest_ids = {device["id"] for device in candidate["devices"]
@@ -714,6 +722,9 @@ def delete_reserved_device(connection, account_id, device_id, revision, related_
         if connection.execute('SELECT 1 FROM device_assignments WHERE device_id=? LIMIT 1', (device_id,)).fetchone():
             raise ValueError('Device has assignment history and cannot be deleted')
         previous = json.loads(row[0])
+        require_device_dependencies_resolved(connection, previous)
+        guard_device_network_endpoints(connection, device_id, None)
+        protect_power_equipment_change(connection, previous, None)
         if previous.get("rackId") and not feature_enabled(connection, "Racks"):
             raise PermissionError("Cannot delete a device with a hidden rack relationship")
         candidate = reconstruct_inventory(connection)

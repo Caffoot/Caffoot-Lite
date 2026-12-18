@@ -299,6 +299,9 @@ def retain_protected_devices(connection, records, *, clean_start=False):
 
 def _write_detached(connection: sqlite3.Connection, data, *, clean_start=False):
     """Replace validated inventory inside the caller's transaction."""
+    if not clean_start:
+        from .connected_device_types import validate_legacy_connected_device_keys
+        validate_legacy_connected_device_keys(data)
     if has_advanced_inventory_schema(connection):
         if clean_start:
             for table, _, _ in ADVANCED_INVENTORY_TABLES.values():
@@ -385,6 +388,21 @@ def stage_inventory(connection: sqlite3.Connection, data, *, pre_write_check=Non
 
 def require_legacy_replacement_compatible(connection):
     """Prevent replacement of relationships the legacy export cannot represent."""
+    from .connected_device_types import CONNECTED_DEVICE_TYPES
+
+    if connection.execute("""
+            SELECT 1 FROM inventory_devices WHERE json_extract(record_json, '$.type') IN (?, ?) LIMIT 1
+            """, CONNECTED_DEVICE_TYPES).fetchone():
+        raise ImportRejected('Legacy replacement cannot remove Connected Infrastructure Devices. Use matching-version SQLite recovery.')
+    tables = {name for name, in connection.execute("SELECT name FROM sqlite_schema WHERE type='table'")}
+    if ('inventory_dependencies' in tables and
+            connection.execute('SELECT 1 FROM inventory_dependencies LIMIT 1').fetchone()):
+        raise ImportRejected('Legacy replacement cannot remove documented dependencies. Use matching-version SQLite recovery.')
+    connected_tables = ('connected_network_endpoints', 'connected_wall_sockets',
+                        'connected_power_feeds', 'connected_vlan_memberships')
+    if any(connection.execute(f'SELECT 1 FROM {table} LIMIT 1').fetchone()
+           for table in connected_tables if table in tables):
+        raise ImportRejected('Legacy replacement cannot remove Connected Infrastructure records. Use matching-version SQLite recovery.')
     if not has_advanced_inventory_schema(connection):
         return
     has_active_data = any(connection.execute(f'SELECT 1 FROM {table} LIMIT 1').fetchone()

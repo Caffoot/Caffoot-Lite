@@ -1,0 +1,680 @@
+/* Shared hardware port schematics and the documented Network Port Details form. */
+'use strict';
+(function () {
+    const pageSize = 48;
+    const undocumentedMembership = {
+        untaggedState: 'not-recorded', untaggedVlanId: null, taggedState: 'not-recorded', taggedVlanIds: [],
+    };
+    const notRecorded = 'Not Recorded';
+
+    function element(tag, text = '', attributes = {}) {
+        const node = document.createElement(tag);
+        node.textContent = text;
+        for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+        return node;
+    }
+
+    function portIcon() {
+        const namespace = 'http://www.w3.org/2000/svg';
+        const icon = document.createElementNS(namespace, 'svg');
+        icon.setAttribute('viewBox', '0 0 30 27');
+        icon.setAttribute('aria-hidden', 'true');
+        const path = (tag, properties) => {
+            const node = document.createElementNS(namespace, tag);
+            for (const [key, value] of Object.entries(properties)) node.setAttribute(key, value);
+            icon.append(node);
+        };
+        path('rect', {x: '2', y: '2', width: '26', height: '23', rx: '2', class: 'documented-port-face'});
+        path('path', {d: 'M6 6H24V18H19V22H11V18H6Z', fill: '#15191e'});
+        path('path', {d: 'M9 6V11M12 6V11M15 6V11M18 6V11M21 6V11', stroke: '#b8a779', 'stroke-width': '1.3'});
+        return icon;
+    }
+
+    function describePort(port, details) {
+        const label = port.label || 'Port ' + port.number;
+        const fragment = document.createDocumentFragment();
+        fragment.append(element('h4', label));
+        const list = element('dl', '', {class: 'documented-port-details'});
+        for (const [caption, value] of [
+            ['Network Connection', details?.connection],
+            ['Untagged VLAN', details?.untagged],
+            ['Tagged VLANs', details?.tagged],
+            ['PoE Power', details?.poe],
+        ]) {
+            list.append(element('dt', caption), element('dd', value || notRecorded));
+        }
+        fragment.append(list);
+        return fragment;
+    }
+
+    function renderSchematic(root, {name, count, portAt, selectPort}) {
+        if (!Number.isSafeInteger(count) || count < 1) return;
+        const face = element('section', '', {class: 'documented-port-schematic', 'aria-label': name});
+        const heading = element('div', '', {class: 'documented-port-heading'});
+        heading.append(element('strong', name), element('span', count + (count === 1 ? ' Port' : ' Ports')));
+        const grid = element('div', '', {class: 'documented-port-grid'});
+        const details = element('div', '', {class: 'documented-port-summary'});
+        const paging = element('div', '', {class: 'documented-port-paging'});
+        let selected = 0;
+        let start = 1;
+        let currentPage;
+        let generation = 0;
+        function show() {
+            const end = Math.min(count, start + pageSize - 1);
+            grid.replaceChildren();
+            currentPage = new Map();
+            for (let position = start; position <= end; position++) {
+                const record = portAt(position);
+                if (!record) continue;
+                const label = record.label || 'Port ' + record.number;
+                const button = element('button', '', {
+                    type: 'button', class: 'documented-port-tile', 'aria-label': label,
+                    'aria-pressed': String(selected === position),
+                });
+                button.append(portIcon(), element('span', String(record.number)));
+                button.addEventListener('click', async () => {
+                    const active = ++generation;
+                    currentPage.get(selected)?.setAttribute('aria-pressed', 'false');
+                    selected = position;
+                    button.setAttribute('aria-pressed', 'true');
+                    details.replaceChildren(describePort(record));
+                    try {
+                        const value = await selectPort(record, button);
+                        if (active === generation && value) details.replaceChildren(describePort(record, value));
+                    } catch (error) {
+                        if (active === generation) details.append(element('p', error.message, {role: 'alert'}));
+                    }
+                });
+                grid.append(button);
+                currentPage.set(position, button);
+            }
+            if (count > pageSize) {
+                range.textContent = start + '–' + end + ' of ' + count;
+                previous.disabled = start === 1;
+                next.disabled = end === count;
+            }
+        }
+        const previous = element('button', 'Previous Ports', {type: 'button', class: 'btn btn-outline'});
+        const next = element('button', 'Next Ports', {type: 'button', class: 'btn btn-outline'});
+        const range = element('span', '', {role: 'status'});
+        previous.addEventListener('click', () => { start = Math.max(1, start - pageSize); show(); });
+        next.addEventListener('click', () => { if (start + pageSize <= count) start += pageSize; show(); });
+        if (count > pageSize) paging.append(previous, range, next);
+        face.append(heading, grid, paging);
+        root.replaceChildren(face, element('p', 'Select a port to view its details.', {class: 'sub'}), details);
+        show();
+    }
+
+    function renderPatchPath(root, {panel, port, connections}) {
+        const list = element('ol', '', {class: 'documented-patch-path'});
+        const ends = connections.slice(0, 2);
+        const ordered = [ends[0], {equipment: panel, port}, ends[1]];
+        for (const [index, item] of ordered.entries()) {
+            const position = index === 1 ? 'Patch Panel' : 'Connection';
+            const label = item ? item.equipment : notRecorded;
+            const node = element('li', '', {class: 'documented-patch-position', 'aria-label': position});
+            const tile = element('div', '', {class: 'documented-patch-tile'});
+            if (item?.socket) tile.classList.add('documented-patch-socket');
+            if (item) node.dataset.documented = 'true';
+            tile.append(element('span', label));
+            if (item && !item.socket) tile.append(portIcon());
+            if (item?.socket) tile.append(element('span', '', {class: 'documented-wall-icon', 'aria-hidden': 'true'}));
+            node.append(tile, element('span', item?.port || (item ? notRecorded : '')));
+            list.append(node);
+        }
+        const status = ends.length === 2 ? 'Complete Documented Path' : 'Incomplete Documented Path';
+        root.replaceChildren(element('h4', panel + ' — ' + port), list,
+            element('p', status, {class: 'documented-patch-status', 'data-complete': String(ends.length === 2)}),
+            element('p', 'Automatically generated from existing connections.', {class: 'sub'}));
+    }
+
+    function labelledSelect(caption, choices) {
+        const label = element('label', caption);
+        const select = element('select', '', {class: 'select input', 'aria-label': caption});
+        for (const [value, title] of choices) select.add(element('option', title, {value}));
+        label.append(select);
+        return {label, select};
+    }
+
+    function fieldset(title) {
+        const section = element('fieldset', '', {class: 'documented-port-fieldset'});
+        section.append(element('legend', title));
+        return section;
+    }
+
+    function renderPortForm(root, options) {
+        const {
+            equipment, port, portType, endpoint, candidates = [], locations = [],
+            sockets = [], vlans = [], currentCable = null, currentTarget = null, currentMembership = null,
+            canEditConnection = true, canEditMembership = true, canProvidePoe = false, canAddSocket = false,
+            addSocket, save, cancel,
+        } = options;
+        const form = element('form', '', {class: 'documented-port-form'});
+        const title = element('h3', port);
+        const caption = element('p', [equipment, portType].filter(Boolean).join(' · '), {class: 'sub'});
+        const error = element('p', '', {role: 'alert', class: 'documented-port-error'});
+        error.hidden = true;
+        form.append(title, caption, error);
+
+        const connection = fieldset('Network Connection');
+        const connectionType = labelledSelect('Connection Type', [
+            ['', notRecorded], ['equipment', 'Equipment'], ['socket', 'Wall Socket'],
+        ]);
+        const targetEquipment = labelledSelect('Connected To', [
+            ['', 'Select Equipment'], ...candidates.map(item => [item.id, item.label]),
+        ]);
+        const targetPort = labelledSelect('Port', [['', 'Select Port']]);
+        // This finite, pageable selector remains native. Keep its option and
+        // focus behaviour independent of the shared long-list search overlay.
+        targetPort.select.dataset.caffootSearch = 'native';
+        const portPages = element('div', '', {class: 'documented-port-paging'});
+        const previousPorts = element('button', 'Previous Ports', {type: 'button', class: 'btn btn-outline'});
+        const nextPorts = element('button', 'Next Ports', {type: 'button', class: 'btn btn-outline'});
+        const portRange = element('span', '', {role: 'status'});
+        portPages.append(previousPorts, portRange, nextPorts);
+        let portStart = 1;
+        let currentPorts = [];
+
+        const location = labelledSelect('Location', [
+            ['', 'Select Location'], ...locations.map(item => [item.id, item.name]),
+        ]);
+        const socketLabel = element('label', 'Socket Reference');
+        const socketSearch = element('input', '', {class: 'input', type: 'search', maxlength: '100'});
+        socketLabel.append(socketSearch);
+        const socketOptions = labelledSelect('Matching Sockets', [['', 'Select Socket']]);
+        // Socket Reference already supplies its own live search.
+        socketOptions.select.dataset.caffootSearch = 'native';
+        const add = element('button', 'Add Socket', {type: 'button', class: 'btn btn-outline'});
+        function showErrors(message) {
+            error.textContent = message;
+            error.hidden = !message;
+        }
+        function updatePortChoices() {
+            const record = candidates.find(item => item.id === targetEquipment.select.value);
+            const count = record?.numbered?.count || 0;
+            currentPorts = [...(record?.ports || []), ...(record?.numbered?.ports(portStart) || [])];
+            targetPort.select.replaceChildren(element('option', 'Select Port', {value: ''}));
+            for (const item of currentPorts) targetPort.select.add(element('option', item.label, {value: item.id}));
+            previousPorts.disabled = portStart === 1;
+            nextPorts.disabled = portStart + pageSize > count;
+            portPages.hidden = count <= pageSize || connectionType.select.value !== 'equipment';
+            portRange.textContent = count ? portStart + '–' + Math.min(count, portStart + pageSize - 1) + ' of ' + count : '';
+        }
+        function updateSocketChoices(preferred = socketOptions.select.value) {
+            const search = socketSearch.value.trim().toLocaleLowerCase('en-GB');
+            socketOptions.select.replaceChildren(element('option', 'Select Socket', {value: ''}));
+            for (const item of sockets) {
+                if (item.locationId !== location.select.value ||
+                    !item.reference.toLocaleLowerCase('en-GB').includes(search)) continue;
+                const label = item.status ? item.reference + ' — ' + item.status : item.reference;
+                socketOptions.select.add(element('option', label, {value: item.id}));
+            }
+            if ([...socketOptions.select.options].some(option => option.value === preferred)) {
+                socketOptions.select.value = preferred;
+            }
+            add.disabled = !location.select.value || !socketSearch.value.trim();
+        }
+        function updateConnectionType() {
+            const type = connectionType.select.value;
+            for (const target of [targetEquipment, targetPort]) target.label.hidden = type !== 'equipment';
+            for (const target of [location.label, socketLabel, socketOptions.label]) target.hidden = type !== 'socket';
+            add.hidden = type !== 'socket' || !canAddSocket || typeof addSocket !== 'function';
+            updatePortChoices();
+        }
+        connectionType.select.addEventListener('change', updateConnectionType);
+        targetEquipment.select.addEventListener('change', () => { portStart = 1; updatePortChoices(); });
+        previousPorts.addEventListener('click', () => { portStart = Math.max(1, portStart - pageSize); updatePortChoices(); });
+        nextPorts.addEventListener('click', () => { portStart += pageSize; updatePortChoices(); });
+        location.select.addEventListener('change', () => updateSocketChoices(''));
+        socketSearch.addEventListener('input', () => updateSocketChoices());
+        add.addEventListener('click', async () => {
+            const selectedLocation = locations.find(item => item.id === location.select.value);
+            if (!selectedLocation) return;
+            const reference = socketSearch.value.trim();
+            add.disabled = true;
+            try {
+                const recorded = await addSocket(selectedLocation.name, reference);
+                if (!recorded?.id) throw Error('Unable to add this socket.');
+                sockets.push(recorded);
+                socketSearch.value = '';
+                updateSocketChoices(recorded.id);
+                socketOptions.select.focus();
+                showErrors('');
+            } catch (failure) {
+                showErrors(failure.message);
+                updateSocketChoices();
+            }
+        });
+        if (currentTarget) {
+            connectionType.select.value = currentTarget.kind;
+            targetEquipment.select.value = currentTarget.equipmentId || '';
+            location.select.value = currentTarget.locationId || '';
+        }
+        if (currentTarget?.number) portStart = Math.floor((currentTarget.number - 1) / pageSize) * pageSize + 1;
+        updateSocketChoices(currentTarget?.socketId || '');
+        updateConnectionType();
+        targetPort.select.value = currentTarget?.portId || '';
+        if (canEditConnection) {
+            connection.append(connectionType.label, targetEquipment.label, targetPort.label, portPages, location.label,
+                socketLabel, socketOptions.label, add);
+            form.append(connection);
+        }
+
+        const memberSection = fieldset('VLAN Membership');
+        const rules = [['not-recorded', notRecorded], ['not-a-member', 'Not A Member']];
+        const untagged = labelledSelect('Untagged VLAN', [...rules, ...vlans.map(item => [item.id, item.label])]);
+        const tagged = labelledSelect('Tagged VLANs', [...rules, ['selected', 'Select VLANs']]);
+        const choices = element('div', '', {class: 'documented-tagged-vlans'});
+        const selected = new Set(currentMembership?.taggedVlanIds || []);
+        const vlanChoices = vlans.map(item => {
+            const label = element('label', item.label);
+            const input = element('input', '', {type: 'checkbox'});
+            label.prepend(input);
+            choices.append(label);
+            return {item, input};
+        });
+        for (const {item, input} of vlanChoices) {
+            input.checked = selected.has(item.id);
+            input.addEventListener('change', () => input.checked ? selected.add(item.id) : selected.delete(item.id));
+        }
+        untagged.select.value = currentMembership?.untaggedVlanId || currentMembership?.untaggedState || 'not-recorded';
+        tagged.select.value = currentMembership?.taggedState || 'not-recorded';
+        function updateMembershipChoices() {
+            choices.hidden = tagged.select.value !== 'selected';
+            for (const {item, input} of vlanChoices) {
+                input.disabled = untagged.select.value === item.id;
+                if (input.disabled) {
+                    selected.delete(item.id);
+                    input.checked = false;
+                }
+            }
+        }
+        untagged.select.addEventListener('change', updateMembershipChoices);
+        tagged.select.addEventListener('change', updateMembershipChoices);
+        updateMembershipChoices();
+        if (canEditMembership) {
+            memberSection.append(untagged.label, tagged.label, choices);
+            form.append(memberSection);
+        }
+
+        const power = fieldset('Power');
+        const poeLabel = element('label', 'Provides PoE Power');
+        const poe = element('input', '', {type: 'checkbox'});
+        poe.checked = !!currentCable && currentCable.poeSource === options.currentPortId;
+        poeLabel.prepend(poe);
+        power.append(poeLabel);
+        if (canEditConnection && canProvidePoe) form.append(power);
+        const actions = element('div', '', {class: 'documented-port-actions'});
+        const cancelButton = element('button', 'Cancel', {class: 'btn btn-outline', type: 'button'});
+        cancelButton.addEventListener('click', cancel);
+        const submit = element('button', 'Save', {class: 'btn btn-primary', type: 'submit'});
+        actions.append(cancelButton, submit);
+        form.append(actions);
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            const payload = {endpoint};
+            if (canEditConnection) {
+                const type = connectionType.select.value;
+                const selectedPort = currentPorts.find(item => item.id === targetPort.select.value);
+                const selectedSocket = sockets.find(item => item.id === socketOptions.select.value);
+                const target = type === 'equipment' ? selectedPort?.endpoint :
+                    type === 'socket' && selectedSocket ? {kind: 'socket', socketId: selectedSocket.id} : null;
+                if (type && !target) return showErrors(type === 'equipment' ? 'Choose a port.' : 'Choose a socket.');
+                if (target || currentCable) {
+                    const sameTarget = type === currentTarget?.kind && (type === 'equipment' ?
+                        targetPort.select.value === currentTarget.portId && targetEquipment.select.value === currentTarget.equipmentId :
+                        socketOptions.select.value === currentTarget.socketId);
+                    const source = currentPortIsPoeSource() ? 'a' :
+                        sameTarget && currentCable?.poeSource && currentCable.poeSource !== options.currentPortId ? 'b' : null;
+                    payload.connection = {endpoint: target, poeSource: target ? source : null, expected: currentCable};
+                }
+            }
+            if (canEditMembership) {
+                const chosen = untagged.select.value;
+                const untaggedState = rules.some(([key]) => key === chosen) ? chosen : 'selected';
+                const taggedState = tagged.select.value;
+                if (taggedState === 'selected' && !selected.size) return showErrors('Select at least one tagged VLAN.');
+                payload.vlanMembership = {
+                    expected: currentMembership || undocumentedMembership,
+                    record: {
+                        untaggedState, untaggedVlanId: untaggedState === 'selected' ? chosen : null,
+                        taggedState, taggedVlanIds: taggedState === 'selected' ? [...selected].sort() : [],
+                    },
+                };
+            }
+            if (!payload.connection && !payload.vlanMembership) return cancel();
+            showErrors('');
+            submit.disabled = true;
+            try {
+                await save(payload);
+            } catch (failure) {
+                showErrors(failure.message);
+            } finally {
+                submit.disabled = false;
+            }
+        });
+        function currentPortIsPoeSource() {
+            return canProvidePoe && poe.checked;
+        }
+        root.replaceChildren(form);
+        return form;
+    }
+
+    let inventory;
+    const configure = options => { inventory = options; };
+
+    async function request(path, data) {
+        const body = data && {method: 'POST', body: JSON.stringify(data), headers: {
+            'Content-Type': 'application/json', 'X-CSRF-Token': inventory.csrf,
+        }};
+        const response = await fetch('/api/inventory/' + path, {cache: 'no-store', ...body});
+        const payload = await response.json();
+        if (!response.ok) throw Error(payload.error || 'Unable to load the documented connections.');
+        return payload;
+    }
+
+    function stableEndpoint(graph, descriptor) {
+        if (typeof descriptor === 'string') return graph.endpoints.find(row => row.id === descriptor);
+        return graph.endpoints.find(row => {
+            if (descriptor.kind === 'interface') return row.deviceId === descriptor.deviceId &&
+                row.interfaceId === descriptor.interfaceId;
+            if (row.kind !== descriptor.kind) return false;
+            return row.kind === 'group' ? row.deviceId === descriptor.deviceId &&
+                row.groupId === descriptor.groupId && row.position === descriptor.position :
+                row.kind === 'patch' ? row.accessoryId === descriptor.accessoryId && row.position === descriptor.position :
+                row.kind === 'socket' ? row.socketId === descriptor.socketId :
+                row.deviceId === descriptor.deviceId && row.position === descriptor.position;
+        });
+    }
+
+    function listedEnd(row) {
+        return row?.kind === 'socket' ? row.location + ' · ' + row.reference :
+            row ? [row.equipment, row.interface || (row.position ? 'Port ' + row.position : '')].filter(Boolean).join(' · ') : '';
+    }
+
+    function touching(graph, id) {
+        return id ? graph.cables.filter(row => row.endpointA === id || row.endpointB === id) : [];
+    }
+
+    function otherEnd(graph, cable, id) {
+        return graph.endpoints.find(row => row.id === (cable.endpointA === id ? cable.endpointB : cable.endpointA));
+    }
+
+    function locateMembership(graph, id) {
+        return id ? graph.vlanMemberships?.[id] : undefined;
+    }
+
+    function vlanLabel(vlan) {
+        return [vlan.number, vlan.name, vlan.scope].filter(Boolean).join(' — ');
+    }
+
+    function membershipLabel(state, values) {
+        return state === 'not-a-member' ? 'Not A Member' : state === 'selected' && values.length ?
+            values.map(vlanLabel).join(', ') : notRecorded;
+    }
+
+    function portSummary(graph, descriptor) {
+        const endpoint = stableEndpoint(graph, descriptor);
+        const cables = touching(graph, endpoint?.id);
+        const membership = locateMembership(graph, endpoint?.id);
+        const vlans = inventory.vlans();
+        return {
+            connection: cables.map(cable => listedEnd(otherEnd(graph, cable, endpoint.id))).filter(Boolean).join(', '),
+            untagged: membershipLabel(membership?.untaggedState, vlans.filter(row => row.id === membership?.untaggedVlanId)),
+            tagged: membershipLabel(membership?.taggedState, vlans.filter(row => membership?.taggedVlanIds.includes(row.id))),
+            poe: cables.some(cable => cable.poeSource === endpoint.id) ? 'Provides PoE Power' :
+                cables.some(cable => cable.poeSource) ? 'Receives PoE Power' : notRecorded,
+        };
+    }
+
+    function portCandidates(graph, source) {
+        const targets = [];
+        function available(descriptor) {
+            const row = stableEndpoint(graph, descriptor);
+            return !row || row.id === source || !touching(graph, row.id).length;
+        }
+        function endpoints(records, descriptor) {
+            return records.filter(record => available(descriptor(record))).map(record => ({
+                id: record.id, label: record.label, endpoint: descriptor(record),
+            }));
+        }
+        if (inventory.canEdit('Devices')) {
+            for (const device of inventory.devices()) {
+                const hardware = inventory.hardware(device.id);
+                if (inventory.isVirtual(device)) continue;
+                const ports = endpoints((hardware.networkInterfaces || []).filter(row => row.name)
+                    .map(row => ({id: row.id, label: row.name})),
+                row => ({kind: 'interface', deviceId: device.id, interfaceId: row.id}));
+                const groups = hardware.portGroups || [];
+                let numbered;
+                if (groups.length === 1) {
+                    const group = groups[0];
+                    const count = Number(group.count);
+                    const endpoint = position => ({kind: 'group', deviceId: device.id, groupId: group.id, position});
+                    if (Number.isSafeInteger(count) && count > 0) numbered = {
+                        count, groupId: group.id,
+                        ports(start) {
+                            const visible = [];
+                            for (let position = start; position < start + pageSize && position <= count; position++) {
+                                const descriptor = endpoint(position);
+                                if (available(descriptor)) visible.push({
+                                    id: group.id + ':' + position, label: 'Port ' + position, endpoint: descriptor,
+                                });
+                            }
+                            return visible;
+                        },
+                    };
+                }
+                if (ports.length || numbered) targets.push({id: device.id, label: device.name, ports, numbered});
+            }
+        }
+        if (inventory.canEdit('Racks')) {
+            for (const accessory of inventory.accessories().filter(row => row.type === 'patch')) {
+                const ports = [];
+                for (let position = 1; position <= Math.min(Number(accessory.portCount) || 0, 100); position++) {
+                    const descriptor = {kind: 'patch', accessoryId: accessory.id, position};
+                    const row = stableEndpoint(graph, descriptor);
+                    if (!row || row.id === source || touching(graph, row.id).length < 2) {
+                        ports.push({id: accessory.id + ':' + position, label: 'Port ' + position, endpoint: descriptor});
+                    }
+                }
+                if (ports.length) targets.push({id: accessory.id, label: accessory.name || 'Patch Panel', ports});
+            }
+        }
+        return targets;
+    }
+
+    function openDocumentedPort(root, device, port, graph, button, onSaved) {
+        const stable = stableEndpoint(graph, port.endpoint);
+        const currentCable = touching(graph, stable?.id)[0] || null;
+        const remote = currentCable && otherEnd(graph, currentCable, stable.id);
+        const candidates = portCandidates(graph, remote?.id);
+        if (stable) {
+            for (const target of candidates) target.ports = target.ports.filter(item =>
+                stableEndpoint(graph, item.endpoint)?.id !== stable.id);
+        }
+        const existingEquipment = remote && candidates.find(item => item.id === (remote.deviceId || remote.accessoryId));
+        const existingPort = existingEquipment?.ports.find(item => stableEndpoint(graph, item.endpoint)?.id === remote.id);
+        const sockets = (graph.sockets || []).filter(row => row.kind === 'network').map(row => ({...row}));
+        const targetSocket = remote?.socketId && sockets.find(row => row.id === remote.socketId);
+        const savedNumber = remote?.kind === 'group' && existingEquipment?.numbered?.groupId === remote.groupId &&
+            remote.position > 0 ? remote.position : null;
+        const currentTarget = targetSocket ? {kind: 'socket', locationId: targetSocket.locationId,
+            socketId: targetSocket.id} : existingPort ? {kind: 'equipment',
+            equipmentId: existingEquipment.id, portId: existingPort.id} : savedNumber ?
+            {kind: 'equipment', equipmentId: existingEquipment.id, portId: remote.groupId + ':' + savedNumber, number: savedNumber} : null;
+        const locations = (graph.locations || []).map(row => ({...row, id: row.id || row.name}));
+        const review = locateMembership(graph, stable?.id);
+        const membership = review ? {
+            untaggedState: review.untaggedState, untaggedVlanId: review.untaggedVlanId,
+            taggedState: review.taggedState, taggedVlanIds: review.taggedVlanIds,
+        } : null;
+        const canEditConnection = !remote || !!currentTarget;
+        const canEditMembership = inventory.canRead('IPAM') && !review?.restricted &&
+            ['interface', 'group', 'patch'].includes(stable?.kind || port.endpoint.kind);
+        if (!canEditConnection && !canEditMembership) return;
+        const close = () => { root.replaceChildren(); button.focus({preventScroll: true}); };
+        const form = renderPortForm(root, {
+            equipment: device.name, port: port.label, portType: port.type, endpoint: port.endpoint,
+            candidates, locations, sockets, currentCable, currentTarget, currentMembership: membership,
+            currentPortId: stable?.id, canEditConnection, canEditMembership,
+            canProvidePoe: inventory.canProvidePoe(device, port.endpoint), vlans: inventory.vlans().map(row => ({id: row.id, label: vlanLabel(row)})),
+            canAddSocket: inventory.canEdit('Devices'),
+            async addSocket(location, reference) {
+                const response = await request('wall-sockets', {location, kind: 'network', references: [reference]});
+                return {...response.sockets[0], locationId: locations.find(row => row.name === location)?.id || location};
+            },
+            async save(payload) {
+                await request('network-port-details', payload);
+                close();
+                await onSaved?.();
+            },
+            cancel: close,
+        });
+        inventory.rememberForm?.(form);
+        form.querySelector('select, button')?.focus({preventScroll: true});
+    }
+
+    function devicePorts(device, groups, placement, editable) {
+        if (!placement || !inventory || inventory.isVirtual(device) || !groups.length) return;
+        const section = element('section', '', {class: 'device-details-section device-review-panel full'});
+        section.append(element('h3', 'Network Ports'));
+        // Existing Hardware fields do not record a starting number for
+        // mixed Port Groups; do not guess manufacturer socket positions.
+        if (groups.length !== 1) return;
+        const group = groups[0];
+        const diagram = element('div');
+        const editor = element('div');
+        section.append(diagram, editor);
+        placement.append(section);
+        renderSchematic(diagram, {
+            name: device.name, count: Number(group.count),
+            portAt(position) {
+                return {
+                    number: position, label: 'Port ' + position, type: group.portType,
+                    endpoint: {kind: 'group', deviceId: device.id, groupId: group.id, position},
+                };
+            },
+            async selectPort(port, button) {
+                const graph = await request('connected-infrastructure');
+                if (editable && editor.isConnected && button.getAttribute('aria-pressed') === 'true') {
+                    openDocumentedPort(editor, device, port, graph, button);
+                }
+                return portSummary(graph, port.endpoint);
+            },
+        });
+        if (!diagram.childElementCount) section.remove();
+    }
+
+    async function openRecordedPort(root, {deviceId, portId, trigger}) {
+        if (!inventory?.canEdit('Devices')) return;
+        const device = inventory.devices().find(row => row.id === deviceId);
+        if (!device || inventory.isVirtual(device)) return;
+        const graph = await request('connected-infrastructure');
+        const endpoint = graph.endpoints.find(row => row.deviceId === deviceId && row.id === portId);
+        if (!endpoint) throw Error('Open Device Details and select a documented network port.');
+        const group = inventory.hardware(deviceId).portGroups?.find(row => row.id === endpoint.groupId);
+        openDocumentedPort(root, device, {
+            label: endpoint.position ? 'Port ' + endpoint.position : endpoint.interface,
+            type: group?.portType, endpoint: endpoint.id,
+        }, graph, trigger);
+    }
+
+    async function openInjectorPort(root, {deviceId, direction, position, trigger, onSaved}) {
+        const device = inventory?.devices().find(row => row.id === deviceId && inventory.isInjector(row));
+        if (!device || !inventory.canEdit('Devices') || !['in', 'out'].includes(direction) ||
+                !Number.isSafeInteger(position) || position < 1) return;
+        const endpoint = {kind: direction === 'in' ? 'injector-in' : 'injector-out', deviceId, position};
+        const graph = await request('connected-infrastructure');
+        openDocumentedPort(root, device, {
+            label: (direction === 'in' ? 'Data In ' : 'PoE Out ') + position,
+            type: 'Ethernet', endpoint,
+        }, graph, trigger, onSaved);
+    }
+
+    function mountPreview(root, device, groups) {
+        root.replaceChildren();
+        if (groups.length !== 1 || inventory?.isVirtual(device)) return;
+        const group = groups[0];
+        renderSchematic(root, {
+            name: device.name || 'Network Equipment', count: Number(group.count),
+            portAt(position) { return {number: position}; },
+            selectPort(record) {
+                if (!inventory?.canRead('Devices') || !device.id || !group.id) return {};
+                return request('connected-infrastructure').then(graph => portSummary(graph, {
+                    kind: 'group', deviceId: device.id, groupId: group.id, position: record.number,
+                }));
+            },
+        });
+    }
+
+    function mountDevice(device, hardware, networking) {
+        if (!inventory?.canRead('Devices') || inventory.isVirtual(device)) return;
+        const record = inventory.hardware(device.id);
+        const groups = record.portGroups || [];
+        devicePorts(device, groups, hardware, false);
+        devicePorts(device, groups, networking, inventory.canEdit('Devices'));
+        const inputs = (record.networkInterfaces || []).filter(row => row.name);
+        if (!networking || !inputs.length) return;
+        const section = element('section', '', {class: 'device-details-section device-review-panel full'});
+        const list = element('ul');
+        const details = element('div', '', {class: 'documented-port-summary'});
+        const editor = element('div');
+        section.append(element('h3', 'Recorded Network Ports'), list, details, editor);
+        let generation = 0;
+        for (const input of inputs) {
+            const row = element('li');
+            const button = element('button', input.name, {type: 'button', class: 'btn btn-outline'});
+            button.addEventListener('click', async () => {
+                const active = ++generation;
+                const port = {label: input.name, type: input.portType,
+                    endpoint: {kind: 'interface', deviceId: device.id, interfaceId: input.id}};
+                editor.replaceChildren();
+                try {
+                    const graph = await request('connected-infrastructure');
+                    if (active !== generation || !editor.isConnected) return;
+                    details.replaceChildren(describePort(port, portSummary(graph, port.endpoint)));
+                    if (inventory.canEdit('Devices')) openDocumentedPort(editor, device, port, graph, button);
+                } catch (failure) {
+                    if (active === generation) details.replaceChildren(element('p', failure.message, {role: 'alert'}));
+                }
+            });
+            row.append(button);
+            list.append(row);
+        }
+        networking.append(section);
+    }
+
+    function canViewPatch() {
+        return !!inventory?.canRead('Racks');
+    }
+
+    function mountPatch(placement, accessory) {
+        if (!placement || !canViewPatch() || accessory?.type !== 'patch') return;
+        const region = element('section', '', {class: 'documented-patch-section'});
+        const diagram = element('div');
+        const path = element('div');
+        region.append(element('h3', 'Documented Connections'), diagram, path);
+        placement.append(region);
+        renderSchematic(diagram, {
+            name: accessory.name || 'Patch Panel', count: Number(accessory.portCount),
+            portAt(position) { return {number: position}; },
+            async selectPort(port, button) {
+                const graph = await request('connected-infrastructure');
+                const endpoint = stableEndpoint(graph, {kind: 'patch', accessoryId: accessory.id, position: port.number});
+                const connections = touching(graph, endpoint?.id).map(cable => otherEnd(graph, cable, endpoint.id))
+                    .map(row => ({
+                        equipment: row.kind === 'socket' ? row.location : row.equipment,
+                        port: row.kind === 'socket' ? row.reference : row.interface || 'Port ' + row.position,
+                        socket: row.kind === 'socket',
+                    }));
+                if (path.isConnected && button.getAttribute('aria-pressed') === 'true') {
+                    renderPatchPath(path, {panel: accessory.name || 'Patch Panel', port: 'Port ' + port.number, connections});
+                }
+                return {connection: connections.map(row => [row.equipment, row.port].join(' · ')).join(', ')};
+            },
+        });
+    }
+
+    window.caffootNetworkConnectivity = {configure, mountDevice, canViewPatch, mountPatch, mountPreview, openInjectorPort, openRecordedPort, renderSchematic, renderPatchPath, renderPortForm};
+})();

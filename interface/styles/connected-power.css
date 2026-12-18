@@ -1,0 +1,165 @@
+.connected-power-schematic {
+    display: grid;
+    gap: 13px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.connected-power-schematic :is(h3, h4, p, dl, dd) {
+    margin: 0;
+}
+
+.connected-power-chassis {
+    display: grid;
+    gap: 9px;
+    padding: 13px;
+    border-radius: 9px;
+    background: #252b32;
+    color: #fff;
+}
+
+.connected-power-outlets {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(90px, 100%), 1fr));
+    gap: 9px;
+}
+
+.connected-power-outlets[data-equipment="PDU"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.connected-power-outlets[data-equipment="UPS"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.connected-power-outlets[data-orientation="vertical"] {
+    grid-template-columns: minmax(0, 118px);
+    justify-content: center;
+}
+
+.connected-power-channel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(35px, 70px) minmax(0, 1fr);
+    align-items: center;
+    justify-items: center;
+}
+
+.connected-power-input {
+    display: grid;
+    justify-content: center;
+}
+
+.connected-power-endpoint {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 4px;
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 6px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: #fff;
+    text-align: center;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.connected-power-endpoint:hover, .connected-power-endpoint[aria-pressed="true"] {
+    background: #435c79;
+}
+
+.connected-power-endpoint[aria-pressed="true"] {
+    border-color: #93c5fd;
+}
+
+.connected-power-endpoint:focus-visible {
+    outline: 2px solid #fac59e;
+    outline-offset: 1px;
+}
+
+.connected-power-endpoint svg {
+    width: min(100%, 48px);
+    color: #9ca3af;
+}
+
+.connected-power-endpoint[aria-pressed="true"] svg {
+    color: #93c5fd;
+}
+
+.connected-power-injector-symbol {
+    width: 100%;
+}
+
+.connected-power-endpoint small, .connected-power-capacity small {
+    color: #e1e7ef;
+}
+
+.connected-power-endpoint small[data-connected="true"] {
+    color: #86efac;
+}
+
+.connected-power-capacity {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.connected-power-capacity small {
+    display: block;
+}
+
+.connected-power-capacity svg {
+    width: 30px;
+    flex: 0 0 auto;
+}
+
+.connected-power-detail:not(:empty), .connected-power-schematic > dl {
+    display: grid;
+    gap: 9px;
+    padding-top: 9px;
+    border-top: 1px solid var(--theme-border);
+}
+
+.connected-power-readout {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 9px;
+}
+
+.connected-power-readout dd {
+    font-weight: 700;
+    text-align: end;
+}
+
+.connected-power-form-fields:not([hidden]) {
+    display: grid;
+    gap: 13px;
+    min-width: 0;
+}
+
+.connected-power-form-fields > .btn {
+    justify-self: start;
+}
+
+@media (max-width: 520px) {
+    .connected-power-outlets[data-orientation="horizontal"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.connected-power-paging {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+.connected-power-schematic > [data-power-schematic-paging]:empty {
+    display: none;
+}

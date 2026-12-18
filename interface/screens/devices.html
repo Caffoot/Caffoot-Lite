@@ -282,3 +282,74 @@
 <!-- interface-template:devices/initialise-device-tabs-2 --><h3><span class="mini-icon" aria-hidden="true">▣</span>Installed Software</h3><p>Choose any number of items applicable to this device type, without leaving this form.</p><div id="device-form-installed-software-fields"></div><!-- /interface-template -->
 
 <!-- interface-template:devices/device-assigned-panel --><div id="device-details-panel-assigned" role="tabpanel" aria-labelledby="device-details-tab-assigned" class="device-details-panel device-review-grid" hidden><p role="status">Loading assignment…</p></div><!-- /interface-template -->
+
+<!-- interface-template:devices/dependencies-panel -->
+<div id="device-details-panel-dependencies" role="tabpanel" aria-labelledby="device-details-tab-dependencies" class="device-details-panel device-review-grid" data-dependency-device="{{slot:0}}" hidden>
+    <p role="status" data-dependency-status>Loading dependencies…</p>
+    <section class="device-details-section device-review-panel full">
+        <h3>Depends On</h3>
+        <ul data-dependency-outgoing></ul>
+        <button type="button" class="btn btn-outline" data-dependency-add hidden>Add Dependency</button>
+    </section>
+    <section class="device-details-section device-review-panel full">
+        <h3>Used By</h3>
+        <ul data-dependency-incoming></ul>
+    </section>
+</div>
+<!-- /interface-template -->
+
+<!-- interface-template:devices/dependency-row -->
+<li class="record-preview device-details-related-record">
+    <div class="min-w-0 break-words"><strong>{{slot:0}}</strong><span>{{slot:1}}</span></div>{{slot:2}}
+</li>
+<!-- /interface-template -->
+
+<!-- interface-template:devices/dependency-row-actions -->
+<div class="flex flex-wrap gap-2">
+    <button type="button" class="btn btn-outline" data-dependency-edit="{{slot:0}}">Edit</button>
+    <button type="button" class="btn btn-outline" data-dependency-remove="{{slot:0}}">Remove</button>
+</div>
+<!-- /interface-template -->
+
+<!-- interface-template:devices/dependency-option -->
+<option value="{{slot:0}}" {{slot:1}}>{{slot:2}}</option>
+<!-- /interface-template -->
+
+<!-- interface-template:devices/dependency-editor -->
+<form id="device-dependency-form" class="space-y-4">
+    <h2 class="text-xl font-semibold">{{slot:0}}</h2>
+    <div>
+        <label class="form-label" for="dependency-target">Depends On</label>
+        <select id="dependency-target" name="target" class="w-full border rounded-xl px-3 py-2 text-sm dark:bg-slate-700" required>
+            <option value="">Select Device</option>{{slot:1}}
+        </select>
+    </div>
+    <div>
+        <label class="form-label" for="dependency-type">Dependency Type (Optional)</label>
+        <select id="dependency-type" name="type" class="w-full border rounded-xl px-3 py-2 text-sm dark:bg-slate-700">
+            <option value="">Select Dependency Type</option>{{slot:2}}
+        </select>
+    </div>
+    <div>
+        <label class="form-label" for="dependency-notes">Notes (Optional)</label>
+        <textarea id="dependency-notes" name="notes" class="w-full border rounded-xl px-3 py-2 text-sm dark:bg-slate-700" rows="3" maxlength="1000" placeholder="Enter Notes">{{slot:3}}</textarea>
+    </div>
+    <p role="alert" class="text-sm text-rose-700 dark:text-rose-300"></p>
+    <footer class="modal-actions">
+        <button type="button" class="btn btn-outline" data-dependency-cancel>Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+    </footer>
+</form>
+<!-- /interface-template -->
+
+<!-- interface-template:devices/dependency-remove -->
+<form id="device-dependency-remove-form" class="space-y-4">
+    <h2 class="text-xl font-semibold">Remove Dependency</h2>
+    <p>Remove the dependency on <strong>{{slot:0}}</strong>?</p>
+    <p role="alert" class="text-sm text-rose-700 dark:text-rose-300"></p>
+    <footer class="modal-actions">
+        <button type="button" class="btn btn-outline" data-dependency-cancel>Cancel</button>
+        <button type="submit" class="btn btn-outline danger-button">Remove Dependency</button>
+    </footer>
+</form>
+<!-- /interface-template -->

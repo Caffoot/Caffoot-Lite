@@ -1,0 +1,104 @@
+.documented-port-schematic {
+    background: #252b32;
+    border-radius: 8px;
+    color: #fff;
+    padding: 13px;
+}
+.documented-port-heading, .documented-port-paging, .documented-port-actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 13px;
+}
+.documented-port-heading {
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+.documented-port-grid {
+    display: grid;
+    gap: 4px;
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+}
+.documented-port-tile {
+    align-items: center;
+    background: #252b32;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    font: inherit;
+    gap: 2px;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    padding: 4px;
+}
+.documented-port-tile:is(:hover, [aria-pressed=true]) { background: #435c79; }
+.documented-port-tile:focus-visible { outline: 2px solid #bfdbfe; outline-offset: -2px; }
+.documented-port-tile svg, .documented-patch-tile svg { display: block; width: 28px; }
+.documented-port-face { fill: #8b949e; stroke: #a0a8b0; }
+.documented-port-tile[aria-pressed=true] .documented-port-face { fill: #60a5fa; stroke: #bfdbfe; }
+.documented-port-paging:not(:empty) { margin-top: 13px; }
+.documented-port-paging label { display: grid; gap: 4px; }
+.documented-port-paging input { max-width: 12rem; }
+.documented-port-summary { margin-top: 13px; border-top: 1px solid var(--line); }
+.documented-port-summary:empty { display: none; }
+.documented-port-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 13px; }
+.documented-port-details dt { color: var(--muted); }
+.documented-port-details dd { margin: 0; overflow-wrap: anywhere; text-align: end; }
+
+.documented-patch-path {
+    display: grid;
+    gap: 22px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    list-style: none;
+    margin: 13px 0;
+    padding: 0;
+}
+.documented-patch-position {
+    align-content: start;
+    display: grid;
+    gap: 8px;
+    overflow-wrap: anywhere;
+    position: relative;
+    text-align: center;
+}
+.documented-patch-position[data-documented=true]:first-child::after,
+.documented-patch-position[data-documented=true]:last-child::before {
+    background: #16a34a;
+    content: "";
+    height: 2px;
+    position: absolute;
+    top: 32px;
+    width: 22px;
+}
+.documented-patch-position:first-child::after { left: 100%; }
+.documented-patch-position:last-child::before { right: 100%; }
+.documented-patch-tile {
+    align-content: start;
+    background: #252b32;
+    border: 1px solid #252b32;
+    border-radius: 6px;
+    color: #fff;
+    display: grid;
+    gap: 4px;
+    justify-items: center;
+    min-height: 65px;
+    padding: 6px;
+}
+.documented-patch-socket { background: #e5e7eb; border-color: #9ca3af; color: #252b32; }
+.documented-wall-icon { background: #374151; border-radius: 2px; display: block; height: 15px; width: 22px; }
+.documented-patch-status { font-weight: 600; }
+.documented-patch-status[data-complete=true] { color: var(--theme-good-text); }
+
+.documented-port-form, .documented-port-fieldset { display: grid; gap: 13px; }
+.documented-port-fieldset { min-inline-size: 0; padding: 13px; }
+.documented-port-fieldset label { display: grid; gap: 4px; min-inline-size: 0; }
+.documented-port-fieldset label:has(input[type=checkbox]) { align-items: center; display: flex; gap: 8px; }
+.documented-port-fieldset .input { min-inline-size: 0; width: 100%; }
+.documented-port-fieldset [hidden] { display: none !important; }
+.documented-tagged-vlans { display: grid; gap: 8px; }
+.documented-port-actions { justify-content: end; }
+.documented-port-error { color: var(--theme-danger-text); overflow-wrap: anywhere; }

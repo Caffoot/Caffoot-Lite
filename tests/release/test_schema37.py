@@ -15,12 +15,14 @@ class Schema37Tests(unittest.TestCase):
         db.execute("INSERT INTO inventory_devices(id,name,record_json,ordinal) VALUES('old','Original',?,0)",(raw,))
         db.execute("INSERT INTO accounts(id,username,password_hash) VALUES(99,'reader','unused')");db.commit()
         before={name:db.execute(f'SELECT * FROM "{name}"').fetchall() for (name,) in db.execute("SELECT name FROM sqlite_schema WHERE type='table'") if name!='schema_migrations'}
-        initialise_database(db)
+        with patch.object(schema, "SCHEMA_VERSION", 37):
+            initialise_database(db)
         for name,rows in before.items():self.assertEqual(db.execute(f'SELECT * FROM "{name}"').fetchall(),rows,name)
         db.execute('PRAGMA foreign_keys=ON')
         db.execute("INSERT INTO device_inventory_view_preferences VALUES(99,0,NULL,'[]')")
         db.execute("INSERT INTO device_duplication_operations VALUES(99,'operation','digest','[]',0)");db.commit()
-        initialise_database(db)
+        with patch.object(schema, "SCHEMA_VERSION", 37):
+            initialise_database(db)
         self.assertEqual(db.execute('SELECT max(version) FROM schema_migrations').fetchone(),(37,))
         self.assertEqual(db.execute('PRAGMA foreign_key_check').fetchall(),[])
         db.execute('DELETE FROM accounts WHERE id=99');db.commit()
@@ -36,7 +38,9 @@ class Schema37Tests(unittest.TestCase):
             migrate_device_preferences(connection)
             raise RuntimeError('Injected migration failure')
         with patch('backend.device_preferences_schema.migrate_device_preferences',failed):
-            with self.assertRaisesRegex(RuntimeError,'Injected'):initialise_database(db)
+            with patch.object(schema, "SCHEMA_VERSION", 37):
+                with self.assertRaisesRegex(RuntimeError,'Injected'):initialise_database(db)
         self.assertEqual(db.execute('SELECT max(version) FROM schema_migrations').fetchone(),(36,))
         self.assertEqual(db.execute("SELECT name FROM sqlite_schema WHERE name IN ('device_inventory_view_preferences','device_duplication_operations') AND type='table'").fetchall(),[])
-        initialise_database(db)
+        with patch.object(schema, "SCHEMA_VERSION", 37):
+            initialise_database(db)

@@ -37,6 +37,54 @@ _SAFE_REASONS = frozenset((
 ))
 
 
+_CONNECTED_SECTIONS = frozenset(("Devices", "Racks", "IPAM"))
+_CONNECTED_KINDS = frozenset(("Network Connection", "Power Connection", "Wall Socket"))
+_CONNECTED_FIELDS = {
+    "Device": ("VLAN membership",),
+    "Rack": ("VLAN membership",),
+    "Network Connection": (),
+    "Power Connection": (),
+    "Wall Socket": (),
+}
+_CONNECTED_SUBJECTS = {"Device": {"Device"}, "Rack": {"Rack", "Rack Accessory"}}
+
+
+def _is_connected_change(change):
+    return isinstance(change, dict) and (
+        "connectedSections" in change or change.get("kind") in tuple(_CONNECTED_KINDS)
+    )
+
+
+def _visible_connected_change(change, sections):
+    """Rebuild a relationship change from bounded fields after participant checks."""
+    scope = change.get("connectedSections")
+    if (not isinstance(scope, list) or not 1 <= len(scope) <= len(_CONNECTED_SECTIONS)
+            or any(not isinstance(item, str) or item not in _CONNECTED_SECTIONS for item in scope)
+            or len(set(scope)) != len(scope) or not all(sections[item] for item in scope)):
+        return None
+    kind, action, label = (change.get(key) for key in ("kind", "action", "label"))
+    if (not isinstance(kind, str) or kind not in _CONNECTED_FIELDS
+            or action not in ("Created", "Updated", "Deleted")
+            or not isinstance(label, str) or not label.strip() or len(label) > 160
+            or any(ord(char) < 32 or ord(char) == 127 for char in label)):
+        return None
+    required = _KIND_SECTIONS.get(kind)
+    if (required and not {required, "IPAM"}.issubset(scope)
+            or kind == "Wall Socket" and set(scope) != {"Devices"}
+            or kind in ("Network Connection", "Power Connection") and
+            not {"Devices", "Racks"}.intersection(scope)):
+        return None
+    fields = change.get("fields")
+    fields = [key for key in _CONNECTED_FIELDS[kind] if key in fields] if isinstance(fields, list) else []
+    metadata = change.get("recordSubject")
+    subject = {}
+    if isinstance(metadata, dict):
+        subject_kind = metadata.get("kind")
+        if isinstance(subject_kind, str) and subject_kind in _CONNECTED_SUBJECTS.get(kind, ()):
+            subject = audit_subject(subject_kind, metadata.get("id"), metadata.get("name"))
+    return {"kind": kind, "action": action, "label": label, "fields": fields, **subject}
+
+
 def visible_subnet_batch_reason(event):
     """Show authorised IPAM readers the complete count without forwarding free text.
 
@@ -68,8 +116,9 @@ def visible_subnet_batch_reason(event):
 def visible_change_history(connection, account_id):
     """Keep essential administrator events visible when inventory is disabled.
 
-    Administrators with Devices, IPAM and Racks access retain complete events
-    unless an event includes IT Assets changes they cannot read. Other events
+    Administrators with Devices, IPAM and Racks access retain complete ordinary
+    events unless an event includes changes they cannot read. Connected
+    Infrastructure changes always use the bounded participant projection. Other events
     return only approved fields from readable sections and essential Account,
     Role and Security changes for verified admins. Unknown categories, extra
     details and omitted counts stay out of these restricted responses.
@@ -99,16 +148,22 @@ def visible_change_history(connection, account_id):
         if (isinstance(event, dict) and event.get("reason") == SUPPLIER_AUDIT_REASON
                 and not feature_enabled(connection, "Suppliers")):
             continue
+        raw_changes = event.get("changes") if isinstance(event, dict) else None
+        connected_event = isinstance(raw_changes, list) and any(map(_is_connected_change, raw_changes))
         reason = event.get('reason') if isinstance(event, dict) else None
         if reason in (CALENDAR_AUDIT_REASON, CATEGORY_AUDIT_REASON) or (
                 isinstance(reason, str) and reason in EMAIL_SETTINGS_AUDIT_REASONS):
-            if is_admin:
+            if not is_admin:
+                continue
+            if not connected_event:
                 history.append(event)
-            continue
+                continue
         if reason == SETTINGS_AUDIT_REASON:
-            if is_admin and feature_enabled(connection, 'Equipment Lifecycle'):
+            if not is_admin or not feature_enabled(connection, 'Equipment Lifecycle'):
+                continue
+            if not connected_event:
                 history.append(event)
-            continue
+                continue
         if reason in (DEVICE_AUDIT_REASON, FIRST_SERVICE_AUDIT_REASON) and not (
                 sections['Devices'] and feature_enabled(connection, 'Equipment Lifecycle')):
             continue
@@ -132,18 +187,26 @@ def visible_change_history(connection, account_id):
         supplier_issue_audit = (supplier_changes and len(event["changes"]) == 1
                                 and isinstance(event.get("reason"), str)
                                 and event["reason"].startswith("Supplier issue"))
-        if supplier_issue_audit and is_admin and sections["Suppliers"]:
+        if not connected_event and supplier_issue_audit and is_admin and sections["Suppliers"]:
             history.append(event)
             continue
-        if (complete_history and (sections["IT Assets"] or not stock_changes)
+        if (not connected_event and complete_history and (sections["IT Assets"] or not stock_changes)
                 and (sections["Suppliers"] or not supplier_changes)):
             history.append(event)
             continue
         if not isinstance(event, dict) or not isinstance(event.get("changes"), list):
             continue
         changes = []
+        hidden_connected_change = False
         for change in event["changes"]:
             if not isinstance(change, dict):
+                continue
+            if _is_connected_change(change):
+                projected = _visible_connected_change(change, sections)
+                if projected is None:
+                    hidden_connected_change = True
+                else:
+                    changes.append(projected)
                 continue
             kind = change.get("kind")
             section = _KIND_SECTIONS.get(kind) if isinstance(kind, str) else None
@@ -198,6 +261,10 @@ def visible_change_history(connection, account_id):
         if not changes:
             continue
         visible_event = {"changes": changes, "omitted": 0}
+        if hidden_connected_change:
+            # Keep visible peers without exposing a restricted event header or count.
+            history.append(visible_event)
+            continue
         actor = event.get("actor")
         if isinstance(actor, str) and len(actor) <= 256:
             visible_event["actor"] = actor
@@ -218,7 +285,7 @@ def visible_change_history(connection, account_id):
         reason = event.get("reason")
         if isinstance(reason, str) and (reason in _SAFE_REASONS or recognised_observation or legacy_blocked):
             visible_event["reason"] = reason
-        if sections["IPAM"]:
+        if sections["IPAM"] and not connected_event:
             batch_reason = visible_subnet_batch_reason(event)
             if batch_reason:
                 visible_event["reason"] = batch_reason

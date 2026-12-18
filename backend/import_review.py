@@ -9,6 +9,7 @@ from backend.access_point_review import (
 from backend.legacy_mounting import plan_legacy_computer_mounting_corrections
 from backend.normalisation_pipeline import normalise_detached_v133_state
 from backend.inventory import inspect_device_mounts, inspect_export
+from backend.connected_device_types import validate_legacy_connected_device_keys
 from backend.import_diagnostics import inspect_detached_candidate
 from backend.application_integrity import validate_detached_application_state
 from backend.rack_validation import find_rack_import_conflicts
@@ -22,6 +23,7 @@ def prepare_detached_import_review(raw):
     """
     proposed, repairs = plan_legacy_computer_mounting_corrections(raw)
     candidate = normalise_detached_v133_state(proposed)
+    validate_legacy_connected_device_keys(candidate)
     invalid_mounts = inspect_device_mounts(candidate)
     if invalid_mounts:
         names = ", ".join(str(d.get("name")) for d in invalid_mounts[:4])

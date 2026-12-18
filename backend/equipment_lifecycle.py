@@ -77,7 +77,9 @@ def lifecycle_configuration(connection):
 
 
 def display_type(name):
-    return {'Server - Physical': 'Server', 'Desktop': 'Workstation PC'}.get(name, name)
+    from .connected_device_types import public_connected_device_type_name
+    return {'Server - Physical': 'Server', 'Desktop': 'Workstation PC'}.get(
+        name, public_connected_device_type_name(name))
 
 
 def lifecycle_types(connection):

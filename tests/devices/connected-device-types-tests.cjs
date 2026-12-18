@@ -1,0 +1,82 @@
+// Verify approved connected-infrastructure Device fields in the existing editor.
+const assert = require('node:assert/strict');
+const {run, persisted} = require('../fixtures/browser-session.cjs');
+
+run(async ({page, context, address}) => {
+  const session = await (await context.request.get(address + '/api/session')).json();
+  const headers = {Origin: address, 'X-CSRF-Token': session.csrf_token};
+  for (const kind of ['Network Video Recorder (NVR)', 'PoE Injector']) {
+    const response = await context.request.post(address + '/api/inventory/device-catalogue/change', {
+      headers, data: {kind: 'type', operation: 'add', oldName: '', newName: kind, expectedDevices: []}
+    });
+    assert.equal(response.status(), 200, await response.text());
+  }
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(() => openDeviceModal());
+  const headings = page.locator('#dev-type');
+  await headings.selectOption({label: 'Network Video Recorder (NVR) (Custom)'});
+  assert.equal(await headings.inputValue(), 'Network Video Recorder (NVR)');
+  assert.ok((await page.locator('#dev-mount-type option:not(:disabled)').allTextContents()).includes('Floor Standing'));
+  await page.locator('#device-form-tab-hardware').click();
+  assert.equal(await page.getByLabel('Number Of Camera Channels', {exact: true}).count(), 0);
+  assert.equal(await page.getByRole('button', {name: 'Add Port Group', exact: true}).count(), 0);
+  await page.locator('#device-form-tab-general').click();
+  await headings.selectOption({label: 'PoE Injector (Custom)'});
+  assert.equal(await headings.inputValue(), 'PoE Injector');
+  await page.locator('#device-form-tab-hardware').click();
+  assert.equal(await page.getByLabel('Number Of PoE Channels', {exact: true}).count(), 0);
+  await page.evaluate(() => closeModal(true));
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+  await page.evaluate(() => openDeviceModal());
+  await page.locator('#dev-name').fill('Fictional Network Recorder');
+  const type = page.locator('#dev-type');
+  await type.selectOption({label: 'Network Video Recorder (NVR)'});
+  await page.locator('#dev-location').selectOption('Office');
+  const mount = page.locator('#dev-mount-type');
+  assert.deepEqual(await mount.locator('option:not(:disabled)').allTextContents(), [
+    'Rack Mounted', 'On A Shelf', 'On A Desk'
+  ]);
+  await mount.selectOption('On A Desk');
+  await page.locator('#device-form-tab-hardware').click();
+  await page.getByLabel('Number Of Camera Channels', {exact: true}).fill('16');
+  await page.getByLabel('Storage Type (Optional)', {exact: true}).selectOption('SATA HDD');
+  await page.getByLabel('Number Of Hard Drives', {exact: true}).fill('2');
+  await page.getByLabel('Storage Size', {exact: true}).fill('8');
+  await page.getByLabel('Storage Unit', {exact: true}).selectOption('TB');
+  await page.getByRole('button', {name: 'Add Port Group', exact: true}).click();
+  assert.equal(await page.getByRole('group', {name: 'Port Group', exact: true}).count(), 1);
+  await page.getByLabel('Port Type', {exact: true}).fill('RJ45');
+  await page.getByLabel('Maximum Port Speed', {exact: true}).fill('1 Gbps');
+  await page.getByLabel('Port Count', {exact: true}).fill('8');
+  await page.locator('button[form="device-editor-form"][type="submit"]').click();
+  const savedNvr = await persisted(page, state => state.devices.some(device => device.name === 'Fictional Network Recorder'),
+    'Network Video Recorder');
+  const nvr = savedNvr.devices.find(device => device.name === 'Fictional Network Recorder');
+  assert.equal(nvr.type, '__caffoot_builtin_nvr__');
+  assert.equal(nvr.typeDetails.cameraChannelCount, '16');
+  assert.equal(nvr.typeDetails.storageType, 'SATA HDD');
+  assert.equal(nvr.typeDetails.storageUnit, 'TB');
+  assert.equal(savedNvr.batch1.devices[nvr.id].portGroups[0].count, 8);
+  assert.equal(nvr.primaryIp || '', '');
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+
+  await page.evaluate(() => openDeviceModal());
+  await page.locator('#dev-name').fill('Fictional PoE Injector');
+  await type.selectOption({label: 'PoE Injector'});
+  await page.locator('#dev-location').selectOption('Office');
+  await page.locator('#device-form-tab-hardware').click();
+  await page.getByLabel('Number Of PoE Channels', {exact: true}).fill('4');
+  assert.equal(await page.getByRole('button', {name: 'Add Port Group', exact: true}).count(), 0);
+  await page.locator('button[form="device-editor-form"][type="submit"]').click();
+  const savedInjector = await persisted(page, state => state.devices.some(device => device.name === 'Fictional PoE Injector'),
+    'PoE Injector');
+  const injector = savedInjector.devices.find(device => device.name === 'Fictional PoE Injector');
+  assert.equal(injector.type, '__caffoot_builtin_poe_injector__');
+  assert.equal(injector.typeDetails.poeChannelCount, '4');
+  assert.equal(savedInjector.batch1?.devices?.[injector.id]?.portGroups, undefined);
+  assert.equal(savedInjector.batch1?.devices?.[injector.id]?.networkInterfaces, undefined);
+}).catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

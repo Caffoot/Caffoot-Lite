@@ -62,7 +62,7 @@ class AuditTests(unittest.TestCase):
             history = db.execute('SELECT record_json FROM inventory_change_history').fetchall()
             self.assertEqual(len(history), 103)
             self.assertNotIn('actorId', events[0])
-            self.assertEqual(db.execute('SELECT max(version) FROM schema_migrations').fetchone()[0], 37)
+            self.assertEqual(db.execute('SELECT max(version) FROM schema_migrations').fetchone()[0], 38)
 
     def test_recognised_legacy_blocked_rows_share_the_public_budget(self):
         event = dict(at='2026-12-09T08:00:01.000000Z', actor='Unauthenticated',outcome='Blocked',
@@ -181,6 +181,70 @@ class AuditTests(unittest.TestCase):
         self.database.execute('UPDATE accounts SET active=0 WHERE id=2')
         with self.assertRaises(PermissionError):
             record_actor_event(self.database, 2, kind='Account', action='Updated', label='Reader', reason='Changed')
+
+    def test_connected_changes_require_every_participant_and_project_only_approved_fields(self):
+        cable = dict(kind='Network Connection', action='Created', label='Device to patch panel',
+                     fields=['Private field value'], connectedSections=['Devices', 'Racks'],
+                     before={'name': 'Hidden before value'}, notes='Private notes')
+        ordinary = dict(kind='Device', action='Updated', label='Workstation', fields=['name'])
+        events = [
+            dict(at='2026-12-03T10:00:00Z', reason='Inventory saved', actor='Original owner',
+                 outcome='Succeeded', changes=[cable, ordinary], omitted=11),
+            dict(at='2026-12-03T11:00:00Z', reason='Restricted reason', actor='Restricted actor',
+                 outcome='Succeeded', changes=[cable], omitted=22),
+        ]
+        self.database.executemany('INSERT INTO inventory_change_history(record_json) VALUES(?)',
+                                  [(json.dumps(event),) for event in events])
+        self.database.commit()
+        saved = list(self.database.iterdump())
+        self.assertEqual(visible_change_history(self.database, 2),
+                         [{'changes': [ordinary], 'omitted': 0}])
+        owner_events = visible_change_history(self.database, 1)
+        self.assertEqual(len(owner_events), 2)
+        self.assertEqual(owner_events[0]['actor'], 'Original owner')
+        self.assertEqual(owner_events[0]['reason'], 'Inventory saved')
+        self.assertEqual(owner_events[0]['omitted'], 0)
+        visible_cable = {'kind': cable['kind'], 'action': cable['action'], 'label': cable['label'], 'fields': []}
+        self.assertEqual(owner_events[0]['changes'], [visible_cable, ordinary])
+        self.assertEqual(owner_events[1]['changes'], [visible_cable])
+        self.assertNotIn('reason', owner_events[1])
+        self.assertEqual(list(self.database.iterdump()), saved)
+        self.database.execute("INSERT INTO account_permission_overrides VALUES(2,'Racks','read')")
+        self.assertEqual(visible_change_history(self.database, 2), owner_events)
+        self.database.execute("UPDATE organisation_features SET enabled=0 WHERE feature='racks'")
+        for actor in (1, 2):
+            with self.subTest(actor=actor):
+                self.assertEqual(visible_change_history(self.database, actor),
+                                 [{'changes': [ordinary], 'omitted': 0}])
+
+    def test_connected_scope_fails_closed_before_administrator_full_history(self):
+        permitted = dict(kind='Rack', action='Updated', label='VLAN Membership',
+                         fields=['VLAN membership', 'notes'], connectedSections=['Racks', 'IPAM'],
+                         **audit_subject('Rack Accessory', 'panel', 'Previously recorded panel'))
+        self.database.executemany('INSERT INTO inventory_change_history(record_json) VALUES(?)',
+                                  [(json.dumps(dict(changes=[change], reason='Inventory saved', omitted=0)),)
+                                   for change in [
+                                       permitted,
+                                       dict(permitted, connectedSections=['Racks']),
+                                       dict(permitted, connectedSections=['Racks', None]),
+                                       dict(permitted, connectedSections=['Racks', 'IPAM', 'Suppliers']),
+                                       dict(permitted, connectedSections=['Racks', 'Racks']),
+                                       dict(permitted, connectedSections=[]),
+                                       dict(permitted, connectedSections='Racks'),
+                                       dict(kind='Network Connection', action='Created', label='Missing scope'),
+                                       dict(kind='Power Connection', action='Created', label='Missing scope'),
+                                       dict(kind='Wall Socket', action='Created', label='Missing scope'),
+                                  ]])
+        self.database.commit()
+        expected = dict(permitted, fields=['VLAN membership'])
+        del expected['connectedSections']
+        self.assertEqual(visible_change_history(self.database, 1),
+                         [{'changes': [expected], 'omitted': 0, 'reason': 'Inventory saved'}])
+        self.assertEqual(visible_change_history(self.database, 2), [])
+        self.database.execute("INSERT INTO account_permission_overrides VALUES(2,'Racks','read')")
+        self.assertEqual(visible_change_history(self.database, 2), [])
+        self.database.execute("INSERT INTO account_permission_overrides VALUES(2,'IPAM','read')")
+        self.assertEqual(visible_change_history(self.database, 2), visible_change_history(self.database, 1))
 
     def test_bounded_history_values(self):
         # History keeps useful identification and placement changes without copying secrets.

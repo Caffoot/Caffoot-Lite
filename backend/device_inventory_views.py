@@ -9,6 +9,7 @@ from .device_duplication import SERVICE_KEYS
 from .inventory import SETTINGS, reconstruct_inventory
 from .inventory_completeness import is_retired_device, meaningful_location
 from .inventory_projection import project_inventory_response
+from .connected_device_types import CONNECTED_DEVICE_TYPES
 from .normalisation_pipeline import PUBLISHED_DEFAULTS
 from .permissions import can_access
 from .sessions import session_account
@@ -99,7 +100,7 @@ def current_view_options(connection,actor):
     options={key:set() for key in ('type','status','location','os','service','manufacturer','model','mountType')}
     options['type'].update(settings.get('deviceTypes',[]));options['location'].update(settings.get('deviceLocations',[]))
     renamed=set(projected.get('deviceTypeAvailability',{}).get('renamed',[]))
-    options['type'].update(kind for kind in PUBLISHED_DEFAULTS['deviceTypes'] if kind not in renamed)
+    options['type'].update(kind for kind in (*PUBLISHED_DEFAULTS['deviceTypes'], *CONNECTED_DEVICE_TYPES) if kind not in renamed)
     options['status'].update(('Active','Maintenance','Retired','Powered On','Powered Off'))
     for device in devices:
         details=device.get('typeDetails') or {};virtual=device.get('isVirtual') is True or device.get('type') in ('Server - Virtual','Virtual Machine')

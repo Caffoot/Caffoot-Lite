@@ -19,6 +19,10 @@ from .normalisation_validation import (_number, validate_normalisation_devices,
 from .permissions import can_access, feature_enabled
 from .rack_validation import find_rack_import_conflicts
 
+from .network_connectivity import guard_accessory_network_endpoints
+from .power_connections import protect_power_equipment_change
+from .vlan_memberships import require_vlan_unreferenced
+
 SECTIONS = {"subnets": "IPAM", "vlans": "IPAM",
             "racks": "Racks", "rackAccessories": "Racks"}
 
@@ -129,6 +133,8 @@ def change_inventory_record(connection, account_id, collection, record_id, recor
             require_ipam_record_match(existing, expected_record)
             if collection == "vlans" and (record is not None or existing is not None):
                 validate_vlan_mutation(record, existing, state["subnets"], state["subnets"])
+                if record is None:
+                    require_vlan_unreferenced(connection, record_id)
             if collection == "subnets":
                 require_ipam_vlan_match(related_subnet_vlans((existing, record), state["vlans"]),
                                        expected_vlans)
@@ -159,6 +165,9 @@ def change_inventory_record(connection, account_id, collection, record_id, recor
                 existing.get("type") == "shelf" and
                 any(d.get("rackShelfAccessoryId") == record_id for d in state["devices"])):
             raise ValueError("This shelf has linked devices. Review their reassignment or retirement with Devices and Racks edit permissions.")
+        if collection == "rackAccessories" and existing is not None:
+            guard_accessory_network_endpoints(connection, record_id, record)
+            protect_power_equipment_change(connection, existing, record, accessory=True)
         if record is None:
             if existing is None:
                 raise ValueError("Inventory record not found")
@@ -337,12 +346,14 @@ def change_ipam_subnet_and_vlan_records(connection, account_id, changes, *, expe
 
         # Only an explicit VLAN operation may edit or remove an existing VLAN.
         # The subnet form may create a new catalogue record, but never change one.
-        for collection, _, record, existing in operations:
+        for collection, identifier, record, existing in operations:
             if collection != "vlans" or record == existing:
                 continue
             if reviewed_subnets and existing is not None:
                 raise ValueError("Save existing VLAN changes separately from subnet changes.")
             validate_vlan_mutation(record, existing, before["subnets"], state["subnets"])
+            if record is None:
+                require_vlan_unreferenced(connection, identifier)
 
         # Retain the published form's CIDR dependency and gateway rules.
         for collection, identifier, record, existing in operations:

@@ -1,4 +1,5 @@
 """Validate reviewed optional physical hardware without rewriting historical values."""
+from .connected_device_types import NETWORK_VIDEO_RECORDER, POE_INJECTOR
 from .device_storage import storage_number
 
 
@@ -15,6 +16,10 @@ HARDWARE_CHOICES = {
 HARDWARE_NUMBERS = {
     'upsRatingVA': ('UPS', False), 'upsRatingW': ('UPS', False),
     'pduCurrentRating': ('PDU', False), 'pduOutletCount': ('PDU', True),
+}
+CONNECTED_CHANNEL_FIELDS = {
+    NETWORK_VIDEO_RECORDER: ('cameraChannelCount', 'Camera Channels'),
+    POE_INJECTOR: ('poeChannelCount', 'PoE Channels'),
 }
 
 
@@ -42,6 +47,15 @@ def validate_device_hardware(record, previous=None):
         if virtual or record.get('type') != kind:
             raise ValueError(key + ' applies only to physical ' + kind + ' Devices.')
         storage_number(details[key], key, whole=whole)
+    connected = CONNECTED_CHANNEL_FIELDS.get(record.get('type'))
+    if connected is not None:
+        key, label = connected
+        if key in details and not (same_identity and unchanged(details, older, key)):
+            value = details[key]
+            if isinstance(value, str) and value.isascii() and value.isdecimal() and len(value) <= 16:
+                value = int(value)
+            if virtual or type(value) is not int or not 0 < value <= 9007199254740991:
+                raise ValueError('Enter a positive whole number of ' + label + ', or leave it blank.')
     if 'portCount' in details and not (same_identity and unchanged(details,older,'portCount')) and (record.get('type') not in ('Switch','Layer 3 Switch','Router','Firewall') or virtual and record.get('type') != 'Router'):
         raise ValueError('New port totals apply only to supported network equipment.')
     if not virtual and record.get('type') in ('Switch', 'Layer 3 Switch', 'Router', 'Firewall') and 'portCount' in details:
