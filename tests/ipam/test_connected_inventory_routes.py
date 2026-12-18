@@ -119,6 +119,21 @@ class ConnectedInventoryRoutesTests(unittest.TestCase):
         self.assertEqual(owner['cables'], [])
         self.assertEqual(owner['vlanMemberships'], {saved['endpointId']: after})
 
+    def test_subnet_vlan_identity_is_only_projected_with_ipam_read(self):
+        with self.db:
+            subnet = dict(id='subnet', name='Workshop network', kind='network', cidr='192.0.2.0/24', vlan=40)
+            self.db.execute('INSERT INTO inventory_subnets VALUES (?,?,?)', ('subnet', json.dumps(subnet), 0))
+            self.db.execute('INSERT INTO connected_subnet_vlans VALUES (?,?)', ('subnet', 'vlan'))
+        for endpoint in ('state', 'ipam'):
+            status, owner = self.request(endpoint, token=self.owner_token)
+            self.assertEqual(status, 200, owner)
+            self.assertEqual(owner['subnetVlanAssociations'], {'subnet': 'vlan'})
+        status, reader = self.request('state', token=self.reader_token)
+        self.assertEqual(status, 200, reader)
+        self.assertNotIn('subnetVlanAssociations', reader)
+        self.assertNotIn('Private VLAN', json.dumps(reader))
+        self.assertEqual(self.request('ipam', token=self.reader_token)[0], 403)
+
     def test_optional_wall_location_is_saved_without_inventing_a_socket(self):
         feed = dict(id='wall-feed', inputDeviceId='switch', inputAccessoryId=None, inputNumber=None,
                     sourceDeviceId=None, sourceAccessoryId=None, sourceLocationId=None, sourceSocketId=None,

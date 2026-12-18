@@ -188,6 +188,56 @@
               </div>
             </div><!-- /interface-template -->
 
+<!-- interface-template:device-management/location-socket-actions -->
+<button type="button" data-action="open-location-socket-editor" class="btn btn-outline">Add Socket</button>
+<button type="button" data-action="open-location-socket-editor" data-mode="bulk" class="btn btn-outline">Add Sockets</button>
+<!-- /interface-template -->
+
+<!-- interface-template:device-management/location-socket-common -->
+<div class="catalog-modal-field"><label for="location-socket-type">Socket Type</label>
+  <select id="location-socket-type" name="kind" required>
+    <option value="">Select Socket Type</option><option value="network">Network</option><option value="power">Power</option>
+  </select>
+</div>
+<div class="catalog-modal-field"><label for="location-socket-location">Location</label>
+  <select id="location-socket-location" name="location" data-connected-power-search required>
+    <option value="">Select Location</option>{{slot:0}}
+  </select>
+</div>
+<!-- /interface-template -->
+
+<!-- interface-template:device-management/location-socket-single -->
+<label class="catalog-modal-field" for="location-socket-reference">Socket Reference
+  <input id="location-socket-reference" name="reference" type="text" maxlength="100" required>
+</label>
+<!-- /interface-template -->
+
+<!-- interface-template:device-management/location-socket-bulk -->
+<label class="catalog-modal-field" for="location-socket-prefix">Socket Prefix (Optional)
+  <input id="location-socket-prefix" name="prefix" type="text" maxlength="100">
+</label>
+<label class="catalog-modal-field" for="location-socket-start">Start Number
+  <input id="location-socket-start" name="start" type="number" min="1" step="1" required>
+</label>
+<label class="catalog-modal-field" for="location-socket-end">End Number
+  <input id="location-socket-end" name="end" type="number" min="1" step="1" required>
+</label>
+<section aria-labelledby="location-socket-preview-title">
+  <h3 id="location-socket-preview-title">Preview</h3>
+  <p id="location-socket-preview-count" role="status"></p>
+  <p id="location-socket-preview-values" class="catalog-type-hint device-editor-feedback"></p>
+</section>
+<!-- /interface-template -->
+
+<!-- interface-template:device-management/location-socket-feedback -->
+<p class="form-error" id="location-socket-error" role="alert"></p>
+<!-- /interface-template -->
+
+<!-- interface-template:device-management/location-socket-submit -->
+<button type="button" class="btn btn-outline" data-location-socket-cancel>Cancel</button>
+<button type="submit" class="btn btn-primary">{{slot:0}}</button>
+<!-- /interface-template -->
+
 <!-- interface-template:device-management/actions-7 --><button type="button" data-action="close-modal" class="btn btn-outline">Cancel</button><button type="button" data-action="close-modal" class="btn btn-primary">Done</button><!-- /interface-template -->
 
 <!-- interface-template:device-management/request-device-catalogue-entry-deletion-1 --><div class="catalog-modal">

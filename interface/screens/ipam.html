@@ -23,6 +23,7 @@
       <div id="ipam-managed-blocks">{{slot:4}}</div>
       <p class="ipam-notice">Assigned device addresses, gateway addresses and referenced subnets are protected.</p>
     </div>
+    <section class="ipam-card" aria-labelledby="ipam-vlan-heading"><div class="ipam-card-title"><h2 id="ipam-vlan-heading">VLANs</h2>{{slot:10}}</div>{{slot:11}}</section>
     <div class="ipam-card"><div class="ipam-card-title"><h2>VLAN Ownership Check</h2><span class="ipam-chip">{{slot:5}}</span></div><p class="ipam-subtitle">{{slot:6}} VLANs In The Unassigned VLAN Domain: {{slot:7}}. This is permitted.</p>{{slot:8}}{{slot:9}}</div>
   </section><!-- /interface-template -->
 
@@ -523,4 +524,31 @@
 <!-- interface-template:ipam/network-group-editor -->
 <div class="ipam-modal-head"><div><div class="eyebrow">IP ADDRESS MANAGEMENT</div><h2>{{slot:0}}</h2></div><button type="button" class="ipam-modal-close app-modal-close" data-action="close-modal" aria-label="Close Dialog">Close ×</button></div>
 <form id="network-group-form" data-ipam-subnet-creation novalidate><div class="ipam-modal-body"><p class="ipam-modal-note">Group networks by place or purpose, even when their ranges differ. Group membership does not change address allocation, IP Address Blocks or VLANs.</p><div class="ipam-form-grid"><label class="ipam-field wide" for="network-group-name">Group Name *<input id="network-group-name" required maxlength="120" value="{{slot:1}}" placeholder="Head Office"></label><label class="ipam-field wide" for="network-group-description">Description (Optional)<input id="network-group-description" maxlength="500" value="{{slot:2}}"></label></div><div class="form-error" data-form-error role="alert"></div></div><footer class="ipam-modal-actions">{{slot:3}}<button type="button" class="btn btn-outline" data-action="close-modal">Cancel</button><button type="submit" class="btn btn-primary">Save Group</button></footer></form>
+<!-- /interface-template -->
+
+
+<!-- interface-template:ipam/vlan-editor -->
+<div class="ipam-modal-head"><div><div class="eyebrow">IP ADDRESS MANAGEMENT</div><h2>{{slot:0}}</h2></div><button type="button" class="ipam-modal-close app-modal-close" data-action="close-modal" aria-label="Close Dialog">Close ×</button></div>
+<form id="ipam-vlan-form" data-ipam-subnet-creation novalidate>
+  <div class="ipam-modal-body">
+    <div class="ipam-form-grid">
+      <label class="ipam-field" for="ipam-vlan-number">VLAN ID <span class="required-mark">*</span><input id="ipam-vlan-number" type="number" min="1" max="4094" step="1" value="{{slot:1}}" {{slot:2}} required></label>
+      <label class="ipam-field" for="ipam-vlan-name">VLAN Name <span class="required-mark">*</span><input id="ipam-vlan-name" maxlength="100" value="{{slot:3}}" required></label>
+      {{slot:4}}
+      <label class="ipam-field wide" for="ipam-vlan-description">Description (Optional)<input id="ipam-vlan-description" maxlength="500" value="{{slot:5}}"></label>
+    </div>
+    <div class="form-error" data-form-error role="alert"></div>
+  </div>
+  <footer class="ipam-modal-actions">{{slot:6}}<button type="button" class="btn btn-outline" data-action="close-modal">Cancel</button><button type="submit" class="btn btn-primary">Save VLAN</button></footer>
+</form>
+<!-- /interface-template -->
+
+<!-- interface-template:ipam/vlan-membership -->
+<section class="ipam-panel active" data-ipam-panel="manage" role="tabpanel">
+  <div class="ipam-card">
+    <div class="ipam-manage-actions"><button type="button" class="btn btn-outline" data-action="return-to-vlans" data-id="{{slot:0}}">Back To VLANs</button></div>
+    <div data-vlan-membership-host data-id="{{slot:0}}"><p role="status">Loading VLAN memberships…</p></div>
+    <div data-vlan-membership-editor></div>
+  </div>
+</section>
 <!-- /interface-template -->

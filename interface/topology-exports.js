@@ -486,5 +486,34 @@
         downloadPdfPages({pages}, fileStem);
     }
 
-    window.caffootTopologyExports = Object.freeze({downloadDiagram, downloadConnectionList, downloadPdfPages, downloadRack});
+    // Only the active saved-data projection supplies labels, links and list cells.
+    // A diagram layout supplies geometry, never an extra record or a replacement label.
+    function projectDiagram(projection, layout) {
+        const ids = new Set(projection.nodes.map(node => node.id));
+        const placed = new Map();
+        for (const item of layout) {
+            if (!ids.has(item.id)) continue;
+            if (placed.has(item.id)) throw new TypeError('Topology layout contains a duplicate record.');
+            placed.set(item.id, item);
+        }
+        const nodes = projection.nodes.map(({id, label}) => {
+            if (!placed.has(id)) throw new TypeError('Topology layout is out of date.');
+            const {x, y, width, height} = placed.get(id);
+            return {id, label, x:coordinate(x), y:coordinate(y), width:positiveSize(width), height:positiveSize(height)};
+        });
+        const edges = projection.edges.filter(edge => ids.has(edge.source) && ids.has(edge.target));
+        return {title:projection.title, nodes, edges};
+    }
+
+    function downloadProjectedDiagram(format, projection, layout, fileStem) {
+        downloadDiagram(format, projectDiagram(projection, layout), fileStem);
+    }
+
+    function downloadProjectedConnectionList(format, projection, fileStem) {
+        const {title, columns, rows} = projection;
+        downloadConnectionList(format, {title, columns, rows}, fileStem);
+    }
+
+    window.caffootTopologyExports = Object.freeze({downloadDiagram, downloadConnectionList, downloadPdfPages, downloadRack, projectDiagram,
+        downloadProjectedDiagram, downloadProjectedConnectionList});
 })();

@@ -393,6 +393,7 @@ def _initialise_database(connection):
             )
             from backend.power_connections import create_power_connection_storage, validate_power_connection_storage
             from backend.vlan_memberships import create_vlan_membership_tables, validate_vlan_membership_storage
+            from backend.subnet_vlan_associations import initialise_subnet_vlan_associations
             if 38 not in versions:
                 from backend.connected_device_types import validate_unclaimed_connected_device_keys
                 validate_unclaimed_connected_device_keys(connection)
@@ -401,6 +402,7 @@ def _initialise_database(connection):
                 create_power_connection_storage(connection)
                 create_vlan_membership_tables(connection)
                 connection.execute('INSERT INTO schema_migrations(version) VALUES(38)')
+            initialise_subnet_vlan_associations(connection)
             validate_dependency_storage(connection)
             validate_network_connectivity_storage(connection)
             validate_vlan_membership_storage(connection)

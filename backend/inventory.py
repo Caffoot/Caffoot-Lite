@@ -6,6 +6,9 @@ Account and security tables are not part of an inventory import."""
 import json
 import sqlite3
 from .advanced_inventory_storage import ADVANCED_INVENTORY_TABLES, InventorySnapshot, has_advanced_inventory_schema
+from .subnet_vlan_associations import (
+    legacy_can_represent_subnet_vlan_associations, populate_subnet_vlan_associations, reset_subnet_vlan_associations,
+)
 
 COLLECTIONS = {
     "devices": "inventory_devices",
@@ -311,6 +314,7 @@ def _write_detached(connection: sqlite3.Connection, data, *, clean_start=False):
     if not clean_start and (connection.execute("SELECT 1 FROM inventory_devices WHERE json_type(record_json,'$.dhcpReservation') IS NOT NULL LIMIT 1").fetchone() or
             connection.execute("SELECT 1 FROM inventory_ip_allocations WHERE json_extract(record_json,'$.status')='DHCP Reservation' OR json_type(record_json,'$.staticInDhcpPoolConfirmed') IS NOT NULL LIMIT 1").fetchone()):
         raise ImportRejected('Legacy replacement cannot remove fixed DHCP reservation or in-pool static confirmation data. Use matching-version SQLite recovery.')
+    reset_subnet_vlan_associations(connection)
     retained_devices = retain_protected_devices(connection, data.get('devices', []),
                                                  clean_start=clean_start)
     if retained_devices:
@@ -355,6 +359,7 @@ def _write_detached(connection: sqlite3.Connection, data, *, clean_start=False):
                     "INSERT INTO " + table + "(id,record_json,ordinal) VALUES(?,?,?)",
                     (identifier, _json(record), ordinal),
                 )
+    populate_subnet_vlan_associations(connection, data["subnets"], data["vlans"])
     for ip, record in data["ipAllocations"].items():
         connection.execute(
             "INSERT INTO inventory_ip_allocations(ip,record_json) VALUES(?,?)",
@@ -428,6 +433,8 @@ def require_legacy_replacement_compatible(connection):
         if identity in scopes:
             raise ImportRejected('Legacy replacement cannot remove shared VLAN associations. Use matching-version SQLite recovery.')
         scopes.add(identity)
+    if not legacy_can_represent_subnet_vlan_associations(connection):
+        raise ImportRejected('Legacy replacement cannot preserve recorded subnet VLAN identities. Use matching-version SQLite recovery.')
 
 
 def reconstruct_inventory(connection: sqlite3.Connection):

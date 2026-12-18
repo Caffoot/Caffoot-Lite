@@ -22,7 +22,7 @@ _ENDPOINT_COLUMNS = 'id, kind, device_id, accessory_id, socket_id, group_id, pos
 _SOCKET_COLUMNS = 'id, location_id, kind, reference'
 _CABLE_COLUMNS = 'id, endpoint_a, endpoint_b, poe_source_endpoint'
 _MAX_PORT_NUMBER = 9007199254740991
-_MAX_SOCKET_BATCH = 100
+MAX_SOCKET_BATCH = 100
 
 
 def create_network_connectivity_tables(connection):
@@ -171,8 +171,8 @@ def create_wall_sockets(connection, account_id, *, location, kind, references):
         raise PermissionError('Devices Edit is required to manage Location sockets')
     if not isinstance(kind, str) or kind not in (_NETWORK, _POWER):
         raise ValueError('Choose Network or Power for Socket Type')
-    if not isinstance(references, list) or not 1 <= len(references) <= _MAX_SOCKET_BATCH:
-        raise ValueError(f'Add between 1 and {_MAX_SOCKET_BATCH} sockets at a time')
+    if not isinstance(references, list) or not 1 <= len(references) <= MAX_SOCKET_BATCH:
+        raise ValueError(f'Add between 1 and {MAX_SOCKET_BATCH} sockets at a time')
     reference_values = [
         text(raw.strip() if isinstance(raw, str) else raw, 'socket reference', limit=100)
         for raw in references
@@ -713,8 +713,8 @@ def trace_network_endpoint(connection, account_id, endpoint_id):
             'injectorPairs': [[a, b] for a, b in _injector_pairs(endpoints) if a in shown and b in shown]}
 
 
-def network_poe_edges(connection, account_id=None):
-    """Return explicit directed PoE edges, resolving only recorded passive links."""
+def network_poe_paths(connection, account_id=None):
+    """Return documented directed PoE paths with stable Device and endpoint IDs."""
     endpoints, cables = _visible_network_graph(connection, account_id)
     adjacent = defaultdict(list)
     for row in cables:
@@ -736,5 +736,11 @@ def network_poe_edges(connection, account_id=None):
         else:
             consumer = endpoints[target][2]
             if provider and consumer and endpoints[target][1] not in ('injector-in', 'injector-out'):
-                edges.add((provider, consumer))
+                edges.add((provider, consumer, source, target))
     return tuple(sorted(edges))
+
+
+def network_poe_edges(connection, account_id=None):
+    """Return the Device pairs used to validate documented power cycles."""
+    return tuple(sorted({(source, target) for source, target, _, _ in
+                         network_poe_paths(connection, account_id)}))

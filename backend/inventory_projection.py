@@ -10,6 +10,7 @@ from .equipment_suppliers import read_device_suppliers
 from .permissions import can_access, feature_enabled
 from .inventory import SETTINGS, read_shared_location_names
 from .inventory_completeness import device_documentation_reasons
+from .subnet_vlan_associations import read_subnet_vlan_associations
 
 
 def project_inventory_response(connection, account_id, result):
@@ -21,7 +22,7 @@ def project_inventory_response(connection, account_id, result):
     sections = {section: can_access(connection, account_id, section)
                 for section in ("Devices", "IPAM", "Racks")}
     for section, keys in (("Devices", ("devices", "deviceEditors")),
-                          ("IPAM", ("subnets", "vlans", "ipAllocations", "networkGroups")),
+                          ("IPAM", ("subnets", "vlans", "ipAllocations", "networkGroups", "subnetVlanAssociations")),
                           ("Racks", ("racks", "rackAccessories"))):
         if not sections[section]:
             for key in keys:
@@ -59,6 +60,8 @@ def project_inventory_response(connection, account_id, result):
                                            if details.get('honeypot') is True}
         if active:
             result['batch1'] = active
+    if sections['IPAM'] and 'subnets' in result and 'vlans' in result:
+        result['subnetVlanAssociations'] = read_subnet_vlan_associations(connection)
     if sections['Devices'] and sections['IPAM'] and 'devices' in result and 'subnets' in result:
         result['basicIpsOutsideSubnets'] = count_basic_ips_outside_subnets(
             result['devices'], result['subnets'], result.get('batch1', {}).get('devices', {}))

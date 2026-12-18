@@ -13,6 +13,8 @@ from .network_services import stage_subnet_services
 from .honeypots import require_honeypot_release
 from .network_interfaces import canonical_ip, owning_addresses
 from .subnet_validation import validate_subnet_mutation, effective_pool, require_gateway_review
+from .subnet_vlan_associations import (apply_subnet_vlan_updates, drop_subnet_vlan_association,
+                                       require_vlan_no_subnet_associations)
 from .dhcp_claims import apply_pool_review, persist_pool_claims, RESERVATION
 from .normalisation_validation import (_number, validate_normalisation_devices,
                                         validate_normalisation_vlans)
@@ -134,6 +136,7 @@ def change_inventory_record(connection, account_id, collection, record_id, recor
             if collection == "vlans" and (record is not None or existing is not None):
                 validate_vlan_mutation(record, existing, state["subnets"], state["subnets"])
                 if record is None:
+                    require_vlan_no_subnet_associations(connection, record_id)
                     require_vlan_unreferenced(connection, record_id)
             if collection == "subnets":
                 require_ipam_vlan_match(related_subnet_vlans((existing, record), state["vlans"]),
@@ -201,6 +204,8 @@ def change_inventory_record(connection, account_id, collection, record_id, recor
         persist_pool_claims(connection, account_id, device_updates, allocation_updates)
         table = COLLECTIONS[collection]
         if record is None:
+            if collection == "subnets":
+                drop_subnet_vlan_association(connection, record_id)
             connection.execute("DELETE FROM " + table + " WHERE id=?", (record_id,))
         elif existing is None:
             ordinal = connection.execute(
@@ -252,6 +257,9 @@ def change_inventory_record(connection, account_id, collection, record_id, recor
                 "INSERT INTO inventory_change_history(record_json) VALUES(?)",
                 (json.dumps(attribute_event(connection, account_id, event), ensure_ascii=False),),
             )
+        if collection in ("subnets", "vlans"):
+            apply_subnet_vlan_updates(connection, [(collection, record_id, record, existing)],
+                                      state["subnets"], state["vlans"])
         if services is not None:
             persist_subnet_services(connection, account_id, record_id, (record or existing)['name'], services)
         connection.commit()
@@ -353,6 +361,7 @@ def change_ipam_subnet_and_vlan_records(connection, account_id, changes, *, expe
                 raise ValueError("Save existing VLAN changes separately from subnet changes.")
             validate_vlan_mutation(record, existing, before["subnets"], state["subnets"])
             if record is None:
+                require_vlan_no_subnet_associations(connection, identifier)
                 require_vlan_unreferenced(connection, identifier)
 
         # Retain the published form's CIDR dependency and gateway rules.
@@ -394,6 +403,8 @@ def change_ipam_subnet_and_vlan_records(connection, account_id, changes, *, expe
                 continue
             table = COLLECTIONS[collection]
             if record is None:
+                if collection == "subnets":
+                    drop_subnet_vlan_association(connection, identifier)
                 connection.execute("DELETE FROM " + table + " WHERE id=?", (identifier,))
             elif existing is None:
                 ordinal = connection.execute(
@@ -416,6 +427,7 @@ def change_ipam_subnet_and_vlan_records(connection, account_id, changes, *, expe
                             **audit_subject({"subnets":"Subnet", "vlans":"VLAN"}[collection], identifier, (record or existing).get("name")),
                             "fields": [],
                             **safe_inventory_differences(existing, record, collection, network_groups=state["networkGroups"])})
+        apply_subnet_vlan_updates(connection, operations, state["subnets"], state["vlans"])
         if changed:
             reason = "Inventory saved"
             subnet_batch = None
@@ -551,6 +563,7 @@ def delete_subnet_with_dependencies(connection, account_id, subnet_id,
             )
         for ip in ips:
             connection.execute("DELETE FROM inventory_ip_allocations WHERE ip=?", (ip,))
+        drop_subnet_vlan_association(connection, subnet_id)
         connection.execute("DELETE FROM inventory_subnets WHERE id=?", (subnet_id,))
         changes = [{"action": "Updated", "kind": "Device",
                     "label": str(d["name"])[:100],

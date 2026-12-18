@@ -1,0 +1,63 @@
+/* Expandable, permission-scoped VLAN membership view. */
+.vlan-membership {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.vlan-membership h2,.vlan-membership p,.vlan-membership ul { margin: 0; overflow-wrap: anywhere; }
+.vlan-membership .field { display: grid; gap: 7px; }
+.vlan-membership-metrics,.vlan-membership-ports { display: grid; list-style: none; padding: 0; gap: 8px; }
+.vlan-membership-metrics { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.vlan-membership-metrics li {
+  display: grid;
+  padding: 8px;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  text-align: center;
+}
+.vlan-membership-metrics strong { font-size: 1.4em; font-variant-numeric: tabular-nums; }
+.vlan-membership-filters { display: flex; flex-wrap: wrap; gap: 4px; border: 0; padding: 0; margin: 0; }
+.vlan-membership-filters label { position: relative; }
+.vlan-membership-filters label span {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.vlan-membership-filters input:checked + span { border-color: currentColor; font-weight: 750; }
+.vlan-membership-filters input:focus-visible + span { outline: 2px solid currentColor; outline-offset: 2px; }
+.vlan-membership-device { border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; }
+.vlan-membership-device summary {
+  min-height: 44px;
+  padding-block: 9px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.vlan-membership-device summary .sub { display: block; }
+.vlan-membership-ports { grid-template-columns: repeat(6,minmax(0,1fr)); border-top: 1px solid var(--line); }
+.vlan-membership .vlan-membership-ports { padding-block: 12px; }
+.vlan-membership-port {
+  width: 100%;
+  min-height: 44px;
+  display: grid;
+  align-content: center;
+  text-align: center;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 4px;
+  color: #fff;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+.vlan-membership-port[data-membership="tagged"] { background: #1d4ed8; }
+.vlan-membership-port[data-membership="untagged"] { background: #166534; }
+button.vlan-membership-port:hover { text-decoration: underline; }
+button.vlan-membership-port:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (max-width: 540px) {
+  .vlan-membership-ports { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}

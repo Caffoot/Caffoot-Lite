@@ -344,6 +344,8 @@
             }
             if (!payload.connection && !payload.vlanMembership) return cancel();
             showErrors('');
+            if (form.dataset.saving === 'true') return;
+            form.dataset.saving = 'true';
             submit.disabled = true;
             try {
                 await save(payload);
@@ -351,6 +353,7 @@
                 showErrors(failure.message);
             } finally {
                 submit.disabled = false;
+                delete form.dataset.saving;
             }
         });
         function currentPortIsPoeSource() {
@@ -566,7 +569,7 @@
         if (!diagram.childElementCount) section.remove();
     }
 
-    async function openRecordedPort(root, {deviceId, portId, trigger}) {
+    async function openRecordedPort(root, {deviceId, portId, trigger, onSaved}) {
         if (!inventory?.canEdit('Devices')) return;
         const device = inventory.devices().find(row => row.id === deviceId);
         if (!device || inventory.isVirtual(device)) return;
@@ -577,7 +580,30 @@
         openDocumentedPort(root, device, {
             label: endpoint.position ? 'Port ' + endpoint.position : endpoint.interface,
             type: group?.portType, endpoint: endpoint.id,
-        }, graph, trigger);
+        }, graph, trigger, onSaved);
+    }
+
+    async function openRecordedPatchMembership(root, {accessoryId, portId, trigger, onSaved}) {
+        if (!inventory?.canEdit('Racks') || !inventory.canRead('IPAM')) return;
+        const graph = await request('connected-infrastructure');
+        const port = graph.endpoints.find(row => row.kind === 'patch' && row.accessoryId === accessoryId && row.id === portId);
+        if (!port) throw Error('Choose a documented patch panel port.');
+        const currentMembership = locateMembership(graph, portId);
+        if (currentMembership?.restricted) throw Error('VLAN membership is unavailable with your current access.');
+        const close = () => { root.replaceChildren(); trigger.focus({preventScroll:true}); };
+        const form = renderPortForm(root, {
+            equipment:port.equipment, port:'Port '+port.position, endpoint:portId,
+            canEditConnection:false, currentMembership,
+            vlans:inventory.vlans().map(row => ({id:row.id, label:vlanLabel(row)})),
+            async save(payload) {
+                await request('network-port-details', payload);
+                close();
+                await onSaved?.();
+            },
+            cancel:close
+        });
+        inventory.rememberForm?.(form);
+        form.querySelector('select')?.focus({preventScroll:true});
     }
 
     async function openInjectorPort(root, {deviceId, direction, position, trigger, onSaved}) {
@@ -676,5 +702,5 @@
         });
     }
 
-    window.caffootNetworkConnectivity = {configure, mountDevice, canViewPatch, mountPatch, mountPreview, openInjectorPort, openRecordedPort, renderSchematic, renderPatchPath, renderPortForm};
+    window.caffootNetworkConnectivity = {configure, mountDevice, canViewPatch, mountPatch, mountPreview, openInjectorPort, openRecordedPort, openRecordedPatchMembership, renderSchematic, renderPatchPath, renderPortForm};
 })();

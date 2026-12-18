@@ -3,6 +3,7 @@ import json
 import sqlite3
 import time
 import unittest
+from unittest.mock import patch
 
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
 from backend.collection_saves import (
@@ -10,14 +11,17 @@ from backend.collection_saves import (
     delete_subnet_with_dependencies, related_subnet_vlans,
 )
 from backend.device_saves import create_device
-from backend.inventory import reconstruct_inventory
+from backend import schema
+from backend.inventory import ImportRejected, reconstruct_inventory, require_legacy_replacement_compatible
 from backend.ipam_linking import link_device_to_ipam
 from backend.ipam_repair import apply_ipam_repairs, plan_ipam_repairs
 from backend.ipam_saves import change_bulk_allocations, change_independent_allocation
 from backend.mfa import code_at, new_secret
+from backend.reset_inventory import reset_inventory
 from backend.schema import initialise_database
 from backend.sessions import login_session
 from backend.subnet_validation import validate_subnet_hierarchy, validate_subnet_types
+from backend.subnet_vlan_associations import read_subnet_vlan_associations
 from enabled_inventory import enable_inventory_features
 
 
@@ -94,6 +98,10 @@ class IpamTests(unittest.TestCase):
         third = dict(subnet, id='third-network', name='Second Shared Office LAN',
                      cidr='10.64.2.0/24', gateway='10.64.2.1')
         self.save_subnets(other, third)
+        self.assertEqual(read_subnet_vlan_associations(self.database),
+                         {network['id']: vlan['id'] for network in (subnet, other, third)})
+        with self.assertRaisesRegex(ImportRejected, 'shared VLAN associations'):
+            require_legacy_replacement_compatible(self.database)
 
         for deleted, retained in ((subnet, [block, other, third]),
                                   (other, [block, third]), (third, [block])):
@@ -102,6 +110,8 @@ class IpamTests(unittest.TestCase):
                 state = reconstruct_inventory(self.database)
                 self.assertEqual(state['vlans'], [vlan])
                 self.assertEqual(state['subnets'], retained)
+                self.assertEqual(read_subnet_vlan_associations(self.database),
+                                 {row['id']: vlan['id'] for row in retained if row['kind'] == 'network'})
                 raw = self.database.execute(
                     'SELECT record_json FROM inventory_change_history ORDER BY id DESC LIMIT 1').fetchone()[0]
                 changes = json.loads(raw)['changes']
@@ -122,6 +132,77 @@ class IpamTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'IP Address Block still scopes VLANs'):
             change_ipam_subnet_and_vlan_records(self.database, self.owner, mixed, expected_vlans=[])
         self.assertEqual(list(self.database.iterdump()), before)
+
+    def test_normal_subnet_change_uses_exact_site_scope_and_cleans_reset(self):
+        block = dict(id='site', name='Remote Site', kind='container', cidr='10.65.0.0/16')
+        self.save_subnets(block)
+        scoped = dict(id='remote-vlan', vlanId=22, name='Remote VLAN', parentId=block['id'])
+        unassigned = dict(id='unassigned-vlan', vlanId=22, name='Local VLAN', parentId=None)
+        for vlan in (scoped, unassigned):
+            change_inventory_record(self.database, self.owner, 'vlans', vlan['id'], vlan, expected_record=None)
+        selected = dict(self.network, vlan=22)
+        change_inventory_record(self.database, self.owner, 'subnets', selected['id'], selected,
+                                expected_record=self.network, expected_vlans=[unassigned])
+        self.assertEqual(read_subnet_vlan_associations(self.database), {selected['id']: unassigned['id']})
+        moved = dict(selected, cidr='10.65.0.0/24', gateway='10.65.0.1', parentId=block['id'])
+        self.reject_unchanged(StaleIpamReview, change_inventory_record, self.database, self.owner,
+                              'subnets', moved['id'], moved, expected_record=selected, expected_vlans=[unassigned])
+        change_inventory_record(self.database, self.owner, 'subnets', moved['id'], moved,
+                                expected_record=selected, expected_vlans=[unassigned, scoped],
+                                gateway_review=dict(gateway=selected['gateway'], confirmed=True))
+        self.assertEqual(read_subnet_vlan_associations(self.database), {moved['id']: scoped['id']})
+        self.assertEqual(reconstruct_inventory(self.database)['vlans'], [scoped, unassigned])
+        reset_inventory(self.database, self.owner, session_token=self.token)
+        self.assertEqual(read_subnet_vlan_associations(self.database), {})
+        self.assertEqual(self.database.execute('PRAGMA foreign_key_check').fetchall(), [])
+
+    def test_association_failure_rolls_back_new_catalogue_record_subnet_and_audit(self):
+        vlan = dict(id='new-vlan', vlanId=77, name='VLAN 77', parentId=None)
+        selected = dict(self.network, vlan=77)
+        with self.database:
+            self.database.execute("""
+                CREATE TEMP TRIGGER fail_subnet_vlan_association BEFORE INSERT ON connected_subnet_vlans
+                BEGIN SELECT raise(ABORT, 'Fictional association failure'); END
+            """)
+        changes = [dict(collection='subnets', id=selected['id'], record=selected, expected=self.network),
+                   dict(collection='vlans', id=vlan['id'], record=vlan, expected=None)]
+        self.reject_unchanged(sqlite3.IntegrityError, change_ipam_subnet_and_vlan_records, self.database,
+                              self.owner, changes, expected_vlans=[])
+        self.assertEqual(read_subnet_vlan_associations(self.database), {})
+
+    def test_existing_schema38_and_historical_objects_migrate_once_without_guessing(self):
+        for earlier_development in (False, True):
+            with self.subTest(earlier_development=earlier_development):
+                database = sqlite3.connect(':memory:')
+                self.addCleanup(database.close)
+                with patch.object(schema, 'SCHEMA_VERSION', 38 if earlier_development else 37):
+                    initialise_database(database)
+                if earlier_development:
+                    database.execute('DROP TABLE connected_subnet_vlans')
+                subnets = [dict(id='known', vlan=22, parentId='scope-a'),
+                           dict(id='unscoped', vlan=23),
+                           dict(id='scoped', vlan=23, parentId='scope-b'),
+                           dict(id='unknown', vlan=24, parentId='scope-a')]
+                vlans = [dict(id='stable', vlanId=22, parentId='scope-a'),
+                         dict(id='legacy', vlanId=23),
+                         dict(id='mismatch', vlanId=24, parentId=None)]
+                with database:
+                    for table, rows in (('inventory_subnets', subnets), ('inventory_vlans', vlans)):
+                        database.executemany(f'INSERT INTO {table} VALUES (?,?,?)',
+                                             [(row['id'], json.dumps(row), i) for i, row in enumerate(rows)])
+                with patch('backend.subnet_vlan_associations.populate_subnet_vlan_associations',
+                           side_effect=RuntimeError('Fictional interruption')):
+                    with self.assertRaisesRegex(RuntimeError, 'Fictional interruption'):
+                        initialise_database(database)
+                self.assertIsNone(database.execute(
+                    "SELECT name FROM sqlite_schema WHERE name='connected_subnet_vlans'").fetchone())
+                initialise_database(database)
+                initialise_database(database)
+                self.assertEqual(read_subnet_vlan_associations(database), {'known': 'stable'})
+                self.assertEqual(reconstruct_inventory(database)['subnets'], subnets)
+                self.assertEqual(reconstruct_inventory(database)['vlans'], vlans)
+                self.assertEqual(database.execute('SELECT max(version) FROM schema_migrations').fetchone(), (38,))
+                self.assertEqual(database.execute('PRAGMA foreign_key_check').fetchall(), [])
 
     def test_independent_vlan_lifecycle_keeps_catalogue_identity_and_metadata(self):
         block = dict(id='secondary-block', name='Secondary Block', kind='container', cidr='10.65.0.0/16')
@@ -161,6 +242,7 @@ class IpamTests(unittest.TestCase):
         self.reject_unchanged(ValueError, change_ipam_subnet_and_vlan_records,
                               self.database, self.owner, mixed, expected_vlans=[first, target])
         self.save_subnets(proposed)
+        self.assertEqual(read_subnet_vlan_associations(self.database), {proposed['id']: target['id']})
         state = reconstruct_inventory(self.database)
         self.assertEqual(state['vlans'], [first, target, scoped])
         self.assertEqual(state['subnets'][0], proposed)
@@ -194,6 +276,7 @@ class IpamTests(unittest.TestCase):
         change_inventory_record(self.database, self.owner, 'vlans', legacy['id'], reconciled,
                                 expected_record=legacy)
         self.assertEqual(reconstruct_inventory(self.database)['vlans'], [reconciled])
+        self.assertEqual(read_subnet_vlan_associations(self.database), {self.network['id']: legacy['id']})
 
     def test_retained_reserved_and_loopback_records(self):
         records = [dict(id='reserved-range', name='Recorded Reserve', kind='reserved', cidr='10.66.0.0/24'),
