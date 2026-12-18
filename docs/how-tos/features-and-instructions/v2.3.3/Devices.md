@@ -516,9 +516,9 @@ Check the saved Device after a permitted catalogue change. Cancel a change you d
 
 On supported network equipment, enter **Number Of Ports** in **Hardware**. The schematic shows the declared ports in numbered order. Until you record the manufacturer’s numbering, those labels identify positions in the schematic. Select individual ports, use **Select All** across the schematic or use a group’s **Select Ports**. **Clear Selection** clears the selection without changing any assignments. Assign or unassign the selected ports; the group summary counts its current members. Reassigning a group does not move a saved cable or VLAN membership. When a saved group port matches one physical position, both selections show the same connection. If older numbering is missing or overlaps, review the existing record in **Device Details → Network** rather than choosing a position by guesswork.
 
-![Fictional 48-port switch with SFP+ assigned to ports 1 and 8 and the other ports unassigned.](screenshots/physical-port-group-assignments.png)
+![Fictional 48-port switch with two SFP+ assignments, the current group count and the selection controls.](screenshots/physical-port-selection.png)
 
-To record a connection from the Device editor, select the physical port in **Hardware**, then open **Networking**. Choose the connected equipment and port, and record VLAN membership or PoE only where applicable. **Save Device** saves the changes together; if any part is rejected, review the feedback before trying again. Manage independent VLAN records in [IPAM](IPAM.md). [See a retained Networking draft after a rejected save in Dark Mode.](screenshots/physical-port-networking-mobile-dark.png)
+To record a connection from the Device editor, select the physical port in **Hardware**, then open **Networking**. Choose the connected equipment and port, and record VLAN membership or PoE only where applicable. **Save Device** saves the changes together; if any part is rejected, review the feedback before trying again. Manage independent VLAN records in [IPAM](IPAM.md). If you choose **Select VLANs** without selecting one, the [validation message and focus appear at Tagged VLANs](screenshots/networking-tagged-vlan-validation.png). [See a retained Networking draft after a rejected save in Dark Mode.](screenshots/physical-port-networking-mobile-dark.png)
 
 ## Record Port Groups
 
