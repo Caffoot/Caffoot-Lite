@@ -1281,6 +1281,7 @@ async function checkRackFieldFeedback(page) {
 module.exports.runNative = () => run(checkNativeControls, {profile: 'placement'}).then(()=>run(checkRackViewport));
 if (require.main === module) {
   run(checkRackStartSelection, {profile: 'placement'})
+    .then(() => run(checkRackPendingSave, {profile: 'placement'}))
     .then(() => run(checkRacks, {profile: 'placement'}))
     .then(() => run(checkRecordedPortableShelf, {profile: 'placement'}))
     .then(() => run(checkRackLayout))
@@ -1294,3 +1295,59 @@ module.exports.checkRacks=checkRacks;
 module.exports.checkVerticalPduDrag=checkVerticalPduDrag;
 
 module.exports.checkRackStartSelection=checkRackStartSelection;
+
+async function checkRackPendingSave({page,context,address}) {
+  const endpoint=address+'/api/inventory/record/save';
+  const original=await state(page);
+  for(const theme of ['light','dark'])for(const width of [1440,390,320]){
+    const rackId='pending-'+theme+'-'+width;
+    await post(context,address,'/api/inventory/record/save',{collection:'racks',id:rackId,
+      record:{...original.racks[0],id:rackId,name:rackId,heightU:20}});
+    await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+    await page.setViewportSize({width,height:950});
+    await page.evaluate(theme=>caffootSetTheme(theme),theme);
+    await openRack(page,rackId);
+    for(const reject of [false,true]){
+      await page.evaluate(id=>openRackSlotPlacementDialog(id,8,'accessory'),rackId);
+      const form=page.locator('#rack-placement-form');
+      await form.locator('#place-accessory-type').selectOption('blank');
+      await form.locator('#place-height').fill('1');
+      if(!reject)await form.locator('#assign-u-start').selectOption('8');
+      else await form.locator('#assign-u-start').selectOption('10');
+      const name=rackId+(reject?'-rejected':'-saved');
+      await form.locator('#place-accessory-name-input').fill(name);
+      const disabled=await form.locator('input,select,button').evaluateAll(nodes=>nodes.map(n=>[n.id||n.name||n.textContent,n.disabled]));
+      let release,entered;let requests=0;
+      const gate=new Promise(resolve=>release=resolve);
+      const pending=new Promise(resolve=>entered=resolve);
+      await page.route(endpoint,async route=>{requests++;entered();await gate;await route.continue();},{times:1});
+      const response=page.waitForResponse(r=>r.url()===endpoint&&r.request().method()==='POST');
+      await form.locator('[type="submit"]').click();await pending;
+      try{
+        assert.equal(await form.getAttribute('data-saving'),'true');
+        assert.equal(await form.locator('input:enabled,select:enabled,button:enabled').count(),0);
+        await form.evaluate(form=>form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
+        assert.equal(await form.locator('[data-form-error]').innerText(),'');
+        assert.doesNotMatch(await form.innerText(),/overlaps another accessory/i);
+        assert.equal(requests,1);
+        assert.equal((await state(page)).rackAccessories.filter(a=>a.name===name).length,0);
+        if(reject)await post(context,address,'/api/inventory/record/save',{collection:'rackAccessories',id:name+'-winner',record:{
+          id:name+'-winner',rackId,type:'blank',name:'Concurrent placement',face:'front',startU:10,heightU:1,side:null,portCount:null}});
+      }finally{release();}
+      assert.equal((await response).status(),reject?400:200);
+      if(reject){
+        await form.locator('[data-validation-message]').waitFor();
+        assert.equal(await form.getAttribute('data-saving'),null);
+        assert.deepEqual(await form.locator('input,select,button').evaluateAll(nodes=>nodes.map(n=>[n.id||n.name||n.textContent,n.disabled])),disabled);
+        assert.equal(await form.locator('#place-accessory-name-input').inputValue(),name);
+        assert.equal((await state(page)).rackAccessories.filter(a=>a.name===name).length,0);
+        await closeEditor(page);
+      }else{
+        await page.locator('#modal-container').waitFor({state:'hidden'});
+        assert.equal((await state(page)).rackAccessories.filter(a=>a.name===name).length,1);
+      }
+    }
+    console.log('Rack pending Save passed: '+theme+' '+width+' px, success and genuine concurrent rejection');
+  }
+}
+module.exports.checkRackPendingSave=checkRackPendingSave;

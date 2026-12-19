@@ -9,7 +9,7 @@ This release contains bug fixes and corrections only. No new features are includ
 - **IC003:** The Department count now uses the singular for one Department and the plural for other totals.
 - **IC004:** Device chart buttons now use singular or plural wording according to the number of Devices in the chart entry.
 - **IC005:** Stock readiness shows one danger message beside the checks and retains it whilst the server revalidates the submission.
-- **IC006:** **Start U** now shows and enables only the Rack positions that the current selection permits; a cleared position no longer retains the old caption.
+- **IC006:** **Start U** now shows and enables only the Rack positions that the current selection permits; a cleared position no longer retains the old caption. Quick placement also guards pending saves so repeated submission does not show a false collision warning.
 - **IC007:** The enhanced Rack **Start U** control retains its label, keyboard controls and associated help. An unavailable selection has a separate adjacent danger message and invalid indication.
 - **IC008:** The Documentation Centre now starts with sign-in and authenticator troubleshooting, keeps normal password recovery separate and explains when last-resort administrator recovery applies.
 - **IC009:** The Staff API reference now describes the refresh of Department deletion eligibility and the Staff, Device and Stock relationships that protect deletion.

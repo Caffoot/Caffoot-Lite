@@ -6306,6 +6306,7 @@ function openIpModal(ip) {
             form.addEventListener('submit',async event => {
                 if (kind.value === 'device') return; // Existing delegated assign handler and save logic.
                 event.preventDefault(); event.stopPropagation();
+                if (form.dataset.saving === 'true') return;
                 if (startSelect.disabled) {
                     faceSelect.focus();
                     return;
@@ -6328,8 +6329,17 @@ function openIpModal(ip) {
                 const before = JSON.stringify(appState);
                 if (!Array.isArray(appState.rackAccessories)) appState.rackAccessories=[];
                 appState.rackAccessories.push(candidate);
-                let saveError;
-                if (!await rackPersistenceBridge.saveAccessory(candidate.id,candidate,message=>{saveError=message;})) {
+                form.dataset.saving='true';
+                const controls=[...form.querySelectorAll('input:enabled,select:enabled,button:enabled')];
+                controls.forEach(control=>control.disabled=true);
+                let saved,saveError;
+                try {
+                    saved=await rackPersistenceBridge.saveAccessory(candidate.id,candidate,message=>{saveError=message;});
+                } finally {
+                    delete form.dataset.saving;
+                    controls.forEach(control=>control.disabled=false);
+                }
+                if (!saved) {
                     appState=JSON.parse(before);
                     showRackFormFeedback(form,saveError||'Accessory could not be saved. Review the form and try again.',
                         rackAccessoryCollisionField(saveError,startSelect),[faceSelect,heightInput,typeSelect]);

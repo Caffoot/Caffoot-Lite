@@ -10,6 +10,8 @@ This guide connects user actions, browser components, API operations and SQLite 
 
 Rack placement, Stock readiness, Staff and Department forms, and account and role editors reuse the shared [validation association helper](../../interface/loader.js) and [theme rules](../../interface/styles/themes.css). The helper adds the field’s error description without replacing existing help and removes only the association it owns. Each affected form still decides which field or group owns a message, when the cause has been corrected, and how a server rejection is presented. Existing validation, permissions and protected writes remain authoritative. The danger cue is separate from keyboard focus.
 
+The quick Rack placement form uses the accessory editor's existing pending-save guard: it disables the enabled draft controls until persistence returns, ignores repeated submission and restores those controls before displaying a rejected save. The existing server placement validation remains authoritative.
+
 ## Onboarding And General Requests — v2.3.2
 
 [Function Index](Function-Index.md#onboarding-and-general-it-requests--v232) links to exact definitions for the one-time Dashboard, transactional feature selection, schema 35 and Service Desk request audiences. The named paths reuse the current HTTPS settings and Service Desk handlers. Read [Optional Features](Optional-Features.md#first-run-onboarding--v232) and [Service Desk](Service-Desk-Foundation.md#general-it-requests-and-requester-identity) for the contracts. The app's immutable Help snapshot is not repinned by this documentation-only update; see [Development Status](../development-guide/Development-Status.md#current-boundary--v232).
