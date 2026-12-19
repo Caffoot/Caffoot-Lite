@@ -50,3 +50,25 @@ Chromium 151.0.7922.34, disposable authenticated local inventory. All equipment 
 | VM: Workstation PC | [Open captures](forms/virtual-workstation-pc.webp) | 27 |
 
 **Total:** 22 physical Device Types, six Virtual Machine purposes and 852 Device Form frames, plus four horizontal Rack PDU captures.
+
+
+## Rack And Desktop Chassis Follow-Up
+
+**Running application:** [`63a27bd`](https://github.com/Caffoot/Caffoot-Lite/commit/63a27bda8bb0868dfa512f30df5a9ee59d1a5df3). These are individual Chromium screenshots of the actual forms using fictional records. All network examples are unsaved Device Forms. Desktop denotes the mounting style, not the browser width: all 24 network frames use a 1,440 px viewport.
+
+| Device Type | Mounting | Before Port Entry | First Quantity | Second Quantity |
+| --- | --- | --- | --- | --- |
+| Switch | Rack Mounted | [Blank chassis](visual-follow-up/switch-rack-before-port-entry.png) | [24 ports](visual-follow-up/switch-rack-24-ports.png) | [48 ports](visual-follow-up/switch-rack-48-ports.png) |
+| Switch | On A Desk | [Blank chassis](visual-follow-up/switch-desktop-before-port-entry.png) | [8 ports](visual-follow-up/switch-desktop-8-ports.png) | [16 ports](visual-follow-up/switch-desktop-16-ports.png) |
+| Layer 3 Switch | Rack Mounted | [Blank chassis](visual-follow-up/layer-3-switch-rack-before-port-entry.png) | [24 ports](visual-follow-up/layer-3-switch-rack-24-ports.png) | [48 ports](visual-follow-up/layer-3-switch-rack-48-ports.png) |
+| Layer 3 Switch | On A Desk | [Blank chassis](visual-follow-up/layer-3-switch-desktop-before-port-entry.png) | [8 ports](visual-follow-up/layer-3-switch-desktop-8-ports.png) | [16 ports](visual-follow-up/layer-3-switch-desktop-16-ports.png) |
+| Router | Rack Mounted | [Blank chassis](visual-follow-up/router-rack-before-port-entry.png) | [24 ports](visual-follow-up/router-rack-24-ports.png) | [48 ports](visual-follow-up/router-rack-48-ports.png) |
+| Router | On A Desk | [Blank chassis](visual-follow-up/router-desktop-before-port-entry.png) | [8 ports](visual-follow-up/router-desktop-8-ports.png) | [16 ports](visual-follow-up/router-desktop-16-ports.png) |
+| Firewall | Rack Mounted | [Blank chassis](visual-follow-up/firewall-rack-before-port-entry.png) | [24 ports](visual-follow-up/firewall-rack-24-ports.png) | [48 ports](visual-follow-up/firewall-rack-48-ports.png) |
+| Firewall | On A Desk | [Blank chassis](visual-follow-up/firewall-desktop-before-port-entry.png) | [8 ports](visual-follow-up/firewall-desktop-8-ports.png) | [16 ports](visual-follow-up/firewall-desktop-16-ports.png) |
+
+### Horizontal Rack PDU
+
+[Blank chassis and empty outlet count](visual-follow-up/horizontal-pdu-blank.png) · [Eight outlets before saving](visual-follow-up/horizontal-pdu-eight-outlets.png) · [Saved desktop editor](visual-follow-up/horizontal-pdu-edit-1440.png) · [Mobile editor: top](visual-follow-up/horizontal-pdu-edit-390.png) · [Mobile editor: remaining fields and actions](visual-follow-up/horizontal-pdu-edit-390-lower.png).
+
+The blank and populated previews retain the same frame from [the original artwork approval](https://github.com/Caffoot/Caffoot-Lite/issues/313#issuecomment-7839715022); the blank frame has no assumed outlets. The preceding screenshots remain historical evidence of their own revisions.
