@@ -1,4 +1,10 @@
-# Caffoot Lite v2.3.3 — Connected Infrastructure
+# Caffoot Lite v2.3.3 — Bug Fixes And Corrections
+
+This release contains bug fixes and corrections only. No new features are included.
+
+## Bug Fixes And Non-Conformity Corrections
+
+List every verified correction individually before release acceptance. No correction is recorded as completed until supported by evidence.
 
 ## Install Or Upgrade
 
