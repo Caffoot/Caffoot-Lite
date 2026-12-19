@@ -29,7 +29,7 @@ Supplier access is independent of Devices and IT Assets. To see the infrastructu
 
 On a narrow screen, each row in Recent Supplier Issues shows its details beneath the title. In the full Issues list, scroll within the table to reach columns that extend beyond the visible area. **No Active Supplier Issues** means there are no Open or In Progress Issues in the recent list. Use **View All Supplier Issues** to check completed records. The **Active Issues** count on a Supplier's **Overview** is local to that company and combines Open and In Progress.
 
-![Purchasing Dashboard with Northlight supplier totals and recent Mouse delivery query.](../v2.2/screenshots/batch-7c/purchasing-journey.png)
+![Purchasing Dashboard with four summary cards, the fictional Mouse delivery query, View All Supplier Issues and the four-status breakdown.](screenshots/purchasing-dashboard-active-issue-desktop-light.png)
 
 *The connected journey has one active Supplier Issue. Purchasing totals concern Suppliers and their Issues, not an employee Service Desk queue.*
 
@@ -134,6 +134,6 @@ Issue Title is required and allows up to 160 characters. Description and each da
 | The Issue is absent from Recent Supplier Issues | Check **View All Supplier Issues** and clear the filters. Resolved and Closed appear in the full list and status counts. |
 | A save reports that someone else changed the record | Reopen the latest record and check its fields before reapplying your intended correction. |
 
-![Desktop light Purchasing Dashboard showing four live summary cards, recent active Issues and the four-status breakdown](../../../development-handovers/evidence/stage-6-6-batch-3/screenshots/purchasing-dashboard-light-1440.png)
+See the [Purchasing Dashboard example above](#read-the-purchasing-dashboard).
 
 [Connected Example: A Laptop From Supplier And Stock To Its Final Write-Off](Connected-Equipment-Journey.md).

@@ -79,7 +79,7 @@ Expected result: status becomes **Closed**. The note is employee-visible, retain
 
 ## 9. Reopen If The Problem Returns
 
-1. While Alex still has eligible access, open the Closed ticket and choose **Reopen Ticket**, then confirm. **Cancel** keeps it Closed.
+1. While Alex still has eligible access, open the Closed ticket and choose **Reopen Ticket**. This reopens it immediately. Use **Close Window** instead to leave it Closed.
 2. Review its **Open** status, retained technician and earlier resolution note/history. Use **Updates → Reply To IT → Send Reply** to describe the returning problem.
 3. Sam finds it in the shared queue; reopening may notify the retained technician if still eligible. The next genuine IT update or direct closure can receive the new attempt's Work Started attribution. Reopening alone does not count as work started.
 
