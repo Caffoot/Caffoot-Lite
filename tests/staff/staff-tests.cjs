@@ -1,6 +1,6 @@
 // Check optional login fields, combined-save feedback and preserved Staff drafts.
 const assert = require('node:assert/strict');
-const {checkValidationAppearance}=require('../fixtures/ui-layout.cjs');
+const {checkValidationAppearance,checkControlAppearance}=require('../fixtures/ui-layout.cjs');
 const {observePendingValidation, run} = require('../fixtures/browser-session.cjs');
 const {layoutSuite,checkAlignedFields} = require('../fixtures/ui-layout.cjs');
 
@@ -352,6 +352,7 @@ async function checkStaffRedrawValidation({page,context,address}){
   assert.equal(await form.evaluate(node=>node.outerHTML.includes('Fictional draft password')||node.outerHTML.includes('Fictional mismatch')),false,'Redrawn markup contains no entered secret');
   await checkValidationAppearance(page,form.locator('[name="confirmPassword"]'),form.locator('#staff-field-error'),
     {light:'rgb(165, 38, 38)',name:'staff-password-redrawn',capture:false,checkTextContrast:true});
+  await checkControlAppearance(page,{invalid:form.locator('[name="confirmPassword"]'),ordinary:form.locator('[name="jobTitle"]'),selected:form.locator('[name="departmentId"]'),save:form.locator('[type="submit"]')},'staff-redrawn-control-states');
   await form.locator('[name="password"]').fill('Fictional corrected password');
   assert.ok(await form.locator('#staff-field-error').isVisible());
   await form.locator('[name="confirmPassword"]').fill('Fictional corrected password');

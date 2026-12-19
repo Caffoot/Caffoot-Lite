@@ -616,6 +616,12 @@ async function checkAlignedFields(page, rows, {wrapLabel, boundary}={}) {
 
 module.exports = {layoutSuite,inspect,coverage,checkAlignedFields};
 
+// Allow style changes to start, then measure the actual settled finite transitions.
+async function settleAppearance(page){
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  await page.evaluate(()=>Promise.allSettled(document.getAnimations().filter(animation=>Number.isFinite(animation.effect?.getTiming().iterations)).map(animation=>animation.finished)));
+}
+
 // Check the rendered validation treatment, not just the presence of a CSS class.
 async function checkValidationAppearance(page, field, feedback, {light, name, capture=true,checkTextContrast=false}) {
   const original=page.viewportSize();
@@ -628,6 +634,7 @@ async function checkValidationAppearance(page, field, feedback, {light, name, ca
       for(const width of [1440,390,320]){
         await page.setViewportSize({width,height:original.height});
         await page.evaluate(applyTheme,dark?'dark':'light');
+        await settleAppearance(page);
         await feedback.waitFor();
         const errorId=await feedback.getAttribute('id');
         const restoreFocus=await page.evaluateHandle(()=>document.activeElement);
@@ -733,3 +740,82 @@ async function checkValidationAppearance(page, field, feedback, {light, name, ca
   }
 }
 module.exports.checkValidationAppearance=checkValidationAppearance;
+
+// Measure representative affected controls through real hover and keyboard states.
+async function checkControlAppearance(page, controls, name) {
+  const original=page.viewportSize(),preference=await page.evaluate(()=>caffootThemePreference());
+  const ratio=(first,second)=>{
+    const luminance=value=>value.match(/[\d.]+/g).slice(0,3).map(Number).map(c=>c/255)
+      .map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4).reduce((sum,c,i)=>sum+c*[.2126,.7152,.0722][i],0);
+    const values=[luminance(first),luminance(second)].sort((a,b)=>b-a);
+    return (values[0]+.05)/(values[1]+.05);
+  };
+  try {
+    for(const width of [1440,390,320])for(const theme of ['light','dark']){
+      await page.setViewportSize({width,height:original.height});
+      await page.evaluate(theme=>{localStorage.setItem('caffoot_theme_preference',theme);caffootApplyTheme();},theme);
+      await settleAppearance(page);
+      for(const [label,control] of Object.entries(controls)){
+        assert.ok(await control.isVisible(),name+' '+label+' representative is visible');
+        const context=[name,label,width,theme].join('/');
+        const states=await control.isDisabled()?['disabled']:['ordinary','hover','keyboard'];
+        for(const state of states){
+          await page.mouse.move(0,0);
+          await control.evaluate(element=>{if(element===document.activeElement)element.blur();});
+          if(state==='hover')await control.hover();
+          if(state==='keyboard'){
+            await control.focus();await page.keyboard.press('Shift+Tab');await page.keyboard.press('Tab');
+            assert.ok(await control.evaluate(element=>element===document.activeElement&&element.matches(':focus-visible')),context+' actual keyboard focus');
+          }
+          await settleAppearance(page);
+          const sample=await control.evaluate(element=>{
+            const css=getComputedStyle(element);
+            const surface=node=>{
+              for(;node;node=node.parentElement){
+                const style=getComputedStyle(node);
+                if(style.opacity!=='1'||style.filter!=='none')throw Error('Composite surface requires separate measurement');
+                if(style.backgroundColor==='rgba(0, 0, 0, 0)')continue;
+                if(!style.backgroundColor.startsWith('rgb('))throw Error('Non-opaque surface requires separate measurement');
+                if(style.backgroundImage!=='none'&&!node.matches('select.input'))throw Error('Background image requires separate measurement');
+                return style.backgroundColor;
+              }
+              return 'rgb(255, 255, 255)';
+            };
+            return {foreground:css.color,background:surface(element),adjacent:surface(element.parentElement),
+              border:css.borderTopColor,borderWidth:css.borderTopWidth,outline:css.outlineColor,outlineWidth:css.outlineWidth,
+              placeholder:element.getAttribute('placeholder')?getComputedStyle(element,'::placeholder').color:null,
+              opacity:css.opacity,disabled:element.matches(':disabled'),invalid:element.getAttribute('aria-invalid'),
+              boundaryRequired:element.matches('input,select,textarea,.caffoot-search-trigger'),
+              namedAction:element.matches('button')&&!!element.innerText.trim(),
+              selected:element.matches('select')?element.selectedOptions.length:null,hover:element.matches(':hover')};
+          });
+          if(!sample.disabled){
+            assert.equal(sample.opacity,'1',context+' opaque enabled control');
+            assert.ok(sample.foreground.startsWith('rgb('),context+' opaque foreground');
+            sample.textRatio=ratio(sample.foreground,sample.background);
+            assert.ok(sample.textRatio>=4.5,context+' '+state+' text contrast '+sample.textRatio);
+            if(sample.placeholder){sample.placeholderRatio=ratio(sample.placeholder,sample.background);assert.ok(sample.placeholderRatio>=4.5,context+' placeholder contrast');}
+            sample.boundaryRatio=Math.max(ratio(sample.background,sample.adjacent),parseFloat(sample.borderWidth)>0&&sample.border.startsWith('rgb(')?Math.min(ratio(sample.border,sample.adjacent),ratio(sample.border,sample.background)):0);
+            // Text-labelled actions identify themselves through their measured text.
+            // A focused field may use its actual outline as its visible boundary.
+            // Invalid insets remain independently required by checkValidationAppearance.
+            if(sample.boundaryRequired&&sample.invalid!=='true'){
+              const focusBoundary=state==='keyboard'&&parseFloat(sample.outlineWidth)>0?ratio(sample.outline,sample.adjacent):0;
+              assert.ok(Math.max(sample.boundaryRatio,focusBoundary)>=3,context+' '+state+' enabled boundary '+sample.boundaryRatio);
+            }else if(!sample.boundaryRequired)assert.ok(sample.namedAction,context+' text identifies the action');
+            if(state==='keyboard'){
+              sample.focusRatio=ratio(sample.outline,sample.adjacent);
+              assert.ok(parseFloat(sample.outlineWidth)>0&&sample.focusRatio>=3,context+' focus contrast');
+            }
+            if(state==='hover')assert.equal(sample.hover,true,context+' real hovered state');
+          }
+          console.log(context+'/'+state+': '+JSON.stringify(sample));
+        }
+      }
+    }
+  } finally {
+    await page.setViewportSize(original);
+    await page.evaluate(theme=>{localStorage.setItem('caffoot_theme_preference',theme);caffootApplyTheme();},preference);
+  }
+}
+module.exports.checkControlAppearance=checkControlAppearance;
