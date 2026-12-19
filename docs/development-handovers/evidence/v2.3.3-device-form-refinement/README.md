@@ -84,3 +84,18 @@ The blank and populated previews retain the same frame from [the original artwor
 | Edit Vertical PDU | [Left-hand graphic and right-hand fields](accessory-placement/vertical-pdu-edit-1440.png) | [Stacked layout](accessory-placement/vertical-pdu-edit-390.png) |
 
 The earlier Device Type captures remain valid at their stated revision; this correction does not change their artwork or forms.
+
+## Fixed Chassis Dimensions
+
+**Running application:** [`f9ac4ad`](https://github.com/Caffoot/Caffoot-Lite/commit/f9ac4adf2654006ec317327b2756c023dbece324), schema 39. The sheets group unmodified application views taken before entry, at representative quantities, on the next page above the outline capacity, and after clearing. Device records are fictional and unsaved. Compare the first and last chassis in each sheet at the same viewport.
+
+| Equipment | Rack Or Vertical | Desktop Or Horizontal |
+| --- | --- | --- |
+| Switch | [Rack](fixed-chassis/switch-rack.webp) · [Rack on mobile](fixed-chassis/switch-rack-mobile.webp) | [Desktop](fixed-chassis/switch-desktop.webp) |
+| Layer 3 Switch | [Rack](fixed-chassis/layer-3-switch-rack.webp) | [Desktop](fixed-chassis/layer-3-switch-desktop.webp) |
+| Router | [Rack](fixed-chassis/router-rack.webp) | [Desktop](fixed-chassis/router-desktop.webp) |
+| Firewall | [Rack](fixed-chassis/firewall-rack.webp) | [Desktop](fixed-chassis/firewall-desktop.webp) |
+| UPS | — | [Device](fixed-chassis/ups-desktop.webp) |
+| PDU | [Vertical Device](fixed-chassis/pdu-vertical.webp) · [Vertical Device on mobile](fixed-chassis/pdu-vertical-mobile.webp) | [Horizontal Device](fixed-chassis/pdu-horizontal.webp) · [Horizontal Rack placement](fixed-chassis/horizontal-rack-pdu.webp) |
+
+Horizontal Rack placement retains the top-centred graphic. The approved vertical Rack layout and the independent interactive Hardware views remain as recorded above.
