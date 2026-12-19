@@ -6053,9 +6053,6 @@ function openIpModal(ip) {
             }
             select.refreshRackPositionFeedback=()=>updateRackPositionFeedback(select,hint,message,invalid);
         }
-        function rackAccessoryCollisionField(message, startField) {
-            return message && !/permission|changed|refresh|reopen/i.test(message) && /overlap|occupied|fit|start u/i.test(message) ? startField : null;
-        }
         function showRackFormFeedback(form, message, field = null, related = []) {
             form.clearRackFeedback?.();
             const summary = form.querySelector('[data-form-error],#rack-accessory-form-error,#rail-pdu-error');
@@ -6240,10 +6237,8 @@ function openIpModal(ip) {
             const portField = form.querySelector('#place-port-field');
             const portSelect = form.querySelector('#place-port-count');
             const errorField = form.querySelector('[data-form-error]');
-            const positionHint = form.querySelector('#rack-assignment-position');
             let preferredU = u;
             function refresh() {
-                form.clearRackFeedback?.();
                 const deviceMode = kind.value === 'device';
                 for (const [id,show] of [['place-device-field',deviceMode],['place-accessory-field',!deviceMode],['place-accessory-name',!deviceMode]]) {
                     const label = form.querySelector('#'+id);
@@ -6284,14 +6279,10 @@ function openIpModal(ip) {
                 startSelect.disabled = !available.length;
                 const positionAvailable = available.includes(preferredU);
                 startSelect.value = positionAvailable ? String(preferredU) : '';
-                startSelect.dispatchEvent(new Event('device-dropdown-refresh'));
-                const needsDevice = deviceMode && !device;
-                errorField.textContent = needsDevice ? 'Select an eligible Rack Mounted device.' : '';
-                const positionMessage = needsDevice || positionAvailable ? ''
-                    : !available.length ? (deviceMode ? 'No available positions for this device on the selected face. Choose another face or device.'
-                        : 'No available positions for this type, height and face. Change the height or face.')
+                errorField.textContent = positionAvailable ? ''
+                    : deviceMode && !device ? 'Select an eligible Rack Mounted device.'
+                    : !available.length ? 'No available positions for this type, height and face.'
                     : 'The selected U position is unavailable. Choose another Start U before saving.';
-                updateRackPositionFeedback(startSelect,positionHint,positionMessage,!needsDevice&&!positionAvailable);
             }
             kind.addEventListener('change',refresh);
             deviceSelect.addEventListener('change',refresh);
@@ -6306,10 +6297,6 @@ function openIpModal(ip) {
             form.addEventListener('submit',async event => {
                 if (kind.value === 'device') return; // Existing delegated assign handler and save logic.
                 event.preventDefault(); event.stopPropagation();
-                if (startSelect.disabled) {
-                    faceSelect.focus();
-                    return;
-                }
                 form.clearRackFeedback?.();
                 const data = new FormData(form);
                 const candidate = {
@@ -6331,8 +6318,7 @@ function openIpModal(ip) {
                 let saveError;
                 if (!await rackPersistenceBridge.saveAccessory(candidate.id,candidate,message=>{saveError=message;})) {
                     appState=JSON.parse(before);
-                    showRackFormFeedback(form,saveError||'Accessory could not be saved. Review the form and try again.',
-                        rackAccessoryCollisionField(saveError,startSelect),[faceSelect,heightInput,typeSelect]);
+                    showRackFormFeedback(form,saveError||'Accessory could not be saved. Review the form and try again.');
                     return;
                 }
                 closeModal(true);activeRackFace=candidate.face;renderContent();
@@ -12550,8 +12536,9 @@ function openIpModal(ip) {
                 }
                 if (!saved) {
                     appState=JSON.parse(before);
+                    const conflict=saveError&&!/permission|changed|refresh|reopen/i.test(saveError)&&/overlap|occupied|fit|start u/i.test(saveError);
                     showRackFormFeedback(form,saveError||'Accessory could not be saved. Review the placement and try again.',
-                        rackAccessoryCollisionField(saveError,startSelect),[typeSelect,faceSelect,sideSelect,heightInput]);
+                        conflict?startSelect:null,[typeSelect,faceSelect,sideSelect,heightInput]);
                     return;
                 }
                 if(rackShelfReturnContext){returnFromRackShelfCreation(candidate);return;}

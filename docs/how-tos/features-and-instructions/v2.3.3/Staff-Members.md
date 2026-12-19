@@ -106,7 +106,7 @@ A Staff email with a blank account email still needs an administrator’s decisi
 
 A new Username must follow the [reserved account name rules](Roles-Section-Permissions-and-MFA.md#reserved-account-names), including when creating a login for an existing Staff Member. If **This name is reserved. Please choose another.** appears beside Username, no part of that save is committed. Your Staff details remain in the form, focus returns to Username and both password fields are cleared. Choose an allowed name such as `morgan.support`, re-enter the password and confirmation, then save again. Use the existing cancellation controls to leave without saving. Existing linked reserved usernames and display names do not prevent ordinary Staff edits.
 
-![Staff login form showing the reserved username warning beneath Username and both initial password fields empty.](../v2.3.2/screenshots/staff-reserved-username-desktop-light.png)
+![Add Staff Member showing a reserved-name error beneath Username and empty Initial Password and Confirm Initial Password fields.](screenshots/staff-reserved-username.png)
 
 *Choose another username and re-enter both password fields. The Staff details you entered remain in the form.*
 

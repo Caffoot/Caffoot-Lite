@@ -43,9 +43,9 @@ Escape in a nested role or password dialogue acts on that dialogue first. Mandat
 
 Display Name is optional. A new or changed value must follow the [reserved account name rules](Roles-Section-Permissions-and-MFA.md#reserved-account-names). For example, `Support` is reserved, while `Morgan — Support` is allowed. If **This name is reserved. Please choose another.** appears, the dialogue stays open with your draft: correct Display Name and select **Save Personal Details & Close Window** again. You may keep an existing reserved display name unchanged while editing other fields, or replace it with an allowed name or a blank value. Changing only its capitalisation still counts as a change. Sign-In Username remains read-only; ordinary first names and surnames are unaffected.
 
-![Personal Details showing the reserved Display Name error and Save Personal Details & Close Window.](../v2.3.2/screenshots/manage-permissions-name-error-desktop-light.png)
+![Manage Permissions on Personal Details, showing a reserved-name error beneath Display Name and Save Personal Details & Close Window.](screenshots/administrator-reserved-display-name.png)
 
-*The dialogue retains your draft. Correct Display Name or leave it blank, then select Save Personal Details & Close Window.*
+*The dialogue keeps your draft after rejecting the reserved name. Correct Display Name or leave it blank, then select Save Personal Details & Close Window.*
 
 ## Correct A Problem
 

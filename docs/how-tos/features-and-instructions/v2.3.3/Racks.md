@@ -107,9 +107,9 @@ A Rack placement obtains the existing Device edit reservation and checks its rev
 
 *Place an existing Device at a free Front position. Its recorded 1U height is read-only in this form; the proposed move is unsaved.*
 
-![Horizontal Accessory form with height 12U, no available Start U positions and No available positions for this type, height and face warning.](../v2.2/screenshots/batch-7a/racks-collision-warning.png)
+![Place Device / Horizontal Accessory showing a 12U, 24-port Patch Panel on the Front face, with the red warning beneath Start U.](screenshots/rack-patch-panel-no-position.png)
 
-*A 12U horizontal accessory cannot fit on the occupied Front face. The form offers no valid Start U and warns before saving.*
+*A 12U Patch Panel cannot fit on the occupied Front face. Start U is unavailable; change the height or face, or cancel.*
 
 ## Change A Rack Placement
 
@@ -117,9 +117,9 @@ When placing from a rack slot or editing a Device, shelf or accessory, the curre
 
 For new Racks or a change to an existing Rack’s height, enter a whole number from **1 to 100 U**. An unrelated edit does not rewrite the height on an older record.
 
-![Rack shelf editor showing no selected Start U after increasing the height, with a message to choose another position.](screenshots/rack-start-u-reselection.png)
+![Rack shelf editor showing a cleared Start U after the height increases, with red validation and a separate keyboard focus outline.](screenshots/rack-shelf-start-u-reselection.png)
 
-*The shelf no longer fits at its previous position after the height increases. Start U clears; choose another available position before saving.*
+*After the shelf height increases, the previous position no longer fits. Choose another Start U before saving, or cancel.*
 
 ## Move Or Remove A Device From A Rack
 

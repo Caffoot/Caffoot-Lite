@@ -24,11 +24,11 @@ Open **Staff → Departments** to see the list, including **Active** and **Archi
 
 Details can show **No Staff Members In This Department** or **No Recorded Activity Available**. Equipment has its own empty and restricted states. A missing permission or failed load is not evidence that there are no members or equipment. Check the selected tab, feature switches and relevant access, then reopen Details to retry.
 
-![Department directory showing Accounts, Sales and IT with active status, current membership and management actions.](../v2.2/screenshots/batch-7d/department-directory.png)
+![Departments directory showing Fictional Accounts, Fictional IT and Fictional Sales as active, with View Details and Manage actions.](screenshots/department-directory.png)
 
-*Accounts, Sales and IT are independent flat Departments. Membership grants no security role, and Archive preserves current/history associations.*
+*These fictional Departments are independent. Membership grants no security role. Archive keeps current and historical associations.*
 
-![Accounts Department Overview with Staff and equipment Not Available for the Departments-only reader.](../v2.2/screenshots/batch-7d/department-permission-boundary.png)
+![Fictional Accounts Department Overview for a Departments-only reader, with Staff Members and Shared Devices marked Not Available.](screenshots/department-permission-boundary.png)
 
 *Departments Read alone does not disclose Staff or equipment counts. Not Available means missing independent permission, rather than an empty Department.*
 
@@ -164,9 +164,9 @@ Archive changes status after its own confirmation; it does not save a changed De
 
 Archiving keeps Staff membership, equipment holders, movement dates and history. It does not move members, return stock, close assignments, disable accounts or change permissions. Existing archived membership can remain during an unrelated Staff edit. Shared equipment stays linked to the archived Department; archive does not manufacture personal assignments for its members.
 
-![Manage Accounts Department with name, Archive and save/cancel actions and protected deletion policy.](../v2.2/screenshots/batch-7d/department-protected-management.png)
+![Manage Department for Fictional Accounts, with Archive, Cancel and Save Department but no Delete action.](screenshots/department-protected-management.png)
 
-*Accounts has membership/equipment history. The management dialog explains retention; permanent deletion is unavailable where associations must remain. This draft is cancelled.*
+*Fictional Accounts has retained associations. The editor offers Archive rather than permanent deletion.*
 
 ## Reactivate Or Delete An Unused Department
 

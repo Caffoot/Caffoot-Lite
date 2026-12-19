@@ -322,9 +322,9 @@ Once enrolled, MFA remains required at sign-in even if a role is disabled or rem
 
 Removal is unavailable for Administrators, accounts with any enabled additional role, or accounts with wider effective Read/Edit access. The server rechecks eligibility and credentials before saving. Losing an authenticator does not make required MFA optional; contact the administrator and use maintained recovery guidance where applicable.
 
-![My Account Security for a baseline Staff Member, with empty current, new and confirm password fields, MFA not yet enrolled and Start MFA enrolment.](../v2.2/screenshots/batch-7b/account-security-voluntary.png)
+![My Account Security for a baseline Staff Member with MFA not yet enrolled, an empty Your Password field and the Start MFA Enrolment button.](screenshots/account-security-voluntary.png)
 
-*Jamie has the baseline Staff Member role and no wider grants. Security shows the empty password-change form and safe voluntary MFA starting screen; enrolment has not begun.*
+*Jamie has the baseline Staff Member role and no wider grants. The password fields are empty and voluntary enrolment has not begun.*
 
 ![My Account Security with MFA Enabled, expanded Remove MFA, empty Current Password and Current Authenticator Code fields and Confirm MFA Removal.](../v2.2/screenshots/batch-7b/account-mfa-removal-eligible.png)
 
