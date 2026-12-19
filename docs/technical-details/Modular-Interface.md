@@ -84,4 +84,4 @@ Rack elevation downloads are generated locally in the authenticated interface.
 
 ## Static Test References
 
-[Template integrity tests](../../tests/release/test_template_integrity.py) check packaging/template relationships. Feature `.cjs` files under [tests](../../tests/) contain UI scenarios; the existing workflow selects full Chromium groups and a smaller native-browser group set. Browser fixtures abort external fonts/CDN requests, so those checks cannot establish external presentation delivery. No test result, screenshot acceptance, screen-reader acceptance or native Safari acceptance follows from this static reference.
+[Template integrity tests](../../tests/release/test_template_integrity.py) check packaging/template relationships. Feature `.cjs` files under [tests](../../tests/) contain UI scenarios; the existing workflow selects full Chromium groups and a smaller native-browser group set. Browser fixtures abort external fonts/CDN requests, so those checks cannot establish external presentation delivery. This static reference does not establish a Browser Testing result or visual acceptance.

@@ -25,9 +25,11 @@ The published website v1.0.0 uses the accepted v2.3.2 application and guide refe
 
 The renderer prints the decoded meta description character count for each sitemap page. Review entries flagged outside 70–160 characters as editorial advice, not a publication gate. Keep descriptions accurate, unique and consistent across HTML, Open Graph and Twitter/X.
 
-## Safari Website Preview
+<a id="safari-website-preview"></a>
 
-For every release, supply the product owner with the consolidated offline preview ZIP download link, one complete copy-and-paste Terminal command and the Safari URL. The owner downloads the ZIP to `~/Downloads`, stops any previous preview server with Ctrl+C, pastes the supplied command and opens [http://127.0.0.1:8765](http://127.0.0.1:8765) in Safari. No manual extraction, directory navigation or repository checkout is required.
+## Website Browser Preview
+
+For every release, supply the product owner with the consolidated offline preview ZIP download link, one complete copy-and-paste Terminal command and the local preview URL. The owner downloads the ZIP to `~/Downloads`, stops any previous preview server with Ctrl+C, pastes the supplied command and opens [http://127.0.0.1:8765](http://127.0.0.1:8765) in a browser of their choice. No manual extraction, directory navigation or repository checkout is required.
 
 Use the established command below. Replace `EXACT-PREVIEW-FILENAME.zip` with the actual ZIP filename before handing the command to the owner. Verify the archive layout: the example serves a public-only flat archive; if the prepared website is inside `site/`, use `cd "$REVIEW/site"` instead. Serve only the prepared website, never repository source, review materials or private configuration.
 
@@ -43,7 +45,7 @@ Use the established command below. Replace `EXACT-PREVIEW-FILENAME.zip` with the
 
 Retain the fresh temporary directory and bind only to `127.0.0.1`. Serve only the prepared website files and never deploy or publicly expose the offline preview. The approved production analytics configuration and its matching wording are in source; there is nothing to activate when preparing the website. The HTTPS, exact production hostname and standard port checks prevent ordinary localhost and preview collection. Before handover, select Allow Analytics on localhost and verify that navigation and an eligible link send no analytics requests. Keep private previews and non-public hosting, administration and collector settings private.
 
-For v2.3.0 and subsequent releases, a Safari preview served only on localhost uses the normal production indexing configuration: do not add temporary `noindex` directives or a disallow-all `robots.txt`. The existing website acceptance, public indexing checks and separate deployment approval still apply.
+For v2.3.0 and subsequent releases, a browser preview served only on localhost uses the normal production indexing configuration: do not add temporary `noindex` directives or a disallow-all `robots.txt`. The existing website acceptance, public indexing checks and separate deployment approval still apply.
 
 ## Production Hosting
 
@@ -82,7 +84,7 @@ Use this procedure for every website release. Merge, GitHub package publication,
 ### Prepare And Approve The Website
 
 1. Dave prepares the website from the accepted immutable guides and reviews the generated site, visual layout, standards, links, metadata, screenshots and privacy behaviour. Compare the old and new versions for new, changed, redirected and removed URLs. Review editorial metadata warnings without treating character counts as gates.
-2. Alan reviews the exact revision and evidence; Steve accepts the offline Safari preview. Do not repeat accepted checks without a relevant change. Keep source limited to the already approved browser-public analytics configuration and matching active wording; no deployment-time substitutions, credentials or private host settings.
+2. Alan reviews the exact revision and evidence; Steve accepts the offline browser preview. Do not repeat accepted checks without a relevant change. Keep source limited to the already approved browser-public analytics configuration and matching active wording; no deployment-time substitutions, credentials or private host settings.
 3. After an authorised merge, Steve dispatches **Website Publish** from protected `main` with the full accepted revision. This is approval to replace the downloadable ZIP only. The workflow checks the exact revision, builds and verifies only the public tree, runs the existing security gate and reads back the uploaded bytes before promotion. Preserve the required repository checks and do not run unrelated application suites.
 4. The permanent download is [caffoot-website.zip](https://github.com/Caffoot/Caffoot-Lite/releases/download/website/caffoot-website.zip). The `website` release is marked non-latest; it is not an application release. Confirm both [website publication gates](#website-publication-gates) before asking Steve to approve deployment. Never use `--clobber` or weaken immutable-release policy.
 
