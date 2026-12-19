@@ -615,3 +615,68 @@ async function checkAlignedFields(page, rows, {wrapLabel, boundary}={}) {
 }
 
 module.exports = {layoutSuite,inspect,coverage,checkAlignedFields};
+
+// Check the rendered validation treatment, not just the presence of a CSS class.
+async function checkValidationAppearance(page, field, feedback, {light, name}) {
+  const original=page.viewportSize();
+  const preference=await page.evaluate(()=>caffootThemePreference());
+  const applyTheme=mode=>{localStorage.setItem('caffoot_theme_preference',mode);caffootApplyTheme();};
+  try {
+    for(const dark of [false,true]){
+      for(const width of [1440,390,320]){
+        await page.setViewportSize({width,height:original.height});
+        await page.evaluate(applyTheme,dark?'dark':'light');
+        await feedback.waitFor();
+        const errorId=await feedback.getAttribute('id');
+        assert.equal(await field.getAttribute('aria-invalid'),'true');
+        assert.ok((await field.getAttribute('aria-describedby')).split(/\s+/).includes(errorId));
+        const appearance=await field.evaluate((element,id)=>{
+          const message=document.getElementById(id);
+          const control=element.getBoundingClientRect(),hint=message.getBoundingClientRect();
+          const colour=getComputedStyle(message).color;
+          const surface=node=>{
+            for(;node;node=node.parentElement){
+              const value=getComputedStyle(node).backgroundColor;
+              if(value!=='rgba(0, 0, 0, 0)'&&value!=='transparent')return value;
+            }
+            return 'rgb(255, 255, 255)';
+          };
+          return {colour,shadow:getComputedStyle(element).boxShadow,background:surface(message),
+            controlBackground:surface(element),
+            gap:hint.top-control.bottom,overflow:hint.left<0||hint.right>innerWidth,
+            focus:getComputedStyle(element).outlineColor,focusWidth:getComputedStyle(element).outlineWidth,
+            focused:element.matches(':focus-visible'), disabled:element.matches(':disabled')};
+        },errorId);
+        const context=name+' '+width+' '+(dark?'Dark':'Light');
+        const danger=dark?'rgb(254, 205, 211)':light;
+        assert.equal(appearance.colour,danger,context);
+        assert.ok(appearance.shadow.includes(danger),context+' independent invalid cue: '+appearance.shadow);
+        assert.ok(appearance.gap>=-1&&!appearance.overflow,context+' adjacent message inside the viewport');
+        const luminance=colour=>colour.match(/\d+/g).slice(0,3).map(Number).map(value=>{
+          const channel=value/255;
+          return channel<=0.04045?channel/12.92:((channel+0.055)/1.055)**2.4;
+        }).reduce((sum,channel,index)=>sum+channel*[0.2126,0.7152,0.0722][index],0);
+        const contrast=(first,second)=>{
+          const values=[luminance(first),luminance(second)].sort((a,b)=>b-a);
+          return (values[0]+0.05)/(values[1]+0.05);
+        };
+        assert.ok(contrast(appearance.colour,appearance.background)>=4.5,context+' text contrast');
+        if(!appearance.disabled)assert.ok(contrast(danger,appearance.controlBackground)>=3,context+' control contrast');
+        if(appearance.focused){
+          assert.notEqual(appearance.focus,danger,context+' distinct focus colour');
+          assert.ok(parseFloat(appearance.focusWidth)>0,context+' visible keyboard focus');
+        }
+        console.log(context+': '+JSON.stringify(appearance));
+        if(process.env.CAFFOOT_VALIDATION_SCREENSHOTS){
+          await feedback.evaluate(element=>element.scrollIntoView({block:'center',behavior:'instant'}));
+          await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+          await page.screenshot({animations:'disabled',path:process.env.CAFFOOT_VALIDATION_SCREENSHOTS+'/'+name+'-'+width+'-'+(dark?'dark':'light')+'.png'});
+        }
+      }
+    }
+  } finally {
+    await page.setViewportSize(original);
+    await page.evaluate(applyTheme,preference);
+  }
+}
+module.exports.checkValidationAppearance=checkValidationAppearance;

@@ -1,7 +1,7 @@
 // Check receipt controls, exact stock summaries and accessible report drill-downs.
 const assert = require('node:assert/strict');
 const {run, state} = require('../fixtures/browser-session.cjs');
-const {layoutSuite} = require('../fixtures/ui-layout.cjs');
+const {layoutSuite, checkValidationAppearance} = require('../fixtures/ui-layout.cjs');
 
 async function checkStockReadinessFeedback({page,context,address}) {
   const session=await (await context.request.get(address+'/api/session')).json();
@@ -39,14 +39,25 @@ async function checkStockReadinessFeedback({page,context,address}) {
     assert.equal(await field.getAttribute('aria-invalid'),'true');
     assert.match(await field.getAttribute('aria-describedby'),/stock-field-error/);
   }
+  await checkValidationAppearance(page,condition,feedback,{light:'rgb(137, 32, 32)',name:'stock-readiness'});
   await items.check();
   assert.ok(await feedback.isVisible());
   assert.equal(await condition.getAttribute('aria-invalid'),'true');
   assert.equal(await quantity.inputValue(),'1');
   await condition.check();
   assert.ok(await feedback.isVisible(),'Both checks are revalidated when the user submits.');
+  let release;
+  const gate=new Promise(resolve=>{release=resolve;});
+  const url=address+'/api/it-assets/readiness';
+  let receivedRequest;
+  const requested=new Promise(resolve=>{receivedRequest=resolve;});
+  await page.route(url,async route=>{receivedRequest();await gate;await route.continue();},{times:1});
   const saved=response();
-  await form.locator('[type="submit"]').click();
+  try{
+    await form.locator('[type="submit"]').click();
+    await requested;
+    assert.ok(await feedback.isVisible(),'Feedback remains visible whilst the real request is pending.');
+  }finally{release();}
   assert.equal((await saved).status(),200);
   await feedback.waitFor({state:'detached'});
   const stock=await (await context.request.get(address+'/api/it-assets/stock')).json();

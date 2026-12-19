@@ -92,7 +92,7 @@ function renderStaffForm(record, createLogin=false, draft=null) {
   else loginContent=`<label class="switch-row-staff" for="staff-create-login"><span><strong>Create Caffoot Login</strong><small>Only create a login if this person needs to sign in.</small></span><span class="switch-control"><input type="checkbox" id="staff-create-login" ${createLogin?'checked':''} aria-controls="staff-login-fields"><span class="switch-slider" aria-hidden="true"></span></span></label>
     <div class="staff-account-fields" id="staff-login-fields" ${createLogin?'':'hidden'}><div class="divider"></div>
     ${staffField('Username','username','staff-form-username',draft?.values.username||'','text',createLogin,
-      '<span id="staff-username-error" role="alert"'+(usernameFeedback?' data-validation="'+escapeHtml(usernameFeedback.validation)+'"':' hidden')+'>'+escapeHtml(usernameFeedback?.message||'')+'</span>A unique username used to sign in.',true).replace('id="staff-form-username"',usernameFeedback?'id="staff-form-username" aria-invalid="true" aria-describedby="staff-username-error"':'id="staff-form-username"')}
+      '<span id="staff-username-error" role="alert" data-validation-message'+(usernameFeedback?' data-validation="'+escapeHtml(usernameFeedback.validation)+'"':' hidden')+'>'+escapeHtml(usernameFeedback?.message||'')+'</span>A unique username used to sign in.',true).replace('id="staff-form-username"',usernameFeedback?'id="staff-form-username" aria-invalid="true" data-validation-invalid aria-describedby="staff-username-error"':'id="staff-form-username"')}
     <div class="aligned-field-row staff-aligned-fields staff-password-row">${staffField('Initial Password','password','staff-form-initial-password',draft?.values.password||'','password',createLogin,'Share the password using a secure channel.',true)}
     ${staffField('Confirm Initial Password','confirmPassword','staff-form-confirm-initial-password',draft?.values.confirmPassword||'','password',createLogin,'',true)}</div>
     <div class="staff-role-note"><span class="role-name">Staff Member</span><strong>Default Role</strong><p>The baseline role is assigned to every new ordinary login. It does not grant general Devices, IT Assets, IPAM or Network Racks access.</p><p>After saving, use Manage Permissions in Staff Details to review individual access.</p></div>
@@ -295,13 +295,7 @@ function renderDepartments() {
   function clearStaffFieldFeedback(form){
     const hint=form?.querySelector('[data-staff-error-field]');
     if(!hint)return;
-    const field=form.elements.namedItem(hint.dataset.staffErrorField);
-    if(field){
-      field.removeAttribute('aria-invalid');
-      const remaining=(field.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&id!==hint.id);
-      if(remaining.length)field.setAttribute('aria-describedby',remaining.join(' '));
-      else field.removeAttribute('aria-describedby');
-    }
+    hint.releaseValidationError?.();
     hint.remove();
   }
   function showStaffFieldFeedback(form,field,message,validation='server'){
@@ -312,8 +306,8 @@ function renderDepartments() {
     const hint=document.createElement('small');
     hint.id='staff-field-error';hint.className='staff-field-error';hint.dataset.staffErrorField=field.name;hint.dataset.validation=validation;
     hint.setAttribute('role','alert');hint.textContent=message;
-    field.setAttribute('aria-invalid','true');
-    field.setAttribute('aria-describedby',[field.getAttribute('aria-describedby'),hint.id].filter(Boolean).join(' '));
+    hint.setAttribute('data-validation-message','');
+    hint.releaseValidationError=associateValidationError(field,hint);
     field.after(hint);field.focus();
     return true;
   }
@@ -360,7 +354,8 @@ function renderDepartments() {
     const field=form.elements.username,error=form.querySelector('#staff-username-error');
     if(!error||error.hidden)return;
     error.hidden=true;error.textContent='';delete error.dataset.validation;
-    field.removeAttribute('aria-invalid');field.removeAttribute('aria-describedby');
+    if(error.releaseValidationError){error.releaseValidationError();delete error.releaseValidationError;}
+    else {field.removeAttribute('aria-invalid');field.removeAttribute('aria-describedby');field.removeAttribute('data-validation-invalid');}
   }
   function showStaffConflict(error,feedback,id){
     if(!feedback)return;
@@ -585,17 +580,18 @@ function renderDepartments() {
     event.preventDefault();event.stopImmediatePropagation();
     const button=form.querySelector('button[type="submit"]'),feedback=form.querySelector('#staff-form-feedback,#staff-department-feedback');
     if(form.dataset.saving==='true')return;
-    clearStaffFieldFeedback(form);
-    feedback.textContent='';
     form.dataset.saving='true';
     if(button)button.disabled=true;
     void (form.id==='staff-record-form'?saveStaff(form):saveDepartment(form)).catch(error=>{
       const username=form.elements.username, usernameError=form.querySelector('#staff-username-error');
+      if(!form.isConnected)return;
+      clearStaffFieldFeedback(form);
       if(['duplicate_username','reserved_name'].includes(error.code)&&username&&usernameError){
         form.elements.password.value='';form.elements.confirmPassword.value='';
         usernameError.hidden=false;usernameError.textContent=error.message;usernameError.dataset.validation=error.code;
-        username.setAttribute('aria-invalid','true');
-        username.setAttribute('aria-describedby',usernameError.id);
+        usernameError.setAttribute('data-validation-message','');
+        usernameError.releaseValidationError?.();
+        usernameError.releaseValidationError=associateValidationError(username,usernameError);
         feedback.textContent='';username.focus();
         return;
       }

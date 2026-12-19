@@ -48,7 +48,7 @@ async function checkNativePermissions({page}) {
   assert.ok(await page.locator('[data-role-command="create"]').evaluate(button => button === document.activeElement));
 }
 
-const {layoutSuite}=require('../fixtures/ui-layout.cjs');
+const {layoutSuite, checkValidationAppearance}=require('../fixtures/ui-layout.cjs');
 const action={count:1,reachable:true,title:true}, one={count:1};
 function userLayouts() {
   const frame=(root,required,rules,source='interface/screens/users.html')=>({
@@ -104,6 +104,7 @@ async function checkAccountValidationCorrections({page,context,address}) {
   await profileFeedback.waitFor();
   assert.equal(await profileFeedback.innerText(),'First Name must contain no more than 100 characters and no control characters.');
   assert.equal(await firstName.evaluate(field=>field===document.activeElement&&field.getAttribute('aria-invalid')==='true'&&field.getAttribute('aria-describedby').includes('personal-details-form-validation-error')),true);
+  await checkValidationAppearance(page,firstName,profileFeedback,{light:'rgb(165, 38, 38)',name:'account-first-name'});
   await firstName.fill('Another\u0007name');
   assert.equal(await profileFeedback.isVisible(),true);
   assert.equal((await (await context.request.get(address+'/api/account/profile')).json()).firstName,savedName);
@@ -121,6 +122,7 @@ async function checkAccountValidationCorrections({page,context,address}) {
   await confirmation.fill('Fictional wrong confirmation');
   await changePassword.click();
   assert.equal(await passwordFeedback.innerText(),'The new passwords do not match.');
+  await checkValidationAppearance(page,confirmation,passwordFeedback,{light:'rgb(165, 38, 38)',name:'account-password-confirmation'});
   await confirmation.fill('Fictional different confirmation');
   assert.equal(await passwordFeedback.isVisible(),true);
   await next.fill('Fictional different confirmation');
@@ -155,6 +157,7 @@ async function checkAccountValidationCorrections({page,context,address}) {
   assert.equal(await roleFeedback.innerText(),duplicateMessage);
   assert.equal(await roleName.evaluate(field=>field===document.activeElement&&field.getAttribute('aria-invalid')==='true'),true);
   assert.equal(await page.locator('[data-role-command="confirm"]').count(),0);
+  await checkValidationAppearance(page,roleName,roleFeedback,{light:'rgb(165, 38, 38)',name:'role-duplicate-name'});
   await roleName.fill('STAFF MEMBER');
   assert.equal(await roleFeedback.isVisible(),true);
   await page.keyboard.press('Escape');

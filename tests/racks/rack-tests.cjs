@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {run, state, persisted} = require('../fixtures/browser-session.cjs');
-const {layoutSuite} = require('../fixtures/ui-layout.cjs');
+const {layoutSuite, checkValidationAppearance} = require('../fixtures/ui-layout.cjs');
 
 const deviceById = (inventory, id) => inventory.devices.find(device => device.id === id);
 const accessoryById = (inventory, id) => inventory.rackAccessories.find(accessory => accessory.id === id);
@@ -391,6 +391,11 @@ async function checkRackStartSelection({page, context, address}) {
   assert.equal(await native.inputValue(),'');
   assert.equal(await control.innerText(),'Select Start U...');
   assert.match(await form.locator('#rack-position-hint').innerText(),/Choose another Start U/);
+  await checkValidationAppearance(page,control,form.locator('#rack-position-hint'),
+    {light:'rgb(137, 32, 32)',name:'rack-start-u-reselection'});
+  const faceRect=await form.locator('[name="face"]').boundingBox();
+  const startRect=await control.boundingBox();
+  assert.ok(Math.abs(faceRect.y-startRect.y)<1,'A wrapped Start U error must not move the neighbouring Face control.');
   await height.fill('1');
   await height.dispatchEvent('change');
   await control.press('Enter');

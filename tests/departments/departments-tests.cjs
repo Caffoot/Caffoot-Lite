@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const {run} = require('../fixtures/browser-session.cjs');
 
-const {layoutSuite} = require('../fixtures/ui-layout.cjs');
+const {layoutSuite, checkValidationAppearance} = require('../fixtures/ui-layout.cjs');
 
 function departmentLayout(title, archive, deletion, error = false) {
   return {
@@ -83,6 +83,8 @@ async function checkDepartments({page, context, address, department, deviceId}) 
   await page.getByText('Department Name already exists. Enter a different name.',{exact:true}).waitFor();
   await page.locator('#staff-department-name:focus[aria-invalid="true"][aria-describedby="staff-field-error"]').waitFor();
   assert.equal(await page.locator('#staff-department-feedback').innerText(),'');
+  await checkValidationAppearance(page,page.locator('#staff-department-name'),page.locator('#staff-field-error'),
+    {light:'rgb(165, 38, 38)',name:'department-duplicate-name'});
   await page.locator('#staff-department-name').fill('Fictional Facilities');
   assert.ok(await page.locator('#staff-field-error').isVisible());
   await page.getByRole('button',{name:'Save Department',exact:true}).click();

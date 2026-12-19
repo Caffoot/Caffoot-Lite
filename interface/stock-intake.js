@@ -59,7 +59,7 @@
       return;
     }
     const feedback=target?document.createElement('small'):existingFeedback;
-    const aria=targets.map(control=>[control,control.getAttribute('aria-describedby')]);
+    let releases=[];
     if(target){
       feedback.id='stock-field-error';
       feedback.className='stock-field-error';
@@ -67,21 +67,15 @@
       const tail=targets.at(-1);
       (tail.closest('.record-form-field,label')||tail).after(feedback);
       existingFeedback.textContent='';
-      for(const [control,description] of aria){
-        control.setAttribute('aria-invalid','true');
-        control.setAttribute('aria-describedby',[description,feedback.id].filter(Boolean).join(' '));
-      }
+      releases=targets.map(control=>associateValidationError(control,feedback));
     }else feedback.tabIndex=-1;
+    feedback.setAttribute('data-validation-message','');
     feedback.textContent=message;
     (target||feedback).focus();
     const clear=()=>{
       form.removeEventListener('input',correct);
       form.removeEventListener('change',correct);
-      for(const [control,description] of aria){
-        control.removeAttribute('aria-invalid');
-        if(description)control.setAttribute('aria-describedby',description);
-        else control.removeAttribute('aria-describedby');
-      }
+      for(const release of releases)release();
       if(target)feedback.remove();
       else feedback.textContent='';
     };
@@ -556,7 +550,6 @@
     const form=event.target;
     if(!form.matches(stockForms))return;
     event.preventDefault();
-    form.clearStockFeedback?.();
     const request=form.id==='stock-correction-form'?submitStockCorrection(form):
       form.matches('#stock-receipt-form,#stock-readiness-form')?submitStock(form):
         submitStockCirculation(form,event.submitter?.matches('#stock-issue-confirmation [type="submit"]')===true);

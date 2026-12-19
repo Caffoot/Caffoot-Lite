@@ -1,5 +1,6 @@
 // Check optional login fields, combined-save feedback and preserved Staff drafts.
 const assert = require('node:assert/strict');
+const {checkValidationAppearance}=require('../fixtures/ui-layout.cjs');
 const {run} = require('../fixtures/browser-session.cjs');
 const {layoutSuite,checkAlignedFields} = require('../fixtures/ui-layout.cjs');
 
@@ -102,6 +103,8 @@ async function checkStaff({page, context, address, python, tmp, browser, credent
   await form.locator('button[type="submit"]').click();
   await form.getByText('First Name must contain only printable characters and no more than 100 characters.',{exact:true}).waitFor();
   await form.locator('#staff-form-first-name:focus[aria-invalid="true"][aria-describedby="staff-field-error"]').waitFor();
+  await checkValidationAppearance(page,form.locator('#staff-form-first-name'),form.locator('#staff-field-error'),
+    {light:'rgb(165, 38, 38)',name:'staff-first-name'});
   await page.locator('#staff-form-first-name').fill('Morgan');
   await page.locator('#staff-create-login').check();
   await layout.measure(page,'staff-add-login');
