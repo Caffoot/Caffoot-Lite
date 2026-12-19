@@ -90,7 +90,7 @@
 
 <!-- interface-template:my-account/render-account-mfa-panel-2 --><div class="security-band"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i><div><b>MFA Not Yet Enrolled</b><p>Enrol your authenticator to enable editing or administration.</p></div></div><!-- /interface-template -->
 
-<!-- interface-template:my-account/render-account-mfa-panel-3 --><form id="my-account-mfa-enrolment-start-form" class="security-actions" style="margin-top:15px"><label class="field"><span>Your Password</span><input name="password" type="password" autocomplete="current-password" required></label><button class="btn btn-primary" type="submit">Start MFA Enrolment</button></form><!-- /interface-template -->
+<!-- interface-template:my-account/render-account-mfa-panel-3 --><form id="my-account-mfa-enrolment-start-form" class="security-actions" style="margin-top:15px"><div class="field"><label for="my-account-mfa-enrolment-password">Your Password</label><input id="my-account-mfa-enrolment-password" name="password" type="password" autocomplete="current-password" required></div><button class="btn btn-primary" type="submit">Start MFA Enrolment</button></form><!-- /interface-template -->
 
 <!-- interface-template:my-account/render-account-mfa-panel-4 --><div id="my-account-mfa-setup-details" hidden class="security-actions" style="margin-top:15px"><p class="sub">Scan this QR code with your authenticator, or use the setup key.</p><div id="my-account-mfa-setup-qr" class="w-fit bg-white p-3" role="img" aria-label="Authenticator setup QR code"></div><!-- /interface-template -->
 
