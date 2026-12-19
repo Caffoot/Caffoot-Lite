@@ -1246,25 +1246,96 @@
     const networkFormTypes = new Set(['switch', 'layer 3 switch', 'router', 'firewall']);
     const outletFormTypes = new Set(['ups', 'pdu', 'pdu_horizontal', 'pdu_vertical']);
 
-    function formPage(descriptor, requested = 0) {
-        const type = token(descriptor.type);
-        const network = networkFormTypes.has(type);
-        const capacity = network ? (token(descriptor.mountType) === mount.rack ? 48 : 16)
-            : outletFormTypes.has(type) ? 8 : 0;
-        if (!capacity) return {page: 0, pages: 1, count: 0, offset: 0};
-        const total = countOf(network ? descriptor.portCount : type === 'ups' ? descriptor.powerOutlets : descriptor.pduOutletCount);
-        const pages = Math.max(1, Math.ceil(total / capacity));
-        const page = Math.max(0, Math.min(Number.isSafeInteger(requested) ? requested : 0, pages - 1));
-        const offset = page * capacity;
-        return {page, pages, count: Math.min(capacity, total - offset), offset};
+    function formNetworkFace(device, mounting) {
+        if (mounting === mount.rack) return ['rack-48', 'rack-48', [device, 0]];
+        return device === 'Network Switch'
+            ? ['switch-desktop-16', 'switch-desktop-16', [0, 0, true]]
+            : ['compact-8-16', 'compact-8-16', [0, device, 0, true]];
     }
 
-    function formNetworkFace(device, mounting, {count, offset}) {
-        // The largest approved face defines the mount, not the draft quantity.
-        if (mounting === mount.rack) return ['rack-48', 'rack-48', [device, count, offset]];
-        return device === 'Network Switch'
-            ? ['switch-desktop-16', 'switch-desktop-16', [count, offset, true]]
-            : ['compact-8-16', 'compact-8-16', [count, device, offset, true]];
+    function formOutletKind(descriptor) {
+        const type = token(descriptor.type);
+        if (type === 'ups') return 'ups';
+        return type === 'pdu_vertical' || token(descriptor.pduMountingOrientation) === 'vertical (0u)'
+            ? 'vertical-pdu' : 'horizontal-pdu';
+    }
+
+    function formGraphicLayout(descriptor) {
+        const type = token(descriptor.type);
+        if (networkFormTypes.has(type)) {
+            const rack = token(descriptor.mountType) === mount.rack;
+            const total = countOf(descriptor.portModel?.count ?? descriptor.portCount);
+            const banks = rack && type !== 'firewall' ? 6 : 1;
+            const span = rack ? banks === 6 ? 148 : 908 : 360;
+            const rows = !rack && total <= 8 ? 1 : 2;
+            const columns = Math.ceil(total / rows);
+            const columnsPerBank = Math.ceil(columns / banks);
+            const pitch = columnsPerBank ? (span - 8) / columnsPerBank : 30;
+            // Below this pitch a port face and its number no longer stay distinguishable.
+            const fits = pitch >= 21;
+            return {kind:'network', total, fits, rack, banks, span, rows, columns};
+        }
+        if (outletFormTypes.has(type)) {
+            const kind = formOutletKind(descriptor);
+            const total = countOf(type === 'ups' ? descriptor.powerOutlets : descriptor.pduOutletCount);
+            const pitch = Math.max(1, kind === 'ups' ? 390 : kind === 'vertical-pdu' ? 280 : 470) /
+                Math.max(kind === 'ups' ? 4 : 8, kind === 'ups' ? Math.ceil(total / 2) : total);
+            return {kind, total, fits:pitch >= (kind === 'vertical-pdu' ? 23 : 37)};
+        }
+        return null;
+    }
+
+    function drawFormNetwork(descriptor, layout, base) {
+        const {rack, banks, span, rows, columns, total} = layout;
+        const modules = window.caffootNetworkConnectivity;
+        let body = '';
+        for (let index = 0; index < total; index += 1) {
+            const column = Math.floor(index / rows), row = index % rows;
+            const baseColumns = Math.floor(columns / banks);
+            const remainder = columns % banks;
+            const firstBanks = (baseColumns + 1) * remainder;
+            const bank = column < firstBanks ? Math.floor(column / (baseColumns + 1))
+                : remainder + Math.floor((column - firstBanks) / baseColumns);
+            const local = column - bank * baseColumns - Math.min(bank, remainder);
+            const slots = Math.max(rack ? banks === 6 ? 4 : 24 : 8, baseColumns + Number(bank < remainder));
+            const pitch = rack && banks === 6 && slots === 4 ? 35 : (span - 8) / slots;
+            const x = (rack ? 30 + bank * 152 : 232) + local * pitch;
+            const y = rack ? 43 + row * 32 : 34 + row * 32;
+            const port = descriptor.portModel?.display(index + 1);
+            const number = port?.number ?? index + 1;
+            const recordedType = port?.type || '';
+            const icon = modules.portIcon(recordedType);
+            const face = icon.firstElementChild;
+            face.setAttribute('fill', '#68737e');
+            face.setAttribute('stroke', '#a0a9b2');
+            const size = Math.min(1, (pitch - 2) / 30);
+            const flip = row ? 'translate(0,27) scale(1,-1)' : '';
+            const connector = /^Q?SFP/i.test(recordedType) ? 'sfp' : /RJ.?45|ETHERNET/i.test(recordedType)
+                ? 'rj45' : recordedType ? 'other' : 'unrecorded';
+            const labelY = row ? 27 * size + 9 : -2;
+            body += `<g data-art-port="${number}" data-art-connector="${connector}" transform="translate(${x},${y})">
+`
+                + `<g transform="scale(${size}) ${flip}">${icon.innerHTML}</g>`
+                + `<text x="${15 * size}" y="${labelY}" fill="#fff" font-size="9" text-anchor="middle">${number}</text></g>`;
+        }
+        return base.replace('</svg>', body + '</svg>');
+    }
+
+    function drawFormOutlets(kind, count) {
+        if (count <= 8) return art[kind](count, 0, true);
+        const vertical = kind === 'vertical-pdu';
+        const ups = kind === 'ups';
+        const [width, height, columns, span] = vertical ? [104, 290, 1, 280]
+            : ups ? [400, 140, Math.ceil(count / 2), 390] : [480, 72, count, 470];
+        const pitch = span / (vertical ? count : columns);
+        const sockets = Array.from({length: count}, (_, index) => {
+            const size = Math.min(1, (pitch - 3) / (vertical ? 35 : ups ? 94 : 56));
+            const x = vertical ? 10 : 5 + index % columns * pitch;
+            const y = vertical ? 5 + index * pitch : 5 + Math.floor(index / columns) * 66;
+            const body = vertical ? verticalOutletBody : ups ? upsOutletBody : horizontalOutletBody;
+            return `<g transform="translate(${x},${y}) scale(${size})">${body}<text x="${vertical ? 45 : ups ? 47 : 28}" y="${vertical ? 18 : 43}" fill="#fff" font-size="9" text-anchor="${vertical ? 'start' : 'middle'}">Outlet ${index + 1}</text></g>`;
+        });
+        return shape(width, height, `<rect width="${width}" height="${height}" rx="4" fill="#252a30"/>${sockets.join('')}`);
     }
 
     const heightAwareChassis = new Set(['server-rack', 'controller-rack', 'tape-drive-rack', 'generic-rack']);
@@ -1296,9 +1367,7 @@
             if ((!outletCount || outletCount > 48) && !descriptor.deviceForm) return [];
             const vertical = type === 'pdu_vertical' || token(descriptor.pduMountingOrientation) === 'vertical (0u)';
             const id = type === 'ups' ? 'ups' : vertical ? 'vertical-pdu' : 'horizontal-pdu';
-            if (!descriptor.deviceForm) return [id, id, [outletCount]];
-            const {count, offset} = formPage(descriptor, descriptor.graphicPage);
-            return [id, id, [count, offset, true]];
+            return [id, id, descriptor.deviceForm ? [0, 0, true] : [outletCount]];
         }
         if (type === '__caffoot_builtin_poe_injector__') {
             const channelCount = countOf(descriptor.poeChannelCount);
@@ -1307,7 +1376,7 @@
         }
         if (['switch', 'layer 3 switch', 'router', 'firewall'].includes(type)) {
             const device = type === 'router' ? 'Router' : type === 'firewall' ? 'Firewall' : 'Network Switch';
-            return descriptor.deviceForm ? formNetworkFace(device, mounting, formPage(descriptor, descriptor.graphicPage)) : networkFace(device, mounting, portCount);
+            return descriptor.deviceForm ? formNetworkFace(device, mounting) : networkFace(device, mounting, portCount);
         }
         if (descriptor.isVirtual === true || ['virtual machine', 'server - virtual', 'virtual server'].includes(type)) return ['virtual-machine'];
         if (type === 'desktop') return ['workstation'];
@@ -1359,7 +1428,12 @@
         const [key, template = key, defaults = []] = choose(descriptor);
         if (!key) return '';
         const parameters = heightAwareChassis.has(key) ? [rackUnitsFor(key, descriptor)] : defaults;
-        if (descriptor.deviceForm && descriptor.graphicPage) return art[template](...parameters);
+        if (descriptor.deviceForm) {
+            const layout = formGraphicLayout(descriptor);
+            if (layout?.total && layout.fits) return layout.kind === 'network'
+                ? drawFormNetwork(descriptor, layout, art[template](...parameters))
+                : drawFormOutlets(layout.kind, layout.total);
+        }
         const cacheKey = template + ':' + parameters.join(':');
         if (!artwork.has(cacheKey)) artwork.set(cacheKey, art[template](...parameters));
         return artwork.get(cacheKey);
@@ -1370,11 +1444,19 @@
         return svgText ? 'data:image/svg+xml,' + encodeURIComponent(svgText) : '';
     }
 
+    function formPreviewNotice(descriptor) {
+        const layout = formGraphicLayout(descriptor);
+        if (!layout?.total || layout.fits) return '';
+        const noun = layout.kind === 'network' ? 'ports' : 'outlets';
+        return layout.total.toLocaleString('en-GB') + ' recorded ' + noun +
+            ' cannot be shown legibly together on this chassis.';
+    }
+
     function key(descriptor) {
         return choose(descriptor)[0] ?? '';
     }
 
-    window.CaffootEquipmentGraphics = Object.freeze({image, key, svg, outlet, displayHeight, formPage, injectorGeometry,
+    window.CaffootEquipmentGraphics = Object.freeze({image, key, svg, outlet, displayHeight, formPreviewNotice, injectorGeometry,
         injectorPort: () => shape(40, 34, injectorPortBody),
         injectorChassis,
         injectorInput: () => shape(32, 25, injectorInputBody)

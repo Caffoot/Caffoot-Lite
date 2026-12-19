@@ -250,14 +250,32 @@ with sqlite3.connect(sys.argv[1]) as connection:
   await page.locator('#device-form-tab-hardware').click();
   await portCount.fill('49');
   await page.locator('#device-form-tab-general').click();
-  const pageControls = general.locator('[data-power-paging="preview"]');
-  await pageControls.getByRole('button', {name:'Next', exact:true}).press('Enter');
-  assert.deepEqual(await portNumbers(), [49]);
+  const previewContainer = general.locator('.device-general-graphic');
+  assert.deepEqual(await portNumbers(), Array.from({length:49}, (_, index) => index + 1));
   assert.deepEqual(await dimensions(), rackSize);
-  assert.equal(await pageControls.getByRole('button', {name:'Previous', exact:true})
-    .evaluate(button => button === document.activeElement), true);
+  assert.equal(await previewContainer.getByRole('button').count(), 0);
   await page.locator('#device-form-tab-hardware').click();
-  assert.equal(await portCount.inputValue(), '49', 'Paging does not change the recorded quantity.');
+  await portCount.fill('52');
+  const addGroup = hardware.getByRole('button', {name:'Add Port Group', exact:true});
+  const groups = hardware.getByRole('group', {name:'Port Group', exact:true});
+  for (const [name, first, quantity] of [['RJ45', '1', '48'], ['SFP', '49', '4']]) {
+    await addGroup.click();
+    const last = groups.last();
+    await last.getByLabel('Port Type', {exact:true}).fill(name);
+    await last.getByLabel('First Port Number', {exact:true}).fill(first);
+    await last.getByLabel('Port Count', {exact:true}).fill(quantity);
+  }
+  await page.locator('#device-form-tab-general').click();
+  const symbols = await graphic.evaluate(async image => {
+    await image.decode();
+    const svg = decodeURIComponent(image.src.split(',')[1]);
+    return [...svg.matchAll(/data-art-port="(\d+)" data-art-connector="([a-z0-9]+)"/g)]
+      .map(match => [Number(match[1]), match[2]]);
+  });
+  assert.deepEqual(symbols, Array.from({length:52}, (_, index) => [index + 1, index < 48 ? 'rj45' : 'sfp']));
+  assert.deepEqual(await dimensions(), rackSize);
+  assert.equal(await previewContainer.getByRole('button').count(), 0);
+  assert.equal(await previewContainer.getByRole('status').isVisible(), false);
 
   await page.evaluate(() => closeModal(true));
   const enabled = await context.request.post(address + '/api/settings/features', {

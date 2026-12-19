@@ -6309,37 +6309,18 @@ function openIpModal(ip) {
 
         function mountEquipmentDraftPreview(preview, graphics) {
             const image = document.createElement('img');
-            const controls = document.createElement('div');
-            preview.append(image, controls);
-            let descriptor, caption, page = 0;
-
-            function render() {
-                const range = descriptor ? graphics.formPage(descriptor, page) : {page: 0, pages: 1};
-                page = range.page;
-                const source = descriptor ? graphics.image({...descriptor, graphicPage: page}) : '';
+            const notice = document.createElement('small');
+            notice.setAttribute('role', 'status');
+            preview.append(image, notice);
+            return (descriptor, caption = '') => {
+                const source = descriptor ? graphics.image(descriptor) : '';
                 preview.hidden = !source;
                 image.alt = source ? caption : '';
                 if (!source) image.removeAttribute('src');
                 else if (image.getAttribute('src') !== source) image.src = source;
-                controls.hidden = range.pages < 2;
-                controls.innerHTML = window.caffootConnectedPower.paging(page, range.pages, 'preview');
-            }
-
-            controls.addEventListener('click', event => {
-                const button = event.target.closest('[data-power-page]');
-                if (!button || button.disabled) return;
-                const direction = Number(button.dataset.powerPage);
-                page += direction;
-                render();
-                (controls.querySelector('[data-power-page="' + direction + '"]:not(:disabled)') ||
-                    controls.querySelector('[data-power-page]:not(:disabled)'))?.focus();
-            });
-
-            return (next, label = '') => {
-                if (JSON.stringify(next) !== JSON.stringify(descriptor)) page = 0;
-                descriptor = next;
-                caption = label;
-                render();
+                const message = source ? graphics.formPreviewNotice(descriptor) : '';
+                notice.hidden = !message;
+                if (notice.textContent !== message) notice.textContent = message;
             };
         }
 
@@ -9710,6 +9691,7 @@ function openIpModal(ip) {
                     rackUHeight: mountType === 'Rack Mounted' && rackPersistenceBridge?.canRead()
                         ? form.querySelector('#dev-rack-height')?.value : '',
                     portCount: draftValue('portCount'),
+                    portModel: form.readGraphicPorts?.(),
                     powerOutlets: draftValue('powerOutlets'),
                     pduOutletCount: draftValue('pduOutletCount'),
                     pduMountingOrientation: form.querySelector('#dev-pdu-orientation')?.value,
@@ -9727,7 +9709,7 @@ function openIpModal(ip) {
                 'device-detail-printerType', 'device-detail-scannerType']);
             for (const eventName of ['input', 'change']) {
                 form.addEventListener(eventName, event => {
-                    if (graphicFields.has(event.target.id)) refresh();
+                    if (graphicFields.has(event.target.id) || event.target.closest('#device-port-groups')) refresh();
                 });
             }
             form.refreshDeviceGeneralGraphic = refresh;
@@ -10204,6 +10186,7 @@ function openIpModal(ip) {
                     panels.get(key).hidden = !selected;
                 });
                 syncDeviceSoftwareEditorLayout();
+                if (id === 'general') form.refreshDeviceGeneralGraphic?.();
                 const selected = buttons.get(id);
                 if (focusButton) selected.focus({preventScroll:true});
                 requestAnimationFrame(() => {
@@ -10775,7 +10758,10 @@ function openIpModal(ip) {
             }
             void module.readGraph().then(value => {
                 graph = value;
-                if (form.isConnected) refresh();
+                if (form.isConnected) {
+                    refresh();
+                    form.refreshDeviceGeneralGraphic?.();
+                }
             }).catch(error => {
                 graphError = error.message;
                 if (form.isConnected) refresh();
@@ -10825,7 +10811,8 @@ function openIpModal(ip) {
                 try { return Object.keys(connectedDraft(savedDevice?.id)).length > 0; }
                 catch (_) { return true; }
             };
-            return {hasDeclaredPorts, refresh};
+            return {hasDeclaredPorts, refresh,
+                graphicPortModel: groups => hasDeclaredPorts() ? module.physicalPortOwner(draftDevice(), groups, graph, changes) : null};
         }
 
         function installNetworkEditor(form, device, draft, duplicateSource) {
@@ -10961,6 +10948,16 @@ function openIpModal(ip) {
                     disclosure.hidden=!useful;
                 }
             }
+            if (unified) form.readGraphicPorts = () => {
+                const rows = [...(hardware?.querySelectorAll('[data-network-port-group]') || [])];
+                const groups = rows.map(row => ({
+                    id: row.dataset.networkPortGroup, count: row.querySelector('[data-field="count"]').value,
+                    firstPortNumber: row.querySelector('[data-field="firstPortNumber"]').value,
+                    portType: row.querySelector('[data-field="portType"]').value,
+                }));
+                return physical?.graphicPortModel(groups) ??
+                    window.caffootNetworkConnectivity?.groupPortOwner(groups, device?.id);
+            };
             function allowsNewPortGroups() {
                 return ['Switch','Layer 3 Switch','Router','Firewall',networkVideoRecorderType].includes(form.querySelector('#dev-type').value);
             }

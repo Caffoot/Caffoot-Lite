@@ -297,8 +297,8 @@ async function checkPower({context, address, page}) {
     assert.equal(await draftOutlets(), 8, 'Draft outlets update before placing the accessory.');
     assert.equal(await chassis(), '<rect width="480" height="72" rx="4" fill="#252a30"/>');
     await outletCount.fill('9');
-    await placement.getByRole('button', {name:'Next', exact:true}).click();
-    assert.equal(await draftOutlets(), 1);
+    assert.equal(await draftOutlets(), 9);
+    assert.equal(await placement.locator('.device-general-graphic').getByRole('button').count(), 0);
     assert.match(await draftGraphic.evaluate(image => decodeURIComponent(image.src.split(',')[1])), />Outlet 9</);
     assert.equal(await chassis(), '<rect width="480" height="72" rx="4" fill="#252a30"/>');
     assert.equal(await outletCount.inputValue(), '9');

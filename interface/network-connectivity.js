@@ -1103,5 +1103,5 @@
         });
     }
 
-    window.caffootNetworkConnectivity = {configure, mountDevice, canViewPatch, mountPatch, mountPreview, openInjectorPort, openRecordedPort, openRecordedPatchMembership, renderSchematic, renderPatchPath, renderPortForm, physicalPortOwner, supportsOrdinaryConnection, openDocumentedPort, readGraph: () => request('connected-infrastructure')};
+    window.caffootNetworkConnectivity = {configure, mountDevice, canViewPatch, mountPatch, mountPreview, openInjectorPort, openRecordedPort, openRecordedPatchMembership, renderSchematic, renderPatchPath, renderPortForm, physicalPortOwner, groupPortOwner, portIcon, supportsOrdinaryConnection, openDocumentedPort, readGraph: () => request('connected-infrastructure')};
 })();
