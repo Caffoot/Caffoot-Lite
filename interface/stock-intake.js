@@ -50,7 +50,8 @@
       .map(control=>control.classList.contains('caffoot-uk-date-source')?control.parentElement.querySelector('.caffoot-uk-date-text'):control)
       .map(control=>control.classList.contains('caffoot-search-native')?control.nextElementSibling?.querySelector('.caffoot-search-trigger'):control)
       .filter(control=>control?.getClientRects().length);
-    const target=targets[0];
+    // An individually tracked readiness total is calculated, not editable.
+    const target=targets.find(control=>!control.readOnly)||targets[0];
     const confirmation=form.querySelector('#stock-issue-confirmation');
     const existingFeedback=(confirmation||form).querySelector('[data-stock-feedback]');
     if(!existingFeedback)return;
