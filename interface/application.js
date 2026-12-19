@@ -9627,6 +9627,54 @@ function openIpModal(ip) {
             editor.addEventListener('input', () => { if (!preview.hidden) render(); });
         }
 
+        function installDeviceGeneralGraphic(form) {
+            const general = form.querySelector('#device-form-panel-general .device-review-grid');
+            const graphics = window.CaffootEquipmentGraphics;
+            if (!general || !graphics) return;
+            const preview = document.createElement('div');
+            preview.className = 'device-general-graphic';
+            preview.hidden = true;
+            const image = document.createElement('img');
+            preview.append(image);
+            general.prepend(preview);
+
+            function refresh() {
+                const type = form.querySelector('#dev-type')?.value;
+                const mountType = form.querySelector('#dev-mount-type')?.value;
+                const draftValue = field => form.querySelector('[data-device-detail-field="' + field + '"]')?.value;
+                const descriptor = {
+                    type, mountType, deviceForm: true,
+                    rackUHeight: mountType === 'Rack Mounted' && rackPersistenceBridge?.canRead()
+                        ? form.querySelector('#dev-rack-height')?.value : '',
+                    portCount: draftValue('portCount'),
+                    cameraType: draftValue('cameraType'),
+                    printerType: draftValue('printerType'),
+                    scannerType: draftValue('scannerType')
+                };
+                // Power equipment keeps its individually approved layout. Virtual devices have no physical chassis.
+                const separateLayout = isVirtualDeviceForm() || ['PDU', 'UPS', poeInjectorType].includes(type);
+                const source = !separateLayout && type ? graphics.image(descriptor) : '';
+                preview.hidden = !source;
+                if (!source) {
+                    image.removeAttribute('src');
+                    image.alt = '';
+                    return;
+                }
+                image.alt = publicDeviceTypeName(type);
+                if (image.getAttribute('src') !== source) image.src = source;
+            }
+            const graphicFields = new Set(['dev-type', 'dev-deployment', 'dev-vm-purpose', 'dev-mount-type',
+                'dev-rack-height', 'device-detail-portCount', 'device-detail-cameraType',
+                'device-detail-printerType', 'device-detail-scannerType']);
+            for (const eventName of ['input', 'change']) {
+                form.addEventListener(eventName, event => {
+                    if (graphicFields.has(event.target.id)) refresh();
+                });
+            }
+            form.refreshDeviceGeneralGraphic = refresh;
+            refresh();
+        }
+
         function initialiseDeviceTabs(form) {
             if (!form || form.querySelector('[data-device-tabs]')) return;
             const sections = Array.from(form.children).filter(el => el.classList.contains('form-section-card'));
@@ -10326,6 +10374,7 @@ function openIpModal(ip) {
             updateDeviceRackLimits();
             updateDeviceMountChoices();
             updateVirtualHardwareFieldVisibility();
+            installDeviceGeneralGraphic(tabbedDeviceForm);
             const lifecycle=device&&lifecycleDeviceDates.get(device.id);
             if(lifecycle)window.caffootLifecycle.bindEditor(tabbedDeviceForm,lifecycle,
                 equipmentLifecycle.today,device.type,window.nextSessionIsAdmin===true,draft?.lifecycle);
@@ -15174,6 +15223,7 @@ void (async () => {
         Object.assign(deviceDetailFormValues,source.prefill.typeDetails);
         const panel=document.getElementById('device-detail-fields-panel');
         panel.innerHTML=renderDeviceDetailFields(source.prefill.type,deviceDetailFormValues,'hardware');
+        form.refreshDeviceGeneralGraphic?.();
         form.stockRegistration={stockItemId:source.id,version:source.version,name:source.name,operationId:crypto.randomUUID(),deviceId:crypto.randomUUID()};
         form.querySelector('.equipment-supplier-field')?.setAttribute('hidden', '');
         document.getElementById('device-clear-stock').hidden=false;

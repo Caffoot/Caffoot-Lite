@@ -349,6 +349,8 @@ html.dark #app .switch-row.account-status-control[data-account-status="disabled"
 /* Device form amendments are isolated from the read-only Details window. */
 .device-editor-dialog .device-editor-hosting{grid-column:1/-1;min-width:0}
 .device-editor-dialog .device-editor-hosting>.device-review-form-grid{margin-top:13px}
+.device-general-graphic{grid-column:1/-1;display:grid;justify-items:center;min-width:0}
+.device-general-graphic img{display:block;max-width:100%;max-height:96px;object-fit:contain}
 .device-editor-record-fields:not(:empty){margin-top:16px}
 .device-editor-record-fields .device-review-catalogue-actions{margin:0}
 .device-editor-record-fields #dev-location-help{margin:0}
@@ -893,6 +895,13 @@ form.aligned-record-form .record-form-field > label {
 .device-editor-dialog .device-network-subnet-guidance + button{width:100%;min-height:42px;white-space:normal}
 
 @media(min-width:1200px){
+ /* Keep Mounting, Rack and Face on one row without splitting the PDU controls. */
+ .device-editor-dialog .device-physical-mounting > .device-review-form-grid:has(> #racked-options:not([hidden]):not(.hidden)):not(:has(> #device-pdu-orientation:not([hidden]))){
+  grid-template-columns:repeat(3,minmax(0,1fr));
+ }
+ .device-editor-dialog .device-physical-mounting > .device-review-form-grid:not(:has(> #device-pdu-orientation:not([hidden]))) > #racked-options:not([hidden]):not(.hidden){
+  display:contents;
+ }
  .device-editor-dialog .device-vm-identity-fields{grid-template-columns:repeat(4,minmax(0,1fr))}
  .device-editor-dialog :is(.device-vm-resource-fields,.device-network-identity-fields,.device-network-subnet-shortcut),
  .device-review-form-grid.device-network-primary-fields,

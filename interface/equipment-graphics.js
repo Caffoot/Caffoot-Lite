@@ -843,7 +843,7 @@
     };
 
     // Approval 7846096834.
-    art["rack-48"] = (device) => {
+    art["rack-48"] = (device, count = 48) => {
         const width = 960;
         const height = 126;
         let body = '';
@@ -880,8 +880,9 @@
         } else {
             body += "<rect x=\"26\" y=\"31\" width=\"908\" height=\"80\" rx=\"2\" fill=\"#12171c\" stroke=\"#4b555f\"/>";
         }
-        (Array.from({length:24},(_,i)=>i)).forEach((i) => {
+        (Array.from({length:Math.ceil(count / 2)},(_,i)=>i)).forEach((i) => {
             ([0,1]).forEach((r) => {
+                if (i * 2 + r >= count) return;
                 body += "<g transform=";
                 body += '"' + (`translate(${32+i*35+Math.floor(i/4)*12},${r===0?45:76})`) + '"' + ' data-art-port="' + (i * 2 + r + 1) + '"';
                 body += "><rect width=\"29\" height=\"26\" rx=\"1\" fill=\"#68737e\" stroke=\"#a0a9b2\" stroke-width=\".6\"/><path d=";
@@ -985,13 +986,14 @@
     };
 
     // Approval 7846396112.
-    art["switch-desktop-16"] = () => {
+    art["switch-desktop-16"] = (count = 16) => {
         const width = 740;
         const height = 132;
         let body = '';
         body += "<g transform=\"translate(119,0)\"><rect x=\"12\" y=\"116\" width=\"24\" height=\"6\" rx=\"2\" fill=\"#171c21\"/><rect x=\"466\" y=\"116\" width=\"24\" height=\"6\" rx=\"2\" fill=\"#171c21\"/><rect x=\"0\" y=\"7\" width=\"502\" height=\"110\" rx=\"5\" fill=\"#343b43\" stroke=\"#747c84\"/><rect x=\"6\" y=\"15\" width=\"490\" height=\"94\" rx=\"3\" fill=\"#20262d\"/><text x=\"17\" y=\"32\" font-size=\"9\" font-weight=\"bold\" fill=\"#e0e5e9\">NETWORK</text><text x=\"17\" y=\"43\" font-size=\"9\" font-weight=\"bold\" fill=\"#e0e5e9\">SWITCH</text><rect x=\"18\" y=\"57\" width=\"7\" height=\"5\" rx=\"1\" fill=\"#68777b\"/><text x=\"30\" y=\"62\" font-size=\"8\" fill=\"#aeb7c1\">PWR</text><rect x=\"110\" y=\"23\" width=\"360\" height=\"80\" rx=\"2\" fill=\"#12171c\" stroke=\"#4b555f\"/>";
-        (Array.from({length:8},(_,i)=>i)).forEach((i) => {
+        (Array.from({length:Math.ceil(count / 2)},(_,i)=>i)).forEach((i) => {
             ([0,1]).forEach((r) => {
+                if (i * 2 + r >= count) return;
                 body += "<g transform=";
                 body += '"' + (`translate(${117+i*44},${r===0?36:67})`) + '"' + ' data-art-port="' + (i * 2 + r + 1) + '"';
                 body += "><rect width=\"35\" height=\"26\" rx=\"1\" fill=\"#68737e\" stroke=\"#a0a9b2\" stroke-width=\".6\"/><path d=";
@@ -1098,8 +1100,9 @@
         body += "<rect x=\"110\" y=\"23\" width=\"360\" height=";
         body += '"' + (count===8?54:80) + '"';
         body += " rx=\"2\" fill=\"#12171c\" stroke=\"#4b555f\"/>";
-        (Array.from({length:8},(_,i)=>i)).forEach((i) => {
+        (Array.from({length:count===8 ? 8 : Math.ceil(count / 2)},(_,i)=>i)).forEach((i) => {
             ((count===8?[0]:[0,1])).forEach((r) => {
+                if (count !== 8 && i * 2 + r >= count) return;
                 body += "<g transform=";
                 body += '"' + (`translate(${117+i*44},${count===8?36:r===0?36:67})`) + '"' + ' data-art-port="' + (count === 8 ? i + 1 : i * 2 + r + 1) + '"';
                 body += "><rect width=\"35\" height=";
@@ -1238,6 +1241,20 @@
         return [];
     }
 
+    function formNetworkFace(device, mounting, count) {
+        const approvedFace = networkFace(device, mounting, count);
+        if (approvedFace.length) return approvedFace;
+        // Reuse the original chassis and connector spacing without supplying a default number of ports.
+        if (mounting === mount.rack && count <= 48) return ['rack-48', 'rack-48', [device, count]];
+        if (!desktopMounts.has(mounting)) return [];
+        if (device === 'Network Switch' && count <= 8) return ['switch-compact', 'switch-compact', [count]];
+        if (device !== 'Network Switch' && count <= 5) return ['compact-4-5', 'compact-4-5', [count, device]];
+        if (count <= 16) return device === 'Network Switch'
+            ? ['switch-desktop-16', 'switch-desktop-16', [count]]
+            : ['compact-8-16', 'compact-8-16', [count, device]];
+        return [];
+    }
+
     const heightAwareChassis = new Set(['server-rack', 'controller-rack', 'tape-drive-rack', 'generic-rack']);
 
     function rackUnitsFor(key, descriptor) {
@@ -1275,7 +1292,7 @@
         }
         if (['switch', 'layer 3 switch', 'router', 'firewall'].includes(type)) {
             const device = type === 'router' ? 'Router' : type === 'firewall' ? 'Firewall' : 'Network Switch';
-            return networkFace(device, mounting, portCount);
+            return descriptor.deviceForm ? formNetworkFace(device, mounting, portCount) : networkFace(device, mounting, portCount);
         }
         if (descriptor.isVirtual === true || ['virtual machine', 'server - virtual', 'virtual server'].includes(type)) return ['virtual-machine'];
         if (type === 'desktop') return ['workstation'];

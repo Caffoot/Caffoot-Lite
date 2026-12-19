@@ -218,6 +218,28 @@ with sqlite3.connect(sys.argv[1]) as connection:
   await page.evaluate(id => openDeviceDetailView(id), printer.id);
   const overview = page.locator('#device-details-panel-overview');
   await overview.getByText('Multifunction', {exact: true}).waitFor();
+
+  // Use the same approved chassis before and after the draft records a port count.
+  await page.evaluate(() => closeModal(true));
+  await page.evaluate(() => openDeviceModal());
+  await type.selectOption({label: 'Switch'});
+  const graphic = page.locator('#device-form-panel-general .device-general-graphic img');
+  const portNumbers = () => graphic.evaluate(async image => {
+    await image.decode();
+    const svg = decodeURIComponent(image.getAttribute('src').split(',')[1]);
+    return [...svg.matchAll(/data-art-port="(\d+)"/g)].map(match => Number(match[1]));
+  });
+  await graphic.waitFor();
+  assert.deepEqual(await portNumbers(), []);
+  const portCount = page.locator('#device-detail-portCount');
+  assert.equal(await portCount.inputValue(), '');
+  for (const count of ['7', '24', '48', '']) {
+    await page.locator('#device-form-tab-hardware').click();
+    await portCount.fill(count);
+    await page.locator('#device-form-tab-general').click();
+    assert.deepEqual(await portNumbers(), Array.from({length:Number(count)}, (_, index) => index + 1));
+  }
+
 }).catch(error => {
   console.error(error);
   process.exitCode = 1;
