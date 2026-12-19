@@ -321,9 +321,12 @@ async function checkStaffRedrawValidation({page,context,address}){
   const rejected=page.waitForResponse(r=>r.url()===address+'/api/staff-members'&&r.request().method()==='POST');
   await form.locator('[type="submit"]').click();assert.equal((await rejected).status(),400);
   const redraw=async()=>{
+    const previous=await form.elementHandle();
     await page.locator('#sidebar [data-tab="staff"]').click();
     await page.getByRole('button',{name:'Keep Editing',exact:true}).click();
     await form.waitFor();
+    assert.equal(await previous.evaluate(node=>node.isConnected),false,'Normal Keep Editing reconstructs the form');
+    await previous.dispose();
   };
   await redraw();
   assert.equal(await form.locator('[name="firstName"]').inputValue(),'F'.repeat(101));
@@ -342,6 +345,11 @@ async function checkStaffRedrawValidation({page,context,address}){
   assert.equal(await form.locator('[name="jobTitle"]').inputValue(),'Retained non-sensitive draft');
   assert.equal(await form.locator('[name="username"]').inputValue(),'redraw-reviewer');
   assert.ok(await form.locator('#staff-create-login').isChecked());
+  for(const name of ['password','confirmPassword']){
+    assert.equal(await form.locator('[name="'+name+'"]').inputValue(),'');
+    assert.equal(await form.locator('[name="'+name+'"]').getAttribute('value'),'');
+  }
+  assert.equal(await form.evaluate(node=>node.outerHTML.includes('Fictional draft password')||node.outerHTML.includes('Fictional mismatch')),false,'Redrawn markup contains no entered secret');
   await checkValidationAppearance(page,form.locator('[name="confirmPassword"]'),form.locator('#staff-field-error'),
     {light:'rgb(165, 38, 38)',name:'staff-password-redrawn',capture:false});
   await form.locator('[name="password"]').fill('Fictional corrected password');
@@ -353,7 +361,13 @@ async function checkStaffRedrawValidation({page,context,address}){
   assert.equal(await form.locator('[name="confirmPassword"]').getAttribute('aria-describedby'),null);
   const records=await(await context.request.get(address+'/api/staff-members')).json();
   assert.ok(!records.staffMembers.some(item=>item.firstName==='Fictional'&&item.lastName==='Fictional Reviewer'));
-  console.log('Staff: normal sidebar/Keep Editing redraw retained both error states, shared styling and non-sensitive drafts; corrected mismatch cleared owned markers without saving.');
+  const saved=page.waitForResponse(r=>r.url()===address+'/api/staff-members'&&r.request().method()==='POST');
+  await form.locator('[type="submit"]').click();assert.equal((await saved).status(),200);
+  await page.getByRole('heading',{name:'Staff Details',exact:true}).waitFor();
+  const final=await(await context.request.get(address+'/api/staff-members')).json();
+  const person=final.staffMembers.find(item=>item.firstName==='Fictional'&&item.lastName==='Fictional Reviewer');
+  assert.ok(person?.accountId);assert.equal(person.username,'redraw-reviewer');
+  console.log('Staff: normal sidebar/Keep Editing redraw retained shared validation and non-sensitive drafts without secret markup; correction cleared owned markers and an explicitly resubmitted login saved.');
 }
 if (require.main === module) run(checkStaff).then(()=>run(checkStaffRedrawValidation)).catch(error => {console.error(error); process.exitCode = 1;});
 module.exports.checkStaffRedrawValidation=checkStaffRedrawValidation;

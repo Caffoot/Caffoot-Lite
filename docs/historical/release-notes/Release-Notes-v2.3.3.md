@@ -19,7 +19,7 @@ This release contains bug fixes and corrections only. No new features are includ
 - **IC013:** Personal Details validation uses the visible field names and explains their length and character limits. In My Account, the blank Display Name field shows **Defaults to username** in full.
 - **IC014:** Personal Details, password and voluntary MFA errors remain visible whilst their corrections are rechecked. Voluntary MFA uses the shared danger text and invalid-field indication, distinct from keyboard focus.
 - **IC015:** A duplicate role name now produces actionable feedback beside **Role Name** rather than a database error.
-- **IC016:** Staff password and username errors remain visible when an edit does not resolve the cause. Redrawn field errors retain the shared danger text and invalid indication, and correcting them removes their associated markers.
+- **IC016:** Staff password and username errors remain visible when an edit does not resolve the cause. Redrawn field errors retain the shared danger text and invalid indication, and correcting them removes their associated markers. Staff redraws preserve permitted non-sensitive entries while clearing passwords from reconstructed fields.
 - **IC017:** Department actions return keyboard focus to the relevant control after Save, Archive, Reactivate or Delete.
 - **IC018:** The Staff editor retains the recorded employment status during a redraw when the signed-in user cannot change it.
 - **IC019:** A duplicate Department name now gives a clear correction beside **Department Name**.

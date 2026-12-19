@@ -93,8 +93,8 @@ function renderStaffForm(record, createLogin=false, draft=null) {
     <div class="staff-account-fields" id="staff-login-fields" ${createLogin?'':'hidden'}><div class="divider"></div>
     ${staffField('Username','username','staff-form-username',draft?.values.username||'','text',createLogin,
       '<span id="staff-username-error" role="alert" data-validation-message'+(usernameFeedback?' data-validation="'+escapeHtml(usernameFeedback.validation)+'"':' hidden')+'>'+escapeHtml(usernameFeedback?.message||'')+'</span>A unique username used to sign in.',true).replace('id="staff-form-username"',usernameFeedback?'id="staff-form-username" aria-invalid="true" data-validation-invalid aria-describedby="staff-username-error"':'id="staff-form-username"')}
-    <div class="aligned-field-row staff-aligned-fields staff-password-row">${staffField('Initial Password','password','staff-form-initial-password',draft?.values.password||'','password',createLogin,'Share the password using a secure channel.',true)}
-    ${staffField('Confirm Initial Password','confirmPassword','staff-form-confirm-initial-password',draft?.values.confirmPassword||'','password',createLogin,'',true)}</div>
+    <div class="aligned-field-row staff-aligned-fields staff-password-row">${staffField('Initial Password','password','staff-form-initial-password','','password',createLogin,'Share the password using a secure channel.',true)}
+    ${staffField('Confirm Initial Password','confirmPassword','staff-form-confirm-initial-password','','password',createLogin,'',true)}</div>
     <div class="staff-role-note"><span class="role-name">Staff Member</span><strong>Default Role</strong><p>The baseline role is assigned to every new ordinary login. It does not grant general Devices, IT Assets, IPAM or Network Racks access.</p><p>After saving, use Manage Permissions in Staff Details to review individual access.</p></div>
     <div class="staff-mfa-hint"><strong>MFA And Security</strong><p>Existing password, MFA and account safeguards still apply. Any enabled additional role requires MFA.</p></div></div>`;
   const login=`<div class="card card-padded staff-login-card">${cardHeading('Caffoot Login','Optional account access, managed using the existing permissions system.','shield','orange')}${loginContent}</div>`;
@@ -250,7 +250,7 @@ function renderDepartments() {
       // A theme redraw must keep the current entries and their original saved revision.
       const form=document.querySelector('#staff-record-form');
       const draft=form&&form.dataset.id===(currentStaffId||'')?{
-        values:Object.fromEntries(new FormData(form)),revision:form.dataset.revision,
+        values:Object.fromEntries([...new FormData(form)].filter(([name])=>!['password','confirmPassword'].includes(name))),revision:form.dataset.revision,
         createLogin:!!form.querySelector('#staff-create-login')?.checked,
         feedback:form.querySelector('#staff-form-feedback')?.outerHTML,
         fieldError:form.querySelector('[data-staff-error-field]') ? {
