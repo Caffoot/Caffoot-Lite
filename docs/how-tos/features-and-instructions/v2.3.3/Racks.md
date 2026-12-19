@@ -162,7 +162,7 @@ In a saved rack, choose **View Patch Panel Connections** on the patch panel. Sel
 7. An existing 24-port patch panel shows one row; a 48-port panel shows two rows of 24. On narrow screens, scroll across the schematic to reach the rest of the row. Select a numbered port to see its documented path.
 8. Dragging a supported horizontal accessory to a valid new position saves immediately on drop, subject to the same collision checks. Devices resting on a shelf derive its current position; they do not acquire separate U slots when the shelf moves.
 
-![Horizontal Accessory placement for Training Additional Patch Panel at Front U1, height 1U and 24 patch-panel ports.](../v2.2/screenshots/batch-7a/racks-accessory-placement.png)
+![Horizontal Accessory placement for Training Additional Patch Panel at Front U1, height 1U and 24 patch-panel ports.](screenshots/rack-patch-panel-placement.png)
 
 *A horizontal patch panel uses central U space on the selected face; this placement is an unsaved draft.*
 
