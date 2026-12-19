@@ -1,6 +1,6 @@
 # Frontend, Backend And API
 
-> **Current reference:** v2.3.2 uses [database schema 37](Database.md#device-duplication-and-personal-inventory-views--schema-37). Use the [Function Index](Function-Index.md#scope-and-how-to-read-this-reference) for current source locations. Older examples pinned to [v2.3.0 source](https://github.com/Caffoot/Caffoot-Lite/tree/31414de197d3e2282d120ce71ab775067ec58ebe) describe the schema 32 baseline. See [Development Status](../development-guide/Development-Status.md) for verification limits.
+> **Current reference:** v2.3.3 uses [database schema 37](Database.md#device-duplication-and-personal-inventory-views--schema-37). Use the [Function Index](Function-Index.md#scope-and-how-to-read-this-reference) for current source locations. Older examples pinned to [v2.3.0 source](https://github.com/Caffoot/Caffoot-Lite/tree/31414de197d3e2282d120ce71ab775067ec58ebe) describe the schema 32 baseline. See [Development Status](../development-guide/Development-Status.md) for verification limits.
 
 ## In Simple Terms
 

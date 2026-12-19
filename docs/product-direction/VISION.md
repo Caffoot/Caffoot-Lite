@@ -4,7 +4,9 @@
 
 > **Simplicity in everything. Your infrastructure. Your users. Your data.**
 
-### Brand Wording — Product-Owner Decision, 6 November 2026
+<a id="brand-wording--product-owner-decision-6-november-2026"></a>
+
+### Brand Wording — Steve’s Decision, 6 November 2026
 
 **Primary brand tagline:** **Simplicity in everything. Your infrastructure. Your users. Your data.**
 
@@ -121,4 +123,4 @@ Milestone 01 delivered v2.2. Its functionality and accepted verification limits 
 
 [GitHub milestones](https://github.com/Caffoot/Caffoot-Lite/milestones) group possible future work into understandable outcomes. The groupings do not authorise development, assign release numbers or promise dates. The [original feature brainstorm](https://github.com/Caffoot/Caffoot-Lite/blob/e1e474b4f971abf940ba6a016680c77a9c04a1a6/docs/product-direction/FEATURE-BRAINSTORM.md) and [original milestone planning](https://github.com/Caffoot/Caffoot-Lite/blob/e1e474b4f971abf940ba6a016680c77a9c04a1a6/docs/product-direction/PROPOSED-MILESTONES.md) remain available as historical context, not current requirements.
 
-Individual feature discussions and decisions belong in [GitHub Issues labelled `future request`](https://github.com/Caffoot/Caffoot-Lite/labels/future%20request). The product owner approves scope before implementation.
+Individual feature discussions and decisions belong in [GitHub Issues labelled `future request`](https://github.com/Caffoot/Caffoot-Lite/labels/future%20request). Steve approves scope before implementation.

@@ -9756,7 +9756,7 @@ function openIpModal(ip) {
             const platformContainer = document.createElement('div');
             platformContainer.innerHTML = renderSoftwarePlatformFields(form.querySelector('#dev-type')?.value || '', deviceDetailFormValues);
             softwareGrid.appendChild(platformContainer.firstElementChild);
-            // The owner places the one physical-host setup immediately beneath Device Type.
+            // Steve places the one physical-host setup immediately beneath Device Type.
             const hostingFields = sections[0].querySelector('#host-platform-fields');
             if(hostingFields){
                 hostingFields.className='device-editor-hosting wide';
@@ -11438,8 +11438,8 @@ function openIpModal(ip) {
                     themeChoice('system','Use System Setting','fa-desktop','Follow your device appearance') +
                     '</div></section>';
             } else if (section === 'help') {
-                // Open the v2.3.2 user guides at their accepted immutable revision.
-                const guideRoot = 'https://github.com/Caffoot/Caffoot-Lite/blob/4550b2188b82b14049448c84ea326cc57d1825fb/docs/how-tos/features-and-instructions/v2.3.2/';
+                // Open the v2.3.3 user guides at their immutable documentation revision.
+                const guideRoot = 'https://github.com/Caffoot/Caffoot-Lite/blob/8a1484244d962c1724a3ffe20a1c76dd0ef1cd5d/docs/how-tos/features-and-instructions/v2.3.3/';
                 const helpTopics = [
                     ["Getting Started", "Create your administrator on first run and enrol MFA. Administrators choose the optional features and access needed by the team. Fresh installations start with optional features off.", [["Getting Started", "README.md"]]],
                     ["Import From v1.3.3", "Choose a fresh published v1.3.3 JSON export, review required corrections and explicitly confirm replacement. This is a one-way migration, not an ongoing database backup.", [["Legacy Import", "Legacy-Import-and-Docker-Upgrade.md"]]],
@@ -11462,7 +11462,7 @@ function openIpModal(ip) {
                 body = '<section class="settings-panel settings-about"><div class="settings-about-brand">' +
                     '<img src="../assets/caffoot-icon-1024.png" alt="Caffoot hedgehog logo" width="76" height="76">' +
                     renderInterfaceTemplate("settings/about-summary",[]) +
-                    '<div class="settings-about-version"><span>Installed Version</span><strong>Caffoot Lite v2.3.2</strong></div>' +
+                    '<div class="settings-about-version"><span>Installed Version</span><strong>Caffoot Lite v2.3.3</strong></div>' +
                     '<p>Check GitHub Releases for available images and installation information.</p>' +
                     '<p>Manage infrastructure, Staff, equipment custody, Suppliers and Service Desk work using a shared central SQLite database with authorised multi-user access.</p>' +
                     '<h4>Project & Documentation</h4><div class="settings-about-links">' +
@@ -16220,7 +16220,7 @@ void (async () => {
         .then(()=>showToast('Example command copied. Verify your actual data mount.'))
         .catch(()=>showToast('Clipboard unavailable. Select and copy the command manually.','error'));
     }else if(action==='settings-screen-guidance'){
-      window.open('https://github.com/Caffoot/Caffoot-Lite/blob/4550b2188b82b14049448c84ea326cc57d1825fb/docs/how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation','_blank','noopener,noreferrer');
+      window.open('https://github.com/Caffoot/Caffoot-Lite/blob/8a1484244d962c1724a3ffe20a1c76dd0ef1cd5d/docs/how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation','_blank','noopener,noreferrer');
     }else if(action==='reset-smtp-settings'){
       if(document.querySelector('#smtp-settings-form[data-saving="true"]'))return;
       renderContent(true);

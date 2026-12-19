@@ -91,7 +91,7 @@ BEGIN SELECT RAISE(ABORT,'Supplier supply history cannot be deleted'); END;
 
 
 def migrate_suppliers(connection):
-    """Create empty records with the owner-approved catalogue, once per installation."""
+    """Create empty records with the catalogue approved by Steve, once per installation."""
     choices = validate_feature_table(connection, upgraded=True, suppliers=False)
     for table in ("role_grants", "account_permission_overrides"):
         if connection.execute(f"SELECT 1 FROM {table} WHERE section='Suppliers' LIMIT 1").fetchone():

@@ -30,7 +30,7 @@ the selection is cleared with an explanation; another eligible issue must be
 explicitly selected. The existing atomic return writer still checks its version,
 outstanding quantity and applicable checks on every submission.
 
-Published v2.2 also includes the final Issue Equipment confirmation required by the same owner decision. It shows equipment identity, quantity and recipient, with **Back To Edit** before saving. See the [issue instructions](../how-tos/features-and-instructions/v2.2/IT-Assets-Issue-Return-and-Write-Off.md#issue-equipment).
+Published v2.2 also includes the final Issue Equipment confirmation required by the same decision from Steve. It shows equipment identity, quantity and recipient, with **Back To Edit** before saving. See the [issue instructions](../how-tos/features-and-instructions/v2.2/IT-Assets-Issue-Return-and-Write-Off.md#issue-equipment).
 
 ## Permanent Journal Contract
 
