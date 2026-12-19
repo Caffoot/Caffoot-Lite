@@ -177,7 +177,7 @@ An Edit override may increase access above the roles, so it needs the same care 
 ### Create A Custom Role
 
 1. Open **Staff → Permissions → Manage Roles** and select **+ Create Role**.
-2. Enter a unique **Role Name** of 1–80 printable characters, for example the fictional **Equipment Auditors**. Empty, overlong or conflicting names are rejected.
+2. Enter a unique **Role Name** of 1–80 printable characters, for example the fictional **Equipment Auditors**. If the name is already in use, choose a different **Role Name**. The message appears beside the field before you can review or confirm the change.
 3. Choose the required section grants. For an audit-only example, select **Read** for IT Assets and leave unrelated sections at **No Access**.
 4. Select **Review Changes**, then inspect the role definition and consequences in **Review Access Change**.
 5. Select **Confirm Change** to create it, or **Cancel** to save nothing.

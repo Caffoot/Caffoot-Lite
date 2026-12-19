@@ -41,16 +41,15 @@ async function prepareStaffEquipment(session) {
  const headers={Origin:address,'X-CSRF-Token':current.csrf_token};
  const save=async(route,data)=>{const r=await context.request.post(address+route,{headers,data});assert.equal(r.status(),200,await r.text());return r.json();};
  const department=(await save('/api/departments',{name:'Fictional Operations'})).department;
- const other=(await save('/api/departments',{name:'Fictional Facilities'})).department;
  const person=(await save('/api/staff-members',{firstName:'Morgan',lastName:'Reed',email:'morgan@example.test',departmentId:department.id,login:{username:'morgan.reed',password:'Fictional-Password-2026!'}})).staffMember;
  const deviceId='correction-printer';await save('/api/devices/create',{record:{id:deviceId,name:'Fictional Shared Printer',type:'Printer',status:'Active',primaryIp:'',typeDetails:{},mountType:'Desktop'}});
  await save('/api/devices/create',{record:{id:'correction-laptop',name:'Fictional Personal Laptop',type:'Laptop',status:'Active',primaryIp:'',typeDetails:{},mountType:'Desktop'}});
  await save('/api/equipment/assignments',{recipientKind:'staff',recipientId:person.id,devices:[{id:'correction-laptop',revision:0}]});
 
-Object.assign(session,{department,other,person,deviceId});
+Object.assign(session,{department,person,deviceId});
 }
 
-async function checkDepartments({page, context, address, department, other, deviceId}) {
+async function checkDepartments({page, context, address, department, deviceId}) {
   const session = await (await context.request.get(address + '/api/session')).json();
   const enabled = await context.request.post(address + '/api/settings/features', {
     headers: {Origin: address, 'X-CSRF-Token': session.csrf_token}, data: {feature: 'it_assets', enabled: true}});
@@ -72,11 +71,25 @@ async function checkDepartments({page, context, address, department, other, devi
     'department-history':departmentLayout('Manage Department',true,false)
   });
   const add = page.locator('[data-staff-action="department-add"]');
+  await page.getByText('1 Department',{exact:true}).waitFor();
   await add.click();
   assert.ok(await page.locator('#staff-department-name').evaluate(el=>el===document.activeElement));
   await layout.measure(page,'department-add');
   await page.locator('#staff-department-form [data-staff-action="department-close"]').click();
   assert.ok(await add.evaluate(el=>el===document.activeElement));
+  await add.click();
+  await page.locator('#staff-department-name').fill(department.name.toLowerCase());
+  await page.getByRole('button',{name:'Save Department',exact:true}).click();
+  await page.getByText('Department Name already exists. Enter a different name.',{exact:true}).waitFor();
+  await page.locator('#staff-department-name:focus[aria-invalid="true"][aria-describedby="staff-field-error"]').waitFor();
+  assert.equal(await page.locator('#staff-department-feedback').innerText(),'');
+  await page.locator('#staff-department-name').fill('Fictional Facilities');
+  assert.ok(await page.locator('#staff-field-error').isVisible());
+  await page.getByRole('button',{name:'Save Department',exact:true}).click();
+  await page.getByText('2 Departments',{exact:true}).waitFor();
+  await page.locator('[data-staff-action="department-add"]:focus').waitFor();
+  const departmentList=(await (await context.request.get(address+'/api/departments')).json()).departments;
+  const other=departmentList.find(item=>item.name==='Fictional Facilities');
   // An unused Department still offers deletion in its management dialogue.
   await page.locator('[data-staff-action="department-edit"][data-id="' + other.id + '"]').click();
   await page.getByRole('dialog', {name: 'Manage Department', exact: true}).waitFor();
@@ -129,6 +142,7 @@ async function checkDepartments({page, context, address, department, other, devi
   await page.getByLabel('Department Name *', {exact: true}).fill('Fictional Renamed Operations');
   await page.getByRole('button', {name: 'Save Department', exact: true}).click();
   await page.getByRole('heading', {name: 'Fictional Renamed Operations', exact: true}).waitFor();
+  await page.locator('[data-staff-action="department-edit"]:focus').waitFor();
   // A late equipment response cannot replace a newer assignment; reassignment and return retain history.
   await page.locator('#department-tab-equipment').click();
   await page.getByText('No Current Shared Equipment', {exact: true}).waitFor();
@@ -224,6 +238,24 @@ async function checkDepartments({page, context, address, department, other, devi
   await page.unroute(routePattern);
   assert.equal(await page.locator('.department-details').count(), 0);
   assert.ok(await page.getByRole('button', {name: '+ Add Department', exact: true}).isVisible());
+  await add.click();
+  await page.locator('#staff-department-name').fill('Fictional Lifecycle Focus');
+  await page.getByRole('button',{name:'Save Department',exact:true}).click();
+  await page.locator('[data-staff-action="department-add"]:focus').waitFor();
+  const row=page.locator('.userrow').filter({hasText:'Fictional Lifecycle Focus'});
+  const manage=row.getByRole('button',{name:'Manage',exact:true});
+  for(const action of ['Archive','Reactivate']){
+    await manage.click();
+    page.once('dialog',dialog=>dialog.accept());
+    await page.getByRole('button',{name:action,exact:true}).click();
+    await row.getByText(action==='Archive'?'Archived':'Active',{exact:true}).waitFor();
+    await row.locator('[data-staff-action="department-edit"]:focus').waitFor();
+  }
+  await manage.click();
+  page.once('dialog',dialog=>dialog.accept());
+  await page.getByRole('button',{name:'Delete Department',exact:true}).click();
+  await row.waitFor({state:'detached'});
+  await page.locator('[data-staff-action="department-add"]:focus').waitFor();
   layout.finish();
 }
 

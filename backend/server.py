@@ -100,7 +100,7 @@ from .device_handovers import reassign_device
 from .staff_directory import (require_directory_access, list_directory,
                                read_staff_member, read_staff_photo, read_department,
                                save_staff_member, save_department, unique_directory_fields,
-                               DuplicateStaffLoginUsername, StaleStaffEdit,
+                               DuplicateDepartmentName, DuplicateStaffLoginUsername, StaleStaffEdit,
                                list_staff_department_choices)
 
 DB_PATH = Path(os.environ.get("CAFFOOT_DB_PATH", "/data/caffoot.sqlite3"))
@@ -1374,6 +1374,8 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(400, {'error': str(exc), 'code': 'reserved_name'})
         except DuplicateStaffLoginUsername as exc:
             self.respond(409, {'error': str(exc), 'code': 'duplicate_username'})
+        except DuplicateDepartmentName as exc:
+            self.respond(409, {'error': str(exc), 'code': 'duplicate_department_name'})
         except (FileExistsError, sqlite3.IntegrityError):
             self.respond(409, {'error': 'Directory record conflict'})
         except (ValueError, TypeError) as exc:
@@ -1525,7 +1527,10 @@ class Handler(BaseHTTPRequestHandler):
         except PermissionError:
             self.respond(403, {"error": "forbidden"})
         except (ValueError, TypeError, sqlite3.IntegrityError) as exc:
-            self.respond(400, {"error": str(exc)})
+            message = str(exc)
+            if isinstance(exc, sqlite3.IntegrityError) and message == "UNIQUE constraint failed: roles.name":
+                message = "This role name is already in use. Choose a different Role Name."
+            self.respond(400, {"error": message})
 
     def handle_user_mutation(self):
         """Administrator-only account creation and section permission changes."""

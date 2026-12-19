@@ -28,6 +28,10 @@ class DuplicateStaffLoginUsername(ValueError):
     """The authorised Staff login save conflicts with an existing username."""
 
 
+class DuplicateDepartmentName(ValueError):
+    """The authorised Department save conflicts with an existing name."""
+
+
 def _staff_revision(connection, record):
     """Identify the saved Staff values without including linked-account details."""
     values = [record['id'], *[record[name] for name in STAFF_FIELDS],
@@ -328,10 +332,15 @@ def save_department(connection, actor_id, session_token, payload, *, department_
             archived = payload.get('archived', before.get('archived', False))
             if type(archived) is not bool:
                 raise ValueError('Invalid Department status')
-            if creating:
-                department_id = connection.execute('INSERT INTO departments(name,archived) VALUES(?,?) RETURNING id', (name, archived)).fetchone()[0]
-            else:
-                connection.execute('UPDATE departments SET name=?,archived=? WHERE id=?', (name, archived, department_id))
+            try:
+                if creating:
+                    department_id = connection.execute('INSERT INTO departments(name,archived) VALUES(?,?) RETURNING id', (name, archived)).fetchone()[0]
+                else:
+                    connection.execute('UPDATE departments SET name=?,archived=? WHERE id=?', (name, archived, department_id))
+            except sqlite3.IntegrityError as error:
+                if str(error) != 'UNIQUE constraint failed: departments.name':
+                    raise
+                raise DuplicateDepartmentName('Department Name already exists. Enter a different name.') from error
             result = _department_record(connection, department_id)
         record_actor_event(connection, actor_id, kind='Department',
             action='Deleted' if delete else ('Created' if creating else 'Updated'),

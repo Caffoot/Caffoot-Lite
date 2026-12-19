@@ -3,6 +3,57 @@ const assert = require('node:assert/strict');
 const {run, state} = require('../fixtures/browser-session.cjs');
 const {layoutSuite} = require('../fixtures/ui-layout.cjs');
 
+async function checkStockReadinessFeedback({page,context,address}) {
+  const session=await (await context.request.get(address+'/api/session')).json();
+  const enabled=await context.request.post(address+'/api/settings/features',{
+    headers:{Origin:address,'X-CSRF-Token':session.csrf_token},data:{feature:'it_assets',enabled:true}
+  });
+  assert.equal(enabled.status(),200,await enabled.text());
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>switchTab('it-assets'));
+  await page.locator('#stock-tab-receive').click();
+  const receipt=page.locator('#stock-receipt-form');
+  await receipt.locator('#stock-category').selectOption('Mouse');
+  await receipt.locator('#stock-model').fill('Fictional readiness mouse');
+  const received=page.waitForResponse(r=>r.url()===address+'/api/it-assets/receive'&&r.request().method()==='POST');
+  await receipt.locator('[type="submit"]').click();
+  assert.equal((await received).status(),200);
+  await receipt.waitFor({state:'detached'});
+  await page.locator('#stock-tab-inventory').click();
+  await page.getByRole('button',{name:'Fictional readiness mouse',exact:true}).click();
+  const form=page.locator('#stock-readiness-form');
+  const quantity=form.locator('[name="readyQuantity"]');
+  const items=form.locator('[name="itemsChecked"]');
+  const condition=form.locator('[name="conditionChecked"]');
+  const feedback=form.locator('#stock-field-error');
+  const response=()=>page.waitForResponse(r=>r.url()===address+'/api/it-assets/readiness'&&r.request().method()==='POST');
+  await quantity.fill('1');
+  const rejected=response();
+  await form.locator('[type="submit"]').click();
+  assert.equal((await rejected).status(),400);
+  await feedback.waitFor();
+  assert.match(await feedback.innerText(),/quantity\/items and condition checks/);
+  assert.ok(await quantity.evaluate(element=>document.activeElement===element));
+  for(const field of [quantity,items,condition]){
+    assert.equal(await field.getAttribute('aria-invalid'),'true');
+    assert.match(await field.getAttribute('aria-describedby'),/stock-field-error/);
+  }
+  await items.check();
+  assert.ok(await feedback.isVisible());
+  assert.equal(await condition.getAttribute('aria-invalid'),'true');
+  assert.equal(await quantity.inputValue(),'1');
+  await condition.check();
+  assert.ok(await feedback.isVisible(),'Both checks are revalidated when the user submits.');
+  const saved=response();
+  await form.locator('[type="submit"]').click();
+  assert.equal((await saved).status(),200);
+  await feedback.waitFor({state:'detached'});
+  const stock=await (await context.request.get(address+'/api/it-assets/stock')).json();
+  assert.equal(stock.items.find(item=>item.model==='Fictional readiness mouse').balances.readyToIssue,1);
+  console.log('Stock readiness: rejection stayed linked to all controls after one check, then corrected submission saved one ready item.');
+}
+
 async function checkStock({page, context, address}) {
   const stockFixture=(id,action,extra)=>({
     root:'#stock-'+id+'-form.aligned-record-form',required:'.stock-form-actions',
@@ -403,6 +454,8 @@ async function prepareSwitchMovements(session) {
 }
 
 module.exports.checkStock = checkStock;
-if (require.main === module) run(checkStock).then(()=>run(checkDeviceMovementHistory,{prepare:prepareSwitchMovements})).catch(error => {console.error(error); process.exitCode = 1;});
+if (require.main === module) run(checkStockReadinessFeedback).then(()=>run(checkStock)).then(()=>run(checkDeviceMovementHistory,{prepare:prepareSwitchMovements})).catch(error => {console.error(error); process.exitCode = 1;});
 
 module.exports.checkDeviceMovementHistory=checkDeviceMovementHistory;
+
+module.exports.checkStockReadinessFeedback=checkStockReadinessFeedback;

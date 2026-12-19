@@ -330,6 +330,85 @@ function rackDialog(required,extra,cancel='close-modal') {
     }};
 }
 
+async function checkRackStartSelection({page, context, address}) {
+  const rackId='rack';
+  // Fill the front whilst leaving the rear available for the device and accessory.
+  for (const [id, face, startU, heightU] of [
+    ['front-lower', 'front', 1, 3], ['front-upper', 'front', 5, 8], ['rear-shelf', 'rear', 6, 1]
+  ]) {
+    await post(context,address,'/api/inventory/record/save',{collection:'rackAccessories',id,record:{
+      id,rackId,type:face==='front'?'blank':'shelf',name:id,face,startU,heightU,side:null,portCount:null
+    }});
+  }
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await openRack(page,rackId,'rear');
+  const before=savedRecords(await state(page));
+  await page.getByRole('button',{name:'Edit rack placement for Mounted Switch',exact:true}).click();
+  const deviceStart=page.locator('#assign-u-start');
+  const deviceTrigger=page.getByRole('button',{name:'Available start U position',exact:true});
+  await deviceTrigger.waitFor();
+  assert.equal(await deviceTrigger.innerText(),'U2');
+  await page.locator('#assign-face').selectOption('front');
+  assert.ok(await deviceStart.isDisabled());
+  assert.ok(await deviceTrigger.isDisabled());
+  assert.equal(await deviceTrigger.innerText(),'No Available Positions');
+  await page.locator('#assign-face').selectOption('rear');
+  assert.ok(await deviceTrigger.isEnabled());
+  assert.equal(await deviceTrigger.innerText(),'U2');
+  await closeEditor(page);
+
+  await page.evaluate(id=>openAssignDeviceModal(id,2),rackId);
+  await page.locator('#assign-device-id').selectOption('mounted');
+  await deviceTrigger.waitFor();
+  await page.locator('#assign-device-id').selectOption([]);
+  assert.ok(await deviceStart.isDisabled());
+  assert.ok(await deviceTrigger.isDisabled());
+  assert.equal(await deviceTrigger.innerText(),'Select A Device First');
+  await page.locator('#assign-device-id').selectOption('mounted');
+  assert.ok(await deviceTrigger.isEnabled());
+  await closeEditor(page);
+
+  await page.getByRole('button',{name:'Edit rear-shelf',exact:true}).click();
+  const form=page.locator('#rack-accessory-form');
+  const control=form.getByRole('button',{name:'Start U',exact:true});
+  const native=form.locator('[name="startU"]');
+  await control.waitFor();
+  assert.equal(await control.getAttribute('aria-describedby'),'rack-position-hint');
+  assert.equal(await control.innerText(),'U6');
+  await form.locator('[name="face"]').selectOption('front');
+  assert.equal(await native.inputValue(),'');
+  assert.ok(await native.isDisabled());
+  assert.ok(await control.isDisabled());
+  assert.equal(await control.innerText(),'Select Start U...');
+  await form.locator('[name="face"]').selectOption('rear');
+  assert.ok(await control.isEnabled());
+  assert.equal(await control.innerText(),'U6');
+  const height=form.locator('[name="heightU"]');
+  await height.fill('8');
+  await height.dispatchEvent('change');
+  assert.ok(await control.isEnabled());
+  assert.equal(await native.inputValue(),'');
+  assert.equal(await control.innerText(),'Select Start U...');
+  assert.match(await form.locator('#rack-position-hint').innerText(),/Choose another Start U/);
+  await height.fill('1');
+  await height.dispatchEvent('change');
+  await control.press('Enter');
+  const search=page.getByRole('searchbox',{name:'Search Start U',exact:true});
+  assert.ok(await search.evaluate(field=>document.activeElement===field));
+  await search.press('Escape');
+  assert.ok(await control.evaluate(button=>document.activeElement===button));
+  await control.press('Space');
+  await search.fill('U5');
+  await search.press('Enter');
+  assert.equal(await native.inputValue(),'5');
+  assert.equal(await control.innerText(),'U5');
+  assert.equal(await control.getAttribute('aria-describedby'),'rack-position-hint');
+  await closeEditor(page);
+  assert.deepEqual(savedRecords(await state(page)),before);
+  console.log('Rack Start U: enhanced device and accessory controls tracked native selection and availability; accessory name, description and keyboard selection passed.');
+}
+
 async function checkPlacement(session, rackId) {
   const layout=layoutSuite({
     face:rackDialog('#rack-accessory-form',{'[name="face"]':{count:1},'#rack-accessory-remove-button':rackAction}),
@@ -1181,7 +1260,8 @@ async function checkRackFieldFeedback(page) {
 // Chromium also checks the remaining Rack interface, including print output.
 module.exports.runNative = () => run(checkNativeControls, {profile: 'placement'}).then(()=>run(checkRackViewport));
 if (require.main === module) {
-  run(checkRacks, {profile: 'placement'})
+  run(checkRackStartSelection, {profile: 'placement'})
+    .then(() => run(checkRacks, {profile: 'placement'}))
     .then(() => run(checkRecordedPortableShelf, {profile: 'placement'}))
     .then(() => run(checkRackLayout))
     .then(() => run(checkVerticalPduDrag, {profile: 'placement'}))
@@ -1192,3 +1272,5 @@ module.exports.checkRackViewport=checkRackViewport;
 
 module.exports.checkRacks=checkRacks;
 module.exports.checkVerticalPduDrag=checkVerticalPduDrag;
+
+module.exports.checkRackStartSelection=checkRackStartSelection;

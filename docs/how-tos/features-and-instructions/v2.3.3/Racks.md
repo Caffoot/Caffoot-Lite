@@ -117,9 +117,9 @@ When placing from a rack slot or editing a Device, shelf or accessory, the curre
 
 For new Racks or a change to an existing Rack’s height, enter a whole number from **1 to 100 U**. An unrelated edit does not rewrite the height on an older record.
 
-![Rack placement editor still displaying U2 and instructing the user to choose another Start U before saving](../v2.3.0/screenshots/racks-reselect-start-u.png)
+![Rack shelf editor showing no selected Start U after increasing the height, with a message to choose another position.](screenshots/rack-start-u-reselection.png)
 
-*U2 is still displayed, but it is unavailable for this placement. Choose another Start U before saving; the editor does not move the item automatically.*
+*The shelf no longer fits at its previous position after the height increases. Start U clears; choose another available position before saving.*
 
 ## Move Or Remove A Device From A Rack
 

@@ -320,6 +320,30 @@ with sqlite3.connect(Path(sys.argv[1]) / 'inventory.sqlite3') as db:
  stage_inventory(db,state)`,[tmp]);
 }
 
+async function checkDeviceChartCounts({page}) {
+  await page.evaluate(() => {
+    activeDeviceDetailsTab = 'overview';
+    deviceIntelligenceTab = 'overview';
+    switchTab('devices');
+  });
+  const chart = page.locator('.intelligence-chart-row');
+  const expectChart = async (selector, name) => {
+    const button=chart.and(page.locator(selector)).and(page.getByRole('button',{name,exact:true}));
+    await button.waitFor();
+    assert.equal(await button.count(),1);
+  };
+  await expectChart('[data-kind="type"][data-value="Switch"]', 'Switch: 1 device');
+  await expectChart('[data-kind="location"][data-value="Server Room"]', 'Server Room: 4 devices');
+  await page.getByRole('tab', {name:'Hardware', exact:true}).click();
+  await expectChart('[data-field="mountType"][data-value="Rack Mounted"]', 'View 3 devices for Rack Mounted');
+  await expectChart('[data-field="mountType"][data-value="Not Applicable"]', 'View 1 device for Not Applicable');
+  await page.getByRole('tab', {name:'Operating Systems', exact:true}).click();
+  await expectChart('[data-os="Not Recorded"]', 'View 6 devices for Not Recorded');
+  await page.getByRole('tab', {name:'Software & Services', exact:true}).click();
+  await expectChart('[data-kind="service"][data-value="serverService_Hypervisor"]', 'View 1 device for Hypervisor');
+  console.log('Device chart counts: singular and plural accessible names across Overview, Hardware, Operating Systems and Software & Services.');
+}
+
 async function checkInventoryAndDuplication({page,context,address}) {
   // Exercise the real optional supplier controls with their required feature enabled.
   const session=await (await context.request.get(address+'/api/session')).json();
@@ -1532,6 +1556,7 @@ async function checkDevices(session) {
   await checkRequiredDeviceName(session);
   await checkMountingDefaults(session);
   await checkTabletHardware(session);
+  await checkDeviceChartCounts(session);
   await checkInventoryAndDuplication(session);
   await checkStorageControls(session);
   await checkServerSoftwareQuickAdd(session);
@@ -1934,3 +1959,5 @@ module.exports.checkInventoryAndDuplication=checkInventoryAndDuplication;
 
 module.exports.checkDeviceTypeFilterOrdering=checkDeviceTypeFilterOrdering;
 module.exports.prepareDeviceTypeFilter=prepareDeviceTypeFilter;
+
+module.exports.checkDeviceChartCounts=checkDeviceChartCounts;

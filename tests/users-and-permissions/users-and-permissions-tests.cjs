@@ -90,7 +90,80 @@ function userLayouts() {
   });
 }
 
+// Exercise cause-specific feedback against the actual HTTPS/SQLite application.
+async function checkAccountValidationCorrections({page,context,address}) {
+  await page.evaluate(()=>switchTab('account'));
+  const profileForm=page.locator('#personal-details-form');
+  const firstName=profileForm.locator('[name="firstName"]');
+  const savedName=await firstName.inputValue();
+  await firstName.fill('Fictional\u0007name');
+  const invalidProfile=page.waitForResponse(r=>r.url()===address+'/api/account/profile'&&r.request().method()==='POST');
+  await profileForm.locator('button[type="submit"]').click();
+  assert.equal((await invalidProfile).status(),400);
+  const profileFeedback=profileForm.locator('#personal-details-form-validation-error');
+  await profileFeedback.waitFor();
+  assert.equal(await profileFeedback.innerText(),'First Name must contain no more than 100 characters and no control characters.');
+  assert.equal(await firstName.evaluate(field=>field===document.activeElement&&field.getAttribute('aria-invalid')==='true'&&field.getAttribute('aria-describedby').includes('personal-details-form-validation-error')),true);
+  await firstName.fill('Another\u0007name');
+  assert.equal(await profileFeedback.isVisible(),true);
+  assert.equal((await (await context.request.get(address+'/api/account/profile')).json()).firstName,savedName);
+  await firstName.fill(savedName);
+
+  await page.getByRole('tab',{name:'Security',exact:true}).click();
+  const passwordForm=page.locator('#my-account-password-change-form');
+  const current=passwordForm.locator('[name="currentPassword"]');
+  const next=passwordForm.locator('[name="newPassword"]');
+  const confirmation=passwordForm.locator('[name="confirmPassword"]');
+  const changePassword=page.locator('button[form="my-account-password-change-form"]');
+  const passwordFeedback=passwordForm.locator('.account-form-feedback');
+  await current.fill('Fictional incorrect password');
+  await next.fill('Fictional proposed password');
+  await confirmation.fill('Fictional wrong confirmation');
+  await changePassword.click();
+  assert.equal(await passwordFeedback.innerText(),'The new passwords do not match.');
+  await confirmation.fill('Fictional different confirmation');
+  assert.equal(await passwordFeedback.isVisible(),true);
+  await next.fill('Fictional different confirmation');
+  assert.equal(await passwordFeedback.count(),0);
+  const rejectedPassword=page.waitForResponse(r=>r.url()===address+'/api/account/password'&&r.request().method()==='POST');
+  await changePassword.click();
+  assert.equal((await rejectedPassword).status(),400);
+  await passwordFeedback.waitFor();
+  assert.equal(await passwordFeedback.innerText(),'Current password is incorrect');
+  assert.equal(await current.evaluate(field=>field===document.activeElement),true);
+  await current.fill('Fictional still incorrect password');
+  assert.equal(await passwordFeedback.isVisible(),true);
+
+  await page.goto(address+'/inventory');
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>switchTab('users'));
+  await page.locator('[data-action="select-users-section"][data-tab="roles"]').click();
+  const roles=page.locator('.role-catalogue-row');
+  await roles.first().waitFor();
+  const roleCount=await roles.count();
+  await page.locator('[data-role-command="create"]').click();
+  const roleName=page.getByRole('textbox',{name:'Role Name',exact:true});
+  await roleName.fill('staff member');
+  const duplicateRole=page.waitForResponse(r=>r.url()===address+'/api/users/roles/preview'&&r.request().method()==='POST');
+  await page.locator('button[form="role-definition-form"]').click();
+  const response=await duplicateRole;
+  const duplicateMessage='This role name is already in use. Choose a different Role Name.';
+  assert.equal(response.status(),400);
+  assert.equal((await response.json()).error,duplicateMessage);
+  const roleFeedback=page.locator('#role-definition-form .account-form-feedback');
+  await roleFeedback.waitFor();
+  assert.equal(await roleFeedback.innerText(),duplicateMessage);
+  assert.equal(await roleName.evaluate(field=>field===document.activeElement&&field.getAttribute('aria-invalid')==='true'),true);
+  assert.equal(await page.locator('[data-role-command="confirm"]').count(),0);
+  await roleName.fill('STAFF MEMBER');
+  assert.equal(await roleFeedback.isVisible(),true);
+  await page.keyboard.press('Escape');
+  assert.equal(await roles.count(),roleCount);
+  console.log('IC013–IC015 account and role feedback passed in Chromium '+page.context().browser().version()+'.');
+}
+
 async function checkUsersAndPermissions(session) {
+  await checkAccountValidationCorrections(session);
   const layout=userLayouts();
   const {page, context, address} = session;
   await page.evaluate(()=>switchTab('account'));
@@ -316,4 +389,5 @@ with sqlite3.connect(sys.argv[1]) as db:
 }
 
 module.exports.runNative = () => run(checkNativePermissions);
+module.exports.runValidationCorrections = () => run(checkAccountValidationCorrections);
 if (require.main === module) run(checkUsersAndPermissions).catch(error => {console.error(error); process.exitCode = 1;});

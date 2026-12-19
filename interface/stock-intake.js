@@ -16,6 +16,7 @@
     form.clearStockFeedback?.();
     const message=failure.message;
     const conflict=failure.status&&failure.status!==400 || /reload|revision|changed|permission|access|required capabilities|operation reference/i.test(message);
+    const readinessChecks=/quantity\/items and condition checks|both checks|receipt and condition checks/;
     const rules=[
       [/capacity and unit|positive capacity|shared specifications|computer specifications/,'memory memoryUnit storage storageUnit'],
       [/equipment type and tracking/,'category trackingMode'],
@@ -28,7 +29,7 @@
       [/eligible staff member|eligible recipient|recipient selection|non-archived department/,'recipientId recipientKind'],
       [/return dispositions|quantity returned|outstanding issue quantity/,'quantityReturned readyReturnQuantity writeOffReturnQuantity'],
       [/select an outstanding issue|original issue reference|original issue, assignment/,'returnSource'],
-      [/quantity\/items and condition checks|both checks|receipt and condition checks/,'itemsChecked conditionChecked readyQuantity'],
+      [readinessChecks,'itemsChecked conditionChecked readyQuantity'],
       [/received quantity|quantity received|receive each individually tracked unit/,'quantity'],
       [/ready quantity/,'readyQuantity readyUnitIds'],[/minimum stock level/,'minimumStockLevel'],
       [/reason is required to move ready/,'reason'],
@@ -88,6 +89,9 @@
       if((candidates.includes(event.target)||targets.includes(event.target))&&event.target.validity?.valid!==false)clear();
     };
     form.clearStockFeedback=clear;
+    // The server checks readiness against the whole form and the saved stock balance.
+    // Keep that feedback until the next submission checks the group again.
+    if(!nativeField&&readinessChecks.test(message.toLowerCase()))return;
     form.addEventListener('input',correct);
     form.addEventListener('change',correct);
   }
