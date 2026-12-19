@@ -1,6 +1,6 @@
 // Check receipt controls, exact stock summaries and accessible report drill-downs.
 const assert = require('node:assert/strict');
-const {run, state} = require('../fixtures/browser-session.cjs');
+const {run, state, observePendingValidation} = require('../fixtures/browser-session.cjs');
 const {layoutSuite, checkValidationAppearance} = require('../fixtures/ui-layout.cjs');
 
 async function checkStockReadinessFeedback({page,context,address}) {
@@ -46,18 +46,8 @@ async function checkStockReadinessFeedback({page,context,address}) {
   assert.equal(await quantity.inputValue(),'1');
   await condition.check();
   assert.ok(await feedback.isVisible(),'Both checks are revalidated when the user submits.');
-  let release;
-  const gate=new Promise(resolve=>{release=resolve;});
-  const url=address+'/api/it-assets/readiness';
-  let receivedRequest;
-  const requested=new Promise(resolve=>{receivedRequest=resolve;});
-  await page.route(url,async route=>{receivedRequest();await gate;await route.continue();},{times:1});
   const saved=response();
-  try{
-    await form.locator('[type="submit"]').click();
-    await requested;
-    assert.ok(await feedback.isVisible(),'Feedback remains visible whilst the real request is pending.');
-  }finally{release();}
+  await observePendingValidation(page,address+'/api/it-assets/readiness',()=>form.locator('[type="submit"]').click(),feedback);
   assert.equal((await saved).status(),200);
   await feedback.waitFor({state:'detached'});
   const stock=await (await context.request.get(address+'/api/it-assets/stock')).json();

@@ -1,7 +1,7 @@
 // Check optional login fields, combined-save feedback and preserved Staff drafts.
 const assert = require('node:assert/strict');
 const {checkValidationAppearance}=require('../fixtures/ui-layout.cjs');
-const {run} = require('../fixtures/browser-session.cjs');
+const {observePendingValidation, run} = require('../fixtures/browser-session.cjs');
 const {layoutSuite,checkAlignedFields} = require('../fixtures/ui-layout.cjs');
 
 async function checkStaff({page, context, address, python, tmp, browser, credentials, mfaCode}) {
@@ -105,6 +105,10 @@ async function checkStaff({page, context, address, python, tmp, browser, credent
   await form.locator('#staff-form-first-name:focus[aria-invalid="true"][aria-describedby="staff-field-error"]').waitFor();
   await checkValidationAppearance(page,form.locator('#staff-form-first-name'),form.locator('#staff-field-error'),
     {light:'rgb(165, 38, 38)',name:'staff-first-name'});
+  const repeatedError=page.waitForResponse(r=>r.url()===address+'/api/staff-members'&&r.request().method()==='POST');
+  await observePendingValidation(page,address+'/api/staff-members',()=>form.locator('[type="submit"]').click(),form.locator('#staff-field-error'));
+  assert.equal((await repeatedError).status(),400);
+  await form.locator('#staff-field-error').waitFor();
   await page.locator('#staff-form-first-name').fill('Morgan');
   await page.locator('#staff-create-login').check();
   await layout.measure(page,'staff-add-login');
@@ -118,6 +122,8 @@ async function checkStaff({page, context, address, python, tmp, browser, credent
   assert.ok(await page.locator('#staff-form-confirm-initial-password').evaluate(input=>input===document.activeElement));
   assert.equal(await page.locator('#staff-form-feedback').innerText(),'');
   assert.equal(await page.locator('#staff-form-first-name').inputValue(), 'Morgan');
+  await checkValidationAppearance(page,page.locator('#staff-form-confirm-initial-password'),form.locator('#staff-field-error'),
+    {light:'rgb(165, 38, 38)',name:'staff-password-confirmation'});
   await layout.measure(page,'staff-add-password-error');
   await checkAlignedFields(page,[['#staff-form-initial-password','#staff-form-confirm-initial-password']],{
     wrapLabel:'label[for="staff-form-confirm-initial-password"]'
@@ -136,6 +142,8 @@ async function checkStaff({page, context, address, python, tmp, browser, credent
   assert.equal(await page.locator('#staff-form-confirm-initial-password').inputValue(),'');
   assert.equal(await page.locator('#staff-form-username').getAttribute('aria-invalid'),'true');
   assert.ok(await page.locator('#staff-form-username').evaluate(input=>input===document.activeElement));
+  await checkValidationAppearance(page,page.locator('#staff-form-username'),usernameError,
+    {light:'rgb(165, 38, 38)',name:'staff-reserved-username'});
   await page.locator('#staff-form-username').fill('admin');
   assert.ok(await usernameError.isVisible());
   // A server rejection uses the same correction path if client checking is bypassed.

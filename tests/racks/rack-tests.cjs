@@ -353,6 +353,9 @@ async function checkRackStartSelection({page, context, address}) {
   assert.ok(await deviceStart.isDisabled());
   assert.ok(await deviceTrigger.isDisabled());
   assert.equal(await deviceTrigger.innerText(),'No Available Positions');
+  await checkValidationAppearance(page,deviceTrigger,page.locator('#rack-assignment-position'),
+    {light:'rgb(137, 32, 32)',name:'rack-device-no-position'});
+
   await page.locator('#assign-face').selectOption('rear');
   assert.ok(await deviceTrigger.isEnabled());
   assert.equal(await deviceTrigger.innerText(),'U2');
@@ -396,6 +399,14 @@ async function checkRackStartSelection({page, context, address}) {
   const faceRect=await form.locator('[name="face"]').boundingBox();
   const startRect=await control.boundingBox();
   assert.ok(Math.abs(faceRect.y-startRect.y)<1,'A wrapped Start U error must not move the neighbouring Face control.');
+  await submit(page,'#rack-accessory-form');
+  const submitError=form.locator('#rack-field-error');
+  await submitError.waitFor();
+  assert.ok(await form.locator('#rack-position-hint').isHidden(),'Only the submitted field error is visible.');
+  assert.ok(await control.evaluate(element=>document.activeElement===element));
+  await checkValidationAppearance(page,control,submitError,
+    {light:'rgb(137, 32, 32)',name:'rack-start-u-failed-save'});
+
   await height.fill('1');
   await height.dispatchEvent('change');
   await control.press('Enter');

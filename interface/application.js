@@ -6066,14 +6066,14 @@ function openIpModal(ip) {
             const feedback = fieldAvailable ? document.createElement('small') : summary;
             const host = field?.matches('select.caffoot-search-native') ? field.nextElementSibling : null;
             const target = host?.querySelector(':scope > .caffoot-search-trigger') || field;
-            let releaseError;
+            let releaseErrors=[];
             if (fieldAvailable) {
                 feedback.id = 'rack-field-error';
                 feedback.className = 'rack-field-error';
                 feedback.setAttribute('role','alert');
                 (host || field).insertAdjacentElement('afterend',feedback);
                 feedback.setAttribute('data-validation-message','');
-                releaseError=associateValidationError(target,feedback);
+                releaseErrors=[field,...(target===field?[]:[target])].map(control=>associateValidationError(control,feedback));
                 summary.textContent='';
             } else {
                 feedback.classList.add('is-visible');
@@ -6089,7 +6089,7 @@ function openIpModal(ip) {
                 if(positionHint){positionHint.hidden=false;positionHint.previousElementSibling?.querySelector('select')?.refreshRackPositionFeedback?.();}
                 if (fieldAvailable) {
                     feedback.remove();
-                    releaseError();
+                    for(const release of releaseErrors)release();
                 } else {
                     feedback.textContent='';
                     feedback.classList.remove('is-visible');
@@ -6397,7 +6397,6 @@ function openIpModal(ip) {
         async function handleAssignSubmit(e, rackId, defaultSlot) {
             e.preventDefault();
             const form=e.target.closest('form');
-            form.clearRackFeedback?.();
             const selectedDevice=document.getElementById('assign-device-id');
             const startField=document.getElementById('assign-u-start');
             const faceField=document.getElementById('assign-face');
@@ -12500,9 +12499,8 @@ function openIpModal(ip) {
             form.addEventListener('submit',async event=>{
                 event.preventDefault();
                 if(form.dataset.saving==='true')return;
-                form.clearRackFeedback?.();
                 if(startSelect.disabled || !startSelect.value)return showRackFormFeedback(form,
-                    'Choose an available Start U before saving this accessory.',startSelect,[typeSelect,faceSelect,sideSelect,heightInput]);
+                    'Choose an available Start U before saving this accessory.',startSelect,[faceSelect,heightInput,sideSelect,typeSelect]);
                 const data=new FormData(event.currentTarget);
                 const candidate={id:existing?.id||('acc-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)),rackId,type:rackShelfReturnContext?'shelf':String(data.get('type')),name:String(data.get('name')).trim(),face:String(data.get('face')),startU:Number(data.get('startU')),heightU:Number(data.get('heightU')),side:rackAccessoryTypeDefinitions[String(data.get('type'))]?.vertical?String(data.get('side')):null,portCount:String(data.get('type'))==='patch'?Number(data.get('portCount')):null};
                 if(candidate.type==='pdu_vertical'&&outletInput.value!==''){

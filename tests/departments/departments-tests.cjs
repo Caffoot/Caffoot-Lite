@@ -1,6 +1,6 @@
 // Check Department forms and the browser's separate, permission-aware detail panels.
 const assert = require('node:assert/strict');
-const {run} = require('../fixtures/browser-session.cjs');
+const {observePendingValidation, run} = require('../fixtures/browser-session.cjs');
 
 const {layoutSuite, checkValidationAppearance} = require('../fixtures/ui-layout.cjs');
 
@@ -87,7 +87,8 @@ async function checkDepartments({page, context, address, department, deviceId}) 
     {light:'rgb(165, 38, 38)',name:'department-duplicate-name'});
   await page.locator('#staff-department-name').fill('Fictional Facilities');
   assert.ok(await page.locator('#staff-field-error').isVisible());
-  await page.getByRole('button',{name:'Save Department',exact:true}).click();
+  await observePendingValidation(page,address+'/api/departments',
+    ()=>page.getByRole('button',{name:'Save Department',exact:true}).click(),page.locator('#staff-field-error'));
   await page.getByText('2 Departments',{exact:true}).waitFor();
   await page.locator('[data-staff-action="department-add"]:focus').waitFor();
   const departmentList=(await (await context.request.get(address+'/api/departments')).json()).departments;
