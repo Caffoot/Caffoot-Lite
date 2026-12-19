@@ -12446,8 +12446,12 @@ function openIpModal(ip) {
             const positionHint=modal.querySelector('#rack-position-hint');
             const sideField=modal.querySelector('#rack-side-field');
             const sideSelect=modal.querySelector('#rack-accessory-form [name="side"]');
-            let preferredStart = start;
-            function refreshAccessoryOptions() {
+            let preferredStart = start, checkedPlacement;
+            function refreshAccessoryOptions(event) {
+                const placement=[typeSelect.value,faceSelect.value,sideSelect.value,heightInput.value,preferredStart];
+                // Moving focus across Height must not replace the submitted error.
+                if(event?.type==='blur'&&checkedPlacement?.every((value,index)=>value===placement[index]))return;
+                checkedPlacement=placement;
                 form.clearRackFeedback?.();
                 const isPatch=typeSelect.value==='patch';
                 const isVertical=!!rackAccessoryTypeDefinitions[typeSelect.value]?.vertical;

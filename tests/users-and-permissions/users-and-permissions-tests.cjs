@@ -96,7 +96,9 @@ async function checkAccountValidationCorrections({page,context,address}) {
   const profileForm=page.locator('#personal-details-form');
   const firstName=profileForm.locator('[name="firstName"]');
   const savedName=await firstName.inputValue();
-  await firstName.fill('Fictional\u0007name');
+  const controlCharacter='\u0007';
+  await firstName.fill('Fictional'+controlCharacter+'name');
+  assert.equal((await firstName.inputValue()).codePointAt('Fictional'.length),7);
   const invalidProfile=page.waitForResponse(r=>r.url()===address+'/api/account/profile'&&r.request().method()==='POST');
   await profileForm.locator('button[type="submit"]').click();
   assert.equal((await invalidProfile).status(),400);
@@ -104,7 +106,7 @@ async function checkAccountValidationCorrections({page,context,address}) {
   await profileFeedback.waitFor();
   assert.equal(await profileFeedback.innerText(),'First Name must contain no more than 100 characters and no control characters.');
   assert.equal(await firstName.evaluate(field=>field===document.activeElement&&field.getAttribute('aria-invalid')==='true'&&field.getAttribute('aria-describedby').includes('personal-details-form-validation-error')),true);
-  await checkValidationAppearance(page,firstName,profileFeedback,{light:'rgb(165, 38, 38)',name:'account-first-name'});
+  await checkValidationAppearance(page,firstName,profileFeedback,{light:'rgb(165, 38, 38)',name:'account-first-name-control-character',capture:false});
   await firstName.fill('Another\u0007name');
   assert.equal(await profileFeedback.isVisible(),true);
   assert.equal((await (await context.request.get(address+'/api/account/profile')).json()).firstName,savedName);
@@ -112,7 +114,13 @@ async function checkAccountValidationCorrections({page,context,address}) {
   await observePendingValidation(page,address+'/api/account/profile',()=>profileForm.locator('[type="submit"]').click(),profileFeedback);
   assert.equal((await repeatedProfile).status(),400);
   await profileFeedback.waitFor();
-  await firstName.fill(savedName);
+  // Show the genuine still-pending error after a printable edit, not a control glyph.
+  await firstName.fill('Fictional Name');
+  await checkValidationAppearance(page,firstName,profileFeedback,{light:'rgb(165, 38, 38)',name:'account-first-name-awaiting-revalidation'});
+  const corrected=page.waitForResponse(r=>r.url()===address+'/api/account/profile'&&r.request().method()==='POST');
+  await observePendingValidation(page,address+'/api/account/profile',()=>profileForm.locator('[type="submit"]').click(),profileFeedback);
+  assert.equal((await corrected).status(),200);
+  await profileFeedback.waitFor({state:'detached'});
 
   await page.getByRole('tab',{name:'Security',exact:true}).click();
   const passwordForm=page.locator('#my-account-password-change-form');
@@ -190,8 +198,9 @@ async function checkAccountValidationCorrections({page,context,address}) {
   assert.equal((await invalidAdmin).status(),400);
   await adminFeedback.waitFor();
   assert.match(await adminFeedback.innerText(),/^First Name must contain/);
-  await checkValidationAppearance(page,administratorName,adminFeedback,{light:'rgb(165, 38, 38)',name:'administrator-first-name'});
+  await checkValidationAppearance(page,administratorName,adminFeedback,{light:'rgb(165, 38, 38)',name:'administrator-first-name-control-character',capture:false});
   await administratorName.fill('Corrected');
+  await checkValidationAppearance(page,administratorName,adminFeedback,{light:'rgb(165, 38, 38)',name:'administrator-first-name-awaiting-revalidation'});
   const savedAdmin=page.waitForResponse(r=>r.url()===address+'/api/users/profile'&&r.request().method()==='POST');
   await observePendingValidation(page,address+'/api/users/profile',()=>done.click(),adminFeedback);
   assert.equal((await savedAdmin).status(),200);

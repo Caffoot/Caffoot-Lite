@@ -617,7 +617,7 @@ async function checkAlignedFields(page, rows, {wrapLabel, boundary}={}) {
 module.exports = {layoutSuite,inspect,coverage,checkAlignedFields};
 
 // Check the rendered validation treatment, not just the presence of a CSS class.
-async function checkValidationAppearance(page, field, feedback, {light, name}) {
+async function checkValidationAppearance(page, field, feedback, {light, name, capture=true}) {
   const original=page.viewportSize();
   const preference=await page.evaluate(()=>caffootThemePreference());
   const applyTheme=mode=>{localStorage.setItem('caffoot_theme_preference',mode);caffootApplyTheme();};
@@ -628,6 +628,16 @@ async function checkValidationAppearance(page, field, feedback, {light, name}) {
         await page.evaluate(applyTheme,dark?'dark':'light');
         await feedback.waitFor();
         const errorId=await feedback.getAttribute('id');
+        const restoreFocus=await page.evaluateHandle(()=>document.activeElement);
+        const disabled=await field.isDisabled();
+        if(!disabled){
+          // Begin at the tested control, then exercise real reverse/forward tabbing.
+          await field.focus();
+          await page.keyboard.press('Tab');
+          await page.keyboard.press('Shift+Tab');
+          assert.ok(await field.evaluate(element=>element===document.activeElement&&element.matches(':focus-visible')),
+            name+' keyboard returns to the invalid control');
+        }
         assert.equal(await field.getAttribute('aria-invalid'),'true');
         assert.ok((await field.getAttribute('aria-describedby')).split(/\s+/).includes(errorId));
         const appearance=await field.evaluate((element,id)=>{
@@ -642,7 +652,8 @@ async function checkValidationAppearance(page, field, feedback, {light, name}) {
             return 'rgb(255, 255, 255)';
           };
           return {colour,shadow:getComputedStyle(element).boxShadow,background:surface(message),
-            controlBackground:surface(element),
+            controlBackground:surface(element),focusBackground:surface(element.parentElement),
+            documentFits:document.documentElement.scrollWidth<=innerWidth,
             gap:hint.top-control.bottom,overflow:hint.left<0||hint.right>innerWidth,
             focus:getComputedStyle(element).outlineColor,focusWidth:getComputedStyle(element).outlineWidth,
             focused:element.matches(':focus-visible'), disabled:element.matches(':disabled')};
@@ -662,16 +673,25 @@ async function checkValidationAppearance(page, field, feedback, {light, name}) {
         };
         assert.ok(contrast(appearance.colour,appearance.background)>=4.5,context+' text contrast');
         if(!appearance.disabled)assert.ok(contrast(danger,appearance.controlBackground)>=3,context+' control contrast');
-        if(appearance.focused){
+        assert.ok(appearance.documentFits,context+' document has no horizontal overflow');
+        if(!appearance.disabled){
+          assert.ok(appearance.focused,context+' keyboard focus');
           assert.notEqual(appearance.focus,danger,context+' distinct focus colour');
           assert.ok(parseFloat(appearance.focusWidth)>0,context+' visible keyboard focus');
+          assert.ok(contrast(appearance.focus,appearance.focusBackground)>=3,context+' focus contrast');
+          appearance.focusContrast=contrast(appearance.focus,appearance.focusBackground);
         }
+        appearance.messageContrast=contrast(appearance.colour,appearance.background);
         console.log(context+': '+JSON.stringify(appearance));
-        if(process.env.CAFFOOT_VALIDATION_SCREENSHOTS){
+        if(capture&&process.env.CAFFOOT_VALIDATION_SCREENSHOTS){
+          await page.locator('#toast[data-notification-type="success"]:not(.opacity-0)').waitFor({state:'detached'});
+          if(name.endsWith('awaiting-revalidation'))await field.press('End');
           await feedback.evaluate(element=>element.scrollIntoView({block:'center',behavior:'instant'}));
           await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
           await page.screenshot({animations:'disabled',path:process.env.CAFFOOT_VALIDATION_SCREENSHOTS+'/'+name+'-'+width+'-'+(dark?'dark':'light')+'.png'});
         }
+        await restoreFocus.evaluate(element=>{if(element?.isConnected)element.focus({preventScroll:true});});
+        await restoreFocus.dispose();
       }
     }
   } finally {

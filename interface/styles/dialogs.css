@@ -1036,3 +1036,8 @@
   #software-platform #device-form-windows-licence-row{margin-top:10px}
  }
 }
+
+/* Keep Rack placement controls aligned above a wrapped Start U message. */
+.rack-position-field { min-width:0; }
+.rack-position-field > [data-validation-message] { margin-top:6px; }
+.rack-form-grid:has(> .rack-position-field) { align-items:start; }

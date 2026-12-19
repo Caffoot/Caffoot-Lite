@@ -169,12 +169,7 @@ html.dark #staff-create-login:focus-visible+.switch-slider{outline-color:var(--t
 .staff-permissions-action{margin-top:16px}
 .user-sign-in-field{margin-bottom:13px}
 .staff-live .staff-restricted,.staff-live .staff-account-fields{line-height:1.5}
-#staff-username-error{display:block;color:var(--theme-danger,#a52626);font-weight:650}
-#staff-form-username[aria-invalid="true"]:not([data-validation-invalid]) {
-  outline: 2px solid var(--theme-danger,#a52626);
-  outline-offset: 1px
-}
-.dark #staff-username-error{color:#ffb4b4}
+#staff-username-error{display:block;font-weight:650}
 
 /* Department Details reuse the existing cards, tabs and assignment table layout. */
 .department-details .info-row{border-color:var(--line)}
@@ -200,9 +195,7 @@ html.dark #staff-create-login:focus-visible+.switch-slider{outline-color:var(--t
 .staff-live .staff-directory-list .userrow .username.directory-record-name{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;overflow:visible}
 
 #main-content .staff-department-modal .modal{width:min(580px,100%)}
-.staff-field-error{display:block;color:var(--theme-danger-text,#a52626);font-size:12px;font-weight:650;line-height:1.5;overflow-wrap:anywhere}
-:is(#staff-department-form,#staff-record-form) .staff-field-error{color:var(--theme-danger-text,#a52626)}
-html.dark .staff-field-error{color:var(--theme-danger-text,#ffb4b4)}
+.staff-field-error{display:block;font-size:12px;font-weight:650;line-height:1.5;overflow-wrap:anywhere}
 
 #staff-record-form .staff-aligned-fields {
     --field-row-gap: 17px;

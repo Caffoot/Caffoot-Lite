@@ -12,7 +12,7 @@ The optional profile photograph is managed in **My Account → Overview → Pers
 
 ## Edit And Save
 
-1. Open **Personal Details**. Check **Sign-In Username**, which is read-only and cannot be changed here.
+1. Open **Personal Details**. Check **Username**, which is read-only and cannot be changed here.
 2. Edit **First Name** (up to 100 characters), **Surname** (100), **Display Name** (120) or **Email Address** (254). These fields are optional; a supplied email must be valid. First name, last name and email are shared with the linked Staff Member; display name belongs to the account.
 3. You may switch tabs to review access. Switching tabs keeps your unsaved personal details without saving them. Role, permission and account controls continue to save independently through their existing controls and confirmations.
 4. Select **Save Personal Details & Close Window** from any tab when personal details have changed. The dialogue closes only after a successful save. If nothing changed, or all edited fields were restored to their original values, the button reads **Close Window** and closes without saving.
