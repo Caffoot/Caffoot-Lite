@@ -569,6 +569,33 @@ async function checkLifecycleSettings({page,context,address}) {
   assert.ok(await feedback.isVisible());
   await warning.fill('0');
   assert.ok(await feedback.isHidden());
+  await lifespan.fill('4');
+  const replacement=form.locator('[name="replacementDays"]');
+  const originalReplacement=await replacement.inputValue();
+  const replacementName={name:'Planned Replacement (Days)',exact:true};
+  assert.equal(await form.getByRole('spinbutton',replacementName).count(),1);
+  await replacement.fill('3651');
+  await submit.click();
+  assert.equal(await replacement.getAttribute('aria-invalid'),'true');
+  assert.equal(await replacement.getAttribute('aria-describedby'),'lifecycle-settings-feedback');
+  assert.ok(await replacement.evaluate(input=>input===document.activeElement));
+  assert.equal(await feedback.textContent(),'Enter a whole warning period from 0 to 3,650 days.');
+  assert.equal(await form.getByRole('spinbutton',replacementName).count(),1,
+    'Planned Replacement keeps its accessible name when invalid');
+  assert.ok(await replacement.evaluate(field=>{
+    const message=document.getElementById(field.getAttribute('aria-describedby'));
+    const label=field.labels[0];
+    return message?.previousElementSibling===field && !label.contains(message) &&
+      message.parentElement===field.parentElement &&
+      message.getBoundingClientRect().top>=field.getBoundingClientRect().bottom;
+  }), 'Planned Replacement feedback is below and associated with its field');
+  await lifespan.fill('101');
+  assert.ok(await feedback.isVisible());
+  assert.equal(await page.locator('#toast-message').textContent(),toast);
+  await replacement.fill(originalReplacement);
+  assert.ok(await feedback.isHidden());
+  assert.equal(await replacement.getAttribute('aria-invalid'),null);
+  assert.equal(await replacement.getAttribute('aria-describedby'),null);
   await submit.click();
   assert.ok(await lifespan.evaluate(input=>input===document.activeElement));
   assert.equal(await feedback.textContent(),'Enter a whole lifespan from 1 to 100 years, or leave it blank.');

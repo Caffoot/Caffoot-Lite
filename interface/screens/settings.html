@@ -333,7 +333,7 @@ sudo docker inspect --format '{{.Config.Image}} {{.Image}}' caffoot-lite</code><
       </div>
       <div class="settings-grid smtp-fields">
         <div class="setting-field"><label for="lifecycle-warranty-days">Warranty Expiry (Days)</label><input id="lifecycle-warranty-days" type="number" name="warrantyDays" min="0" max="3650" step="1" required value="{{slot:0}}"></div>
-        <label class="setting-field">Planned Replacement (Days)<input type="number" name="replacementDays" min="0" max="3650" step="1" required value="{{slot:1}}"></label>
+        <div class="setting-field"><label for="lifecycle-replacement-days">Planned Replacement (Days)</label><input id="lifecycle-replacement-days" type="number" name="replacementDays" min="0" max="3650" step="1" required value="{{slot:1}}"></div>
       </div>
     </section>
     <section class="card card-padded">
