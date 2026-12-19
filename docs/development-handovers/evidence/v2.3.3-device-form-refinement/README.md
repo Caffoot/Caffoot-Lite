@@ -99,3 +99,17 @@ The earlier Device Type captures remain valid at their stated revision; this cor
 | PDU | [Vertical Device](fixed-chassis/pdu-vertical.webp) · [Vertical Device on mobile](fixed-chassis/pdu-vertical-mobile.webp) | [Horizontal Device](fixed-chassis/pdu-horizontal.webp) · [Horizontal Rack placement](fixed-chassis/horizontal-rack-pdu.webp) |
 
 Horizontal Rack placement retains the top-centred graphic. The approved vertical Rack layout and the independent interactive Hardware views remain as recorded above.
+
+## Mixed Connectors On One Chassis
+
+**Running application:** [`54c8718`](https://github.com/Caffoot/Caffoot-Lite/commit/54c871818154a917e55d1a6602fd391682bb5cef), schema 39. [Steve’s correction](https://github.com/Caffoot/Caffoot-Lite/pull/604#issuecomment-7867168776) supersedes the General paging visible in earlier evidence.
+
+| View | Before Quantity Entry | All 52 Connectors |
+| --- | --- | --- |
+| Add Device at 1,440 px | [Empty approved chassis](mixed-chassis/rack-switch-empty-1440.png) | [48 RJ45 and four SFP](mixed-chassis/rack-switch-48-rj45-4-sfp-1440.png) |
+| Add Device at 390 px | [Empty approved chassis](mixed-chassis/rack-switch-empty-390.png) | [48 RJ45 and four SFP](mixed-chassis/rack-switch-48-rj45-4-sfp-390.png) |
+| Edit Device at 1,440 px | — | [Saved and reopened with all 52 connectors](mixed-chassis/rack-switch-52-reopened-1440.png) |
+
+The same chassis also shows all 60 connectors (48 RJ45 plus 12 SFP) at [1,440 px](mixed-chassis/rack-switch-60-ports-1440.png) and [390 px](mixed-chassis/rack-switch-60-ports-390.png).
+
+These are genuine isolated Chromium captures, using a fictional switch with explicitly numbered Hardware groups. General shows the same single chassis without Previous or Next. The independent Hardware controls remain available.

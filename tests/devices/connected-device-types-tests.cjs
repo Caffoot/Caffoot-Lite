@@ -276,6 +276,14 @@ with sqlite3.connect(sys.argv[1]) as connection:
   assert.deepEqual(await dimensions(), rackSize);
   assert.equal(await previewContainer.getByRole('button').count(), 0);
   assert.equal(await previewContainer.getByRole('status').isVisible(), false);
+  await page.locator('#device-form-tab-hardware').click();
+  await portCount.fill('60');
+  await groups.last().getByLabel('Port Count', {exact:true}).fill('12');
+  await page.locator('#device-form-tab-general').click();
+  assert.deepEqual(await portNumbers(), Array.from({length:60}, (_, index) => index + 1));
+  assert.deepEqual(await dimensions(), rackSize);
+  assert.equal(await previewContainer.getByRole('button').count(), 0);
+  assert.equal(await previewContainer.getByRole('status').isVisible(), false);
 
   await page.evaluate(() => closeModal(true));
   const enabled = await context.request.post(address + '/api/settings/features', {
