@@ -843,7 +843,7 @@
     };
 
     // Approval 7846096834.
-    art["rack-48"] = (device, count = 48) => {
+    art["rack-48"] = (device, count = 48, offset = 0) => {
         const width = 960;
         const height = 126;
         let body = '';
@@ -884,7 +884,7 @@
             ([0,1]).forEach((r) => {
                 if (i * 2 + r >= count) return;
                 body += "<g transform=";
-                body += '"' + (`translate(${32+i*35+Math.floor(i/4)*12},${r===0?45:76})`) + '"' + ' data-art-port="' + (i * 2 + r + 1) + '"';
+                body += '"' + (`translate(${32+i*35+Math.floor(i/4)*12},${r===0?45:76})`) + '"' + ' data-art-port="' + (offset + i * 2 + r + 1) + '"';
                 body += "><rect width=\"29\" height=\"26\" rx=\"1\" fill=\"#68737e\" stroke=\"#a0a9b2\" stroke-width=\".6\"/><path d=";
                 body += '"' + (r===0?"M4 3H25V17H20V23H9V17H4Z":"M4 23H25V9H20V3H9V9H4Z") + '"';
                 body += " fill=\"#0d1217\"/>";
@@ -898,7 +898,7 @@
                 body += " width=\"5\" height=\"2.5\" fill=\"#6b787d\"/><text x=\"15\" y=";
                 body += '"' + (r===0?-5:37) + '"';
                 body += " font-size=\"11\" fill=\"#fff\" text-anchor=\"middle\">";
-                body += (i*2+r+1);
+                body += (offset + i * 2 + r + 1);
                 body += "</text></g>";
             });
         });
@@ -986,16 +986,17 @@
     };
 
     // Approval 7846396112.
-    art["switch-desktop-16"] = (count = 16) => {
+    art["switch-desktop-16"] = (count = 16, offset = 0, fixed = false) => {
         const width = 740;
         const height = 132;
+        const single = fixed && count <= 8;
         let body = '';
         body += "<g transform=\"translate(119,0)\"><rect x=\"12\" y=\"116\" width=\"24\" height=\"6\" rx=\"2\" fill=\"#171c21\"/><rect x=\"466\" y=\"116\" width=\"24\" height=\"6\" rx=\"2\" fill=\"#171c21\"/><rect x=\"0\" y=\"7\" width=\"502\" height=\"110\" rx=\"5\" fill=\"#343b43\" stroke=\"#747c84\"/><rect x=\"6\" y=\"15\" width=\"490\" height=\"94\" rx=\"3\" fill=\"#20262d\"/><text x=\"17\" y=\"32\" font-size=\"9\" font-weight=\"bold\" fill=\"#e0e5e9\">NETWORK</text><text x=\"17\" y=\"43\" font-size=\"9\" font-weight=\"bold\" fill=\"#e0e5e9\">SWITCH</text><rect x=\"18\" y=\"57\" width=\"7\" height=\"5\" rx=\"1\" fill=\"#68777b\"/><text x=\"30\" y=\"62\" font-size=\"8\" fill=\"#aeb7c1\">PWR</text><rect x=\"110\" y=\"23\" width=\"360\" height=\"80\" rx=\"2\" fill=\"#12171c\" stroke=\"#4b555f\"/>";
-        (Array.from({length:Math.ceil(count / 2)},(_,i)=>i)).forEach((i) => {
-            ([0,1]).forEach((r) => {
-                if (i * 2 + r >= count) return;
+        (Array.from({length:single ? count : Math.ceil(count / 2)},(_,i)=>i)).forEach((i) => {
+            (single ? [0] : [0,1]).forEach((r) => {
+                if (!single && i * 2 + r >= count) return;
                 body += "<g transform=";
-                body += '"' + (`translate(${117+i*44},${r===0?36:67})`) + '"' + ' data-art-port="' + (i * 2 + r + 1) + '"';
+                body += '"' + (`translate(${117+i*44},${r===0?36:67})`) + '"' + ' data-art-port="' + (offset + (single ? i : i * 2 + r) + 1) + '"';
                 body += "><rect width=\"35\" height=\"26\" rx=\"1\" fill=\"#68737e\" stroke=\"#a0a9b2\" stroke-width=\".6\"/><path d=";
                 body += '"' + (r===0?"M5 3H30V17H23V23H12V17H5Z":"M5 23H30V9H23V3H12V9H5Z") + '"';
                 body += " fill=\"#0d1217\"/>";
@@ -1011,7 +1012,7 @@
                 body += " width=\"6\" height=\"3\" rx=\"1\" fill=\"#6b787d\"/><text x=\"17.5\" y=";
                 body += '"' + (r===0?-5:36) + '"';
                 body += " font-size=\"10\" fill=\"#fff\" text-anchor=\"middle\">";
-                body += (i*2+r+1);
+                body += (offset + (single ? i : i * 2 + r) + 1);
                 body += "</text></g>";
             });
         });
@@ -1068,20 +1069,21 @@
     };
 
     // Approval 7846332787.
-    art["compact-8-16"] = (count, device) => {
+    art["compact-8-16"] = (count, device, offset = 0, fixed = false) => {
         const width = 740;
         const height = 132;
+        const single = fixed ? count <= 8 : count === 8;
         let body = '';
         body += "<g transform=";
-        body += '"' + (`translate(${(740-502)/2},${count===8?12:0})`) + '"';
+        body += '"' + (`translate(${(740-502)/2},${!fixed && count===8?12:0})`) + '"';
         body += "><rect x=\"12\" y=";
-        body += '"' + (count===8?91:116) + '"';
+        body += '"' + (!fixed && count===8?91:116) + '"';
         body += " width=\"24\" height=\"6\" rx=\"2\" fill=\"#171c21\"/><rect x=\"466\" y=";
-        body += '"' + (count===8?91:116) + '"';
+        body += '"' + (!fixed && count===8?91:116) + '"';
         body += " width=\"24\" height=\"6\" rx=\"2\" fill=\"#171c21\"/><rect x=\"0\" y=\"7\" width=\"502\" height=";
-        body += '"' + (count===8?85:110) + '"';
+        body += '"' + (!fixed && count===8?85:110) + '"';
         body += " rx=\"5\" fill=\"#343b43\" stroke=\"#747c84\"/><rect x=\"6\" y=\"15\" width=\"490\" height=";
-        body += '"' + (count===8?69:94) + '"';
+        body += '"' + (!fixed && count===8?69:94) + '"';
         body += " rx=\"3\" fill=\"#20262d\"/>";
         if (device==="Firewall") {
             body += "<path d=\"M17 24H31V34Q31 41 24 45Q17 41 17 34Z\" fill=\"none\" stroke=\"#aeb7c1\" stroke-width=\"1.3\"/><text x=\"37\" y=\"37\" font-size=\"10\" font-weight=\"bold\" fill=\"#e0e5e9\">FIREWALL</text>";
@@ -1098,17 +1100,17 @@
             body += "</text>";
         });
         body += "<rect x=\"110\" y=\"23\" width=\"360\" height=";
-        body += '"' + (count===8?54:80) + '"';
+        body += '"' + (!fixed && count===8?54:80) + '"';
         body += " rx=\"2\" fill=\"#12171c\" stroke=\"#4b555f\"/>";
-        (Array.from({length:count===8 ? 8 : Math.ceil(count / 2)},(_,i)=>i)).forEach((i) => {
-            ((count===8?[0]:[0,1])).forEach((r) => {
-                if (count !== 8 && i * 2 + r >= count) return;
+        (Array.from({length:single ? count : Math.ceil(count / 2)},(_,i)=>i)).forEach((i) => {
+            ((single?[0]:[0,1])).forEach((r) => {
+                if (!single && i * 2 + r >= count) return;
                 body += "<g transform=";
-                body += '"' + (`translate(${117+i*44},${count===8?36:r===0?36:67})`) + '"' + ' data-art-port="' + (count === 8 ? i + 1 : i * 2 + r + 1) + '"';
+                body += '"' + (`translate(${117+i*44},${single?36:r===0?36:67})`) + '"' + ' data-art-port="' + (offset + (single ? i : i * 2 + r) + 1) + '"';
                 body += "><rect width=\"35\" height=";
-                body += '"' + (count===8?32:26) + '"';
+                body += '"' + (single?32:26) + '"';
                 body += " rx=\"1\" fill=\"#68737e\" stroke=\"#a0a9b2\" stroke-width=\".6\"/><path d=";
-                body += '"' + (count===8?"M5 4H30V21H23V28H12V21H5Z":r===0?"M5 3H30V17H23V23H12V17H5Z":"M5 23H30V9H23V3H12V9H5Z") + '"';
+                body += '"' + (single?"M5 4H30V21H23V28H12V21H5Z":r===0?"M5 3H30V17H23V23H12V17H5Z":"M5 23H30V9H23V3H12V9H5Z") + '"';
                 body += " fill=\"#0d1217\"/>";
                 (Array.from({length:8},(_,j)=>j)).forEach((j) => {
                     body += "<path d=";
@@ -1122,7 +1124,7 @@
                 body += " width=\"6\" height=\"3\" rx=\"1\" fill=\"#6b787d\"/><text x=\"17.5\" y=";
                 body += '"' + (r===0?-5:36) + '"';
                 body += " font-size=\"10\" fill=\"#fff\" text-anchor=\"middle\">";
-                body += (count===8?i+1:i*2+r+1);
+                body += (offset + (single ? i : i * 2 + r) + 1);
                 body += "</text></g>";
             });
         });
@@ -1157,20 +1159,20 @@
     }
 
     // Horizontal PDU approval 7839715022.
-    art['horizontal-pdu'] = count => {
-        const width = count ? 8 + count * 59 : 480;
+    art['horizontal-pdu'] = (count, offset = 0, fixed = false) => {
+        const width = fixed || !count ? 480 : 8 + count * 59;
         const height = 72;
         const sockets = Array.from({length:count}, (_, index) =>
-            `<g transform="translate(${5 + index * 59},5)">${horizontalOutletBody}<text x="28" y="43" fill="#fff" font-size="9" text-anchor="middle">Outlet ${index + 1}</text></g>`);
+            `<g transform="translate(${5 + index * 59},5)">${horizontalOutletBody}<text x="28" y="43" fill="#fff" font-size="9" text-anchor="middle">Outlet ${offset + index + 1}</text></g>`);
         return shape(width, height, `<rect width="${width}" height="${height}" rx="4" fill="#252a30"/>${sockets.join('')}`);
     };
 
     // UPS approval 7839800026.
-    art.ups = count => {
+    art.ups = (count, offset = 0, fixed = false) => {
         const width = 400;
-        const height = count ? 8 + Math.ceil(count / 4) * 66 : 140;
+        const height = fixed || !count ? 140 : 8 + Math.ceil(count / 4) * 66;
         const sockets = Array.from({length:count}, (_, index) =>
-            `<g transform="translate(${5 + (index % 4) * 98},${5 + Math.floor(index / 4) * 66})">${upsOutletBody}<text x="47" y="43" fill="#fff" font-size="10" text-anchor="middle">Outlet ${index + 1}</text></g>`);
+            `<g transform="translate(${5 + (index % 4) * 98},${5 + Math.floor(index / 4) * 66})">${upsOutletBody}<text x="47" y="43" fill="#fff" font-size="10" text-anchor="middle">Outlet ${offset + index + 1}</text></g>`);
         return shape(width, height, `<rect width="${width}" height="${height}" rx="4" fill="#252a30"/>${sockets.join('')}`);
     };
 
@@ -1241,18 +1243,28 @@
         return [];
     }
 
-    function formNetworkFace(device, mounting, count) {
-        const formMount = mounting === mount.rack ? mount.rack : mount.desk;
-        const approvedFace = networkFace(device, formMount, count);
-        if (approvedFace.length) return approvedFace;
-        // Preserve the chassis even when the recorded quantity exceeds its approved geometry.
-        if (formMount === mount.rack) return ['rack-48', 'rack-48', [device, count <= 48 ? count : 0]];
-        const desktopCount = count <= 16 ? count : 0;
-        if (device === 'Network Switch' && desktopCount <= 8) return ['switch-compact', 'switch-compact', [desktopCount]];
-        if (device !== 'Network Switch' && desktopCount <= 5) return ['compact-4-5', 'compact-4-5', [desktopCount, device]];
+    const networkFormTypes = new Set(['switch', 'layer 3 switch', 'router', 'firewall']);
+    const outletFormTypes = new Set(['ups', 'pdu', 'pdu_horizontal', 'pdu_vertical']);
+
+    function formPage(descriptor, requested = 0) {
+        const type = token(descriptor.type);
+        const network = networkFormTypes.has(type);
+        const capacity = network ? (token(descriptor.mountType) === mount.rack ? 48 : 16)
+            : outletFormTypes.has(type) ? 8 : 0;
+        if (!capacity) return {page: 0, pages: 1, count: 0, offset: 0};
+        const total = countOf(network ? descriptor.portCount : type === 'ups' ? descriptor.powerOutlets : descriptor.pduOutletCount);
+        const pages = Math.max(1, Math.ceil(total / capacity));
+        const page = Math.max(0, Math.min(Number.isSafeInteger(requested) ? requested : 0, pages - 1));
+        const offset = page * capacity;
+        return {page, pages, count: Math.min(capacity, total - offset), offset};
+    }
+
+    function formNetworkFace(device, mounting, {count, offset}) {
+        // The largest approved face defines the mount, not the draft quantity.
+        if (mounting === mount.rack) return ['rack-48', 'rack-48', [device, count, offset]];
         return device === 'Network Switch'
-            ? ['switch-desktop-16', 'switch-desktop-16', [desktopCount]]
-            : ['compact-8-16', 'compact-8-16', [desktopCount, device]];
+            ? ['switch-desktop-16', 'switch-desktop-16', [count, offset, true]]
+            : ['compact-8-16', 'compact-8-16', [count, device, offset, true]];
     }
 
     const heightAwareChassis = new Set(['server-rack', 'controller-rack', 'tape-drive-rack', 'generic-rack']);
@@ -1284,7 +1296,9 @@
             if ((!outletCount || outletCount > 48) && !descriptor.deviceForm) return [];
             const vertical = type === 'pdu_vertical' || token(descriptor.pduMountingOrientation) === 'vertical (0u)';
             const id = type === 'ups' ? 'ups' : vertical ? 'vertical-pdu' : 'horizontal-pdu';
-            return [id, id, [outletCount <= 48 ? outletCount : 0]];
+            if (!descriptor.deviceForm) return [id, id, [outletCount]];
+            const {count, offset} = formPage(descriptor, descriptor.graphicPage);
+            return [id, id, [count, offset, true]];
         }
         if (type === '__caffoot_builtin_poe_injector__') {
             const channelCount = countOf(descriptor.poeChannelCount);
@@ -1293,7 +1307,7 @@
         }
         if (['switch', 'layer 3 switch', 'router', 'firewall'].includes(type)) {
             const device = type === 'router' ? 'Router' : type === 'firewall' ? 'Firewall' : 'Network Switch';
-            return descriptor.deviceForm ? formNetworkFace(device, mounting, portCount) : networkFace(device, mounting, portCount);
+            return descriptor.deviceForm ? formNetworkFace(device, mounting, formPage(descriptor, descriptor.graphicPage)) : networkFace(device, mounting, portCount);
         }
         if (descriptor.isVirtual === true || ['virtual machine', 'server - virtual', 'virtual server'].includes(type)) return ['virtual-machine'];
         if (type === 'desktop') return ['workstation'];
@@ -1334,10 +1348,10 @@
     }
 
     // Vertical PDU approval 7839610695: one numbered connector per row.
-    art['vertical-pdu'] = outletCount => {
+    art['vertical-pdu'] = (outletCount, offset = 0, fixed = false) => {
         const rows = Array.from({length: outletCount}, (_, index) =>
-            `<g transform="translate(10,${5 + index * 35})">${verticalOutletBody}<text x="45" y="18" fill="#fff" font-size="9">Outlet ${index + 1}</text></g>`);
-        const height = outletCount ? 10 + outletCount * 35 : 290;
+            `<g transform="translate(10,${5 + index * 35})">${verticalOutletBody}<text x="45" y="18" fill="#fff" font-size="9">Outlet ${offset + index + 1}</text></g>`);
+        const height = fixed || !outletCount ? 290 : 10 + outletCount * 35;
         return shape(104, height, `<rect width="104" height="${height}" rx="4" fill="#252a30"/>${rows.join('')}`);
     };
 
@@ -1345,6 +1359,7 @@
         const [key, template = key, defaults = []] = choose(descriptor);
         if (!key) return '';
         const parameters = heightAwareChassis.has(key) ? [rackUnitsFor(key, descriptor)] : defaults;
+        if (descriptor.deviceForm && descriptor.graphicPage) return art[template](...parameters);
         const cacheKey = template + ':' + parameters.join(':');
         if (!artwork.has(cacheKey)) artwork.set(cacheKey, art[template](...parameters));
         return artwork.get(cacheKey);
@@ -1359,7 +1374,7 @@
         return choose(descriptor)[0] ?? '';
     }
 
-    window.CaffootEquipmentGraphics = Object.freeze({image, key, svg, outlet, displayHeight, injectorGeometry,
+    window.CaffootEquipmentGraphics = Object.freeze({image, key, svg, outlet, displayHeight, formPage, injectorGeometry,
         injectorPort: () => shape(40, 34, injectorPortBody),
         injectorChassis,
         injectorInput: () => shape(32, 25, injectorInputBody)

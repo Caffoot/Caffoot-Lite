@@ -296,6 +296,15 @@ async function checkPower({context, address, page}) {
     await outletCount.fill('8');
     assert.equal(await draftOutlets(), 8, 'Draft outlets update before placing the accessory.');
     assert.equal(await chassis(), '<rect width="480" height="72" rx="4" fill="#252a30"/>');
+    await outletCount.fill('9');
+    await placement.getByRole('button', {name:'Next', exact:true}).click();
+    assert.equal(await draftOutlets(), 1);
+    assert.match(await draftGraphic.evaluate(image => decodeURIComponent(image.src.split(',')[1])), />Outlet 9</);
+    assert.equal(await chassis(), '<rect width="480" height="72" rx="4" fill="#252a30"/>');
+    assert.equal(await outletCount.inputValue(), '9');
+    await outletCount.fill('8');
+    assert.equal(await draftOutlets(), 8);
+
     await placement.locator('#place-accessory-name-input').fill('Fictional Horizontal Rack PDU');
     const available = placement.locator('#assign-u-start option').nth(1);
     await placement.locator('#assign-u-start').selectOption(await available.getAttribute('value'));

@@ -6307,6 +6307,42 @@ function openIpModal(ip) {
             renderContent();
         }
 
+        function mountEquipmentDraftPreview(preview, graphics) {
+            const image = document.createElement('img');
+            const controls = document.createElement('div');
+            preview.append(image, controls);
+            let descriptor, caption, page = 0;
+
+            function render() {
+                const range = descriptor ? graphics.formPage(descriptor, page) : {page: 0, pages: 1};
+                page = range.page;
+                const source = descriptor ? graphics.image({...descriptor, graphicPage: page}) : '';
+                preview.hidden = !source;
+                image.alt = source ? caption : '';
+                if (!source) image.removeAttribute('src');
+                else if (image.getAttribute('src') !== source) image.src = source;
+                controls.hidden = range.pages < 2;
+                controls.innerHTML = window.caffootConnectedPower.paging(page, range.pages, 'preview');
+            }
+
+            controls.addEventListener('click', event => {
+                const button = event.target.closest('[data-power-page]');
+                if (!button || button.disabled) return;
+                const direction = Number(button.dataset.powerPage);
+                page += direction;
+                render();
+                (controls.querySelector('[data-power-page="' + direction + '"]:not(:disabled)') ||
+                    controls.querySelector('[data-power-page]:not(:disabled)'))?.focus();
+            });
+
+            return (next, label = '') => {
+                if (JSON.stringify(next) !== JSON.stringify(descriptor)) page = 0;
+                descriptor = next;
+                caption = label;
+                render();
+            };
+        }
+
         function installRackPduDraftGraphic(form, typeSelect, outletInput, placementMode) {
             const fields = form.querySelector('.rack-form-grid');
             const graphics = window.CaffootEquipmentGraphics;
@@ -6315,8 +6351,7 @@ function openIpModal(ip) {
             columns.className = 'rack-accessory-power-columns';
             const preview = document.createElement('div');
             preview.className = 'device-general-graphic';
-            const image = document.createElement('img');
-            preview.append(image);
+            const updatePreview = mountEquipmentDraftPreview(preview, graphics);
             fields.before(columns);
             columns.append(preview, fields);
             function refresh() {
@@ -6325,11 +6360,8 @@ function openIpModal(ip) {
                 columns.classList.toggle('rack-accessory-power-preview', show);
                 if (placementMode) form.closest('.rack-modal')?.classList.toggle('rack-equipment-modal', show);
                 columns.dataset.orientation = type === 'pdu_horizontal' ? 'horizontal' : 'vertical';
-                preview.hidden = !show;
-                if (show) {
-                    image.alt = rackAccessoryTypeDefinitions[type].label;
-                    image.src = graphics.image({type, pduOutletCount: outletInput.value, deviceForm: true});
-                }
+                updatePreview(show ? {type, pduOutletCount: outletInput.value, deviceForm: true} : null,
+                    show ? rackAccessoryTypeDefinitions[type].label : '');
             }
             for (const control of [typeSelect, placementMode].filter(Boolean)) control.addEventListener('change', refresh);
             outletInput.addEventListener('input', refresh);
@@ -9666,8 +9698,7 @@ function openIpModal(ip) {
             const preview = document.createElement('div');
             preview.className = 'device-general-graphic';
             preview.hidden = true;
-            const image = document.createElement('img');
-            preview.append(image);
+            const updatePreview = mountEquipmentDraftPreview(preview, graphics);
             general.prepend(preview);
 
             function refresh() {
@@ -9688,15 +9719,7 @@ function openIpModal(ip) {
                     scannerType: draftValue('scannerType')
                 };
                 // General shows a draft preview; the interactive Hardware schematic stays separate.
-                const source = !isVirtualDeviceForm() && type ? graphics.image(descriptor) : '';
-                preview.hidden = !source;
-                if (!source) {
-                    image.removeAttribute('src');
-                    image.alt = '';
-                    return;
-                }
-                image.alt = publicDeviceTypeName(type);
-                if (image.getAttribute('src') !== source) image.src = source;
+                updatePreview(!isVirtualDeviceForm() && type ? descriptor : null, type ? publicDeviceTypeName(type) : '');
             }
             const graphicFields = new Set(['dev-type', 'dev-deployment', 'dev-vm-purpose', 'dev-mount-type',
                 'dev-rack-height', 'dev-pdu-orientation', 'device-detail-portCount', 'device-detail-powerOutlets',

@@ -231,6 +231,12 @@ with sqlite3.connect(sys.argv[1]) as connection:
   });
   await graphic.waitFor();
   assert.deepEqual(await portNumbers(), []);
+  const dimensions = () => graphic.evaluate(async image => {
+    await image.decode();
+    const bounds = image.getBoundingClientRect();
+    return [image.naturalWidth, image.naturalHeight, bounds.width, bounds.height];
+  });
+  const rackSize = await dimensions();
   const portCount = page.locator('#device-detail-portCount');
   assert.equal(await portCount.inputValue(), '');
   for (const count of ['7', '24', '48', '']) {
@@ -238,7 +244,20 @@ with sqlite3.connect(sys.argv[1]) as connection:
     await portCount.fill(count);
     await page.locator('#device-form-tab-general').click();
     assert.deepEqual(await portNumbers(), Array.from({length:Number(count)}, (_, index) => index + 1));
+    assert.deepEqual(await dimensions(), rackSize, 'Adding or clearing ports must not resize the approved rack chassis.');
   }
+
+  await page.locator('#device-form-tab-hardware').click();
+  await portCount.fill('49');
+  await page.locator('#device-form-tab-general').click();
+  const pageControls = general.locator('[data-power-paging="preview"]');
+  await pageControls.getByRole('button', {name:'Next', exact:true}).press('Enter');
+  assert.deepEqual(await portNumbers(), [49]);
+  assert.deepEqual(await dimensions(), rackSize);
+  assert.equal(await pageControls.getByRole('button', {name:'Previous', exact:true})
+    .evaluate(button => button === document.activeElement), true);
+  await page.locator('#device-form-tab-hardware').click();
+  assert.equal(await portCount.inputValue(), '49', 'Paging does not change the recorded quantity.');
 
   await page.evaluate(() => closeModal(true));
   const enabled = await context.request.post(address + '/api/settings/features', {
@@ -260,6 +279,7 @@ with sqlite3.connect(sys.argv[1]) as connection:
   ]) {
     await type.selectOption({label});
     assert.equal((await readPreview()).match(pattern)?.length ?? 0, 0, label + ' blank preview');
+    const emptyChassis = label === 'PoE Injector' ? null : (await readPreview()).match(/<rect[^>]*>/)?.[0];
     await page.locator('#device-form-tab-hardware').click();
     const quantity = page.locator('[data-device-detail-field="' + field + '"]');
     assert.equal(await quantity.inputValue(), '', label + ' has no default quantity');
@@ -268,6 +288,7 @@ with sqlite3.connect(sys.argv[1]) as connection:
       await page.locator('#device-form-tab-general').click();
       const svg = await readPreview();
       assert.equal(svg.match(pattern)?.length ?? 0, Number(value), label + ' draft quantity');
+      if (emptyChassis) assert.equal(svg.match(/<rect[^>]*>/)?.[0], emptyChassis, label + ' fixed chassis');
       if (label === 'PoE Injector') {
         assert.equal(svg.match(/>PoE Out(?: \d+)?<\/text>/g)?.length ?? 0, Number(value));
         assert.equal(svg.match(/>Power Input<\/text>/g)?.length, 1);

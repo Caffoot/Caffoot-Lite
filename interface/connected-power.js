@@ -711,5 +711,5 @@
         });
     }
 
-    window.caffootConnectedPower = {mountSchematic, mountConnectionForm, mountEquipment, equipmentKind, isInjector: equipment => equipmentKind(equipment) === injectorType};
+    window.caffootConnectedPower = {paging, mountSchematic, mountConnectionForm, mountEquipment, equipmentKind, isInjector: equipment => equipmentKind(equipment) === injectorType};
 }());
