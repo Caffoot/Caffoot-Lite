@@ -249,7 +249,7 @@ The [matching saved Staff illustration](Staff-Members.md#mark-as-left-company-or
 
 Use an existing administrator session protected by MFA. The proposed administrator must have confirmed their authenticator, verified the email address saved in **My Account** and completed any required temporary password change. Saving an email address alone does not verify it.
 
-1. Open **Staff → Staff Members → Staff Details → Manage Permissions** for the intended account. Confirm the **Sign-in Username**, for example `alex.morgan`.
+1. Open **Staff → Staff Members → Staff Details → Manage Permissions** for the intended account. Confirm the **Sign-In Username**, for example `alex.morgan`.
 2. Under **Account Controls → Make Administrator**, review **Authenticator** and **Email Address**. If Alex sees **Not Enrolled** or **Not Verified**, ask them to [complete MFA enrolment](#required-enrolment-at-sign-in) or [verify their email](#prepare-verified-email-recovery). If Alex still uses a temporary password, ask them to [change it](#after-an-administrator-gives-you-a-temporary-password).
 3. Reopen **Manage Permissions** after the person completes the checks. With **Enrolled** and **Verified** displayed and the password change complete, select **Make Administrator**. The choice takes effect immediately and ends that person’s existing sessions. They must sign in again with their authenticator.
 4. Confirm that the account now shows **Administrator · All Sections**. Enabled features determine which sections they can use. **Save Personal Details & Close Window** saves any changed Personal Details before closing.
@@ -270,7 +270,7 @@ On a fresh installation, the first administrator can finish setup before outgoin
 
 Use an assisted reset when a non-administrator needs a temporary password. You need a signed-in administrator account with confirmed MFA. Staff directory editing access alone cannot reset passwords. You can reset Staff Members, IT Staff and users with custom roles, including a disabled user. An administrator changes their own password in **My Account** or uses [account recovery](#recover-your-password-from-sign-in).
 
-1. Open **Staff → Staff Members**. Find the person by name or sign-in username, for example **Alex Morgan** (`alex.morgan`). Choose **View Details → Manage Permissions** and check the **Sign-in Username**.
+1. Open **Staff → Staff Members**. Find the person by name or sign-in username, for example **Alex Morgan** (`alex.morgan`). Choose **View Details → Manage Permissions** and check the **Sign-In Username**.
 2. Under **Account Controls**, select **Reset Password**. Enter a long, unique **Temporary Password** and repeat it exactly in **Confirm Temporary Password**. Use a password manager or another approved secure method to generate it.
 3. Review the warning, then select **Reset Password** in the dialogue to confirm. **Cancel**, **Close** and Escape discard the temporary entries. If the passwords differ, correct the confirmation before submitting. If the reset reports a failure, refresh the account and verify its current state before trying again.
 4. Wait for the confirmation beneath the reset control. The target’s existing sessions and recovery codes have ended. Their roles, Staff link, authenticator and verified email stay in place. A disabled account stays disabled and must be enabled separately before the person can sign in.
