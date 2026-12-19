@@ -4,7 +4,12 @@ This release contains bug fixes and corrections only. No new features are includ
 
 ## Bug Fixes And Non-Conformity Corrections
 
-List every verified correction individually before release acceptance. No correction is recorded as completed until supported by evidence.
+- **IC001:** Corrected the database reference to distinguish the supported schema 37 from the separate application release marker.
+- **IC002:** Added the completed preparation checks, their evidence and outstanding checks to the v2.3.3 test record.
+- **IC008:** The Documentation Centre now starts with sign-in and authenticator troubleshooting, keeps normal password recovery separate and explains when last-resort administrator recovery applies.
+- **IC009:** The Staff API reference now describes the existing refresh of Department deletion eligibility before opening the editor.
+- **IC011:** The worked Switch example now points to the Hardware and Software & Firmware tabs rather than a heading that is not shown.
+- **IC012:** Both Devices guide instructions now use the exact **Mark As Uninstalled** action name.
 
 ## Install Or Upgrade
 

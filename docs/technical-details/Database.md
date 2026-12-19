@@ -116,13 +116,14 @@ roll back. Helpers whose names end in `_in_transaction` participate in their
 caller's operation; they must not commit an incomplete outer operation.
 
 `schema.initialise_database` delegates to `_initialise_database`. The latter
-starts a write transaction, rejects a migration version newer than 32, applies
+starts a write transaction, rejects a migration version newer than the supported schema (37), applies
 missing numbered changes and validates retained domain safeguards. It commits
 only when all required work succeeds and rolls back on any `BaseException`.
 From v2.3.0, the server separately uses SQLite's application-owned
 `PRAGMA user_version` to record its release (major × 1,000,000 + minor × 1,000 + patch).
 It revokes saved sessions and changes that header in one write transaction on a
-release change, leaving schema 32 and inventory unchanged. See [Authentication and
+release change. Updating the release marker does not itself change the database
+schema or inventory. See [Authentication and
 Permissions](Authentication-and-Permissions.md#application-release-changes--v230-candidate)
 for the rollback procedure.
 
