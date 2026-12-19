@@ -15398,7 +15398,7 @@ void (async () => {
     delete form.accountFormFeedback;
   }
   function usesSharedAccountValidationStyle(form){
-    return form.matches('#personal-details-form,#my-account-password-change-form,#role-definition-form');
+    return form.matches('#personal-details-form,#my-account-password-change-form,#my-account-mfa-enrolment-start-form,#my-account-mfa-enrolment-confirm-form,#role-definition-form');
   }
   function showAccountFormFeedback(form,message,fields=[],wideFeedback=null,focus=true,canClear=null){
     if(!form?.isConnected)return;

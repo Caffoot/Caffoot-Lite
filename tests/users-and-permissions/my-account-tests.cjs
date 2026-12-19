@@ -1,7 +1,7 @@
 // Exercise self-service cards and voluntary MFA using a disposable linked Staff account.
 const assert=require('node:assert/strict');
-const {run}=require('../fixtures/browser-session.cjs');
-const {layoutSuite}=require('../fixtures/ui-layout.cjs');
+const {run,observePendingValidation}=require('../fixtures/browser-session.cjs');
+const {layoutSuite,checkValidationAppearance}=require('../fixtures/ui-layout.cjs');
 const action={count:1,title:true,reachable:true},one={count:1};
 function accountLayouts(){
  const card=(root,required,rules)=>({root,required,rules:()=>rules,role:'linked Staff Member',source:'interface/screens/my-account.html; interface/styles/my-account.css'});
@@ -156,5 +156,56 @@ async function checkMyAccount({context,browser,address,errors,mfaCode}){
   layout.finish();console.log('My Account: all 18 states and optional MFA lifecycle passed.');
  }finally{await employee.close();}
 }
-if(require.main===module)run(checkMyAccount).catch(error=>{console.error(error);process.exitCode=1});
-module.exports={checkMyAccount};
+async function checkVoluntaryValidation({context,browser,address,errors,mfaCode}){
+ const admin=await(await context.request.get(address+'/api/session')).json();
+ const login={username:'validation-reviewer',password:'Fictional validation password'};
+ const created=await context.request.post(address+'/api/staff-members',{headers:{Origin:address,'X-CSRF-Token':admin.csrf_token},data:{firstName:'Validation',lastName:'Reviewer',login}});
+ assert.equal(created.status(),200,await created.text());
+ const employee=await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:1440,height:950},locale:'en-GB'});
+ try{
+  const signed=await employee.request.post(address+'/api/login',{headers:{Origin:address},data:login});
+  assert.equal(signed.status(),200,await signed.text());
+  const page=await employee.newPage();page.on('pageerror',error=>errors.push(error.message));
+  await page.goto(address+'/account');await page.locator('#personal-details-form').waitFor();
+  await page.getByRole('tab',{name:'Security',exact:true}).click();
+  const start=page.locator('#my-account-mfa-enrolment-start-form');
+  const password=start.locator('[name="password"]');
+  await password.fill('Fictional incorrect password');
+  const rejected=page.waitForResponse(r=>r.url()===address+'/api/account/mfa/start');
+  await start.locator('[type="submit"]').click();assert.equal((await rejected).status(),400);
+  const passwordError=start.locator('[data-validation-message]');await passwordError.waitFor();
+  await checkValidationAppearance(page,password,passwordError,{light:'rgb(165, 38, 38)',name:'voluntary-mfa-password',capture:false});
+  const checkAssociation=async(form,field,error)=>{
+   assert.equal(await field.getAttribute('aria-invalid'),'true');
+   assert.equal(await field.getAttribute('data-validation-invalid'),'');
+   assert.ok((await field.getAttribute('aria-describedby')).split(/\s+/).includes(await error.getAttribute('id')));
+   assert.equal(await form.locator('[data-validation-message]').count(),1);
+   assert.equal(await page.locator('#toast[data-notification-type="error"]:not(.opacity-0)').count(),0);
+  };
+  await password.fill(login.password);await checkAssociation(start,password,passwordError);
+  const accepted=page.waitForResponse(r=>r.url()===address+'/api/account/mfa/start');
+  await observePendingValidation(page,address+'/api/account/mfa/start',async()=>{
+   await start.locator('[type="submit"]').click();await checkAssociation(start,password,passwordError);
+  },passwordError);
+  assert.equal((await accepted).status(),200);await page.locator('#my-account-mfa-setup-details:not([hidden])').waitFor();
+  assert.equal(await passwordError.count(),0);assert.equal(await password.getAttribute('aria-invalid'),null);
+  await page.locator('#my-account-mfa-setup-details summary').click();
+  const secret=await page.locator('#my-account-mfa-setup-key').innerText();
+  const confirm=page.locator('#my-account-mfa-enrolment-confirm-form');const code=confirm.locator('[name="code"]');
+  const valid=mfaCode(secret);await code.fill(valid==='000000'?'111111':'000000');
+  const invalidCode=page.waitForResponse(r=>r.url()===address+'/api/account/mfa/confirm');
+  await confirm.locator('[type="submit"]').click();assert.equal((await invalidCode).status(),400);
+  const codeError=confirm.locator('[data-validation-message]');await codeError.waitFor();
+  await checkValidationAppearance(page,code,codeError,{light:'rgb(165, 38, 38)',name:'voluntary-mfa-code',capture:false});
+  await code.fill(mfaCode(secret));await checkAssociation(confirm,code,codeError);
+  const confirmed=page.waitForResponse(r=>r.url()===address+'/api/account/mfa/confirm');
+  await observePendingValidation(page,address+'/api/account/mfa/confirm',async()=>{
+   await confirm.locator('[type="submit"]').click();await checkAssociation(confirm,code,codeError);
+  },codeError);
+  assert.equal((await confirmed).status(),200);await page.waitForURL('**/setup*');
+  assert.equal((await employee.request.get(address+'/api/account/profile')).status(),401);
+  console.log('Voluntary MFA: real password/code rejection, six rendered states each, pending associations and genuine enrolment/session termination passed.');
+ }finally{await employee.close();}
+}
+if(require.main===module)run(checkMyAccount).then(()=>run(checkVoluntaryValidation)).catch(error=>{console.error(error);process.exitCode=1});
+module.exports={checkMyAccount,checkVoluntaryValidation};

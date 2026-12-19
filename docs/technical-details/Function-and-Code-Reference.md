@@ -12,6 +12,8 @@ Rack placement, Stock readiness, Staff and Department forms, and account and rol
 
 The quick Rack placement form uses the accessory editor's existing pending-save guard: it disables the enabled draft controls until persistence returns, ignores repeated submission and restores those controls before displaying a rejected save. The existing server placement validation remains authoritative.
 
+Voluntary MFA start and confirmation use the same account validation treatment as Personal Details and Change Password. This retains their associated error whilst the existing authenticated request revalidates the correction; the existing MFA credentials, enrolment and session rules still govern the result.
+
 ## Onboarding And General Requests — v2.3.2
 
 [Function Index](Function-Index.md#onboarding-and-general-it-requests--v232) links to exact definitions for the one-time Dashboard, transactional feature selection, schema 35 and Service Desk request audiences. The named paths reuse the current HTTPS settings and Service Desk handlers. Read [Optional Features](Optional-Features.md#first-run-onboarding--v232) and [Service Desk](Service-Desk-Foundation.md#general-it-requests-and-requester-identity) for the contracts. The app's immutable Help snapshot is not repinned by this documentation-only update; see [Development Status](../development-guide/Development-Status.md#current-boundary--v232).
