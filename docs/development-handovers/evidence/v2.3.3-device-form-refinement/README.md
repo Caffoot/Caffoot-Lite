@@ -72,3 +72,15 @@ Chromium 151.0.7922.34, disposable authenticated local inventory. All equipment 
 [Blank chassis and empty outlet count](visual-follow-up/horizontal-pdu-blank.png) · [Eight outlets before saving](visual-follow-up/horizontal-pdu-eight-outlets.png) · [Saved desktop editor](visual-follow-up/horizontal-pdu-edit-1440.png) · [Mobile editor: top](visual-follow-up/horizontal-pdu-edit-390.png) · [Mobile editor: remaining fields and actions](visual-follow-up/horizontal-pdu-edit-390-lower.png).
 
 The blank and populated previews retain the same frame from [the original artwork approval](https://github.com/Caffoot/Caffoot-Lite/issues/313#issuecomment-7839715022); the blank frame has no assumed outlets. The preceding screenshots remain historical evidence of their own revisions.
+
+## Corrected Accessory Placement
+
+**Running application:** [`731a090`](https://github.com/Caffoot/Caffoot-Lite/commit/731a0906672b683b6d400dbb477b34f72e168ad1), schema 39. Actual Chromium captures using fictional equipment. [Steve’s corrected approval](https://github.com/Caffoot/Caffoot-Lite/pull/604#issuecomment-7866862075) supersedes the horizontal-left arrangement visible in the earlier evidence.
+
+| Form | Desktop (1,440 px) | Mobile (390 px) |
+| --- | --- | --- |
+| Place Horizontal Rack PDU | [Blank chassis](accessory-placement/horizontal-pdu-add-blank-1440.png) · [Eight outlets](accessory-placement/horizontal-pdu-add-eight-outlets-1440.png) | [Eight outlets](accessory-placement/horizontal-pdu-add-eight-outlets-390.png) |
+| Edit Horizontal Rack PDU | [Centred graphic](accessory-placement/horizontal-pdu-edit-1440.png) · [Placement fields and actions](accessory-placement/horizontal-pdu-edit-1440-fields.png) | [Graphic and selection](accessory-placement/horizontal-pdu-edit-390.png) · [Placement fields and actions](accessory-placement/horizontal-pdu-edit-390-fields.png) |
+| Edit Vertical PDU | [Left-hand graphic and right-hand fields](accessory-placement/vertical-pdu-edit-1440.png) | [Stacked layout](accessory-placement/vertical-pdu-edit-390.png) |
+
+The earlier Device Type captures remain valid at their stated revision; this correction does not change their artwork or forms.
