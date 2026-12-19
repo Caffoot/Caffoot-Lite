@@ -43,12 +43,12 @@ function renderStaffLogin(record) {
   return '<div class="card cardpad staff-login-details"><h3 class="cardtitle">Caffoot Login</h3>'+details+'</div>';
 }
 function staffFieldErrorMarkup(name, feedback) {
-  return feedback?.name===name?'<small class="staff-field-error" id="staff-field-error" data-staff-error-field="'+escapeHtml(name)+'" data-validation="'+escapeHtml(feedback.validation||'server')+'" role="alert">'+escapeHtml(feedback.message)+'</small>':'';
+  return feedback?.name===name?'<small class="staff-field-error" id="staff-field-error" data-validation-message data-staff-error-field="'+escapeHtml(name)+'" data-validation="'+escapeHtml(feedback.validation||'server')+'" role="alert">'+escapeHtml(feedback.message)+'</small>':'';
 }
 function staffFieldErrorAttributes(name, feedback, description='') {
   const invalid=feedback?.name===name;
   const describedBy=[description,invalid?'staff-field-error':''].filter(Boolean).join(' ');
-  return (invalid?' aria-invalid="true"':'')+(describedBy?' aria-describedby="'+escapeHtml(describedBy)+'"':'');
+  return (invalid?' aria-invalid="true" data-validation-invalid':'')+(describedBy?' aria-describedby="'+escapeHtml(describedBy)+'"':'');
 }
 function field(label, name, fieldId, value = '', type = 'text', required = false, help = '', markRequired = required, feedback = null) {
   return `<div class="field record-form-field"><label for="${fieldId}">${label}${markRequired ? ' *' : ['email','jobTitle','telephone','location'].includes(name) ? ' <span class="optional">Optional</span>' : ''}</label><input class="input" id="${fieldId}" name="${name}" type="${type}" value="${escapeHtml(value)}" ${required ? 'required' : ''} ${type === 'password' ? 'autocomplete="new-password"' : ''}${staffFieldErrorAttributes(name,feedback)}>${staffFieldErrorMarkup(name,feedback)}${help ? '<small class="field-help">' + help + '</small>' : ''}</div>`;
@@ -295,7 +295,15 @@ function renderDepartments() {
   function clearStaffFieldFeedback(form){
     const hint=form?.querySelector('[data-staff-error-field]');
     if(!hint)return;
-    hint.releaseValidationError?.();
+    if(hint.releaseValidationError)hint.releaseValidationError();
+    else {
+      const field=form.elements.namedItem(hint.dataset.staffErrorField);
+      if(field){
+        field.removeAttribute('aria-invalid');field.removeAttribute('data-validation-invalid');
+        const description=(field.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&id!==hint.id).join(' ');
+        if(description)field.setAttribute('aria-describedby',description);else field.removeAttribute('aria-describedby');
+      }
+    }
     hint.remove();
   }
   function showStaffFieldFeedback(form,field,message,validation='server'){

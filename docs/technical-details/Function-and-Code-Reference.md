@@ -14,6 +14,8 @@ The quick Rack placement form uses the accessory editor's existing pending-save 
 
 Voluntary MFA start and confirmation use the same account validation treatment as Personal Details and Change Password. This retains their associated error whilst the existing authenticated request revalidates the correction; the existing MFA credentials, enrolment and session rules still govern the result.
 
+Staff redraws reconstruct the same shared validation message and field-state markers. Reconstructed nodes have no original JavaScript cleanup callback, so Staff's existing cleanup path also removes its own invalid marker and error description directly while preserving unrelated descriptions. Theme rules remain shared.
+
 ## Onboarding And General Requests — v2.3.2
 
 [Function Index](Function-Index.md#onboarding-and-general-it-requests--v232) links to exact definitions for the one-time Dashboard, transactional feature selection, schema 35 and Service Desk request audiences. The named paths reuse the current HTTPS settings and Service Desk handlers. Read [Optional Features](Optional-Features.md#first-run-onboarding--v232) and [Service Desk](Service-Desk-Foundation.md#general-it-requests-and-requester-identity) for the contracts. The app's immutable Help snapshot is not repinned by this documentation-only update; see [Development Status](../development-guide/Development-Status.md#current-boundary--v232).

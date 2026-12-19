@@ -312,4 +312,48 @@ with sqlite3.connect(sys.argv[1]) as db:
   layout.finish();
 }
 
-if (require.main === module) run(checkStaff).catch(error => {console.error(error); process.exitCode = 1;});
+async function checkStaffRedrawValidation({page,context,address}){
+  await page.evaluate(()=>switchTab('staff'));
+  await page.locator('[data-staff-action="staff-add"]').click();
+  const form=page.locator('#staff-record-form');
+  await form.locator('[name="firstName"]').fill('F'.repeat(101));
+  await form.locator('[name="lastName"]').fill('Fictional Reviewer');
+  const rejected=page.waitForResponse(r=>r.url()===address+'/api/staff-members'&&r.request().method()==='POST');
+  await form.locator('[type="submit"]').click();assert.equal((await rejected).status(),400);
+  const redraw=async()=>{
+    await page.locator('#sidebar [data-tab="staff"]').click();
+    await page.getByRole('button',{name:'Keep Editing',exact:true}).click();
+    await form.waitFor();
+  };
+  await redraw();
+  assert.equal(await form.locator('[name="firstName"]').inputValue(),'F'.repeat(101));
+  await checkValidationAppearance(page,form.locator('[name="firstName"]'),form.locator('#staff-field-error'),
+    {light:'rgb(165, 38, 38)',name:'staff-first-name-redrawn',capture:false});
+  await form.locator('[name="jobTitle"]').fill('Retained non-sensitive draft');
+  assert.ok(await form.locator('#staff-field-error').isVisible());
+  await form.locator('[name="firstName"]').fill('Fictional');
+  await form.locator('#staff-create-login').check();
+  await form.locator('[name="username"]').fill('redraw-reviewer');
+  await form.locator('[name="password"]').fill('Fictional draft password');
+  await form.locator('[name="confirmPassword"]').fill('Fictional mismatch');
+  await form.locator('[type="submit"]').click();
+  await form.locator('#staff-field-error').filter({hasText:'passwords do not match'}).waitFor();
+  await redraw();
+  assert.equal(await form.locator('[name="jobTitle"]').inputValue(),'Retained non-sensitive draft');
+  assert.equal(await form.locator('[name="username"]').inputValue(),'redraw-reviewer');
+  assert.ok(await form.locator('#staff-create-login').isChecked());
+  await checkValidationAppearance(page,form.locator('[name="confirmPassword"]'),form.locator('#staff-field-error'),
+    {light:'rgb(165, 38, 38)',name:'staff-password-redrawn',capture:false});
+  await form.locator('[name="password"]').fill('Fictional corrected password');
+  assert.ok(await form.locator('#staff-field-error').isVisible());
+  await form.locator('[name="confirmPassword"]').fill('Fictional corrected password');
+  assert.equal(await form.locator('#staff-field-error').count(),0);
+  assert.equal(await form.locator('[name="confirmPassword"]').getAttribute('aria-invalid'),null);
+  assert.equal(await form.locator('[name="confirmPassword"]').getAttribute('data-validation-invalid'),null);
+  assert.equal(await form.locator('[name="confirmPassword"]').getAttribute('aria-describedby'),null);
+  const records=await(await context.request.get(address+'/api/staff-members')).json();
+  assert.ok(!records.staffMembers.some(item=>item.firstName==='Fictional'&&item.lastName==='Fictional Reviewer'));
+  console.log('Staff: normal sidebar/Keep Editing redraw retained both error states, shared styling and non-sensitive drafts; corrected mismatch cleared owned markers without saving.');
+}
+if (require.main === module) run(checkStaff).then(()=>run(checkStaffRedrawValidation)).catch(error => {console.error(error); process.exitCode = 1;});
+module.exports.checkStaffRedrawValidation=checkStaffRedrawValidation;
