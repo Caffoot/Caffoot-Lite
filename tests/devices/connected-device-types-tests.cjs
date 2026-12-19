@@ -240,6 +240,43 @@ with sqlite3.connect(sys.argv[1]) as connection:
     assert.deepEqual(await portNumbers(), Array.from({length:Number(count)}, (_, index) => index + 1));
   }
 
+  await page.evaluate(() => closeModal(true));
+  const enabled = await context.request.post(address + '/api/settings/features', {
+    headers, data: {feature: 'suppliers', enabled: true}
+  });
+  assert.equal(enabled.status(), 200, await enabled.text());
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  const compactActions = [
+    ['#dev-location', '+ Add Location'], ['#dev-supplier', '+ Add Supplier']
+  ];
+  for (const id of [null, printer.id]) {
+    await page.evaluate(id => openDeviceModal(id), id);
+    await page.locator('#device-editor-form').waitFor();
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(value => caffootSetTheme(value), theme);
+      for (const width of [1440, 1200, 390, 320]) {
+        await page.setViewportSize({width, height: 950});
+        for (const [selector, label] of compactActions) {
+          const input = general.locator(selector);
+          const action = general.getByRole('button', {name: label, exact: true});
+          const box = await input.boundingBox();
+          const target = await action.boundingBox();
+          assert.ok(box && target, label + ' visible');
+          assert.ok(target.x >= 0 && target.x + target.width <= width + 0.1, label + ' within the viewport');
+          if (width >= 1200) {
+            assert.ok(target.x >= box.x + box.width && Math.abs(target.y - box.y) <= 4, label + ' beside its field');
+          } else assert.ok(target.y >= box.y + box.height, label + ' stacked on mobile');
+          assert.ok(target.height >= 38, label + ' retains its control height');
+          await input.focus();
+          await page.keyboard.press('Tab');
+          assert.equal(await action.evaluate(el => el === document.activeElement), true, label + ' follows its input');
+        }
+      }
+    }
+    await page.evaluate(() => closeModal(true));
+  }
+
 }).catch(error => {
   console.error(error);
   process.exitCode = 1;

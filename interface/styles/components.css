@@ -438,6 +438,17 @@ html.dark #modal-container .device-editor-dialog #device-form-installed-software
  .device-editor-dialog :is(.device-editor-identity-fields,.device-editor-record-fields,.device-editor-hardware-fields){
   grid-template-columns:repeat(3,minmax(0,1fr));
  }
+ /* Keep existing quick actions beside their owning inputs without moving focus order. */
+ .device-editor-dialog .device-editor-record-fields > :is([data-device-editor-location],.equipment-supplier-field){
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;column-gap:8px;
+ }
+ .device-editor-dialog .device-editor-record-fields > :is([data-device-editor-location],.equipment-supplier-field) > :is(label,small,.device-review-inline-create){grid-column:1/-1}
+ .device-editor-dialog .device-editor-record-fields :is(#dev-location,#dev-supplier){grid-column:1;grid-row:2}
+ .device-editor-dialog [data-device-editor-location] > .device-review-catalogue-actions,
+ .device-editor-dialog .device-editor-record-fields > .equipment-supplier-field > .btn{
+  grid-column:2;grid-row:2;align-self:center;margin:0;
+ }
+ .device-editor-dialog .device-editor-record-fields > .equipment-supplier-field[hidden]{display:none}
  .device-editor-dialog .device-server-software-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
  .device-editor-dialog .device-server-software-grid.device-server-software-hosting{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
