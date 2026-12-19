@@ -308,7 +308,7 @@ Available tabs and fields depend on type, recorded information, enabled features
 
 *The saved training-switch-01 Overview, viewed with Devices Read.*
 
-![Device Details Hardware tab for training-switch-01 with fictional manufacturer, model and serial number.](../v2.2/screenshots/batch-7a/devices-details-hardware.png)
+![Read-only Device Details Hardware tab showing the fictional switch’s manufacturer, model, serial number and PoE information, with Equipment Lifecycle enabled.](../../../development-handovers/evidence/v2.3.3-stage-1-visual/device-details-hardware-lifecycle-read.png)
 
 *Hardware records describe the fictional switch; they do not discover its specification.*
 

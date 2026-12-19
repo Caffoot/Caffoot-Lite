@@ -4,7 +4,9 @@
 
 > **Simplicity in everything. Your infrastructure. Your users. Your data.**
 
-### Brand Wording — Product-Owner Decision, 6 November 2026
+<a id="brand-wording--product-owner-decision-6-november-2026"></a>
+
+### Brand Wording — Steve’s Decision, 6 November 2026
 
 **Primary brand tagline:** **Simplicity in everything. Your infrastructure. Your users. Your data.**
 

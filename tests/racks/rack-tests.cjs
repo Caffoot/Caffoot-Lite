@@ -454,6 +454,26 @@ async function checkPlacement(session, rackId) {
   await submit(page, '#rack-placement-form');
   await persisted(page, inventory => deviceById(inventory, 'rack-test-moving').face === 'rear', 'Independent rear placement');
   await page.locator('#modal-container').waitFor({state: 'hidden'});
+  // An unavailable Start U clears the searchable caption and cannot save an overlapping accessory.
+  await openRack(page, rackId, 'front');
+  const beforeUnavailable = savedRecords(await state(page));
+  await page.evaluate(id => openRackSlotPlacementDialog(id, 1, 'accessory'), rackId);
+  const start = page.locator('#assign-u-start');
+  const caption = page.locator('#assign-u-start + .caffoot-select-host .caffoot-search-trigger');
+  await caption.waitFor();
+  assert.ok(!(await caption.isDisabled()));
+  await page.locator('#place-height').fill('12');
+  assert.ok(await start.isDisabled());
+  assert.equal(await start.inputValue(), '');
+  assert.ok(await caption.isDisabled());
+  assert.equal(await caption.innerText(), 'Select Start U...');
+  await submit(page, '#rack-placement-form');
+  assert.deepEqual(savedRecords(await state(page)), beforeUnavailable);
+  await page.locator('#place-height').fill('1');
+  assert.ok(!(await caption.isDisabled()));
+  assert.equal(await caption.innerText(), 'U1');
+  await closeEditor(page);
+  await openRack(page, rackId, 'rear');
   // Editing or placing an existing Device must not choose another starting U.
   const beforeFaceEdit = savedRecords(await state(page));
   await page.evaluate(id => openAssignDeviceModal(id, 5, 'rack-test-moving'), rackId);
@@ -504,7 +524,10 @@ async function checkPlacement(session, rackId) {
 async function checkAccessories(page, rackId) {
   const layout=layoutSuite({
     horizontal:rackDialog('#rack-placement-form',{'#place-port-count':{count:1},'#place-accessory-name-input':{count:1}}),
-    vertical:rackDialog('#rack-accessory-form',{'[name="side"]':{count:1},'[name="pduOutletCount"]':{count:1}}),
+    vertical:{
+      ...rackDialog('#rack-accessory-form',{'[name="side"]':{count:1},'[name="pduOutletCount"]':{count:1}}),
+      cap:1030
+    },
     cable:rackDialog('#rack-accessory-form',{'[name="pduOutletCount"]:disabled':{count:0,present:1}})
   });
   await openRack(page, rackId);
@@ -534,6 +557,8 @@ async function checkAccessories(page, rackId) {
   assert.equal(await outlets.inputValue(),'');
   assert.ok(await outlets.isVisible());
   assert.ok(!await outlets.evaluate(e=>e.required));
+  assert.equal(await page.locator('#modal-content > .rack-equipment-modal').evaluate(element =>
+    Math.round(element.getBoundingClientRect().width)),1030);
   await layout.measure(page,'vertical');
   await type.selectOption('cable_vertical');assert.ok(!await outlets.isVisible());assert.ok(await outlets.isDisabled());
   await layout.measure(page,'cable');

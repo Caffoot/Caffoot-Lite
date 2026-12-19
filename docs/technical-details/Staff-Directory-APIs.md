@@ -148,7 +148,7 @@ The following permission-scoped outputs support the directory forms:
 - The signed-in Staff Member form uses the existing POST directory endpoints.
   Optional account creation still requires a verified administrator; Staff
   editing employment status and login status uses the linked-login safeguards described below. The approved two-column
-  layout uses the owner's accepted Cancel / Save Staff Member controls.
+  layout uses the Cancel / Save Staff Member controls Steve accepted.
 
 ## Transaction And Lifecycle Rules
 

@@ -41,7 +41,7 @@ The elevation grows naturally up to the available viewport height, leaving a sma
 
 Focus the elevation and use the keyboard to reach lower units, including **U1**. Scroll cues reflect the actual rendered overflow and update after resizing. During a drag, keep the pointer near the visible top or bottom edge to scroll the elevation. If the page is partly scrolled, use the part of the elevation visible on screen. Re-rendering keeps the elevation's scroll position within its current limits. Existing placement validation still rejects collisions and out-of-range positions; an expanded view does not create more rack capacity or change saved placements.
 
-![Full-page front rack elevation of a fictional 18U cabinet showing U18 through U1 alongside capacity and available-position controls.](../../../development-handovers/evidence/history-racks-poe/after-rack-18u-light-1440.png)
+![Full-page front rack elevation of a fictional 18U cabinet showing U18 through U1 alongside capacity and available-position controls.](../../../development-handovers/evidence/v2.3.3-stage-1-visual/rack-18u-current-download-controls.png)
 
 *Full-page view of an 18U cabinet. On a shorter screen, scroll within the elevation to reach the lower units.*
 
@@ -107,7 +107,7 @@ A Rack placement obtains the existing Device edit reservation and checks its rev
 
 *Place an existing Device at a free Front position. Its recorded 1U height is read-only in this form; the proposed move is unsaved.*
 
-![Horizontal Accessory form with height 12U, no available Start U positions and No available positions for this type, height and face warning.](../v2.2/screenshots/batch-7a/racks-collision-warning.png)
+![Horizontal Accessory form with height 12U, no available Start U positions and No available positions for this type, height and face warning.](screenshots/rack-placement-no-available-start-u.png)
 
 *A 12U horizontal accessory cannot fit on the occupied Front face. The form offers no valid Start U and warns before saving.*
 

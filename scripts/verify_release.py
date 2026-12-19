@@ -353,7 +353,12 @@ def _check_installed_about(root, version, *, candidate=False):
     if "/interface/loader.js" in inventory:
         account = _read_required(root, "interface/screens/my-account.html")
         application = _read_required(root, "interface/application.js")
-        if f"Installed Version</label><b>{version}</b>" not in account:
+        semantic_versions = re.findall(r"<dt>Installed Version</dt><dd><b>([^<>]+)</b></dd>", account)
+        version_matches = (
+            semantic_versions == [version] if semantic_versions
+            else f"Installed Version</label><b>{version}</b>" in account
+        )
+        if not version_matches:
             raise ReleasePreflightError("Release version does not match My Account About page")
         if f"Installed Version</span><strong>Caffoot Lite {version}</strong>" not in application:
             raise ReleasePreflightError("Release version does not match Settings About page")

@@ -267,6 +267,21 @@ class CandidatePreflightTests(unittest.TestCase):
                     with self.assertRaises(ReleasePreflightError):
                         check_repository_files(self.root)
 
+    def test_candidate_accepts_current_my_account_version_term_and_rejects_incorrect_value(self):
+        name = "interface/screens/my-account.html"
+        legacy = "Installed Version</label><b>v2.2</b>"
+        current = "<dt>Installed Version</dt><dd><b>v2.2</b></dd>"
+        self.prepare_candidate()
+        self.change(name, legacy, current)
+        self.assertEqual(check_repository_files(self.root), self.version)
+        for before, after in (("v2.2</b>", "v2.1</b>"), (current, "")):
+            with self.subTest(after=after):
+                self.prepare_candidate()
+                self.change(name, legacy, current)
+                self.change(name, before, after)
+                with self.assertRaisesRegex(ReleasePreflightError, "My Account About page"):
+                    check_repository_files(self.root)
+
     def test_candidate_requires_private_image_required_zone_and_stack_notice(self):
         for before, after in (("${CAFFOOT_V22_PREVIEW_IMAGE:?Set CAFFOOT_V22_PREVIEW_IMAGE to your private review image}",
                                "ghcr.io/caffoot/caffoot-lite:v2.2"),

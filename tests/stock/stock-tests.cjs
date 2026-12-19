@@ -202,6 +202,11 @@ async function checkStock({page, context, address}) {
   await preparation.waitFor();
   await layout.measure(page,'readiness');
   const heading = page.locator("#stock-item-details .section-heading");
+  const stockDetails = page.locator('#stock-item-details .info-list').filter({
+    has: page.locator('dt', {hasText: 'Tracking Method'})
+  });
+  assert.equal(await stockDetails.locator('.info-row > dt').count(),5);
+  assert.equal(await stockDetails.locator('.info-row > dt + dd').count(),5);
   await heading.waitFor({state:'visible'});
   assert.deepEqual(await heading.evaluate(el => [getComputedStyle(el.querySelector('h2')).fontSize, getComputedStyle(el.querySelector('p')).fontSize, getComputedStyle(el).gap, getComputedStyle(el).marginBottom]), ['18px', '13px', '12px', '15px']);
   assert.equal(await heading.evaluate(el => getComputedStyle(el).flexWrap), 'wrap');
