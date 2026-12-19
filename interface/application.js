@@ -15367,13 +15367,17 @@ void (async () => {
     for(const release of previous.releases)release();
     delete form.accountFormFeedback;
   }
+  function usesSharedAccountValidationStyle(form){
+    return form.matches('#personal-details-form,#my-account-password-change-form,#role-definition-form');
+  }
   function showAccountFormFeedback(form,message,fields=[],wideFeedback=null,focus=true,canClear=null){
     if(!form?.isConnected)return;
     clearAccountFormFeedback(form);
-    if(wideFeedback){wideFeedback.textContent='';wideFeedback.removeAttribute('data-validation-message');}
+    const styleError=usesSharedAccountValidationStyle(form);
+    if(wideFeedback){wideFeedback.textContent='';if(styleError)wideFeedback.removeAttribute('data-validation-message');}
     const controls=fields.filter(field=>field&&!field.disabled&&(!focus||field.getClientRects().length));
     if(!controls.length&&wideFeedback){
-      wideFeedback.setAttribute('data-validation-message','');
+      if(styleError)wideFeedback.setAttribute('data-validation-message','');
       wideFeedback.textContent=message;
       wideFeedback.tabIndex=-1;
       if(focus)wideFeedback.focus();
@@ -15382,8 +15386,8 @@ void (async () => {
     const hint=document.createElement('p');
     hint.id=form.id+'-validation-error';hint.className='account-form-feedback';
     hint.setAttribute('role','alert');hint.textContent=message;
-    hint.setAttribute('data-validation-message','');
-    const releases=controls.map(field=>associateValidationError(field,hint));
+    if(styleError)hint.setAttribute('data-validation-message','');
+    const releases=controls.map(field=>associateValidationError(field,hint,styleError));
     const group=controls.length>1?controls[0].closest('.access-grid,.support-day'):null;
     if(group)group.after(hint);
     else if(controls.length)controls[0].after(hint);
@@ -16037,6 +16041,10 @@ void (async () => {
     if(!submit||submit.disabled)return;
     const data=new FormData(form);
     const wideFeedback=accountWideFeedback(form);
+    if(!usesSharedAccountValidationStyle(form)){
+      clearAccountFormFeedback(form);
+      if(wideFeedback)wideFeedback.textContent='';
+    }
     submit.disabled=true;
     void (async()=>{
       if(id==='personal-details-form'){

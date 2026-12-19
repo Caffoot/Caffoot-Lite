@@ -35,12 +35,12 @@ window.fetch = async (...args) => {
     return response;
 };
 // Keep field descriptions and invalid state independent of the visible focus ring.
-function associateValidationError(control, message) {
+function associateValidationError(control, message, styleError = true) {
     const invalid = control.getAttribute('aria-invalid');
     const description = control.getAttribute('aria-describedby');
     const marked = control.hasAttribute('data-validation-invalid');
     control.setAttribute('aria-invalid', 'true');
-    control.setAttribute('data-validation-invalid', '');
+    if (styleError) control.setAttribute('data-validation-invalid', '');
     control.setAttribute('aria-describedby', [...new Set([...(description || '').split(/\s+/), message.id].filter(Boolean))].join(' '));
     return () => {
         if (invalid === null) control.removeAttribute('aria-invalid'); else control.setAttribute('aria-invalid', invalid);
