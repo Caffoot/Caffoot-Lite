@@ -272,7 +272,14 @@ async function checkPower({context, address, page}) {
     await placement.locator('#place-accessory-type').selectOption('pdu_horizontal');
     const outletCount = placement.getByLabel('Number Of Power Outlets (Optional)', {exact:true});
     assert.equal(await outletCount.inputValue(), '');
+    const draftGraphic = placement.locator('.device-general-graphic img');
+    const draftOutlets = () => draftGraphic.evaluate(async image => {
+        await image.decode();
+        return decodeURIComponent(image.src.split(',')[1]).match(/>Outlet \d+<\/text>/g)?.length ?? 0;
+    });
+    assert.equal(await draftOutlets(), 0, 'The blank draft renders an unpopulated chassis.');
     await outletCount.fill('8');
+    assert.equal(await draftOutlets(), 8, 'Draft outlets update before placing the accessory.');
     await placement.locator('#place-accessory-name-input').fill('Fictional Horizontal Rack PDU');
     const available = placement.locator('#assign-u-start option').nth(1);
     await placement.locator('#assign-u-start').selectOption(await available.getAttribute('value'));
@@ -295,6 +302,23 @@ async function checkPower({context, address, page}) {
     const horizontalPower = horizontalEditor.locator('[data-rack-accessory-power]');
     await horizontalPower.getByRole('button', {name:'Outlet 8 Not Recorded',exact:true}).waitFor();
     assert.equal(await horizontalPower.locator('[data-orientation="horizontal"]').count(), 1);
+    for (const theme of ['light', 'dark']) {
+        await page.evaluate(value => caffootSetTheme(value), theme);
+        for (const width of [1440, 390, 320]) {
+            await page.setViewportSize({width, height: 950});
+            const graphic = await horizontalPower.boundingBox();
+            const fields = await horizontalEditor.locator('.rack-form-grid').boundingBox();
+            assert.ok(graphic && fields, 'Power graphic and placement fields remain visible.');
+            assert.ok(width === 1440 ? graphic.x + graphic.width <= fields.x : graphic.y + graphic.height <= fields.y,
+                'Horizontal PDU uses left desktop placement and stacks before fields on mobile.');
+            const outlet = horizontalPower.getByRole('button', {name:'Outlet 8 Not Recorded',exact:true});
+            await outlet.focus();
+            await page.keyboard.press('Enter');
+            await horizontalEditor.locator('[data-rack-accessory-power-details]').getByRole('heading', {name:'Outlet 8',exact:true}).waitFor();
+        }
+    }
+    await page.setViewportSize({width:1440,height:950});
+    await page.evaluate(() => caffootSetTheme('light'));
     await openPower('Fictional Power UPS');
     const ups = page.locator('[data-device-power]');
     await ups.getByRole('button', {name:'Outlet 5 Not Recorded',exact:true}).click();
@@ -311,7 +335,7 @@ async function checkPower({context, address, page}) {
     assert.equal(supply.outletNumber, 5);
     assert.equal(supply.inputNumber, null);
     await page.evaluate(row => { closeModal(true); openRackAccessoryEditor(row.rackId, row.startU, row.id); }, horizontal);
-    await horizontalPower.getByText('Fictional Power UPS · Outlet 5', {exact:true}).waitFor();
+    await horizontalEditor.locator('[data-rack-accessory-power-details]').getByText('Fictional Power UPS · Outlet 5', {exact:true}).waitFor();
 }
 module.exports = {checkPower};
 if (require.main === module) run(checkPower, {profile: 'placement'}).catch(error => {

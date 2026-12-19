@@ -6307,6 +6307,35 @@ function openIpModal(ip) {
             renderContent();
         }
 
+        function installRackPduDraftGraphic(form, typeSelect, outletInput, placementMode) {
+            const fields = form.querySelector('.rack-form-grid');
+            const graphics = window.CaffootEquipmentGraphics;
+            if (!fields || !graphics) return;
+            const columns = document.createElement('div');
+            columns.className = 'rack-accessory-power-columns';
+            const preview = document.createElement('div');
+            preview.className = 'device-general-graphic';
+            const image = document.createElement('img');
+            preview.append(image);
+            fields.before(columns);
+            columns.append(preview, fields);
+            function refresh() {
+                const type = typeSelect.value;
+                const show = ['pdu_horizontal', 'pdu_vertical'].includes(type) && (!placementMode || placementMode.value === 'accessory');
+                columns.classList.toggle('rack-accessory-power-preview', show);
+                if (placementMode) form.closest('.rack-modal')?.classList.toggle('rack-equipment-modal', show);
+                columns.dataset.orientation = type === 'pdu_horizontal' ? 'horizontal' : 'vertical';
+                preview.hidden = !show;
+                if (show) {
+                    image.alt = rackAccessoryTypeDefinitions[type].label;
+                    image.src = graphics.image({type, pduOutletCount: outletInput.value, deviceForm: true});
+                }
+            }
+            for (const control of [typeSelect, placementMode].filter(Boolean)) control.addEventListener('change', refresh);
+            outletInput.addEventListener('input', refresh);
+            refresh();
+        }
+
         // Rack placement: the approved single form, connected to the existing rack saves.
         function openRackSlotPlacementDialog(rackId, slotU, mode = 'device') {
             if (!rackPersistenceBridge?.canEdit()) {
@@ -6392,6 +6421,7 @@ function openIpModal(ip) {
                 refresh();
             });
             refresh();
+            installRackPduDraftGraphic(form, typeSelect, outletInput, kind);
             form.addEventListener('submit',async event => {
                 if (kind.value === 'device') return; // Existing delegated assign handler and save logic.
                 event.preventDefault(); event.stopPropagation();
@@ -9647,13 +9677,16 @@ function openIpModal(ip) {
                     rackUHeight: mountType === 'Rack Mounted' && rackPersistenceBridge?.canRead()
                         ? form.querySelector('#dev-rack-height')?.value : '',
                     portCount: draftValue('portCount'),
+                    powerOutlets: draftValue('powerOutlets'),
+                    pduOutletCount: draftValue('pduOutletCount'),
+                    pduMountingOrientation: form.querySelector('#dev-pdu-orientation')?.value,
+                    poeChannelCount: draftValue('poeChannelCount'),
                     cameraType: draftValue('cameraType'),
                     printerType: draftValue('printerType'),
                     scannerType: draftValue('scannerType')
                 };
-                // Power equipment keeps its individually approved layout. Virtual devices have no physical chassis.
-                const separateLayout = isVirtualDeviceForm() || ['PDU', 'UPS', poeInjectorType].includes(type);
-                const source = !separateLayout && type ? graphics.image(descriptor) : '';
+                // General shows a draft preview; the interactive Hardware schematic stays separate.
+                const source = !isVirtualDeviceForm() && type ? graphics.image(descriptor) : '';
                 preview.hidden = !source;
                 if (!source) {
                     image.removeAttribute('src');
@@ -9664,7 +9697,8 @@ function openIpModal(ip) {
                 if (image.getAttribute('src') !== source) image.src = source;
             }
             const graphicFields = new Set(['dev-type', 'dev-deployment', 'dev-vm-purpose', 'dev-mount-type',
-                'dev-rack-height', 'device-detail-portCount', 'device-detail-cameraType',
+                'dev-rack-height', 'dev-pdu-orientation', 'device-detail-portCount', 'device-detail-powerOutlets',
+                'device-detail-pduOutletCount', 'device-detail-poeChannelCount', 'device-detail-cameraType',
                 'device-detail-printerType', 'device-detail-scannerType']);
             for (const eventName of ['input', 'change']) {
                 form.addEventListener(eventName, event => {
@@ -13104,24 +13138,24 @@ function openIpModal(ip) {
                 refreshAccessoryOptions();
             });
             refreshAccessoryOptions();
+            if (!existing) installRackPduDraftGraphic(form, typeSelect, outletInput);
             rememberForm(form);
             if (existing && window.caffootConnectedPower?.equipmentKind(existing, true)) {
                 const powerPanel = document.createElement('section');
                 powerPanel.className = 'device-review-panel';
                 powerPanel.innerHTML = '<h3>Power</h3><div data-rack-accessory-power></div>';
                 const fields = form.querySelector('.rack-form-grid');
-                let summaryHost;
-                if (existing.type === 'pdu_vertical') {
-                    const columns = document.createElement('div');
-                    columns.className = 'rack-accessory-power-columns';
-                    const right = document.createElement('div');
-                    summaryHost = document.createElement('div');
-                    summaryHost.dataset.rackAccessoryPowerDetails = '';
-                    right.append(fields, summaryHost);
-                    // Insert at the top of the form before moving the shared fields.
-                    form.querySelector('[data-accessory-patch]').after(columns);
-                    columns.append(powerPanel, right);
-                } else fields.before(powerPanel);
+                const columns = document.createElement('div');
+                columns.className = 'rack-accessory-power-columns';
+                columns.dataset.orientation = existing.type === 'pdu_horizontal' ? 'horizontal' : 'vertical';
+                const right = document.createElement('div');
+                const summaryHost = document.createElement('div');
+                summaryHost.dataset.rackAccessoryPowerDetails = '';
+                // Both approved PDU layouts put the graphic before the fields on narrow screens.
+                fields.before(columns);
+                if (existing.type === 'pdu_vertical') right.append(fields, summaryHost);
+                else right.append(summaryHost, fields);
+                columns.append(powerPanel, right);
                 void connectedPowerBridge?.load(powerPanel.lastElementChild, existing, {
                     accessory: true, placementForm: form, summaryHost,
                     returnToEquipment: () => openRackAccessoryEditor(rackId, startU, editId)

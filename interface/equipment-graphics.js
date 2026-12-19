@@ -1158,7 +1158,7 @@
 
     // Horizontal PDU approval 7839715022.
     art['horizontal-pdu'] = count => {
-        const width = 8 + count * 59;
+        const width = count ? 8 + count * 59 : 480;
         const height = 72;
         const sockets = Array.from({length:count}, (_, index) =>
             `<g transform="translate(${5 + index * 59},5)">${horizontalOutletBody}<text x="28" y="43" fill="#fff" font-size="9" text-anchor="middle">Outlet ${index + 1}</text></g>`);
@@ -1168,7 +1168,7 @@
     // UPS approval 7839800026.
     art.ups = count => {
         const width = 400;
-        const height = 8 + Math.ceil(count / 4) * 66;
+        const height = count ? 8 + Math.ceil(count / 4) * 66 : 140;
         const sockets = Array.from({length:count}, (_, index) =>
             `<g transform="translate(${5 + (index % 4) * 98},${5 + Math.floor(index / 4) * 66})">${upsOutletBody}<text x="47" y="43" fill="#fff" font-size="10" text-anchor="middle">Outlet ${index + 1}</text></g>`);
         return shape(width, height, `<rect width="${width}" height="${height}" rx="4" fill="#252a30"/>${sockets.join('')}`);
@@ -1242,17 +1242,17 @@
     }
 
     function formNetworkFace(device, mounting, count) {
-        const approvedFace = networkFace(device, mounting, count);
+        const formMount = mounting === mount.rack ? mount.rack : mount.desk;
+        const approvedFace = networkFace(device, formMount, count);
         if (approvedFace.length) return approvedFace;
-        // Reuse the original chassis and connector spacing without supplying a default number of ports.
-        if (mounting === mount.rack && count <= 48) return ['rack-48', 'rack-48', [device, count]];
-        if (!desktopMounts.has(mounting)) return [];
-        if (device === 'Network Switch' && count <= 8) return ['switch-compact', 'switch-compact', [count]];
-        if (device !== 'Network Switch' && count <= 5) return ['compact-4-5', 'compact-4-5', [count, device]];
-        if (count <= 16) return device === 'Network Switch'
-            ? ['switch-desktop-16', 'switch-desktop-16', [count]]
-            : ['compact-8-16', 'compact-8-16', [count, device]];
-        return [];
+        // Preserve the chassis even when the recorded quantity exceeds its approved geometry.
+        if (formMount === mount.rack) return ['rack-48', 'rack-48', [device, count <= 48 ? count : 0]];
+        const desktopCount = count <= 16 ? count : 0;
+        if (device === 'Network Switch' && desktopCount <= 8) return ['switch-compact', 'switch-compact', [desktopCount]];
+        if (device !== 'Network Switch' && desktopCount <= 5) return ['compact-4-5', 'compact-4-5', [desktopCount, device]];
+        return device === 'Network Switch'
+            ? ['switch-desktop-16', 'switch-desktop-16', [desktopCount]]
+            : ['compact-8-16', 'compact-8-16', [desktopCount, device]];
     }
 
     const heightAwareChassis = new Set(['server-rack', 'controller-rack', 'tape-drive-rack', 'generic-rack']);
@@ -1281,14 +1281,15 @@
         // Topology is a read-only overview, not the interactive paged power schematic.
         // If a preview would be excessively dense, keep the existing named equipment card.
         if (['pdu_horizontal', 'pdu_vertical', 'pdu', 'ups'].includes(type)) {
-            if (!outletCount || outletCount > 48) return [];
+            if ((!outletCount || outletCount > 48) && !descriptor.deviceForm) return [];
             const vertical = type === 'pdu_vertical' || token(descriptor.pduMountingOrientation) === 'vertical (0u)';
             const id = type === 'ups' ? 'ups' : vertical ? 'vertical-pdu' : 'horizontal-pdu';
-            return [id, id, [outletCount]];
+            return [id, id, [outletCount <= 48 ? outletCount : 0]];
         }
         if (type === '__caffoot_builtin_poe_injector__') {
             const channelCount = countOf(descriptor.poeChannelCount);
-            return channelCount && channelCount <= 48 ? ['poe-injector', 'poe-injector', [channelCount]] : [];
+            if ((!channelCount || channelCount > 48) && !descriptor.deviceForm) return [];
+            return ['poe-injector', 'poe-injector', [channelCount <= 48 ? channelCount : 0]];
         }
         if (['switch', 'layer 3 switch', 'router', 'firewall'].includes(type)) {
             const device = type === 'router' ? 'Router' : type === 'firewall' ? 'Firewall' : 'Network Switch';
@@ -1336,7 +1337,7 @@
     art['vertical-pdu'] = outletCount => {
         const rows = Array.from({length: outletCount}, (_, index) =>
             `<g transform="translate(10,${5 + index * 35})">${verticalOutletBody}<text x="45" y="18" fill="#fff" font-size="9">Outlet ${index + 1}</text></g>`);
-        const height = 10 + outletCount * 35;
+        const height = outletCount ? 10 + outletCount * 35 : 290;
         return shape(104, height, `<rect width="104" height="${height}" rx="4" fill="#252a30"/>${rows.join('')}`);
     };
 

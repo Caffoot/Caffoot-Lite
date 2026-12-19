@@ -247,6 +247,47 @@ with sqlite3.connect(sys.argv[1]) as connection:
   assert.equal(enabled.status(), 200, await enabled.text());
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(() => openDeviceModal());
+  const preview = general.locator('.device-general-graphic img');
+  const readPreview = () => preview.evaluate(async image => {
+    await image.decode();
+    return decodeURIComponent(image.src.split(',')[1]);
+  });
+  for (const [label, field, pattern] of [
+    ['UPS', 'powerOutlets', /<text [^>]+>Outlet \d+<\/text>/g],
+    ['PDU', 'pduOutletCount', /<text [^>]+>Outlet \d+<\/text>/g],
+    ['PoE Injector', 'poeChannelCount', /<text [^>]+>Data In(?: \d+)?<\/text>/g]
+  ]) {
+    await type.selectOption({label});
+    assert.equal((await readPreview()).match(pattern)?.length ?? 0, 0, label + ' blank preview');
+    await page.locator('#device-form-tab-hardware').click();
+    const quantity = page.locator('[data-device-detail-field="' + field + '"]');
+    assert.equal(await quantity.inputValue(), '', label + ' has no default quantity');
+    for (const value of ['4', '8', '']) {
+      await quantity.fill(value);
+      await page.locator('#device-form-tab-general').click();
+      const svg = await readPreview();
+      assert.equal(svg.match(pattern)?.length ?? 0, Number(value), label + ' draft quantity');
+      if (label === 'PoE Injector') {
+        assert.equal(svg.match(/>PoE Out(?: \d+)?<\/text>/g)?.length ?? 0, Number(value));
+        assert.equal(svg.match(/>Power Input<\/text>/g)?.length, 1);
+      }
+      await page.locator('#device-form-tab-hardware').click();
+    }
+    await page.locator('#device-form-tab-general').click();
+  }
+  await type.selectOption({label: 'Router'});
+  await mount.selectOption('Wall Mounted');
+  assert.doesNotMatch(await readPreview(), /cx="951"/);
+  await page.locator('#device-form-tab-hardware').click();
+  await portCount.fill('8');
+  await page.locator('#device-form-tab-general').click();
+  assert.equal((await readPreview()).match(/data-art-port=/g)?.length, 8);
+  await mount.selectOption('Rack Mounted');
+  assert.match(await readPreview(), /cx="951"/);
+  assert.equal((await readPreview()).match(/data-art-port=/g)?.length, 8);
+  await page.evaluate(() => closeModal(true));
+
   const compactActions = [
     ['#dev-location', '+ Add Location'], ['#dev-supplier', '+ Add Supplier']
   ];
