@@ -15,7 +15,7 @@ This release contains bug fixes and corrections only. No new features are includ
 - **IC009:** The Staff API reference now describes the refresh of Department deletion eligibility and the Staff, Device and Stock relationships that protect deletion.
 - **IC010:** Staff validation names the relevant field and explains what needs correcting instead of showing internal field names.
 - **IC011:** The worked Switch example now points to the Hardware and Software & Firmware tabs rather than a heading that is not shown.
-- **IC012:** Both Devices guide instructions now use the exact **Mark As Uninstalled** action name.
+- **IC012:** Both Devices guide instructions now use the exact **Mark As Uninstalled** action name and identify its location in **Device Details → Software**.
 - **IC013:** Personal Details validation uses the visible field names and explains their length and character limits. In My Account, the blank Display Name field shows **Defaults to username** in full.
 - **IC014:** Personal Details and password errors remain visible whilst their corrections are rechecked; the validation cue is distinct from keyboard focus.
 - **IC015:** A duplicate role name now produces actionable feedback beside **Role Name** rather than a database error.
