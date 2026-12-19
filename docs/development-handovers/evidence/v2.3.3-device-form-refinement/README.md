@@ -113,3 +113,17 @@ Horizontal Rack placement retains the top-centred graphic. The approved vertical
 The same chassis also shows all 60 connectors (48 RJ45 plus 12 SFP) at [1,440 px](mixed-chassis/rack-switch-60-ports-1440.png) and [390 px](mixed-chassis/rack-switch-60-ports-390.png).
 
 These are genuine isolated Chromium captures, using a fictional switch with explicitly numbered Hardware groups. General shows the same single chassis without Previous or Next. The independent Hardware controls remain available.
+
+## Desktop-Only Equipment Previews
+
+**Running application:** [2be5483](https://github.com/Caffoot/Caffoot-Lite/commit/2be5483740290906f82d940e38c2e8f7e83a4b20), schema 39. [Steve's approval](https://github.com/Caffoot/Caffoot-Lite/pull/604#issuecomment-7867308852).
+
+Actual Chromium screenshots from disposable local inventory, with a fictional rack switch configured for 48 RJ45 and 12 SFP ports. Each desktop capture shows the same single chassis without pagination. Narrow layouts show the same form or Details Overview with no reserved preview row. Prior mobile previews remain historical evidence.
+
+| View | Desktop (1,440 px) | Tablet Layout (1,024 px) | Mobile Layout (390 px) |
+| --- | --- | --- | --- |
+| Add New Device | [Desktop](add-switch-1440.png) | [Tablet](add-switch-1024.png) | [Mobile](add-switch-390.png) |
+| Edit Device | [Desktop](edit-switch-1440.png) | [Tablet](edit-switch-1024.png) | [Mobile](edit-switch-390.png) |
+| Device Details Overview | [Desktop](details-switch-1440.png) | [Tablet](details-switch-1024.png) | [Mobile](details-switch-390.png) |
+
+The [release test record](../../v2.3.3-Tests.md#desktop-only-equipment-previews) records the exact widths, themes, checks and desktop high-count limitation.

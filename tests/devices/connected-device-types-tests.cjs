@@ -285,7 +285,69 @@ with sqlite3.connect(sys.argv[1]) as connection:
   assert.equal(await previewContainer.getByRole('button').count(), 0);
   assert.equal(await previewContainer.getByRole('status').isVisible(), false);
 
-  await page.evaluate(() => closeModal(true));
+  const checkDesktopPreview = async panel => {
+    const preview = panel.locator('.device-general-desktop-preview');
+    await preview.waitFor({state:'attached'});
+    await preview.waitFor();
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(value => caffootSetTheme(value), theme);
+      for (const width of [1440, 1200, 1199, 1024, 768, 390, 320]) {
+        await page.setViewportSize({width, height:950});
+        assert.equal(await preview.isVisible(), width >= 1200, theme + ' preview at ' + width);
+        if (width < 1200) {
+          assert.equal(await preview.evaluate(node => {
+            const panel = node.parentElement;
+            const measure = () => [panel.offsetHeight, ...Array.from(panel.children)
+              .filter(child => child !== node).map(child => child.offsetTop)].join(',');
+            const withPreview = measure();
+            node.remove();
+            const withoutPreview = measure();
+            panel.prepend(node);
+            return withPreview === withoutPreview;
+          }), true, theme + ' no reserved preview space at ' + width);
+        }
+      }
+    }
+    await page.setViewportSize({width:1440, height:950});
+    await page.evaluate(() => caffootSetTheme('light'));
+    await preview.waitFor();
+    assert.equal(await preview.getByRole('button').count(), 0);
+  };
+  await checkDesktopPreview(general);
+
+  await page.locator('#dev-name').fill('Fictional Mixed Rack Switch');
+  await page.locator('#dev-rack-id').selectOption('rack-0');
+  await page.locator('#dev-rack-u').selectOption('20');
+  await page.locator('#dev-location').selectOption('Office');
+  await page.locator('button[form="device-editor-form"][type="submit"]').click();
+  const mixed = await persisted(page, state => state.devices.some(device => Number(device.typeDetails?.portCount) === 60),
+    'Mixed Rack Switch');
+  const switchDevice = mixed.devices.find(row => Number(row.typeDetails?.portCount) === 60);
+  assert.equal(switchDevice.typeDetails.portCount, '60');
+  for (const editing of [true, false]) {
+    await page.evaluate(({id, editing}) => editing ? openDeviceModal(id) : openDeviceDetailView(id),
+      {id:switchDevice.id, editing});
+    const panel = editing ? general : overview;
+    await checkDesktopPreview(panel);
+    const image = panel.locator('.device-general-desktop-preview img');
+    await page.waitForFunction(() => {
+      const image = document.querySelector('.device-general-desktop-preview img');
+      return image?.src.includes('data-art-connector%3D%22sfp%22');
+    });
+    const connectors = await image.evaluate(async image => {
+      await image.decode();
+      return [...decodeURIComponent(image.getAttribute('src').split(',')[1])
+        .matchAll(/data-art-port="(\d+)" data-art-connector="([a-z0-9]+)"/g)]
+        .map(match => [Number(match[1]), match[2]]);
+    });
+    assert.deepEqual(connectors, Array.from({length:60}, (_, index) => [index + 1, index < 48 ? 'rj45' : 'sfp']));
+    await page.setViewportSize({width:390, height:950});
+    await page.locator(editing ? '#device-form-tab-hardware' : '#device-details-tab-hardware').click();
+    const hardware = page.locator(editing ? '#device-form-panel-hardware' : '#device-details-panel-hardware');
+    await hardware.getByRole('heading', {name:'Network Ports', exact:true}).waitFor();
+    await page.evaluate(() => closeModal(true));
+    await page.setViewportSize({width:1440, height:950});
+  }
   const enabled = await context.request.post(address + '/api/settings/features', {
     headers, data: {feature: 'suppliers', enabled: true}
   });
