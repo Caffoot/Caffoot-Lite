@@ -6086,13 +6086,16 @@ function openIpModal(ip) {
                 delete form.clearRackFeedback;
                 form.removeEventListener('input',correct);
                 form.removeEventListener('change',correct);
-                if(positionHint){positionHint.hidden=false;positionHint.previousElementSibling?.querySelector('select')?.refreshRackPositionFeedback?.();}
                 if (fieldAvailable) {
                     feedback.remove();
                     for(const release of releaseErrors)release();
                 } else {
                     feedback.textContent='';
                     feedback.classList.remove('is-visible');
+                }
+                if(positionHint){
+                    positionHint.hidden=false;
+                    positionHint.previousElementSibling?.querySelector('select')?.refreshRackPositionFeedback?.();
                 }
             };
             const correct=event=>{

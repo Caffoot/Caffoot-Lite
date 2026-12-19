@@ -406,6 +406,10 @@ async function checkRackStartSelection({page, context, address}) {
   assert.ok(await control.evaluate(element=>document.activeElement===element));
   await checkValidationAppearance(page,control,submitError,
     {light:'rgb(137, 32, 32)',name:'rack-start-u-failed-save'});
+  await submit(page,'#rack-accessory-form');
+  assert.equal(await submitError.count(),1);
+  assert.ok(await form.locator('#rack-position-hint').isHidden());
+  assert.match(await control.getAttribute('aria-describedby'),/\brack-field-error\b/);
 
   await height.fill('1');
   await height.dispatchEvent('change');
