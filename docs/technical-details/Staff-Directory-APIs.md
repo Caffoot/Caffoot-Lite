@@ -1,6 +1,6 @@
 # Staff Members And Departments Backend APIs
 
-These APIs support Staff Members and Departments in Caffoot Lite v2.2.1, including linked profiles and employment safeguards. Use the [Staff guide](../how-tos/features-and-instructions/v2.2/Staff-Members.md) for interface procedures and the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md) for verification limits.
+These APIs support Staff Members and Departments in Caffoot Lite v2.3.3, including linked profiles and employment safeguards. Use the [Staff guide](../how-tos/features-and-instructions/v2.3.3/Staff-Members.md) for interface procedures and the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md) for verification limits.
 
 ## HTTP Contract
 
@@ -119,10 +119,13 @@ new column or schema migration. Linked-account identifiers and security data are
 excluded; unrelated Staff records, account security and Department renaming do not
 invalidate a Staff form. The revision is a comparison value, never an access grant.
 
-The existing form keeps all entered values on conflict, including optional login
-fields. **Refresh Current Details** asks before replacing unsaved entries, then loads
+A conflict leaves the existing form and its permitted entries available for correction.
+A normal form redraw preserves non-sensitive draft values and relevant validation
+feedback, but clears both password fields rather than copying secrets into reconstructed
+markup. Re-enter both passwords before explicitly saving a login.
+**Refresh Current Details** asks before replacing unsaved entries, then loads
 the current saved Staff values and Department choices. Cancelling or a failed refresh
-keeps the form intact. Quick status conflicts offer the same refresh route on Staff
+keeps the current form intact. Quick status conflicts offer the same refresh route on Staff
 Details. Original layouts, controls and button placements are retained; the refresh
 button appears only with conflict feedback.
 
