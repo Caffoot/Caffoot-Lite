@@ -1046,18 +1046,14 @@
     gap: 13px;
 }
 
-/* A draft preview uses the same left column without moving the form's field order. */
+/* Keep horizontal graphics above their fields and vertical graphics beside them on desktop. */
 .rack-accessory-power-columns:has(> .device-general-graphic):not(.rack-accessory-power-preview) { display: contents; }
 .rack-accessory-power-columns > .device-general-graphic { grid-column: auto; }
 .rack-accessory-power-columns > .device-general-graphic[hidden] { display: none; }
 .rack-accessory-power-columns > * { min-width: 0; }
+.rack-accessory-power-columns[data-orientation="horizontal"] { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 701px) {
-    .rack-accessory-power-columns[data-orientation="horizontal"] { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
     .rack-accessory-power-columns[data-orientation="horizontal"] .rack-field { grid-template-rows: 1fr auto; }
-    .rack-accessory-power-columns[data-orientation="horizontal"] .connected-power-outlets[data-orientation="horizontal"] {
-        grid-auto-columns: minmax(60px, 1fr);
-    }
-    .rack-accessory-power-columns[data-orientation="horizontal"] .connected-power-endpoint { padding-inline: 4px; }
 }
 /* The complete accessory type fits without taking width from the outlet row. */
 .rack-accessory-power-columns[data-orientation="horizontal"] .rack-field:has(> :is(#place-accessory-type, select[name="type"])) { grid-column: 1 / -1; }

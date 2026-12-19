@@ -281,6 +281,15 @@ async function checkPower({context, address, page}) {
         return decodeURIComponent(image.src.split(',')[1]).match(/>Outlet \d+<\/text>/g)?.length ?? 0;
     });
     assert.equal(await draftOutlets(), 0, 'The blank draft renders an unpopulated chassis.');
+    for (const width of [1440, 390, 320]) {
+        await page.setViewportSize({width, height: 950});
+        const graphic = await draftGraphic.boundingBox();
+        const fields = await placement.locator('.rack-form-grid').boundingBox();
+        assert.ok(graphic && fields && graphic.y + graphic.height <= fields.y &&
+            Math.abs(graphic.x + graphic.width / 2 - (fields.x + fields.width / 2)) <= 2,
+            'Horizontal draft is centred above the fields at ' + width + ' px.');
+    }
+    await page.setViewportSize({width: 1440, height: 950});
     const chassis = () => draftGraphic.evaluate(image =>
         decodeURIComponent(image.src.split(',')[1]).match(/<rect[^>]*>/)?.[0]);
     assert.equal(await chassis(), '<rect width="480" height="72" rx="4" fill="#252a30"/>');
@@ -313,11 +322,12 @@ async function checkPower({context, address, page}) {
         await page.evaluate(value => caffootSetTheme(value), theme);
         for (const width of [1440, 390, 320]) {
             await page.setViewportSize({width, height: 950});
-            const graphic = await horizontalPower.boundingBox();
+            const graphic = await horizontalPower.locator('.connected-power-chassis').boundingBox();
             const fields = await horizontalEditor.locator('.rack-form-grid').boundingBox();
             assert.ok(graphic && fields, 'Power graphic and placement fields remain visible.');
-            assert.ok(width === 1440 ? graphic.x + graphic.width <= fields.x : graphic.y + graphic.height <= fields.y,
-                'Horizontal PDU uses left desktop placement and stacks before fields on mobile.');
+            assert.ok(graphic.y + graphic.height <= fields.y &&
+                Math.abs(graphic.x + graphic.width / 2 - (fields.x + fields.width / 2)) <= 2,
+                'Horizontal PDU is centred above the fields at every width.');
             assert.ok(await horizontalEditor.locator('.rack-field').evaluateAll(fields => fields.every(field => {
                 const box = field.getBoundingClientRect();
                 const control = field.querySelector('input,select,.caffoot-search-trigger');
