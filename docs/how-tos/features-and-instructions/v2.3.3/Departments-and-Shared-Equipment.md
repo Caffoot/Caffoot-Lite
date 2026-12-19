@@ -181,6 +181,8 @@ Permanent deletion is more restricted:
 
 Moving all current Staff out of a Department does not necessarily make it deletable: historical memberships and equipment relationships are protected too. A deleted record cannot be restored with Reactivate, which applies only to retained archived records.
 
+After successful deletion, keyboard focus returns to the visible **+ Add Department** control in the directory.
+
 ## Troubleshooting And Safeguards
 
 | Problem | Guidance |

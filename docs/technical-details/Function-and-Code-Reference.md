@@ -18,6 +18,8 @@ Staff redraws reconstruct the same shared validation message and field-state mar
 
 Staff redraw drafts exclude the password and confirmation fields. Their reconstructed inputs start empty; permitted non-sensitive values and relevant feedback remain. The existing optional-login save and reserved/duplicate username clearing paths remain authoritative.
 
+Department focus restoration preserves a surviving opener or its replacement without changing scroll position. When deletion removes that control, the meaningful fallback receives focus and is explicitly scrolled into view.
+
 ## Onboarding And General Requests — v2.3.2
 
 [Function Index](Function-Index.md#onboarding-and-general-it-requests--v232) links to exact definitions for the one-time Dashboard, transactional feature selection, schema 35 and Service Desk request audiences. The named paths reuse the current HTTPS settings and Service Desk handlers. Read [Optional Features](Optional-Features.md#first-run-onboarding--v232) and [Service Desk](Service-Desk-Foundation.md#general-it-requests-and-requester-identity) for the contracts. The app's immutable Help snapshot is not repinned by this documentation-only update; see [Development Status](../development-guide/Development-Status.md#current-boundary--v232).

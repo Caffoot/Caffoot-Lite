@@ -449,7 +449,9 @@ function renderDepartments() {
     if(opener?.isConnected&&!opener.disabled){opener.focus({preventScroll:true});return;}
     const replacement=[...document.querySelectorAll('#main-content [data-staff-action]')].find(control=>
       !control.disabled&&control.dataset.staffAction===opener?.dataset.staffAction&&control.dataset.id===opener?.dataset.id);
-    (replacement||document.querySelector('#main-content [data-staff-action="department-back"],#main-content [data-staff-action="department-add"],#main-content [data-staff-action="department-details"]')||document.querySelector('#sidebar [data-tab="departments"]'))?.focus({preventScroll:true});
+    const target=replacement||document.querySelector('#main-content [data-staff-action="department-back"],#main-content [data-staff-action="department-add"],#main-content [data-staff-action="department-details"]')||document.querySelector('#sidebar [data-tab="departments"]');
+    target?.focus({preventScroll:true});
+    if(!replacement)target?.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
   }
   async function saveDepartment(form){
     const name=String(new FormData(form).get('name')||'').trim();

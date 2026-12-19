@@ -262,4 +262,47 @@ async function checkDepartments({page, context, address, department, deviceId}) 
   layout.finish();
 }
 
-if (require.main === module) run(checkDepartments, {prepare: prepareStaffEquipment}).catch(error => {console.error(error); process.exitCode = 1;});
+async function checkDepartmentLongListFocus({page,context,address}){
+ const session=await(await context.request.get(address+'/api/session')).json();
+ const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+ for(let index=0;index<55;index++){
+  const response=await context.request.post(address+'/api/departments',{headers,data:{name:'Fictional Department '+String(index).padStart(2,'0')}});
+  assert.equal(response.status(),200,await response.text());
+ }
+ for(const theme of ['light','dark'])for(const width of [1440,390,320]){
+  const response=await context.request.post(address+'/api/departments',{headers,data:{name:'ZZ Focus '+theme+' '+width}});
+  assert.equal(response.status(),200,await response.text());const id=(await response.json()).department.id;
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.setViewportSize({width,height:950});
+  await page.evaluate(theme=>{caffootSetTheme(theme);switchTab('departments');},theme);
+  const selector='[data-staff-action="department-edit"][data-id="'+id+'"]';
+  const measure=async(expected)=>{
+   await page.locator(expected+':focus').waitFor();
+   const result=await page.locator(expected).evaluate(el=>{
+    const b=el.getBoundingClientRect(),style=getComputedStyle(el);
+    return {top:b.top,bottom:b.bottom,left:b.left,right:b.right,width:innerWidth,height:innerHeight,
+     focused:el===document.activeElement,keyboard:el.matches(':focus-visible'),outline:style.outlineWidth,
+     hit:el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))};
+   });
+   assert.ok(result.focused&&result.keyboard&&parseFloat(result.outline)>0&&result.hit&&result.top>=0&&result.bottom<=result.height&&result.left>=0&&result.right<=result.width,JSON.stringify({theme,width,...result}));
+   return result;
+  };
+  const open=async()=>{await page.locator(selector).scrollIntoViewIfNeeded();await page.locator(selector).press('Enter');await page.locator('#staff-department-form').waitFor();};
+  await open();await page.locator('#staff-department-name').fill('ZZ Focus '+theme+' '+width+' Renamed');
+  await page.locator('#staff-department-form [type="submit"]').press('Enter');await measure(selector);
+  for(const action of ['Archive','Reactivate']){
+   await open();page.once('dialog',dialog=>dialog.accept());
+   await page.getByRole('button',{name:action,exact:true}).press('Enter');await measure(selector);
+  }
+  await open();page.once('dialog',dialog=>dialog.accept());
+  const deleted=page.waitForResponse(r=>r.url()===address+'/api/departments/'+id+'/delete');
+  await page.getByRole('button',{name:'Delete Department',exact:true}).press('Enter');assert.equal((await deleted).status(),200);
+  const result=await measure('[data-staff-action="department-add"]');
+  assert.equal(await page.locator(selector).count(),0);
+  console.log('Department long-list Edit/Archive/Reactivate/Delete passed: '+JSON.stringify({theme,width,...result}));
+ }
+}
+if (require.main === module) run(checkDepartments, {prepare: prepareStaffEquipment}).then(()=>run(checkDepartmentLongListFocus)).catch(error => {console.error(error); process.exitCode = 1;});
+module.exports.checkDepartmentLongListFocus=checkDepartmentLongListFocus;
+module.exports.checkDepartments=checkDepartments;
+module.exports.prepareStaffEquipment=prepareStaffEquipment;
