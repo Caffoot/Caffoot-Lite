@@ -127,3 +127,14 @@ Actual Chromium screenshots from disposable local inventory, with a fictional ra
 | Device Details Overview | [Desktop](details-switch-1440.png) | [Tablet](details-switch-1024.png) | [Mobile](details-switch-390.png) |
 
 The [release test record](../../v2.3.3-Tests.md#desktop-only-equipment-previews) records the exact widths, themes, checks and desktop high-count limitation.
+
+## Adaptive Desktop Connector Sizes
+
+**Running application:** [a40cb6a](https://github.com/Caffoot/Caffoot-Lite/commit/a40cb6ad683beb64795f17a80f8b4f364b13afcf), schema 39. [Steve's approval](https://github.com/Caffoot/Caffoot-Lite/pull/604#issuecomment-7868803310).
+
+Actual Chromium captures at 1,440 CSS px using fictional equipment. The switch has 48 RJ45 and 48 SFP ports on the same two-row chassis. The 96-port switch was saved and reopened for the Edit and Details captures.
+
+- [96-port switch, Add](desktop-add-96-ports.png) · [Edit](desktop-edit-96-ports.png) · [Details](desktop-details-96-ports.png)
+- [24-outlet UPS, Add](desktop-add-ups-24-outlets.png) · [24-outlet PDU, Add](desktop-add-pdu-24-outlets.png)
+
+The earlier high-count notice is superseded for desktop General previews. See the [release test record](../../v2.3.3-Tests.md#adaptive-desktop-connector-sizes) for the focused checks and visual limits of sub-pixel artwork.

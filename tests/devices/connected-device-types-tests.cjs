@@ -285,6 +285,49 @@ with sqlite3.connect(sys.argv[1]) as connection:
   assert.equal(await previewContainer.getByRole('button').count(), 0);
   assert.equal(await previewContainer.getByRole('status').isVisible(), false);
 
+  await page.locator('#device-form-tab-hardware').click();
+  await portCount.fill('96');
+  await groups.last().getByLabel('Port Count', {exact:true}).fill('48');
+  await page.locator('#device-form-tab-general').click();
+  const densePorts = await graphic.evaluate(async image => {
+    await image.decode();
+    const svg = new DOMParser().parseFromString(decodeURIComponent(image.getAttribute('src').split(',')[1]), 'image/svg+xml');
+    return Array.from(svg.querySelectorAll('[data-art-port]'), node => ({
+      number:Number(node.dataset.artPort), connector:node.dataset.artConnector,
+      row:node.getAttribute('transform').split(',')[1].slice(0, -1),
+      label:Number(node.querySelector('text').textContent),
+    }));
+  });
+  assert.deepEqual(densePorts.map(({number, label, connector}) => [number, label, connector]),
+    Array.from({length:96}, (_, index) => [index + 1, index + 1, index < 48 ? 'rj45' : 'sfp']));
+  assert.deepEqual([...new Set(densePorts.map(port => port.row))].sort(), ['43', '75']);
+  assert.deepEqual(await dimensions(), rackSize);
+  assert.equal(await previewContainer.getByRole('status').isVisible(), false);
+  assert.equal(await previewContainer.getByRole('button').count(), 0);
+
+  // Sub-pixel repeat runs preserve type and exact recorded numbering without truncation.
+  const extreme = await page.evaluate(() => {
+    const total = Number.MAX_SAFE_INTEGER;
+    const groups = [{id:'first', firstPortNumber:1, count:48, portType:'RJ45'},
+      {id:'last', firstPortNumber:49, count:total - 48, portType:'SFP'}];
+    const portModel = window.caffootNetworkConnectivity.groupPortOwner(groups, 'fictional');
+    const svg = new DOMParser().parseFromString(window.CaffootEquipmentGraphics.svg(
+      {type:'Switch', mountType:'Rack Mounted', deviceForm:true, generalPreview:true, portModel}), 'image/svg+xml');
+    const runs = [...svg.querySelectorAll('[data-connector-count]')];
+    return {counts:runs.reduce((counts, node) => {
+      const kind = node.dataset.artConnector;
+      counts[kind] = (counts[kind] || 0) + Number(node.dataset.connectorCount);
+      return counts;
+    }, {}), first:Math.min(...runs.map(node => Number(node.dataset.connectorFirst))),
+    last:Math.max(...runs.map(node => Number(node.dataset.connectorLast))), size:svg.documentElement.getAttribute('viewBox')};
+  });
+  assert.deepEqual(extreme, {counts:{rj45:48, sfp:Number.MAX_SAFE_INTEGER - 48},
+    first:1, last:Number.MAX_SAFE_INTEGER, size:'0 0 960 126'});
+  await page.locator('#device-form-tab-hardware').click();
+  await portCount.fill('60');
+  await groups.last().getByLabel('Port Count', {exact:true}).fill('12');
+  await page.locator('#device-form-tab-general').click();
+
   const checkDesktopPreview = async panel => {
     const preview = panel.locator('.device-general-desktop-preview');
     await preview.waitFor({state:'attached'});
@@ -371,7 +414,7 @@ with sqlite3.connect(sys.argv[1]) as connection:
     await page.locator('#device-form-tab-hardware').click();
     const quantity = page.locator('[data-device-detail-field="' + field + '"]');
     assert.equal(await quantity.inputValue(), '', label + ' has no default quantity');
-    for (const value of ['4', '8', '']) {
+    for (const value of label === 'PoE Injector' ? ['4', '8', ''] : ['4', '8', '24', '']) {
       await quantity.fill(value);
       await page.locator('#device-form-tab-general').click();
       const svg = await readPreview();
