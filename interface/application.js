@@ -7016,11 +7016,12 @@ function openIpModal(ip) {
                     'Review these documentation gaps. Optional details remain optional.', true));
             document.querySelector('#device-details-panel-network')
                 ?.insertAdjacentHTML('beforeend',networkInterfaceDetails(d));
+            const updateGraphic = installDeviceDetailsGraphic(d);
             const hardwarePanel = document.querySelector('#device-details-panel-hardware');
             window.caffootNetworkConnectivity?.mountDevice(d, hardwarePanel,
                 document.querySelector('#device-details-panel-network'), counts => {
                     hardwarePanel?.insertAdjacentHTML('beforeend', devicePortGroupDetails(d, counts));
-                });
+                }, updateGraphic);
             if (window.caffootConnectedPower?.equipmentKind(d)) {
                 document.getElementById('device-details-panel-hardware')?.insertAdjacentHTML(
                     d.type === 'UPS' || d.type === poeInjectorType ? 'afterbegin' : 'beforeend',
@@ -9672,12 +9673,31 @@ function openIpModal(ip) {
             editor.addEventListener('input', () => { if (!preview.hidden) render(); });
         }
 
+        function installDeviceDetailsGraphic(device) {
+            const overview = document.querySelector('#device-details-panel-overview');
+            const graphics = window.CaffootEquipmentGraphics;
+            if (!overview || !graphics || isRecordedVirtualMachine(device)) return;
+            const preview = document.createElement('div');
+            preview.className = 'device-general-graphic device-general-desktop-preview';
+            const updatePreview = mountEquipmentDraftPreview(preview, graphics);
+            overview.prepend(preview);
+            const descriptor = {
+                ...device.typeDetails, type:device.type, mountType:device.mountType, deviceForm:true,
+                rackUHeight: rackPersistenceBridge?.canRead() ? device.rackUHeight : '',
+                pduMountingOrientation:device.pduMountingOrientation
+            };
+            updatePreview(descriptor);
+            return portModel => {
+                if (preview.isConnected) updatePreview({...descriptor, portModel});
+            };
+        }
+
         function installDeviceGeneralGraphic(form) {
             const general = form.querySelector('#device-form-panel-general .device-review-grid');
             const graphics = window.CaffootEquipmentGraphics;
             if (!general || !graphics) return;
             const preview = document.createElement('div');
-            preview.className = 'device-general-graphic';
+            preview.className = 'device-general-graphic device-general-desktop-preview';
             preview.hidden = true;
             const updatePreview = mountEquipmentDraftPreview(preview, graphics);
             general.prepend(preview);

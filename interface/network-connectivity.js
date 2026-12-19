@@ -985,7 +985,7 @@
         });
     }
 
-    function mountDevice(device, hardware, networking, renderPortGroups) {
+    function mountDevice(device, hardware, networking, renderPortGroups, renderPreviewPorts) {
         if (!inventory?.canRead('Devices') || inventory.isVirtual(device)) return;
         const record = inventory.hardware(device.id);
         const groups = record.portGroups || [];
@@ -998,9 +998,12 @@
         const ordinary = supportsOrdinaryConnection(device);
         const graphReady = (physical || groups.length || ordinary) && request('connected-infrastructure');
         if (physical) {
+            renderPreviewPorts?.(physical);
             void graphReady.then(graph => {
+                const model = physicalPortOwner(device, groups, graph);
+                renderPreviewPorts?.(model);
                 if (hardware?.isConnected && groups.length)
-                    renderPortGroups?.(physicalPortOwner(device, groups, graph).groupCounts());
+                    renderPortGroups?.(model.groupCounts());
                 if (!networking?.isConnected) return;
                 const saved = graph.endpoints.filter(row => row.deviceId === device.id && row.physicalPosition);
                 if (!saved.length) return;
@@ -1018,6 +1021,7 @@
         }
         const inputs = (record.networkInterfaces || []).filter(row => row.name);
         const numbered = groupPortOwner(groups, device.id);
+        if (!physical) renderPreviewPorts?.(numbered);
         if (!networking || !inputs.length && !groups.length && !ordinary) return;
         const section = element('section', '', {class: 'device-details-section device-review-panel full'});
         const list = element('ul');

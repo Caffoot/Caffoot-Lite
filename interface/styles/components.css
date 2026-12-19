@@ -351,6 +351,7 @@ html.dark #app .switch-row.account-status-control[data-account-status="disabled"
 .device-editor-dialog .device-editor-hosting>.device-review-form-grid{margin-top:13px}
 .device-general-graphic{grid-column:1/-1;display:grid;justify-items:center;min-width:0}
 .device-general-graphic img{display:block;max-width:100%;max-height:96px;object-fit:contain}
+.device-general-desktop-preview,.device-general-desktop-preview[hidden]{display:none}
 .device-editor-record-fields:not(:empty){margin-top:16px}
 .device-editor-record-fields .device-review-catalogue-actions{margin:0}
 .device-editor-record-fields #dev-location-help{margin:0}
@@ -434,6 +435,7 @@ html.dark #modal-container .device-editor-dialog #device-form-installed-software
 .device-editor-dialog .device-server-software-grid .device-review-inline-tools .device-review-field{min-width:min(170px,100%)}
 .device-editor-dialog .device-server-software-grid .device-review-inline-tools > button{max-width:100%;white-space:normal;align-self:flex-end;height:38px}
 @media(min-width:1200px){
+ .device-general-desktop-preview:not([hidden]){display:grid}
  .device-review-dialog.device-editor-dialog{width:min(1320px,100%)}
  .device-editor-dialog :is(.device-editor-identity-fields,.device-editor-record-fields,.device-editor-hardware-fields){
   grid-template-columns:repeat(3,minmax(0,1fr));
