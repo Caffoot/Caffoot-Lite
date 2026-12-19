@@ -96,7 +96,7 @@ Creating a Rack from within a Device draft saves that enclosure independently. R
 2. Open the intended rack's **Rack View**, choose **Front** or **Rear**, then select an empty U position. The heading is **Place Device / Horizontal Accessory at U[number]**.
 3. Set **Placement Type → Device** and choose the existing **Device**. New placement lists eligible unmounted Devices or Devices already in this rack; a Device mounted in another rack is not offered as a second copy.
 4. Check **Rack Face**, **Start U** and **Height (U)**. For a Device, height is taken from the saved record and is read-only in this placement form. Change an incorrect recorded height using its authorised Device workflow first.
-5. Choose a free start span. Options are recalculated for the Device height and face. If none fits, the form reports **No available positions for this type, height and face**. Do not reduce height merely to force a fit.
+5. Choose a free start span. Options are recalculated for the Device height and face. If none fits, the form reports **No available positions for this device on the selected face. Choose another face or device.** Choose another face or eligible Device; do not reduce the recorded height merely to force a fit.
 6. Select **Place Equipment**. Reopen Rack View and Device Details → Location to check the recorded face/U span. The Rack operation preserves the Device's existing Location Area.
 
 For example, a 1U *training-switch-01* at Front U10 occupies U10 alone. A 2U *training-host-01* at Front U7 occupies U7–U8. A horizontal patch panel cannot overlap those units on Front; Rear positions are recorded independently. **Cancel** leaves the saved Device and rack unchanged.
