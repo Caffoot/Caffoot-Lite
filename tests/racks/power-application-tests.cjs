@@ -270,6 +270,9 @@ async function checkPower({context, address, page}) {
     await page.evaluate(id => { closeModal(true); openRackSlotPlacementDialog(id, 12, 'accessory'); }, rackId);
     const placement = page.locator('#rack-placement-form');
     await placement.locator('#place-accessory-type').selectOption('pdu_horizontal');
+    const accessoryName = placement.locator('#place-accessory-name-input');
+    assert.equal(await accessoryName.getAttribute('placeholder'), 'Horizontal Rack PDU');
+    assert.equal(await accessoryName.inputValue(), '', 'The type hint does not set a saved accessory name.');
     const outletCount = placement.getByLabel('Number Of Power Outlets (Optional)', {exact:true});
     assert.equal(await outletCount.inputValue(), '');
     const draftGraphic = placement.locator('.device-general-graphic img');
@@ -278,8 +281,12 @@ async function checkPower({context, address, page}) {
         return decodeURIComponent(image.src.split(',')[1]).match(/>Outlet \d+<\/text>/g)?.length ?? 0;
     });
     assert.equal(await draftOutlets(), 0, 'The blank draft renders an unpopulated chassis.');
+    const chassis = () => draftGraphic.evaluate(image =>
+        decodeURIComponent(image.src.split(',')[1]).match(/<rect[^>]*>/)?.[0]);
+    assert.equal(await chassis(), '<rect width="480" height="72" rx="4" fill="#252a30"/>');
     await outletCount.fill('8');
     assert.equal(await draftOutlets(), 8, 'Draft outlets update before placing the accessory.');
+    assert.equal(await chassis(), '<rect width="480" height="72" rx="4" fill="#252a30"/>');
     await placement.locator('#place-accessory-name-input').fill('Fictional Horizontal Rack PDU');
     const available = placement.locator('#assign-u-start option').nth(1);
     await placement.locator('#assign-u-start').selectOption(await available.getAttribute('value'));

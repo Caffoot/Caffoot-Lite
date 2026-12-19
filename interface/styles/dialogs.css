@@ -1059,6 +1059,12 @@
     }
     .rack-accessory-power-columns[data-orientation="horizontal"] .connected-power-endpoint { padding-inline: 4px; }
 }
+/* The complete accessory type fits without taking width from the outlet row. */
+.rack-accessory-power-columns[data-orientation="horizontal"] .rack-field:has(> :is(#place-accessory-type, select[name="type"])) { grid-column: 1 / -1; }
+#rack-accessory-form:has(.rack-accessory-power-columns[data-orientation="horizontal"]) #rack-accessory-form-error:empty {
+    min-height: 0;
+    margin-block: 0;
+}
 .rack-accessory-power-columns[data-orientation="horizontal"] .rack-field > :is(input,select,.caffoot-select-host) {
     min-inline-size: 0;
     max-inline-size: 100%;

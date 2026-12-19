@@ -6374,6 +6374,8 @@ function openIpModal(ip) {
                 portSelect.disabled = !patch;
                 outletInput.disabled = deviceMode || typeSelect.value !== 'pdu_horizontal';
                 outletInput.closest('label').hidden = outletInput.disabled;
+                form.querySelector('#place-accessory-name-input').placeholder = outletInput.disabled
+                    ? 'Patch panel' : rackAccessoryTypeDefinitions.pdu_horizontal.label;
                 const device = appState.devices.find(d => d.id === deviceSelect.value);
                 if (deviceMode) {
                     heightInput.max = String(Number(rack.heightU));
@@ -13154,9 +13156,12 @@ function openIpModal(ip) {
                 // Both approved PDU layouts put the graphic before the fields on narrow screens.
                 fields.before(columns);
                 if (existing.type === 'pdu_vertical') right.append(fields, summaryHost);
-                else right.append(summaryHost, fields);
+                else {
+                    powerPanel.append(summaryHost);
+                    right.append(fields, positionHint);
+                }
                 columns.append(powerPanel, right);
-                void connectedPowerBridge?.load(powerPanel.lastElementChild, existing, {
+                void connectedPowerBridge?.load(powerPanel.querySelector('[data-rack-accessory-power]'), existing, {
                     accessory: true, placementForm: form, summaryHost,
                     returnToEquipment: () => openRackAccessoryEditor(rackId, startU, editId)
                 });
