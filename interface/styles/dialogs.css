@@ -1052,7 +1052,16 @@
 .rack-accessory-power-columns > .device-general-graphic[hidden] { display: none; }
 .rack-accessory-power-columns > * { min-width: 0; }
 @media (min-width: 701px) {
-    .rack-accessory-power-columns[data-orientation="horizontal"] { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+    .rack-accessory-power-columns[data-orientation="horizontal"] { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+    .rack-accessory-power-columns[data-orientation="horizontal"] .rack-field { grid-template-rows: 1fr auto; }
+    .rack-accessory-power-columns[data-orientation="horizontal"] .connected-power-outlets[data-orientation="horizontal"] {
+        grid-auto-columns: minmax(60px, 1fr);
+    }
+    .rack-accessory-power-columns[data-orientation="horizontal"] .connected-power-endpoint { padding-inline: 4px; }
+}
+.rack-accessory-power-columns[data-orientation="horizontal"] .rack-field > :is(input,select,.caffoot-select-host) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
 }
 @media (max-width: 700px) {
     .rack-accessory-power-columns { grid-template-columns: minmax(0, 1fr); }

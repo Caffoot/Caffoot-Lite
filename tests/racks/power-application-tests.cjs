@@ -311,6 +311,12 @@ async function checkPower({context, address, page}) {
             assert.ok(graphic && fields, 'Power graphic and placement fields remain visible.');
             assert.ok(width === 1440 ? graphic.x + graphic.width <= fields.x : graphic.y + graphic.height <= fields.y,
                 'Horizontal PDU uses left desktop placement and stacks before fields on mobile.');
+            assert.ok(await horizontalEditor.locator('.rack-field').evaluateAll(fields => fields.every(field => {
+                const box = field.getBoundingClientRect();
+                const control = field.querySelector('input,select,.caffoot-search-trigger');
+                const input = control?.getBoundingClientRect();
+                return !input?.width || input.right <= box.right + 1;
+            })), 'Placement controls remain inside their fields.');
             const outlet = horizontalPower.getByRole('button', {name:'Outlet 8 Not Recorded',exact:true});
             await outlet.focus();
             await page.keyboard.press('Enter');
