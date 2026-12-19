@@ -331,7 +331,7 @@ async function checkStaffRedrawValidation({page,context,address}){
   await redraw();
   assert.equal(await form.locator('[name="firstName"]').inputValue(),'F'.repeat(101));
   await checkValidationAppearance(page,form.locator('[name="firstName"]'),form.locator('#staff-field-error'),
-    {light:'rgb(165, 38, 38)',name:'staff-first-name-redrawn',capture:false});
+    {light:'rgb(165, 38, 38)',name:'staff-first-name-redrawn',capture:false,checkTextContrast:true});
   await form.locator('[name="jobTitle"]').fill('Retained non-sensitive draft');
   assert.ok(await form.locator('#staff-field-error').isVisible());
   await form.locator('[name="firstName"]').fill('Fictional');
@@ -351,7 +351,7 @@ async function checkStaffRedrawValidation({page,context,address}){
   }
   assert.equal(await form.evaluate(node=>node.outerHTML.includes('Fictional draft password')||node.outerHTML.includes('Fictional mismatch')),false,'Redrawn markup contains no entered secret');
   await checkValidationAppearance(page,form.locator('[name="confirmPassword"]'),form.locator('#staff-field-error'),
-    {light:'rgb(165, 38, 38)',name:'staff-password-redrawn',capture:false});
+    {light:'rgb(165, 38, 38)',name:'staff-password-redrawn',capture:false,checkTextContrast:true});
   await form.locator('[name="password"]').fill('Fictional corrected password');
   assert.ok(await form.locator('#staff-field-error').isVisible());
   await form.locator('[name="confirmPassword"]').fill('Fictional corrected password');

@@ -617,9 +617,11 @@ async function checkAlignedFields(page, rows, {wrapLabel, boundary}={}) {
 module.exports = {layoutSuite,inspect,coverage,checkAlignedFields};
 
 // Check the rendered validation treatment, not just the presence of a CSS class.
-async function checkValidationAppearance(page, field, feedback, {light, name, capture=true}) {
+async function checkValidationAppearance(page, field, feedback, {light, name, capture=true,checkTextContrast=false}) {
   const original=page.viewportSize();
   const preference=await page.evaluate(()=>caffootThemePreference());
+  if(checkTextContrast&&!await page.evaluate(()=>!!window.axe))
+    await page.addScriptTag({path:process.env.CAFFOOT_AXE_SOURCE||require.resolve('axe-core/axe.min.js')});
   const applyTheme=mode=>{localStorage.setItem('caffoot_theme_preference',mode);caffootApplyTheme();};
   try {
     for(const dark of [false,true]){
@@ -682,6 +684,37 @@ async function checkValidationAppearance(page, field, feedback, {light, name, ca
           appearance.focusContrast=contrast(appearance.focus,appearance.focusBackground);
         }
         appearance.messageContrast=contrast(appearance.colour,appearance.background);
+        if(checkTextContrast){
+          const result=await field.evaluate(element=>window.axe.run(element.closest('form'),{runOnly:{type:'rule',values:['color-contrast']}}));
+          assert.deepEqual(result.violations,[],context+' axe text contrast');
+          for(const finding of result.incomplete){
+            assert.equal(finding.id,'color-contrast',context+' unexpected incomplete rule');
+            for(const node of finding.nodes){
+              assert.ok(node.any.length&&node.any.every(check=>check.id==='color-contrast'&&check.data.messageKey==='bgImage'),context+' only native arrow backgrounds have manual evidence');
+              for(const selector of node.target){
+                const sample=await page.locator(selector).evaluate(element=>{
+                  const css=getComputedStyle(element),canvas=document.createElement('canvas');
+                  const painter=canvas.getContext('2d');painter.font=css.font;
+                  return {native:element.matches('select.input:not([multiple]):not([size])'),image:decodeURIComponent(css.backgroundImage),
+                    size:css.backgroundSize,position:css.backgroundPositionX,repeat:css.backgroundRepeat,
+                    foreground:css.color,background:css.backgroundColor,opacity:css.opacity,filter:css.filter,
+                    textWidth:painter.measureText(element.selectedOptions[0]?.textContent||'').width,
+                    available:element.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight),
+                    reserved:parseFloat(css.paddingRight)};
+                });
+                assert.ok(sample.native&&sample.image.includes('data:image/svg+xml,')&&sample.image.includes("d='m1 1 5 5 5-5'")&&sample.image.includes("stroke='#647b91'"),context+' inspected native chevron only');
+                assert.equal(sample.size,'12px 8px');assert.equal(sample.repeat,'no-repeat');
+                assert.ok(sample.position.includes('11px')&&sample.reserved>=23&&sample.textWidth<=sample.available+1,context+' arrow is outside the selected text');
+                assert.equal(sample.opacity,'1');assert.equal(sample.filter,'none');
+                assert.ok(sample.foreground.startsWith('rgb(')&&sample.background.startsWith('rgb('),context+' measured opaque text surface');
+                const textContrast=contrast(sample.foreground,sample.background),arrowContrast=contrast('rgb(100, 123, 145)',sample.background);
+                assert.ok(textContrast>=4.5,context+' manually measured native text contrast');
+                assert.ok(arrowContrast>=3,context+' native chevron contrast');
+                console.log(context+' axe incomplete, independently measured '+selector+': '+JSON.stringify({...sample,textContrast,arrowContrast}));
+              }
+            }
+          }
+        }
         console.log(context+': '+JSON.stringify(appearance));
         if(capture&&process.env.CAFFOOT_VALIDATION_SCREENSHOTS){
           await page.locator('#toast[data-notification-type="success"]:not(.opacity-0)').waitFor({state:'detached'});
