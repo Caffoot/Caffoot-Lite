@@ -587,5 +587,32 @@ async function checkLifecycleSettings({page,context,address}) {
 module.exports.runNative = () => run(checkNativeSettings).then(()=>run(checkEmailSettingsTabs));
 module.exports.checkEmailSettingsTabs=checkEmailSettingsTabs;
 module.exports.checkLifecycleSettings = checkLifecycleSettings;
+async function checkSupportValidationConsumer({page,context,address,errors}){
+ const before=(await(await context.request.get(address+'/api/settings/service-desk')).json()).serviceDesk;
+ await page.evaluate(()=>switchTab('settings'));
+ await page.locator('[data-action="select-settings-tab"][data-tab="service-desk"]').click();
+ const form=page.locator('#support-working-hours-form');
+ await form.locator('[name="enabled"]').first().waitFor();
+ for(const theme of ['light','dark'])for(const width of [1440,390,320]){
+  await page.setViewportSize({width,height:950});
+  await page.evaluate(theme=>{localStorage.setItem('caffoot_theme_preference',theme);caffootApplyTheme();},theme);
+  const row=form.locator('[data-support-day]').first();
+  await row.locator('[name="enabled"]').check();
+  await row.locator('[name="start"]').fill('18:00');await row.locator('[name="end"]').fill('09:00');
+  await form.locator('[type="submit"]').click();
+  const error=form.locator('.account-form-feedback');await error.waitFor();
+  assert.equal(await page.locator('#toast[data-notification-type="error"]:not(.opacity-0)').count(),0,'The owning settings form shows one associated message');
+  assert.equal(await row.locator('[name="end"]').getAttribute('aria-invalid'),'true');
+  await row.locator('[name="end"]').fill('19:00');
+  assert.equal(await error.count(),0);
+  assert.equal(await row.locator('[name="end"]').getAttribute('aria-invalid'),null);
+  assert.deepEqual(errors,[],'Correcting a rejected working-hours row must not throw');
+  assert.deepEqual((await(await context.request.get(address+'/api/settings/service-desk')).json()).serviceDesk,before,'Validation correction must not save settings');
+  await form.locator('[type="reset"]').click();
+  console.log('Shared working-hours validation consumer passed: '+theme+' '+width+' px');
+ }
+}
+module.exports.checkSupportValidationConsumer=checkSupportValidationConsumer;
 if (require.main === module) run(checkEmailSettingsTabs).then(()=>run(checkSettings)).then(()=>run(checkLifecycleSettings))
+  .then(()=>run(checkSupportValidationConsumer))
   .catch(error => {console.error(error); process.exitCode = 1;});

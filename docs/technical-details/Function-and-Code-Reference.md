@@ -14,6 +14,8 @@ The quick Rack placement form uses the accessory editor's existing pending-save 
 
 Voluntary MFA start and confirmation use the same account validation treatment as Personal Details and Change Password. This retains their associated error whilst the existing authenticated request revalidates the correction; the existing MFA credentials, enrolment and session rules still govern the result.
 
+The existing Service Desk Settings consumer reads the shared feedback's `controls` list when a working-hours row is corrected. Its own Settings handler owns native field rejection, so the generic application handler does not create a competing invalid state or duplicate toast for these forms.
+
 Staff redraws reconstruct the same shared validation message and field-state markers. Reconstructed nodes have no original JavaScript cleanup callback, so Staff's existing cleanup path also removes its own invalid marker and error description directly while preserving unrelated descriptions. Theme rules remain shared.
 
 Staff redraw drafts exclude the password and confirmation fields. Their reconstructed inputs start empty; permitted non-sensitive values and relevant feedback remain. The existing optional-login save and reserved/duplicate username clearing paths remain authoritative.

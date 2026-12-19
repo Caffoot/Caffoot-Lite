@@ -411,7 +411,7 @@ window.caffootServiceDesk = (() => {
         hoursForm.addEventListener('input', event => {
             readSupportWeek(hoursForm, summary);
             const row = event.target.closest('[data-support-day]');
-            const invalid = hoursForm.accountFormFeedback?.attributes.map(([field])=>field) || [];
+            const invalid = hoursForm.accountFormFeedback?.controls || [];
             if (row && invalid.length && invalid.every(field=>row.contains(field)&&(!field.willValidate||field.validity.valid)))
                 config.clearSettingsFeedback(hoursForm);
         });
