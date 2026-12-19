@@ -1,4 +1,4 @@
-/* Staff and Department visual layout, taken from the owner-reviewed source. */
+/* Staff and Department visual layout, taken from the source reviewed by Steve. */
 [hidden]{display:none!important}
 #preview-navigation{display:grid;gap:4px}
 .sidebar-group-children {
@@ -170,7 +170,7 @@ html.dark #staff-create-login:focus-visible+.switch-slider{outline-color:var(--t
 .user-sign-in-field{margin-bottom:13px}
 .staff-live .staff-restricted,.staff-live .staff-account-fields{line-height:1.5}
 #staff-username-error{display:block;color:var(--theme-danger,#a52626);font-weight:650}
-#staff-form-username[aria-invalid="true"] {
+#staff-form-username[aria-invalid="true"]:not([data-validation-invalid]) {
   outline: 2px solid var(--theme-danger,#a52626);
   outline-offset: 1px
 }

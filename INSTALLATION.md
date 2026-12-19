@@ -1,14 +1,54 @@
-# Caffoot Lite v2.3.2 — Docker / SQLite Installation
+# Caffoot Lite v2.3.3 — Docker / SQLite Installation
 
-The [published v2.3.2 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.3.2) provides a Docker image for AMD64 and ARM64. Confirm your host architecture and check that the image can be pulled before changing an existing installation. Use the earlier guides below for older releases.
+Check [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for v2.3.3 and confirm that the matching Docker image can be pulled for your host architecture before installing or upgrading. Use the earlier guides below for older releases.
 
-- **New installation:** choose [Portainer](docs/how-tos/features-and-instructions/v2.3.2/Installation.md#portainer), [Docker Compose](docs/how-tos/features-and-instructions/v2.3.2/Installation.md#docker-compose) or [Docker CLI (`docker run`)](docs/how-tos/features-and-instructions/v2.3.2/Installation.md#docker-cli). All three use the same Docker image and share the storage, trusted HTTPS, first-administrator and backup instructions. GitHub source archives are not needed.
-- **Existing installation:** use the [upgrade, backup and recovery guide](docs/how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md). Keep your original `/data` mapping, a complete stopped backup, the matching image, and private settings. Verify recovery in isolation before changing a live installation.
-- **Time zone:** change `TZ: "Europe/London"` in your stack or Compose file, or change `TZ=Europe/London` in the Docker CLI command, if your organisation works in a different IANA time zone. See [Service Desk Time Zone](docs/how-tos/features-and-instructions/v2.3.2/Service-Desk-Time-Zone.md).
+- **New installation:** choose [Portainer](docs/how-tos/features-and-instructions/v2.3.3/Installation.md#portainer), [Docker Compose](docs/how-tos/features-and-instructions/v2.3.3/Installation.md#docker-compose) or [Docker CLI (`docker run`)](docs/how-tos/features-and-instructions/v2.3.3/Installation.md#docker-cli). All three use the same Docker image and share the storage, trusted HTTPS, first-administrator and backup instructions. GitHub source archives are not needed.
+- **Existing installation:** use the [upgrade, backup and recovery guide](docs/how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md). Keep your original `/data` mapping, a complete stopped backup, the matching image, and private settings. Verify recovery in isolation before changing a live installation.
+- **Sign-in:** if a valid password is followed by a rejected authenticator code, use the [authenticator time checks](docs/how-tos/features-and-instructions/v2.3.3/Roles-Section-Permissions-and-MFA.md#if-an-authenticator-code-is-rejected) before resetting credentials or attempting recovery.
+- **Time zone:** change `TZ: "Europe/London"` in your stack or Compose file, or change `TZ=Europe/London` in the Docker CLI command, if your organisation works in a different IANA time zone. See [Service Desk Time Zone](docs/how-tos/features-and-instructions/v2.3.3/Service-Desk-Time-Zone.md).
 
-**Developers:** [Build from source](docs/how-tos/features-and-instructions/v2.3.2/Installation.md#build-from-source-developers) using the separate, existing source-build procedure.
+**Developers:** [Build from source](docs/how-tos/features-and-instructions/v2.3.3/Installation.md#build-from-source-developers) using the separate, existing source-build procedure.
+
+## Install With Portainer
+Use the complete [Portainer stack](portainer-v2.3.3.yaml). In your Docker Standalone environment, create an unused stack, paste the YAML into **Web editor**, set your host addresses, port and time zone, and select **Deploy the stack**. Keep credentials out of the stack text.
+
+## Install With Docker Compose
+
+For an image-based installation, save the same [complete public YAML](portainer-v2.3.3.yaml) as `compose.yaml` in a separate installation folder. Do not use the repository's source-build `compose.yaml` for this method. Set your host addresses, port and time zone, then run these commands with an unused project name:
+
+```sh
+docker compose -p caffoot-install config --quiet &&
+docker compose -p caffoot-install pull &&
+docker compose -p caffoot-install up -d --no-build &&
+docker compose -p caffoot-install ps
+```
+
+## Install With Docker CLI
+
+Set your host addresses, port and time zone. Use an unused container and volume name for a new installation:
+
+```sh
+docker run -d \
+  --name caffoot-lite \
+  --restart unless-stopped \
+  --env TZ=Europe/London \
+  --env CAFFOOT_WEB_ADDRESS=https://192.168.1.100:8443 \
+  --env CAFFOOT_SERVER_ADDRESS=192.168.1.100 \
+  --env CAFFOOT_PORT=8443 \
+  --publish 8443:8080 \
+  --volume caffoot_data:/data \
+  --health-cmd "python -c \"import ssl,urllib.request; urllib.request.urlopen('https://127.0.0.1:8080/health',context=ssl._create_unverified_context(),timeout=3)\"" \
+  --health-interval 30s \
+  --health-timeout 5s \
+  --health-retries 3 \
+  ghcr.io/caffoot/caffoot-lite:v2.3.3
+```
+
+After any of the three methods, check the actual image, health and mounted storage. [Verify HTTPS identity](docs/how-tos/features-and-instructions/v2.3.3/Installation.md#verify-https-identity-before-setup) before setting up the first administrator. Follow the full guide for storage, certificate and reverse-proxy guidance.
 
 ## Earlier Installation Guides
+
+- [v2.3.2 installation](docs/how-tos/features-and-instructions/v2.3.2/Installation.md)
 
 - [Published v2.3.1 installation](docs/how-tos/features-and-instructions/v2.3.1/Installation.md)
 
@@ -22,6 +62,8 @@ The [published v2.3.2 release](https://github.com/Caffoot/Caffoot-Lite/releases/
 - [Archived v2.1 guides](docs/historical/features-and-instructions/v2.1/README.md)
 
 ## Earlier Section Links
+
+<a id="caffoot-lite-v232--docker--sqlite-installation"></a>
 
 <a id="caffoot-lite-v231--docker--sqlite-installation"></a>
 
@@ -52,4 +94,4 @@ These links retain the section addresses from the previous root guide.
 <a id="confirm-startup-and-persistence"></a>
 <a id="troubleshoot-without-discarding-data"></a>
 
-For the original instructions, use the [archived v2.2.1 guide](docs/historical/installation/INSTALLATION-v2.2.1.md). For the current procedure, use the [v2.3.2 installation guide](docs/how-tos/features-and-instructions/v2.3.2/Installation.md).
+For the original instructions, use the [archived v2.2.1 guide](docs/historical/installation/INSTALLATION-v2.2.1.md). For the current procedure, use the [v2.3.3 installation guide](docs/how-tos/features-and-instructions/v2.3.3/Installation.md).

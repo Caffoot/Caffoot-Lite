@@ -59,7 +59,7 @@
 
 
 
-/* Draft 03: owner-reviewed refinements — consistent width, legibility and account access. */
+/* Draft 03: refinements reviewed by Steve — consistent width, legibility and account access. */
 
 
 
@@ -561,7 +561,7 @@
 
 
 
-/* Draft 03: owner-reviewed refinements — consistent width, legibility and account access. */
+/* Draft 03: refinements reviewed by Steve — consistent width, legibility and account access. */
 
 
 
@@ -817,7 +817,7 @@
 @media(max-width:600px){.personal-card{padding:15px}.photo-area{border-right:0;border-bottom:1px solid #e5edf2;padding:4px 0 14px;gap:5px}.photo-upload{width:auto;padding:9px 16px}.profile-photo{width:97px;height:97px}.personal-field-grid{gap:10px}.personal-actions button{width:100%}}
 @media(max-width:430px){.personal-wide{grid-column:auto}}
 
-/* Draft 03: owner-reviewed refinements — consistent width, legibility and account access. */
+/* Draft 03: refinements reviewed by Steve — consistent width, legibility and account access. */
 .main{width:100%;max-width:none;margin:0;padding:30px clamp(22px,3vw,46px) 48px}
 
 

@@ -183,6 +183,7 @@ def documentation_centre(data, guides, listing, body, top_anchors, old_heading):
         ('recovery', 'Backup And Restore', recovery + '#back-up-a-complete-installation', 'Back up the complete installation and restore into separate storage.'),
     )
     current = '/documentation/'
+    accounts = current + 'roles-section-permissions-and-mfa/'
     def link_to(url, label):
         return f'<a href="{escape(url)}">{escape(label)}</a>'
 
@@ -206,10 +207,15 @@ def documentation_centre(data, guides, listing, body, top_anchors, old_heading):
     task_links = ''.join('<li>' + link_to(url, label) + '</li>' for label, url in tasks)
     centre = (
         '<section id="getting-started"><h2>Getting Started</h2><div class="documentation-categories">' + start + '</div>'
-        '<p>If you cannot sign in, follow the '
-        '<a href="/documentation/roles-section-permissions-and-mfa/#recover-administrator-access">Administrator Account Recovery</a>'
-        ' instructions instead of restoring the installation. For data recovery, follow '
-        f'{link_to(recovery + "#restore-a-complete-installation", "Restore A Complete Installation")}.</p></section>'
+        '<p>If you cannot sign in, start with '
+        f'{link_to(current + "sign-in-throttling/#troubleshoot-without-resetting-the-account", "Sign-In Troubleshooting")}. '
+        'If your password is accepted but your authenticator code is rejected, '
+        f'{link_to("/faq/#faq-answer-authenticator-time", "check time synchronisation")} and try a fresh code before considering a reset. '
+        f'For a forgotten password, use {link_to(accounts + "#recover-your-password-from-sign-in", "email recovery")} if eligible, '
+        'or contact your administrator.</p>'
+        f'<p>{link_to(accounts + "#recover-administrator-access", "Administrator Account Recovery")} is a last resort '
+        'for an authorised Docker host operator when there is exactly one Administrator account, it is active and normal recovery is unavailable. '
+        f'For data recovery, follow {link_to(recovery + "#restore-a-complete-installation", "Restore A Complete Installation")}.</p></section>'
         '<section id="documentation-categories"><h2>Feature Guides</h2><div class="documentation-categories documentation-feature-guides">' + features + '</div></section>'
         '<section id="administrator-guides"><h2>Administration Guides</h2>'
         '<ul><li><a href="/documentation/optional-features-and-link-to-ipam/">Application Settings And Optional Features</a></li>'

@@ -1,6 +1,6 @@
 # SQLite Database
 
-> **v2.3.2 uses schema 37; v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+> **v2.3.3 and v2.3.2 use schema 37; v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
 [Find current tables and their responsibilities](#current-tables-and-responsibilities) · [Understand schema 37](#device-duplication-and-personal-inventory-views--schema-37) · [See what a backup must include](#supporting-files-and-backup-boundary)
 
@@ -45,7 +45,7 @@ Schema 34 adds the optional Mobile Working location once without rewriting exist
 
 The migration rebuilds `service_desk_tickets` with immutable `ticket_kind` and `requester_account_id`. Existing tickets migrate as equipment tickets without changing IDs, attribution, categories, dependent messages/attachments/closures/read receipts or the AUTOINCREMENT high-water mark. Equipment still requires exactly one canonical equipment reference; general requests require a Staff requester and prohibit equipment, custody and affected-software references. The historical account snapshot does not add a live-account foreign key. The rebuild retains the established foreign-key-safe transaction, post-copy foreign-key/integrity checks and rollback on failure. The **General Question** category is added only if no case-insensitive match exists; existing IDs and custom or hidden matches remain unchanged.
 
-See [Service Desk](Service-Desk-Foundation.md#general-it-requests-and-requester-identity) for access rules and [upgrade and recovery](../how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#rehearse-an-upgrade-from-v231) for the matching-image boundary.
+See [Service Desk](Service-Desk-Foundation.md#general-it-requests-and-requester-identity) for access rules and [upgrade and recovery](../how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#rehearse-an-upgrade-from-v231) for the matching-image boundary.
 
 ## Current Tables And Responsibilities
 
@@ -116,13 +116,14 @@ roll back. Helpers whose names end in `_in_transaction` participate in their
 caller's operation; they must not commit an incomplete outer operation.
 
 `schema.initialise_database` delegates to `_initialise_database`. The latter
-starts a write transaction, rejects a migration version newer than 32, applies
+starts a write transaction, rejects a migration version newer than the supported schema (37), applies
 missing numbered changes and validates retained domain safeguards. It commits
 only when all required work succeeds and rolls back on any `BaseException`.
 From v2.3.0, the server separately uses SQLite's application-owned
 `PRAGMA user_version` to record its release (major × 1,000,000 + minor × 1,000 + patch).
 It revokes saved sessions and changes that header in one write transaction on a
-release change, leaving schema 32 and inventory unchanged. See [Authentication and
+release change. Updating the release marker does not itself change the database
+schema or inventory. See [Authentication and
 Permissions](Authentication-and-Permissions.md#application-release-changes--v230-candidate)
 for the rollback procedure.
 
@@ -223,8 +224,8 @@ and its supporting files, using the installation's external stopped-volume or
 container backup process. An inventory JSON export cannot restore accounts,
 tickets, photos, stock history or these private files.
 
-See the [v2.3.2 installation instructions](../how-tos/features-and-instructions/v2.3.2/Installation.md) and the
-[complete-installation backup procedure](../how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
+See the [v2.3.3 installation instructions](../how-tos/features-and-instructions/v2.3.3/Installation.md) and the
+[complete-installation backup procedure](../how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
 Do not delete persistent storage to reset certificates or repair a database.
 
 ## Existing Checks

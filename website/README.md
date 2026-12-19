@@ -21,15 +21,15 @@ python -B website/render_guides.py --output ../caffoot-website-public
 cp ../caffoot-website-public/assets/favicon.ico ../caffoot-website-public/favicon.ico
 ```
 
-Keep the currently published website and its immutable public guide pin in place while developing the next release. Prepare the localhost preview from the accepted documentation revision. Use `--private-preview` only for localhost review, never for deployment. The renderer rejects a public build while the development boundary or previous guide pin is in place. Switch the public pin only after verifying application publication and obtaining Steve’s separate website switch approval. Update `sitemap.xml`, `llms.txt` and the approved analytics route and event list only as authorised. A new public URL does not authorise new collection. Never serve repository source, templates, build scripts or private configuration. Use the renderer to insert the shared header into the copied pages and generated guides; do not serve the unrendered source.
+The published website v1.0.0 uses the accepted v2.3.2 application and guide references. Keep the published package and its immutable public guide pin in place during v2.3.3 development. Prepare the localhost preview from the accepted documentation revision. Use `--private-preview` only for localhost review, never for deployment. The renderer rejects a public build while the development boundary or previous guide pin is in place. Switch the public pin only after verifying application publication and obtaining Steve’s separate website switch approval. Update `sitemap.xml`, `llms.txt` and the approved analytics route and event list only as authorised. A new public URL does not authorise new collection. Never serve repository source, templates, build scripts or private configuration. Use the renderer to insert the shared header into the copied pages and generated guides; do not serve the unrendered source.
 
 The renderer prints the decoded meta description character count for each sitemap page. Review entries flagged outside 70–160 characters as editorial advice, not a publication gate. Keep descriptions accurate, unique and consistent across HTML, Open Graph and Twitter/X.
 
 ## Safari Website Preview
 
-For every release, supply the product owner with the consolidated offline preview ZIP download link, one complete copy-and-paste Terminal command and the Safari URL. The owner downloads the ZIP to `~/Downloads`, stops any previous preview server with Ctrl+C, pastes the supplied command and opens [http://127.0.0.1:8765](http://127.0.0.1:8765) in Safari. No manual extraction, directory navigation or repository checkout is required.
+For every release, supply Steve with the consolidated offline preview ZIP download link, one complete copy-and-paste Terminal command and the Safari URL. Steve downloads the ZIP to `~/Downloads`, stops any previous preview server with Ctrl+C, pastes the supplied command and opens [http://127.0.0.1:8765](http://127.0.0.1:8765) in Safari. No manual extraction, directory navigation or repository checkout is required.
 
-Use the established command below. Replace `EXACT-PREVIEW-FILENAME.zip` with the actual ZIP filename before handing the command to the owner. Verify the archive layout: the example serves a public-only flat archive; if the prepared website is inside `site/`, use `cd "$REVIEW/site"` instead. Serve only the prepared website, never repository source, review materials or private configuration.
+Use the established command below. Replace `EXACT-PREVIEW-FILENAME.zip` with the actual ZIP filename before giving the command to Steve. Verify the archive layout: the example serves a public-only flat archive; if the prepared website is inside `site/`, use `cd "$REVIEW/site"` instead. Serve only the prepared website, never repository source, review materials or private configuration.
 
 ```sh
 (
@@ -47,7 +47,7 @@ For v2.3.0 and subsequent releases, a Safari preview served only on localhost us
 
 ## Production Hosting
 
-The existing production website uses an Nginx container behind Nginx Proxy Manager. Serve only the prepared public directory from `/usr/share/nginx/html`, and persist the website server configuration at `/etc/nginx/conf.d/default.conf`. Keep host paths, private backups and credentials in the owner's private hosting records.
+The existing production website uses an Nginx container behind Nginx Proxy Manager. Serve only the prepared public directory from `/usr/share/nginx/html`, and persist the website server configuration at `/etc/nginx/conf.d/default.conf`. Keep host paths, private backups and credentials in Steve’s private hosting records.
 
 The verified website server configuration uses these active directives (unused example comments omitted):
 
@@ -73,7 +73,7 @@ server {
 
 The relative directory redirect preserves HTTPS through the reverse proxy. Keep the existing public proxy host for `caffoot.co.uk` and `www.caffoot.co.uk`, with its valid TLS certificate and Force SSL setting. The [verified public website Advanced configuration](npm-advanced.conf) contains the canonical hostname redirect, existing security headers and all 58 historical documentation rules. Use it only for this public website host, not the analytics host. The rules cover 28 v2.2 and 30 v2.2.1 pinned documents in their slashless, trailing-slash and index.html forms (174 variants). Keep old hosted directories out of the public tree. The configuration requires Nginx support for `add_header_inherit merge`; check compatibility and run `nginx -t` before applying any restoration. Do not overwrite unrelated generated proxy settings.
 
-Umami runs without published host ports. Keep its administration interface restricted by the existing HTTPS local-only access list, with the separately approved public collector access and local IP exclusion intact. Keep private proxy settings, access-list addresses, collector configuration and credentials outside GitHub. Do not turn the collector into a public administration interface. Umami's default recognised-bot exclusion from analytics is retained (no `DISABLE_BOT_CHECK` override); this is not a block on search-engine crawling. The owner manually clears individual analytics records at intervals not exceeding 90 days. No automated deletion is configured or required by this procedure.
+Umami runs without published host ports. Keep its administration interface restricted by the existing HTTPS local-only access list, with the separately approved public collector access and local IP exclusion intact. Keep private proxy settings, access-list addresses, collector configuration and credentials outside GitHub. Do not turn the collector into a public administration interface. Umami's default recognised-bot exclusion from analytics is retained (no `DISABLE_BOT_CHECK` override); this is not a block on search-engine crawling. Steve manually clears individual analytics records at intervals not exceeding 90 days. No automated deletion is configured or required by this procedure.
 
 ## Publishing Updates
 
@@ -152,7 +152,7 @@ Separately verify recognised-bot exclusion, restricted administration and the ma
 
 Dave verifies the deployed sitemap, and handles Google Search Console resubmission where appropriate as a separate process. Review the live OpenSEO audit and add only eligible new priority URLs to its existing curated key pages after checking for duplicates. Sitemap discovery does not automatically add a monitored key page; monitoring is not proof of indexing. For IndexNow, compare the previous and new verified versions. Record only the new, updated, redirected and removed public URLs; use the original affected address for redirects and removals. Exclude unchanged URLs, preview URLs and the key file.
 
-Verify the deployed website and the exact public HTTPS key as described in the [Website Design and SEO Standards](../docs/standards/Website-Design-and-SEO-Standards.md#indexnow-verification-and-submission). Obtain explicit Product Owner approval for the affected URLs before submitting them through the existing no-credit OpenSEO integration. Record the submitted URLs, per-host results and any failures in the release test record. An accepted submission does not confirm indexing. Do not trigger IndexNow submission from Website Publish.
+Verify the deployed website and the exact public HTTPS key as described in the [Website Design and SEO Standards](../docs/standards/Website-Design-and-SEO-Standards.md#indexnow-verification-and-submission). Obtain Steve’s explicit approval for the affected URLs before submitting them through the existing no-credit OpenSEO integration. Record the submitted URLs, per-host results and any failures in the release test record. An accepted submission does not confirm indexing. Do not trigger IndexNow submission from Website Publish.
 
 ### 9. Completion
 

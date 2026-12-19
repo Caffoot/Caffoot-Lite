@@ -34,6 +34,24 @@ window.fetch = async (...args) => {
     if (await applicationSessionProbe) returnToExistingSignIn();
     return response;
 };
+// Keep field descriptions and invalid state independent of the visible focus ring.
+function associateValidationError(control, message, styleError = true) {
+    const invalid = control.getAttribute('aria-invalid');
+    const description = control.getAttribute('aria-describedby');
+    const marked = control.hasAttribute('data-validation-invalid');
+    control.setAttribute('aria-invalid', 'true');
+    if (styleError) control.setAttribute('data-validation-invalid', '');
+    control.setAttribute('aria-describedby', [...new Set([...(description || '').split(/\s+/), message.id].filter(Boolean))].join(' '));
+    return () => {
+        if (invalid === null) control.removeAttribute('aria-invalid'); else control.setAttribute('aria-invalid', invalid);
+        if (!marked) control.removeAttribute('data-validation-invalid');
+        const remaining = (control.getAttribute('aria-describedby') || '').split(/\s+/)
+            .filter(id => id && (id !== message.id || (description || '').split(/\s+/).includes(id)));
+        if (remaining.length) control.setAttribute('aria-describedby', remaining.join(' '));
+        else control.removeAttribute('aria-describedby');
+    };
+}
+
 const interfaceTemplates = new Map();
 const interfaceStyles = new Map();
 // Escape untrusted text and quoted HTML attributes before inserting template values.

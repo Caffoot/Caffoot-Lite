@@ -16,6 +16,7 @@
     form.clearStockFeedback?.();
     const message=failure.message;
     const conflict=failure.status&&failure.status!==400 || /reload|revision|changed|permission|access|required capabilities|operation reference/i.test(message);
+    const readinessChecks=/quantity\/items and condition checks|both checks|receipt and condition checks/;
     const rules=[
       [/capacity and unit|positive capacity|shared specifications|computer specifications/,'memory memoryUnit storage storageUnit'],
       [/equipment type and tracking/,'category trackingMode'],
@@ -28,7 +29,7 @@
       [/eligible staff member|eligible recipient|recipient selection|non-archived department/,'recipientId recipientKind'],
       [/return dispositions|quantity returned|outstanding issue quantity/,'quantityReturned readyReturnQuantity writeOffReturnQuantity'],
       [/select an outstanding issue|original issue reference|original issue, assignment/,'returnSource'],
-      [/quantity\/items and condition checks|both checks|receipt and condition checks/,'itemsChecked conditionChecked readyQuantity'],
+      [readinessChecks,'itemsChecked conditionChecked readyQuantity'],
       [/received quantity|quantity received|receive each individually tracked unit/,'quantity'],
       [/ready quantity/,'readyQuantity readyUnitIds'],[/minimum stock level/,'minimumStockLevel'],
       [/reason is required to move ready/,'reason'],
@@ -49,7 +50,8 @@
       .map(control=>control.classList.contains('caffoot-uk-date-source')?control.parentElement.querySelector('.caffoot-uk-date-text'):control)
       .map(control=>control.classList.contains('caffoot-search-native')?control.nextElementSibling?.querySelector('.caffoot-search-trigger'):control)
       .filter(control=>control?.getClientRects().length);
-    const target=targets[0];
+    // An individually tracked readiness total is calculated, not editable.
+    const target=targets.find(control=>!control.readOnly)||targets[0];
     const confirmation=form.querySelector('#stock-issue-confirmation');
     const existingFeedback=(confirmation||form).querySelector('[data-stock-feedback]');
     if(!existingFeedback)return;
@@ -58,7 +60,7 @@
       return;
     }
     const feedback=target?document.createElement('small'):existingFeedback;
-    const aria=targets.map(control=>[control,control.getAttribute('aria-describedby')]);
+    let releases=[];
     if(target){
       feedback.id='stock-field-error';
       feedback.className='stock-field-error';
@@ -66,21 +68,15 @@
       const tail=targets.at(-1);
       (tail.closest('.record-form-field,label')||tail).after(feedback);
       existingFeedback.textContent='';
-      for(const [control,description] of aria){
-        control.setAttribute('aria-invalid','true');
-        control.setAttribute('aria-describedby',[description,feedback.id].filter(Boolean).join(' '));
-      }
+      releases=targets.map(control=>associateValidationError(control,feedback));
     }else feedback.tabIndex=-1;
+    feedback.setAttribute('data-validation-message','');
     feedback.textContent=message;
     (target||feedback).focus();
     const clear=()=>{
       form.removeEventListener('input',correct);
       form.removeEventListener('change',correct);
-      for(const [control,description] of aria){
-        control.removeAttribute('aria-invalid');
-        if(description)control.setAttribute('aria-describedby',description);
-        else control.removeAttribute('aria-describedby');
-      }
+      for(const release of releases)release();
       if(target)feedback.remove();
       else feedback.textContent='';
     };
@@ -88,6 +84,9 @@
       if((candidates.includes(event.target)||targets.includes(event.target))&&event.target.validity?.valid!==false)clear();
     };
     form.clearStockFeedback=clear;
+    // The server checks readiness against the whole form and the saved stock balance.
+    // Keep that feedback until the next submission checks the group again.
+    if(!nativeField&&readinessChecks.test(message.toLowerCase()))return;
     form.addEventListener('input',correct);
     form.addEventListener('change',correct);
   }
@@ -552,7 +551,6 @@
     const form=event.target;
     if(!form.matches(stockForms))return;
     event.preventDefault();
-    form.clearStockFeedback?.();
     const request=form.id==='stock-correction-form'?submitStockCorrection(form):
       form.matches('#stock-receipt-form,#stock-readiness-form')?submitStock(form):
         submitStockCirculation(form,event.submitter?.matches('#stock-issue-confirmation [type="submit"]')===true);

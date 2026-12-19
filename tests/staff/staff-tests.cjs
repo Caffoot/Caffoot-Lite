@@ -1,9 +1,10 @@
 // Check optional login fields, combined-save feedback and preserved Staff drafts.
 const assert = require('node:assert/strict');
-const {run} = require('../fixtures/browser-session.cjs');
+const {checkValidationAppearance}=require('../fixtures/ui-layout.cjs');
+const {observePendingValidation, run} = require('../fixtures/browser-session.cjs');
 const {layoutSuite,checkAlignedFields} = require('../fixtures/ui-layout.cjs');
 
-async function checkStaff({page, context, address, python, tmp}) {
+async function checkStaff({page, context, address, python, tmp, browser, credentials, mfaCode}) {
   const staffFixture = (required, rules) => ({
     root:'#staff-record-form.aligned-record-form',required,role:'administrator Staff editor',
     source:'interface/staff-directory.js:69-101; interface/styles/staff.css:63-113; interface/styles/components.css aligned-record label rule',
@@ -98,6 +99,17 @@ async function checkStaff({page, context, address, python, tmp}) {
   assert.equal(await page.locator('#staff-form-first-name').inputValue(), 'Morgan');
   await page.locator('#staff-form-surname').fill('Reed');
   assert.ok(await page.locator('#staff-login-fields').isHidden());
+  await page.locator('#staff-form-first-name').fill('A'.repeat(101));
+  await form.locator('button[type="submit"]').click();
+  await form.getByText('First Name must contain only printable characters and no more than 100 characters.',{exact:true}).waitFor();
+  await form.locator('#staff-form-first-name:focus[aria-invalid="true"][aria-describedby="staff-field-error"]').waitFor();
+  await checkValidationAppearance(page,form.locator('#staff-form-first-name'),form.locator('#staff-field-error'),
+    {light:'rgb(165, 38, 38)',name:'staff-first-name'});
+  const repeatedError=page.waitForResponse(r=>r.url()===address+'/api/staff-members'&&r.request().method()==='POST');
+  await observePendingValidation(page,address+'/api/staff-members',()=>form.locator('[type="submit"]').click(),form.locator('#staff-field-error'));
+  assert.equal((await repeatedError).status(),400);
+  await form.locator('#staff-field-error').waitFor();
+  await page.locator('#staff-form-first-name').fill('Morgan');
   await page.locator('#staff-create-login').check();
   await layout.measure(page,'staff-add-login');
   await checkLoginFocus(true);
@@ -110,11 +122,16 @@ async function checkStaff({page, context, address, python, tmp}) {
   assert.ok(await page.locator('#staff-form-confirm-initial-password').evaluate(input=>input===document.activeElement));
   assert.equal(await page.locator('#staff-form-feedback').innerText(),'');
   assert.equal(await page.locator('#staff-form-first-name').inputValue(), 'Morgan');
+  await checkValidationAppearance(page,page.locator('#staff-form-confirm-initial-password'),form.locator('#staff-field-error'),
+    {light:'rgb(165, 38, 38)',name:'staff-password-confirmation'});
   await layout.measure(page,'staff-add-password-error');
   await checkAlignedFields(page,[['#staff-form-initial-password','#staff-form-confirm-initial-password']],{
     wrapLabel:'label[for="staff-form-confirm-initial-password"]'
   });
+  await page.locator('#staff-form-confirm-initial-password').fill('Still different');
+  assert.ok(await form.locator('#staff-field-error').isVisible());
   await page.locator('#staff-form-confirm-initial-password').fill('Fictional staff password');
+  assert.equal(await form.locator('#staff-field-error').count(),0);
   await page.locator('#staff-form-username').fill('  AdMiN  ');
   await form.locator('button[type="submit"]').click();
   const usernameError=page.locator('#staff-username-error');
@@ -125,6 +142,10 @@ async function checkStaff({page, context, address, python, tmp}) {
   assert.equal(await page.locator('#staff-form-confirm-initial-password').inputValue(),'');
   assert.equal(await page.locator('#staff-form-username').getAttribute('aria-invalid'),'true');
   assert.ok(await page.locator('#staff-form-username').evaluate(input=>input===document.activeElement));
+  await checkValidationAppearance(page,page.locator('#staff-form-username'),usernameError,
+    {light:'rgb(165, 38, 38)',name:'staff-reserved-username'});
+  await page.locator('#staff-form-username').fill('admin');
+  assert.ok(await usernameError.isVisible());
   // A server rejection uses the same correction path if client checking is bypassed.
   await page.locator('#staff-form-username').fill('morgan');
   assert.ok(await usernameError.isHidden());
@@ -265,6 +286,29 @@ with sqlite3.connect(sys.argv[1]) as db:
   await form.locator('[type="submit"]').click();
   await page.getByRole('heading', {name: 'Morg Reed', exact: true}).waitFor();
   assert.equal((await (await context.request.get(staffPath)).json()).staffMember.firstName, 'Morg');
+  // Restricted Staff editors must see the saved employment status after a theme redraw.
+  python('import sqlite3,sys; from backend.accounts import hash_password; db=sqlite3.connect(sys.argv[1]); editor=db.execute("INSERT INTO accounts(username,password_hash,mfa_secret,mfa_confirmed) VALUES(?,?,?,1) RETURNING id", ("directory.editor",hash_password("Fictional editor password"),sys.argv[2])).fetchone()[0]; db.execute("INSERT INTO account_permission_overrides VALUES(?, ?, ?)",(editor,"Staff Members","edit")); db.commit()', [require('node:path').join(tmp,'inventory.sqlite3'),credentials.secret]);
+  const restricted=await browser.newContext({ignoreHTTPSErrors:true});
+  try{
+    const signedIn=await restricted.request.post(address+'/api/login',{headers:{Origin:address},data:{
+      username:'directory.editor',password:'Fictional editor password',mfa_code:mfaCode(credentials.secret)}});
+    assert.equal(signedIn.status(),200,await signedIn.text());
+    const restrictedPage=await restricted.newPage();
+    await restrictedPage.goto(address+'/inventory');
+    await restrictedPage.locator('#app[aria-busy="false"]').waitFor();
+    await restrictedPage.evaluate(()=>switchTab('staff'));
+    await restrictedPage.locator('[data-staff-action="staff-details"][data-id="'+saved.id+'"]').click();
+    await restrictedPage.getByRole('button',{name:'Edit Staff Member',exact:true}).click();
+    const employment=restrictedPage.locator('#staff-form-employment-status');
+    assert.ok(await employment.isDisabled());
+    assert.equal(await employment.inputValue(),'true');
+    await restrictedPage.locator('#staff-form-job-title').fill('Unsaved restricted edit');
+    await restrictedPage.evaluate(()=>caffootSetTheme('dark'));
+    assert.ok(await employment.isDisabled());
+    assert.equal(await employment.inputValue(),'true');
+    assert.equal(await restrictedPage.locator('#staff-form-job-title').inputValue(),'Unsaved restricted edit');
+    assert.equal((await (await restricted.request.get(staffPath)).json()).staffMember.active,true);
+  }finally{await restricted.close();}
   layout.finish();
 }
 

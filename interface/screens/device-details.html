@@ -18,7 +18,7 @@
                                 {{slot:4}}
                             </select></label>
                             <label class="rack-field">Rack Face<select id="assign-face"><option value="front" {{slot:5}}>Front</option><option value="rear" {{slot:6}}>Rear</option></select></label>
-                            <label class="rack-field">Start U<select id="assign-u-start" required aria-label="Available start U position"></select></label>
+                            <div class="rack-position-field"><label class="rack-field">Start U<select id="assign-u-start" required aria-label="Available start U position"></select></label><small id="rack-assignment-position" aria-live="polite"></small></div>
                         </div>
                         <div class="rack-modal-info">Rack space and existing mounting rules are validated before saving.</div>
                         <div class="form-error" data-form-error role="alert"></div>

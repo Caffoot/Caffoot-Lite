@@ -3714,7 +3714,7 @@ function hierarchyValidateTypes(subnets) {
                 appState.devices.forEach(d=>{const name=String(field==='mountType'?publicDeviceMountName(d.mountType,d.rackShelfAccessoryId)||'':d[field]||'').trim()||'Not Recorded';counts.set(name,(counts.get(name)||0)+1);});
                 const groups=[...counts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
                 const max=Math.max(1,...groups.map(([,n])=>n));
-                return groups.length?groups.map(([name,count])=>{const label=name;return renderInterfaceTemplate("devices/render-hardware-chart-1",[field,escapeHtml(name),count,escapeHtml(label),escapeHtml(label),count,tone,Math.round(count/max*100)]);}).join(''):'<p class="intelligence-empty">No recorded values.</p>';
+                return groups.length?groups.map(([name,count])=>{const label=name;return renderInterfaceTemplate("devices/render-hardware-chart-1",[field,escapeHtml(name),formatInventoryCount(count,'device'),escapeHtml(label),escapeHtml(label),count,tone,Math.round(count/max*100)]);}).join(''):'<p class="intelligence-empty">No recorded values.</p>';
             };
 
             // Live inventory models for the pinned Operating Systems,
@@ -3735,7 +3735,7 @@ function hierarchyValidateTypes(subnets) {
                     const action=kind==='os'
                         ?`data-action="device-os-drilldown" data-os="${escapeHtml(key)}"`
                         :`data-action="device-intelligence-drilldown" data-kind="service" data-value="${escapeHtml(key)}"`;
-                    return renderInterfaceTemplate("devices/render-device-insight-chart-1",[action,count,escapeHtml(label),escapeHtml(label),count,Math.round(count/max*100)]);
+                    return renderInterfaceTemplate("devices/render-device-insight-chart-1",[action,formatInventoryCount(count,'device'),escapeHtml(label),escapeHtml(label),count,Math.round(count/max*100)]);
                 }).join(''):'<p class="intelligence-empty">No recorded values.</p>';
             };
             const renderDeviceQualityCards=()=>[
@@ -3767,7 +3767,7 @@ function hierarchyValidateTypes(subnets) {
                                 });
                                 const groups=[...counts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
                                 const max=Math.max(1,...groups.map(g=>g[1]));
-                                return renderInterfaceTemplate("devices/render-devices-html-3",[field==='type'?'orange':'',field==='type'?'#i-box':'#i-network',heading,field==='type'?'Equipment classification across your inventory.':'Physical areas associated with your devices.',groups.length?groups.map(([name,count])=>{const label=field==='type'?publicDeviceTypeName(name):name;return renderInterfaceTemplate("devices/render-devices-html-2",[field,escapeHtml(name),escapeHtml(label),count,escapeHtml(label),count,field==='type'?'orange':'blue',(count/max)*100]);}).join(''):'<p class="intelligence-empty">No devices recorded yet.</p>']);
+                                return renderInterfaceTemplate("devices/render-devices-html-3",[field==='type'?'orange':'',field==='type'?'#i-box':'#i-network',heading,field==='type'?'Equipment classification across your inventory.':'Physical areas associated with your devices.',groups.length?groups.map(([name,count])=>{const label=field==='type'?publicDeviceTypeName(name):name;return renderInterfaceTemplate("devices/render-devices-html-2",[field,escapeHtml(name),escapeHtml(label),formatInventoryCount(count,'device'),escapeHtml(label),count,field==='type'?'orange':'blue',(count/max)*100]);}).join(''):'<p class="intelligence-empty">No devices recorded yet.</p>']);
                             }).join(''),deviceIntelligenceTab==='hardware'?'':'hidden',[['Manufacturers','manufacturer','i-box','orange'],['Models','model','i-grid',''],['Mounting Methods','mountType','i-rack','']].map(([label,field,icon,tone])=>renderHardwareMetric(label,field,icon,tone)).join(''),renderHardwareChart('manufacturer','orange'),renderHardwareChart('model'),renderHardwareChart('mountType','green'),deviceIntelligenceTab==='os'?'':'hidden',renderDeviceInsightChart('os'),deviceIntelligenceTab==='software'?'':'hidden',renderDeviceInsightChart('software'),renderArchivedSoftware(),deviceIntelligenceTab==='quality'?'':'hidden',renderDeviceQualityCards(),activeDeviceDetailsTab==='inventory'?'':'hidden',escapeHtml(deviceSearchTerm),deviceAssignmentFilter===''?'selected':'',deviceAssignmentFilter==='assigned'?'selected':'',deviceAssignmentFilter==='unassigned'?'selected':'',getUniqueDeviceTypes().sort((a,b)=>publicDeviceTypeName(a).localeCompare(publicDeviceTypeName(b),'en-GB',{sensitivity:'base'})).map(t=>`<option value="${escapeHtml(t)}" ${deviceTypeFilter === t ? 'selected' : ''}>${escapeHtml(publicDeviceTypeName(t))}</option>`).join(''),[...new Set(['Active','Maintenance','Retired','Powered On','Powered Off',...appState.devices.map(recordedDeviceStatus)])].map(v=>`<option value="${escapeHtml(v)}" ${deviceStatusFilter===v?'selected':''}>${escapeHtml(deviceStatusLabel(v))}</option>`).join(''),[...new Set(appState.devices.map(d=>d.location||'Unknown'))].sort((a,b)=>a.localeCompare(b)).map(v=>`<option value="${escapeHtml(v)}" ${deviceLocationFilter===v?'selected':''}>${escapeHtml(v)}</option>`).join(''),deviceMountFilter==='racked'?'selected':'',deviceMountFilter==='unracked'?'selected':'',(deviceOsFilter || deviceServiceFilter || deviceMissingFilter || deviceHardwareFilter)?'':'hidden',escapeHtml(deviceOsFilter?'Operating System: '+deviceOsFilter:deviceServiceFilter?'Software / Service: '+deviceServiceFilter:deviceMissingFilter?({ip:'Network Address Not Recorded',type:'Device Type Not Recorded',location:'Location Not Established','needs-attention':'Needs Attention'}[deviceMissingFilter]||'Data Quality'):deviceHardwareFilter?({manufacturer:'Manufacturer',model:'Model',mountType:'Mounting Method'}[deviceHardwareFilter.field]||'Hardware')+': '+deviceHardwareFilter.value:''),getVisibleDevices().length,appState.devices.length,[['name-asc','Name A–Z'],['name-desc','Name Z–A'],['type-asc','Type A–Z'],['type-desc','Type Z–A'],['location-asc','Location A–Z'],['location-desc','Location Z–A'],['ip-asc','IP Address ↑'],['ip-desc','IP Address ↓']].map(([value,label])=>`<option value="${value}" ${deviceSort === value ? 'selected' : ''}>${label}</option>`).join(''),getVisibleDevices().map(d => {
                                     const rack = appState.racks.find(r => String(r.id) === String(d.rackId));
                                     const isUnknownLocation = !d.location || d.location === 'Unknown' || !getUniqueDeviceLocations().includes(d.location);
@@ -6032,48 +6032,71 @@ function openIpModal(ip) {
             });
         }
 
+        // Keep ordinary availability guidance separate from a rejected position.
+        function updateRackPositionFeedback(select, hint, message, invalid) {
+            select.clearRackPositionFeedback?.();
+            const enhanced=select.nextElementSibling?.querySelector('.caffoot-search-trigger');
+            if(hint.textContent!==message)hint.textContent=message;
+            hint.toggleAttribute('data-validation-message',invalid);
+            hint.classList.toggle('rack-modal-info',!invalid && select.name==='startU' && select.form.id==='rack-accessory-form');
+            hint.classList.toggle('rack-field-error',invalid);
+            if(invalid){
+                const label=select.closest('label');
+                label.after(hint);
+                const releases=[select,enhanced].filter(Boolean).map(field=>associateValidationError(field,hint));
+                select.clearRackPositionFeedback=()=>{
+                    while(releases.length)releases.pop()();
+                    delete select.clearRackPositionFeedback;
+                };
+            } else if(select.form.id==='rack-accessory-form'){
+                select.form.querySelector('.rack-form-grid').after(hint);
+            }
+            select.refreshRackPositionFeedback=()=>updateRackPositionFeedback(select,hint,message,invalid);
+        }
         function showRackFormFeedback(form, message, field = null, related = []) {
             form.clearRackFeedback?.();
             const summary = form.querySelector('[data-form-error],#rack-accessory-form-error,#rail-pdu-error');
             if (!summary) return;
-            const positionHint=field?.name==='startU' ? form.querySelector('#rack-position-hint') : null;
-            if(positionHint)positionHint.hidden=true;
+            const positionHint=field?.name==='startU'||field?.id==='assign-u-start'
+                ? form.querySelector('#rack-position-hint,#rack-assignment-position') : null;
+            if(positionHint){field.clearRackPositionFeedback?.();positionHint.hidden=true;}
             if(field && (field.disabled || !field.getClientRects().length))
                 field=related.find(control=>control && !control.disabled && control.getClientRects().length);
             const fieldAvailable = field && !field.disabled && field.getClientRects().length;
             const feedback = fieldAvailable ? document.createElement('small') : summary;
             const host = field?.matches('select.caffoot-search-native') ? field.nextElementSibling : null;
             const target = host?.querySelector(':scope > .caffoot-search-trigger') || field;
-            const description = fieldAvailable ? target.getAttribute('aria-describedby') : null;
+            let releaseErrors=[];
             if (fieldAvailable) {
                 feedback.id = 'rack-field-error';
                 feedback.className = 'rack-field-error';
                 feedback.setAttribute('role','alert');
                 (host || field).insertAdjacentElement('afterend',feedback);
-                target.setAttribute('aria-invalid','true');
-                target.setAttribute('aria-describedby',[description,feedback.id].filter(Boolean).join(' '));
+                feedback.setAttribute('data-validation-message','');
+                releaseErrors=[field,...(target===field?[]:[target])].map(control=>associateValidationError(control,feedback));
                 summary.textContent='';
             } else {
                 feedback.classList.add('is-visible');
+                feedback.setAttribute('data-validation-message','');
                 feedback.tabIndex=-1;
             }
             feedback.textContent=message;
             (fieldAvailable ? target : feedback).focus();
             const clear=()=>{
+                delete form.clearRackFeedback;
                 form.removeEventListener('input',correct);
                 form.removeEventListener('change',correct);
-                if(positionHint)positionHint.hidden=false;
+                if(positionHint){positionHint.hidden=false;positionHint.previousElementSibling?.querySelector('select')?.refreshRackPositionFeedback?.();}
                 if (fieldAvailable) {
                     feedback.remove();
-                    target.removeAttribute('aria-invalid');
-                    if (description) target.setAttribute('aria-describedby',description);
-                    else target.removeAttribute('aria-describedby');
+                    for(const release of releaseErrors)release();
                 } else {
                     feedback.textContent='';
                     feedback.classList.remove('is-visible');
                 }
             };
             const correct=event=>{
+                if (positionHint)return;
                 if ((event.target===field||related.includes(event.target)) && event.target.validity?.valid!==false) clear();
             };
             form.clearRackFeedback=clear;
@@ -6335,12 +6358,15 @@ function openIpModal(ip) {
             const device = appState.devices.find(d => d.id === deviceId);
             const rack = appState.racks.find(r => r.id === rackId);
             if (!select) return;
-            const errorField = select.closest('form').querySelector('[data-form-error]');
+            const form=select.form;
+            const errorField=form.querySelector('#rack-assignment-position');
+            form.clearRackFeedback?.();
             select.replaceChildren();
             if (!device || !rack) {
                 select.add(new Option('Select A Device First', ''));
                 select.disabled = true;
-                if (errorField) errorField.textContent = '';
+                updateRackPositionFeedback(select,errorField,'',false);
+                select.dispatchEvent(new Event('device-dropdown-refresh'));
                 return;
             }
             const height = Math.max(1, Number(device.rackUHeight) || (Number(device.rackUEnd) - Number(device.rackUStart) + 1) || 1);
@@ -6351,7 +6377,8 @@ function openIpModal(ip) {
             if (!available.length) {
                 select.add(new Option('No Available Positions', ''));
                 select.disabled = true;
-                if (errorField) errorField.textContent = 'No available positions for this device on the selected face.';
+                updateRackPositionFeedback(select,errorField,'No available positions for this device on the selected face. Choose another face or device.',true);
+                select.dispatchEvent(new Event('device-dropdown-refresh'));
                 return;
             }
             select.disabled = false;
@@ -6362,14 +6389,14 @@ function openIpModal(ip) {
             }
             const positionAvailable = available.includes(Number(preferredU));
             select.value = positionAvailable ? String(preferredU) : '';
-            if (errorField) errorField.textContent = positionAvailable ? ''
-                : 'The selected U position is unavailable. Choose another Start U before saving.';
+            updateRackPositionFeedback(select,errorField,positionAvailable ? ''
+                : 'The selected U position is unavailable. Choose another Start U before saving.',!positionAvailable);
+            select.dispatchEvent(new Event('device-dropdown-refresh'));
         }
 
         async function handleAssignSubmit(e, rackId, defaultSlot) {
             e.preventDefault();
             const form=e.target.closest('form');
-            form.clearRackFeedback?.();
             const selectedDevice=document.getElementById('assign-device-id');
             const startField=document.getElementById('assign-u-start');
             const faceField=document.getElementById('assign-face');
@@ -9756,7 +9783,7 @@ function openIpModal(ip) {
             const platformContainer = document.createElement('div');
             platformContainer.innerHTML = renderSoftwarePlatformFields(form.querySelector('#dev-type')?.value || '', deviceDetailFormValues);
             softwareGrid.appendChild(platformContainer.firstElementChild);
-            // The owner places the one physical-host setup immediately beneath Device Type.
+            // Steve places the one physical-host setup immediately beneath Device Type.
             const hostingFields = sections[0].querySelector('#host-platform-fields');
             if(hostingFields){
                 hostingFields.className='device-editor-hosting wide';
@@ -11438,8 +11465,8 @@ function openIpModal(ip) {
                     themeChoice('system','Use System Setting','fa-desktop','Follow your device appearance') +
                     '</div></section>';
             } else if (section === 'help') {
-                // Open the v2.3.2 user guides at their accepted immutable revision.
-                const guideRoot = 'https://github.com/Caffoot/Caffoot-Lite/blob/4550b2188b82b14049448c84ea326cc57d1825fb/docs/how-tos/features-and-instructions/v2.3.2/';
+                // Open the v2.3.3 user guides at their immutable documentation revision.
+                const guideRoot = 'https://github.com/Caffoot/Caffoot-Lite/blob/8a1484244d962c1724a3ffe20a1c76dd0ef1cd5d/docs/how-tos/features-and-instructions/v2.3.3/';
                 const helpTopics = [
                     ["Getting Started", "Create your administrator on first run and enrol MFA. Administrators choose the optional features and access needed by the team. Fresh installations start with optional features off.", [["Getting Started", "README.md"]]],
                     ["Import From v1.3.3", "Choose a fresh published v1.3.3 JSON export, review required corrections and explicitly confirm replacement. This is a one-way migration, not an ongoing database backup.", [["Legacy Import", "Legacy-Import-and-Docker-Upgrade.md"]]],
@@ -11462,7 +11489,7 @@ function openIpModal(ip) {
                 body = '<section class="settings-panel settings-about"><div class="settings-about-brand">' +
                     '<img src="../assets/caffoot-icon-1024.png" alt="Caffoot hedgehog logo" width="76" height="76">' +
                     renderInterfaceTemplate("settings/about-summary",[]) +
-                    '<div class="settings-about-version"><span>Installed Version</span><strong>Caffoot Lite v2.3.2</strong></div>' +
+                    '<div class="settings-about-version"><span>Installed Version</span><strong>Caffoot Lite v2.3.3</strong></div>' +
                     '<p>Check GitHub Releases for available images and installation information.</p>' +
                     '<p>Manage infrastructure, Staff, equipment custody, Suppliers and Service Desk work using a shared central SQLite database with authorised multi-user access.</p>' +
                     '<h4>Project & Documentation</h4><div class="settings-about-links">' +
@@ -12421,6 +12448,7 @@ function openIpModal(ip) {
             const sideSelect=modal.querySelector('#rack-accessory-form [name="side"]');
             let preferredStart = start;
             function refreshAccessoryOptions() {
+                form.clearRackFeedback?.();
                 const isPatch=typeSelect.value==='patch';
                 const isVertical=!!rackAccessoryTypeDefinitions[typeSelect.value]?.vertical;
                 sideField.style.display=isVertical?'':'none';
@@ -12449,11 +12477,13 @@ function openIpModal(ip) {
                 const positionAvailable = options.includes(preferredStart);
                 startSelect.value = positionAvailable ? String(preferredStart) : '';
                 startSelect.disabled=options.length===0;
-                positionHint.textContent = !options.length
-                    ? 'No available positions for this height and face. Change the height or face.'
+                startSelect.dispatchEvent(new Event('device-dropdown-refresh'));
+                const message = !options.length
+                    ? 'No available positions for this height and face. Change the height or face'+(isVertical?' or choose another side.':'.')
                     : !positionAvailable
                         ? 'The selected U position is unavailable. Choose another Start U before saving.'
                         : options.length+' available starting position'+(options.length===1?'':'s')+' on the '+faceSelect.value+(isVertical?' '+sideSelect.value+' side.':' face.');
+                updateRackPositionFeedback(startSelect,positionHint,message,!positionAvailable);
             }
             typeSelect.addEventListener('change',refreshAccessoryOptions);
             sideSelect.addEventListener('change',refreshAccessoryOptions);
@@ -12469,9 +12499,8 @@ function openIpModal(ip) {
             form.addEventListener('submit',async event=>{
                 event.preventDefault();
                 if(form.dataset.saving==='true')return;
-                form.clearRackFeedback?.();
                 if(startSelect.disabled || !startSelect.value)return showRackFormFeedback(form,
-                    'Choose an available Start U before saving this accessory.',startSelect,[typeSelect,faceSelect,sideSelect,heightInput]);
+                    'Choose an available Start U before saving this accessory.',startSelect,[faceSelect,heightInput,sideSelect,typeSelect]);
                 const data=new FormData(event.currentTarget);
                 const candidate={id:existing?.id||('acc-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)),rackId,type:rackShelfReturnContext?'shelf':String(data.get('type')),name:String(data.get('name')).trim(),face:String(data.get('face')),startU:Number(data.get('startU')),heightU:Number(data.get('heightU')),side:rackAccessoryTypeDefinitions[String(data.get('type'))]?.vertical?String(data.get('side')):null,portCount:String(data.get('type'))==='patch'?Number(data.get('portCount')):null};
                 if(candidate.type==='pdu_vertical'&&outletInput.value!==''){
@@ -13661,8 +13690,19 @@ void (async () => {
       const chevron=document.createElementNS('http://www.w3.org/2000/svg','use');
       chevron.setAttribute('href','#i-chevron');arrow.append(chevron);
       trigger.append(caption,arrow);
-      const label=document.querySelector('label[for="'+select.id+'"]');
-      trigger.setAttribute('aria-label',label?.textContent?.trim()||select.getAttribute('aria-label')||'Select Option');
+      const labels=[...select.labels];
+      const labelText=element=>{
+        const copy=element.cloneNode(true);
+        copy.querySelectorAll('select,button,input,textarea,[aria-hidden="true"]').forEach(control=>control.remove());
+        return copy.textContent.trim();
+      };
+      const labelledBy=(select.getAttribute('aria-labelledby')||'').split(/\s+/).filter(id=>document.getElementById(id));
+      const name=labelledBy.map(id=>labelText(document.getElementById(id))).filter(Boolean).join(' ')||
+        select.getAttribute('aria-label')||labels.map(labelText).filter(Boolean).join(' ')||'Select Option';
+      if(labelledBy.length)trigger.setAttribute('aria-labelledby',labelledBy.join(' '));
+      else trigger.setAttribute('aria-label',name);
+      const description=select.getAttribute('aria-describedby');
+      if(description)trigger.setAttribute('aria-describedby',description);
       trigger.setAttribute('aria-haspopup','listbox');
       trigger.setAttribute('aria-expanded','false');
       const popup=document.createElement('div');
@@ -13671,7 +13711,7 @@ void (async () => {
       const search=document.createElement('input');
       search.type='search';search.className='caffoot-search-input';
       search.placeholder='Search options...';
-      search.setAttribute('aria-label','Search '+trigger.getAttribute('aria-label'));
+      search.setAttribute('aria-label','Search '+name);
       const results=document.createElement('div');
       results.className='caffoot-search-options';
       results.setAttribute('role','listbox');
@@ -13732,7 +13772,11 @@ void (async () => {
         openSearchPopup=close;search.value='';search.focus({preventScroll:true});
       }
       trigger.addEventListener('click',()=>popup.hidden?open():close());
-      if(label)label.addEventListener('click',e=>{e.preventDefault();open();});
+      for(const label of labels)label.addEventListener('click',event=>{
+        if(host.contains(event.target)||trigger.disabled)return;
+        event.preventDefault();
+        open();
+      });
       search.addEventListener('input',draw);
       search.addEventListener('keydown',event=>{
         if(event.key==='Escape'){event.preventDefault();close();trigger.focus();}
@@ -13749,9 +13793,14 @@ void (async () => {
         }
       });
       select.addEventListener('change',sync);
-      select.addEventListener('device-dropdown-refresh',()=>{sync();if(!popup.hidden)draw();});
+      select.addEventListener('device-dropdown-refresh',()=>{
+        sync();
+        if(select.disabled)close();
+        else if(!popup.hidden)draw();
+      });
       // Detached fields are disposed with their modal or page on the next render.
       sync();
+      select.refreshRackPositionFeedback?.();
     }
   }
   document.addEventListener('click',event=>{
@@ -15187,7 +15236,7 @@ void (async () => {
         const validation=draft.accountFormFeedback;
         const wide=accountWideFeedback(draft);
         if(validation)showAccountFormFeedback(form,validation.message.textContent,
-          validation.attributes.map(([field])=>form.elements.namedItem(field.name)),accountWideFeedback(form),false);
+          validation.controls.map((field)=>form.elements.namedItem(field.name)),accountWideFeedback(form),false,validation.canClear);
         else if(wide?.textContent)showAccountFormFeedback(form,wide.textContent,[],accountWideFeedback(form),false);
       }
     }
@@ -15315,18 +15364,20 @@ void (async () => {
     const previous=form.accountFormFeedback;
     if(!previous)return;
     previous.message.remove();
-    for(const [field,invalid,description] of previous.attributes){
-      if(invalid===null)field.removeAttribute('aria-invalid');else field.setAttribute('aria-invalid',invalid);
-      if(description===null)field.removeAttribute('aria-describedby');else field.setAttribute('aria-describedby',description);
-    }
+    for(const release of previous.releases)release();
     delete form.accountFormFeedback;
   }
-  function showAccountFormFeedback(form,message,fields=[],wideFeedback=null,focus=true){
+  function usesSharedAccountValidationStyle(form){
+    return form.matches('#personal-details-form,#my-account-password-change-form,#role-definition-form');
+  }
+  function showAccountFormFeedback(form,message,fields=[],wideFeedback=null,focus=true,canClear=null){
     if(!form?.isConnected)return;
     clearAccountFormFeedback(form);
-    if(wideFeedback)wideFeedback.textContent='';
+    const styleError=usesSharedAccountValidationStyle(form);
+    if(wideFeedback){wideFeedback.textContent='';if(styleError)wideFeedback.removeAttribute('data-validation-message');}
     const controls=fields.filter(field=>field&&!field.disabled&&(!focus||field.getClientRects().length));
     if(!controls.length&&wideFeedback){
+      if(styleError)wideFeedback.setAttribute('data-validation-message','');
       wideFeedback.textContent=message;
       wideFeedback.tabIndex=-1;
       if(focus)wideFeedback.focus();
@@ -15335,16 +15386,13 @@ void (async () => {
     const hint=document.createElement('p');
     hint.id=form.id+'-validation-error';hint.className='account-form-feedback';
     hint.setAttribute('role','alert');hint.textContent=message;
-    const attributes=controls.map(field=>[field,field.getAttribute('aria-invalid'),field.getAttribute('aria-describedby')]);
-    for(const [field,,description] of attributes){
-      field.setAttribute('aria-invalid','true');
-      field.setAttribute('aria-describedby',[description,hint.id].filter(Boolean).join(' '));
-    }
+    if(styleError)hint.setAttribute('data-validation-message','');
+    const releases=controls.map(field=>associateValidationError(field,hint,styleError));
     const group=controls.length>1?controls[0].closest('.access-grid,.support-day'):null;
     if(group)group.after(hint);
     else if(controls.length)controls[0].after(hint);
     else {hint.classList.add('full');form.append(hint);hint.tabIndex=-1;}
-    form.accountFormFeedback={message:hint,attributes};
+    form.accountFormFeedback={message:hint,controls,releases,canClear};
     if(focus)(controls[0]||hint).focus();
   }
   function accountWideFeedback(form){
@@ -15357,11 +15405,12 @@ void (async () => {
   function roleFormFeedback(form,error){
     const wide=form.closest('[data-role-layer]').querySelector('[data-role-feedback]');
     let fields=[];
-    if(error.message==='A role name must contain 1 to 80 printable characters'||error.message==='UNIQUE constraint failed: roles.name')
+    const duplicateName=error.message==='This role name is already in use. Choose a different Role Name.';
+    if(error.message==='A role name must contain 1 to 80 printable characters'||duplicateName)
       fields=[form.elements.name];
     else if(error.message==='Invalid role grants')fields=[...form.querySelectorAll('.access-grid select')];
     else if(error.message==='Invalid role status')fields=[form.elements.enabled];
-    showAccountFormFeedback(form,error.message,fields,wide);
+    showAccountFormFeedback(form,error.message,fields,wide,true,duplicateName?()=>false:null);
   }
   function openRoleEditor(roleId){
     const role=roleCatalogue.find(entry=>entry.id===roleId);
@@ -15383,13 +15432,20 @@ void (async () => {
       delete form.accountValidationPending;
       // Native submission can dispatch a separate invalid event for each field.
       const field=[...form.elements].find(control=>control.willValidate&&!control.validity.valid);
-      if(field)showAccountFormFeedback(form,field.validationMessage,[field],accountWideFeedback(form));
+      if(field){
+        const fieldName=field.name||field.id;
+        showAccountFormFeedback(form,field.validationMessage,[field],accountWideFeedback(form),true,
+          (edited,currentForm)=>edited===currentForm.elements.namedItem(fieldName)&&edited.validity.valid);
+      }
     });
   },true);
   function clearCorrectedAccountFormFeedback(event){
     const field=event.target,form=field.form;
-    const attributes=form?.accountFormFeedback?.attributes;
-    if(attributes?.some(([control])=>control===field)&&attributes.every(([control])=>!control.willValidate||control.validity.valid))
+    const feedback=form?.accountFormFeedback;
+    if(!feedback)return;
+    if(feedback.canClear?feedback.canClear(field,form):
+      !isSelfAccountForm(form)&&feedback.controls.includes(field)&&
+        feedback.controls.every(control=>!control.willValidate||control.validity.valid))
       clearAccountFormFeedback(form);
   }
   document.addEventListener('input',clearCorrectedAccountFormFeedback);
@@ -15398,13 +15454,17 @@ void (async () => {
     if(event.target.id!=='role-definition-form'||!sessionIsAdmin)return;
     event.preventDefault();event.stopImmediatePropagation();
     const layer=roleLayers.at(-1).layer,form=event.target,data=new FormData(form),grants={};
-    clearAccountFormFeedback(form);
-    layer.querySelector('[data-role-feedback]').textContent='';
+    if(form.dataset.validationPending)return;
     roleSections.forEach(section=>{if(data.get(section))grants[section]=data.get(section);});
     const action=layer.roleId?{type:'role.update',roleId:layer.roleId,name:String(data.get('name')).trim(),enabled:data.has('enabled'),grants}:{type:'role.create',roleKey:layer.roleKey,name:String(data.get('name')).trim(),grants};
     // The create contract starts enabled; status can be changed after its first confirmation.
     if(layer.roleId===undefined&&form.elements.enabled.checked===false){layer.querySelector('[data-role-feedback]').textContent='Create the role first, then disable it through a reviewed change.';return;}
-    void previewRoleAction(action).catch(error=>{if(form.isConnected)roleFormFeedback(form,error);});
+    form.dataset.validationPending='true';
+    void previewRoleAction(action).then(()=>{
+      clearAccountFormFeedback(form);
+      layer.querySelector('[data-role-feedback]').textContent='';
+    }).catch(error=>{if(form.isConnected)roleFormFeedback(form,error);})
+      .finally(()=>{delete form.dataset.validationPending;});
   },true);
   document.addEventListener('click',event=>{
     const button=event.target.closest('[data-role-command]');if(!button||!sessionIsAdmin)return;
@@ -15610,13 +15670,15 @@ void (async () => {
     const profileForm=layer.querySelector('#user-editor-profile-form');
     const oldFeedback=profileForm?.querySelector('[data-profile-error]');
     const draft=preserveProfile&&profileForm?{values:Object.fromEntries(new FormData(profileForm)),revision:profileForm.dataset.revision,
-      feedback:oldFeedback&&!oldFeedback.hidden?{message:oldFeedback.textContent,field:oldFeedback.dataset.profileErrorField}:null}:null;
+      feedback:oldFeedback&&!oldFeedback.hidden?{message:oldFeedback.textContent,
+        field:oldFeedback.dataset.profileErrorField,canClear:oldFeedback.profileErrorCanClear}:null}:null;
     layer.innerHTML=renderUserWorkspace(user);
     if(draft){
       const form=layer.querySelector('#user-editor-profile-form');
       for(const [name,value] of Object.entries(draft.values))form.elements[name].value=value;
       form.dataset.revision=draft.revision;
-      if(draft.feedback)showUserProfileFeedback(form,draft.feedback.message,form.elements.namedItem(draft.feedback.field||''),false);
+      if(draft.feedback)showUserProfileFeedback(form,draft.feedback.message,
+        form.elements.namedItem(draft.feedback.field||''),false,draft.feedback.canClear);
     }
     if(!preserveProfile||!staffAccountEditor.savedProfile){
       staffAccountEditor.savedProfile=Object.fromEntries(new FormData(layer.querySelector('#user-editor-profile-form')));
@@ -15654,29 +15716,40 @@ void (async () => {
   function clearUserProfileFeedback(form){
     const feedback=form.querySelector('[data-profile-error]');
     if(!feedback)return;
-    const field=feedback.dataset.profileErrorField?form.elements.namedItem(feedback.dataset.profileErrorField):null;
-    if(field){
-      field.removeAttribute('aria-invalid');
-      const descriptions=(field.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&id!==feedback.id);
-      if(descriptions.length)field.setAttribute('aria-describedby',descriptions.join(' '));else field.removeAttribute('aria-describedby');
-    }
+    feedback.releaseValidationError?.();
+    delete feedback.releaseValidationError;
     delete feedback.dataset.profileErrorField;
+    delete feedback.profileErrorCanClear;
     feedback.hidden=true;feedback.textContent='';form.append(feedback);
+  }
+  const profileDetailFields={
+    firstName:['First Name',100],lastName:['Surname',100],
+    displayName:['Display Name',120],email:['Email Address',254]
+  };
+  function profileDetailKey(message){
+    return /^Invalid personal detail: (firstName|lastName|displayName|email)$/.exec(message)?.[1];
+  }
+  function profileValidationMessage(message){
+    const key=profileDetailKey(message);
+    if(!key)return message;
+    const [label,limit]=profileDetailFields[key];
+    return label+' must contain no more than '+limit+' characters and no control characters.';
   }
   function profileValidationField(form,message){
     if(message===RESERVED_ACCOUNT_NAME_MESSAGE)return form.elements.namedItem('displayName');
     if(message==='Enter a valid email address')return form.elements.namedItem('email');
-    const name=/^Invalid personal detail: (firstName|lastName|displayName|email)$/.exec(message)?.[1];
+    const name=profileDetailKey(message);
     return name?form.elements.namedItem(name):null;
   }
-  function showUserProfileFeedback(form,message,field=null,focus=true){
+  function showUserProfileFeedback(form,message,field=null,focus=true,canClear=null){
     clearUserProfileFeedback(form);
     const feedback=form.querySelector('[data-profile-error]');
+    feedback.setAttribute('data-validation-message','');
     feedback.textContent=message;feedback.hidden=false;
+    feedback.profileErrorCanClear=canClear;
     if(field){
       feedback.id='user-editor-profile-error';feedback.dataset.profileErrorField=field.name;
-      field.setAttribute('aria-invalid','true');
-      field.setAttribute('aria-describedby',[(field.getAttribute('aria-describedby')||''),feedback.id].filter(Boolean).join(' '));
+      feedback.releaseValidationError=associateValidationError(field,feedback);
       field.insertAdjacentElement('afterend',feedback);
       if(focus)field.focus();
     }else if(focus)feedback.focus();
@@ -15684,7 +15757,9 @@ void (async () => {
   document.addEventListener('input',event=>{
     const form=event.target.closest('#user-editor-profile-form');
     if(!form||!staffAccountEditor?.layer.contains(form))return;
-    if(form.querySelector('[data-profile-error]')?.dataset.profileErrorField===event.target.name&&event.target.validity.valid)clearUserProfileFeedback(form);
+    const feedback=form.querySelector('[data-profile-error]');
+    if(feedback?.dataset.profileErrorField===event.target.name&&feedback.profileErrorCanClear?.(event.target))
+      clearUserProfileFeedback(form);
     syncUserWorkspaceCloseLabel();
   });
   function requestUserWorkspaceClose(){
@@ -15702,10 +15777,13 @@ void (async () => {
     const form=editor.layer.querySelector('#user-editor-profile-form');
     // Reveal the first invalid field and give one inline correction.
     const invalid=[...form.elements].find(field=>field.willValidate&&!field.validity.valid);
-    if(invalid){selectAccountTab('personal');showUserProfileFeedback(form,invalid.validationMessage,invalid);return;}
+    if(invalid){
+      selectAccountTab('personal');
+      showUserProfileFeedback(form,invalid.validationMessage,invalid,true,field=>field.validity.valid);
+      return;
+    }
     const profile=Object.fromEntries(new FormData(form));
     profile.revision=form.dataset.revision;
-    clearUserProfileFeedback(form);
     editor.savingProfile=true;
     form.setAttribute('aria-busy','true');
     const controls=[...editor.layer.querySelectorAll('button,input,select')].map(control=>[control,control.disabled]);
@@ -15718,7 +15796,10 @@ void (async () => {
       if(staffAccountEditor===editor){
         selectAccountTab('personal');
         controls.forEach(([control,disabled])=>control.disabled=disabled);
-        showUserProfileFeedback(form,error.message,profileValidationField(form,error.message));
+        const canClear=error.message===RESERVED_ACCOUNT_NAME_MESSAGE
+          ?field=>!isReservedAccountName(field.value):null;
+        showUserProfileFeedback(form,profileValidationMessage(error.message),
+          profileValidationField(form,error.message),true,canClear);
       }
       return;
     }finally{
@@ -15959,9 +16040,11 @@ void (async () => {
     const submit=Array.from(form.elements).find(control=>control.matches('button[type="submit"]'));
     if(!submit||submit.disabled)return;
     const data=new FormData(form);
-    clearAccountFormFeedback(form);
     const wideFeedback=accountWideFeedback(form);
-    if(wideFeedback)wideFeedback.textContent='';
+    if(!usesSharedAccountValidationStyle(form)){
+      clearAccountFormFeedback(form);
+      if(wideFeedback)wideFeedback.textContent='';
+    }
     submit.disabled=true;
     void (async()=>{
       if(id==='personal-details-form'){
@@ -15997,6 +16080,8 @@ void (async () => {
         const result=await postInventory('/api/account/mfa/start',{password:data.get('password')});
         const panel=document.getElementById('my-account-mfa-setup-details');
         document.getElementById('my-account-mfa-setup-key').textContent=result.mfaSecret;
+        clearAccountFormFeedback(form);
+        if(wideFeedback)wideFeedback.textContent='';
         form.hidden=true;panel.hidden=false;
         const holder=document.getElementById('my-account-mfa-setup-qr');
         try{
@@ -16009,7 +16094,17 @@ void (async () => {
         window.location.assign('/setup');
       }
     })().catch(error=>{
-      showAccountFormFeedback(form,error.message,[selfAccountValidationField(form,error.message)],wideFeedback);
+      let canClear=null;
+      if(id==='my-account-password-change-form'&&error.message==='The new passwords do not match.'){
+        canClear=(field,currentForm)=>['newPassword','confirmPassword'].includes(field.name)&&
+          field.validity.valid&&currentForm.elements.newPassword.validity.valid&&
+          currentForm.elements.confirmPassword.validity.valid&&
+          currentForm.elements.newPassword.value===currentForm.elements.confirmPassword.value;
+      }else if(id==='personal-details-form'&&error.message===RESERVED_ACCOUNT_NAME_MESSAGE){
+        canClear=field=>field.name==='displayName'&&!isReservedAccountName(field.value);
+      }
+      showAccountFormFeedback(form,profileValidationMessage(error.message),
+        [selfAccountValidationField(form,error.message)],wideFeedback,true,canClear);
     }).finally(()=>{delete form.dataset.saving;submit.disabled=false;});
   },true);
   document.addEventListener('change',event=>{
@@ -16220,7 +16315,7 @@ void (async () => {
         .then(()=>showToast('Example command copied. Verify your actual data mount.'))
         .catch(()=>showToast('Clipboard unavailable. Select and copy the command manually.','error'));
     }else if(action==='settings-screen-guidance'){
-      window.open('https://github.com/Caffoot/Caffoot-Lite/blob/4550b2188b82b14049448c84ea326cc57d1825fb/docs/how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation','_blank','noopener,noreferrer');
+      window.open('https://github.com/Caffoot/Caffoot-Lite/blob/8a1484244d962c1724a3ffe20a1c76dd0ef1cd5d/docs/how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation','_blank','noopener,noreferrer');
     }else if(action==='reset-smtp-settings'){
       if(document.querySelector('#smtp-settings-form[data-saving="true"]'))return;
       renderContent(true);
@@ -16232,7 +16327,7 @@ void (async () => {
     const form=event.target.closest('#smtp-settings-form');
     if(form&&['authenticate','security'].includes(event.target.name)){
       updateSmtpFields(form);
-      if(form.accountFormFeedback?.attributes.some(([field])=>field.disabled||!field.getClientRects().length))
+      if(form.accountFormFeedback?.controls.some((field)=>field.disabled||!field.getClientRects().length))
         clearAccountFormFeedback(form);
     }
   });

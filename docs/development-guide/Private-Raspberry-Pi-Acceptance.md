@@ -1,6 +1,6 @@
-# Private Raspberry Pi Acceptance — Owner Runbook
+# Private Raspberry Pi Acceptance — Steve’s Runbook
 
-Use this procedure for each explicitly authorised private acceptance build. Alan and Dave follow the same sequence. Agree the scope with the product owner and explain the purpose and expected result of each test before starting it. Reuse accepted automated and manual results where they still apply. Repeat a successful test only for a technical reason, such as a change to the behaviour it covered.
+Use this procedure for each explicitly authorised private acceptance build. Alan and Dave follow the same sequence. Agree the scope with Steve and explain the purpose and expected result of each test before starting it. Reuse accepted automated and manual results where they still apply. Repeat a successful test only for a technical reason, such as a change to the behaviour it covered.
 
 **Production is outside development testing.** Read its container name, image and mounts only to confirm separation. Do not deploy, sign in to test, change configuration, copy live data or use the production volume. All unrelated stacks are out of scope.
 
@@ -28,7 +28,7 @@ Expect the private Portainer stack and container `caffoot-test` on HTTPS port 84
 
 ## 2. Back Up Test Data Where Required
 
-Confirm which test data is disposable and which needs preserving. Before an update that must preserve records, make a [complete stopped-volume backup](../how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation) of the **test** volume and retain its matching image. Stop the test container only. Keep any backups and matching images needed for recovery. Recovery and rollback rehearsals require a separately agreed, concise procedure; do not start one here or weaken a mandatory release check.
+Confirm which test data is disposable and which needs preserving. Before an update that must preserve records, make a [complete stopped-volume backup](../how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation) of the **test** volume and retain its matching image. Stop the test container only. Keep any backups and matching images needed for recovery. Recovery and rollback rehearsals require a separately agreed, concise procedure; do not start one here or weaken a mandatory release check.
 
 <a id="2-the-four-familiar-ssh-commands"></a>
 
@@ -46,7 +46,7 @@ Continue only when the checkout is clean and on the approved branch. If the reus
 git pull --ff-only origin APPROVED_BRANCH && git rev-parse HEAD && git status --short --branch
 ```
 
-Compare the **full** returned SHA with the owner-approved SHA. Stop on any mismatch, local changes, detached HEAD or failed fast-forward. Do not reset, force-pull or substitute the current checkout SHA for the approved value.
+Compare the **full** returned SHA with the SHA Steve approved. Stop on any mismatch, local changes, detached HEAD or failed fast-forward. Do not reset, force-pull or substitute the current checkout SHA for the approved value.
 
 ```sh
 python3 scripts/build_private_acceptance.py --expected-branch APPROVED_BRANCH --expected-commit APPROVED_FULL_SHA
@@ -95,6 +95,6 @@ When onboarding or general requests are in scope, verify a fresh installation se
 
 Record the exact commit, image ID and revision, architecture, native browser/device, checks performed and reused, actual outcomes and remaining limitations in the existing acceptance record. Keep unrun or blocked checks separate from passes. Follow the [existing release safeguards](../standards/Security-Fixes-and-Releases.md); private acceptance does not approve release, merge, publication or production deployment.
 
-After owner approval, remove only named obsolete development images and temporary test volumes that are no longer in use or needed for recovery. Keep the active test volume and matching recovery images. Never use global Docker pruning. Stop when the agreed acceptance criteria are met and report any outstanding release gates.
+After Steve approves, remove only named obsolete development images and temporary test volumes that are no longer in use or needed for recovery. Keep the active test volume and matching recovery images. Never use global Docker pruning. Stop when the agreed acceptance criteria are met and report any outstanding release gates.
 
 See [Development Status](Development-Status.md) for accepted native results and limitations. Historical references: [approved private testing arrangement](https://github.com/Caffoot/Caffoot-Lite/issues/351#issuecomment-6891505360), [Stage 6 plan](https://github.com/Caffoot/Caffoot-Lite/issues/351#issuecomment-7020041373), [Stage 6.5 sign-off](https://github.com/Caffoot/Caffoot-Lite/issues/351#issuecomment-7133639567) and the [original dated runbook](https://github.com/Caffoot/Caffoot-Lite/blob/0757e7e375160daf40153d636a375f5b042c474b/docs/development-guide/Private-Raspberry-Pi-Acceptance.md). They record earlier decisions and do not authorise a new acceptance run.

@@ -137,8 +137,8 @@ The following permission-scoped outputs support the directory forms:
   never returns general unlinked archived Departments, Staff records or other
   Departments management information, and cannot be used for mutation.
 - `GET /api/departments` and `GET /api/departments/{id}` additionally include
-  `canDelete`, computed by the server against Staff current and historic
-  Department associations. This is a display hint, **not** authorisation:
+  `canDelete`, computed by the server against current and historical Staff,
+  Device assignment and Stock associations for the Department. This is a display hint, **not** authorisation:
   deletion still performs the original transactional association check.
 - `GET /api/session` retains `can_enter_inventory` with its original meaning,
   and adds `can_enter_workspace` plus the current user's effective
@@ -148,7 +148,7 @@ The following permission-scoped outputs support the directory forms:
 - The signed-in Staff Member form uses the existing POST directory endpoints.
   Optional account creation still requires a verified administrator; Staff
   editing employment status and login status uses the linked-login safeguards described below. The approved two-column
-  layout uses the owner's accepted Cancel / Save Staff Member controls.
+  layout uses the Cancel / Save Staff Member controls Steve accepted.
 
 ## Transaction And Lifecycle Rules
 
@@ -174,7 +174,7 @@ Reactivation permits new membership again.
 
 Department deletion checks current Staff references and historical Staff Department
 IDs recorded in the existing audit history, including the former Department when
-membership is removed. Such Departments must be archived instead. Device assignments and stock relationships also protect referenced Departments. The draft correction retrieves the latest `canDelete` value using the existing Department GET before displaying Manage Department from either entry point; the delete request still checks current and historical relationships on the server. See [Device Assignments](Device-Assignments.md); extending a relationship must preserve its current and historical deletion safeguards.
+membership is removed. Such Departments must be archived instead. Device assignments and stock relationships also protect referenced Departments. The application retrieves the latest `canDelete` value using the existing Department GET before displaying Manage Department from either entry point. A duplicate Department name returns HTTP 409 with `code: "duplicate_department_name"`; the editor associates the message with **Department Name**. Other directory conflicts retain their generic response. The delete request still checks current and historical relationships on the server. See [Device Assignments](Device-Assignments.md); extending a relationship must preserve its current and historical deletion safeguards.
 
 ## Static Test References
 
