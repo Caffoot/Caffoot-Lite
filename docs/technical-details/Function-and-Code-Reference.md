@@ -1,10 +1,14 @@
 # Function And Code Reference
 
-The [pinned v2.3.2 Function Index](Function-Index.md#scope-and-how-to-read-this-reference) records the inherited function definitions at their original revisions. The [earlier IPAM and Service Desk checkpoint](Function-Index.md#corrected-ipam-virtual-drives-and-service-desk--v232) remains historical. The later [Server fieldset correction](https://github.com/Caffoot/Caffoot-Lite/commit/c5a22affe96f80ad45d743148ea99ae8426c56bf) constrains the searchable Device Address control within the DHCP and DNS rows without changing the editor functions or popup behaviour.
+The [pinned Function Index](Function-Index.md#scope-and-how-to-read-this-reference) records the current v2.3.3 correction source and preserves earlier snapshots. The [earlier IPAM and Service Desk checkpoint](Function-Index.md#corrected-ipam-virtual-drives-and-service-desk--v232) remains historical. The later [Server fieldset correction](https://github.com/Caffoot/Caffoot-Lite/commit/c5a22affe96f80ad45d743148ea99ae8426c56bf) constrains the searchable Device Address control within the DHCP and DNS rows without changing the editor functions or popup behaviour.
 
 > **Historical v2.3.0 source references.** The [#521 naming checkpoint `2803903`](https://github.com/Caffoot/Caffoot-Lite/tree/28039032b91d231854190c6bedfc20413cc5eaf2) and the [shared live JSON validation update](#shared-live-json-field-validation) record the original development evidence. The original v2.3.0 index and reference use the same [application source](https://github.com/Caffoot/Caffoot-Lite/tree/31414de197d3e2282d120ce71ab775067ec58ebe).
 
 This guide connects user actions, browser components, API operations and SQLite writers. Its earlier source baseline is recorded below. The [Function Index](Function-Index.md) lists individual definitions, source locations, local call sites and callback ownership. Follow its links for signatures and implementation details.
+
+## Shared Form Validation — v2.3.3
+
+Rack placement, Stock readiness, Staff and Department forms, and account and role editors reuse the shared [validation association helper](../../interface/loader.js) and [theme rules](../../interface/styles/themes.css). The helper adds the field’s error description without replacing existing help and removes only the association it owns. Each affected form still decides which field or group owns a message, when the cause has been corrected, and how a server rejection is presented. Existing validation, permissions and protected writes remain authoritative. The danger cue is separate from keyboard focus.
 
 ## Onboarding And General Requests — v2.3.2
 
