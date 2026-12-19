@@ -113,7 +113,7 @@ Existing accounts with reserved usernames keep their usernames and can still sig
 
 | Tab | What To Review Or Change |
 | --- | --- |
-| Personal Details | Read-only Sign-in Username, First Name, Surname, Display Name and Email Address, with verification shown below the email input. **Save Personal Details & Close Window** saves changed details before closing; the button reads **Close Window** when details are unchanged. |
+| Personal Details | Read-only Sign-In Username, First Name, Surname, Display Name and Email Address, with verification shown below the email input. **Save Personal Details & Close Window** saves changed details before closing; the button reads **Close Window** when details are unchanged. |
 | Roles | Assigned Roles and the existing individual role-change previews and confirmations. |
 | Permissions | Inherited, Override and Effective section levels. Individual changes still require the existing review and confirmation. |
 | Account Controls | Employment Status, Enable Login/Disable Login, administrator eligibility, Reset Password and Delete User, with their existing restrictions. |
@@ -359,7 +359,7 @@ The [Security illustration above](#voluntary-enrolment-and-eligible-removal) als
 
 ### Save Your Personal Details In My Account
 
-Open **My Account → Overview → Personal Details**. Edit First Name, Surname, Display Name or Email Address and select **Save Personal Details** to save them. Field-specific errors appear at the relevant input; failures that affect the entire save appear once for the form. Moving to another My Account tab or another section does not save your changes. If a Display Name is rejected, follow the [reserved name rules](#reserved-account-names), correct or clear the field, and select **Save Personal Details** again.
+Open **My Account → Overview → Personal Details**. Edit First Name, Surname, Display Name or Email Address and select **Save Personal Details** to save them. Leave Display Name blank to use your username. Field-specific errors appear at the relevant input; failures that affect the entire save appear once for the form. Moving to another My Account tab or another section does not save your changes. If a Display Name is rejected, follow the [reserved name rules](#reserved-account-names), correct or clear the field, and select **Save Personal Details** again.
 
 If you try to leave with changes you haven’t saved, select **Keep Editing** to stay on the form with your entries intact, or **Discard Changes** to continue without saving. Discarding leaves your previously saved details unchanged. If you restore all edited fields to their original values, you can leave without a prompt.
 
