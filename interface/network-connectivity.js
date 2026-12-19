@@ -614,6 +614,10 @@
         if (!count) return null;
         return {
             count,
+            previewRanges() {
+                return ranges.map(row => ({start:row.offset + 1, end:row.offset + row.count,
+                    first:row.first, type:row.portType}));
+            },
             display(index) {
                 const group = ranges.find(row => row.offset < index && index - row.offset <= row.count);
                 if (!group) return null;
@@ -660,6 +664,10 @@
         }
         return {
             count, recordedGroup,
+            previewRanges() {
+                return membershipRanges().map(row => ({start:row.start, end:row.end, first:row.start,
+                    type:groups.find(group => group.id === row.id)?.portType}));
+            },
             groupCounts() {
                 const counts = new Map(groups.map(group => [group.id, 0]));
                 for (const {start, end, id} of membershipRanges())

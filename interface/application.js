@@ -9682,7 +9682,7 @@ function openIpModal(ip) {
             const updatePreview = mountEquipmentDraftPreview(preview, graphics);
             overview.prepend(preview);
             const descriptor = {
-                ...device.typeDetails, type:device.type, mountType:device.mountType, deviceForm:true,
+                ...device.typeDetails, type:device.type, mountType:device.mountType, deviceForm:true, generalPreview:true,
                 rackUHeight: rackPersistenceBridge?.canRead() ? device.rackUHeight : '',
                 pduMountingOrientation:device.pduMountingOrientation
             };
@@ -9707,7 +9707,7 @@ function openIpModal(ip) {
                 const mountType = form.querySelector('#dev-mount-type')?.value;
                 const draftValue = field => form.querySelector('[data-device-detail-field="' + field + '"]')?.value;
                 const descriptor = {
-                    type, mountType, deviceForm: true,
+                    type, mountType, deviceForm: true, generalPreview: true,
                     rackUHeight: mountType === 'Rack Mounted' && rackPersistenceBridge?.canRead()
                         ? form.querySelector('#dev-rack-height')?.value : '',
                     portCount: draftValue('portCount'),

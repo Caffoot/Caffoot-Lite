@@ -1269,54 +1269,85 @@
             const span = rack ? banks === 6 ? 148 : 908 : 360;
             const rows = !rack && total <= 8 ? 1 : 2;
             const columns = Math.ceil(total / rows);
-            const columnsPerBank = Math.ceil(columns / banks);
-            const pitch = columnsPerBank ? (span - 8) / columnsPerBank : 30;
-            // Below this pitch a port face and its number no longer stay distinguishable.
-            const fits = pitch >= 21;
-            return {kind:'network', total, fits, rack, banks, span, rows, columns};
+            return {kind:'network', total, fits:true, rack, banks, span, rows, columns};
         }
         if (outletFormTypes.has(type)) {
             const kind = formOutletKind(descriptor);
             const total = countOf(type === 'ups' ? descriptor.powerOutlets : descriptor.pduOutletCount);
             const pitch = Math.max(1, kind === 'ups' ? 390 : kind === 'vertical-pdu' ? 280 : 470) /
                 Math.max(kind === 'ups' ? 4 : 8, kind === 'ups' ? Math.ceil(total / 2) : total);
-            return {kind, total, fits:pitch >= (kind === 'vertical-pdu' ? 23 : 37)};
+            return {kind, total, fits:descriptor.generalPreview || pitch >= (kind === 'vertical-pdu' ? 23 : 37)};
         }
         return null;
     }
 
+    function formConnector(type) {
+        return /^Q?SFP/i.test(type) ? 'sfp' : /RJ.?45|ETHERNET/i.test(type)
+            ? 'rj45' : type ? 'other' : 'unrecorded';
+    }
+
+    function formConnectorMarkup(type) {
+        const icon = window.caffootNetworkConnectivity.portIcon(type);
+        icon.firstElementChild.setAttribute('fill', '#68737e');
+        icon.firstElementChild.setAttribute('stroke', '#a0a9b2');
+        return icon.innerHTML;
+    }
+
+    function drawConnectorRun({id, x, y, pitch, across, count, first, last, step, type, markup}) {
+        // Keep sub-pixel repetitions in SVG rather than allocating a DOM node per connector.
+        // The full numbering and interval stay with each run; Hardware shows individual labels.
+        const width = across ? pitch : 94, height = across ? 40 : pitch;
+        return `<defs><pattern id="${id}" patternUnits="userSpaceOnUse" x="${x}" y="${y}" width="${width}" height="${height}">${markup}</pattern></defs>`
+            + `<rect x="${x}" y="${y}" width="${across ? count * pitch : width}" height="${across ? height : count * pitch}"`
+            + ` fill="url(#${id})" data-connector-count="${count}" data-connector-first="${first}"`
+            + ` data-connector-last="${last}" data-connector-step="${step}" data-art-connector="${type}"/>`;
+    }
+
     function drawFormNetwork(descriptor, layout, base) {
         const {rack, banks, span, rows, columns, total} = layout;
-        const modules = window.caffootNetworkConnectivity;
-        let body = '';
-        for (let index = 0; index < total; index += 1) {
-            const column = Math.floor(index / rows), row = index % rows;
-            const baseColumns = Math.floor(columns / banks);
-            const remainder = columns % banks;
-            const firstBanks = (baseColumns + 1) * remainder;
-            const bank = column < firstBanks ? Math.floor(column / (baseColumns + 1))
-                : remainder + Math.floor((column - firstBanks) / baseColumns);
-            const local = column - bank * baseColumns - Math.min(bank, remainder);
-            const slots = Math.max(rack ? banks === 6 ? 4 : 24 : 8, baseColumns + Number(bank < remainder));
+        const bankColumns = Math.floor(columns / banks), remainder = columns % banks;
+        const ranges = () => descriptor.portModel?.previewRanges?.() ?? [{start:1, end:total, first:1}];
+        const flip = row => row ? 'translate(0,27) scale(1,-1)' : '';
+        let body = '', serial = 0;
+        for (let bank = 0; bank < banks; bank += 1) {
+            const used = bankColumns + Number(bank < remainder);
+            const slots = Math.max(rack ? banks === 6 ? 4 : 24 : 8, used);
             const pitch = rack && banks === 6 && slots === 4 ? 35 : (span - 8) / slots;
-            const x = (rack ? 30 + bank * 152 : 232) + local * pitch;
-            const y = rack ? 43 + row * 32 : 34 + row * 32;
-            const port = descriptor.portModel?.display(index + 1);
-            const number = port?.number ?? index + 1;
-            const recordedType = port?.type || '';
-            const icon = modules.portIcon(recordedType);
-            const face = icon.firstElementChild;
-            face.setAttribute('fill', '#68737e');
-            face.setAttribute('stroke', '#a0a9b2');
-            const size = Math.min(1, (pitch - 2) / 30);
-            const flip = row ? 'translate(0,27) scale(1,-1)' : '';
-            const connector = /^Q?SFP/i.test(recordedType) ? 'sfp' : /RJ.?45|ETHERNET/i.test(recordedType)
-                ? 'rj45' : recordedType ? 'other' : 'unrecorded';
-            const labelY = row ? 27 * size + 9 : -2;
-            body += `<g data-art-port="${number}" data-art-connector="${connector}" transform="translate(${x},${y})">
-`
-                + `<g transform="scale(${size}) ${flip}">${icon.innerHTML}</g>`
-                + `<text x="${15 * size}" y="${labelY}" fill="#fff" font-size="9" text-anchor="middle">${number}</text></g>`;
+            const left = rack ? 30 + bank * 152 : 232;
+            const top = rack ? 43 : 34;
+            const start = (bank * bankColumns + Math.min(bank, remainder)) * rows + 1;
+            const end = Math.min(total, start - 1 + used * rows);
+            const size = Math.min(1, (pitch - Math.min(2, pitch / 8)) / 30);
+            if (pitch < 1) {
+                for (const range of ranges()) {
+                    const low = Math.max(start, range.start), high = Math.min(end, range.end);
+                    for (let row = 0; row < rows; row += 1) {
+                        const first = low + (row + rows - (low - start) % rows) % rows;
+                        if (first > high) continue;
+                        const count = Math.floor((high - first) / rows) + 1;
+                        const number = range.first + (first - range.start);
+                        const x = left + Math.floor((first - start) / rows) * pitch;
+                        const y = top + row * 32;
+                        body += drawConnectorRun({id:'preview-connector-' + serial++, x, y,
+                            pitch, across:true, count, first:number, last:number + (count - 1) * rows,
+                            step:rows, type:formConnector(range.type || ''),
+                            markup:`<g transform="scale(${size}) ${flip(row)}">${formConnectorMarkup(range.type || '')}</g>`});
+                    }
+                }
+                continue;
+            }
+            for (let index = start; index <= end; index += 1) {
+                const position = index - start, row = position % rows;
+                const x = left + Math.floor(position / rows) * pitch, y = top + row * 32;
+                const port = descriptor.portModel?.display(index);
+                const number = port?.number ?? index;
+                const type = port?.type || '';
+                const font = Math.min(9, pitch / (0.65 * String(number).length));
+                const labelY = row ? 27 * size + font : -2;
+                body += `<g data-art-port="${number}" data-art-connector="${formConnector(type)}" transform="translate(${x},${y})">`
+                    + `<g transform="scale(${size}) ${flip(row)}">${formConnectorMarkup(type)}</g>`
+                    + `<text x="${15 * size}" y="${labelY}" fill="#fff" font-size="${font}" text-anchor="middle">${number}</text></g>`;
+            }
         }
         return base.replace('</svg>', body + '</svg>');
     }
@@ -1328,13 +1359,24 @@
         const [width, height, columns, span] = vertical ? [104, 290, 1, 280]
             : ups ? [400, 140, Math.ceil(count / 2), 390] : [480, 72, count, 470];
         const pitch = span / (vertical ? count : columns);
-        const sockets = Array.from({length: count}, (_, index) => {
-            const size = Math.min(1, (pitch - 3) / (vertical ? 35 : ups ? 94 : 56));
-            const x = vertical ? 10 : 5 + index % columns * pitch;
-            const y = vertical ? 5 + index * pitch : 5 + Math.floor(index / columns) * 66;
-            const body = vertical ? verticalOutletBody : ups ? upsOutletBody : horizontalOutletBody;
-            return `<g transform="translate(${x},${y}) scale(${size})">${body}<text x="${vertical ? 45 : ups ? 47 : 28}" y="${vertical ? 18 : 43}" fill="#fff" font-size="9" text-anchor="${vertical ? 'start' : 'middle'}">Outlet ${index + 1}</text></g>`;
-        });
+        const size = Math.min(1, (pitch - Math.min(3, pitch / 4)) / (vertical ? 35 : ups ? 94 : 56));
+        const body = vertical ? verticalOutletBody : ups ? upsOutletBody : horizontalOutletBody;
+        const sockets = [];
+        if (pitch < 1) {
+            for (let row = 0; row < (ups ? 2 : 1); row += 1) {
+                const first = row * columns + 1;
+                const length = ups ? Math.min(columns, count - first + 1) : count;
+                sockets.push(drawConnectorRun({id:'preview-outlets-' + row, x:vertical ? 10 : 5,
+                    y:5 + row * 66, pitch, across:!vertical, count:length, first, last:first - 1 + length,
+                    step:1, type:'outlet', markup:`<g transform="scale(${size})">${body}</g>`}));
+            }
+        } else {
+            for (let index = 0; index < count; index += 1) {
+                const x = vertical ? 10 : 5 + index % columns * pitch;
+                const y = vertical ? 5 + index * pitch : 5 + Math.floor(index / columns) * 66;
+                sockets.push(`<g transform="translate(${x},${y}) scale(${size})">${body}<text x="${vertical ? 45 : ups ? 47 : 28}" y="${vertical ? 18 : 43}" fill="#fff" font-size="9" text-anchor="${vertical ? 'start' : 'middle'}">Outlet ${index + 1}</text></g>`);
+            }
+        }
         return shape(width, height, `<rect width="${width}" height="${height}" rx="4" fill="#252a30"/>${sockets.join('')}`);
     }
 
