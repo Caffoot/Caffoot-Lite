@@ -1,6 +1,6 @@
 # Caffoot Lite — Versioned Guides
 
-## v2.3.3 — Connected Infrastructure
+## v2.3.3 — Bug Fixes And Corrections
 
 Read the [v2.3.3 guides](../../how-tos/features-and-instructions/v2.3.3/README.md), [installation instructions](../../how-tos/features-and-instructions/v2.3.3/Installation.md) and [release notes](../../historical/release-notes/Release-Notes-v2.3.3.md). Verify availability on [GitHub Releases][github-releases] before using the installation examples.
 
