@@ -8,18 +8,13 @@ Caffoot Lite aims to be the best free, open-source, self-hosted IT management pl
 
 ## Available Now
 
-### v2.3.3 — Connected Infrastructure
+### v2.3.3 — Bug Fixes And Corrections
 
 Use the [v2.3.3 guides](docs/how-tos/features-and-instructions/v2.3.3/README.md), [installation instructions](docs/how-tos/features-and-instructions/v2.3.3/Installation.md) and [release notes](docs/historical/release-notes/Release-Notes-v2.3.3.md). Verify the release on [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) and confirm image availability for your host architecture before installing or upgrading. The release notes describe what is included; roadmap proposals do not establish delivery.
 
 ## In Development
 
-See [Development Status](docs/development-guide/Development-Status.md#current-boundary--v233) for the actual position. The remaining [Milestone 02](https://github.com/Caffoot/Caffoot-Lite/milestone/21) proposals are design references, not a list of delivered features. Coordinate the shared connectivity, VLAN and dependency models before detailed design. These proposals require separate design and implementation approval.
-
-- [#235](https://github.com/Caffoot/Caffoot-Lite/issues/235): port-to-port connectivity and network topology.
-- [#315](https://github.com/Caffoot/Caffoot-Lite/issues/315): VLAN membership.
-- [#314](https://github.com/Caffoot/Caffoot-Lite/issues/314): equipment relationships and dependencies.
-- [#313](https://github.com/Caffoot/Caffoot-Lite/issues/313): UPS and PDU power connections and dependencies.
+See [Development Status](docs/development-guide/Development-Status.md#current-boundary--v233) for the actual position. v2.3.3 is a bug-fix and correction release only, with no new features. The [release notes](docs/historical/release-notes/Release-Notes-v2.3.3.md) will list the verified corrections. Remaining [Milestone 02](https://github.com/Caffoot/Caffoot-Lite/milestone/21) feature proposals are deferred without a new release assignment.
 
 <a id="what-comes-next"></a>
 
