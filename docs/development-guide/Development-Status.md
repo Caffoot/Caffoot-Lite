@@ -8,7 +8,7 @@
 
 ## Current Boundary — v2.3.3
 
-Steve has restricted v2.3.3 to bug fixes and corrections only. No new features are authorised. v2.3.2 remains the published application and website baseline; the independent website version is v1.0.0. The v2.3.3 image and release are not yet available. Verify both before promoting or using the installation examples.
+Steve has restricted repository preparation for v2.3.3 and its release scope to bug fixes and corrections only. No new features are authorised. v2.3.2 remains the published application and website baseline; the independent website version is v1.0.0. The v2.3.3 image and release are not yet available. Verify both before promoting or using the installation examples.
 
 The branch starts from protected main at [`da13c00`](https://github.com/Caffoot/Caffoot-Lite/commit/da13c007cc7c19e8ea944cf3cb04a87502ca2eb3) and retains schema 37. The [v2.3.3 test record](../development-handovers/v2.3.3-Tests.md) must record actual verification evidence. Colin's independent conformity audit in [PR #609](https://github.com/Caffoot/Caffoot-Lite/pull/609) remains incomplete; repository readiness is unapproved. Milestone 02 feature work (#235, #313, #314, #315 and #610 redesign) is deferred without a new release assignment; #608 is preserved. Record every verified bug fix and non-conformity correction in the release notes. No corrective implementation is authorised by this scope decision alone. Final documentation acceptance, the accepted immutable release Help pin, image verification and separate publication and deployment approval remain required.
 
