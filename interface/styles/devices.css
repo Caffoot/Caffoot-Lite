@@ -7,107 +7,42 @@
 
 
 
-.account-panel{display:none;padding-top:23px;animation:fade .18s ease}.account-panel.active{display:block}.account-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,.86fr);gap:17px}
+
 
 .soft-card{background:#f7f9fc;border:1px solid #e7edf3;border-radius:11px;padding:15px}.soft-card p{font-size:11px;color:#7890a3;line-height:1.55;margin:0}
-.summary-line{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid #edf1f4}.summary-line:last-child{border:0}.summary-line span{font-size:11px;color:#71889d;margin-left:auto}.security-band{display:flex;gap:12px;padding:15px;background:#eff7f3;border:1px solid #dcece3;border-radius:11px;color:#39836b;font-size:11px;line-height:1.5}
-.security-actions{display:grid;gap:15px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}.form-grid .full{grid-column:1/-1}.expander{border:1px solid #e2eaf0;border-radius:11px;overflow:hidden}.expander button{display:flex;justify-content:space-between;align-items:center;width:100%;padding:16px;border:0;background:#f9fbfd;text-align:left;color:#2f4b63;font-weight:750;font-size:12px}.expander .body{display:none;padding:0 16px 16px;color:#71889d;line-height:1.65;font-size:11px}.expander.open .body{display:block}.expander.open button{background:#f2f6f9}
-.theme-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.summary-line{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid #edf1f4}.summary-line:last-child{border:0}.summary-line span{font-size:11px;color:#71889d;margin-left:auto}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}.form-grid .full{grid-column:1/-1}.expander{border:1px solid #e2eaf0;border-radius:11px;overflow:hidden}.expander button{display:flex;justify-content:space-between;align-items:center;width:100%;padding:16px;border:0;background:#f9fbfd;text-align:left;color:#2f4b63;font-weight:750;font-size:12px}.expander .body{display:none;padding:0 16px 16px;color:#71889d;line-height:1.65;font-size:11px}.expander.open .body{display:block}.expander.open button{background:#f2f6f9}
+
 .info-row{display:flex;gap:12px;align-items:center;padding:15px 0;border-bottom:1px solid #e9eef3}.info-row:last-child{border:0}.info-row label{color:#8396a9;font-size:11px;width:38%}
 
-
-@media(max-width:1080px){.account-grid{grid-template-columns:1fr}.main{padding:25px 24px}}
-@media(max-width:720px){.form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:auto}.theme-options{grid-template-columns:1fr}.main{padding:24px 13px}.card-padded{padding:16px}}
-
-/* My Account draft 03: revised Personal Details composition, no rotated brand marks. */
+@media(max-width:1080px){.main{padding:25px 24px}}
+@media(max-width:720px){.form-grid{grid-template-columns:1fr}.form-grid .full{grid-column:auto}.main{padding:24px 13px}.card-padded{padding:16px}}
 
 .account-panel[data-section="overview"]{padding-top:16px}
-.account-grid{grid-template-columns:minmax(0,1.64fr) minmax(272px,.90fr);gap:15px}
+
 .personal-card{padding:18px 20px 15px;overflow:visible}
-.personal-card .card-head{margin-bottom:13px;align-items:center}
 
-.personal-card .card-head p{margin:0;font-size:11px;color:#647f96}
-.personal-card .iconwrap{width:37px;height:37px;border-radius:10px}
-.personal-form{display:grid;grid-template-columns:172px minmax(0,1fr);gap:19px;align-items:start}
-.photo-area{border-right:1px solid #e5edf2;display:flex;flex-direction:column;align-items:center;padding:4px 16px 6px 0;min-width:0}
-.profile-photo{width:106px;height:106px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#f0f3f8,#e4eaf0);border:1px solid #d2dce6;display:flex;align-items:center;justify-content:center;margin:0 0 12px;box-shadow:0 2px 4px #1329450a}
-.profile-placeholder{display:block;width:100%;height:100%}
-#photo-preview-image{width:100%;height:100%;object-fit:cover}
-.photo-upload{font-size:10.5px;padding:10px 9px;text-align:center;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;min-height:35px;white-space:nowrap;width:100%}
-.photo-remove{font-size:10px;background:transparent;color:#af5828;padding:3px;margin-top:4px;border:0;cursor:pointer;text-decoration:underline}
-.photo-hint{text-align:center;color:#879aab;font-size:10px;line-height:1.5;margin:7px 0 0}
 .visually-hidden{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-.personal-fields{min-width:0}
-.personal-field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
-.personal-field{display:flex;flex-direction:column;gap:5px;color:#294762;font-size:10.5px;font-weight:750;min-width:0}
 
+@media(max-width:600px){.personal-card{padding:15px}}
 
-.personal-wide{grid-column:1/-1}
-.username-readonly{display:grid;grid-template-columns:100px minmax(0,1fr);align-items:center;gap:10px;margin-top:12px;padding:7px 9px;background:#f0f4f8;border-radius:9px;min-width:0}
-.username-readonly label{font-size:10.5px;color:#2e4b65;font-weight:800;line-height:1.2}
-.username-help{display:block;font-size:9px;font-weight:500;color:#788da2;margin-top:3px}
-.locked-username{display:flex;min-width:0;align-items:center;gap:6px;border:1px solid #dce4ec;background:#e9eff5;border-radius:7px;padding:0 8px}
-
-.locked-username span{white-space:nowrap;color:#627c91;font-size:9px}
-.personal-actions{margin-top:12px;display:flex;justify-content:flex-end}
-.personal-actions button{font-size:10.5px;min-height:36px}
-
-.account-grid>.card{min-width:0}
-@media(max-width:1130px){.account-grid{grid-template-columns:minmax(0,1fr)}.personal-form{grid-template-columns:175px minmax(0,1fr)}}
-@media(max-width:850px){.photo-area{padding-right:12px}.profile-photo{width:95px;height:95px}.username-readonly{grid-template-columns:1fr;gap:5px}}
-@media(max-width:600px){.personal-card{padding:15px}.photo-area{border-right:0;border-bottom:1px solid #e5edf2;padding:4px 0 14px;gap:5px}.photo-upload{width:auto;padding:9px 16px}.profile-photo{width:97px;height:97px}.personal-field-grid{gap:10px}}
-@media(max-width:430px){.personal-wide{grid-column:auto}}
-
-/* Draft 03: refinements reviewed by Steve — consistent width, legibility and account access. */
 .main{width:100%;max-width:none;margin:0;padding:30px clamp(22px,3vw,46px) 48px}
-
-
 
 .header p{font-size:14px}
 
 .nav-label,.eyebrow{font-size:11px}
 
-
-
-
-
-
-
-
-
-
-
-
-
-
 .sub,.import-body,.helptext{font-size:13px}
 
-.personal-card .card-head p{font-size:13px}
 .field label,.personal-field,.username-readonly label{font-size:12.5px}
 
-
-.username-help,.locked-username span{font-size:11px}
-
 .btn,.personal-actions button,.photo-upload{font-size:12.5px;min-height:40px}
-.photo-hint{font-size:11.5px}
+
 .info-row,.summary-line,.step p{font-size:12.5px}
-.account-grid{grid-template-columns:minmax(0,1.55fr) minmax(300px,.92fr)}
-.personal-form{grid-template-columns:180px minmax(0,1fr)}
-@media(max-width:1130px){.account-grid{grid-template-columns:1fr}.personal-form{grid-template-columns:180px minmax(0,1fr)}}
-@media(max-width:850px){.personal-form{grid-template-columns:145px minmax(0,1fr)}}
+
 @media(max-width:720px){.main{padding:24px 16px 40px}}
-@media(max-width:600px){.personal-form{grid-template-columns:1fr}}
-@media(max-width:430px){.personal-field-grid{grid-template-columns:1fr}}
 
-/* Draft 06: keep the normal page header; Sign Out sits in its action position. */
 .header-signout{white-space:nowrap;display:inline-flex;align-items:center;gap:8px;min-height:39px;padding:8px 14px}
-
-.appearance-buttons{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-.appearance-buttons button{border-radius:8px;border:1px solid #dce6ee;background:#fafcfe;color:#365169;font-weight:730;font-size:13px;min-height:38px;flex:1 1 68px;padding:8px 12px;cursor:pointer}
-.appearance-buttons button.selected{color:#9d4b15;background:#fff0e2;border-color:#ed9856;box-shadow:0 0 0 1px #ed985633}
-
-
-
 
 /* The actual image file is sourced from the original Caffoot Lite repository. Never rotate any branding. */
 

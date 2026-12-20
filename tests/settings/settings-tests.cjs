@@ -1,6 +1,6 @@
 // Settings has its own controls and does not import another section's test implementation.
 const assert = require('node:assert/strict');
-const {run, state} = require('../fixtures/browser-session.cjs');
+const {run, state, observePendingValidation} = require('../fixtures/browser-session.cjs');
 
 const {layoutSuite} = require('../fixtures/ui-layout.cjs');
 const one={count:1};
@@ -335,8 +335,13 @@ async function checkSettings(session) {
   await categoryForm.locator('.account-form-feedback').filter({hasText:'A category with this name already exists'}).waitFor();
   await categoryName.clear();
   await categoryName.fill('Corrected category');
-  assert.equal(await categoryForm.locator('.account-form-feedback').count(),0);
-  await categoryName.clear();
+  const categoryError=categoryForm.locator('.account-form-feedback');
+  assert.equal(await categoryError.count(),1, 'The server must revalidate category uniqueness.');
+  await page.unroute('**/api/settings/service-desk');
+  await observePendingValidation(page, new URL('/api/settings/service-desk', page.url()).href,
+    () => categoryForm.getByRole('button',{name:'Add Category'}).click(), categoryError);
+  await categoryError.waitFor({state:'detached'});
+  await page.getByText('Category added.',{exact:true}).waitFor();
   await page.unroute('**/api/settings/service-desk');
   await page.locator('[data-support-action="rename-category"]').first().click();
   const rename = page.locator('.service-desk-settings dialog [name="name"]');

@@ -137,12 +137,14 @@
       <fieldset id="stock-individual-fields" hidden disabled><h3>Individual Equipment</h3><p class="formhint">Receive one individually tracked unit at a time. Each unit keeps its own identity, even without a serial number.</p><div class="staff-fields">
       ${stockField('Serial Number (Optional)','serialNumber','text','','maxlength="200"')}
       ${stockField('Asset Tag (Optional)','assetTag','text','','maxlength="200"')}</div></fieldset>`;
-    const specifications=`<fieldset id="stock-computer-fields"><h3>Shared Computer Specifications (Optional)</h3><p class="formhint">Only common fields for this equipment. Individual Device identities are entered separately in a later workflow.</p><div class="staff-fields">
+    const specifications=`<fieldset id="stock-computer-fields"><h3>Shared Computer Specifications (Optional)</h3><p class="formhint">Only common fields for this equipment. Individual Device identities are entered separately in a later workflow.</p><div class="stock-card-stack">
       ${stockField('Processor (Optional)','processor','text','','maxlength="200"')}
+      <div class="aligned-field-row stock-capacity-fields">
       ${stockField('Memory Size (Optional)','memory','number','','min="0" step="any"')}
-      ${stockSelect('Memory Unit','memoryUnit',[['GB','GB'],['MB','MB'],['TB','TB']])}
+      ${stockSelect('Memory Unit','memoryUnit',[['GB','GB'],['MB','MB'],['TB','TB']])}</div>
+      <div class="aligned-field-row stock-capacity-fields">
       ${stockField('Storage Capacity (Optional)','storage','number','','min="0" step="any"')}
-      ${stockSelect('Storage Unit','storageUnit',[['GB','GB'],['TB','TB'],['PB','PB']])}
+      ${stockSelect('Storage Unit','storageUnit',[['GB','GB'],['TB','TB'],['PB','PB']])}</div>
       ${stockSelect('Storage Type (Optional)','storageMedium',[['','Not Specified'],['NVMe SSD','NVMe SSD'],['SATA SSD','SATA SSD'],['HDD','HDD'],['Other','Other']])}</div></fieldset>`;
     const receipt=`<div class="staff-fields">${stockField('Quantity Received','quantity','number','1','required min="1" max="9007199254740991" step="1"')}
       ${stockField('Date Received','receivedOn','date',stockTodayIso(),'required')}

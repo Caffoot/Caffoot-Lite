@@ -42,6 +42,9 @@
 }
 .stock-live #stock-panel #stock-receipt-form #stock-computer-fields,
 .stock-live #stock-panel #stock-receipt-form #stock-individual-fields{margin-top:20px}
+.stock-live .stock-capacity-fields {
+    --field-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
 .stock-live #stock-panel #stock-return-form #stock-original-issue{margin:14px 0 18px;line-height:1.6}
 .stock-live #stock-panel #stock-return-form .stock-card-stack>.card>.record-form-field:last-child {
   margin-top: 18px

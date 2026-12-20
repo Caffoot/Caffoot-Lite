@@ -125,37 +125,25 @@ window.caffootEmailTemplates = (() => {
             const previous = validation.get(scope);
             if (!previous) return;
             previous.hint.remove();
-            for (const [field, invalid, description] of previous.attributes) {
-                if (invalid === null) field.removeAttribute('aria-invalid'); else field.setAttribute('aria-invalid', invalid);
-                if (description === null) field.removeAttribute('aria-describedby'); else field.setAttribute('aria-describedby', description);
-            }
+            for (const release of previous.releases) release();
             validation.delete(scope);
         }
 
         function showEmailValidation(scope, fields, message, focus = true, source = 'action') {
             if (!panel.isConnected || !fields.length) return false;
-            if (source === 'preview' && validation.get(scope)?.source === 'action') return true;
+            if (source === 'preview' && ['action', 'logo'].includes(validation.get(scope)?.source)) return true;
             clearEmailValidation(scope);
             const hint = emailElement('p', 'email-field-feedback', message);
             hint.id = 'email-' + scope + '-validation';
             hint.setAttribute('role', 'alert');
-            const attributes = fields.map(field => [field, field.getAttribute('aria-invalid'), field.getAttribute('aria-describedby')]);
-            for (const [field,,description] of attributes) {
-                field.setAttribute('aria-invalid', 'true');
-                field.setAttribute('aria-describedby', [description, hint.id].filter(Boolean).join(' '));
-            }
+            hint.setAttribute('data-validation-message', '');
+            const releases = fields.map(field => associateValidationError(field, hint));
             const last = fields.at(-1);
             const anchor = fields.length > 1 && scope === 'branding' ? last.closest('.brand-row') : last;
             anchor.after(hint);
-            validation.set(scope, {hint, attributes, source});
+            validation.set(scope, {hint, releases, source});
             if (focus) fields[0].focus();
             return true;
-        }
-
-        function clearEditedEmailValidation(field) {
-            for (const [scope, previous] of validation) {
-                if (previous.attributes.some(([control]) => control === field)) clearEmailValidation(scope);
-            }
         }
 
         function wordingValidationFields(error) {
@@ -411,8 +399,7 @@ window.caffootEmailTemplates = (() => {
             }, 160);
         }
 
-        function editEmailWording(field = lastField) {
-            clearEditedEmailValidation(field);
+        function editEmailWording() {
             syncTemplateStatus();
             updateEmailPreview();
             setEmailFeedback(editorFeedback);
@@ -421,7 +408,6 @@ window.caffootEmailTemplates = (() => {
         async function changeEmailTemplate(action) {
             if (templateBusy) return;
             if (action === 'restore' && !window.confirm('Load the original wording for ' + selected.name + '?')) return;
-            clearEmailValidation('wording');
             setEmailFeedback(previewFeedback);
             const originalWording = currentWording();
             const payload = {action, id: selected.id};
@@ -431,6 +417,7 @@ window.caffootEmailTemplates = (() => {
             syncTemplateStatus();
             try {
                 const result = await requestEmailSettings(csrf, payload);
+                clearEmailValidation('wording');
                 const latest = currentWording();
                 if (action !== 'restore') {
                     selected = {...selected, ...result};
@@ -468,10 +455,9 @@ window.caffootEmailTemplates = (() => {
         async function sendTemplateTest() {
             const recipient = byId('test-email-address');
             if (sending) return;
-            clearEmailValidation('recipient');
             if (!recipient.validity.valid) {
                 setEmailFeedback(testResult);
-                showEmailValidation('recipient', [recipient], recipient.validationMessage);
+                showEmailValidation('recipient', [recipient], recipient.validationMessage, true, 'native');
                 return;
             }
             sending = true;
@@ -481,6 +467,8 @@ window.caffootEmailTemplates = (() => {
                 await requestEmailSettings(csrf, {
                     action: 'test', id: selected.id, ...currentWording(), recipient: recipient.value.trim()
                 });
+                clearEmailValidation('recipient');
+                clearEmailValidation('wording');
                 setEmailFeedback(testResult, 'Test email sent. Check the recipient’s inbox.');
             } catch (error) {
                 const fields = wordingValidationFields(error);
@@ -509,10 +497,9 @@ window.caffootEmailTemplates = (() => {
             const file = fileInput.files[0];
             if (!file) return;
             fileInput.value = '';
-            clearEditedEmailValidation(logoButton);
             if (!['image/png', 'image/jpeg'].includes(file.type) || file.size > maximumLogoBytes) {
                 setEmailFeedback(brandFeedback);
-                showEmailValidation('branding', [logoButton], 'Choose a PNG or JPEG logo up to 2 MB.');
+                showEmailValidation('branding', [logoButton], 'Choose a PNG or JPEG logo up to 2 MB.', true, 'logo');
                 return;
             }
             const reading = ++logoRequest;
@@ -522,6 +509,7 @@ window.caffootEmailTemplates = (() => {
                 const logo = await readCompanyLogo(file);
                 if (reading !== logoRequest) return;
                 pendingLogo = {...logo, filename: file.name};
+                if (validation.get('branding')?.source === 'logo') clearEmailValidation('branding');
                 setEmailFeedback(brandFeedback, 'Logo added to the preview. Save Company Branding to use it.');
                 updateBrandingPreview();
             } catch (error) {
@@ -529,7 +517,7 @@ window.caffootEmailTemplates = (() => {
                     loadingLogo = false;
                     syncBrandingControls();
                     setEmailFeedback(brandFeedback);
-                    showEmailValidation('branding', [logoButton], error.message);
+                    showEmailValidation('branding', [logoButton], error.message, true, 'logo');
                 }
             } finally {
                 if (reading === logoRequest) {
@@ -541,7 +529,6 @@ window.caffootEmailTemplates = (() => {
 
         async function saveCompanyBranding() {
             if (brandingBusy || loadingLogo) return;
-            clearEmailValidation('branding');
             brandingBusy = true;
             const fields = readBrandingFields();
             const previousLogo = pendingLogo;
@@ -552,6 +539,7 @@ window.caffootEmailTemplates = (() => {
                 savedBranding = await requestEmailSettings(csrf, {
                     action: 'branding', revision: savedBranding.revision, ...fields, logo
                 });
+                clearEmailValidation('branding');
                 if (Object.entries(readBrandingFields()).every(([key, value]) => value === fields[key])) {
                     applySavedBranding();
                 } else {
@@ -617,15 +605,15 @@ window.caffootEmailTemplates = (() => {
                 range.selectNodeContents(anchor);
             }
             rememberEmailCaret();
-            editEmailWording(editor);
+            editEmailWording();
         }
 
         for (const event of ['focus', 'input', 'keyup', 'pointerup']) {
             editor.addEventListener(event, rememberEmailCaret);
             subject.addEventListener(event, rememberEmailCaret);
         }
-        subject.addEventListener('input', () => editEmailWording(subject));
-        editor.addEventListener('input', () => editEmailWording(editor));
+        subject.addEventListener('input', () => editEmailWording());
+        editor.addEventListener('input', () => editEmailWording());
         // Keep pasted or dragged HTML out of the live editor. Formatting is applied in the toolbar.
         editor.addEventListener('paste', event => {
             event.preventDefault();
@@ -642,7 +630,7 @@ window.caffootEmailTemplates = (() => {
                 document.execCommand('styleWithCSS', false, 'false');
                 document.execCommand(button.dataset.format, false, null);
                 rememberEmailCaret();
-                editEmailWording(editor);
+                editEmailWording();
             });
         }
         const insertMenu = byId('insert-menu');
@@ -669,7 +657,10 @@ window.caffootEmailTemplates = (() => {
             linkAddress.removeAttribute('aria-invalid');
             linkAddress.removeAttribute('aria-describedby');
         });
-        byId('test-email-address').addEventListener('input', event => clearEditedEmailValidation(event.target));
+        byId('test-email-address').addEventListener('input', event => {
+            if (validation.get('recipient')?.source === 'native' && event.target.validity.valid)
+                clearEmailValidation('recipient');
+        });
         linkAddress.addEventListener('keydown', event => {
             if (event.key === 'Enter') {
                 event.preventDefault();
@@ -692,17 +683,21 @@ window.caffootEmailTemplates = (() => {
             });
         }
         Object.values(brandingFields).forEach(input => input.addEventListener('input', () => {
-            clearEditedEmailValidation(input);
+            // The name rule is local; other feedback waits for the relevant server response.
+            const feedback = validation.get('branding');
+            if (input === brandingFields.name && feedback?.hint.textContent === 'Enter a Company Name of up to 80 characters.'
+                && input.value.trim() && [...input.value].length <= 80 && !/[\x00-\x1f\x7f\uD800-\uDFFF]/u.test(input.value))
+                clearEmailValidation('branding');
             syncBrandingControls();
             updateBrandingPreview();
         }));
         logoButton.addEventListener('click', () => fileInput.click());
         fileInput.addEventListener('change', () => void chooseCompanyLogo());
         removeButton.addEventListener('click', () => {
-            clearEditedEmailValidation(logoButton);
             ++logoRequest;
             loadingLogo = false;
             pendingLogo = null;
+            if (validation.get('branding')?.source === 'logo') clearEmailValidation('branding');
             fileInput.value = '';
             syncBrandingControls();
             setEmailFeedback(brandFeedback, 'Logo removed from the preview. Save Company Branding to confirm.');

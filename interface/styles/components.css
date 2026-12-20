@@ -935,7 +935,7 @@ form.aligned-record-form .record-form-field > label {
 .device-interface-port-fields {margin-top:12px}
 :is(.device-interface-port-fields,.device-port-group-fields) > .btn {align-self:end;justify-self:start}
 .device-storage-drive-fields {grid-column:1/-1;min-width:0}
-#device-detail-fields-panel > .device-review-form-grid + .device-review-panel {margin-block-start:14px}
+#device-detail-fields-panel > :is(.device-review-form-grid + .device-review-panel, [data-physical-hardware] + .device-review-form-grid) {margin-block-start:14px}
 @media (min-width:1066px) {
     .device-editor-dialog .device-storage-simple-fields {grid-template-columns:repeat(3,minmax(0,1fr))}
     .device-editor-dialog :is(.device-storage-drive-fields,.device-port-group-fields,.device-interface-port-fields) {

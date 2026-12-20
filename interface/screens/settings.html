@@ -112,14 +112,14 @@ sudo docker inspect --format '{{.Config.Image}} {{.Image}}' caffoot-lite</code><
 </div>
 <p class="muted-note" id="it-support-email-help">Use one shared IT mailbox or an individual administrator’s address. Leave blank to skip new-ticket emails. Staff can still create tickets.</p>
 <div class="form-actions"><button class="btn btn-outline" data-action="reset-smtp-settings" type="button">Discard Changes</button><button class="btn btn-primary" type="submit">Save Email Settings</button></div>
-</form>
+<p data-smtp-feedback role="alert"></p></form>
 </div>
 </div>
 <div class="settings-stack">
 <div class="card card-padded">
 <div class="card-head"><span class="iconwrap green"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-send"></use></svg></span><div><h3>Send A Test Email</h3><p class="sub">Check delivery after configuring your SMTP settings.</p></div></div>
 <div class="divider"></div>
-<form id="smtp-test-form"><label class="setting-field">Recipient Email Address <input aria-label="Test email recipient address" name="recipient" required maxlength="254" placeholder="you@example.com" type="email"/></label><button class="btn btn-outline full-button" type="submit">Send Test Email</button></form>
+<form id="smtp-test-form"><div class="setting-field"><label for="smtp-test-recipient">Recipient Email Address</label><input id="smtp-test-recipient" name="recipient" required maxlength="254" placeholder="you@example.com" type="email"/></div><button class="btn btn-outline full-button" type="submit">Send Test Email</button><p data-smtp-feedback role="alert"></p></form>
 <p class="muted-note">Send a test only after saving your settings. This action contacts the configured mail server; tests are rate-limited.</p>
 </div>
 <div class="card card-padded"><div class="card-head"><span class="iconwrap orange"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-info"></use></svg></span><div><h3>Email Is Optional</h3><p class="sub">The application works without SMTP.</p></div></div><div class="divider"></div><p class="card-copy">Caffoot Lite can still manage inventory and Service Desk tickets when email is unavailable.</p></div>

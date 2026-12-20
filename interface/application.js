@@ -1902,7 +1902,7 @@ function hierarchyValidateTypes(subnets) {
             const field = event.target;
             const form = field.closest && field.closest('#modal-container form');
             if (!form || !field.matches('input,select,textarea')) return;
-            if (!field.closest('#subnet-batch-preview') && field.validity && field.validity.valid) field.removeAttribute('aria-invalid');
+            if (!field.hasAttribute('data-validation-invalid') && !field.closest('#subnet-batch-preview') && field.validity && field.validity.valid) field.removeAttribute('aria-invalid');
         });
 
         // Use the single approved sidebar across every section.
@@ -1922,9 +1922,10 @@ function hierarchyValidateTypes(subnets) {
             if (localStorage.getItem(sidebarPreferenceKey) === 'true') {
                 document.getElementById('app').classList.add('collapsed');
                 document.getElementById('sidebar').classList.add('collapsed');
-                document.querySelector('[data-action="toggle-sidebar"]')?.setAttribute('aria-expanded', 'false');
             }
         } catch (_) { /* Local preferences may be unavailable in private browsing. */ }
+        document.querySelector('[data-action="toggle-sidebar"]')?.setAttribute('aria-expanded',
+            String(!document.getElementById('app').classList.contains('collapsed')));
 
         function switchTab(tabId) {
             document.getElementById('rack-print-frame')?.remove();
@@ -1985,7 +1986,7 @@ function hierarchyValidateTypes(subnets) {
         // Render the tabs for this section and mark the selected tab for assistive technology.
         function renderSectionHeader(section) {
             const tab = (key, label, icon, action, active, cssClass, extraAttribute = 'data-tab') =>
-                `<button type="button" role="tab" data-action="${action}" ${extraAttribute}="${key}" aria-selected="${active ? 'true' : 'false'}" class="section-tab-control ${cssClass}${active ? ' active' : ''}">${renderSectionTabIcon(icon)}${label}</button>`;
+                `<button type="button" role="tab" data-action="${action}" ${extraAttribute}="${key}" aria-selected="${active ? 'true' : 'false'}" ${action==='select-users-section'?'':`tabindex="${active ? 0 : -1}"`} class="section-tab-control ${cssClass}${active ? ' active' : ''}">${renderSectionTabIcon(icon)}${label}</button>`;
             if (section === 'devices') {
                 const options = [
                     ['overview','Overview','i-grid'],['inventory','Device Inventory','i-box'],
@@ -2039,6 +2040,21 @@ function hierarchyValidateTypes(subnets) {
             }
         });
 
+        const keyboardSectionTabs = [
+            'select-settings-tab','select-device-section','select-ipam-section','select-rack-section'
+        ].map(action=>`[role="tab"][data-action="${action}"]`).join(',');
+        document.addEventListener('keydown',event=>{
+            const tab=event.target.closest('#main-content [role="tab"]');
+            if(!tab?.matches(keyboardSectionTabs)||event.altKey||event.ctrlKey||event.metaKey)return;
+            const strip=tab.closest('[role="tablist"]');
+            if(!strip)return;
+            const tabs=[...strip.querySelectorAll(keyboardSectionTabs)].filter(button=>!button.disabled&&!button.hidden);
+            const index=tabs.indexOf(tab);
+            const next={ArrowLeft:(index-1+tabs.length)%tabs.length,ArrowRight:(index+1)%tabs.length,Home:0,End:tabs.length-1}[event.key];
+            if(next===undefined||!tabs[next])return;
+            event.preventDefault();
+            if(tabs[next]!==tab)tabs[next].click();
+        });
         function renderContent(discardSettings = false) {
             if(inventoryViewBridge){
                 const inventory=currentTab==='devices'&&activeDeviceDetailsTab==='inventory';
@@ -2048,6 +2064,8 @@ function hierarchyValidateTypes(subnets) {
             }
             const container = document.getElementById('main-content');
             const samePage = container.dataset.renderedTab === currentTab;
+            const focusedSectionTab=samePage&&container.contains(document.activeElement)&&
+                document.activeElement.matches(keyboardSectionTabs)?document.activeElement.dataset.action:null;
             if (samePage && currentTab === 'settings' && !discardSettings &&
                 (settingsDraftForms().some(formHasChanges) || settingsFormSaving() ||
                     (activeSettingsTab === 'email-templates' && window.caffootEmailTemplates.hasChanges()))) return;
@@ -2128,6 +2146,7 @@ function hierarchyValidateTypes(subnets) {
                 strip.scrollLeft=previousStrips[index]||0;
             });
             revealActiveSectionTabs(container);
+            if(focusedSectionTab)container.querySelector(`[data-action="${focusedSectionTab}"][aria-selected="true"]`)?.focus({preventScroll:true});
             rackScrollResizeObserver?.disconnect();
             const rackScroll = container.querySelector('[data-rack-scroll="true"]');
             if (rackScroll) {
@@ -2625,7 +2644,7 @@ function hierarchyValidateTypes(subnets) {
             const previousFocus = document.activeElement;
             const position = {left: window.scrollX, top: window.scrollY};
             frame.id = 'rack-print-frame';
-            frame.title = 'Rack Elevation Print Trial';
+            frame.title = 'Rack Elevation Print / PDF';
             frame.tabIndex = -1;
             frame.setAttribute('aria-hidden', 'true');
             frame.style.cssText = 'position:fixed;left:-20000px;top:0;width:800px;height:1100px;border:0;pointer-events:none';
@@ -2639,7 +2658,7 @@ function hierarchyValidateTypes(subnets) {
                     frame.contentWindow.focus();
                     frame.contentWindow.print();
                 } catch (error) {
-                    showToast('Print trial unavailable. Remove ?rack-print=same-tab from the address and use Print / PDF again.', 'error');
+                    showToast('Could not open printing here. Open Caffoot Lite in a new tab, go to Network Racks and choose Print / PDF again.', 'error');
                 }
             };
             frame.srcdoc = html;
@@ -6850,7 +6869,7 @@ function openIpModal(ip) {
             const linkedTickets = window.caffootServiceDesk.canRead() && inventoryIntegrityRepairBridge?.canViewSection('Devices')
                 ? window.caffootServiceDesk.equipmentPanel('device', d.id) : '';
             openDeviceReviewModal(renderInterfaceTemplate("devices/open-device-detail-view-7",[safe(d.name),safe(publicDeviceTypeName(d.type)),safe(d.location),safe(status),[['overview','Overview'],...(showVirtualMachinesTab ? [['virtual-machines','Virtual Machines']] : []),...(!isVirtualDevice ? [['hardware','Hardware']] : []),['network','Network'],['software','Software'],['location','Location'],...(!isVirtualDevice ? [['assigned','Assigned To']] : []),...(window.caffootEquipment?.canReadAssociations()?[['associated','Associated Equipment']]:[]),...(historyRows?[['history','History']]:[]),...(linkedTickets?[['tickets','Tickets']]:[])].map(([key,label],i)=>`<button type="button" role="tab" id="device-details-tab-${key}" aria-controls="device-details-panel-${key}" aria-selected="${i===0?'true':'false'}" tabindex="${i===0?'0':'-1'}" data-action="select-device-details-tab" data-name="${key}" class="device-details-tab device-review-tab ${i===0?'device-details-tab-active':''}">${label}</button>`).join(''),section('Device Overview', 'fa-circle-info',
-                            field('Device Name',d.name)+field('Type',d.type)+field('Status',status)+field('Primary IP',recordedPrimaryIp(d))+field('Location Area',d.location)+field('Operating System',getEffectiveDevicePlatform(d))+supplierField, false, 'Recorded identity and status'),isVirtualDevice ? virtualHardware :
+                            field('Device Name',d.name)+field('Type',publicDeviceTypeName(d.type))+field('Status',status)+field('Primary IP',recordedPrimaryIp(d))+field('Location Area',d.location)+field('Operating System',getEffectiveDevicePlatform(d))+supplierField, false, 'Recorded identity and status'),isVirtualDevice ? virtualHardware :
                             section('At A Glance','fa-microchip',
                               field('Manufacturer',d.manufacturer)+field('Model',d.model)+field('Serial Number',d.serialNumber)+
                               field('Mounting',publicDeviceMountName(d.mountType||(mounted?'Rack Mounted':'Desktop'),d.rackShelfAccessoryId))+field('Rack',d.rackShelfAccessoryId?getRackShelfLocation(d):mounted?rack.name:'Not Racked'), false, 'Existing inventory and mounting details'),d.type==='Server - Physical'?'':hostingSection,d.notes?safe(d.notes):'No additional notes have been recorded.',showVirtualMachinesTab ? renderInterfaceTemplate("devices/open-device-detail-view-1",[hypervisorNotice,hostingSection]) : '',!isVirtualDevice ? renderInterfaceTemplate("devices/open-device-detail-view-3",[section('Hardware & Lifecycle', 'fa-microchip', hardware + field('Device Type', publicDeviceTypeName(d.type)) + field('Status', status) + field('Mount Type', publicDeviceMountName(d.mountType || (mounted ? 'Rack Mounted' : 'Desktop'),d.rackShelfAccessoryId)) + (detailRows ? renderInterfaceTemplate("devices/open-device-detail-view-2",[safe(publicDeviceTypeName(d.type)),detailRows]) : ''), true, 'Physical hardware and device identity')]) : '',section('Network Identity', 'fa-network-wired', field('Primary IP', recordedPrimaryIp(d)) + field('Subnet', subnetLabel) + field('IP Reserved', d.ipReserved ? 'Yes' : 'No') + field('Status', status) + (deviceIpamLinkBridge?.canLink(d)?renderInterfaceTemplate("device-details/link-ipam-action",[safe(d.id)]):''), true, 'Recorded IPAM information'),section('Operating System / Platform', 'fa-desktop',platformDetails || field('Operating System','Not Recorded'), false, 'Recorded software platform'),section('Installed Software', 'fa-laptop-code', installedSoftware || '<p class="device-review-quiet">No installed software recorded.</p>', false, 'Installed on this device', true),isHypervisorHost ? section('Hypervisor Service', 'fa-server', field('Hosts Virtual Machines','Yes') + field('Hypervisor Software',deviceDetails.hypervisorProduct || 'Not Recorded') + field('Version', deviceDetails.hypervisorVersion || 'Not Recorded'), true, 'The virtualisation product is recorded on the physical host.') : '',serverServices?section('Server Services', 'fa-server',serverServices):'',section('Mounting & Location', 'fa-location-dot', isVirtualDevice ? field('Location Area', d.location) + field('Physical Host', d.virtualHostId ? (appState.devices.find(host => host.id === d.virtualHostId)?.name || 'Missing or unavailable host (legacy reference preserved)') : 'Not Assigned') : field('Location Area', d.location) + field('Mounting', publicDeviceMountName(d.mountType || (mounted ? 'Rack Mounted' : 'Desktop'),d.rackShelfAccessoryId)) + rackRows, true, 'Virtual machines are not physically mounted in racks.'),mounted && !isVirtualDevice ? renderInterfaceTemplate("devices/open-device-detail-view-4",[safe(d.id)]) : '',historyRows?renderInterfaceTemplate("devices/open-device-detail-view-5",[historyRows,scannerHistory?'Previously Recorded Details':'Previous Device Type Details']):'',safe(d.id),mounted ? renderInterfaceTemplate("devices/open-device-detail-view-6",[safe(d.id)]) : '',safe(d.id),safe(d.id),linkedTickets ? renderInterfaceTemplate("devices/device-tickets-panel",[linkedTickets]) : '',!isVirtualDevice ? renderInterfaceTemplate("devices/device-assigned-panel",[]) : '']));
@@ -7415,16 +7434,49 @@ function openIpModal(ip) {
                 deviceDetailFormValues[el.dataset.serverServiceSelect]=el.checked;
             });
         }
-        async function updateServerServiceCatalogue(action,key='') {
+        function showCatalogueManagerNameError(control,message,check=null) {
+            if(!control)return;
+            control.closest('.device-catalogue-manager')?.querySelector('[data-catalogue-name-invalid]')?.clearCatalogueNameError?.();
+            control.setAttribute('data-catalogue-name-invalid','');
+            const hint=document.createElement('p');
+            hint.id='catalogue-manager-name-error';
+            hint.className='account-form-feedback';
+            hint.setAttribute('role','alert');
+            hint.setAttribute('data-validation-message','');
+            hint.textContent=message;
+            control.parentElement.after(hint);
+            const release=associateValidationError(control,hint);
+            const clear=()=>{
+                hint.remove();
+                release();
+                control.removeEventListener('input',recheck);
+                control.removeAttribute('data-catalogue-name-invalid');
+                delete control.clearCatalogueNameError;
+            };
+            const recheck=()=>{if(check&&!check(control.value.trim()))clear();};
+            control.clearCatalogueNameError=clear;
+            if(check)control.addEventListener('input',recheck);
+            control.focus();
+        }
+        function catalogueManagerNameError(name,items,key,type) {
+            if(!name||name.length>SOFTWARE_SERVICE_NAME_MAX_LENGTH)
+                return `Enter a ${type} name (up to ${SOFTWARE_SERVICE_NAME_MAX_LENGTH} characters).`;
+            if(items.some(item=>item.label.toLowerCase()===name.toLowerCase()&&item.key!==key))
+                return `That ${type} already exists.`;
+            return '';
+        }
+        async function updateServerServiceCatalogue(action,key='',trigger=null) {
             captureServerServiceSelections();
             const items=getConfiguredServerServiceCatalogueEntries().map(x=>({...x}));
             const old=items.find(x=>x.key===key);
             if(action!=='add'&&!old)return;
-            const entered=action==='add'?document.getElementById('server-service-manager-name-input')?.value:action==='rename'?prompt('Rename server function:',old.label):'';
+            const name=action==='add'?document.getElementById('server-service-manager-name-input'):null;
+            const entered=action==='add'?name?.value:action==='rename'?prompt('Rename server service:',old.label):'';
             if(action!=='delete' && entered===null)return;
             const label=String(entered||'').trim();
-            if(action!=='delete' && (!label||label.length>SOFTWARE_SERVICE_NAME_MAX_LENGTH)){showToast(`Enter a server function name (up to ${SOFTWARE_SERVICE_NAME_MAX_LENGTH} characters).`,'error');return;}
-            if(action!=='delete' && items.some(x=>x.label.toLowerCase()===label.toLowerCase() && x.key!==key)){showToast('That server function already exists.','error');return;}
+            const check=value=>catalogueManagerNameError(value,items,key,'server service');
+            const message=action==='delete'?'':check(label);
+            if(message){showCatalogueManagerNameError(name||trigger,message,name?check:null);return;}
             if(action==='delete'){confirmServerServiceArchive(key);return;}
             const snapshot=JSON.stringify(appState);
             if(action==='add'){
@@ -7702,17 +7754,20 @@ function openIpModal(ip) {
                 deviceDetailFormValues[el.dataset.installedSoftwareSelect]=el.checked;
             });
         }
-        async function updateConfiguredSoftwareCatalogue(action,key=''){
+        async function updateConfiguredSoftwareCatalogue(action,key='',trigger=null){
             captureInstalledSoftwareSelections();
             const items=getConfiguredSoftwareCatalogueEntries().map(x=>({...x}));
             const old=items.find(x=>x.key===key);
             if(action!=='add'&&!old)return;
-            const entered=action==='add'?document.getElementById('software-name')?.value:action==='rename'?prompt('Rename software:',old.label):'';
+            const name=action==='add'?document.getElementById('software-name'):null;
+            const entered=action==='add'?name?.value:action==='rename'?prompt('Rename software:',old.label):'';
             if(action!=='delete'&&entered===null)return;
             const label=String(entered||'').trim();
-            if(deviceOptionsReturnContent&&action!=='delete'&&isDeviceEditorHypervisorProduct(label)){showToast('Configure hypervisor products using the hosting controls on General.','error');return;}
-            if(action!=='delete'&&(!label||label.length>SOFTWARE_SERVICE_NAME_MAX_LENGTH)){showToast(`Enter a software name (up to ${SOFTWARE_SERVICE_NAME_MAX_LENGTH} characters).`,'error');return;}
-            if(action!=='delete'&&items.some(x=>x.label.toLowerCase()===label.toLowerCase()&&x.key!==key)){showToast('That software already exists.','error');return;}
+            const check=value=>deviceOptionsReturnContent&&isDeviceEditorHypervisorProduct(value)
+                ? 'Configure hypervisor products using the hosting controls on General.'
+                : catalogueManagerNameError(value,items,key,'software');
+            const message=action==='delete'?'':check(label);
+            if(message){showCatalogueManagerNameError(name||trigger,message,name?check:null);return;}
             if(action==='delete'&&!confirm(`Remove "${old.label}" from software options? Existing device details will be retained.`))return;
             const snapshot=JSON.stringify(appState);
             if(action==='add')items.push({key:'customSoftware_'+Date.now().toString(36),label});
@@ -11604,6 +11659,7 @@ function openIpModal(ip) {
             const selected=button.dataset.tab===activeSettingsTab;
             button.classList.toggle('active',selected);
             button.setAttribute('aria-selected',String(selected));
+            button.tabIndex=selected?0:-1;
           });
           const importButton=root.querySelector('[data-action="choose-legacy-inventory-file"]');
           if(importButton)importButton.disabled=!canImportLegacyInventory;
@@ -13032,11 +13088,11 @@ function openIpModal(ip) {
                 case 'device-inline-quick-save': saveInlineDeviceQuickAdd(target.dataset.kind); break;
                 case 'manage-installed-software': openConfiguredSoftwareCatalogueManager(); break;
                 case 'add-software': updateConfiguredSoftwareCatalogue('add'); break;
-                case 'rename-software': updateConfiguredSoftwareCatalogue('rename',name); break;
+                case 'rename-software': updateConfiguredSoftwareCatalogue('rename',name,target); break;
                 case 'delete-software': updateConfiguredSoftwareCatalogue('delete',name); break;
                 case 'manage-server-services': openServerServiceManager(); break;
                 case 'add-service': updateServerServiceCatalogue('add'); break;
-                case 'rename-service': updateServerServiceCatalogue('rename',name); break;
+                case 'rename-service': updateServerServiceCatalogue('rename',name,target); break;
                 case 'delete-service': updateServerServiceCatalogue('delete',name); break;
                 case 'server-service-confirm-archive': archiveServerService(name); break;
                 case 'add-device-type-or-location': applyDeviceCatalogueChange(target.dataset.kind,'add','',document.getElementById('device-catalogue-new-entry-input')?.value||''); break;
@@ -15398,7 +15454,7 @@ void (async () => {
     delete form.accountFormFeedback;
   }
   function usesSharedAccountValidationStyle(form){
-    return form.matches('#personal-details-form,#my-account-password-change-form,#my-account-mfa-enrolment-start-form,#my-account-mfa-enrolment-confirm-form,#role-definition-form');
+    return form.matches('#personal-details-form,#my-account-password-change-form,#my-account-mfa-enrolment-start-form,#my-account-mfa-enrolment-confirm-form,#role-definition-form,#smtp-settings-form,#smtp-test-form,[data-support-form="add-date"],[data-support-form="add-category"],[data-support-confirm]');
   }
   function showAccountFormFeedback(form,message,fields=[],wideFeedback=null,focus=true,canClear=null){
     if(!form?.isConnected)return;
@@ -16338,6 +16394,7 @@ void (async () => {
       leaveSettingsDraft(()=>{
         activeSettingsTab=target.dataset.tab;
         renderContent(true);
+        document.querySelector('.subnav [data-action="select-settings-tab"][aria-selected="true"]')?.focus({preventScroll:true});
       });
     }else if(action==='settings-screen-copy'){
       const value=document.getElementById(target.dataset.copyId)?.textContent;
@@ -16379,13 +16436,28 @@ void (async () => {
     const name=rules.find(([pattern])=>pattern.test(message))?.[1];
     return name?form.elements.namedItem(name):null;
   }
+  function correctedSmtpField(field,form){
+    if(!field.validity.valid)return false;
+    const value=field.value.trim();
+    if(field.name==='host'){
+      if(value.includes(':')){
+        try { return new URL('https://['+value.replace(/^\[|\]$/g,'')+']').hostname.startsWith('['); }
+        catch (_) { return false; }
+      }
+      return value.length<=253&&value.split('.').every(label=>
+        /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label));
+    }
+    if(field.name==='security')return field.value!=='none'||!form.elements.authenticate.checked;
+    if(field.name==='insecureConfirmed')return field.checked;
+    if(['username','password','recipient','fromEmail'].includes(field.name))return value.length>0;
+    return true;
+  }
   document.addEventListener('submit',event=>{
     if(!['smtp-settings-form','smtp-test-form'].includes(event.target.id))return;
     event.preventDefault();event.stopImmediatePropagation();
     if(!sessionIsAdmin)return;
     const form=event.target,button=form.querySelector('button[type="submit"]');
     if(button?.disabled)return;
-    clearAccountFormFeedback(form);
     if(button)button.disabled=true;
     void (async()=>{
       if(form.id==='smtp-settings-form'){
@@ -16411,11 +16483,16 @@ void (async () => {
         await postInventory('/api/settings/email/test',{
           recipient:String(new FormData(form).get('recipient')||'')
         });
+        clearAccountFormFeedback(form);
+        const feedback=form.querySelector('[data-smtp-feedback]');
+        if(feedback)feedback.textContent='';
         showToast('Test email sent.');
         if(button)button.disabled=false;
       }
     })().catch(error=>{
-      showAccountFormFeedback(form,error.message,[smtpValidationField(form,error.message)]);
+      const field=smtpValidationField(form,error.message);
+      showAccountFormFeedback(form,error.message,[field],form.querySelector('[data-smtp-feedback]'),true,
+        (edited,currentForm)=>edited===field&&correctedSmtpField(field,currentForm));
       if(button)button.disabled=false;
     }).finally(()=>{delete form.dataset.saving;});
   },true);

@@ -339,10 +339,11 @@ window.caffootServiceDesk = (() => {
             section.setAttribute('aria-busy', 'true');
             showSupportFeedback('');
             confirmError.hidden = true;
-            if (form) config.clearSettingsFeedback(form);
+            if (form && payload.action === 'working-hours') config.clearSettingsFeedback(form);
             try {
                 const {serviceDesk} = await requestServiceDesk('/api/settings/service-desk', payload);
                 if (!section.isConnected) return false;
+                if (form) config.clearSettingsFeedback(form);
                 const hoursUnchanged = JSON.stringify(settings.workingHours) === JSON.stringify(serviceDesk.workingHours);
                 if (hoursUnchanged && hoursRevision === settings.calendarRevision) hoursRevision = serviceDesk.calendarRevision;
                 settings = serviceDesk;
@@ -354,7 +355,9 @@ window.caffootServiceDesk = (() => {
                 if (!section.isConnected) return false;
                 const fields = supportValidationFields(form, error).filter(field => field && !field.disabled && field.getClientRects().length);
                 if (fields.length) {
-                    config.showSettingsFeedback(form, error.message, fields);
+                    // Duplicate dates and category names need the server to confirm the correction.
+                    config.showSettingsFeedback(form, error.message, fields, null, true,
+                        payload.action === 'working-hours' ? null : () => false);
                 } else if (dialog.open) {
                     confirmError.textContent = error.message;
                     confirmError.hidden = false;

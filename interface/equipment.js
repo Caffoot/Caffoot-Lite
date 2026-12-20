@@ -270,10 +270,10 @@
     const deviceField=context.deviceId?'':`<div class="assignment-field"><label for="equipment-device-search">Find Existing Devices</label><input class="input" type="search" id="equipment-device-search" maxlength="100"></div><fieldset class="assignment-field"><legend>Devices</legend><div id="equipment-device-choices" role="status">Loading eligible Devices…</div><p class="sub" id="equipment-selection-count">0 Devices Selected</p></fieldset>`;
     const subtitle=context.manage?'Add or remove Departments that share this Device. The current custody period continues.'
       :'Record an initial allocation of existing, unassigned Devices. This does not mark equipment as physically held stock or Ready.';
-    config.openModal(`<div class="equipment-dialog"><div class="assignment-modal-head"><h2>${context.manage?'Manage Departments':'Assign Equipment'}</h2><p>${subtitle}</p></div><form id="equipment-assignment-form"><div class="assignment-modal-body">${recipientField}${context.staffId?'':departmentPickerMarkup()}${deviceField}<input type="hidden" data-equipment-selection><p class="sub">${context.manage?'At least one Department must remain. Use the existing equipment workflow to end this custody period.':'Use Return Equipment to record a physical return. This form records initial Device allocation only.'}</p><p role="alert" id="equipment-assignment-feedback"></p></div><div class="assignment-modal-actions">${button('Cancel','cancel-assignment')}<button type="submit" class="btn btn-primary">${context.manage?'Save Changes':'Confirm Assignment'}</button></div></form></div>`);
+    config.openModal(`<div class="equipment-dialog"><div class="assignment-modal-head"><h2>${context.manage?'Manage Departments':'Assign Equipment'}</h2><p>${subtitle}</p></div><form id="equipment-assignment-form" novalidate><div class="assignment-modal-body">${recipientField}${context.staffId?'':departmentPickerMarkup()}${deviceField}<input type="hidden" data-equipment-selection><p class="sub">${context.manage?'At least one Department must remain. Use the existing equipment workflow to end this custody period.':'Use Return Equipment to record a physical return. This form records initial Device allocation only.'}</p><p role="alert" id="equipment-assignment-feedback"></p></div><div class="assignment-modal-actions">${button('Cancel','cancel-assignment')}<button type="submit" class="btn btn-primary">${context.manage?'Save Changes':'Confirm Assignment'}</button></div></form></div>`);
     const form=document.getElementById('equipment-assignment-form');
     const picker=form.querySelector('[data-department-picker]');
-    if(context.manage&&picker){picker.hidden=false;departmentPicker(picker,{initial:context.departments});}
+    if(context.manage&&picker){picker.hidden=false;departmentPicker(picker,{initial:context.departments,onChange:()=>clearValidDepartmentChoice(form,picker)});}
     form.querySelector('[data-equipment-selection]').value=JSON.stringify([...selectedDevices.keys()]);
     config.remember(form);
     document.querySelector(context.manage?'[data-department-search]':'#equipment-recipient-kind,#equipment-device-search')?.focus();
@@ -288,7 +288,7 @@
     picker.hidden=!department;
     host.closest('.assignment-field').hidden=search.closest('.assignment-field').hidden=department;
     host.disabled=department;
-    if(department){departmentPicker(picker);return;}
+    if(department){departmentPicker(picker,{onChange:()=>clearValidDepartmentChoice(host.form,picker)});return;}
     const query=search.value,selectedKind=kind.value;
     const result=await request('/api/equipment/recipients?kind='+selectedKind+'&query='+encodeURIComponent(query));
     if(!host.isConnected||search.value!==query||kind.value!==selectedKind)return;
@@ -311,14 +311,48 @@
     if(previous?.deviceId){config.viewDevice(previous.deviceId);config.selectAssignedTab();}
     else config.redraw();
   }
+  function assignmentChoiceFeedback(form, field, message = '') {
+    const control=form.querySelector(field);
+    if(!control)return null;
+    const group=field==='#equipment-device-search'
+      ?form.querySelector('#equipment-device-choices').closest('fieldset')
+      :control.closest('.assignment-field');
+    let error=group.querySelector('[data-assignment-choice-error]');
+    if(!message){
+      error?.releaseValidationError();
+      error?.remove();
+      return null;
+    }
+    if(!error){
+      error=document.createElement('p');
+      error.id=field.replace(/^#|^\[data-|\]$/g,'')+'-assignment-error';
+      error.dataset.assignmentChoiceError='';
+      error.dataset.validationMessage='';
+      error.setAttribute('role','alert');
+      group.append(error);
+      error.releaseValidationError=associateValidationError(control,error);
+    }
+    if(error.textContent!==message)error.textContent=message;
+    return control;
+  }
+  function clearValidDepartmentChoice(form,picker){
+    if(departmentPicker(picker).values().length)assignmentChoiceFeedback(form,'[data-department-search]');
+  }
   async function saveAssignment(form){
     if(!dialogContext)return;
     const context=dialogContext;
     const recipientKind=context.manage?'department':context.staffId?'staff':document.getElementById('equipment-recipient-kind').value;
     const recipientId=context.staffId||document.getElementById('equipment-recipient')?.value;
     const departmentIds=recipientKind==='department'?departmentPicker(form.querySelector('[data-department-picker]')).values():null;
-    if(!selectedDevices.size||!(departmentIds?departmentIds.length:recipientId))
-      throw Error(departmentIds?'Select at least one Department.':'Select a recipient and at least one Device.');
+    const recipientError=departmentIds
+      ?assignmentChoiceFeedback(form,'[data-department-search]',departmentIds.length?'':'Select at least one Department.')
+      :assignmentChoiceFeedback(form,'#equipment-recipient',recipientId?'':'Select a recipient.');
+    const deviceError=assignmentChoiceFeedback(form,'#equipment-device-search',selectedDevices.size?'':'Select at least one Device.');
+    if(recipientError||deviceError){
+      form.querySelector('#equipment-assignment-feedback').textContent='';
+      (recipientError||deviceError).focus();
+      return;
+    }
     const payload=context.manage?{deviceId:context.deviceId,revision:context.revision,assignmentId:context.assignmentId,departmentIds}:
       {recipientKind,devices:[...selectedDevices.values()],...(departmentIds?{departmentIds}:{recipientId})};
     form.dataset.saving='true';
@@ -371,9 +405,14 @@
       if(control.checked)selectedDevices.set(control.dataset.equipmentDevice,{id:control.dataset.equipmentDevice,revision:Number(control.dataset.revision)});
       else selectedDevices.delete(control.dataset.equipmentDevice);
       control.form.querySelector('[data-equipment-selection]').value=JSON.stringify([...selectedDevices.keys()].sort());
+      if(selectedDevices.size)assignmentChoiceFeedback(control.form,'#equipment-device-search');
       document.getElementById('equipment-selection-count').textContent=selectedDevices.size + (selectedDevices.size === 1 ? ' Device Selected' : ' Devices Selected');
     }
-    if(control.id==='equipment-recipient-kind')void searchRecipients().catch(error=>config.notify(error.message,'error'));
+    if(control.id==='equipment-recipient'&&control.value)assignmentChoiceFeedback(control.form,'#equipment-recipient');
+    if(control.id==='equipment-recipient-kind'){
+      assignmentChoiceFeedback(control.form,control.value==='department'?'#equipment-recipient':'[data-department-search]');
+      void searchRecipients().catch(error=>config.notify(error.message,'error'));
+    }
   });
   let searchTimer;
   document.addEventListener('input',event=>{
@@ -384,9 +423,10 @@
     if(event.target.id!=='equipment-assignment-form')return;
     event.preventDefault();event.stopImmediatePropagation();
     if(event.target.dataset.saving)return;
-    void saveAssignment(event.target).catch(error=>{
-      const feedback=document.getElementById('equipment-assignment-feedback');if(feedback)feedback.textContent=error.message;
-      config.notify(error.message,'error');
+    const form=event.target;
+    void saveAssignment(form).catch(error=>{
+      const feedback=form.querySelector('#equipment-assignment-feedback');
+      if(form.isConnected&&feedback)feedback.textContent=error.message;
     });
   });
   window.caffootEquipment={configure(settings){config=settings;},staffPlaceholder,hydrate,loadDeviceEquipment,loadAssociatedEquipment,canReadAssociations,renderMyEquipment,departmentPickerMarkup,departmentPicker,closed:closeAssignmentDialog};
