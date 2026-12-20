@@ -161,7 +161,7 @@ If removal is rejected by type/mounting validation or a protected relationship, 
 
 Choose **Front** or **Rear** for the selected rack; U1 is at the bottom. Each side rail has a boundary aligned with every central U position. A vertical accessory uses its rail, not the central U positions. The marks show recorded height, not physical fit. At viewport widths of 360 px or less, the header wraps to keep its action button in view. On a narrow screen, scroll the elevation to inspect other heights.
 
-1. In **Rack View**, choose the intended face. Use the left or right side's **Add Vertical Accessory** control; these accessories are not added through the central horizontal placement dialog.
+1. In **Rack View**, choose the intended face. Use the left or right side's **Add Vertical Accessory** control; these accessories are not added through the central horizontal placement dialogue.
 2. In **Add Vertical Accessory**, choose **Vertical PDU** or **Vertical Cable Manager** as the **Vertical Accessory Type** and enter a useful **Name**. For **Vertical PDU**, **Number Of Power Outlets (Optional)** accepts a positive whole number. Leave it blank if the count is unknown. The field is not shown for a **Vertical Cable Manager**. If the PDU already has a Device record, use its Device mounting form instead.
 3. The form opens directly with the selected **Face** and **Side**. Check those values, then set **Vertical Span (U)** and choose an available **Start U**. Left/right is as viewed from that face, not from the opposite face.
 4. Select **Place Accessory** and check the correct rail. A vertical item can span up to the rack height and must fit within it. Another vertical item cannot overlap it on the same face and rail. It does not consume central U positions.
@@ -253,8 +253,8 @@ Correcting a measurement is different from recording a physically replaced enclo
 ## Print Or Save A PDF
 
 1. Open the intended rack and choose **Print / PDF**.
-2. Allow the application's print window if the browser blocks it. The normal flow opens a separate printable view for front and rear elevations, capacity and side-rail equipment, then the browser print dialog.
-3. Choose the printer or the browser's PDF destination, check pagination and paper size, and print/save. Cancel the print dialog to leave inventory unchanged.
+2. Allow the application's print window if the browser blocks it. The normal flow opens a separate printable view for front and rear elevations, capacity and side-rail equipment, then the browser print dialogue.
+3. Choose the printer or the browser's PDF destination, check pagination and paper size, and print or save. Cancel the print dialogue to leave inventory unchanged.
 
 Printed records reflect saved data visible to your account at that time. They may include equipment names, rooms and positions, so store/share them with appropriate care. Check the print preview before saving or printing, as page layout can vary by browser.
 

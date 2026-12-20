@@ -164,7 +164,7 @@ Linking connects one existing basic address to an existing managed subnet. It pr
 2. Open **Devices**, open the Device's read-only **Details** view, then select **Network**. This is **Device Details → Network**, not **Edit Device → Networking**.
 3. Under **Network Identity → IPAM Association**, select **Link To IPAM**. Check that the displayed Device name and exact saved address are correct.
 4. Review **Existing Subnet**. Only existing managed subnets containing that address are offered. An IP Address Block alone is not an addressable subnet.
-5. If the dialog says **No suitable existing subnet**, submission is disabled. Select **Cancel**. An authorised IPAM editor must create the correct subnet separately using IPAM's existing subnet controls, then reopen this workflow. Nothing is created automatically.
+5. If the dialogue says **No suitable existing subnet**, submission is disabled. Select **Cancel**. An authorised IPAM editor must create the correct subnet separately using IPAM's existing subnet controls, then reopen this workflow. Nothing is created automatically.
 6. Before confirming, recheck the exact address under **IPAM → IP Addresses**. Investigate any assignment, reservation, gateway restriction or other conflict. Do not release another allocation to force this Device into it.
 7. Choose the matching **Existing Subnet**, for example fictional **Training Network** with address range **192.0.2.0/24** for basic `192.0.2.10`. Check the complete selected name and CIDR in the wrapping text beneath the selector, then select **Link To IPAM**.
 8. After **Device address linked to IPAM.**, check **Device Details → Network** for the managed subnet. Check **IPAM → IP Addresses**: the address shows **Static Address** for the correct Device.
@@ -212,8 +212,8 @@ When Rack information is unavailable, related views may show **Rack information 
 | I cannot edit the Device's IP | Determine whether it is managed. Managed changes require enabled IPAM and IPAM Edit; turning IPAM off preserves the address read-only. |
 | I cannot start a new basic address with IPAM on | The basic entry route starts with IPAM disabled. A previously basic Device remains editable after re-enabling; a new managed address uses the normal subnet workflow. |
 | **Link To IPAM** is absent | Check for a non-empty basic address, enabled Devices/IPAM and both Edit permissions. A managed or address-free Device does not qualify. |
-| The dialog has no suitable subnet | Create an appropriate managed subnet separately through authorised IPAM controls. An organisational address block does not substitute for it. |
-| Linking reports a changed Device or active edit | Finish or cancel the edit, refresh Details and reopen the dialog. Recheck the current saved address before confirming. |
+| The dialogue has no suitable subnet | Create an appropriate managed subnet separately through authorised IPAM controls. An organisational address block does not substitute for it. |
+| Linking reports a changed Device or active edit | Finish or cancel the edit, refresh Details and reopen the dialogue. Recheck the current saved address before confirming. |
 | An address is rejected although I cannot see its owner | Ask an authorised administrator to investigate. Hidden records still protect uniqueness and reservations; do not bypass the conflict. |
 | The out-of-subnet count is zero but the Device is not linked | A basic address inside a configured subnet is excluded from that count. Use the explicit link workflow. |
 | Rack or shelf details disappear | Check the feature switch and Rack permissions. The saved relationship is retained; do not create replacements for hidden data. |

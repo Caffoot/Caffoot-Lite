@@ -165,10 +165,10 @@ Names/descriptions can explain a real VPN range, for example *London ↔ Bristol
 
 ## Edit An Individual IP
 
-1. Open **IP Addresses** for the right subnet and select an address card. The dialog is **Configure IP: [address]**.
+1. Open **IP Addresses** for the right subnet and select an address card. The dialogue is **Configure IP: [address]**.
 2. Check whether the address is Device-owned or in the documented DHCP pool. For an independent address, choose its **Status**:
 
-   | Address | Status choices |
+   | Address | Status Choices |
    | --- | --- |
    | Outside the pool | **Available**, **Static Address** or **Reserved**. |
    | Inside the pool | **Available (release to DHCP Pool)**, **Static Address** or **DHCP Reservation**. |
@@ -261,7 +261,7 @@ If the message says the designation was saved but inventory could not refresh, r
 
 This works inside one subnet; it does not create networks or assign Device identities.
 
-1. In **Organise Networks**, select the intended network context and **Bulk Edit Range**. Check the dialog's IP Address Block, network and VLAN.
+1. In **Organise Networks**, select the intended network context and **Bulk Edit Range**. Check the dialogue's IP Address Block, network and VLAN.
 2. Enter **From IP Address** and **To IP Address** as usable addresses in ascending order within that network. The maximum is 512 addresses per operation.
 3. Choose **Allocation Status → Reserve Unassigned Addresses** or **Release Unowned Allocations**. For reservations, optionally enter **Hostname** and **IPAM Notes**. A host offset is appended to the hostname; non-empty entered notes replace notes on eligible reservations. A release retains other existing address metadata.
 4. Select **Preview Changes**. Read the eligible count, sample addresses and protected/skipped count. Gateways, Device-owned addresses and conflicting assignments stay protected. Use the individual address editor to review fixed DHCP reservations or static exceptions; the bulk operation does not create them. Zero eligible changes disables confirmation.
@@ -334,7 +334,7 @@ A linked VLAN cannot be removed independently while a subnet uses it: delete or 
 
 Deletion is permanent and can remove active address relationships. It is not a way to release one spare IP.
 
-1. Open the exact **Edit Subnet** or **Edit IP Address Block** dialog and select its **Delete** action.
+1. Open the exact **Edit Subnet** or **Edit IP Address Block** dialogue and select its **Delete** action.
 2. A block with explicitly linked children cannot be deleted until those relationships are resolved. An independent subnet contained in a block is not its child and is preserved if the empty block is deleted.
 3. A network with independent allocations, reservations, missing/ambiguous ownership or unsafe dependencies shows a blocked notice. Investigate each listed IPAM record instead of deleting it to force the operation. Even a retained Available record with notes can be a dependency.
 4. If the only allocations are matching Device-owned primary addresses, the confirmation lists affected Devices and offers **Move Devices & Delete Subnet**. Here “Move” clears those Devices' active primary IPs, retains the former IP as history metadata and deletes the related active allocations and uniquely linked VLAN. It does not relocate equipment or select replacement addresses. Devices remain in inventory. This established IPAM operation uses IPAM Edit; it does not grant general Device editing.

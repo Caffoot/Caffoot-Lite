@@ -135,7 +135,7 @@ To prepare a returned registered Device:
 | Workstation PC, Laptop, physical Server | Checked Working and Data Wiped / Reset |
 | Printer | Cleaned And Checked Working; stored documents, credentials and user data cleared where applicable. A factory reset is not mandatory for every printer |
 | Monitor, Keyboard, Mouse, Docking Station | Cleaned And Checked Working |
-| Other physical equipment | Working/condition checks and applicable preparation, including data clearing where needed |
+| Other physical equipment | Checks that the equipment works and is in suitable condition, and any preparation needed, including clearing data |
 
 Preparation preserves Physically Held and the original return. If checks are outstanding, leave the machine Awaiting Preparation. If damaged beyond reuse, use the appropriate **Write Off** procedure rather than marking it ready. **Cancel** leaves the saved preparation state unchanged. Full return, partial-return and damaged-equipment procedures are in [Issue, Return And Write Off](IT-Assets-Issue-Return-and-Write-Off.md).
 

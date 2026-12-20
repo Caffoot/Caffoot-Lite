@@ -55,7 +55,7 @@ The creation form sets Open automatically. It lets you link active contacts and 
 ## Find And Update An Existing Issue
 
 1. Open the company's **Notes & Issues → Issues**, or open **Purchasing → View All Supplier Issues**. Use **Filter Issues By Status** and **Filter Issues By Category** together to narrow the list. The default **All Statuses** and **All Categories** show the full list. Retired categories remain available for finding earlier assignments.
-2. Choose the **Issue Title** or **View Details**. The dialog shows the same Supplier Issue from either list, the Purchasing Dashboard and any associated Contact Details.
+2. Choose the **Issue Title** or **View Details**. The dialogue shows the same Supplier Issue from either list, the Purchasing Dashboard and any associated Contact Details.
 3. With Edit access, correct the title or main description if necessary. You can also change the selected category or contacts. Creation time and creator stay with the record. Read users can view current details, contacts and chronological updates and use **Close** to return.
 4. To record progress, enter text in **New Dated Update (Optional)** and choose **Save Issue Changes**. The application dates and attributes the new entry. Older entries and the main description remain in place. Use one update per meaningful step so another colleague can follow the timeline.
 5. To correct an earlier update, choose its **Edit** control, enter the corrected **Issue Update** and choose **Save Changes**. You can correct updates recorded by a different editor. The corrected text appears in the same chronological position. The original date and author remain visible, along with the correction actor and time. The protected audit keeps the original text and each correction.

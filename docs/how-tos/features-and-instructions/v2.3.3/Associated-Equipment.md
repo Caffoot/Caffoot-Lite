@@ -75,7 +75,7 @@ Use the equipment's real condition and whereabouts to choose the action:
 | --- | --- |
 | The accessory is physically returned and reusable | Choose **Return Equipment** on its original association. Record the actual return and checks. It is held, but only becomes Ready after applicable preparation is confirmed. |
 | The accessory is physically returned broken | Use **Return Equipment** and its **Damaged** disposition marked **Write Off** with a reason. It is recorded as returned and written off, without becoming available stock. |
-| The accessory is missing and has not been returned | Choose **Write Off** on the outstanding original issue. Record the exact missing quantity, date and reason. Outstanding reduces without a physical return, held-stock increase or Ready stock. |
+| The accessory is missing and has not been returned | Choose **Write Off** on the outstanding original issue. Record the exact missing quantity, date and reason. The outstanding quantity decreases without a physical return or an increase in held or ready stock. |
 | The original issue quantity is a typing mistake | Use [Correct Movement](IT-Assets-Correct-Movement.md) if eligible. A recording error does not justify a fictitious return or damage record. |
 
 Partial returns leave the remaining quantity outstanding with its original holder. A missing quantity-tracked accessory can be written off directly, up to that original issue's outstanding amount. Individually tracked equipment keeps its existing one-unit identity. Writing off or returning the workstation does not automatically write off or return its accessories.

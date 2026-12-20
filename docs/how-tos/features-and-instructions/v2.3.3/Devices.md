@@ -188,7 +188,7 @@ The supported **v1.3.3 JSON import** retains its existing review and validation 
 
 Imagine recording *lab-switch-01*, a fictional switch on documentation subnet 192.0.2.0/24. For this worked managed-IP example, an authorised IPAM editor has already configured the subnet and checked that 192.0.2.10 is available. Use approved real records, not the example addresses, for your equipment.
 
-1. Open **IT → Devices → Device Inventory** and select **Add Device**. The dialog heading is **Add New Device**.
+1. Open **IT → Devices → Device Inventory** and select **Add Device**. The dialogue heading is **Add New Device**.
 2. Enter a unique **Device Name**, such as *lab-switch-01*. On **General**, select the physical deployment and supported device type under **Device Identity**. The new record starts **Active**; an existing record offers **Device Status** (Active, Maintenance or Retired).
 3. On **Hardware**, under **Hardware & Lifecycle**, supply the manufacturer, model and **Serial Number** if known (optional). **Manage Hardware Catalogue** maintains reusable manufacturer/model suggestions.
 4. Record any other relevant fields for this Device Type under **Hardware → Hardware & Lifecycle**. Use **Software & Firmware** for installed software and, for applicable server types, server services.
@@ -218,7 +218,7 @@ When the subnet says **Not Yet Known** for its gateway, available addresses refl
 | Fixed address from DHCP | In Networking, select the documented subnet and choose **DHCP Reservation** under **Reservation**, choose an eligible fixed address, review the record and save. Use **DHCP Assigned** instead if there is no fixed address. |
 | Existing managed IP with IPAM off or without IPAM Edit | The saved address is protected from editing. Turning IPAM off does not clear the relationship. |
 
-For the basic-IP example, record a fictional offline printer without an address, or with 192.0.2.20 while IPAM is off. When IPAM is enabled later and the correct subnet exists, use **Device Details → Network → Link To IPAM** with both Edit permissions. Read the full [Optional Features and Link to IPAM procedure](Optional-Features-and-Link-To-IPAM.md#deliberately-link-a-saved-basic-address) for the dialog, conflicts and cancellation. A hidden allocation can still prevent use of an address.
+For the basic-IP example, record a fictional offline printer without an address, or with 192.0.2.20 while IPAM is off. When IPAM is enabled later and the correct subnet exists, use **Device Details → Network → Link To IPAM** with both Edit permissions. Read the full [Optional Features And Link To IPAM procedure](Optional-Features-and-Link-To-IPAM.md#deliberately-link-a-saved-basic-address) for the dialog, conflicts and cancellation. A hidden allocation can still prevent use of an address.
 
 <a id="record-multiple-interfaces-and-addresses"></a>
 
@@ -334,7 +334,7 @@ Choose **Single Device** to use the established full Device editor. Supply a uni
 
 **Cancel**, the close icon and Escape use the existing changed-draft confirmation. They create nothing. Safe names, serials and other drafts remain available after a rejected save. A changed/deleted source blocks creation. Use **Reload Source** explicitly, review the fresh shared specifications and retained row inputs, then confirm again; no silent rebase occurs. Back cannot bypass this reload. Compatible per-row addresses, MAC addresses, DHCP choices and WAN inputs remain. If an interface specification changes, its previous inputs remain visible under **Network Inputs Need Review** but are not applied to the changed interface. Review and re-enter applicable inputs in that row’s details. Address approvals are checked again before final confirmation.
 
-If completion is uncertain after a network failure, keep the dialog open and retry **Create Devices**. It reconciles the same operation identifier and exact request; it does not create another batch. Current permissions are checked again, including permissions revoked since the first successful save. Resolve access problems with an administrator. A retry receipt never grants access to a hidden result. Do not start a separate new batch merely because the first response was lost.
+If completion is uncertain after a network failure, keep the dialogue open and retry **Create Devices**. It reconciles the same operation identifier and exact request; it does not create another batch. Current permissions are checked again, including permissions revoked since the first successful save. Resolve access problems with an administrator. A retry receipt never grants access to a hidden result. Do not start a separate new batch merely because the first response was lost.
 
 For example, create two fictional Switch copies named `Training Switch A` and `Training Switch B`. They share the recorded port specifications, but require their own placement and any deliberately entered addressing. Their optional serials can both be blank. Two VM copies instead require an explicit power status for each, even if the source VM is Powered Off.
 
@@ -604,7 +604,7 @@ Names must be non-empty, at most 100 characters and unique without case differen
 ## Maintain Hardware, Software And Service Catalogues
 
 1. Open **IT → Devices → Manufacturers** or **Models**. Search and filter by the available type/source/usage controls. **View Devices** opens matching inventory. **Built-in**, **Custom** and **Recorded** describe where a suggestion came from, not its support or warranty status.
-2. Use **Add Manufacturer** for a missing maker and associate the applicable physical Device types. Add a model under its manufacturer and type using **Add Model**. Save the dialog, then check that the choice appears for that type. Duplicate names/associations are rejected; choose an existing suggestion where appropriate.
+2. Use **Add Manufacturer** for a missing maker and associate the applicable physical Device types. Add a model under its manufacturer and type using **Add Model**. Save the dialogue, then check that the choice appears for that type. Duplicate names/associations are rejected; choose an existing suggestion where appropriate.
 3. Use **Edit** for custom entries or **Manage Suggestion** for a built-in suggestion's label/availability. Removing a custom suggestion, or hiding a built-in one, preserves existing Device hardware text. Use the hidden built-in list's **Manage / Restore** to restore availability. Use **Cancel**, the header close button or Escape to leave. If a rename or other catalogue form has changed, choose **Keep Editing** to retain the draft or **Discard Changes** to keep the saved value.
 4. Within a Device editor, the manufacturer/model quick-add offers **Add & Select**. Select a physical type first; a model also needs a manufacturer associated with that type. Successful quick-add saves the catalogue item immediately, even if you later discard the Device draft. It does not save the Device itself.
 5. Open **Software → Add Custom Software** for a missing title. Enter its name and at least one applicable Device type, then **Save Software**. Use **Manage** or **Edit** for availability and associations. Software availability is independent of whether it is installed.
@@ -654,12 +654,12 @@ For example, a returned laptop retains the original Device identity and its prev
 
 | Problem | Check |
 | --- | --- |
-| Cannot add device | Check Devices is enabled, Devices Edit, required name/type/location, applicable mounting and MFA. A managed address needs IPAM Edit; the address itself is optional. |
-| Cannot mount | Existing rack, Racks Edit, valid mounting type, free face/U span and appropriate height |
+| Cannot add a Device | Check that Devices is enabled, you have Devices Edit, and that you have completed MFA. Enter the required name, type, location and applicable mounting details. A managed address needs IPAM Edit; the address itself is optional. |
+| Cannot mount | Check that the rack exists, you have Racks Edit, the mounting type and height are valid, and there is enough free space on the selected face. |
 | Can't edit IP or rack fields | Check whether the address is managed and whether the related feature is enabled and grants Edit. Protected hidden relationships remain saved. |
-| Edit refused | Another user's active device reservation, missing edit permission or MFA |
+| Edit refused | Check for another user's active Device edit reservation and confirm that you have edit permission and have completed MFA. |
 | Save refused | Review the field/revision error, duplicate address, incompatible placement, protected identity or dependency. Keep the original record and retry only after resolving the stated problem. |
 | New software or service is missing from the Device | Check the search filter, then confirm the item is selected and choose **Save Device**. Saving the catalogue entry alone does not update the Device. |
-| Colleague sees old details | Reopen the device or navigate to the section; no continuous background polling |
+| A colleague sees old details | Reopen the Device or return to the section. The application does not keep refreshing these details in the background. |
 
 Related: [Optional Features and Link to IPAM](Optional-Features-and-Link-To-IPAM.md), [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md), [Guide Index](README.md). See also [IPAM](IPAM.md) and [Network Racks](Racks.md) for complete network and placement procedures.

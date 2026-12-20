@@ -65,7 +65,7 @@ An administrator needs Devices Edit with Devices and Suppliers enabled. An ordin
 2. Select the checkboxes beside the Devices and choose **Assign Supplier** next to **Sort By**. Check the number of selected Devices.
 3. Search for an available Supplier and select the matching company. Read the replacement warning if a selected Device already has Supplier information.
 4. Select **Confirm Assignment** to apply the same Supplier to the selected Devices. Open Device Details to check a result. This action preserves their other fields and records who made the changes.
-5. Select **Cancel** or close the dialog to leave the saved Devices unchanged. If any selected Device was removed, changed or is reserved for editing, the assignment is rejected for the entire selection. Refresh Device Inventory, wait for the other edit to finish if needed, and select the records again.
+5. Select **Cancel** or close the dialogue to leave the saved Devices unchanged. If any selected Device was removed, changed or is reserved for editing, the assignment is rejected for the entire selection. Refresh Device Inventory, wait for the other edit to finish if needed, and select the records again.
 
 ![Desktop light Device Inventory with two selected Devices and Assign Supplier beside Sort by](../../../development-handovers/evidence/stage-4-batch-43/images/device-inventory-light-1440.png)
 
@@ -89,7 +89,7 @@ You need IT Assets Edit while IT Assets and Suppliers are enabled. Use the origi
 2. To link a single receipt, choose **Link Supplier**. For a confirmed link that needs correction, choose **Change Supplier**. Select the correct company and choose **Confirm Assignment**.
 3. To update several deliveries, select the rows under **Stock Receipts** and choose **Assign Supplier** next to the heading. Review the count and any replacement warning, select the company and choose **Confirm Assignment**.
 4. To remove a mistaken link, choose **Remove Supplier Association** on that receipt and select **Confirm Removal**. The original receipt text, date, quantity and stock movements remain in history. The supplier's record retains the historical protection and the correction is recorded in the Audit Trail.
-5. Select **Cancel** or close the dialog to abandon the correction. If a receipt changes between selection and confirmation, no selected receipt is updated. Refresh Receipt History and review the current links before trying again.
+5. Select **Cancel** or close the dialogue to abandon the correction. If a receipt changes between selection and confirmation, no selected receipt is updated. Refresh Receipt History and review the current links before trying again.
 
 *On a narrow screen, scroll the table sideways to reach all receipt columns and actions.*
 
@@ -149,7 +149,7 @@ Registration does not automatically copy a receipt's Supplier association onto i
 
 1. With an administrator account and Suppliers enabled, open the company under **Purchasing → Suppliers**. Review its status and the explanation beside the available actions.
 2. For a company with confirmed supply history, choose **Disable**. Review the affected sections in the confirmation. The warning can include a section whose feature is currently off. Confirm or choose **Cancel** to leave the company available.
-3. To make the company selectable again, open the same company and choose **Re-enable**. Review the latest warning before confirming. If the impact changes while the dialog is open, reopen the company and review it again.
+3. To make the company selectable again, open the same company and choose **Re-enable**. Review the latest warning before confirming. If the impact changes while the dialogue is open, reopen the company and review it again.
 4. Use the **Audit Trail** to check the recorded changes if your account has the required access. A correction or removal leaves the earlier relationship in the retained audit record. A company with confirmed supply history remains protected from deletion.
 
 For company, location and contact lifecycle actions, see [Supplier Management](Supplier-Management.md). Keep the complete application data volume when following your organisation's SQLite backup process. The published v1.3.3 JSON import is an inventory migration path. Use [Installation](Installation.md) for a new instance and [Legacy Import, Upgrade And Recovery](Legacy-Import-and-Docker-Upgrade.md) for an existing installation. Verify your own isolated upgrade and matching-image recovery before changing production.
@@ -161,7 +161,7 @@ For company, location and contact lifecycle actions, see [Supplier Management](S
 | The field accepts typing but an exact company match stays as text | Select the company from the list to confirm the link. If the company is archived or disabled, leave the saved link in place or choose an available company for the correction. |
 | The chooser shows results, but **+ Add Supplier** is missing | Company creation requires Suppliers Edit independently of Devices Edit or IT Assets Edit. |
 | **Assign Supplier** is missing or disabled | Check the relevant feature switches and effective edit rights. Device bulk assignment additionally requires a verified administrator. When the action is visible, select one or more rows to enable it. |
-| A confirmation says a selected record changed | Close the dialog, refresh the current inventory or Receipt History, and review the newly saved record before selecting again. |
+| A confirmation says a selected record changed | Close the dialogue, refresh the current inventory or Receipt History, and review the newly saved record before selecting again. |
 | The Supplier Equipment total differs between two authorised accounts | Compare effective Devices Read and IT Assets Read and the switches. Each total uses only the source records the signed-in account can read. |
 
 [Connected Example: A Laptop From Supplier And Stock To Its Final Write-Off](Connected-Equipment-Journey.md).

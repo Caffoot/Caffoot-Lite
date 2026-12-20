@@ -52,7 +52,7 @@ Import has been tested with genuine published v1.3.3 exports containing fictiona
 ### Export, Review And Confirm
 
 1. In published v1.3.3, open **Settings & Data**. Under **Back Up & Restore**, select **Download Backup**. Keep the downloaded original JSON file unchanged in protected storage, with its source version and export date. Review a copy; do not overwrite the only original while correcting migration problems.
-2. Sign into the Docker application as Administrator. Open **Settings & Data → Data & Backups**. In **Import Standalone Inventory**, select **Import v1.3.3 Inventory** and choose the JSON file from v1.3.3.
+2. Sign in to the Docker application as an Administrator. Open **Settings & Data → Data & Backups**. In **Import Standalone Inventory**, select **Import v1.3.3 Inventory** and choose the JSON file from v1.3.3.
 3. If the review lists Access Points, choose the correct mounting type for each one and select **Continue**. The import clears existing rack assignments for the Access Points in this review. For example, choose **Wall Mounted** for a Landing Access Point fitted to a corridor wall.
 4. In the replacement review, check **Network Groups (Removed By Replacement)** as well if present: the legacy file has no groups, so all current groups and memberships will be removed by the explicitly confirmed replacement. If a group changes after preview, begin the review again. Compare the **Current** and **Import** counts for Devices, Racks, Subnets and IPAM allocations. If **Review Legacy Computer Mounting Corrections** appears, check each proposed change. For example, a Workshop Laptop with an obsolete **Rack Mounted** value may be proposed as **Desktop** with location **Unknown**. Select **I approve these mounting corrections** only if those changes are right.
 5. To leave the destination unchanged, choose **Cancel**. To proceed, check **I understand that this replaces all existing central inventory (not user accounts or permissions)** and select **Confirm Import**. The application validates the replacement again and shows **Inventory imported.** after it succeeds.
@@ -84,7 +84,7 @@ If the reviewed backup changes or omits any protected Device, Caffoot Lite rejec
 | --- | --- |
 | **Import v1.3.3 Inventory** is unavailable | Confirm the session belongs to an active MFA-enrolled Administrator and that Devices, IPAM and Racks are enabled. |
 | A validation error appears | Check that you selected a fresh JSON export from published v1.3.3 and that the file is no larger than 10 MiB. If the legacy inventory has an invalid relationship, correct it in the source application and download a fresh export. |
-| A protected Device is changed or missing | Use the list in the rejection dialog to check that you chose the intended backup and, where applicable, the correct mounting choices. Proceed only if the reviewed backup leaves every listed Device identical. If the only copy conflicts, stop and keep the current installation and the original export. |
+| A protected Device is changed or missing | Use the list in the rejection dialogue to check that you chose the intended backup and, where applicable, the correct mounting choices. Proceed only if the reviewed backup leaves every listed Device identical. If the only copy conflicts, stop and keep the current installation and the original export. |
 | The review expires, you sign out or the application restarts | Choose the file again and repeat the review. Reviews are temporary and specific to your session. |
 
 <a id="upgrade-v22-to-the-v221-candidate"></a>
