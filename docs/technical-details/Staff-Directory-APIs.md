@@ -62,8 +62,7 @@ controls continue to use the administrator-only account and role endpoints.
 Issue [#452](https://github.com/Caffoot/Caffoot-Lite/issues/452) shares first name,
 surname and email across linked records. Start-up reconciles safe blanks on schema
 29 in one transaction. A missing name can be filled from either record. A saved
-account email can fill a blank Staff email. A Staff email facing a blank account
-email, or two different nonblank addresses, await an administrator’s decision.
+account email can fill a blank Staff email. An administrator must decide what to do if the Staff email is set but the account email is blank, or if both addresses are set and differ.
 This also applies when restarting on a restored database.
 
 For an edit from Staff, send the normal `revision` and include `resolveProfile`
@@ -125,7 +124,7 @@ feedback, but clears both password fields rather than copying secrets into recon
 markup. Re-enter both passwords before explicitly saving a login.
 **Refresh Current Details** asks before replacing unsaved entries, then loads
 the current saved Staff values and Department choices. Cancelling or a failed refresh
-keeps the current form intact. Quick status conflicts offer the same refresh route on Staff
+keeps the current form intact. Cancelling returns keyboard focus to the refresh action; after a successful refresh, focus moves to the refreshed form if the user is still editing there. Quick status conflicts offer the same refresh route on Staff
 Details. Original layouts, controls and button placements are retained; the refresh
 button appears only with conflict feedback.
 

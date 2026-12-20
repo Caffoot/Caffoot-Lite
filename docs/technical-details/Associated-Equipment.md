@@ -72,8 +72,7 @@ that movement so the final guarded facts become visible together.
 
 An existing issue must have the submitted version, positive outstanding quantity,
 no canonical Device assignment/shared-custody recipient of its own, a matching
-Staff or eligible Department holder and no earlier association. Registered Device
-issues cannot masquerade as accessory issues. The new-issue route delegates
+Staff or eligible Department holder and no earlier association. An issue for a registered Device cannot be linked as an accessory issue. The new-issue route delegates
 stock validation to `issue_stock_in_transaction`, which does not commit the outer
 operation. All issue entries, links, movement publication and association audit
 commit together or roll back together.
@@ -108,7 +107,7 @@ Accessories never follow a reassigned workstation automatically.
 
 `device_handovers.reassign_device` checks preparation, current custody, recipient,
 revision-derived version, reservations and all outstanding accessories under its
-write lock. Devices-only custody creates no stock facts. Recorded stock custody
+write lock. A Device-only handover creates no stock movement. Recorded stock custody
 also requires IT Assets Edit and transfers the same issued unit through a guarded
 outgoing/incoming pair, with no receipt or held/Ready increase. See the
 [complete sequence and request contract](Direct-Handover-Decision.md).

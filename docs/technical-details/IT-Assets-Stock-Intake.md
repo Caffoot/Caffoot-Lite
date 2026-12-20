@@ -21,7 +21,7 @@ Receipt and readiness use [stock_intake.py](../../backend/stock_intake.py), the 
 
 The receipt first publishes Awaiting Checks entries. Explicit readiness can append a separate transfer into Ready in the same transaction; Ready cannot exceed the receipt and requires both receipt checks. Original receipt specifications and identifiers are snapshots. Failure rolls back item/unit creation, movements and audit together.
 
-`update_stock_readiness` validates item/version, desired Ready total, checks, reason and nullable `minimumStockLevel`. Individual requests name distinct `readyUnitIds` matching the total. Reversing readiness needs a reason. Device-linked units and returned units awaiting preparation cannot be made Ready by bypassing their dedicated workflow. A minimum-only change creates an attributed audit event rather than a fictitious stock movement.
+`update_stock_readiness` validates item/version, desired Ready total, checks, reason and nullable `minimumStockLevel`. Individual requests name distinct `readyUnitIds` matching the total. Reversing readiness needs a reason. Device-linked units and returned units awaiting preparation cannot be made Ready by bypassing their dedicated workflow. Changing only the minimum records who made the change; it does not record a stock movement.
 
 ## Interface Journey And Projections
 

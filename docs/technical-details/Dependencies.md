@@ -55,7 +55,7 @@ The application uses HTML, CSS and JavaScript without a frontend framework serve
 | Font Awesome Free | 6.4.0, loaded from cdnjs by the inventory page | Interface icons | [CC BY 4.0 icons, SIL OFL 1.1 fonts and MIT code](../../licenses/FONT-AWESOME-6.4.0.txt) |
 | Inter | Loaded from Google Fonts by the inventory and setup pages; exact font release not pinned | Typography | [SIL Open Font Licence 1.1](https://github.com/rsms/inter/blob/master/LICENSE.txt) |
 
-The Font Awesome and Inter requests go to external browser resource providers. They are not application database or account services. The local QR code script does not require an external QR service. Do not describe the application as entirely offline while these external presentation references remain.
+The Font Awesome and Inter requests go to external browser resource providers. They are not application database or account services. The local QR code script does not require an external QR service. Do not describe the application as entirely offline while these external font and icon requests remain.
 
 ## Installation And Optional Services
 

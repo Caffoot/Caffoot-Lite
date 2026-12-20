@@ -126,7 +126,7 @@ The server checks its packaged release identifier before accepting requests.
 SQLite's application-owned `user_version` header (not a numbered schema migration).
 A missing marker or a different release invalidates all saved sessions and records
 the new identifier in one write transaction. Normal expiry, account and MFA checks still apply.
-Inventory imports and Clean Start do not own this database header. Passwords,
+Inventory imports and Clean Start do not change this database header. Passwords,
 MFA enrolments, permissions, recovery proofs and inventory are not rewritten.
 The existing session-ended sign-in journey handles rejected browser sessions.
 

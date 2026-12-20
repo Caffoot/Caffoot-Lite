@@ -10,7 +10,7 @@ Low Stock applies only to quantity-based items with an explicitly configured min
 
 ## Aggregate And Detail Permissions
 
-Steve’s latest decision in #396 permits complete organisation-wide stock aggregates and per-item Low Stock warnings for IT Assets viewers without Devices Read. It does not permit individual Device records, registered-unit identifiers or a separate Device-only stock breakdown. The reporting response omits classification for those viewers and keeps aggregate cards informational; stock warnings can open authorised catalogue details. Recent Activity uses the permission-filtered movement projection. The existing stock detail projection now omits hidden registered units and their individual readiness history; complete item totals remain accurate.
+In [issue #396](https://github.com/Caffoot/Caffoot-Lite/issues/396), Steve approved showing complete organisation-wide stock totals and Low Stock warnings for individual items to IT Assets readers who do not have Devices Read. It does not permit individual Device records, registered-unit identifiers or a separate Device-only stock breakdown. The reporting response omits classification for those viewers and keeps aggregate cards informational; stock warnings can open authorised catalogue details. Recent Activity uses the permission-filtered movement projection. The existing stock detail projection now omits hidden registered units and their individual readiness history; complete item totals remain accurate.
 
 With Devices Read and its enabled feature, the dashboard provides the three-way classification and navigation to authorised stock, assignment and movement views. Read-only viewers receive no mutation controls. Existing stock forms and write permissions remain authoritative.
 

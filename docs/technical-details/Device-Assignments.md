@@ -12,7 +12,7 @@ second JSON assignment list is created.
 
 Initial allocation records an eligible existing Device's holder; it does not
 assert a stock receipt or Ready state. It accepts only active physical Desktop,
-Laptop or Printer records without earlier custody or published stock provenance.
+Laptop or Printer records without an earlier assignment or saved stock history.
 Virtual machines, inactive/retired records, stale revisions and active edit
 reservations are rejected. `assign_devices` rechecks the live session and Devices
 Edit after acquiring its write lock and validates every selected Device before

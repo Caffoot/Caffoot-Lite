@@ -216,7 +216,7 @@ legacy inventory import.
 
 ## Supporting Files And Backup Boundary
 
-Photos, ticket attachments and email-branding logos are database bytes. Private
+The database stores photos, ticket attachments and email-branding logos as binary data. Private
 SMTP settings are in `smtp-settings.json` beside the database; the email-proof
 key is `account-email-secret.key`. TLS certificate/key material is normally in
 `/data/tls`. A complete installation backup must preserve the persistent directory

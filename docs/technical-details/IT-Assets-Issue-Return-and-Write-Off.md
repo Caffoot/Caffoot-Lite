@@ -22,7 +22,7 @@ Entries snapshot the original specifications, recipient and unit identity. Their
 | Existing Device assignment | Canonical physical identity, current assignment/version, both independent Edit rights and no conflicting reservation; closes custody with matching stock/audit facts |
 | Unassigned physical Device without published stock history | Explicit Boolean `physicalReturnConfirmed: true`, both Edit rights, no current assignment, current version, quantity one, Ready/Written Off zero; records only an actual return into Awaiting Preparation |
 
-Inactive/archived original holders may return their outstanding equipment. No eligible new-recipient lookup is used to erase their old obligation. Return cannot exceed the original outstanding quantity or invent an issue, holder, receipt or second physical unit.
+Inactive/archived original holders may return their outstanding equipment. The original recipient does not need to qualify for a new issue in order to return outstanding equipment. Return cannot exceed the original outstanding quantity or invent an issue, holder, receipt or second physical unit.
 
 Returned units first enter `awaiting_preparation`. Explicit Ready and damaged dispositions append preparation/write-off facts in the same transaction. Remaining Awaiting quantity is Returned minus Ready minus Written Off. Damaged quantity requires its reason; checks are not inferred from a previous event. Device JSON, operational Status, IP addresses, Rack and Location remain unchanged.
 
