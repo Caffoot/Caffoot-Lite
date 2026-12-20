@@ -1,37 +1,82 @@
 # Caffoot Lite v2.3.3 — Bug Fixes And Corrections
 
-This release contains bug fixes and corrections only. No new features are included.
+This maintenance release focuses on making Caffoot Lite easier to use, improving accessibility, providing clearer error messages and correcting inconsistencies throughout the application and its documentation.
 
-## Bug Fixes And Non-Conformity Corrections
+No new features have been introduced, and the database structure remains unchanged.
 
-- **IC001:** Corrected the database reference to distinguish the supported schema 37 from the separate application release marker.
-- **IC002:** Added the completed preparation checks, their evidence and outstanding checks to the v2.3.3 test record.
-- **IC003:** The Department count now uses the singular for one Department and the plural for other totals.
-- **IC004:** Device chart buttons now use singular or plural wording according to the number of Devices in the chart entry.
-- **IC005:** Stock readiness shows one error message beside the checks and retains it whilst the server revalidates the submission.
-- **IC006:** **Start U** now shows and enables only the Rack positions that the current selection permits; a cleared position no longer retains the old caption. Quick placement also guards pending saves so repeated submission does not show a false collision warning.
-- **IC007:** The enhanced Rack **Start U** control retains its label, keyboard controls and associated help. An unavailable selection has an error message beside the control and is marked as invalid.
-- **IC008:** The Documentation Centre now starts with sign-in and authenticator troubleshooting, keeps normal password recovery separate and explains when last-resort administrator recovery applies. The linked FAQ destination remains visible below the narrow sticky header with JavaScript disabled.
-- **IC009:** The Staff API reference now describes the refresh of Department deletion eligibility and the Staff, Device and Stock relationships that protect deletion.
-- **IC010:** Staff validation names the relevant field and explains what needs correcting instead of showing internal field names.
-- **IC011:** The worked Switch example now points to the Hardware and Software & Firmware tabs rather than a heading that is not shown.
-- **IC012:** Both Devices guide instructions now use the exact **Mark As Uninstalled** action name and identify its location in **Device Details → Software**.
-- **IC013:** Personal Details validation uses the visible field names and explains their length and character limits. In My Account, the blank Display Name field shows **Defaults to username** in full.
-- **IC014:** Personal Details, password and voluntary MFA errors remain visible whilst their corrections are rechecked. Voluntary MFA uses the shared error text and invalid-field styling, separate from the keyboard focus indicator. Existing Settings consumers remain compatible with the shared feedback and use their own single field-validation handler.
-- **IC015:** A duplicate role name now produces actionable feedback beside **Role Name** rather than a database error.
-- **IC016:** Staff password and username errors remain visible when an edit does not resolve the cause. Redrawn field errors retain the shared error text and invalid-field styling, and correcting them removes their associated markers. Staff redraws preserve permitted non-sensitive entries while clearing passwords from reconstructed fields.
-- **IC017:** Department actions return keyboard focus to the relevant control after Save, Archive, Reactivate or Delete. When deletion removes the original control, its fallback is brought into view.
-- **IC018:** The Staff editor retains the recorded employment status during a redraw when the signed-in user cannot change it.
-- **IC019:** A duplicate Department name now gives a clear correction beside **Department Name**.
+## Dashboard
 
-## Install Or Upgrade
+- Corrected singular and plural wording for Department totals and Device charts.
 
-Use [Portainer, Docker Compose or Docker CLI](../../how-tos/features-and-instructions/v2.3.3/Installation.md). Check [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) and image availability for your host architecture before installing. Existing installations should follow [Upgrade, Backup And Recovery](../../how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md) and preserve their exact data mount.
+## Departments
 
-## Database And Recovery
+- Clearer error messages when a Department name is already in use.
+- Improved keyboard navigation when saving, archiving, reactivating or deleting Departments.
 
-This version uses database schema 37. Keep a stopped backup of the complete installation and its matching image. Verify restore and upgrade using separate storage before changing the live installation. A standalone inventory export is not a Docker backup.
+## Devices
 
-## Guides And Earlier Releases
+- Corrected the Switch configuration example in the user guide.
+- Updated the software management instructions to reflect the options available within Device Details.
 
-See the [v2.3.3 user and administrator guides](../../how-tos/features-and-instructions/v2.3.3/README.md) and the [v2.3.2 release notes](Release-Notes-v2.3.2.md). The [roadmap](../../../ROADMAP.md) lists proposed work separately from released changes.
+## Racks
+
+- Rack position selection now only offers positions available for the selected equipment.
+- Corrected an issue where a previously selected Rack position could remain displayed after being cleared.
+- Prevented repeated placement requests from displaying misleading equipment collision warnings.
+- Improved keyboard accessibility and error messages when selecting Rack positions.
+
+## Stock
+
+- Improved Stock readiness error messages so that they remain visible whilst corrections are checked.
+- Removed duplicate Stock readiness error messages.
+
+## Staff
+
+- Improved error messages when entering invalid Staff details, usernames or passwords.
+- Username and password error messages remain visible when an edit does not resolve the problem.
+- Corrected an issue where the recorded employment status could be lost when editing Staff details without permission to change that status.
+- Improved the handling of partially completed Staff forms when corrections are required, retaining permitted non-sensitive entries whilst clearing passwords when fields are rebuilt.
+
+## My Account
+
+- Improved Personal Details and password error messages, making it clearer what needs correcting.
+- Corrected the display of the default Display Name guidance.
+- Improved error messages and accessibility when configuring multi-factor authentication (MFA).
+- Error messages remain visible whilst corrections are checked.
+
+## Users And Permissions
+
+- Clearer error messages when creating or renaming a Role using a name that already exists.
+
+## Help And Guides
+
+- Improved sign-in and authenticator troubleshooting guidance.
+- Clarified the differences between password recovery and administrator account recovery.
+- Corrected documentation navigation on smaller screens.
+- Updated user and technical documentation to reflect the application's existing behaviour.
+- Clarified how Staff, Devices and Stock records affect whether a Department can be deleted.
+
+## Technical Maintenance
+
+- Corrected database version information within the technical documentation.
+- Updated development and testing records.
+
+The database remains at schema version 37.
+
+## Installing Or Upgrading
+
+Caffoot Lite supports installation using [Portainer, Docker Compose or Docker CLI](../../how-tos/features-and-instructions/v2.3.3/Installation.md).
+
+Check [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) and image availability for your host architecture before installing.
+
+Before upgrading an existing installation, follow the [Upgrade, Backup And Recovery Guide](../../how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md). Preserve your exact data mount, keep a stopped backup of the complete installation and its matching image, and verify restore and upgrade using separate storage before changing the live installation.
+
+An inventory export alone is not a complete backup.
+
+## Further Information
+
+- [Installation Guide](../../how-tos/features-and-instructions/v2.3.3/Installation.md)
+- [User And Administrator Guides](../../how-tos/features-and-instructions/v2.3.3/README.md)
+- [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases)
+- [v2.3.2 Release Notes](Release-Notes-v2.3.2.md)
+- [Development Roadmap](../../../ROADMAP.md)
