@@ -28,7 +28,7 @@ Tick the checks relevant to your change. If one doesn't apply, say so rather tha
 - [ ] New or changed code comments are accurate, understandable and written in plain British English.
 - [ ] Callers, imports, selectors, tests and documentation affected by a rename or refactor have been updated.
 - [ ] Relevant user and developer guides, plus the active handover when one exists, have been updated where needed. Published historical records retain their original scope.
-- [ ] If functions were added, removed or renamed, the [Function Index](../docs/technical-details/Function-Index.md) is accurate, or the reason no update is needed is explained.
+- [ ] If functions were added, removed, moved or renamed, the [Function Index](../docs/technical-details/Function-Index.md) is accurate, or the reason no update is needed is explained.
 - [ ] Existing functionality, permissions, security and installation compatibility have been checked as appropriate.
 - [ ] Tests run, results and any remaining limitations are described above.
 

@@ -86,6 +86,6 @@ Earlier development records are available in Git history. The [historical screen
 
 ## Historical Context
 
-Read the [v2.3.1 release notes](../historical/release-notes/Release-Notes-v2.3.1.md) for changes in the previous release and the [v2.3.1 historical acceptance record](../historical/development-handovers/v2.3.1.md) for verification and its limits.
+Read the [v2.3.1 release notes](../historical/release-notes/Release-Notes-v2.3.1.md) for changes in that release and the [v2.3.1 historical acceptance record](../historical/development-handovers/v2.3.1.md) for verification and its limits.
 
 v2.2.1 retained the modular interface, profiles, email/recovery workflows and Audit Trail. See [Modular Interface](../technical-details/Modular-Interface.md), [v2.2.1 accounts and recovery](../how-tos/features-and-instructions/v2.2.1/Roles-Section-Permissions-and-MFA.md#recover-your-password-from-sign-in) and the [historical v2.1 release acceptance record](../historical/development-handovers/v2.1.md) for release-preparation evidence and acceptance limits. [Issue #215](https://github.com/Caffoot/Caffoot-Lite/issues/215) documents completed historical work; it does not control future development. [CONTRIBUTING.md](../../CONTRIBUTING.md) describes the mandatory standards for every future contribution. The original [v2.0](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.0) and standalone [v1.3.3](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v1.3.3) tags are preserved.
