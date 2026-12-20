@@ -148,7 +148,7 @@ Equipment Lifecycle is independently optional and starts switched off. Enabling 
 | Use the IT queue, record tickets, handle technician actions and attachments, and understand equipment privacy | [Service Desk Tickets](Service-Desk-Tickets.md) |
 | Grant technician access, configure Working Hours, Excluded Dates and Ticket Categories, and protect ticket-linked records | [Administer The Service Desk](Service-Desk-Administration.md) |
 | Set or correct the Service Desk time zone in Portainer or Docker Compose | [Set The Service Desk Time Zone](Service-Desk-Time-Zone.md) |
-| Read workload, change reporting periods and understand technician attribution | [Read Service Desk Activity](Service-Desk-Tickets.md#read-service-desk-activity) |
+| Read workload figures, change the reporting period and see how work is credited to technicians | [Read Service Desk Activity](Service-Desk-Tickets.md#read-service-desk-activity) |
 | Configure the IT support mailbox, check notification recipients and troubleshoot missing mail | [Service Desk Email Settings](Service-Desk-Administration.md#configure-the-it-support-mailbox) |
 | Edit and publish templates, set company branding and send a sample | [Email Templates And Company Branding](Email-Templates-and-Company-Branding.md) |
 

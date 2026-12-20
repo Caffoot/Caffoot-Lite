@@ -75,7 +75,7 @@ If 12 keyboards had already been checked or issued from that receipt, reducing i
 
 ## Correct An Issue While Returning Equipment
 
-Use this entry point if an issue-recording mistake becomes apparent when equipment comes back. It opens the same correction form, with the same safeguards.
+Use this option if you spot a mistake in the issue record when equipment comes back. It opens the same correction form, with the same safeguards.
 
 1. In **Return Equipment**, select the original issue and check its recorded and outstanding quantities.
 2. Choose **Correct Movement** beside the original issue information. The action appears only for an original stock issue you are allowed to correct.

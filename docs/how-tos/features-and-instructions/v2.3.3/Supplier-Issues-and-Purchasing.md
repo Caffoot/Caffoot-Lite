@@ -87,9 +87,9 @@ Caffoot Lite does not send automatic notifications about these changes. Keep you
 
 *Saved In Progress Issue with a dated update. The status belongs to Supplier work; it is separate from employee tickets and stock.*
 
-![Supplier Issue Details with Kim Cooper selected, the correction attribution and an unobstructed Save Issue Changes button.](../v2.3.2/screenshots/supplier-issue-contact-handover-and-actions-desktop-light.png)
+![Supplier Issue Details with Kim Cooper selected, the name of the person who corrected the update and the Save Issue Changes button.](../v2.3.2/screenshots/supplier-issue-contact-handover-and-actions-desktop-light.png)
 
-*Kim is now the linked contact. The corrected update retains its original author/date and a correction attribution; earlier contact notes are not transferred.*
+*Kim is now the linked contact. The update still shows who wrote it and when, and records who corrected it. Earlier notes stay with their original contact.*
 
 ![Northlight Supplier Issues list with In Progress Mouse delivery query, Kim Cooper and retired Delivery Documentation category.](../v2.2/screenshots/batch-7c/supplier-issues.png)
 

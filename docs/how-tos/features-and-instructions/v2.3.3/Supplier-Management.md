@@ -109,7 +109,7 @@ The current primary location is protected from individual permanent deletion. A 
 
 ## Record, Correct Or Delete Notes
 
-A Supplier Note belongs to the company. A Contact Note belongs to one contact. Each note has its own creation attribution and date.
+A Supplier Note belongs to the company. A Contact Note belongs to one contact. Each note shows who wrote it and when.
 
 1. For a company note, open **Notes & Issues → Notes** and choose **Add Supplier Note**. For a personal contact note, open that person's **Contact Details** and choose **Add Note** in **Contact Notes**.
 2. Enter **Note** and select **Save Note**. For example, record that the quarterly licence review takes place in March or that a named contact covers two branches.

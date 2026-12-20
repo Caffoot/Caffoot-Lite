@@ -35,7 +35,7 @@ Sign in as an administrator using your authenticator. Check that the prospective
 3. Review the proposed changes and the accounts affected. The IT Staff role was assigned automatically during an earlier upgrade, so check the actual list before granting access to the whole role. Use an individual grant if the role has members who should have employee access only.
 4. Confirm the change when the preview is correct or cancel it to keep the current permissions. Review any individual **No Access** override if an expected inherited permission is missing. The application applies its existing account, MFA and session rules to the change.
 
-Ordinary Staff use their active Staff account link for eligible personal requests and equipment-scoped tickets. They need no Service Desk, general inventory or Staff Directory grant for that access. The separate Service Desk permission governs the wider technician queue. [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md) · [Optional Features](Optional-Features-and-Link-To-IPAM.md)
+Ordinary Staff use their active Staff account link for eligible personal requests and tickets for equipment they can access. They need no Service Desk, general inventory or Staff Directory grant for that access. The separate Service Desk permission governs the wider technician queue. [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md) · [Optional Features](Optional-Features-and-Link-To-IPAM.md)
 
 ![Manage Permissions for fictional Morgan Reed, with the Permissions tab showing section overrides and effective access, including Service Desk.](../v2.3.2/screenshots/manage-permissions-section-permissions-desktop-light.png)
 
@@ -152,7 +152,7 @@ Each resolution attempt runs from ticket creation or reopening to the following 
 - **The clocks change.** Using `Europe/London` as a UK example, Sunday hours of 01:00–03:00 count **1 elapsed hour** during the March clock change and **3** during the October clock change. A Sunday window of 01:30–02:30 counts **30 minutes** in March and **90 minutes** in October. Spring skips nonexistent local time. Autumn counts each real occurrence of the repeated local time.
 - **The time zone is corrected.** The app records the actual time it applies the new deployment setting at startup. Valid earlier periods and existing completed measurements are retained. If an attempt spans time without a known valid zone, its complete duration is unavailable. The administrator sees a time zone warning while the zone is missing or invalid. [Restore reporting](Service-Desk-Time-Zone.md)
 
-For reporting periods, attribution and display examples, see [Read Service Desk Activity](Service-Desk-Tickets.md#read-service-desk-activity).
+For reporting periods, how work is credited and examples of the reports, see [Read Service Desk Activity](Service-Desk-Tickets.md#read-service-desk-activity).
 
 ## Handle Ticket Files And History
 

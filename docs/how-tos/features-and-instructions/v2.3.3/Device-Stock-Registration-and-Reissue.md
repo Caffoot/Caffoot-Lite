@@ -52,7 +52,7 @@ See the [full stock-intake guide](IT-Assets-Stock-Intake.md) for partial checks,
 6. Review all relevant Device tabs and select **Save Device**.
 7. After success, check the Device record and **IT Assets → Stock Inventory**. One unregistered Ready unit has become one registered Ready Device; overall Physically Held is unchanged. The Device is still unassigned.
 
-The alternative entry point is **IT Assets → Stock Inventory → View / Update** for a compatible Ready computer item, then the **Brand New** button marked **Get From Stock**. It opens the same Add Device form and rechecks availability.
+You can also go to **IT Assets → Stock Inventory → View / Update** for a compatible Ready computer item, then select the **Brand New** button marked **Get From Stock**. It opens the same Add Device form and rechecks availability.
 
 The application rejects a duplicate Device Name or a supplied serial already used by another Device. If the batch's Device Type is unavailable in the existing editor catalogue, an inline message asks for a compatible source or restoration of that type; it does not create an alternative Device type automatically.
 

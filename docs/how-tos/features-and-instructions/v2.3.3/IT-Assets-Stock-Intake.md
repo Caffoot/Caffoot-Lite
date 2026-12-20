@@ -22,7 +22,7 @@ An administrator enables the feature as follows:
 2. Under **Additional Features**, find **IT Assets**. It starts disabled.
 3. Turn on **Enable Feature** and wait for the saved confirmation. The switch saves the change immediately; there is no separate Save button.
 4. Grant the relevant role or individual the required IT Assets permission through **Staff → Permissions → Manage Roles**, or **Staff Members → Staff Details → Manage Permissions** for an individual override, following the [roles and access guide](Roles-Section-Permissions-and-MFA.md).
-5. Open **IT → IT Assets**. Its **Overview** is the reporting entry point; choose **Receive Stock**, **Stock Inventory** or **Receipt History** for the procedures below.
+5. Open **IT → IT Assets**. Use **Overview** to see stock reports, or choose **Receive Stock**, **Stock Inventory** or **Receipt History** for the steps below.
 
 Enabling the feature makes it available to authorised accounts; it does not give every account access. Devices, IPAM and Network Racks have independent switches and permissions. Ordinary stock receipts do not require those sections. Creating or reissuing a managed Device requires the additional access explained in the [registration guide](Device-Stock-Registration-and-Reissue.md).
 

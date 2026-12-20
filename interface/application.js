@@ -2041,7 +2041,7 @@ function hierarchyValidateTypes(subnets) {
         });
 
         const keyboardSectionTabs = [
-            'select-settings-tab','select-device-section','select-ipam-section','select-rack-section','select-users-section'
+            'select-settings-tab','select-device-section','select-ipam-section','select-rack-section','select-users-section','audit-section','device-intelligence-tab','select-rack-tab'
         ].map(action=>`[role="tab"][data-action="${action}"]`).join(',');
         document.addEventListener('keydown',event=>{
             const tab=event.target.closest('#main-content [role="tab"]');
@@ -2145,6 +2145,7 @@ function hierarchyValidateTypes(subnets) {
             container.querySelectorAll('.subnav,.tabs,.audit-tabs,.intelligence-tabs').forEach((strip,index)=>{
                 strip.scrollLeft=previousStrips[index]||0;
             });
+            for (const tab of container.querySelectorAll(keyboardSectionTabs)) tab.tabIndex = tab.getAttribute('aria-selected') === 'true' ? 0 : -1;
             revealActiveSectionTabs(container);
             if(focusedSectionTab)container.querySelector(`[data-action="${focusedSectionTab}"][aria-selected="true"]`)?.focus({preventScroll:true});
             rackScrollResizeObserver?.disconnect();
@@ -2155,7 +2156,6 @@ function hierarchyValidateTypes(subnets) {
                 updateRackScrollHints();
             }
         }
-
 
         // Measure the actual pane so short cabinets and resized windows have truthful cues.
         function updateRackScrollHints() {
