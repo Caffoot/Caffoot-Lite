@@ -52,7 +52,7 @@ included. Employee My Equipment is a separate restricted projection.
 
 ## Atomic Write API
 
-| POST route | Required selection beyond common fields | Resulting operation |
+| POST Route | Required Selection Beyond Common Fields | Resulting Operation |
 | --- | --- | --- |
 | `/api/equipment/issue-and-associate` | `stockItemId`, `version`, `quantity`, `issuedOn`, `note`; optional selected `stockUnitIds` where applicable | Issues Ready stock and links every original issue line in the same transaction. |
 | `/api/equipment/associations` | `issueEntryId`, `version` | Links an existing outstanding accessory issue without moving stock. |

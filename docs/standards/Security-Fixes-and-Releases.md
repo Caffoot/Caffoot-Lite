@@ -112,7 +112,7 @@ Prepare everything possible at the beginning, maintain it throughout development
 
 ## The Straightforward Route
 
-| Step | What we do | Steve’s decision or evidence |
+| Step | What We Do | Steve’s Decision Or Evidence |
 | --- | --- | --- |
 | **1 — Report privately when necessary** | For a possible security weakness, use [SECURITY.md](../../SECURITY.md) and a private GitHub Security Advisory/reporting route. Never put vulnerability details, credentials, demonstrations or secrets in public issues or PR discussion. Ordinary non-security bugs can use the public bug-report form. | Agree whether the report is a confirmed weakness, needs a focused check, or can be closed without a fix. |
 | **2 — Agree a small scope** | Review the established application and existing tests; describe the intended fix and affected version without disclosing sensitive details. Keep the scope limited to what is evidenced. | **Approve the exact corrective work** before code or test changes begin. |

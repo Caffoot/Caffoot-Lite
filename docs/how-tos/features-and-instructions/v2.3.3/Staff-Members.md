@@ -1,12 +1,12 @@
 # Staff Members
 
-Staff Members is the directory of people who may hold equipment. Use it to record a person’s contact details, Department and Staff status, review their assigned equipment and, with administrator access, manage their optional login and individual permissions. A person can hold equipment without a Caffoot login.
+Staff Members is the directory of people who may hold equipment. Use it to record a person’s contact details, Department and Staff status, review their assigned equipment and, with administrator access, manage their optional login and individual permissions. A person can hold equipment without a Caffoot Lite account.
 
 | Record | Purpose |
 | --- | --- |
-| Staff Member directory record | The person, optional Department and equipment relationships. |
-| Caffoot login | The account used to sign in, with a fixed sign-in username, password, MFA and access settings. |
-| Staff Member role | The baseline security role assigned to ordinary logins. It does not grant access to the Staff directory or general inventory. |
+| Staff Member Directory Record | The person, optional Department and equipment relationships. |
+| Caffoot Login | The account used to sign in, with a fixed sign-in username, password, MFA and access settings. |
+| Staff Member Role | The baseline security role assigned to ordinary logins. It does not grant access to the Staff directory or general inventory. |
 
 Linked records share first name, surname and email after any saved differences have been resolved. Staff status, Department and equipment belong to the Staff record. Sign-in status and security belong to the account. Department membership grants no application permissions.
 
@@ -14,7 +14,7 @@ Linked records share first name, surname and email after any saved differences h
 
 - **Staff Members Read** permits directory viewing. **Staff Members Edit** permits adding people and managing employment details. It permits employment status changes for people without linked logins. Changing linked Staff status also requires administrator authority.
 - Staff Members and Departments are core sections, subject to permissions. They do not depend on the optional IT Assets switch and need not be populated to use Devices or IPAM.
-- Creating a login, reviewing individual permissions or resolving linked profile differences requires an active administrator who has enrolled in MFA. Creating or resolving a difference from the Staff form also requires Staff Members Edit. A directory editor can change shared names and unlinked contact emails. Use an administrator or the account owner’s My Account for a linked email change.
+- Creating a login, reviewing individual permissions or resolving linked profile differences requires an active administrator who has enrolled in MFA. Creating or resolving a difference from the Staff form also requires Staff Members Edit. A directory editor can change shared names and unlinked contact emails. To change a linked email address, ask an administrator or have the account holder change it in My Account.
 - Devices and IT Assets have independent rights and switches. Read access shows the corresponding equipment on Staff Details; Edit permits its authorised actions. See [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md).
 
 Collect known work details before starting. Do not enter passwords, recovery codes or other secrets in directory fields.

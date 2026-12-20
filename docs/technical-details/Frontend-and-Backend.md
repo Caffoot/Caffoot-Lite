@@ -100,7 +100,7 @@ If an approved future UI change needs new Tailwind utility classes, regenerate t
 
 The live route list is defined by the conditions in `Handler.do_GET` and `Handler.do_POST`, not by this summary. Particularly useful route groups are:
 
-| Purpose | Existing routes |
+| Purpose | Existing Routes |
 | --- | --- |
 | Pages and health | `/setup`, `/inventory`, authenticated own-account `/account`, `/health` |
 | Setup and sign-in | `/api/setup/status`, `/api/setup`, `/api/setup/mfa-secret`, `/api/setup/mfa`, `/api/login`, `/api/logout`, `/api/session` |

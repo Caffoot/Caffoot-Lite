@@ -16,7 +16,7 @@ Entries snapshot the original specifications, recipient and unit identity. Their
 
 `POST /api/it-assets/return` calls `return_stock` and accepts exactly one of `issueEntryId`, `deviceAssignmentId` or `deviceId`.
 
-| Source | Required facts and outcome |
+| Source | Required Facts And Outcome |
 | --- | --- |
 | Original stock issue | Current version, genuine outstanding quantity and return date no earlier than issue; partial and mixed-condition returns are supported |
 | Existing Device assignment | Canonical physical identity, current assignment/version, both independent Edit rights and no conflicting reservation; closes custody with matching stock/audit facts |
@@ -32,7 +32,7 @@ The unassigned Device entry point comes from Device Details and preselects that 
 
 `POST /api/it-assets/preparation` calls `prepare_stock`. It moves selected genuine returned quantities/units from Awaiting Preparation to Ready, preserving the physical total and original return. Date, version and type-specific confirmations are checked. Receipt readiness cannot bypass this workflow.
 
-| Category | Required preparation before Ready |
+| Category | Required Preparation Before Ready |
 | --- | --- |
 | Desktop, Laptop, physical Server | Checked Working and Data Wiped / Reset |
 | Printer | Cleaned And Checked Working and applicable stored data/credentials cleared |

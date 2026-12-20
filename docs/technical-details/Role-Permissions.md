@@ -99,7 +99,7 @@ and transaction boundaries as normal sign-in. A valid password for mandatory but
 unconfirmed MFA produces `status: mfa enrolment required` from `/api/login`, with
 no application session or cookie.
 
-| POST route | JSON fields | Result |
+| POST Route | JSON Fields | Result |
 | --- | --- | --- |
 | `/api/login/mfa/start` | `username`, `password` | Pending `mfaSecret` and `mfaUri`, reusing an existing pending secret. |
 | `/api/login/mfa/confirm` | `username`, `password`, `mfa_code` | Confirms enrolment, records history, revokes sessions/email proofs and requires fresh sign-in. |
@@ -125,7 +125,7 @@ Both require bounded JSON, configured origin, a live MFA-confirmed administrator
 session and its CSRF header. `GET /api/users` supplies role catalogue and
 per-account `accessDetails` from the same policy.
 
-| Action type | Additional fields |
+| Action Type | Additional Fields |
 | --- | --- |
 | `role.create` | `roleKey`, `name`, `grants` |
 | `role.update` | `roleId`, `name`, `enabled`, `grants` |

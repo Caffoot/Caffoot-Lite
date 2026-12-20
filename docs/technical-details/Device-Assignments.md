@@ -41,7 +41,7 @@ Responses use the authenticated Equipment handler and `no-store`. Modifying
 requests require configured origin, session-bound CSRF proof and current session;
 the domain writer rechecks the relevant rights under its write lock.
 
-| Endpoint | Responsibility and access |
+| Endpoint | Responsibility And Access |
 | --- | --- |
 | `GET /api/equipment/recipients` | Devices Edit; bounded eligible Staff/Department names and IDs, not contact/account details. |
 | `GET /api/equipment/available-devices` | Devices Edit; eligible canonical IDs, names, types and revisions. Pagination counts eligible matches after dependency checks. |

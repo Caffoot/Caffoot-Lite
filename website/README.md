@@ -8,7 +8,7 @@ The renderer's accepted application release input, `CURRENT`, supplies current p
 
 The [versioned Markdown guides](../docs/how-tos/features-and-instructions/) are authoritative. `render_guides.py` converts them into the existing reading layout in `guide.html`, retaining screenshots and the existing version-specific source. Current guides use permanent `/documentation/<guide>/` addresses with the Documentation Centre at `/documentation/`. The former guide index at `/documentation/guides/` remains available for old links and bookmarks. Current public page links use trailing slashes rather than `index.html`. Only the current guides are rendered. Previously published v2.2 and v2.2.1 addresses use the separately approved proxy redirect mapping to their pinned GitHub versions, including slashless and index.html forms. Preserve existing clean URLs and heading aliases. [Guide navigation metadata](../docs/website-content/README.md) supplies existing guide routes, labels and categories. Some feature images in `assets/v2.2/` and `assets/v2.3.1/` are symbolic links to approved original screenshots. The public-copy command follows those links so the deployed site has the images, not the repository links.
 
-Follow the [Website Design and SEO Standards](../docs/standards/Website-Design-and-SEO-Standards.md) for all public website work.
+Follow the [Website Design And SEO Standards](../docs/standards/Website-Design-and-SEO-Standards.md) for all public website work.
 
 ## Prepare The Public Website
 
@@ -150,9 +150,9 @@ Separately verify recognised-bot exclusion, restricted administration and the ma
 
 ### 8. Search Engine Notification
 
-Dave verifies the deployed sitemap, and handles Google Search Console resubmission where appropriate as a separate process. Review the live OpenSEO audit and add only eligible new priority URLs to its existing curated key pages after checking for duplicates. Sitemap discovery does not automatically add a monitored key page; monitoring is not proof of indexing. For IndexNow, compare the previous and new verified versions. Record only the new, updated, redirected and removed public URLs; use the original affected address for redirects and removals. Exclude unchanged URLs, preview URLs and the key file.
+Dave verifies the deployed sitemap and handles Google Search Console resubmission where appropriate as a separate process. Review the live OpenSEO audit and add only eligible new priority URLs to its existing curated key pages after checking for duplicates. Sitemap discovery does not automatically add a monitored key page; monitoring is not proof of indexing. For IndexNow, compare the previous and new verified versions. Record only the new, updated, redirected and removed public URLs; use the original affected address for redirects and removals. Exclude unchanged URLs, preview URLs and the key file.
 
-Verify the deployed website and the exact public HTTPS key as described in the [Website Design and SEO Standards](../docs/standards/Website-Design-and-SEO-Standards.md#indexnow-verification-and-submission). Obtain Steve’s explicit approval for the affected URLs before submitting them through the existing no-credit OpenSEO integration. Record the submitted URLs, per-host results and any failures in the release test record. An accepted submission does not confirm indexing. Do not trigger IndexNow submission from Website Publish.
+Verify the deployed website and the exact public HTTPS key as described in the [Website Design And SEO Standards](../docs/standards/Website-Design-and-SEO-Standards.md#indexnow-verification-and-submission). Obtain Steve’s explicit approval for the affected URLs before submitting them through the existing no-credit OpenSEO integration. Record the submitted URLs, per-host results and any failures in the release test record. An accepted submission does not confirm indexing. Do not trigger IndexNow submission from Website Publish.
 
 ### 9. Completion
 

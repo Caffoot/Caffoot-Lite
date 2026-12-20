@@ -50,7 +50,7 @@ Maintain current installation/configuration, help links, README, release notes, 
 - Put specialist detail after the ordinary path and link to the authoritative procedure rather than repeating it. Keep genuine approved illustrations with accurate captions and alternative text.
 - Use plain British English. Use Title Case for headings, navigation and controls, and sentence case for paragraphs, instructions and FAQ questions, subject to the [approved writing rules](docs/standards/Coding-and-Naming-Conventions.md#user-facing-ui-text). Do not rewrite exact product terms, quoted control names, commands or historical wording.
 
-For public website layout, navigation, accessibility, image delivery and SEO, follow the [Website Design and SEO Standards](docs/standards/Website-Design-and-SEO-Standards.md). The Documentation Writing Standard and Application UI Standards remain authoritative in their respective scopes.
+For public website layout, navigation, accessibility, image delivery and SEO, follow the [Website Design And SEO Standards](docs/standards/Website-Design-and-SEO-Standards.md). The Documentation Writing Standard and Application UI Standards remain authoritative in their respective scopes.
 
 ## Release
 

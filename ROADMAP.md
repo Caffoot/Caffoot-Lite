@@ -56,7 +56,7 @@ The milestones and issue assignments reflect the agreed IT direction. Version gr
 
 #### 03 — Inventory, Equipment & Lifecycle (v2.4.x)
 
-| Version | Provisional focus | GitHub issues |
+| Version | Provisional Focus | GitHub Issues |
 | --- | --- | --- |
 | v2.4.0 | Stable, printable equipment labels and authorised lookup | [#287](https://github.com/Caffoot/Caffoot-Lite/issues/287) |
 | v2.4.1 | Optional resumable stocktakes without automatic inventory changes | [#322](https://github.com/Caffoot/Caffoot-Lite/issues/322) |
@@ -69,7 +69,7 @@ Labels do not bypass access controls; stocktakes can work without an in-app scan
 
 #### 04 — IT Customers, Support & Purchasing (v2.5.x)
 
-| Version | Provisional focus | GitHub issues |
+| Version | Provisional Focus | GitHub Issues |
 | --- | --- | --- |
 | v2.5.0 | Optional IT support customer records | [#432](https://github.com/Caffoot/Caffoot-Lite/issues/432) |
 | v2.5.1 | External IT support requests, subject to security design and acceptance | [#432](https://github.com/Caffoot/Caffoot-Lite/issues/432) |
@@ -82,7 +82,7 @@ Reuse the existing Supplier catalogue and Receive Stock workflow rather than dup
 
 #### 05 — Data, Reporting & Assurance (v2.6.x)
 
-| Version | Provisional focus | GitHub issues |
+| Version | Provisional Focus | GitHub Issues |
 | --- | --- | --- |
 | v2.6.0 | Full, filtered and individual-Device print/PDF reports | [#290](https://github.com/Caffoot/Caffoot-Lite/issues/290) |
 | v2.6.1 | Permission-filtered CSV export | [#288](https://github.com/Caffoot/Caffoot-Lite/issues/288) |
@@ -102,7 +102,7 @@ Preserve the legacy v1.3.3 import path. The agreed direction covers inventory an
 
 #### 06 — Monitoring & Network Visibility (v2.7.x)
 
-| Version | Provisional focus | GitHub issues |
+| Version | Provisional Focus | GitHub Issues |
 | --- | --- | --- |
 | v2.7.0 | Optional read-only status for known Devices, after reviewing established tools | [#236](https://github.com/Caffoot/Caffoot-Lite/issues/236) |
 | v2.7.1 | Explicitly scoped, read-only discovery with review before import, if justified | [#320](https://github.com/Caffoot/Caffoot-Lite/issues/320) |

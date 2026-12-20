@@ -26,7 +26,7 @@ Start with [CONTRIBUTING.md](../../CONTRIBUTING.md) and the repository pull-requ
 
 ### Standards
 
-| Guide | What it answers |
+| Guide or Standard | What It Covers |
 | --- | --- |
 | [Who Is Caffoot Lite For?](../../CONTRIBUTING.md#who-is-caffoot-lite-for) | Mandatory target-market and simplicity criteria to consult before every feature proposal, design and implementation |
 | [Coding and naming conventions](../standards/Coding-and-Naming-Conventions.md) | Mandatory standards for naming, UI labels, refactoring and documentation |
@@ -35,7 +35,7 @@ Start with [CONTRIBUTING.md](../../CONTRIBUTING.md) and the repository pull-requ
 
 ### Technical Details
 
-| Guide | What it answers |
+| Guide or Standard | What It Covers |
 | --- | --- |
 | [Architecture](../technical-details/Architecture.md) | What runs where, and how the components fit together |
 | [Database](../technical-details/Database.md) | Which SQLite tables exist, and how changes are saved |

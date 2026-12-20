@@ -30,7 +30,7 @@ Steve inspected the exact published ARM64 image on a Raspberry Pi on 4 December 
 
 These inspected versions match v2.2.1. The v2.2.2 publication logs report `openssl`, `libssl3` and `libcrypto3` at 3.5.10-r0 and 39 Alpine packages on both architectures. **Direct AMD64 runtime inspection remains outstanding.** The package count is not a full inventory or an SBOM. The source base tag and Alpine packages can resolve to different versions on a later build.
 
-### Published v2.2.1 (historical)
+### Published v2.2.1 (Historical)
 
 | Component | Verified in published v2.2.1 (AMD64 and ARM64) | Purpose | Licence and source |
 | --- | --- | --- | --- |
@@ -48,7 +48,7 @@ Steve inspected the platform images from that exact published index on a Raspber
 
 The application uses HTML, CSS and JavaScript without a frontend framework server or npm runtime installation.
 
-| Component | Version or source | Purpose | Licence |
+| Component | Version Or Source | Purpose | Licence |
 | --- | --- | --- | --- |
 | Tailwind CSS | 3.4.17; local CSS banners in `assets/tailwind.css` and `interface/styles/utilities.css` | Interface styling | [MIT](../../licenses/TAILWIND-CSS-3.4.17.txt) |
 | QRCode.js | Local script; code matches [upstream revision 04f46c6](https://github.com/davidshimjs/qrcodejs/blob/04f46c6a0708418cb7b96fc563eacae0fbf77674/qrcode.min.js) apart from the local licence notice and surrounding whitespace; no separate release number established | Generates authenticator enrolment QR codes locally | [MIT](../../licenses/qrcodejs-MIT.txt) |
@@ -69,7 +69,7 @@ The public website optionally uses a separately operated self-hosted Umami analy
 
 These tools are used by maintainers and GitHub Actions, not installed as Caffoot Lite application dependencies.
 
-| Tool | Configured version | Purpose | Licence and source |
+| Tool | Configured Version | Purpose | Licence And Source |
 | --- | --- | --- | --- |
 | Python | 3.12 in application CI | Backend tests and release verification | [PSF licence](https://docs.python.org/3.12/license.html) |
 | Node.js | 24 series in browser CI | Runs JavaScript browser tests | [MIT and bundled notices](https://github.com/nodejs/node/blob/v24.0.0/LICENSE) |

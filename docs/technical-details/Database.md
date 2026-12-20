@@ -55,7 +55,7 @@ The following map includes supporting security and reporting storage as well as
 inventory records. JSON means structured text representing an object or list;
 BLOB means stored bytes, such as an image or attachment.
 
-| Tables | Identity, contents and relationships | Defining source |
+| Tables | Identity, Contents And Relationships | Defining Source |
 | --- | --- | --- |
 | `schema_migrations` | Primary key `version`; `applied_at` records each applied migration. | [schema.py](../../backend/schema.py) |
 | `inventory_devices` | Text `id`, case-insensitive unique `name`, JSON `record_json`, non-negative `revision` and unique list position `ordinal`. | [schema.py](../../backend/schema.py) |
@@ -138,7 +138,7 @@ columns, compares both directions with `EXCEPT`, preserves the AUTOINCREMENT
 high-water mark and recreates dependent objects. Relationship validation remains
 part of the upgrade. Ordinary request connections enable foreign keys.
 
-| Migration numbers | Continuing compatibility responsibility |
+| Migration Numbers | Continuing Compatibility Responsibility |
 | --- | --- |
 | 1–7 | Migration markers, infrastructure collections, accounts, original grants, sessions and Device reservations/revisions. |
 | 8–10 | Profiles/photos and email proofs. Migration 10 invalidates old proof formats before adding challenges and attempt tracking. |

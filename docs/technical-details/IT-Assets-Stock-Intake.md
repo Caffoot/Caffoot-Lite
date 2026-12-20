@@ -4,7 +4,7 @@ Receipt and readiness use [stock_intake.py](../../backend/stock_intake.py), the 
 
 ## Protected Operations
 
-| Route | Access and result |
+| Route | Access And Result |
 | --- | --- |
 | `GET /api/it-assets/stock` | IT Assets Read; catalogue, genuine balances, receipts and readiness history |
 | `GET /api/it-assets/stock/{id}` | IT Assets Read; item, permitted units, history and current version |

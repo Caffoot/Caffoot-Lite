@@ -78,7 +78,7 @@ The approved [#576 first correction batch](https://github.com/Caffoot/Caffoot-Li
 
 ## Entry Points And Ownership
 
-| Source | Responsibility and connections |
+| Source | Responsibility And Connections |
 | --- | --- |
 | [server.py](../../backend/server.py) | `main` validates deployment settings, initialises SQLite/time zone rules, prepares TLS and serves `Handler`; GET/POST dispatch delegates to the domain handlers below |
 | [inventory.html](../../inventory.html), [setup.html](../../setup.html) | Authenticated shell and public sign-in/first-run document |
@@ -109,7 +109,7 @@ A permission check in a button handler is not server authorisation. A low-level 
 
 At [v2.3.0 source checkpoint `0df8f83`](https://github.com/Caffoot/Caffoot-Lite/commit/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8), [`http_security.unique_request_fields`](https://github.com/Caffoot/Caffoot-Lite/blob/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8/backend/http_security.py#L13-L20) handles the duplicate-key check used by three existing live request hooks. It rejects a repeated key in the same JSON object, including nested objects, rather than keeping one submitted value. The named wrappers, route selection in `server.py` and existing validation messages are unchanged:
 
-| Existing hook | Duplicate-field validation message |
+| Existing Hook | Duplicate-Field Validation Message |
 | --- | --- |
 | [`staff_directory.unique_directory_fields`](https://github.com/Caffoot/Caffoot-Lite/blob/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8/backend/staff_directory.py#L46-L48) | `Duplicate directory field` |
 | [`feature_settings.unique_feature_fields`](https://github.com/Caffoot/Caffoot-Lite/blob/0df8f83f475b7ab659e5bb14c007c7be8bbb2fa8/backend/feature_settings.py#L11-L13) | `Duplicate feature setting field` |

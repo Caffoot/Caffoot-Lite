@@ -8,7 +8,7 @@ The patterns below describe the maintained Docker/SQLite source. See [Developmen
 
 ## JavaScript And HTML
 
-| Kind | Naming rule | Examples |
+| Kind | Naming Rule | Examples |
 | --- | --- | --- |
 | Functions | Descriptive lower `camelCase`; prefer action + domain noun | `getDeviceById`, `renderDevicesHTML`, `validateRackPlacement` |
 | Reading and display | `get…` / `render…`; distinguish data access from markup | `getDeviceById`, `renderDevicesHTML` |
@@ -29,7 +29,7 @@ Follow established responsibility boundaries: `server.py` handles requests, `per
 
 ## Repository Folder Names
 
-Use **lowercase `kebab-case`** for new and renamed repository directories: descriptive words separated by hyphens, with no spaces, apostrophes, mixed capitals or temporary development-stage labels. For example, `docs/development-guide/`, `docs/historical/release-notes/` and `docs/how-tos/features-and-instructions/`.
+Use **lower-case `kebab-case`** for new and renamed repository directories: descriptive words separated by hyphens, with no spaces, apostrophes, mixed capitals or temporary development-stage labels. For example, `docs/development-guide/`, `docs/historical/release-notes/` and `docs/how-tos/features-and-instructions/`.
 
 This directory convention is different from **Title Case in the user interface** and language-specific source naming. Keep established filenames such as `README.md`, `INSTALLATION.md` and `Dockerfile`, and keep Python modules in `snake_case`.
 
@@ -51,7 +51,7 @@ Reuse existing controls and patterns. Preserve approved navigation, tabs, destin
 
 Use these shared desktop editor widths. They are **maximums in CSS pixels**, not fixed widths or new breakpoints:
 
-| Width | Maximum | When to use it |
+| Width | Maximum | When To Use It |
 | --- | ---: | --- |
 | Large | 1320px | Complex editors with related groups or tabs, such as the approved Add/Edit Device shell. |
 | Standard | 1030px | Ordinary record editors, such as Supplier details or the main Service Desk ticket editor. |
@@ -74,7 +74,7 @@ Use consistent headings, label alignment, control heights and spacing, required/
 
 - Show **one persistent, actionable error** beside each invalid field or related control group. Explain how to correct it in plain English. Associate the message with its control for assistive technology and do not rely on colour alone. On failed submission, select the existing tab and reveal authorised conditional fields if needed, then focus the first invalid visible control, including its interactive control where a select is enhanced.
 - Preserve authorised non-sensitive draft values. Keep the error until its own cause is corrected or revalidated; do not clear it on unrelated input. Keep existing secret-handling, retention, redaction, and authentication/recovery disclosure rules. Do not retain, echo or log passwords, codes or other secrets just to preserve a draft or clarify an error.
-- Do not duplicate field or group errors in a toast, footer or summary. A short overview may point users to multiple invalid fields without repeating their text. Use **one clear form-level message** for a genuine record-wide failure, such as an unsuccessful save; give an appropriate next step without disclosing restricted information. Preserve meaningful success feedback, backend validation and necessary security or destructive-action confirmations.
+- Do not duplicate field or group errors in a toast, footer or summary. A short overview may point users to multiple invalid fields without repeating their text. Use **one clear form-level message** for a genuine record-wide failure, such as an unsuccessful save; give an appropriate next step without disclosing restricted information. Preserve meaningful success feedback, backend validation and necessary confirmations for security or destructive actions.
 
 ## Refactoring And Compatibility
 
