@@ -1876,7 +1876,7 @@ function hierarchyValidateTypes(subnets) {
                         pduOutletCount:'Enter a positive whole number of power outlets, or leave it blank.'};
                     return showRackFormFeedback(form,labels[first.id]||fieldMessages[first.name]||message,first);
                 }
-                if(form.dataset.formAction==='subnet')showSubnetFormError(message,first.id);
+                if(['subnet','bulk-ip'].includes(form.dataset.formAction))showSubnetFormError(message,first.id);
                 else showToast(message,'error');
                 const target=first.classList.contains('caffoot-search-native')?first.nextElementSibling?.querySelector('.caffoot-search-trigger'):first;
                 target?.focus();
@@ -4359,9 +4359,9 @@ function hierarchyValidateTypes(subnets) {
             const range=parseSupportedIpv4Subnet(subnet?.cidr);
             if (!range) return {error:'Unsupported or invalid subnet.'};
             if (!Number.isInteger(start)||!Number.isInteger(end)||start<1||end<start||end>range.capacity)
-                return {error:`Enter host offsets from 1 to ${range.capacity}, in ascending order.`};
-            if (end-start+1>512) return {error:'Maximum 512 addresses per operation. Split larger ranges into batches.'};
-            if (!['Reserved','Available'].includes(status)) return {error:'Choose Reserve or Release.'};
+                return {error:'Enter usable IP addresses within this subnet, from lowest to highest.',fieldId:start<1||start>range.capacity?'bulk-start':'bulk-end'};
+            if (end-start+1>512) return {error:'Choose up to 512 addresses at a time. Split larger ranges into batches.',fieldId:'bulk-end'};
+            if (!['Reserved','Available'].includes(status)) return {error:'Choose Reserve or Release.',fieldId:'bulk-status'};
             const changes=[],blocked=[];
             for(let offset=start;offset<=end;offset++) {
                 const ip=formatIpv4Address(range.network+offset);
@@ -4404,13 +4404,13 @@ function hierarchyValidateTypes(subnets) {
             const range=parseSupportedIpv4Subnet(subnet?.cidr);
             const firstIp=parseIpv4AddressToNumber(document.getElementById('bulk-start')?.value.trim());
             const lastIp=parseIpv4AddressToNumber(document.getElementById('bulk-end')?.value.trim());
-            if(!range||firstIp===null||lastIp===null) return showToast('Enter two usable IP addresses within this subnet.','error');
+            if(!range||firstIp===null||lastIp===null) return showSubnetFormError(range?'Enter a valid IPv4 address.':'This subnet cannot be edited in bulk.',range?(firstIp===null?'bulk-start':'bulk-end'):null,false);
             const start=firstIp-range.network,end=lastIp-range.network;
             const status=document.getElementById('bulk-status')?.value;
             const hostname=document.getElementById('bulk-hostname')?.value.trim()||'';
             const notes=document.getElementById('bulk-notes')?.value.trim()||'';
             const plan=planBulkSubnetAddressAssignment(subnet,start,end,status,hostname,notes);
-            if(plan.error) return showToast(plan.error,'error');
+            if(plan.error) return showSubnetFormError(plan.error,plan.fieldId,false);
             const sample=plan.changes.slice(0,6).map(x=>x.ip).join(', ');
             confirmIpamBulkAssignment(plan,status,notes,sample);
             pendingBulkIpAssignment={subnetId,start,end,status,hostname,notes};
@@ -8116,7 +8116,7 @@ function openIpModal(ip) {
                 }
             },true);
             for (const eventName of ['input','change']) form.addEventListener(eventName, event => {
-                if (!event.target.matches('input,select,textarea') || !form.deviceEditorErrorScope ||
+                if (!event.target.matches('input,select,textarea') || !form.deviceEditorErrorScope || (event.target.id==='dev-custom-location' && !event.target.value.trim()) ||
                     !(form.deviceEditorErrorScope.contains(event.target) || form.deviceEditorErrorRelated.includes(event.target.id))) return;
                 if (event.target.validity?.valid !== false && (form.deviceEditorErrorName === null || (event.target.value.trim() && event.target.value.trim().toLowerCase()!==form.deviceEditorErrorName))) form.clearDeviceEditorFeedback?.();
             });
@@ -11086,7 +11086,7 @@ function openIpModal(ip) {
             select.dataset.previousLocation = select.value;
             panel.hidden = true;
             const input = document.getElementById('dev-custom-location');
-            if (input) input.value = '';
+            if (input) { input.value = ''; const form=input.form; if(form?.deviceEditorErrorScope?.contains(input))form.clearDeviceEditorFeedback?.(); }
             refreshDeviceEditorDropdowns();
             // Rack mounting is controlled independently by the device mounting type.
         }
@@ -11095,7 +11095,7 @@ function openIpModal(ip) {
             const select = document.getElementById('dev-location');
             if (!input || !select) return;
             const newVal = input.value.trim();
-            if (!newVal) { showToast('Enter a location name first.', 'error'); input.focus(); return; }
+            if (!newVal) return showDeviceEditorFeedback('Enter a location name.',input.id);
             const existing = Array.from(select.options).find(o => o.value.toLowerCase() === newVal.toLowerCase());
             if (existing && existing.value !== '__caffoot_create_location__') {
                 select.value = existing.value;
