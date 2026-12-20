@@ -91,7 +91,7 @@ function display(){
  $('auth-eyebrow').textContent=mode==='setup'?'First-Time Setup':
    enrolling||mode==='login-mfa'||changingPassword?'Account Security':'Welcome To Caffoot Lite';
  $('message').textContent='';
- $('message').classList.remove('good');
+ $('message').classList.remove('good','error');
  $('enrolment').hidden=!enrolling;
  $('enrolment').classList.toggle('required-mfa-enrolment',mode==='required-enrol');
  $('code-field').hidden=!enrolling&&mode!=='login-mfa';
@@ -139,7 +139,7 @@ $('code').addEventListener('input',()=>{
 $('form').addEventListener('submit',async e=>{
  e.preventDefault();
  if($('submit').disabled)return;
- $('submit').disabled=$('back-to-login').disabled=true;$('message').textContent='';$('message').classList.remove('good');
+ $('submit').disabled=$('back-to-login').disabled=true;$('message').textContent='';$('message').classList.remove('good','error');
  const data=pendingCredentials||{username:$('username').value,password:$('password').value};
  try{
  if(mode==='setup'){
@@ -199,6 +199,7 @@ $('form').addEventListener('submit',async e=>{
    }
  }
  }catch(err){
+  $('message').classList.add('error');
   if(err.code==='login_throttled' && ['login','login-mfa','required-enrol'].includes(mode)){
    const heading=document.createElement('strong');
    heading.textContent='Sign-In Temporarily Restricted';

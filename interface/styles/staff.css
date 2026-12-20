@@ -1,4 +1,4 @@
-/* Staff and Department visual layout, taken from the source reviewed by Steve. */
+/* Staff and Department layout. */
 [hidden]{display:none!important}
 #preview-navigation{display:grid;gap:4px}
 .sidebar-group-children {

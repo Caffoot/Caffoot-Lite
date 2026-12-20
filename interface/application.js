@@ -9851,7 +9851,7 @@ function openIpModal(ip) {
             const platformContainer = document.createElement('div');
             platformContainer.innerHTML = renderSoftwarePlatformFields(form.querySelector('#dev-type')?.value || '', deviceDetailFormValues);
             softwareGrid.appendChild(platformContainer.firstElementChild);
-            // Steve places the one physical-host setup immediately beneath Device Type.
+            // Keep the shared physical host setup directly below Device Type.
             const hostingFields = sections[0].querySelector('#host-platform-fields');
             if(hostingFields){
                 hostingFields.className='device-editor-hosting wide';

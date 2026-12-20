@@ -578,11 +578,7 @@ html.dark .email-template-settings .chip-status.ready {
 }
 
 .email-template-settings .test-result.error {
-    color: #b94e2c;
-}
-
-html.dark .email-template-settings .test-result.error {
-    color: #ffad90;
+    color: var(--theme-danger-text, #a52626);
 }
 
 .email-template-settings .brand-layout {

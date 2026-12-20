@@ -195,7 +195,7 @@
 .ipam-dhcp-fields{margin:0 0 14px;min-width:0}.ipam-dhcp-fields #sub-dhcp-controls:not([hidden]){display:grid;gap:10px;margin-top:10px}.ipam-dhcp-fields #sub-dhcp-range[hidden]{display:none}
 @media(max-width:480px){.ipam-util-numbers:has(.ipam-pool-count){grid-template-columns:repeat(2,minmax(0,1fr))}}
 
-/* Steve-approved #572 status palette. Text accompanies every colour. */
+/* IPAM status palette; text accompanies every colour. */
 .ipam-address-card,.ipam-legend .available,.ipam-status.available {background:#f1f5f9;color:#475569}
 .ipam-address-card.assigned,.ipam-legend .assigned,.ipam-status.assigned {background:#f3e8ff;color:#6b21a8}
 .ipam-address-card.reserved,.ipam-legend .reserved,.ipam-status.reserved {background:#fef3c7;color:#854d0e}

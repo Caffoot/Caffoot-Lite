@@ -104,8 +104,8 @@
   function stockNotice(title,message){return `<div class="card card-padded"><h3>${safe(title)}</h3><p class="sub" role="status">${safe(message)}</p></div>`;}
   function stockButton(label,action,id='',primary=false){return `<button type="button" class="btn${primary?' primary':''}" data-stock-action="${action}" data-id="${safe(id)}">${label}</button>`;}
   function stockCard(title,description,content){return `<div class="card card-padded"><div class="card-head"><span class="iconwrap"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><use href="#i-box"/></svg></span><div><h3>${title}</h3><p class="sub">${description}</p></div></div><div class="divider"></div>${content}</div>`;}
-  function stockField(label,name,type='text',value='',extra=''){
-    return `<div class="record-form-field"><label for="stock-${name}">${label}</label><input class="input" id="stock-${name}" name="${name}" type="${type}" value="${safe(value)}" ${extra}></div>`;
+  function stockField(label,name,type='text',value='',extra='',feedback=''){
+    return `<div class="record-form-field"><label for="stock-${name}">${label}</label><input class="input" id="stock-${name}" name="${name}" type="${type}" value="${safe(value)}" ${extra}>${feedback}</div>`;
   }
   function stockSelect(label,name,options,extra='',selected=null){
     return `<div class="record-form-field"><label for="stock-${name}">${label}</label><select class="input" id="stock-${name}" name="${name}" ${extra}>${options.map(([value,text])=>`<option value="${safe(value)}" ${String(value)===String(selected)?'selected':''}>${safe(text)}</option>`).join('')}</select></div>`;
@@ -625,7 +625,7 @@
     const choices=items.map(item=>[item.id,stockLabel(item)+' · '+stockIssueReady(item)+' Ready']);
     const recipient=association?`<p class="formhint">Issued To: <strong>${safe(association.recipientLabel)}</strong>. Equipment is linked to this Device only when you save.</p>`:`${stockSelect('Assign To','recipientKind',[['staff','Staff Member'],['department','Department']], '',stockContext.recipientKind||'staff')}${stockField('Find A Recipient','recipientSearch','search','','maxlength="100"')}${stockSelect('Staff Member Or Department','recipientId',[['','Select An Eligible Recipient']], 'required')}`;
     const methods=association?`${stockSelect('Add Equipment From','associationMethod',[['new','Issue And Associate'],['existing','Associate Already Issued Equipment']])}${recipient}<fieldset id="stock-association-existing" hidden disabled>${stockSelect('Already Issued Equipment','existingIssue',(stockContext.existingIssues||[]).map(issue=>[issue.id,stockExistingIssueLabel(issue)]).concat((stockContext.existingIssues||[]).length?[]:[['','No Eligible Issued Equipment']]),'required')}<p class="formhint">The entire outstanding original issue is linked. Stock is not issued or deducted again.</p></fieldset>`:'';
-    const content=`${methods}<fieldset id="stock-association-new"><div class="staff-fields">${stockSelect('Ready Equipment','issueItem',choices.length?choices:[['','No Stock Items']], 'required',stockContext.stockItemId)}${stockField('Quantity To Issue','issueQuantity','number','1','required min="1" step="1"')}
+    const content=`${methods}<fieldset id="stock-association-new"><div class="staff-fields">${stockSelect('Ready Equipment','issueItem',choices.length?choices:[['','No Stock Items']], 'required',stockContext.stockItemId)}${stockField('Quantity To Issue','issueQuantity','number','1','required min="1" step="1"','<small id="stock-issue-quantity-error" class="stock-field-error" data-validation-message aria-live="polite"></small>')}
       ${association?'':recipient}${stockField('Date Issued','issuedOn','date',stockTodayIso(),'required')}</div>
       <div id="stock-issue-unit-choices"></div>${stockNote('Issue Note (Optional)','issueNote')}</fieldset><p class="formhint" id="stock-issue-validation" role="status"></p>`;
     return stockWorkflowForm('issue',association?'Add Equipment':'Issue Equipment',association?'Use Ready stock or equipment already issued to this Device’s current holder.':'Choose ready stock and an eligible recipient. Individual equipment keeps its existing identity.',content,
@@ -931,10 +931,20 @@
       const item=items.find(item=>item.id===issue.elements.issueItem.value),ready=stockIssueReady(item),individual=item?.trackingMode==='individual';
       if(issue.dataset.selected!==item?.id){issue.dataset.selected=item?.id||'';issue.querySelector('#stock-issue-unit-choices').innerHTML=individual?item.units.filter(unit=>unit.ready&&!unit.deviceLinked).map(unit=>`<label class="stock-check"><input type="checkbox" name="issueUnitIds" value="${safe(unit.id)}">${safe(unit.serialNumber||unit.assetTag||'Individual Unit '+unit.id.slice(0,8))}</label>`).join(''):'';}
       if(individual)issue.elements.issueQuantity.value=String(issue.querySelectorAll('[name="issueUnitIds"]:checked').length);
-      issue.elements.issueQuantity.readOnly=individual;issue.elements.issueQuantity.max=String(ready);
-      const quantity=Number(issue.elements.issueQuantity.value),valid=Number.isSafeInteger(quantity)&&quantity>0&&quantity<=ready;
+      const quantityField=issue.elements.issueQuantity,quantityError=issue.querySelector('#stock-issue-quantity-error');
+      quantityField.readOnly=individual;quantityField.max=String(ready);
+      const quantity=Number(quantityField.value),valid=Number.isSafeInteger(quantity)&&quantity>0&&quantity<=ready;
+      const invalidQuantity=!existing&&!individual&&ready>0&&!valid;
+      const rangeMessage=`Enter a whole quantity from 1 to ${ready}. Awaiting or already issued equipment is unavailable.`;
+      if(invalidQuantity&&!quantityError.releaseValidationError)quantityError.releaseValidationError=associateValidationError(quantityField,quantityError);
+      if(!invalidQuantity&&quantityError.releaseValidationError){
+        quantityError.releaseValidationError();
+        quantityError.releaseValidationError=null;
+      }
+      const quantityMessage=invalidQuantity?rangeMessage:'';
+      if(quantityError.textContent!==quantityMessage)quantityError.textContent=quantityMessage;
       issue.querySelector('#stock-issue-availability').textContent=(item?stockLabel(item):'No Equipment Selected')+' · '+ready+' Ready To Issue For This Item';
-      issue.querySelector('#stock-issue-validation').textContent=valid?'':ready===0?'No units of the selected equipment are ready to issue.':`Enter a whole quantity from 1 to ${ready}. Awaiting or already issued equipment is unavailable.`;
+      issue.querySelector('#stock-issue-validation').textContent=valid||invalidQuantity?'':ready===0?'No units of the selected equipment are ready to issue.':rangeMessage;
       issue.querySelector('[type="submit"]').disabled=existing?!issue.elements.existingIssue.value:!valid||(!stockContext.association&&!issue.elements.recipientId.value);
       if(existing){const original=(stockContext.existingIssues||[]).find(item=>String(item.id)===issue.elements.existingIssue.value);issue.querySelector('#stock-issue-availability').textContent=original?stockExistingIssueLabel(original)+' · No Stock Deduction':'No Eligible Issued Equipment';issue.querySelector('#stock-issue-validation').textContent=original?'':'Select eligible equipment already issued to this exact holder.';}
       if(!stockContext.association){const searchKey=issue.elements.recipientKind.value+'|'+issue.elements.recipientSearch.value;
