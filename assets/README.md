@@ -1,6 +1,6 @@
 # Caffoot Lite Branding And Browser Assets
 
-This folder holds the Caffoot hedgehog artwork, browser icons and locally bundled scripts/styles used by the current Docker/SQLite application and project documentation.
+This folder holds the Caffoot hedgehog artwork, browser icons and locally bundled scripts and styles used by the current Docker/SQLite application and project documentation.
 
 - `favicon.ico` and `apple-touch-icon.png` — browser and home-screen artwork.
 - `caffoot-icon-1024.png` — high-resolution hedgehog branding.

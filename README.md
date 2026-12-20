@@ -12,7 +12,7 @@ Caffoot Lite is free, self-hosted IT asset management and ticketing software tha
 
 *Simplicity in everything.*
 
-Designed for everyday IT management, not large enterprises or data centres. Our [product direction and development principles](CONTRIBUTING.md#who-is-caffoot-lite-for) guide every feature decision.
+Caffoot Lite is designed for everyday IT management, not large enterprises or data centres. Our [product direction and development principles](CONTRIBUTING.md#who-is-caffoot-lite-for) guide every feature decision.
 
 > Verify the release on [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) and check that the matching Docker image supports your host before installing or upgrading.
 
