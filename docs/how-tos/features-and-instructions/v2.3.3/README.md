@@ -29,7 +29,7 @@ On desktop, the left-hand navigation scrolls independently of the main page when
 
 *Scroll within the desktop sidebar rather than moving the main page. The lower links remain reachable at a short 1440 × 600 viewport.*
 
-The same navigation works from [Device Inventory](Devices.md#find-equipment-and-understand-your-inventory).
+The same navigation works from [Device Inventory](Devices.md#find-equipment-and-understand-your-inventory). In the main tabs for Devices, IPAM, Network Racks and Settings & Data, Tab reaches the selected tab. Use Left or Right Arrow to change tabs, or Home and End to go to the first or last tab.
 
 ## Help & Guides And About
 

@@ -112,7 +112,7 @@ New installations start with **Monday to Friday 09:00–17:00**, **Saturday and 
 3. Check **Weekly Schedule Preview** and the installation time zone. Choose **Save Working Hours** to save. A rejected time needs correcting before you can save; the field or day requiring attention shows the validation message. Choose **Cancel** to restore the last saved schedule. If you leave Settings with an unsaved Service Desk form, confirm whether to keep editing or discard the input; moving away does not save it. If another administrator has saved changes while the form was open, reopen **Service Desk** settings and review their schedule before trying again.
 4. Check the saved values by reopening the settings. Administrators can look in **Audit Trail** for the person and effective time of the save.
 
-![Weekly Support Schedule and schedule preview in Caffoot Lite v2.2.](../../../development-handovers/evidence/service-desk-reporting/working-hours-desktop-light.png)
+![Settings & Data showing the Weekly Support Schedule and Weekly Schedule Preview on the Working Hours tab.](screenshots/service-desk-working-hours-desktop-light.png)
 
 *An administrator can open or close each day independently and preview the schedule before saving.*
 
@@ -126,7 +126,7 @@ Use **Excluded Dates** for holidays, training days and other one-off closures. A
 2. Under **Add Excluded Date**, choose the **Excluded Date**, enter a short **Reason** such as *Christmas shutdown*, then choose **Add Excluded Date**. Check the date and reason in **Registered Excluded Dates**. Each date can appear once.
 3. To remove a date, choose **Remove** on its row. Review **Remove Excluded Date** and choose **Remove Date** to confirm or **Cancel** to keep the date. Check the list after saving.
 
-![An excluded Christmas shutdown date listed with its reason and Remove action.](../../../development-handovers/evidence/service-desk-reporting/excluded-dates-desktop-light.png)
+![An excluded Christmas shutdown date listed with its reason and Remove action.](screenshots/service-desk-excluded-dates-desktop-light.png)
 
 *Registered dates appear in chronological order and each retains its reason.*
 
@@ -253,7 +253,7 @@ Service Desk original-request and message read receipts are cleared with their t
 
 The reset is one database operation, including ticket attachments. An error rolls back the entire operation. Equipment assignments and returns are part of the reset. Ordinary deletion and legacy inventory import continue to protect referenced equipment. [Device Assignments And My Equipment](Device-Assignments-and-My-Equipment.md)
 
-![System Maintenance shows Review Clear System with an explanation that the operation clears operational records and restores default catalogues.](../../../development-handovers/evidence/service-desk-foundation/clean-start-1440.png)
+![System Maintenance shows Review Clear System with an explanation that the operation clears operational records and restores default catalogues.](screenshots/settings-system-maintenance-desktop-light.png)
 
 *System Maintenance shows the reset scope before you open the confirmation.*
 

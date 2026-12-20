@@ -4,6 +4,11 @@ This maintenance release focuses on making Caffoot Lite easier to use, improving
 
 No new features have been introduced, and the database structure remains unchanged.
 
+## Navigation
+
+- The sidebar menu announces whether it is expanded or collapsed when the application first opens.
+- The main Settings & Data, Devices, IPAM and Network Racks tabs support arrow keys, Home and End. Keyboard focus follows the selected tab when the view changes.
+
 ## Dashboard
 
 - Corrected singular and plural wording for Department totals and Device charts.
@@ -17,6 +22,10 @@ No new features have been introduced, and the database structure remains unchang
 
 - Corrected the Switch configuration example in the user guide.
 - Updated the software management instructions to reflect the options available within Device Details.
+- Device Details now shows the same public device type as Device Inventory, including **Virtual Machine**.
+- Restored spacing between the optional network card panel and the next Hardware fields.
+- Added visible names and adjacent validation to the installed software and server service catalogue managers.
+- Equipment assignment shows one error beside the missing choice and takes keyboard focus there.
 
 ## Racks
 
@@ -24,11 +33,13 @@ No new features have been introduced, and the database structure remains unchang
 - Corrected an issue where a previously selected Rack position could remain displayed after being cleared.
 - Prevented repeated placement requests from displaying misleading equipment collision warnings.
 - Improved keyboard accessibility and error messages when selecting Rack positions.
+- The optional same-tab print view uses ordinary Print / PDF wording and gives a practical fallback if printing cannot open.
 
 ## Stock
 
 - Improved Stock readiness error messages so that they remain visible whilst corrections are checked.
 - Removed duplicate Stock readiness error messages.
+- In Receive Stock, Memory Size and Storage Capacity each stay with their own unit. On small screens, the unit appears immediately below its value.
 
 ## Staff
 
@@ -36,6 +47,17 @@ No new features have been introduced, and the database structure remains unchang
 - Username and password error messages remain visible when an edit does not resolve the problem.
 - Corrected an issue where the recorded employment status could be lost when editing Staff details without permission to change that status.
 - Improved the handling of partially completed Staff forms when corrections are required, retaining permitted non-sensitive entries whilst clearing passwords when fields are rebuilt.
+
+## Settings And Service Desk
+
+- Outgoing email errors use the shared field styling and remain visible while a retry is checked. The test recipient control uses its visible label as its accessible name.
+- Email Templates and Company Branding retain applicable feedback while corrections are checked.
+- Excluded Dates and Ticket Categories retain server feedback until the affected value is revalidated.
+- Four administrator guide illustrations now show the current Settings & Data view.
+
+## Audit Trail
+
+- Recording Coverage uses consistent capitalisation for headings, row labels and the permission status. Recorded events have not changed.
 
 ## My Account
 
@@ -60,6 +82,7 @@ No new features have been introduced, and the database structure remains unchang
 
 - Corrected database version information within the technical documentation.
 - Updated development and testing records.
+- Consolidated identical account and appearance rules without removing declarations needed for existing layouts.
 
 The database remains at schema version 37.
 

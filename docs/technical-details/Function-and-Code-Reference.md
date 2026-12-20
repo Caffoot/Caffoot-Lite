@@ -4,7 +4,7 @@ The [pinned Function Index](Function-Index.md#scope-and-how-to-read-this-referen
 
 > **Historical v2.3.0 source references.** The [#521 naming checkpoint `2803903`](https://github.com/Caffoot/Caffoot-Lite/tree/28039032b91d231854190c6bedfc20413cc5eaf2) and the [shared live JSON validation update](#shared-live-json-field-validation) record the original development evidence. The original v2.3.0 index and reference use the same [application source](https://github.com/Caffoot/Caffoot-Lite/tree/31414de197d3e2282d120ce71ab775067ec58ebe).
 
-This guide connects user actions, browser components, API operations and SQLite writers. Its earlier source baseline is recorded below. The [Function Index](Function-Index.md) lists individual definitions, source locations, local call sites and callback ownership. Follow its links for signatures and implementation details.
+Use this guide to follow a user action from the browser through the API to the code that writes to SQLite. Earlier source revisions are linked below. The [Function Index](Function-Index.md) lists individual definitions, source locations, local call sites and callback ownership. Follow its links for signatures and implementation details.
 
 ## Shared Form Validation — v2.3.3
 

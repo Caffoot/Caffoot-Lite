@@ -162,7 +162,7 @@ A database failure may prevent an observation being stored. Credential rejection
 
 ## Export And Recording Coverage
 
-1. Review the scope above, then select **Export History (JSON)**. It downloads the loaded authorised history, not just rows matching your current search/filter.
+1. Review the scope above, then select **Export History (JSON)**. The download includes the history loaded for your account, not only the rows that match your current search or filters.
 2. Store it in an approved restricted location and share it only with authorised recipients. It can contain historical names, equipment references and, for authorised administrators, recorded sign-in targets.
 3. Keep a separate complete installation backup for recovery.
 

@@ -72,7 +72,7 @@ With the required Devices access:
 4. In **Recent Activity**, choose **View Movement** for the exact entry.
 5. Read the selection explanation above the destination table. Choose **Clear Dashboard Filters** to return that table to its full existing view. The Overview's own category/period selectors remain separate controls.
 
-**Held Stock Classification**, when permitted, distinguishes **Unregistered Quantity Stock**, **Registered Canonical Devices** and **Individually Tracked IT Assets**. These describe how the same held equipment is represented. Registering one of ten held desktops changes it from unregistered to registered-held; Physically Held stays ten. Physically issuing that registered Device reduces held by one. Stock item totals can already include their registered units: the separate Device rows are not additional stock.
+**Held Stock Classification**, when permitted, distinguishes **Unregistered Quantity Stock**, **Registered Canonical Devices** and **Individually Tracked IT Assets**. These categories describe how your held equipment is recorded, not extra stock. If you register one of ten desktops, it moves into the registered category but **Physically Held** stays at ten. If you then issue it, **Physically Held** drops to nine. A stock item total can already include its registered units, so do not add the separate Device rows to that total.
 
 ### Empty Selections And Saving
 

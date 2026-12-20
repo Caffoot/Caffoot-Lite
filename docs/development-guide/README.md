@@ -1,6 +1,6 @@
 # Caffoot Lite — Development Guide
 
-> **v2.3.3:** See [Development Status](Development-Status.md) for scoped verification and [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for availability. Use the [v2.3.3 guides](../how-tos/features-and-instructions/v2.3.3/README.md) for this version.
+> **v2.3.3:** Check [Development Status](Development-Status.md) for verification results and [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for availability. Use the [v2.3.3 guides](../how-tos/features-and-instructions/v2.3.3/README.md) for this version.
 
 Use this guide to find the right standards, understand the application and locate the code or tests for your change.
 

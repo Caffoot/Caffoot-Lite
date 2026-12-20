@@ -1,6 +1,6 @@
 # Optional Features
 
-Caffoot Lite has six optional feature switches: Devices, IPAM, Network Racks, Suppliers, Equipment Lifecycle and IT Assets. Staff Members, Departments and Service Desk have no organisation feature switch. Availability and effective account permissions remain independent. Equipment Lifecycle uses Devices rights for physical Device information and administrator rights for settings/manual replacement overrides; it has no separate permission column.
+Caffoot Lite has six optional feature switches: Devices, IPAM, Network Racks, Suppliers, Equipment Lifecycle and IT Assets. Staff Members, Departments and Service Desk do not have an organisation-wide on/off switch. Switching a feature on does not change which accounts have permission to use it. Equipment Lifecycle uses Devices rights for physical Device information and administrator rights for settings/manual replacement overrides; it has no separate permission column.
 
 See the [administrator guide](../how-tos/features-and-instructions/v2.3.3/Optional-Features-and-Link-To-IPAM.md) for procedures. Source ownership is [feature_settings.py](../../backend/feature_settings.py), [permissions.py](../../backend/permissions.py), [inventory_projection.py](../../backend/inventory_projection.py) and [application.js](../../interface/application.js).
 

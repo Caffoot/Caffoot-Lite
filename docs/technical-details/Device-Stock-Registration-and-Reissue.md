@@ -1,6 +1,6 @@
 # Device Stock Registration And Reissue
 
-[device_stock.py](../../backend/device_stock.py) connects the physical stock journal to the canonical Device record. Registration, initial allocation, physical return, reissue and direct handover are different operations. None infers physical possession from operational Device Status. These operations reuse the existing tables rather than adding another Device store.
+[device_stock.py](../../backend/device_stock.py) links the stock movement history to the existing Device record. Registration, initial allocation, physical return, reissue and direct handover are separate operations. A Device’s operational status does not tell the application who physically holds it. All five operations use the existing tables rather than creating a second store of Device records.
 
 ## Registration
 

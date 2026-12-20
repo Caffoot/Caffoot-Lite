@@ -163,7 +163,7 @@ docker run -d \
 4. If the identity has changed unexpectedly, stop and verify mount/image/host before trusting it. Changing `CAFFOOT_SERVER_ADDRESS` does not silently replace the stored certificate. An incomplete certificate/key pair is a startup error, not permission to delete the whole volume.
 5. For an authorised reverse proxy, keep the external HTTPS origin and encrypted upstream identity consistent and explicitly verify the upstream certificate. The source server serves HTTPS; this guide establishes no plain-HTTP upstream or automatic certificate-service procedure.
 
-The container health check requests `https://127.0.0.1:8080/health` without checking certificate trust. It establishes local liveness only. Check the browser endpoint, actual certificate, authentication and persisted data separately.
+The container health check requests `https://127.0.0.1:8080/health` without checking certificate trust. It only tells you that the service responds inside the container. Separately, open the application in a browser and check the certificate, sign-in and saved records.
 
 ## Choosing The First Username
 

@@ -2,7 +2,7 @@
 
 ## In Simple Terms
 
-Before changing Caffoot Lite, identify the existing behaviour that must remain intact, then verify the affected path. Reuse existing tests and evidence. Green automation is useful, but **Steve must still approve release**. For Steve’s decision points, see [Security Fixes And Releases](Security-Fixes-and-Releases.md).
+Before changing Caffoot Lite, identify the existing behaviour that must remain intact, then verify the affected path. Reuse existing tests and evidence. Passing automated checks is useful evidence, but **Steve must still approve the release**. For Steve’s decision points, see [Security Fixes And Releases](Security-Fixes-and-Releases.md).
 
 ## One Test Document Per Release
 

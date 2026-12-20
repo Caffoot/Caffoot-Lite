@@ -286,7 +286,7 @@ Marking Priya **Left Company** disables her linked login, revokes its sessions/p
 | Shared equipment changes after a transfer | It follows current Department membership. Verify membership rather than creating duplicate personal assignments to restore former visibility. |
 | A request loses its response | Reopen current assignment and history to establish the saved state before repeating an action. |
 
-The server checks current session, rights, recipient eligibility and saved equipment state when submitting each operation. Viewing an item or retaining an earlier open form does not guarantee a later mutation remains authorised.
+When you submit a change, Caffoot Lite checks that you are still signed in and have permission, that the selected recipient is eligible and that the saved equipment details still allow the change. Leaving a form open does not reserve permission to save it later.
 
 ## Related Guides
 

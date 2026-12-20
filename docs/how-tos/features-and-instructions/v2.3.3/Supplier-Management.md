@@ -48,7 +48,7 @@ You need Suppliers Edit and the feature enabled.
 
 Supplier Name, Location Name and Contact Name are required in their respective forms and allow up to 160 characters. Supplier/Contact role and town/country fields allow 160; Category Name allows 70, Address 400, Postcode 40, Description 4,000 and notes 12,000. Telephone entries allow 80 characters each; email entries 254 each. Use one valid email per line; `jo@` is invalid. Website/professional-link URLs allow up to 2,048 characters and must begin with HTTP or HTTPS, include a host and contain no embedded username/password or spaces. `example.org` alone and `javascript:` links are rejected. Professional links need both a label and URL.
 
-Choose company-wide scope **or** one or more locations; neither and conflicting scope are rejected. Newly linked categories/locations must be active. Existing archived assignments can remain when editing the same record. A case-only spelling change does not free a name used by another Supplier/category. Invalid values or stale revisions save none of the requested operation.
+Choose **Company-wide Contact** or select one or more locations, but not both. Any category or location you add must be active. You can keep existing links to archived records when you edit. Changing capitalisation alone does not make an existing supplier or category name available. If a value is invalid or someone has changed the record since you opened it, nothing is saved.
 
 **No Suppliers Match These Filters**, **No Contacts Match These Filters** and **No Notes Match Your Filter** refer to the current list/filter. Clear the relevant filter and check retained archived records before creating another company or person. A company with no recorded contacts can still be a valid Supplier.
 
@@ -97,7 +97,7 @@ The current primary location is protected from individual permanent deletion. A 
 1. Open **Contacts** on the company. Use **Search Contacts** by name, role or email. **Filter Contacts By Location** can show all contacts, company-wide contacts or those covering a selected location. A location filter includes company-wide contacts automatically.
 2. Choose **Add Contact**. Enter the name and, when known, the person's role, telephone numbers and email addresses. Enter one telephone number or email address per line.
 3. Add professional links in **Professional / Social Links** as one labelled address per line. For example, enter `Support Profile | https://example.org/support`. The label is what readers select in Contact Details.
-4. Tick **Company-wide Contact** or select one or more active locations. Select **Add Contact** to save. If the form asks for a location, choose the locations in scope or tick Company-wide Contact.
+4. Tick **Company-wide Contact** or select one or more active locations. Select **Add Contact** to save. If the form asks for a location, choose the locations the contact covers or tick Company-wide Contact.
 5. Select the person's name or **View Details** to see all recorded details and their Contact Notes. Choose **Edit Contact** and **Save Contact** to correct details or change scope. **Cancel** leaves the stored contact unchanged.
 6. For a person covering several locations, edit the original Contact and tick the additional locations. Future searches and notes use the same Contact record. Archived locations already assigned to that contact remain identifiable when you edit it.
 

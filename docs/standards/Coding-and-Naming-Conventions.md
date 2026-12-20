@@ -4,7 +4,7 @@
 
 A contributor should be able to search for an identifier and understand what it does. **Meaningful names, consistent UI wording and accurate documentation are mandatory contribution standards for all future Caffoot Lite development**, whether a change comes from the product team or the community. See [CONTRIBUTING.md](../../CONTRIBUTING.md) and the [source-pinned Function Index](../technical-details/Function-Index.md).
 
-The patterns below describe the maintained Docker/SQLite source. See [Development Status](../development-guide/Development-Status.md) for version information and release evidence. Existing historical names are not endorsements of opaque or version-based naming. **Clarity and maintainability are valid reasons to rename code** during approved work.
+The patterns below describe the maintained Docker/SQLite source. See [Development Status](../development-guide/Development-Status.md) for version information and release evidence. A name retained for historical reasons is not an example to copy if it obscures what the code does or merely names a release. **Clarity and maintainability are valid reasons to rename code** during approved work.
 
 ## JavaScript And HTML
 

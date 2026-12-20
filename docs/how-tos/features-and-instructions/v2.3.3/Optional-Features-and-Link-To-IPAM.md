@@ -96,7 +96,7 @@ A new installation starts with all six switches off until the first administrato
 | --- | --- |
 | Record equipment without managing networks | Enable Devices; IPAM and Network Racks may remain off. Devices may have no IP or an optional basic IPv4 address. |
 | Manage address space alone | Enable IPAM. Subnet and independent allocation work remains available with IPAM permissions; Device access is not granted. |
-| Document rack enclosures and accessories | Enable Network Racks. Independent rack operations use Rack permissions; operations involving Devices still respect the Devices feature gate. |
+| Document rack enclosures and accessories | Enable Network Racks. Independent rack operations use Rack permissions; operations involving Devices still require the Devices feature to be enabled. |
 | Manage stock without a general Device inventory | Enable IT Assets. Stock workflows use IT Assets permissions; registering or changing an individual Device record also needs the applicable Devices access. |
 | Record Devices without stock management | Enable Devices and leave IT Assets off. The ordinary Add Device route remains available. |
 
@@ -169,7 +169,7 @@ Linking connects one existing basic address to an existing managed subnet. It pr
 7. Choose the matching **Existing Subnet**, for example fictional **Training Network** with address range **192.0.2.0/24** for basic `192.0.2.10`. Check the complete selected name and CIDR in the wrapping text beneath the selector, then select **Link To IPAM**.
 8. After **Device address linked to IPAM.**, check **Device Details → Network** for the managed subnet. Check **IPAM → IP Addresses**: the address shows **Static Address** for the correct Device.
 
-The Device association and IPAM allocation save together. Before saving, **Cancel** or Escape returns to **Network** and the action for that exact address. Neither changes any records. If another person changes the Device or allocation before you confirm, or the Device has an active edit, the server rejects the request without a partial link. Cancel, refresh the relevant records, resolve the stated problem and begin again. Repeatedly submitting the old dialogue cannot make its saved address or revision current.
+The Device association and IPAM allocation save together. Before saving, **Cancel** or Escape returns to **Network** and the action for that exact address. Neither changes any records. If another person changes the Device or allocation before you confirm, or the Device has an active edit, the server rejects the request without a partial link. Cancel, refresh the relevant records, resolve the stated problem and begin again. Retrying the same dialogue will not pick up the latest changes. Reopen it from the current Device record.
 
 After successful linking, the existing managed-IP permissions apply. Disabling IPAM later preserves the managed relationship and makes its address read-only; it does not unlink it or turn it back into basic mode.
 

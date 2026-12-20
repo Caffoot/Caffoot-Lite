@@ -79,7 +79,7 @@ Optional **IT Assets** records quantity-based and individually tracked equipment
 ## Service Desk, Email And Reporting
 
 - **Employee Support:** raise a **General IT Request** in **My Tickets**, even without equipment. Only the requester and authorised IT staff can see it. For equipment support, follow **My Tickets** or permitted **Department Tickets**; shared-ticket warnings explain who can see a reply before you write. Attach permitted files or reopen a returning problem.
-- **IT Service Desk:** use the separately permissioned queue to create and assign tickets, set priority/category, add internal notes or employee-visible updates, pause, resolve and reopen work. Per-account unread indicators track other accounts’ original requests and eligible replies; reading Updates clears only the successfully displayed items for that account.
+- **IT Service Desk:** if you have Service Desk access, use the IT queue to create and assign tickets, set priority/category, add internal notes or employee-visible updates, pause, resolve and reopen work. Unread indicators are personal. Opening Updates marks only the requests and replies you were able to see as read.
 - **Privacy And History:** equipment custody and current Department membership govern employee access. Earlier conversations remain with authorised IT when equipment changes hands; a new holder does not inherit another person's conversation.
 - **Activity Reporting:** distinguish live workload from tickets created, closures, reopenings, technician activity and average working-time resolution over a selected period. Administrators configure Working Hours, Excluded Dates, Ticket Categories and the installation time zone.
 - **Email And Branding:** configure outgoing SMTP and an IT support mailbox; preview, test, save drafts and publish wording for seven Service Desk and three account/security email templates. Share a company name, colours, footer and optional logo. Saving a ticket does not depend on email arriving.
@@ -131,7 +131,7 @@ You can contribute by reporting a bug, testing the application, improving a help
 
 ## Migrating Your Standalone Inventory
 
-For legacy inventory migration, export a fresh JSON backup using **published Caffoot Lite v1.3.3**. Users of earlier standalone HTML editions must first upgrade to v1.3.3. After setting up your administrator account, go to **Settings & Data → Data & Backups → Import v1.3.3 Inventory**, review the proposed replacement and confirm it. This is a **one-way migration**, not a routine database backup. It does not replace user accounts, MFA or permissions. The [v2.3.3 import instructions](docs/how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#import-legacy-inventory) also explain protected Device conflicts: a replacement cannot change or remove equipment with protected relationships.
+For legacy inventory migration, export a fresh JSON backup using **published Caffoot Lite v1.3.3**. Users of earlier standalone HTML editions must first upgrade to v1.3.3. After creating your administrator account, go to **Settings & Data → Data & Backups → Import v1.3.3 Inventory**, review the proposed replacement and confirm it. This is a **one-way migration**, not a routine database backup. It does not replace user accounts, MFA or permissions. The [v2.3.3 import instructions](docs/how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#import-legacy-inventory) also explain protected Device conflicts: a replacement cannot change or remove equipment with protected relationships.
 
 ## Where Your Data Is Stored
 
@@ -143,7 +143,7 @@ For legacy inventory migration, export a fresh JSON backup using **published Caf
 
 ## Backups And HTTPS
 
-The authoritative database and HTTPS certificate material live under the persistent Docker `/data` mount (`caffoot.sqlite3`, `tls/`, `account-email-secret.key` when present, and all other installation files). Keep this directory when restarting or recreating the container. Back it up with trusted **external** Docker/volume/file backup tools; for a manual consistent copy, stop the container first. Keep securely protected backups away from the host and verify that they can be restored. No in-app ongoing Docker JSON backup/restore is provided. Inventory or Audit Trail JSON cannot recover accounts, MFA, tickets, attachments, branding, TLS or private email settings.
+The authoritative database and HTTPS certificate material live under the persistent Docker `/data` mount (`caffoot.sqlite3`, `tls/`, `account-email-secret.key` when present, and all other installation files). Keep this directory when restarting or recreating the container. Back it up with trusted **external** Docker/volume/file backup tools; for a manual consistent copy, stop the container first. Keep securely protected backups away from the host and verify that they can be restored. Use a complete Docker data backup for recovery, not an in-app JSON export. Inventory or Audit Trail JSON cannot recover accounts, MFA, tickets, attachments, branding, TLS or private email settings.
 
 For direct HTTPS, verify and trust the application certificate before entering credentials. Configure reverse proxies for HTTPS upstream connections, trusted certificates and restricted exposure of the published Docker port. See the [v2.3.3 installation guide](INSTALLATION.md).
 

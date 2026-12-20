@@ -87,7 +87,7 @@ Expected result: one ticket number, with a fresh resolution attempt and earlier 
 
 ## 10. Review Reporting And Recorded History
 
-1. Sam uses **Service Desk Activity → Reporting Period** for the authorised equipment scope. **Current Workload** stays live while period counts use the configured installation time zone.
+1. Sam uses **Service Desk Activity → Reporting Period** for the equipment Sam has permission to see. **Current Workload** stays live while period counts use the configured installation time zone.
 2. One creation, closure, reopening, second closure and second reopening within the period gives **1 Tickets Created**, **2 Closure Events**, **2 Tickets Reopened**, and current status Open. It is still one unique ticket. **Technician Activity → Work Started / Tickets Closed** credits actual actors per attempt, independently of assignee.
 3. Read **Average Resolution Time** as eligible working time, excluding holds and exclusions. If there are no completed closures in the selected reporting period, a dash is displayed; a genuine zero displays **0h 0m**; an incomplete measurement, including one missing time zone history, is unavailable. Missing/invalid TZ leaves ordinary ticket operations available.
 4. Review ticket **History** for attributed permitted changes and **Updates** for the conversation. The separate application **Audit Trail** records the administrative and inventory changes it supports, not every ticket conversation or application action. A JSON audit export cannot restore an installation.

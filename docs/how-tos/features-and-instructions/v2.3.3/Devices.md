@@ -416,7 +416,7 @@ You need Devices to be enabled, Devices Edit and any required MFA. Open **Add De
 
 *On a wide screen, all three panels are visible together. This example has no operating system or installed software selected.*
 
-To record an existing title or service, search its picker and tick the applicable item. **Manage Installed Software** and **Manage Server Services** open the existing catalogue managers. Use **Add** to add a catalogue entry, or the labelled rename and remove controls on a row. **Done** returns to your Device draft. These controls do not change OS filtering, host eligibility or the safeguards on existing records. Use **Save Device** to keep selections made on the draft.
+To record an existing title or service, search its picker and tick the applicable item. **Manage Installed Software** and **Manage Server Services** open the existing catalogue managers. Enter a **Software Name** or **Server Service Name**, then select **Add** to add a catalogue entry, or the labelled rename and remove controls on a row. **Done** returns to your Device draft. These controls do not change OS filtering, host eligibility or the safeguards on existing records. Use **Save Device** to keep selections made on the draft.
 
 ![Manage Installed Software with Add, Rename, Remove and Done controls and a training entry.](../v2.3.1/screenshots/3aa6576-dhcp-catalogues/570-manage-installed-software-light-1440.png)
 

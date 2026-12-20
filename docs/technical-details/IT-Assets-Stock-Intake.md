@@ -1,6 +1,6 @@
 # IT Assets Stock Intake
 
-Receipt and readiness use [stock_intake.py](../../backend/stock_intake.py), the permanent [stock journal](IT-Assets-Foundation.md) and the existing interface module [stock-intake.js](../../interface/stock-intake.js). They create physical stock facts, not managed Device records. Everyday procedures are in the [user guide](../how-tos/features-and-instructions/v2.2/IT-Assets-Stock-Intake.md).
+Receipt and readiness use [stock_intake.py](../../backend/stock_intake.py), the permanent [stock journal](IT-Assets-Foundation.md) and the existing interface module [stock-intake.js](../../interface/stock-intake.js). These operations record what was received and what is ready to issue. They do not create a managed Device record. Everyday procedures are in the [user guide](../how-tos/features-and-instructions/v2.2/IT-Assets-Stock-Intake.md).
 
 ## Protected Operations
 

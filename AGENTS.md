@@ -60,7 +60,7 @@ For public website layout, navigation, accessibility, image delivery and SEO, fo
 - Before release, review version/configuration/help links, remove obsolete candidate notices only when authorised, run strict publication preflight and required CI against the final revision. Keep prior version compatibility. Obtain Steve’s separate approval for merging, tagging, publishing images/releases, website deployment and analytics activation. Verify public image availability and platforms after publication before advertising availability.
 - Website content comes from approved version-specific application documentation; website changes and deployment are separately authorised.
 
-## Current Release And Next Work
+## Current release and next work
 
 **Caffoot Lite v2.3.3 uses database schema 37.** Check [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for verified public availability. See the [v2.3.3 test record](docs/development-handovers/v2.3.3-Tests.md) for completed and required tests, and [Development Status](docs/development-guide/Development-Status.md) for development status.
 

@@ -2,10 +2,10 @@
 
 ## Custody And Identity
 
-[`device_assignments.py`](../../backend/device_assignments.py) owns initial
-allocation and protected equipment projections. One `device_assignments` row is
-one physical custody period. A partial unique index permits one open period per
-Device. A period belongs to one Staff Member or to one or more equal Departments;
+[`device_assignments.py`](../../backend/device_assignments.py) records who first
+receives equipment and returns only the information each account is allowed to
+see. One `device_assignments` row represents one period of physical custody. A
+partial unique index permits one open period per Device. A period belongs to one Staff Member or to one or more equal Departments;
 [`shared_devices.py`](../../backend/shared_devices.py) retains the Department
 relationships and their attributed addition/removal history. No Device copy or
 second JSON assignment list is created.
