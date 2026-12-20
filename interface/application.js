@@ -1848,7 +1848,7 @@ function hierarchyValidateTypes(subnets) {
         // visible in the form and announced, even when submit is prevented.
         document.addEventListener('invalid', function(event) {
             const field=event.target,form=field.closest?.('form');
-            if(!form||form.id==='device-editor-form'||form.matches('#device-ipam-link-form,#smtp-settings-form,#smtp-test-form,#role-definition-form,#personal-details-form,#my-account-password-change-form,#my-account-mfa-enrolment-start-form,#my-account-mfa-enrolment-confirm-form,#account-mfa-removal-form,#account-email-verification-form,[data-support-form],[data-support-confirm]')||(event.defaultPrevented&&form.closest('.stock-live')))return;
+            if(!form||form.id==='device-editor-form'||form.matches('#device-ipam-link-form,#smtp-settings-form,#smtp-test-form,#role-definition-form,#staff-password-reset,#personal-details-form,#my-account-password-change-form,#my-account-mfa-enrolment-start-form,#my-account-mfa-enrolment-confirm-form,#account-mfa-removal-form,#account-email-verification-form,[data-support-form],[data-support-confirm]')||(event.defaultPrevented&&form.closest('.stock-live')))return;
             // These editors already handle native invalid events and associate
             // one persistent error with the first invalid field.
             if(event.defaultPrevented && form.matches('[data-ticket-form],#staff-record-form,#staff-department-form'))return;
@@ -3218,7 +3218,7 @@ function hierarchyValidateTypes(subnets) {
                 delete feedback.clearCatalogueFieldFeedback;
             };
             feedback.clearCatalogueFieldFeedback = clearFeedback;
-            const checkFeedback=()=>{if(recheck?recheck():group?group.querySelector('input:checked'):control.validity.valid&&(control.type==='checkbox'||(control.value.trim()&&control.value.trim().toLowerCase()!==originalValue)))clearFeedback();};scope.addEventListener('input',checkFeedback);
+            const checkFeedback=()=>{if(recheck===false)return;if(recheck?recheck():group?group.querySelector('input:checked'):control.validity.valid&&(control.type==='checkbox'||(control.value.trim()&&control.value.trim().toLowerCase()!==originalValue)))clearFeedback();};scope.addEventListener('input',checkFeedback);
             focusDeviceQuickAddControl(control);
         }
         async function saveHardwareManufacturer(id='',remove=false){
@@ -3246,7 +3246,7 @@ function hierarchyValidateTypes(subnets) {
                     const typesGroup = message === 'Select at least one device type.'
                         ? document.querySelector('[data-multi-device-types="manufacturers"]') : null;
                     showHardwareCatalogueFieldFeedback(error, typesGroup?.querySelector('input:not(:disabled)') || field,
-                        message, typesGroup);
+                        message, typesGroup, message==='This manufacturer already has a custom association for a selected device type.'?false:null);
                     return;
                 }
             }
@@ -3289,7 +3289,7 @@ function hierarchyValidateTypes(subnets) {
             if(hidden&&appState.devices.some(d=>[original,String(getHardwareSeedPreferences()['maker:'+original.toLowerCase()]?.label||original)].some(name=>String(d.manufacturer||'').trim().toLowerCase()===name.trim().toLowerCase()))){showHardwareCatalogueFieldFeedback(error,visibility,'Manufacturer is assigned to devices and cannot be hidden.');return;}
             const prefs=getHardwareSeedPreferences();
             const duplicates=[...new Set([...Object.values(builtInHardwareSuggestions).flatMap(m=>Object.keys(m)),...defaults,...getConfiguredHardwareCatalogueEntries().map(x=>x.manufacturer)])].filter(n=>n.toLowerCase()!==original.toLowerCase());
-            if(duplicates.some(n=>String(prefs['maker:'+n.toLowerCase()]?.label||n).toLowerCase()===label.toLowerCase())){showHardwareCatalogueFieldFeedback(error,field,'Another manufacturer suggestion already uses that name.');return;}
+            if(duplicates.some(n=>String(prefs['maker:'+n.toLowerCase()]?.label||n).toLowerCase()===label.toLowerCase())){showHardwareCatalogueFieldFeedback(error,field,'Another manufacturer suggestion already uses that name.',null,false);return;}
             const previous=appState.hardwareSeedPreferences;
             appState.hardwareSeedPreferences={...prefs,['maker:'+original.toLowerCase()]:{label,hidden}};
             if(!await settingsPersistenceBridge.save('hardwareSeedPreferences')){if(previous===undefined)delete appState.hardwareSeedPreferences;else appState.hardwareSeedPreferences=previous;showToast('Could not save manufacturer preference.','error');return;}
@@ -3474,7 +3474,7 @@ function hierarchyValidateTypes(subnets) {
             const displayMaker=String(prefs['maker:'+maker.toLowerCase()]?.label||maker).trim()||maker;
             const effective=getVisibleBuiltInHardwareSuggestions()[type]||{};
             const other=[...(effective[displayMaker]||[]).filter(x=>x.toLowerCase()!==String(prefs['model:'+key]?.label||model).toLowerCase()),...getConfiguredHardwareCatalogueEntries().filter(x=>x.type===type&&x.manufacturer.toLowerCase()===displayMaker.toLowerCase()).map(x=>x.model)];
-            if(other.some(x=>String(x||'').toLowerCase()===label.toLowerCase())){showHardwareCatalogueFieldFeedback(error,field,'This model suggestion already exists.');return;}
+            if(other.some(x=>String(x||'').toLowerCase()===label.toLowerCase())){showHardwareCatalogueFieldFeedback(error,field,'This model suggestion already exists.',null,false);return;}
             const previous=appState.hardwareSeedPreferences;
             appState.hardwareSeedPreferences=next;
             if(!await settingsPersistenceBridge.save('hardwareSeedPreferences')){if(previous===undefined)delete appState.hardwareSeedPreferences;else appState.hardwareSeedPreferences=previous;showToast('Could not save model preference.','error');return;}
@@ -8046,8 +8046,8 @@ function openIpModal(ip) {
                     const controls = [...new Set([control,visibleControl])];
                     const releaseErrors = controls.map(element=>associateValidationError(element,error));
                     const recordedName = control.id==='dev-name' ? control.value : null;
-                    // Whitespace or case alone does not resolve a missing or duplicate name.
-                    form.deviceEditorErrorName = recordedName === null ? null : recordedName.trim().toLowerCase();
+                    // A duplicate name needs revalidation, not just another edit.
+                    form.deviceEditorErrorName = recordedName === null ? null : message==='A device with this name already exists. Choose a different name.' ? false : recordedName.trim().toLowerCase();
 
                     form.clearDeviceEditorFeedback = () => {
                         error.remove();
@@ -8104,7 +8104,7 @@ function openIpModal(ip) {
             for (const eventName of ['input','change']) form.addEventListener(eventName, event => {
                 if (!event.target.matches('input,select,textarea') || !form.deviceEditorErrorScope || (event.target.id==='dev-custom-location' && !event.target.value.trim()) ||
                     !(form.deviceEditorErrorScope.contains(event.target) || form.deviceEditorErrorRelated.includes(event.target.id))) return;
-                if (event.target.validity?.valid !== false && (form.deviceEditorErrorName === null || (event.target.value.trim() && event.target.value.trim().toLowerCase()!==form.deviceEditorErrorName))) form.clearDeviceEditorFeedback?.();
+                if (event.target.validity?.valid !== false && form.deviceEditorErrorName !== false && (form.deviceEditorErrorName === null || (event.target.value.trim() && event.target.value.trim().toLowerCase()!==form.deviceEditorErrorName))) form.clearDeviceEditorFeedback?.();
             });
             form.addEventListener('click',event=>{
                 if (event.target.closest('[data-lifecycle-reset]') &&
@@ -8316,9 +8316,9 @@ function openIpModal(ip) {
             const panel=document.querySelector('#modal-content form[data-device-form="true"] [data-review-create="'+kind+'"]');
             if(!panel||panel.hidden)return;
             const input=panel.querySelector('[data-review-new-name]'),error=panel.querySelector('[data-review-create-error]');
-            const fail = (message, group) => {
+            const fail = (message, group, recheck = null) => {
                 showHardwareCatalogueFieldFeedback(error,
-                    group?.querySelector('input:not(:disabled)') || input, message, group);
+                    group?.querySelector('input:not(:disabled)') || input, message, group, recheck);
                 panel.clearQuickAddFeedback = () => error?.clearCatalogueFieldFeedback?.();
             };
             const label=String(input?.value||'').trim(),type=document.getElementById('dev-type')?.value||'';
@@ -8333,7 +8333,7 @@ function openIpModal(ip) {
                     panel.querySelector('[data-review-associated-types="manufacturer"]'));
                 const defaults=['Dell','HP','HPE','Lenovo','ASUS','Apple','Cisco','Samsung','Microsoft','Toshiba'];
                 const known=[...Object.values(getVisibleBuiltInHardwareSuggestions()).flatMap(x=>Object.keys(x)),...defaults.map(n=>getHardwareSeedPreferences()['maker:'+n.toLowerCase()]?.label||n),...items.map(x=>x.manufacturer),...appState.devices.map(x=>x.manufacturer)];
-                if(known.some(n=>String(n||'').trim().toLowerCase()===label.toLowerCase()))return fail('That manufacturer already exists. Select it from the list.');
+                if(known.some(n=>String(n||'').trim().toLowerCase()===label.toLowerCase()))return fail('That manufacturer already exists. Select it from the list.',null,false);
                 rows=types.map(t=>({id:'hardware_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9),type:t,manufacturer:label,model:''}));
             }else{
                 const maker=String(document.getElementById('dev-manufacturer')?.value||'').trim();
@@ -8341,7 +8341,7 @@ function openIpModal(ip) {
                 if(!getNonVirtualDeviceTypesAssociatedWithManufacturer(maker).includes(type))return fail('Associate this manufacturer with the selected device type first.');
                 const duplicate=items.some(x=>x.type===type&&x.manufacturer.toLowerCase()===maker.toLowerCase()&&String(x.model||'').toLowerCase()===label.toLowerCase());
                 const builtin=Object.entries(getVisibleBuiltInHardwareSuggestions()[type]||{}).some(([n,models])=>n.toLowerCase()===maker.toLowerCase()&&models.some(m=>m.toLowerCase()===label.toLowerCase()));
-                if(duplicate||builtin)return fail('That model already exists. Select it from the list.');
+                if(duplicate||builtin)return fail('That model already exists. Select it from the list.',null,false);
                 rows=[{id:'hardware_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9),type,manufacturer:maker,model:label}];
             }
             const button=panel.querySelector('[data-action="device-inline-quick-save"]');
