@@ -213,11 +213,11 @@ function renderDepartments() {
     const list=[];
     for(let offset=0;offset<=1000000;offset+=100){
       const page=(await request(path+(path.includes('?')?'&':'?')+'limit=100&offset='+offset))[key];
-      if(!Array.isArray(page))throw Error('Invalid directory response.');
+      if(!Array.isArray(page))throw Error('The directory could not be loaded. Reload the page to try again.');
       list.push(...page);
       if(page.length<100)return list;
     }
-    throw Error('Directory results exceed the supported paging limit.');
+    throw Error('There are too many directory records to load.');
   }
   async function refresh(draw=true){
     if(!config||loading)return;

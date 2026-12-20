@@ -64,7 +64,7 @@ No completed closures (displayed as a dash), a genuine measured zero (**0h 0m**)
 ## If The Warning Persists
 
 - Check the exact spelling and capitalisation of the IANA name, the indentation and whether the entry is under the Caffoot Lite service. Check that you edited and updated the actual running stack or project.
-- Confirm that you are running the verified Caffoot Lite v2.3.3 image and source revision. Use the same storage mount and installation settings when applying a correction.
+- Check **My Account → About** for your installed version. If you manage the installation, check its running Docker image against the [installation guide](Installation.md). Keep the same storage and installation settings when correcting the time zone.
 - A valid zone takes effect when the application applies it during startup. Eligible elapsed time already measured under known settings is retained. A closure that spans a period whose time zone was unknown has no complete duration. Later corrections allow accurate future measurements, including a new resolution attempt if the ticket is reopened.
 
 See [set working hours and excluded dates](Service-Desk-Administration.md#configure-working-hours) for examples of calendar changes and clock changes.

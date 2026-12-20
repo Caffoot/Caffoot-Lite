@@ -1011,12 +1011,12 @@
     const impact = await request(api + '/' + id + '/impact');
     if (!active || supplier?.id !== id) return;
     if (impact.revision !== supplier.revision || !impact.sections.length)
-      throw Error('This Supplier changed. Reopen its details to review the current impact.');
+      throw Error('This supplier record changed. Reopen its details to review what the change will affect.');
     const enable = operation === 'supplier.enable';
     const submit = enable ? 'Re-enable Supplier' : 'Disable Supplier';
     dialog(submit + '?', supplier.name, `<p>Affected sections: ${safe(impact.sections.join(' and '))}.</p>
       <p>${enable ? 'This Supplier will be available for new selections.' : 'This Supplier will be unavailable for new selections.'}
-      Its existing associations and supply history will be retained.</p>`, {
+      Existing links to this supplier and its supply history will be kept.</p>`, {
         submit,
         build: () => command(operation, {confirmed: true, sections: impact.sections}, supplier),
         success: updateSupplier

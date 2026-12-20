@@ -1,6 +1,6 @@
 # Caffoot Lite — Historical Documentation
 
-This directory preserves version-specific release material and completed website-release planning for reference. **These are historical records, not instructions to repeat development or release work.**
+This directory preserves version-specific release material and completed website-release planning for reference. **Historical records do not authorise new development or release work.** The [v2.3.3 release notes](release-notes/Release-Notes-v2.3.3.md) are maintained for the target release. Check [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for availability.
 
 ## Archived Materials
 

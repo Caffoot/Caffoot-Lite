@@ -166,6 +166,8 @@ Use [Read The Audit Trail](Audit-Trail.md) to find the names and original refere
 
 ## Screenshot Sources
 
+The current v2.3.3 guide replacements and their approval records are listed in the [existing release test record](../../../development-handovers/v2.3.3-Tests.md) under the screenshot recheck and the fourteen application corrections. The four updated Settings captures show Working Hours, Excluded Dates, a missing time zone and System Maintenance. Earlier illustrations and their recorded source revisions remain available.
+
 The role impact, recovery confirmation and rejected confirmation illustrations were captured from [the same application revision `60646f24`](https://github.com/Caffoot/Caffoot-Lite/commit/60646f245dc9197e4d369e332afb40e3edbd8bd8) on 14 December 2026. They use fictional data, isolated local HTTPS and Chromium 151.0.7922.34 at 1440 × 950 in Light Mode. The role change was cancelled. Recovery was exercised against a fictional username with no account; no email was sent or password reset, and no entered code or password appears in the captures. These are not full recovery or accessibility acceptance evidence.
 
 The earlier Network Interfaces illustration and the Personal Details, My Equipment and email verification illustrations were captured on 14 December 2026 from [source revision `60646f24`](https://github.com/Caffoot/Caffoot-Lite/commit/60646f245dc9197e4d369e332afb40e3edbd8bd8). They show the running application at 1440 × 950 in Chromium 151.0.7922.34, Light Mode, with fictional records on isolated local HTTPS. Email delivery was simulated locally to show the confirmation form; no message or code was sent. These illustrations do not establish native-browser, accessibility or release acceptance.

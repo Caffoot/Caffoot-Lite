@@ -446,7 +446,7 @@ function hierarchyValidateTypes(subnets) {
             const preview = previewLegacyVlanOwnershipInApp();
             const candidates = preview.filter(item => item.status === 'unique' && item.parentId);
             if (!candidates.length) {
-                showToast('No uniquely matched legacy VLAN records need reconciliation.');
+                showToast('There are no older VLAN records that can be assigned automatically to an IP Address Block.');
                 return;
             }
             if (preview.some(item => item.status !== 'unique')) {

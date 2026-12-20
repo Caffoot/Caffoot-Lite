@@ -333,7 +333,7 @@ window.caffootEmailTemplates = (() => {
             caret = undefined;
             byId('selected-template-title').textContent = selected.name;
             byId('selected-template-event').textContent = selected.event;
-            byId('selected-template-recipient').textContent = selected.id === 'ticket-created' ? 'Configured IT support mailbox'
+            byId('selected-template-recipient').textContent = selected.id === 'ticket-created' ? 'The IT support mailbox set in Email Settings.'
                 : selected.group === 'account' ? 'Authorised account recipient'
                 : selected.to.startsWith('technician') ? 'Assigned IT technician' : 'Authorised employee';
             setEmailFeedback(editorFeedback);

@@ -62,7 +62,7 @@
       if (!manual) planned.value=calculated;
       planned.setAttribute('aria-invalid',String(manual&&!planned.value));
       section.querySelector('#lifecycle-help-replacementOverride').textContent = manual
-        ? 'Manually overridden date.' : 'Calculated from the service date or purchase date and the type lifespan.';
+        ? 'Uses the date you entered.' : 'Uses the service date, or the purchase date if no service date is recorded, and the expected lifespan for this device type.';
       section.querySelector('[data-lifecycle-mode-title]').textContent = manual
         ? 'Manual Replacement Override' : 'Calculated Replacement Date';
       section.querySelector('[data-lifecycle-mode-description]').textContent = manual

@@ -144,7 +144,7 @@ The native save confirmation asks **“Save the selected personal details to bot
 ### Recover From A Stale Edit
 
 1. Read the message when the Staff Member was changed elsewhere. Your entries and any selected resolutions stay in the form.
-2. Note the edits you still need, choose **Refresh Current Details**, then confirm that you want to replace your unsaved entries with the current saved values.
+2. Note any non-sensitive edits you still need. Choose **Refresh Current Details** and confirm to replace your unsaved entries, including any login fields, with the current saved values. Cancel the confirmation to keep editing.
 3. Review the new values and Department choices, reapply the necessary changes and select any resolutions again before saving.
 
 An existing archived Department membership can be retained during an edit. An archived Department is unavailable for a new membership.

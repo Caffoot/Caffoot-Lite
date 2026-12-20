@@ -130,7 +130,7 @@ Role editor validation identifies the affected name, status or grants when the e
 2. Switch tabs if needed; your personal draft stays in the dialogue. Select **Save Personal Details & Close Window** from any tab if details have changed; otherwise select **Close Window**. Independent role/account controls keep their existing behaviour.
 3. On validation or save failure, the dialogue stays open and Personal Details becomes visible for correction. A stale revision is rejected; reopen and review the latest values before editing again. A confirmed save followed by refresh failure is reported as saved: reload rather than submit again.
 4. **Close** or Escape offers **Keep Editing** or **Discard Changes** for changed details. Keep Editing retains the draft; Discard Changes loses only unsaved personal details. Already confirmed account changes remain effective. Drafts do not survive a reload or ended session.
-5. A changed email clears prior verification and outstanding proofs. Ask the owner to verify it in My Account before password recovery. My Account retains its own **Save Personal Details** control.
+5. Changing the email address removes its verification and cancels outstanding verification or recovery codes. Ask the person to verify the new address in **My Account** before using password recovery. My Account retains its own **Save Personal Details** control.
 
 See [Personal Details](Personal-Details.md) for field limits, examples, cancellation, error handling and screenshots.
 
@@ -272,7 +272,7 @@ Use an assisted reset when a non-administrator needs a temporary password. You n
 
 1. Open **Staff → Staff Members**. Find the person by name or sign-in username, for example **Alex Morgan** (`alex.morgan`). Choose **View Details → Manage Permissions** and check the **Sign-In Username**.
 2. Under **Account Controls**, select **Reset Password**. Enter a long, unique **Temporary Password** and repeat it exactly in **Confirm Temporary Password**. Use a password manager or another approved secure method to generate it.
-3. Review the warning, then select **Reset Password** in the dialogue to confirm. **Cancel**, **Close** and Escape discard the temporary entries. If the passwords differ, correct the confirmation before submitting. If the reset reports a failure, refresh the account and verify its current state before trying again.
+3. Review the warning, then select **Reset Password** in the dialogue to confirm. **Cancel**, **Close** and Escape discard the temporary entries. If the passwords differ, an error appears beside **Confirm Temporary Password** and focus moves there. Repeat the password exactly, then try again. If the reset reports a failure, refresh the account and verify its current state before trying again.
 4. Wait for the confirmation beneath the reset control. The target’s existing sessions and recovery codes have ended. Their roles, Staff link, authenticator and verified email stay in place. A disabled account stays disabled and must be enabled separately before the person can sign in.
 5. Give Alex the temporary password using a secure channel outside Caffoot Lite. The person must still complete their own authenticator checks and choose a new password. Confirm that they can complete a fresh sign-in without asking them to disclose their new password.
 

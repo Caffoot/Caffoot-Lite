@@ -14,7 +14,7 @@ Use the [v2.3.3 guides](docs/how-tos/features-and-instructions/v2.3.3/README.md)
 
 ## In Development
 
-See [Development Status](docs/development-guide/Development-Status.md#current-boundary--v233) for the actual position. v2.3.3 is a bug-fix and correction release only, with no new features. The [release notes](docs/historical/release-notes/Release-Notes-v2.3.3.md) will list the verified corrections. Remaining [Milestone 02](https://github.com/Caffoot/Caffoot-Lite/milestone/21) feature proposals are deferred without a new release assignment.
+See [Development Status](docs/development-guide/Development-Status.md#current-boundary--v233) for the actual position. v2.3.3 is a bug-fix and correction release only, with no new features. The [release notes](docs/historical/release-notes/Release-Notes-v2.3.3.md) list the verified corrections. Remaining [Milestone 02](https://github.com/Caffoot/Caffoot-Lite/milestone/21) feature proposals are deferred without a new release assignment.
 
 <a id="what-comes-next"></a>
 
