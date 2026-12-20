@@ -14356,7 +14356,7 @@ void (async () => {
     for (const record of appState.devices) {
       const previous = oldById.get(record.id);
       if (!previous || record.id === deletedId || JSON.stringify(previous)===JSON.stringify(record)) continue;
-      if (!(record.id in deviceRevisions)) throw new Error('Device revision unavailable. Refresh the inventory.');
+      if (!(record.id in deviceRevisions)) throw new Error('Could not check the latest saved device details. Refresh the inventory and try again.');
       related.push({deviceId:record.id, revision:deviceRevisions[record.id], record});
     }
     return related;
