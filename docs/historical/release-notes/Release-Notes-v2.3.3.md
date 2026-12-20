@@ -8,6 +8,7 @@ No new features have been introduced, and the database structure remains unchang
 
 - The sidebar menu announces whether it is expanded or collapsed when the application first opens.
 - The main Settings & Data, Devices, IPAM and Network Racks tabs support arrow keys, Home and End. Keyboard focus follows the selected tab when the view changes.
+- In Permissions, use arrow keys to move between tabs. Focus stays on the selected tab.
 
 ## Dashboard
 
@@ -34,6 +35,7 @@ No new features have been introduced, and the database structure remains unchang
 - Prevented repeated placement requests from displaying misleading equipment collision warnings.
 - Improved keyboard accessibility and error messages when selecting Rack positions.
 - The optional same-tab print view uses ordinary Print / PDF wording and gives a practical fallback if printing cannot open.
+- Kept long horizontal accessory choices inside the rack placement form on small screens.
 
 ## Stock
 
@@ -54,6 +56,9 @@ No new features have been introduced, and the database structure remains unchang
 - Email Templates and Company Branding retain applicable feedback while corrections are checked.
 - Excluded Dates and Ticket Categories retain server feedback until the affected value is revalidated.
 - Four administrator guide illustrations now show the current Settings & Data view.
+
+- Supplier and ticket forms keep an error visible while a retry is checked. An edit that leaves the problem unresolved no longer removes the warning.
+- Lifecycle Settings keeps a failed-save message visible while it checks a retry and identifies invalid fields without hiding keyboard focus.
 
 ## Audit Trail
 

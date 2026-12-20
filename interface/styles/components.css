@@ -765,8 +765,9 @@ fieldset.form-section-card > label {display:inline-block}
         margin-block-end:5px;
     }
 }
-/* Keep a long selected Device Address within its Server field. */
-#sub-network-services [data-service-row] .caffoot-select-host {min-width:0;width:100%}
+/* Keep long selected values inside the server and Rack placement fields. */
+#sub-network-services [data-service-row] .caffoot-select-host,
+#place-accessory-field > .caffoot-select-host {min-width:0;width:100%}
 .ipam-network-services {display:grid;gap:8px;margin-block:12px}
 .ipam-network-services :is(h4,ol) {margin-block:0}
 .ipam-network-services ol {padding-inline-start:22px}

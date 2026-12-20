@@ -588,7 +588,7 @@
     if (build && !destructive) document.querySelector('[data-supplier-form] input:not([type="checkbox"]),[data-supplier-form] textarea')?.focus();
   }
 
-  function showSupplierFormFeedback(form,message,field=null){
+  function showSupplierFormFeedback(form,message,field=null,fromServer=false){
     if(!form.isConnected)return;
     form.clearSupplierFeedback?.();
     const feedback=form.querySelector('[data-supplier-feedback]');
@@ -624,16 +624,16 @@
       .map(control=>control.classList.contains('caffoot-search-native')?control.nextElementSibling?.querySelector('.caffoot-search-trigger'):control)
       .filter(control=>control?.getClientRects().length);
     const target=visible[0];
-    const attributes=visible.map(control=>[control,control.getAttribute('aria-describedby')]);
+    const attributes=visible.map(control=>({control,release:null}));
     if(target){
       const group=visible.length>1?(target.closest('.supplier-check-list,#supplier-contact-entries')||target.closest('.supplier-form-section')):null;
       const anchor=group || target.closest('.record-form-field,label') || target;
       if(group?.id==='supplier-contact-entries')group.before(feedback);
       else anchor.after(feedback);
       feedback.id='supplier-field-error';
-      for(const [control,description] of attributes){
-        control.setAttribute('aria-invalid','true');
-        control.setAttribute('aria-describedby',[description,feedback.id].filter(Boolean).join(' '));
+      feedback.setAttribute('data-validation-message','');
+      for(const entry of attributes){
+        entry.release=associateValidationError(entry.control,feedback);
       }
     }else{
       form.querySelector('.stock-form-actions').before(feedback);
@@ -644,16 +644,16 @@
     const clear=()=>{
       form.removeEventListener('input',correct);
       form.removeEventListener('change',correct);
-      for(const [control,description] of attributes){
-        control.removeAttribute('aria-invalid');
-        if(description)control.setAttribute('aria-describedby',description);
-        else control.removeAttribute('aria-describedby');
+      for(const entry of attributes){
+        // Restore each field's original help and invalid state.
+        entry.release?.();
+        entry.release=null;
       }
       feedback.textContent='';
       form.querySelector('.stock-form-actions').before(feedback);
     };
     const correct=event=>{
-      if((controls.includes(event.target)||visible.includes(event.target))&&event.target.validity?.valid!==false)clear();
+      if(!fromServer&&(controls.includes(event.target)||visible.includes(event.target))&&event.target.validity?.valid!==false)clear();
     };
     form.clearSupplierFeedback=clear;
     form.addEventListener('input',correct);
@@ -900,10 +900,10 @@
       select.dispatchEvent(new Event('device-dropdown-refresh'));
       applyIssueCategories(result);
       toggleInlineCategory(form, false);
-      feedback.textContent = '';
+      if(form.clearSupplierFeedback)form.clearSupplierFeedback();else feedback.textContent='';
       config.notify('Issue Category added.');
     } catch (failure) {
-      showSupplierFormFeedback(form,failure.message,/permission|unavailable|changed/i.test(failure.message)?null:entry);
+      showSupplierFormFeedback(form,failure.message,/permission|unavailable|changed/i.test(failure.message)?null:entry,true);
     } finally {
       pending = false;
       delete form.dataset.saving;
@@ -1142,7 +1142,7 @@
     if (pending || !submitDialog) return;
     const {build, success, path, equipmentSection} = submitDialog;
     if (equipmentSection ? !config.canAssignEquipmentSupplier(equipmentSection) : !editable()) return;
-    form.clearSupplierFeedback?.();
+    // Keep the previous message visible until the server checks this save.
     const submit = form.querySelector('button[type="submit"]');
     pending = submit.disabled = true;
     form.dataset.saving = 'true';
@@ -1154,7 +1154,7 @@
         success(data);
         config.notify('Supplier changes saved.');
       } catch (failure) {
-        showSupplierFormFeedback(form,failure.message);
+        showSupplierFormFeedback(form,failure.message,null,true);
       } finally {
         delete form.dataset.saving;
         pending = submit.disabled = false;

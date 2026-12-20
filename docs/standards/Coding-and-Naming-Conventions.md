@@ -108,6 +108,8 @@ Names and comments work together: use descriptive identifiers, then use plain-la
 
 ## Documentation And Function Index
 
+Refer to Steve by name when describing his personal or formal Caffoot Lite responsibilities in active documentation. Follow the [repository naming convention](../../AGENTS.md); leave immutable published wording, historical evidence and unrelated references to ownership unchanged.
+
 **Keep the documentation accurate as you work.** When functions are added, deleted, moved or renamed, regenerate and review [`Function-Index.md`](../technical-details/Function-Index.md) in the **same PR**, with the correct source snapshot, function links and reference locations. The retained index has no reference counts and does not establish whether a function is used. Documentation for interfaces, components, configuration, security, user workflows and data relationships belongs in the relevant guides too; not every individual line requires an index entry.
 
 Apply the public-facing comment standard above to source comments and docstrings. Correct stale descriptions when the source shows that a module serves live requests.

@@ -16,6 +16,8 @@ Steve has separately authorised the IC001–IC019 corrective batch, now managed 
 
 [Steve’s acceptance of IC001–IC019](https://github.com/Caffoot/Caffoot-Lite/pull/612#issuecomment-7876691034) closes the original corrective batch. Wider audit and release acceptance remain separate.
 
+Steve authorised a comprehensive standards review for this draft. The active work is recorded in [PR #612](https://github.com/Caffoot/Caffoot-Lite/pull/612) and the single release test record. The review remains open. Current measurements and corrections do not establish compliance for every form, conditional state or document.
+
 This is a clean preparation branch, not a restoration of the rejected implementation. [Issue #608](https://github.com/Caffoot/Caffoot-Lite/issues/608) preserves the device graphical source and approval records. It does not establish that the original rendered attachments were transferred. No milestone feature or schema change is included. Draft Help & Guides uses the [immutable preparation snapshot](https://github.com/Caffoot/Caffoot-Lite/blob/8a1484244d962c1724a3ffe20a1c76dd0ef1cd5d/docs/how-tos/features-and-instructions/v2.3.3/README.md); this is not the final documentation acceptance or public Help pin. [Issue #605](https://github.com/Caffoot/Caffoot-Lite/issues/605) covers documentation and offline website preparation for time synchronisation troubleshooting; no host configuration is changed. The [v2.3.3 sign-in guidance](../how-tos/features-and-instructions/v2.3.3/Roles-Section-Permissions-and-MFA.md#if-an-authenticator-code-is-rejected) explains what to check before considering a reset.
 
 <a id="current-boundary--v232"></a>

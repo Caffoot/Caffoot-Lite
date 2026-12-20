@@ -1986,7 +1986,7 @@ function hierarchyValidateTypes(subnets) {
         // Render the tabs for this section and mark the selected tab for assistive technology.
         function renderSectionHeader(section) {
             const tab = (key, label, icon, action, active, cssClass, extraAttribute = 'data-tab') =>
-                `<button type="button" role="tab" data-action="${action}" ${extraAttribute}="${key}" aria-selected="${active ? 'true' : 'false'}" ${action==='select-users-section'?'':`tabindex="${active ? 0 : -1}"`} class="section-tab-control ${cssClass}${active ? ' active' : ''}">${renderSectionTabIcon(icon)}${label}</button>`;
+                `<button type="button" role="tab" data-action="${action}" ${extraAttribute}="${key}" aria-selected="${active ? 'true' : 'false'}" tabindex="${active ? 0 : -1}" class="section-tab-control ${cssClass}${active ? ' active' : ''}">${renderSectionTabIcon(icon)}${label}</button>`;
             if (section === 'devices') {
                 const options = [
                     ['overview','Overview','i-grid'],['inventory','Device Inventory','i-box'],
@@ -2041,7 +2041,7 @@ function hierarchyValidateTypes(subnets) {
         });
 
         const keyboardSectionTabs = [
-            'select-settings-tab','select-device-section','select-ipam-section','select-rack-section'
+            'select-settings-tab','select-device-section','select-ipam-section','select-rack-section','select-users-section'
         ].map(action=>`[role="tab"][data-action="${action}"]`).join(',');
         document.addEventListener('keydown',event=>{
             const tab=event.target.closest('#main-content [role="tab"]');
@@ -16292,22 +16292,22 @@ void (async () => {
     const form=settings.querySelector('form');
     const baseline=modalFormSnapshot(form);
     const feedback=form.querySelector('[data-lifecycle-settings-feedback]');
-    let errorField=null;
+    let errorField=null, releaseFieldError=null, feedbackFromServer=false;
     const clearFeedback=()=>{
       if(errorField){
-        errorField.removeAttribute('aria-invalid');
-        errorField.removeAttribute('aria-describedby');
+        releaseFieldError?.();
+        releaseFieldError=null;
         errorField=null;
       }
       feedback.hidden=true;
       feedback.textContent='';
     };
-    const showFeedback=(message,field=null)=>{
+    const showFeedback=(message,field=null,fromServer=false)=>{
       clearFeedback();
       errorField=field;
+      feedbackFromServer=fromServer;
       if(field){
-        field.setAttribute('aria-invalid','true');
-        field.setAttribute('aria-describedby',feedback.id);
+        releaseFieldError=associateValidationError(field,feedback);
         field.after(feedback);
       }else{
         form.querySelector('.form-actions').before(feedback);
@@ -16318,7 +16318,7 @@ void (async () => {
       (field||feedback).focus();
     };
     form.addEventListener('input',event=>{
-      if(event.target===errorField&&errorField.validity.valid)clearFeedback();
+      if(!feedbackFromServer&&event.target===errorField&&errorField.validity.valid)clearFeedback();
     });
     let saving=false;
     const close=()=>{
@@ -16352,7 +16352,7 @@ void (async () => {
         })),
       };
       saving=true;
-      clearFeedback();
+      // Keep the previous message visible until the server checks this save.
       const button=form.querySelector('[type="submit"]');
       button.disabled=true;
       try{
@@ -16365,7 +16365,7 @@ void (async () => {
           error.message.startsWith('Planned Replacement Warning Period')?form.elements.replacementDays:
           [...form.querySelectorAll('[data-type-name]')].find(input=>config.types.some(type=>
             type.name===input.dataset.typeName&&error.message.startsWith(type.label+' lifespan must be')));
-        showFeedback(error.message,field||null);
+        showFeedback(error.message,field||null,true);
       }finally{saving=false;button.disabled=false;}
     });
     settings.querySelector('[data-action="close-lifecycle-settings"]').focus();

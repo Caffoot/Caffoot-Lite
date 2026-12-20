@@ -1,7 +1,7 @@
 // Check receipt controls, exact stock summaries and accessible report drill-downs.
 const assert = require('node:assert/strict');
 const {run, state, observePendingValidation} = require('../fixtures/browser-session.cjs');
-const {layoutSuite, checkValidationAppearance} = require('../fixtures/ui-layout.cjs');
+const {layoutSuite, checkAlignedFields, checkValidationAppearance} = require('../fixtures/ui-layout.cjs');
 
 async function checkStockReadinessFeedback({page,context,address}, individual=false) {
   const session=await (await context.request.get(address+'/api/session')).json();
@@ -94,7 +94,10 @@ async function checkStock({page, context, address}) {
     // Only the measured Receive Stock reference receives precise field metrics.
     'stock-receive-new':stockFixture('receipt','Record Receipt',{
       ...receiptFields,
-      '.staff-fields':{count:3,css:{rowGap:'17px',columnGap:'16px'}},
+      '.staff-fields':{count:2,css:{rowGap:'17px',columnGap:'16px'}},
+      '#stock-computer-fields .stock-capacity-fields':{count:2},
+      [select('#stock-memoryUnit')]:{count:1,size:{height:42}},
+      [select('#stock-storageUnit')]:{count:1,size:{height:42}},
       '.record-form-field':{css:{rowGap:'7px'}},
       '.record-form-field > label':{css:{fontSize:'11px',fontWeight:'750',lineHeight:'16px'}},
       ...Object.fromEntries([select('#stock-category'),select('#stock-trackingMode'),
@@ -132,6 +135,13 @@ async function checkStock({page, context, address}) {
   assert.equal(await page.locator('#stock-category option[value="Desktop"]').innerText(), 'Workstation PC');
   assert.ok(await page.locator('#stock-computer-fields').isVisible());
   await layout.measure(page,'stock-receive-new');
+  await checkAlignedFields(page,[['#stock-memory','#stock-memoryUnit'],['#stock-storage','#stock-storageUnit']],{
+    boundary:[768,721,720]
+  });
+  assert.ok(await page.locator('#stock-computer-fields').evaluate(section=>
+    [...section.querySelectorAll('.stock-capacity-fields')].every(row=>
+      row.firstElementChild.getBoundingClientRect().width>row.lastElementChild.getBoundingClientRect().width)),
+    'Each capacity is wider than its unit at desktop width');
   await page.locator('#stock-trackingMode').selectOption('individual');
   await layout.measure(page,'individual');
   await page.locator('#stock-trackingMode').selectOption('quantity');

@@ -129,7 +129,7 @@ You need **Devices Edit** and the Devices feature. Open **IT → Devices → Dev
 
 ### Existing Custom Server Types
 
-The standard physical **Server** Device Type uses an internal legacy identity and is displayed as **Server**. In older Caffoot Lite installations, an administrator might already have created a separate custom Device Type named **Server**. Where such an older custom type exists, the application displays its name as **Server (Custom)** to distinguish it from the standard Server type. This is a **display label only**: the original saved type identity, Devices, configured lifespan, history, stock associations and filtering remain unchanged. The existing type can still be managed using its own Archive, Unarchive, Rename and Delete actions.
+The standard Device Type for a physical server is **Server**. If an administrator created a separate type called **Server** in an older installation, it appears as **Server (Custom)** so you can tell the two apart. Only the name you see changes. Devices, lifespan settings, history, stock links and filters still use the same saved type. You can still use **Archive**, **Unarchive**, **Rename** or **Delete** on that type.
 
 Creating a new custom type called **Server**, or renaming a different type to **Server**, is blocked because that name is reserved for the standard physical Server type. Administrators do not need to rename or reclassify any existing Devices to apply this distinction. On the Add/Edit Device form, **Server** and **Server (Custom)** are separate choices when both existing type identities are available; selecting either retains its corresponding saved identity.
 

@@ -328,7 +328,7 @@ VLAN IDs are optional integers 1–4094. Zero is not an unassigned VLAN. A VLAN 
 3. Only when the check offers **Update VLAN Ownership ([number])** and has no unresolved ambiguous/orphaned matches, review and confirm its proposed update. Cancel leaves ownership unchanged. A conflicting or changed inventory rejects the update.
 4. Reopen Organise Networks and confirm the correct group. An unassigned domain is permitted and need not be put in an invented block.
 
-A linked VLAN cannot be removed independently while a subnet uses it: delete or reassign the subnet association first through the reviewed network workflow. Do not use ownership reconciliation to adopt independent networks silently.
+You cannot delete a VLAN while a subnet uses it. Remove or change the subnet’s VLAN association first. Use **Update VLAN Ownership** only to correct ownership you have checked. Do not use it to move an independent network into an IP Address Block without reviewing that change.
 
 ## Delete A Subnet Or Block Safely
 

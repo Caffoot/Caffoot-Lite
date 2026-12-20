@@ -935,11 +935,11 @@ window.caffootServiceDesk = (() => {
     function clearTicketFieldFeedback(form) {
         const feedback = form?.ticketFieldFeedback;
         if (!feedback) return;
-        const {field, hint, invalid, description} = feedback;
-        if (invalid === null) field.removeAttribute('aria-invalid');
-        else field.setAttribute('aria-invalid', invalid);
-        if (description === null) field.removeAttribute('aria-describedby');
-        else field.setAttribute('aria-describedby', description);
+        const {hint, release} = feedback;
+
+        // Restore the field's original help separately from the visible message.
+        release();
+
         hint.remove();
         delete form.ticketFieldFeedback;
     }
@@ -984,12 +984,12 @@ window.caffootServiceDesk = (() => {
         hint.className = 'service-desk-field-error';
         hint.setAttribute('role', 'alert');
         hint.textContent = message;
-        const invalid = field.getAttribute('aria-invalid');
-        const description = field.getAttribute('aria-describedby');
-        field.setAttribute('aria-invalid', 'true');
-        field.setAttribute('aria-describedby', [description, hint.id].filter(Boolean).join(' '));
-        (field.closest('label') || field).after(hint);
-        form.ticketFieldFeedback = {field, hint, invalid, description, message};
+        hint.setAttribute('data-validation-message', '');
+        const release = associateValidationError(field, hint);
+        // Keep the message after the label so it does not become part of the field name.
+        const anchor = field.closest('label') || field;
+        anchor.after(hint);
+        form.ticketFieldFeedback = {field, hint, release, message};
         if (focus) field.focus();
     }
 
@@ -1615,13 +1615,13 @@ window.caffootServiceDesk = (() => {
 
     async function saveTicketForm(dialog, form, closeAfterSave = false) {
         const action = form.dataset.ticketForm;
-        clearTicketFieldFeedback(form);
+        // Keep the previous feedback while the server checks the current draft.
         const data = new FormData(form);
         dialog.root.dataset.saving = 'true';
         const controls = [...new Set([...dialog.root.querySelectorAll('button:enabled, input:enabled, select:enabled, textarea:enabled'),
             ...form.querySelectorAll('input:enabled, textarea:enabled')])];
         controls.forEach(control => { control.disabled = true; });
-        showTicketError(dialog);
+
         let result;
         let scope = dialog.scope || 'it';
         try {
@@ -1674,9 +1674,9 @@ window.caffootServiceDesk = (() => {
             dialog.root.dataset.saving = 'false';
             controls.forEach(control => { control.disabled = false; });
         }
-        // The POST has committed. Clear the submitted draft before any follow-up reads.
+        // The POST has committed. Clear the submitted draft and feedback before follow-up reads.
         if (!ticketDialogActive(dialog)) return;
-        void refreshUnread();
+        clearTicketFieldFeedback(form); showTicketError(dialog); void refreshUnread();
         if (action === 'create') {
             if (dialog.employee) void employeeQueueRefresh?.select(scope);
             else {
@@ -1791,7 +1791,7 @@ window.caffootServiceDesk = (() => {
 
     function clearCorrectedTicketFeedback(event) {
         const form = event.target.form;
-        if (form?.ticketFieldFeedback?.field !== event.target || !event.target.validity.valid) return;
+        if (form?.ticketFieldFeedback?.field !== event.target || !event.target.validity.valid || (!event.target.value.trim() && / is required\.$/i.test(form.ticketFieldFeedback.message))) return;
         if (form.dataset.ticketForm === 'messages' && currentDialog?.updateForm === form &&
             !currentDialog.employee && ticketUpdateValidation(currentDialog, form)?.field === event.target.name) return;
         clearTicketFieldFeedback(form);

@@ -20,7 +20,7 @@ See [Roles And Permissions](Roles-Section-Permissions-and-MFA.md), [Optional Fea
 3. Review **Association History** for earlier holders and resolved equipment. It retains the original issue, quantity, original holder, association date and recorded technician, followed by recorded returns, preparation and write-offs.
 4. If a former assignment still has outstanding associated equipment, use its available **Return Equipment** or **Write Off** action in the history table to resolve the actual situation. A Device's empty current association table does not by itself prove every former accessory was resolved.
 
-Read-only users can inspect permitted records but cannot add, return or write off equipment. If either feature or Read permission is unavailable, association records are unavailable through this tab; saved history remains retained.
+Read-only users can inspect permitted records but cannot add, return or write off equipment. If either feature is switched off or you lack Read access to either one, you cannot see association records in this tab. The saved history is kept.
 
 ## Issue And Associate Ready Equipment
 
@@ -104,7 +104,7 @@ For Workstation PC, Laptop and physical Server, preparation requires **Checked W
 
 ### Permissions For A Direct Handover
 
-Direct reassignment requires effective **Devices Edit**. A Device with recorded stock history additionally requires enabled **IT Assets** and **IT Assets Edit**. Devices-only reassignment remains available for eligible Devices without stock history when IT Assets is off. Switching IT Assets off never bypasses outstanding accessory resolution or grants stock access. Read-only users cannot reassign.
+To reassign a Device directly, you need **Devices Edit**. If the Device has stock history, **IT Assets** must also be switched on and you need **IT Assets Edit**. You can still reassign an eligible Device without stock history when **IT Assets** is off. Switching it off does not give you access to stock or let you skip dealing with any accessories that are still outstanding. Read-only users cannot reassign.
 
 ![Reassignment Details for AST-LAP-014 with current-holder protection and preparation checks.](../v2.2/screenshots/batch-7d/direct-handover-checks.png)
 
@@ -138,7 +138,7 @@ If step 5 fails, Alex stays the workstation's recorded holder. The accessory ret
 
 | Problem | What To Check |
 | --- | --- |
-| **Add Equipment** is absent | Both features and both Edit permissions are needed, together with an eligible current holder. First assignment is a separate workflow. |
+| **Add Equipment** is absent | Both features and both Edit permissions are needed, together with an eligible current holder. To assign a Device for the first time, follow [Device Assignments And My Equipment](Device-Assignments-and-My-Equipment.md). |
 | Ready stock appears lower than expected | Check the particular item's issue-ready balance. Already issued, awaiting or registered Device stock is not ordinary available accessory stock. |
 | An issue is not in **Already Issued Equipment** | It must belong to the exact holder, still be outstanding and not already associated. Another Device's association cannot be silently moved. |
 | **Reassign Device** is unavailable | Check permissions, a current physical assignment, required stock access and unresolved accessories from every assignment. The action deliberately blocks ineligible work. |
