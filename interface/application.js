@@ -450,7 +450,7 @@ function hierarchyValidateTypes(subnets) {
                 return;
             }
             if (preview.some(item => item.status !== 'unique')) {
-                showToast('Reconciliation blocked: ambiguous or orphaned VLAN records require review.', 'error');
+                showToast('VLAN ownership was not updated. Review VLANs that match more than one subnet or have no matching subnet.', 'error');
                 return;
             }
             const candidateIds = new Set(candidates.map(item => item.id));
@@ -461,7 +461,7 @@ function hierarchyValidateTypes(subnets) {
             for (const v of proposed) {
                 const key = (v.parentId || '__unassigned__') + ':' + String(v.vlanId);
                 if (seen.has(key)) {
-                    showToast('Reconciliation blocked: duplicate VLAN numbers within a domain.', 'error');
+                    showToast('VLAN ownership was not updated. A VLAN number is repeated in an IP Address Block or among records without a block.', 'error');
                     return;
                 }
                 seen.add(key);
@@ -472,7 +472,7 @@ function hierarchyValidateTypes(subnets) {
             appState.vlans = proposed;
             if (!ipamPersistenceBridge || !await ipamPersistenceBridge.saveSubnet(before, 'VLAN ownership updated.')) {
                 appState = JSON.parse(before);
-                showToast('Reconciliation was not saved; inventory restored.', 'error');
+                showToast('VLAN ownership was not updated. The inventory is unchanged.', 'error');
                 return;
             }
             renderContent();
@@ -1723,7 +1723,7 @@ function hierarchyValidateTypes(subnets) {
             const rackId=document.getElementById('dev-shelf-rack')?.value;
             if(!rackId)return showDeviceEditorFeedback('Choose an optional rack before adding a shelf.','dev-shelf-rack');
             const draft=captureDeviceFormDraft();
-            if(!draft)return showDeviceEditorFeedback('Unable to preserve the device form.');
+            if(!draft)return showDeviceEditorFeedback('Could not keep the details you entered. Reopen the Device form and try again.');
             openRackShelfCreation(rackId,shelf=>refreshDeviceShelfFields(shelf?.id));
         }
         async function openRackShelfRemovalReview(id) {
@@ -4434,7 +4434,7 @@ function hierarchyValidateTypes(subnets) {
         }
         async function applyBulkIpChanges() {
             const request=pendingBulkIpAssignment;
-            if(!request) return showToast('Bulk preview expired. Start again.','error');
+            if(!request) return showToast('This review is no longer available. Select the IP addresses again.','error');
             const subnet=appState.subnets.find(s=>s.id===request.subnetId);
             const plan=planBulkSubnetAddressAssignment(subnet,request.start,request.end,request.status,request.hostname,request.notes);
             if(plan.error||!plan.changes?.length) return showToast(plan.error||'No eligible addresses remain.','error');
@@ -5472,7 +5472,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             if (!snapshot || JSON.stringify(snapshot) !== JSON.stringify(subnetDeletionSnapshot(subnet, deps, linked))) {
                 pendingSubnetDeletion = null;
                 confirmation.disabled = true;
-                showToast('Subnet or dependent records changed after preview. Deletion cancelled; please review again.', 'error');
+                showToast('The subnet or its linked records changed after you reviewed them. Nothing was deleted. Review the subnet again.', 'error');
                 return;
             }
             pendingSubnetDeletion = null;
@@ -5506,7 +5506,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 return !owner || a?.deviceId !== owner.id || Boolean(a?.reservedForDeviceId);
             });
             if (independent.length || appState.subnets.some(s => s.parentId === subId)) {
-                showToast('Dependencies changed; deletion cancelled. Review the subnet again.', 'error');
+                showToast('Records linked to this subnet changed. Nothing was deleted. Review the subnet again.', 'error');
                 return;
             }
             const isNetwork = !subnet.kind || subnet.kind === 'network';
@@ -5514,7 +5514,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             const linked = isNetwork&&subnetHasVlan(subnet) ? appState.vlans.filter(v => Number(v.vlanId) === Number(subnet.vlan) && (v.parentId || '__unassigned__') === domain) : [];
             if (linked.length > 1 || (isNetwork && linked.length === 0 && appState.vlans.some(v => Number(v.vlanId) === Number(subnet.vlan) && !v.parentId)) ||
                 appState.subnets.some(s => subnetHasVlan(subnet)&&s.id !== subId && (!s.kind || s.kind === 'network') && Number(s.vlan) === Number(subnet.vlan) && (s.parentId || '__unassigned__') === domain)) {
-                showToast('VLAN ownership changed; deletion cancelled.', 'error');
+                showToast('The VLAN assignment changed. Nothing was deleted. Review the subnet again.', 'error');
                 return;
             }
             if (!ipamPersistenceBridge) {
@@ -11034,7 +11034,7 @@ function openIpModal(ip) {
         let deviceRackReturnPending = false;
         function createRackFromDevice() {
             const draft = captureDeviceFormDraft();
-            if (!draft) return showToast('Unable to preserve device details.', 'error');
+            if (!draft) return showToast('Could not keep the details you entered. Reopen the Device form and try again.', 'error');
             deviceFormDraft = draft;
             deviceRackReturnPending = true;
             closeModal(true);
@@ -11053,7 +11053,7 @@ function openIpModal(ip) {
         function createSubnetFromDevice(trigger) {
             deviceFormDraft = captureDeviceFormDraft();
             if (!deviceFormDraft) {
-                showToast('Unable to preserve the device form. Please reopen the form.', 'error');
+                showToast('Could not keep the details you entered. Reopen the Device form and try again.', 'error');
                 return;
             }
             deviceFormDraft.createSubnetForAddress=trigger?.closest('[data-network-address]')?.dataset.networkAddress;
@@ -14506,7 +14506,7 @@ void (async () => {
         });
         try { await refreshCentralInventory(false); }
         catch(error) {
-          showToast('Bulk IPAM changes saved. Unable to refresh the latest inventory.', 'error');
+          showToast('Your changes to the selected IP addresses were saved. Reload the page to see them.', 'error');
           return true;
         }
         showToast('Bulk IPAM changes saved.');
@@ -15437,8 +15437,8 @@ void (async () => {
     return result;
   }
   function roleNotificationMessage(notice){
-    if(!notice)return 'Change saved. Notification state is unavailable; email delivery is not confirmed.';
-    return 'Change saved. '+(!notice.smtpConfigured?'SMTP is not configured. ':'Email notices: '+notice.queued+' queued, '+notice.coalesced+' combined and '+notice.notQueued+' not queued. ')+notice.eligibleAccountCount+' of '+notice.accountCount+' affected accounts have eligible verified email. Queue admission does not confirm delivery. '+notice.guidance;
+    if(!notice)return 'Change saved. Caffoot Lite could not confirm whether email notices were sent.';
+    return 'Change saved. '+(!notice.smtpConfigured?'Outgoing email is not set up. ':'Email notices: '+notice.queued+' queued, '+notice.coalesced+' combined and '+notice.notQueued+' not queued. ')+notice.eligibleAccountCount+' of '+notice.accountCount+' affected accounts have a verified email address that can receive notices. Adding emails to the queue does not confirm delivery. '+notice.guidance;
   }
   async function previewRoleAction(action){
     const preview=await requestRoleChange('preview',{action});

@@ -280,7 +280,7 @@ def role_change_notifications(connection, path, account_ids):
     result = {"smtpConfigured": False, "eligibleAccountCount": 0,
               "accountCount": len(account_ids), "recipientCount": 0,
               "queued": 0, "coalesced": 0, "notQueued": 0,
-              "guidance": "Use Settings → Email/SMTP and verify account email addresses."}
+              "guidance": "Check Email Settings in Settings & Data and verify the email addresses on affected accounts."}
     try:
         recipients = set()
         for account_id in account_ids:
