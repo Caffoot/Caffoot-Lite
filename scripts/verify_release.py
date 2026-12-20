@@ -9,6 +9,8 @@ from urllib.parse import unquote
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 
+AGENTS_RELEASE_HEADING = "Current Release And Next Work"
+
 GUIDE_NAMES = {
     "README.md", "Devices.md", "Getting-Started.md", "IPAM.md",
     "Migration-Backup-and-Restore.md", "Racks.md",
@@ -221,9 +223,10 @@ def _check_required_time_zone(stack, *, allow_literal=False):
     raise ReleasePreflightError("Portainer stack must require a configurable IANA TZ")
 
 
-def _current_section(text, heading, name):
+def _current_section(text, heading, name, *, exact=False):
     """Read a required current section without scanning dated records below it."""
-    match = re.search(r"(?ms)^## " + re.escape(heading) + r"[^\n]*\n(.*?)(?=^## |\Z)", text)
+    suffix = "" if exact else r"[^\n]*"
+    match = re.search(r"(?ms)^## " + re.escape(heading) + suffix + r"\n(.*?)(?=^## |\Z)", text)
     if not match:
         raise ReleasePreflightError(f"Missing current release section in {name}: {heading}")
     return match[1]
@@ -252,10 +255,12 @@ def publication_notice_scope(root, version):
               if path.suffix in {".md", ".yaml", ".yml"}
               and "screenshots" not in path.relative_to(guides).parts]
     scope = {name: _read_required(root, name) for name in names}
-    for name, heading in (("AGENTS.md", "Current release and next work"),
+    for name, heading in (("AGENTS.md", AGENTS_RELEASE_HEADING),
                           ("CONTRIBUTING.md", "Start With An Agreed Scope"),
                           ("docs/development-guide/Development-Status.md", "Current Boundary")):
-        scope[f"{name} [{heading}]"] = _current_section(_read_required(root, name), heading, name)
+        scope[f"{name} [{heading}]"] = _current_section(
+            _read_required(root, name), heading, name, exact=name == "AGENTS.md"
+        )
     for name, prefix in (
         ("AGENTS.md", "- Write approachable, thorough"),
         ("AGENTS.md", "- Maintain **version-specific truth**:"),
@@ -324,7 +329,7 @@ def _check_publication_notices(scope, root, version):
     for name in (f"docs/how-tos/features-and-instructions/{version}/README.md",
                  "docs/development-guide/Development-Status.md [Current Boundary]",
                  "docs/development-guide/README.md", "ROADMAP.md",
-                 "AGENTS.md [Current release and next work]",
+                 f"AGENTS.md [{AGENTS_RELEASE_HEADING}]",
                  "CONTRIBUTING.md [Start With An Agreed Scope]"):
         if version not in scope[name]:
             raise ReleasePreflightError(f"Publication target {version} missing from {name}")

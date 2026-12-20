@@ -201,7 +201,7 @@ class CandidatePreflightTests(unittest.TestCase):
             self.write(name, "Version-specific history is retained.\n")
         for name in ("ROADMAP.md", "docs/development-guide/README.md"):
             self.write(name, "Caffoot Lite v2.2 is the current release.\n")
-        for name, heading in (("AGENTS.md", "Current release and next work"),
+        for name, heading in (("AGENTS.md", "Current Release And Next Work"),
                               ("CONTRIBUTING.md", "Start With An Agreed Scope"),
                               ("docs/development-guide/Development-Status.md", "Current Boundary")):
             self.write(name, f"## {heading}\nv2.2 is the current release.\n"
@@ -453,6 +453,14 @@ class CandidatePreflightTests(unittest.TestCase):
         self.write("docs/development-guide/Development-Status.md", "## Historical Record\nv2.2\n")
         with self.assertRaisesRegex(ReleasePreflightError, "Missing current release section"):
             check_release_files(self.root, "v2.2")
+
+    def test_publication_requires_the_exact_title_case_agents_heading(self):
+        for heading in ("Current release and next work", "Current Release And Next Work (Draft)"):
+            with self.subTest(heading=heading):
+                self.prepare_final_release()
+                self.change("AGENTS.md", "## Current Release And Next Work\n", f"## {heading}\n")
+                with self.assertRaisesRegex(ReleasePreflightError, "Missing current release section.*Current Release And Next Work"):
+                    check_release_files(self.root, "v2.2")
 
     def test_archive_and_both_compatibility_destinations_and_anchors_are_required(self):
         archive = "docs/historical/features-and-instructions/v2.1/Devices.md"
