@@ -474,7 +474,7 @@ html.dark #modal-container .device-editor-dialog #device-form-installed-software
 @media (forced-colors:active) {
  #app #main-content select:not([multiple]):not([size]),#modal-container #modal-content select:not([multiple]):not([size]) {appearance:auto;background-image:none;}
 }
-#modal-content .ipam-field-error {display:block;color:#a52626;font-size:12px;line-height:1.5;font-weight:650;white-space:normal;}
+:is(#modal-content,#app [data-form-action='record-ipv6']) .ipam-field-error {display:block;color:#a52626;font-size:12px;line-height:1.5;font-weight:650;white-space:normal;}
 .dark #modal-content .ipam-field-error {color:#ffb4b4;}
 #modal-content .ipam-modal-body > .form-error.is-visible,
 #modal-content .ipam-preview-feedback.is-visible {display:block;border:1px solid #d79393;background:#fff2f2;color:#892020;padding:12px;border-radius:9px;font-size:13px;line-height:1.5;}

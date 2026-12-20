@@ -1854,7 +1854,7 @@ function hierarchyValidateTypes(subnets) {
             if(event.defaultPrevented && form.matches('[data-ticket-form],#staff-record-form,#staff-department-form'))return;
             const rackForm=form.matches('form[data-form-action="rack"],form[data-form-action="assign"],#rack-accessory-form,#vertical-pdu-placement,#rack-shelf-removal-form');
             event.preventDefault();
-            if(!rackForm)field.setAttribute('aria-invalid','true');
+            if(!rackForm&&!['subnet','bulk-ip','record-ipv6'].includes(form.dataset.formAction))field.setAttribute('aria-invalid','true');
             if(form.dataset.notificationInvalid)return;
             form.dataset.notificationInvalid='true';
             queueMicrotask(()=>{
@@ -1876,7 +1876,7 @@ function hierarchyValidateTypes(subnets) {
                         pduOutletCount:'Enter a positive whole number of power outlets, or leave it blank.'};
                     return showRackFormFeedback(form,labels[first.id]||fieldMessages[first.name]||message,first);
                 }
-                if(['subnet','bulk-ip'].includes(form.dataset.formAction))showSubnetFormError(message,first.id);
+                if(['subnet','bulk-ip','record-ipv6'].includes(form.dataset.formAction))showSubnetFormError(message,first.id,true,form);
                 else showToast(message,'error');
                 const target=first.classList.contains('caffoot-search-native')?first.nextElementSibling?.querySelector('.caffoot-search-trigger'):first;
                 target?.focus();
@@ -3191,35 +3191,34 @@ function hierarchyValidateTypes(subnets) {
               deleting?'':'id="manufacturer-form" data-form-action="manufacturer"');
             if(!deleting)rememberModalForm();
         }
-        function showHardwareCatalogueFieldFeedback(feedback, control, message, group) {
+        function showHardwareCatalogueFieldFeedback(feedback, control, message, group, recheck = null) {
             if (!feedback || !control) {
                 showNotification(message, 'error');
                 return;
             }
             feedback.clearCatalogueFieldFeedback?.();
-            const previousDescription = control.getAttribute('aria-describedby');
-            const previousInvalid = control.getAttribute('aria-invalid');
+            const originalValue = control.value.trim().toLowerCase();
+            feedback.setAttribute('data-validation-message','');
             if (!feedback.id) feedback.id = control.id + '-error';
             if (group) group.append(feedback);
             else (control.closest('label') || control).after(feedback);
             feedback.textContent = message;
             feedback.hidden = false;
             feedback.classList.remove('hidden');
-            control.setAttribute('aria-describedby', [previousDescription, feedback.id].filter(Boolean).join(' '));
-            control.setAttribute('aria-invalid', 'true');
+            const release = associateValidationError(control,feedback);
+            const previousGroupDescription=group?.getAttribute('aria-describedby');if(group)group.setAttribute('aria-describedby',[previousGroupDescription,feedback.id].filter(Boolean).join(' '));
             const scope = group || control;
             const clearFeedback = () => {
-                scope.removeEventListener('input', clearFeedback);
+                scope.removeEventListener('input', checkFeedback);
                 feedback.textContent = '';
                 feedback.hidden = true;
-                if (previousDescription === null) control.removeAttribute('aria-describedby');
-                else control.setAttribute('aria-describedby', previousDescription);
-                if (previousInvalid === null) control.removeAttribute('aria-invalid');
-                else control.setAttribute('aria-invalid', previousInvalid);
+                release();
+                if(group&&previousGroupDescription===null)group.removeAttribute('aria-describedby');
+                else if(group)group.setAttribute('aria-describedby',previousGroupDescription);
                 delete feedback.clearCatalogueFieldFeedback;
             };
             feedback.clearCatalogueFieldFeedback = clearFeedback;
-            scope.addEventListener('input', clearFeedback);
+            const checkFeedback=()=>{if(recheck?recheck():group?group.querySelector('input:checked'):control.validity.valid&&(control.type==='checkbox'||(control.value.trim()&&control.value.trim().toLowerCase()!==originalValue)))clearFeedback();};scope.addEventListener('input',checkFeedback);
             focusDeviceQuickAddControl(control);
         }
         async function saveHardwareManufacturer(id='',remove=false){
@@ -3429,7 +3428,7 @@ function hierarchyValidateTypes(subnets) {
                 const allowed=getNonVirtualDeviceTypesAssociatedWithManufacturer(manufacturer);
                 const legacy=!!item&&item.manufacturer===manufacturer&&item.type===type;
                 const error=!model?'Enter a model name.':!manufacturer?'Select a manufacturer.':!type?'Select a device type.':!allowed.includes(type)&&!legacy?'This device type is not associated with this manufacturer. Update Manufacturers first.':builtin?'This is already a built-in model suggestion.':duplicate?'This model suggestion already exists.':'';
-                if(error){const el=document.getElementById('model-error');if(el){el.textContent=error;el.classList.remove('hidden');}return;}
+                if(error){const fieldId=!model?'model-name':!manufacturer?'hardware-model-manufacturer-select':!type||!allowed.includes(type)&&!legacy?'model-device-type':'model-name';showHardwareCatalogueFieldFeedback(document.getElementById('model-error'),document.getElementById(fieldId),error,null,()=>false);return;}
             }
             if(remove){
                 const used=appState.devices.some(d=>String(d.model||'').trim().toLowerCase()===String(item.model||'').trim().toLowerCase()&&String(d.manufacturer||'').trim().toLowerCase()===String(item.manufacturer||'').trim().toLowerCase()&&d.type===item.type);
@@ -3546,14 +3545,6 @@ function hierarchyValidateTypes(subnets) {
               'Availability does not mean installed. Existing device software assignments remain unchanged.',
               fields,actions,'Software may be available for multiple device types. Archiving preserves recorded installations.',
               'data-form-action="software"');
-            const feedback=document.getElementById('software-custom-error');
-            const form=feedback.closest('form');
-            form.addEventListener('input',event=>{
-                if (feedback.dataset.field==='types' && event.target.name!=='software-custom-type') return;
-                if (feedback.dataset.field==='name' && event.target.id!=='software-custom-name') return;
-                form.querySelector('[aria-describedby="software-custom-error"]')?.removeAttribute('aria-describedby');
-                feedback.textContent='';
-            });
             rememberModalForm();
         }
         async function saveCustomSoftwareEntry(key=''){
@@ -3566,14 +3557,9 @@ function hierarchyValidateTypes(subnets) {
             if(nameError||!types.length){
                 const feedback=document.getElementById('software-custom-error');
                 const form=feedback.closest('form');
-                form.querySelector('[aria-describedby="software-custom-error"]')?.removeAttribute('aria-describedby');
                 const target=nameError?form.querySelector('#software-custom-name'):form.querySelector('input[name="software-custom-type"]');
-                const group=nameError?target.closest('label'):form.querySelector('[data-multi-device-types="software"]');
-                group.append(feedback);
-                group.setAttribute('aria-describedby',feedback.id);
-                feedback.dataset.field=nameError?'name':'types';
-                feedback.textContent=nameError||'Choose at least one device type for this software.';
-                target?.focus();
+                const group=nameError?null:form.querySelector('[data-multi-device-types="software"]');
+                showHardwareCatalogueFieldFeedback(feedback,target,nameError||'Choose at least one device type for this software.',group,nameError?()=>false:null);
                 return;
             }
             if(current)Object.assign(current,{label:name,deviceTypes:types});
@@ -3671,9 +3657,9 @@ function hierarchyValidateTypes(subnets) {
               fields,actions,'Archive and restore preserve existing server service assignments.','data-form-action="server-service"');
         }
         async function saveServerServiceEntry(key){
-            const label=String(document.getElementById('server-service-name-input')?.value||'').trim();
-            if(!label||label.length>SOFTWARE_SERVICE_NAME_MAX_LENGTH)return showToast(`Enter a service name (up to ${SOFTWARE_SERVICE_NAME_MAX_LENGTH} characters).`,'error');
-            if([...getConfiguredServerServiceCatalogueEntries(),...builtInServerServiceSuggestions].some(x=>x.label.toLowerCase()===label.toLowerCase()&&x.key!==key))return showToast('That service name already exists.','error');
+            const field=document.getElementById('server-service-name-input'), label=String(field?.value||'').trim();
+            const check=value=>catalogueManagerNameError(value,[...getConfiguredServerServiceCatalogueEntries(),...builtInServerServiceSuggestions],key,'server service');
+            const validation=check(label);if(validation)return showCatalogueManagerNameError(field,validation,check);
             const old=appState.serverFunctions;
             const items=getConfiguredServerServiceCatalogueEntries().map(x=>({...x}));
             if(key){const entry=items.find(x=>x.key===key&&!x.archived);if(entry)entry.label=label;
@@ -3888,12 +3874,12 @@ function hierarchyValidateTypes(subnets) {
             const list=getManagedDeviceTypeOrLocationNames(kind);
             const name=newName.trim();
             if(operation!=='delete') {
-                if(!name){showToast('Enter a name first.','error');return;}
-                if(name.length>100){showToast('Name is too long.','error');return;}
-                if((name.toLowerCase()==='unknown'||(kind==='location'&&['blank','racked','__caffoot_create_location__'].includes(name.toLowerCase()))) && (operation==='add'||name.toLowerCase()!==oldName?.toLowerCase())){
-                    showToast('That name is reserved for a system value.','error');return;
-                }
-                if(list.some(n=>n.toLowerCase()===name.toLowerCase() && (operation==='add'||n!==oldName))){showToast('That name already exists.','error');return;}
+                const field=document.getElementById(operation==='add'?'device-catalogue-new-entry-input':'device-catalogue-rename-value');
+                const names=list.filter(item=>operation==='add'||item!==oldName).map(item=>({label:item,key:item}));
+                const reserved=kind==='location'?['unknown','blank','racked','__caffoot_create_location__']:['unknown'];
+                const check=value=>reserved.includes(value.toLowerCase())&&(operation==='add'||value.toLowerCase()!==oldName?.toLowerCase())
+                    ?'That name is reserved. Choose a different name.':catalogueManagerNameError(value,names,null,kind==='type'?'device type':'location');
+                const validation=check(name);if(validation){showCatalogueManagerNameError(field,validation,check);return;}
             }
             if(operation!=='add' && (isProtectedDeviceTypeOrLocation(kind,oldName)||!list.includes(oldName))){showToast('This entry cannot be changed.','error');return;}
             if(operation==='rename' && oldName===name)return;
@@ -4158,7 +4144,7 @@ function hierarchyValidateTypes(subnets) {
                 networks.map(net => '<option value="'+escapeHtml(net.id)+'"'+(net.id===subnet.id?' selected':'')+'>'+
                     escapeHtml((net.name||net.id)+' · '+net.cidr)+'</option>').join('') + '</select></label></div>' +
                 '<div class="ipam-card ipv6-records"><h3>Recorded IPv6 Addresses</h3><p>'+escapeHtml(subnet.cidr+' · '+gatewayStateLabel(subnet))+'</p>' + networkServicesMarkup(subnet.id) + honeypotLegend() +
-                (ipamPersistenceBridge?.canEdit() ? '<form data-form-action="record-ipv6"><label class="ipam-field">IPv6 Address <input name="ipv6" required></label> ' +
+                (ipamPersistenceBridge?.canEdit() ? '<form data-form-action="record-ipv6"><label class="ipam-field"><span>IPv6 Address</span><input id="record-ipv6-address" name="ipv6" required></label> ' +
                     '<button type="submit" class="btn btn-outline">Record Address</button></form>' : '') +
                 (rows.length ? '<ul class="ipv6-addresses">'+rows.map(([ip,row]) => '<li><button type="button" class="btn btn-outline" data-action="open-ip" data-ip="'+
                     escapeHtml(ip)+'" aria-label="View '+escapeHtml(ip+(honeypotForIp(ip)?', Honeypot':''))+'">'+escapeHtml(ip)+(honeypotForIp(ip)?honeypotShield()+' Honeypot':'')+
@@ -5026,12 +5012,12 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
 
         // Keep validation visible inside the editor and identify the field to correct.
         function clearSubnetFormErrors(form) {
-            form.querySelectorAll('.ipam-field-error').forEach(hint=>hint.remove());
-            form.querySelectorAll('[aria-invalid]').forEach(field=>{field.removeAttribute('aria-invalid');const ids=(field.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&id!==field.id+'-error');if(ids.length)field.setAttribute('aria-describedby',ids.join(' '));else field.removeAttribute('aria-describedby');});
+            form.querySelectorAll('.ipam-field-error').forEach(hint=>{hint.releaseValidationError?.();hint.remove();});
+            form.querySelectorAll('[aria-invalid]:not([data-validation-invalid])').forEach(field=>{field.removeAttribute('aria-invalid');const ids=(field.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&id!==field.id+'-error');if(ids.length)field.setAttribute('aria-describedby',ids.join(' '));else field.removeAttribute('aria-describedby');});
             const summary=form.querySelector('[data-form-error]');if(summary){summary.textContent='';summary.classList.remove('is-visible');}
         }
-        function showSubnetFormError(message, fieldId, inferField = true) {
-            const form=document.querySelector('#modal-content form');if(!form)return;
+        function showSubnetFormError(message, fieldId, inferField = true, scope = null) {
+            const form=scope||document.querySelector('#modal-content form');if(!form)return;
             const text=formatSubnetValidationMessage(message),summary=form.querySelector('[data-form-error]');
             const mapped=fieldId||(inferField&&(/changed|permission|unavailable|revoked|refresh|review again/i.test(text)?null:/purpose/i.test(text)?'sub-purpose':/Network Group/i.test(text)?'sub-network-group':/gateway state|Gateway Configured|No Gateway|Not Yet Known/i.test(text)?'sub-gateway-state':/name/i.test(text)?'sub-name':/VLAN/.test(text)?'sub-vlan':/gateway/i.test(text)?'sub-gw':/CIDR|range|subnet boundary/i.test(text)?'sub-cidr':null));
             const field=mapped?document.getElementById(mapped):null;
@@ -5050,8 +5036,8 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                     labelText.id ||= field.id+'-label';
                     field.setAttribute('aria-labelledby',labelText.id);
                 }
-                const hint=document.createElement('small');hint.id=field.id+'-error';hint.className='ipam-field-error';hint.setAttribute('role','alert');hint.textContent=text;field.after(hint);
-                field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby',[...new Set([...(field.getAttribute('aria-describedby')||'').split(/\s+/),hint.id].filter(Boolean))].join(' '));field.focus();
+                const hint=document.createElement('small');hint.id=field.id+'-error';hint.className='ipam-field-error';hint.setAttribute('role','alert');hint.setAttribute('data-validation-message','');hint.textContent=text;field.after(hint);
+                hint.releaseValidationError=associateValidationError(field,hint);field.focus();
             }else if(summary){summary.textContent=text;summary.classList.add('is-visible');summary.setAttribute('tabindex','-1');summary.focus();}
         }
         function formatSubnetValidationMessage(message, records=[]) {
@@ -7436,7 +7422,7 @@ function openIpModal(ip) {
         }
         function showCatalogueManagerNameError(control,message,check=null) {
             if(!control)return;
-            control.closest('.device-catalogue-manager')?.querySelector('[data-catalogue-name-invalid]')?.clearCatalogueNameError?.();
+            (control.closest('.device-catalogue-manager,.catalogue-modal'))?.querySelector('[data-catalogue-name-invalid]')?.clearCatalogueNameError?.();
             control.setAttribute('data-catalogue-name-invalid','');
             const hint=document.createElement('p');
             hint.id='catalogue-manager-name-error';
@@ -12296,8 +12282,8 @@ function openIpModal(ip) {
                     const subnet = appState.subnets.find(row => row.id===selectedSubnetId);
                     const address = parseIpv6Address(form.elements.ipv6.value.trim());
                     if (address===null || !ipBelongsToSubnet(formatIpv6Address(address),subnet?.cidr))
-                        return showToast('Enter an IPv6 address within this subnet.','error');
-                    return openIpModal(formatIpv6Address(address));
+                        return showSubnetFormError('Enter an IPv6 address within this subnet.','record-ipv6-address',false,form);
+                    clearSubnetFormErrors(form);return openIpModal(formatIpv6Address(address));
                 }
                 case 'rack': return handleRackSubmit(event, form.dataset.rackId || null);
                 case 'assign': return handleAssignSubmit(event, form.dataset.rackId, Number(form.dataset.defaultSlot) || 1);
@@ -15454,7 +15440,7 @@ void (async () => {
     delete form.accountFormFeedback;
   }
   function usesSharedAccountValidationStyle(form){
-    return form.matches('#personal-details-form,#my-account-password-change-form,#my-account-mfa-enrolment-start-form,#my-account-mfa-enrolment-confirm-form,#role-definition-form,#smtp-settings-form,#smtp-test-form,[data-support-form="add-date"],[data-support-form="add-category"],[data-support-confirm]');
+    return form.matches('#personal-details-form,#my-account-password-change-form,#my-account-mfa-enrolment-start-form,#my-account-mfa-enrolment-confirm-form,#role-definition-form,#smtp-settings-form,#smtp-test-form,#staff-password-reset,[data-support-form="add-date"],[data-support-form="add-category"],[data-support-confirm]');
   }
   function showAccountFormFeedback(form,message,fields=[],wideFeedback=null,focus=true,canClear=null){
     if(!form?.isConnected)return;
@@ -15510,7 +15496,7 @@ void (async () => {
   }
   document.addEventListener('invalid',event=>{
     const form=event.target.form;
-    if(form?.id!=='role-definition-form'&&!isSelfAccountForm(form)&&!form?.matches('#smtp-settings-form,#smtp-test-form'))return;
+    if(form?.id!=='role-definition-form'&&!isSelfAccountForm(form)&&!form?.matches('#smtp-settings-form,#smtp-test-form,#staff-password-reset'))return;
     event.preventDefault();
     if(form.accountValidationPending)return;
     form.accountValidationPending=true;
@@ -15688,15 +15674,15 @@ void (async () => {
     const form=layer.querySelector('#staff-password-reset'),feedback=layer.querySelector('#staff-password-reset-error');
     const {password,confirmation}=form.elements;
     const buttons=[...layer.querySelectorAll('button')];
-    function clearFeedback(){feedback.hidden=true;feedback.textContent='';confirmation.removeAttribute('aria-invalid');}
-    form.addEventListener('input',clearFeedback);
+    // Keep mismatch feedback until the two password entries agree.
+
     form.addEventListener('submit',async event=>{
       event.preventDefault();
       if(form.getAttribute('aria-busy')==='true')return;
-      clearFeedback();
       if(password.value!==confirmation.value){
-        feedback.textContent='Passwords do not match.';feedback.hidden=false;
-        confirmation.setAttribute('aria-invalid','true');confirmation.focus();return;
+        showAccountFormFeedback(form,'Passwords do not match. Re-enter the temporary password.',[confirmation],feedback,true,()=>Boolean(password.value)&&password.value===confirmation.value);
+        feedback.hidden=true;
+        return;
       }
       form.setAttribute('aria-busy','true');buttons.forEach(button=>button.disabled=true);
       try{
@@ -15717,7 +15703,7 @@ void (async () => {
           status.scrollIntoView({block:'nearest'});
         }
       }catch(error){
-        form.reset();feedback.hidden=false;feedback.textContent=error.message;password.focus();
+        form.reset();feedback.hidden=false;showAccountFormFeedback(form,error.message,[],feedback);password.focus();
       }finally{
         form.removeAttribute('aria-busy');buttons.forEach(button=>button.disabled=false);
       }
