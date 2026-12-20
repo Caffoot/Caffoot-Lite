@@ -16025,12 +16025,12 @@ void (async () => {
       hint.id=id;hint.className='account-form-feedback';hint.setAttribute('role','alert');
       hint.textContent=message;
       field.closest('label').after(hint);
-      field.setAttribute('aria-invalid','true');
-      field.setAttribute('aria-describedby',id);
+      hint.setAttribute('data-validation-message','');
+      const release=associateValidationError(field,hint);
       function clear(){
         if(field.type==='checkbox'?!field.checked:!accessPointMounts.includes(field.value))return;
-        field.removeAttribute('aria-invalid');
-        field.removeAttribute('aria-describedby');
+        // Restore the existing field description after the required choice is made.
+        release();
         hint.remove();
         field.removeEventListener('change',clear);
       }
