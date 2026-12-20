@@ -9,6 +9,7 @@ No new features have been introduced, and the database structure remains unchang
 - The sidebar menu announces whether it is expanded or collapsed when the application first opens.
 - The main Settings & Data, Devices, IPAM and Network Racks tabs support arrow keys, Home and End. Keyboard focus follows the selected tab when the view changes.
 - In Permissions, Audit Trail, the Devices dashboard and the selected rack view, use arrow keys to move between tabs. Focus stays on the selected tab.
+- Screen readers no longer announce an extra hidden control for a searchable list.
 
 ## Dashboard
 
@@ -23,6 +24,7 @@ No new features have been introduced, and the database structure remains unchang
 
 - Corrected the Switch configuration example in the user guide.
 - Updated the software management instructions to reflect the options available within Device Details.
+- When you make a single copy of a Device, the editor now makes clear that adding an IP address is optional.
 - Device Details now shows the same public device type as Device Inventory, including **Virtual Machine**.
 - Restored spacing between the optional network card panel and the next Hardware fields.
 - Added visible names and adjacent validation to the installed software and server service catalogue managers.
@@ -47,6 +49,7 @@ No new features have been introduced, and the database structure remains unchang
 
 - Improved error messages when entering invalid Staff details, usernames or passwords.
 - Username and password error messages remain visible when an edit does not resolve the problem.
+- If someone changes a Staff record while you are editing it, keyboard focus stays in the editor when you cancel or reload the saved details.
 - Corrected an issue where the recorded employment status could be lost when editing Staff details without permission to change that status.
 - Improved the handling of partially completed Staff forms when corrections are required, retaining permitted non-sensitive entries whilst clearing passwords when fields are rebuilt.
 
@@ -54,6 +57,7 @@ No new features have been introduced, and the database structure remains unchang
 
 - Outgoing email errors use the shared field styling and remain visible while a retry is checked. The test recipient control uses its visible label as its accessible name.
 - Email Templates and Company Branding retain applicable feedback while corrections are checked.
+- When you insert an email link, the error stays beside Link Address until the address is valid. The field shows its invalid state without hiding keyboard focus.
 - Excluded Dates and Ticket Categories retain server feedback until the affected value is revalidated.
 - Four administrator guide illustrations now show the current Settings & Data view.
 

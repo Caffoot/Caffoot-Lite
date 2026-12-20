@@ -44,8 +44,8 @@ looking up the Device or its history. Effective feature/MFA rules apply.
 
 `current` contains outstanding issues linked to open custody; `history` retains
 all explicit links, including unresolved accessories on earlier closed periods.
-The projection derives original issue details and actual movements from the
-canonical ledger. Editors also receive `canAdd`, a versioned holder context and
+The response includes the original issue details and recorded movements from the
+stock ledger. Editors also receive `canAdd`, a versioned holder context and
 eligible unlinked `existingIssues`; readers do not receive editing choices.
 Private request hashes, Device notes, credentials and unrelated contacts are not
 included. Employee My Equipment is a separate restricted projection.

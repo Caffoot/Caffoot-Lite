@@ -20,7 +20,7 @@ You need your existing Caffoot Lite username, password and any required authenti
 
 ## Understand The Wait
 
-The existing limit counts five failures in a rolling 15-minute window for the connection's peer address and normalised username. A peer is the network address seen by the server. Username padding and letter case do not create separate limits. Another browser using the same peer and username shares the restriction, including attempts with correct credentials.
+Caffoot Lite restricts sign-in after five failures in the past 15 minutes for the same username and the same network address as seen by the server. Adding spaces around the username or changing its capitalisation does not give you more attempts. Another browser using the same network address and username shares the restriction, even if you enter the correct details there.
 
 The server calculates when enough counted failures will expire to bring the total below five. It rounds the remaining time up to a whole minute: 11 minutes and 1 second is displayed as **12 minutes**; 60 seconds or less is displayed as **1 minute**. For example, fictional user Jamie's failures spread over several minutes can leave less than 15 minutes to wait when the fifth failure occurs.
 

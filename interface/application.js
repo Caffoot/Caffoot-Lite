@@ -13760,7 +13760,7 @@ void (async () => {
         .map(property=>[property,selectStyle[property]]));
       select.dataset.caffootSearch='true';
       select.classList.add('caffoot-search-native');
-      select.tabIndex=-1;
+      select.tabIndex=-1;select.inert=true; // Keep native form data, but expose only the interactive replacement.
       const host=document.createElement('div');
       host.className='caffoot-select-host';
       const trigger=document.createElement('button');

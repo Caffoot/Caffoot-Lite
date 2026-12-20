@@ -4,7 +4,7 @@
 
 ## Registration
 
-`device_stock_sources` serves `GET /api/it-assets/device-sources` only with both Devices Edit and IT Assets Edit and both feature gates. Sources are quantity-tracked Desktop, Laptop or physical Server items (Desktop is the stored type shown as **Workstation PC** in the Device editor) with positive unregistered Ready balance and an available category. Common Manufacturer, Model and shared computer specifications can prefill the existing Add Device form; name, serial number, addresses, location, rack and assignment are not copied. `storageMedium` becomes Device `storageType`.
+`device_stock_sources` serves `GET /api/it-assets/device-sources` only with both Devices Edit and IT Assets Edit and only when both features are enabled. Sources are quantity-tracked Desktop, Laptop or physical Server items in an available category with at least one unregistered unit ready to issue. Desktop is the stored type shown as **Workstation PC** in the Device editor. Common Manufacturer, Model and shared computer specifications can prefill the existing Add Device form; name, serial number, addresses, location, rack and assignment are not copied. `storageMedium` becomes Device `storageType`.
 
 `POST /api/it-assets/register-device` calls `register_stock_device`. Its exact fields are `operationId`, `stockItemId`, `version` and `record`. Inside `BEGIN IMMEDIATE`, it rechecks live session and both editing rights, replay digest, current stock version, compatible physical Device type, nonblank unique Device name and optional unique serial number. It then calls `create_device_in_transaction` from [device_saves.py](../../backend/device_saves.py).
 

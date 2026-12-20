@@ -94,7 +94,7 @@ If the corrected issue is no longer eligible, the form explains the change and r
 
 The corrected total must be a changed positive whole number up to 9,007,199,254,740,991, with all resulting balances also within the supported range. Reason For Correction is required and allows up to 2,000 characters. Zero, negative amounts, decimals and the existing effective total cannot be saved as a quantity correction.
 
-The application replays the subsequent saved movement sequence in publication order, not just today's total or a sort of user-entered business dates. A later receipt cannot supply an earlier saved issue retroactively. In particular:
+Caffoot Lite checks every later movement in the order it was saved, not by the dates you entered or just by today's total. A later delivery cannot make stock available for an issue recorded earlier. In particular:
 
 - A receipt cannot be reduced below quantities already checked, registered or used by dependent movements.
 - An issue cannot be reduced below its later returns or direct write-offs.

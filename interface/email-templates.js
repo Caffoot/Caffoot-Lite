@@ -572,7 +572,7 @@ window.caffootEmailTemplates = (() => {
             if (tab === 'branding') updateBrandingPreview();
         }
 
-        function insertEmailLink() {
+        function insertEmailLink(mode) {
             const address = linkAddress.value.trim();
             const ticketLink = address === '{{ticket_link}}' && selected.variables.some(variable => variable.key === 'ticket_link');
             let secureAddress = false;
@@ -583,13 +583,13 @@ window.caffootEmailTemplates = (() => {
                 } catch { /* The address is invalid. */ }
             }
             if (!ticketLink && !secureAddress) {
-                const feedback = byId('email-link-feedback');
-                setEmailFeedback(feedback, 'Enter a valid HTTPS link.', true);
-                linkAddress.setAttribute('aria-invalid', 'true');
-                linkAddress.setAttribute('aria-describedby', feedback.id);
-                linkAddress.focus();
+                // Keep the existing message when the address still fails the same check.
+                if (mode !== 'revalidate') showEmailValidation('link', [linkAddress], 'Enter a valid HTTPS link.');
                 return;
             }
+            clearEmailValidation('link');
+            if (mode === 'revalidate') return;
+
             linkDialog.close('insert');
             const range = restoreEmailCaret();
             const anchor = document.createElement('a');
@@ -641,9 +641,9 @@ window.caffootEmailTemplates = (() => {
         linkButton.addEventListener('click', () => {
             linkDialog.returnValue = '';
             linkAddress.value = '';
-            setEmailFeedback(byId('email-link-feedback'));
-            linkAddress.removeAttribute('aria-invalid');
-            linkAddress.removeAttribute('aria-describedby');
+            clearEmailValidation('link');
+            // A reopened dialogue starts a new attempt with no previous field error.
+
             linkDialog.showModal();
             linkAddress.focus();
         });
@@ -653,9 +653,9 @@ window.caffootEmailTemplates = (() => {
         byId('email-link-cancel').addEventListener('click', () => linkDialog.close());
         byId('email-link-confirm').addEventListener('click', insertEmailLink);
         linkAddress.addEventListener('input', () => {
-            setEmailFeedback(byId('email-link-feedback'));
-            linkAddress.removeAttribute('aria-invalid');
-            linkAddress.removeAttribute('aria-describedby');
+            // Do not interrupt entry or open a preview when rechecking the address.
+            if (validation.has('link')) insertEmailLink('revalidate');
+
         });
         byId('test-email-address').addEventListener('input', event => {
             if (validation.get('recipient')?.source === 'native' && event.target.validity.valid)

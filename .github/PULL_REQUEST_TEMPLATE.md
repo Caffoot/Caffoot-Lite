@@ -32,7 +32,7 @@ Tick the checks relevant to your change. If one doesn't apply, say so rather tha
 - [ ] Existing functionality, permissions, security and installation compatibility have been checked as appropriate.
 - [ ] Tests run, results and any remaining limitations are described above.
 
-**Steve’s review:** Check public explanations and progress comments as well as the code. If the writing is too technical or unclear, ask for a clearer version before approving the merge. Green automated checks do not verify writing quality.
+**Steve’s review:** Check public explanations and progress comments as well as the code. If the writing is too technical or unclear, ask for a clearer version before approving the merge. Passing the automated checks does not establish that the writing is clear.
 
 We review changes against the agreed scope, coding standards and actual test evidence. **Steve must approve a merge; publishing a release is a separate decision.**
 

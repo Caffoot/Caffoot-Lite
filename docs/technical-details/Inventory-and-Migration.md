@@ -14,7 +14,7 @@ General IT Requests in schema 35 are stored Service Desk records, not equipment 
 
 The shared application stores Devices, IPAM, Racks, their relationships and Change History in SQLite. Its one-way migration accepts a fresh inventory backup exported by published **Caffoot Lite v1.3.3**. This import replaces the inventory collections after an explicit server-owned review; it is separate from a full persistent-volume restore.
 
-**This is not a new inventory design and not a general-purpose JSON restore system.**
+**The importer is only for the supported inventory export. It cannot restore a Docker installation.**
 
 <a id="the-published-baseline"></a>
 

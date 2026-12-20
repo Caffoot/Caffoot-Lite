@@ -367,10 +367,16 @@ async function checkSimpleDuplicationAddresses({page}) {
   await second.getByRole('button',{name:'Add IP Address',exact:true}).click();
   const address=second.locator('#device-address-editor [data-network-address]');
   await address.getByLabel('Managed Subnet').selectOption('net-0');
-  const repeatable=address.getByLabel('Choose An Available IP Address');
+  const repeatable=address.locator('select[data-available-address]');
   const remaining=await choices(repeatable);
   assert.ok(remaining.length>0 && !remaining.includes(selected));
-  await repeatable.selectOption(remaining[0]);
+  assert.equal(await repeatable.evaluate(node=>node.inert),true);
+  const repeatableTrigger=address.getByRole('button',{name:'Choose An Available IP Address',exact:true});
+  await repeatableTrigger.scrollIntoViewIfNeeded();
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  await repeatableTrigger.press('Enter');
+  await search.fill(remaining[0]);
+  await search.press('Enter');
   await open(0);
   assert.equal(await first.getByLabel('Subnet',{exact:true}).inputValue(),'net-0');
   await input.fill('');

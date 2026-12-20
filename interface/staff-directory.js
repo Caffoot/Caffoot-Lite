@@ -385,8 +385,8 @@ function renderDepartments() {
     departments=choices.departments;
     if(canReadDepartments())managedDepartments=departments;
     createLoginIntent=false;
-    form?.remove();
-    redraw();
+    const returnFocus=form&&(document.activeElement===document.body||form.contains(document.activeElement));form?.remove();
+    redraw();if(returnFocus){const field=document.querySelector('#staff-record-form .input');field?.focus({preventScroll:true});field?.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});}
     config.notify('Current Staff details loaded. Review them before saving.');
   }
   async function saveStaff(form){
@@ -485,8 +485,8 @@ function renderDepartments() {
     }
     if(action==='staff-add'&&canEditStaff()){mode='form';currentStaffId=null;createLoginIntent=false;redraw();return;}
     if(action==='staff-refresh'&&canEditStaff()){
-      control.disabled=true;
-      void refreshStaffRecord(id).catch(error=>config.notify(error.message,'error')).finally(()=>{if(control.isConnected)control.disabled=false;});return;
+      const restoreFocus=control===document.activeElement;control.disabled=true;
+      void refreshStaffRecord(id).catch(error=>config.notify(error.message,'error')).finally(()=>{if(control.isConnected){control.disabled=false;if(restoreFocus&&document.activeElement===document.body)control.focus();}});return;
     }
     const record=staff.find(item=>item.id===id);
     if(action==='staff-details'&&record&&canReadStaff()){

@@ -1,6 +1,6 @@
 # Development Handover
 
-Use [Development Status](../development-guide/Development-Status.md) for active release work and readiness evidence. The [v2.3.3 test record](v2.3.3-Tests.md) records current verification, acceptance decisions and known limitations.
+Use [Development Status](../development-guide/Development-Status.md) to see what is in progress and what has been checked. The [v2.3.3 test record](v2.3.3-Tests.md) records current verification, acceptance decisions and known limitations.
 
 The [v2.3.2 historical acceptance record](../historical/development-handovers/v2.3.2.md) links the accepted application, immutable guides and offline website evidence and records its limits.
 
