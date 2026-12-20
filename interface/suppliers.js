@@ -629,7 +629,7 @@
       const group=visible.length>1?(target.closest('.supplier-check-list,#supplier-contact-entries')||target.closest('.supplier-form-section')):null;
       const anchor=group || target.closest('.record-form-field,label') || target;
       if(group?.id==='supplier-contact-entries')group.before(feedback);
-      else anchor.after(feedback);
+      else if(!group&&anchor.matches('.record-form-field'))anchor.append(feedback);else anchor.after(feedback);
       feedback.id='supplier-field-error';
       feedback.setAttribute('data-validation-message','');
       for(const entry of attributes){

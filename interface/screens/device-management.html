@@ -231,10 +231,10 @@
 
 <!-- interface-template:device-management/open-hardware-catalogue-manager-2 --><div class="p-5 sm:p-7 space-y-4 device-catalogue-manager">
                 <div class="flex items-start justify-between gap-3"><div><h3 class="text-lg font-bold">Manage Hardware Catalogue</h3><p class="text-sm text-slate-600 dark:text-slate-300 mt-1">Custom manufacturer and model suggestions for {{slot:0}}. Built-in suggestions and existing device records are retained.</p></div><button type="button" data-action="close-modal" aria-label="Close" class="app-modal-close">Close ×</button></div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2"><input id="hardware-catalog-maker" maxlength="120" placeholder="Manufacturer (e.g. Dell)" aria-label="Manufacturer" class="h-11 px-3 rounded-xl border border-slate-400 dark:bg-slate-800"><input id="hardware-catalog-model" maxlength="120" placeholder="Model (optional)" aria-label="Model" class="h-11 px-3 rounded-xl border border-slate-400 dark:bg-slate-800"></div>
-                <button type="button" data-action="hardware-catalog-add" class="h-11 px-4 rounded-xl bg-blue-800 text-white">Add Catalogue Entry</button>
+                <div class="device-review-form-grid"><div class="min-w-0"><label class="device-review-field"><span>Manufacturer</span><input id="hardware-catalog-maker" maxlength="120" placeholder="e.g. Dell"></label><p id="hardware-catalog-error" role="alert" hidden></p></div><div class="min-w-0"><label class="device-review-field"><span>Model (Optional)</span><input id="hardware-catalog-model" maxlength="120"></label></div></div>
+                <button type="button" data-action="hardware-catalog-add" class="btn btn-primary h-11">Add Catalogue Entry</button>
                 <div class="space-y-2 max-h-[48vh] overflow-y-auto">{{slot:1}}</div>
-                <div class="flex justify-end"><button type="button" data-action="close-modal" class="h-11 px-5 rounded-xl bg-blue-800 text-white">Done</button></div>
+                <div class="flex justify-end"><button type="button" data-action="close-modal" class="btn btn-outline h-11">Done</button></div>
             </div><!-- /interface-template -->
 
 <!-- interface-template:device-management/open-configured-software-catalogue-manager-1 --><label class="flex items-center gap-2"><input type="checkbox" data-installed-software-select="{{slot:0}}" {{slot:1}}><span>{{slot:2}}</span></label><!-- /interface-template -->

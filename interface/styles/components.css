@@ -946,7 +946,9 @@ form.aligned-record-form .record-form-field > label {
 }
 
 /* Keep each address's controls and subnet context together. */
-#device-address-editor :is(.device-address-identity,.device-address-context,.device-address-entry) + div {margin-top:12px}
+#device-address-editor :is(.device-address-identity,.device-address-context,.device-address-entry) + div,
+.device-editor-dialog .device-network-subnet-shortcut:has(>button:not([hidden])) + #device-address-editor,
+.device-editor-dialog .device-network-subnet-shortcut:has(>button:not([hidden])) + .device-address-entry {margin-top:12px}
 .device-editor-dialog .device-address-context > .btn {align-self:end;justify-self:start}
 #device-address-editor [data-network-address] + .device-network-actions {margin-block:12px}
 .device-editor-dialog .device-address-identity {margin-bottom:12px}
@@ -957,4 +959,14 @@ form.aligned-record-form .record-form-field > label {
 
 @media(min-width:1066px) {
     .device-editor-dialog .device-physical-port-fields {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+/* Leave room between software controls and their guidance. */
+#software-platform > .device-review-form-grid + p,
+:is(#manage-installed-software-button,#manage-server-services-button):not(.hidden) + div .device-review-quiet{margin-top:8px}
+
+/* Keep Cancel and Save together when Department management wraps on phones. */
+@media(max-width:700px){
+ #staff-department-form .modal-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #staff-department-form .modal-actions > [data-staff-action="department-toggle"]:first-child:nth-last-child(3){grid-column:1/-1}
 }
