@@ -62,7 +62,7 @@ Application Backend Tests and Application Browser Tests run manually during deve
 
 Docker Tests retain manual/release invocation and automatic filters for deployment, schema, TLS and persistence changes. Release Documentation and Security Checks remain automatic. Publish Release calls the existing backend and browser workflows with full release verification, independently of development selections, and retains the Docker, documentation, platform and publication safeguards. Publication still needs Steve’s separate approval.
 
-Run each affected check once after a coordinated change, and reuse recorded results while they remain applicable. Changing draft status does not by itself require another complete application run. A check that was skipped or did not run does not count as a pass. Independent review and Steve’s acceptance remain separate.
+Run each affected check once after a coordinated change, and reuse recorded results while they remain applicable. Changing draft status does not by itself require another complete application run. A check that was skipped or did not run does not count as a pass. Independent review and Steve’s acceptance remain separate. Independent repetition of browser tests and visual verification by Alan is not an acceptance requirement. Alan reviews the implementation and recorded browser and visual evidence; Dave's applicable browser tests and visual verification remain required. Record any evidence gaps accurately; do not describe evidence review as independent browser execution.
 
 ## Maintenance Procedure
 
