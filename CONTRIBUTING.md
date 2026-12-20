@@ -48,7 +48,7 @@ Review changes against the agreed requirements and relevant test evidence. Where
 
 ## Mandatory Naming And UI Standards
 
-Choose names that explain what something is or does, not the development phase in which it was written. Follow the [coding and naming conventions](docs/standards/Coding-and-Naming-Conventions.md).
+Choose names that explain what something is or does, not the development phase in which it was written. Follow the [Coding And Naming Conventions](docs/standards/Coding-and-Naming-Conventions.md).
 
 - JavaScript: descriptive `camelCase` functions and variables.
 - Python: descriptive `snake_case` functions, methods, modules and variables, `PascalCase` classes and `UPPER_SNAKE_CASE` constants.
@@ -58,7 +58,7 @@ Choose names that explain what something is or does, not the development phase i
 
 Avoid names such as `phase3Handler` and `tempFix`. Improve unclear historical names only within approved work, updating affected references and tests.
 
-For applicable website work, follow the [Website Design and SEO Standards](docs/standards/Website-Design-and-SEO-Standards.md).
+For applicable website work, follow the [Website Design And SEO Standards](docs/standards/Website-Design-and-SEO-Standards.md).
 
 ## Source Comments Are Public-Facing Documentation
 

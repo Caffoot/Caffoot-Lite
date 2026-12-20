@@ -29,7 +29,7 @@ For the changes in this version, see the [v2.3.3 release notes](docs/historical/
 ## Infrastructure In One Place
 
 - **Devices:** find, filter, create, duplicate and maintain physical equipment and virtual machines. Record hardware, serial numbers, software, locations, host/guest relationships and type-specific details, including physical-server boot storage and ZFS information. Five-minute editing reservations protect a Device from competing edits.
-- **Flexible networking:** save a Device without an address, record eligible basic IPv4 without managed IPAM, or explicitly link a saved basic address to an existing subnet. Enabling IPAM does not silently convert an address.
+- **Flexible Networking:** save a Device without an address, record eligible basic IPv4 without managed IPAM, or explicitly link a saved basic address to an existing subnet. Enabling IPAM does not silently convert an address.
 - **IPAM:** manage named LAN, Management and VPN subnets, optional VLANs and address blocks, gateways, allocations, notes and reservations. Preview guided subnet batches and bulk address changes before confirming them.
 - **Network Racks:** document measured enclosures, front/rear elevations, Device placement, horizontal and vertical 0U accessories, shelves and capacity. Review collisions and dependent equipment; print or save a rack view as PDF.
 
@@ -43,7 +43,7 @@ For the changes in this version, see the [v2.3.3 release notes](docs/historical/
 
 - **Staff Members:** record people with or without logins, their contact details, employment status and permitted equipment/history. Administrators manage linked accounts from Staff Details, resolve profile differences, reset passwords and review eligibility for administrator appointment.
 - **Departments:** maintain independent groups and share eligible Workstation PCs, Laptops or Printers equally across several Departments. Membership grants no application permissions and does not move personal equipment.
-- **Roles and permissions:** combine reusable roles with explicit account overrides. The baseline Staff Member role grants no general inventory access; wider access requires MFA. Section permissions and organisation-wide feature switches are separate.
+- **Roles And Permissions:** combine reusable roles with explicit account overrides. The baseline Staff Member role grants no general inventory access; wider access requires MFA. Section permissions and organisation-wide feature switches are separate.
 - **My Equipment:** linked employees see eligible personally assigned and current Department equipment without gaining the IT inventory, private notes or previous holders' history. Marking a person Left Company disables their linked login and ends sessions while retaining equipment and records; reactivation does not automatically re-enable sign-in.
 - **My Account:** maintain personal details, appearance and security, verify an email address and use configured password recovery. Recovery does not bypass MFA. Administrator-assisted temporary passwords require a personal replacement before workspace access.
 
@@ -71,18 +71,18 @@ Optional **IT Assets** records quantity-based and individually tracked equipment
 
 ## Suppliers And Equipment Lifecycle
 
-- **Suppliers and Purchasing:** maintain companies, categories, locations, contacts and work notes. Record Supplier Issues, updates and contact handovers. Explicitly link Suppliers to Devices and original receipts; supplied quantities describe original supply rather than current stock.
+- **Suppliers And Purchasing:** maintain companies, categories, locations, contacts and work notes. Record Supplier Issues, updates and contact handovers. Explicitly link Suppliers to Devices and original receipts; supplied quantities describe original supply rather than current stock.
 - **Equipment Lifecycle:** record purchase, first-service and warranty dates, planned replacement dates and configurable warnings/lifespans. A qualifying first stock issue records first service even with Lifecycle off. Warnings help you plan; they do not purchase, retire or replace equipment automatically.
 
 [Suppliers](docs/how-tos/features-and-instructions/v2.3.3/Supplier-Management.md) · [Supplier Issues](docs/how-tos/features-and-instructions/v2.3.3/Supplier-Issues-and-Purchasing.md) · [Supplier links](docs/how-tos/features-and-instructions/v2.3.3/Equipment-Supplier-Integration.md) · [Lifecycle](docs/how-tos/features-and-instructions/v2.3.3/Equipment-Lifecycle.md)
 
 ## Service Desk, Email And Reporting
 
-- **Employee support:** raise a **General IT Request** in **My Tickets**, even without equipment. Only the requester and authorised IT staff can see it. For equipment support, follow **My Tickets** or permitted **Department Tickets**; shared-ticket warnings explain who can see a reply before you write. Attach permitted files or reopen a returning problem.
+- **Employee Support:** raise a **General IT Request** in **My Tickets**, even without equipment. Only the requester and authorised IT staff can see it. For equipment support, follow **My Tickets** or permitted **Department Tickets**; shared-ticket warnings explain who can see a reply before you write. Attach permitted files or reopen a returning problem.
 - **IT Service Desk:** use the separately permissioned queue to create and assign tickets, set priority/category, add internal notes or employee-visible updates, pause, resolve and reopen work. Per-account unread indicators track other accounts’ original requests and eligible replies; reading Updates clears only the successfully displayed items for that account.
-- **Privacy and history:** equipment custody and current Department membership govern employee access. Earlier conversations remain with authorised IT when equipment changes hands; a new holder does not inherit another person's conversation.
-- **Activity reporting:** distinguish live workload from tickets created, closures, reopenings, technician activity and average working-time resolution over a selected period. Administrators configure Working Hours, Excluded Dates, Ticket Categories and the installation time zone.
-- **Email and branding:** configure outgoing SMTP and an IT support mailbox; preview, test, save drafts and publish wording for seven Service Desk and three account/security email templates. Share a company name, colours, footer and optional logo. Saving a ticket does not depend on email arriving.
+- **Privacy And History:** equipment custody and current Department membership govern employee access. Earlier conversations remain with authorised IT when equipment changes hands; a new holder does not inherit another person's conversation.
+- **Activity Reporting:** distinguish live workload from tickets created, closures, reopenings, technician activity and average working-time resolution over a selected period. Administrators configure Working Hours, Excluded Dates, Ticket Categories and the installation time zone.
+- **Email And Branding:** configure outgoing SMTP and an IT support mailbox; preview, test, save drafts and publish wording for seven Service Desk and three account/security email templates. Share a company name, colours, footer and optional logo. Saving a ticket does not depend on email arriving.
 
 ![v2.2 My Tickets in the desktop light theme, showing Alex's saved fictional laptop support request and its ticket reference.](docs/how-tos/features-and-instructions/v2.2/screenshots/batch-7e/personal-ticket-saved.png)
 

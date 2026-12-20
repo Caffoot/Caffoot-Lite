@@ -18,7 +18,7 @@ Steve decides what is built, how it behaves and when it is released. Read the ap
 - If Steve or an assistant says work is too complicated, stop the repeated procedure and choose the simplest safe supported route. Obtain approval before materially changing the agreed scope, verification method or security boundary. Cloud desktop/computer use and resource-intensive deviations require explicit prior approval.
 - Never invent results or claim completion without verification. Use clear British English. Report blockers immediately.
 
-### Development increment completion
+### Development Increment Completion
 
 Before recording an approved development increment as complete, verify the following, keeping test results in the single release test document and linking it from the existing release pull request:
 
@@ -52,8 +52,6 @@ Maintain current installation/configuration, help links, README, release notes, 
 
 For public website layout, navigation, accessibility, image delivery and SEO, follow the [Website Design and SEO Standards](docs/standards/Website-Design-and-SEO-Standards.md). The Documentation Writing Standard and Application UI Standards remain authoritative in their respective scopes.
 
-
-
 ## Release
 
 - Work against the agreed target version; keep candidate status truthful and public releases unchanged until separately authorised. Complete required functional, security, Docker, browser, native/manual, migration/recovery and documentation checks or obtain Steve’s explicit disposition of a genuine gap. Do not weaken release checks.
@@ -62,7 +60,7 @@ For public website layout, navigation, accessibility, image delivery and SEO, fo
 - Before release, review version/configuration/help links, remove obsolete candidate notices only when authorised, run strict publication preflight and required CI against the final revision. Keep prior version compatibility. Obtain Steve’s separate approval for merging, tagging, publishing images/releases, website deployment and analytics activation. Verify public image availability and platforms after publication before advertising availability.
 - Website content comes from approved version-specific application documentation; website changes and deployment are separately authorised.
 
-## Current release and next work
+## Current Release And Next Work
 
 **Caffoot Lite v2.3.3 uses database schema 37.** Check [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for verified public availability. See the [v2.3.3 test record](docs/development-handovers/v2.3.3-Tests.md) for completed and required tests, and [Development Status](docs/development-guide/Development-Status.md) for development status.
 

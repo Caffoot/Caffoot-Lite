@@ -10,6 +10,7 @@ Check [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for v2
 **Developers:** [Build from source](docs/how-tos/features-and-instructions/v2.3.3/Installation.md#build-from-source-developers) using the separate, existing source-build procedure.
 
 ## Install With Portainer
+
 Use the complete [Portainer stack](portainer-v2.3.3.yaml). In your Docker Standalone environment, create an unused stack, paste the YAML into **Web editor**, set your host addresses, port and time zone, and select **Deploy the stack**. Keep credentials out of the stack text.
 
 ## Install With Docker Compose
@@ -49,13 +50,9 @@ After any of the three methods, check the actual image, health and mounted stora
 ## Earlier Installation Guides
 
 - [v2.3.2 installation](docs/how-tos/features-and-instructions/v2.3.2/Installation.md)
-
 - [Published v2.3.1 installation](docs/how-tos/features-and-instructions/v2.3.1/Installation.md)
-
 - [Published v2.3.0 installation](docs/how-tos/features-and-instructions/v2.3.0/Installation.md)
-
 - [Published v2.2.2 installation](docs/how-tos/features-and-instructions/v2.2.2/Installation.md)
-
 - [Published v2.2.1 installation](docs/historical/installation/INSTALLATION-v2.2.1.md)
 - [Published v2.2 installation](docs/historical/installation/INSTALLATION-v2.2.md)
 - [Published v2.1 installation](docs/historical/installation/INSTALLATION-v2.1.md)

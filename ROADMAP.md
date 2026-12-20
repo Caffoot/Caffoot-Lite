@@ -42,13 +42,13 @@ The former [Milestone 09](https://github.com/Caffoot/Caffoot-Lite/milestone/28) 
 
 <a id="customer-and-departmental-work"></a>
 
-### Optional Customers and External IT Support
+### Optional Customers And External IT Support
 
 [Steve replaced the earlier v2.4.0 full Sales CRM schedule with an IT-focused plan](https://github.com/Caffoot/Caffoot-Lite/issues/432#issuecomment-7613544897). In the proposed v2.5.0 increment, **Customers is optional and off by default**, for businesses and individuals receiving IT support, including family members in a home lab. The proposed records cover locations, contacts and notes or contact history. Proposed v2.5.1 is a separate increment for customers to sign in and raise or follow authorised **IT support** tickets. Reuse the existing Service Desk where appropriate. Keep one customer's information separate from other customers and internal records, notes and attachments. Agree the account, permissions, recovery and acceptance design before enabling external access. The existing employee and Department equipment-linked ticket rules remain unchanged.
 
 Supported equipment, support agreements and IT customer quotations remain separate investigations. No general Sales pipeline, marketing, native accounts or invoicing is planned for the initial increments. Investigate optional accounting integration or future invoicing only if later demand warrants it and Steve approves. No provider or detailed design is selected. The original proposals and research remain in [#432](https://github.com/Caffoot/Caffoot-Lite/issues/432) and [#370](https://github.com/Caffoot/Caffoot-Lite/issues/370).
 
-### Provisional Release Plans for Milestones 03–08
+### Provisional Release Plans For Milestones 03–08
 
 The milestones and issue assignments reflect the agreed IT direction. Version groupings are planning, not delivery commitments or implementation approval. Small, independently useful increments can move if dependencies or acceptance are not ready.
 
@@ -223,9 +223,9 @@ Read the [v2.2 guides](docs/how-tos/features-and-instructions/v2.2/README.md) an
 
 You don't need to write code to contribute. Share your experience, tell us what was difficult or suggest something useful.
 
-- **[Suggest a feature or report a bug](https://github.com/Caffoot/Caffoot-Lite/issues/new/choose)** — use one issue per suggestion, so decisions remain easy to follow.
-- **[Find ways to contribute](docs/Community-Participation.md)** — testing, documentation and practical feedback are welcome.
-- **[Read the contribution guide](CONTRIBUTING.md)** — our shared standards for welcoming and constructive participation.
+- **[Suggest A Feature Or Report A Bug](https://github.com/Caffoot/Caffoot-Lite/issues/new/choose)** — use one issue per suggestion, so decisions remain easy to follow.
+- **[Find Ways To Contribute](docs/Community-Participation.md)** — testing, documentation and practical feedback are welcome.
+- **[Read The Contribution Guide](CONTRIBUTING.md)** — our shared standards for welcoming and constructive participation.
 
 Please [report security vulnerabilities privately](SECURITY.md), not in public issues.
 
