@@ -34,7 +34,8 @@ Published v2.2 also includes the final Issue Equipment confirmation required by 
 
 ## Permanent Journal Contract
 
-The published application uses schema 32. The existing
+The v2.2.2 release used schema 32. Caffoot Lite v2.3.3 retains this journal
+contract under [schema 37](Database.md#device-duplication-and-personal-inventory-views--schema-37). The existing
 `it_asset_stock_movements` and `it_asset_stock_entries` tables retain their
 reserved `corrected`, `corrects_entry_id`, `previous_quantity` and
 `corrected_quantity` contract and all immutable-history triggers.
