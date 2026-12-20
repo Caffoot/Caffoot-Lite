@@ -30,9 +30,11 @@ No new features have been introduced, and the database structure remains unchang
 - Restored spacing between the optional network card panel and the next Hardware fields.
 - Added visible names and adjacent validation to the installed software and server service catalogue managers.
 - Equipment assignment shows one error beside the missing choice and takes keyboard focus there.
+- If you try to add a location without a name, the message appears beside New Location Name and puts keyboard focus there.
 
 ## IPAM
 
+- Bulk Edit IP Range shows an invalid address or range message beside the field that needs correcting.
 - Clearer messages when a subnet or its linked records change during a deletion review. If the review is out of date, nothing is deleted.
 - If changes to selected IP addresses are saved but the display cannot refresh, the message tells you to reload the page.
 
