@@ -1968,8 +1968,8 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(409, {"error": str(exc)})
             return
         except (ValueError, TypeError, sqlite3.IntegrityError) as exc:
-            message = str(exc)
-            # This fixed identity message contains no hidden record details.
+            message = ("A device with this name already exists. Choose a different name."
+                       if isinstance(exc, sqlite3.IntegrityError) and str(exc) == "UNIQUE constraint failed: inventory_devices.name" else str(exc))
             if not isinstance(exc, DeviceIdentityConflict) and self.path not in ("/api/devices/ipam/link", "/api/devices/views") and self.path.startswith(("/api/devices/", "/api/ipam/", "/api/inventory/")):
                 with connect() as connection:
                     actor = authenticated_account(connection, self.headers.get("Cookie"))
