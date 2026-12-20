@@ -8,8 +8,7 @@ The eight permission sections are
 Devices, IPAM, Racks, Staff Members, Departments, IT Assets, Suppliers and Service
 Desk, defined in [`role_policy.py`](../../backend/role_policy.py). Section access,
 organisation feature choices and employee equipment access are separate decisions.
-A browser hiding a control is presentation; the server checks the requested
-operation independently.
+Hiding a control in the browser does not enforce permissions. The server checks each request independently.
 
 `permissions.can_access` combines `feature_enabled` with
 `evaluate_role_policy(...).allows(...)`. Missing or unknown feature choices deny

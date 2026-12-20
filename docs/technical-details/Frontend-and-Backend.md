@@ -6,8 +6,7 @@
 
 The application uses an HTML shell, screen templates, stylesheets and JavaScript
 modules. The browser shows forms and sends requests; **the server decides whether
-a write is allowed and valid**. The runtime is loaded from `interface/`, rather
-than embedded in a new single-file HTML application.
+a write is allowed and valid**. The browser loads the interface code from `interface/`; the application is not a single HTML file.
 
 The frontend is the interface running in the browser; the backend is the server code. An application programming interface (API) is the set of request addresses and data formats they use to communicate.
 

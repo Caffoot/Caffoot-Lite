@@ -16,10 +16,10 @@ The patterns below describe the maintained Docker/SQLite source. See [Developmen
 | Changing state | `save…` / `apply…`; make side effects clear | `applyAllowedControls` |
 | Variables | Descriptive lower `camelCase` | `activeSettingsSection`, `selectedRackId` |
 | Constants | Established `UPPER_SNAKE_CASE` for shared immutable configuration | `STORAGE_KEY` (historical example) |
-| HTML IDs and action hooks | Descriptive semantic `kebab-case`; match all event consumers | `device-detail-panel`, `data-action` |
+| HTML IDs and action hooks | Descriptive semantic `kebab-case`; keep names consistent in all code that handles their events | `device-detail-panel`, `data-action` |
 | CSS classes | Descriptive semantic `kebab-case` naming component and purpose | `rack-accessory-item`, `rack-accessory-port` |
 
-Avoid placeholders such as `phase3Thing`, `tempHandler2`, `newFeature` or version labels masquerading as explanations. Some current functions and hooks still contain historical `next` or `v13` prefixes. Review these deliberately during approved clean-up; replace them consistently, including callers, DOM selectors, tests and docs.
+Avoid placeholders such as `phase3Thing`, `tempHandler2`, `newFeature` or version labels that do not describe what the code does. Some current functions and hooks still contain historical `next` or `v13` prefixes. Review these deliberately during approved clean-up; replace them consistently, including callers, DOM selectors, tests and docs.
 
 ## Python
 

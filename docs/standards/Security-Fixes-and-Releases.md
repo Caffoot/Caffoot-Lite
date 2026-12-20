@@ -141,7 +141,7 @@ Before making anything public, the workflow checks the About-page version, READM
 
 Once those checks pass, GitHub creates the new tag at the **exact tested commit**, builds and pushes the AMD64/ARM64 Docker image, checks both platforms and attempts an anonymous registry read to confirm public access. **Only then** does it publish the GitHub Release using the approved release-notes file. Creating a tag using the workflow's standard `GITHUB_TOKEN` does not start a second publication workflow; the old tag-triggered image workflow has been replaced.
 
-**If any publication step fails:** stop and inspect the Actions log, tag, GHCR image and GitHub Release. A failed run may have created a tag or image already; those operations are not one atomic transaction. The duplicate-tag safeguard will intentionally refuse an ordinary re-run. Agree a focused recovery before trying again; never silently delete, rewrite or retag an existing release.
+**If any publication step fails:** stop and inspect the Actions log, tag, GHCR image and GitHub Release. A failed run may already have created a tag or image. One step can succeed before a later step fails. The duplicate-tag safeguard will intentionally refuse an ordinary re-run. Agree a focused recovery before trying again; never silently delete, rewrite or retag an existing release.
 
 **Safe testing:** Pull requests modifying the release process run read-only preflight tests with **no tag, image or GitHub Release creation**. The existing required `release-documentation` check retains its job identifier. Each actual release still requires its own approved version references and documentation; the publishing workflow itself should not need a version-specific rewrite.
 
@@ -189,7 +189,7 @@ In the **release-preparation PR Steve approved, before creating the release tag*
 
 1. Update the **active development status for that version, if present**, with what was actually delivered, merged PRs and tests, deferred work and the release decision. The [v2.0.3 development handover](../historical/development-handovers/v2.0.3.md) is the archived example. Do not describe planned work as completed.
 2. Use Git history for completed development material. Retain the version-specific acceptance record required by release preflight in `docs/historical/development-handovers/`, mark it **historical** and keep its links valid. Do not create duplicate archives or evidence directories.
-3. Remove or replace links to the old active file in the root README, Development Guide, contributor guidance and any other referencing document. Check the resulting links and normal required GitHub checks. **Do not leave a stale "Current Development Status" document masquerading as active.**
+3. Remove or replace links to the old active file in the root README, Development Guide, contributor guidance and any other referencing document. Check the resulting links and normal required GitHub checks. **Do not present an outdated "Current Development Status" document as current.**
 4. Only create the next active handover once Steve has agreed the **next** version's development scope. If no scope is approved, leave no active handover and use GitHub's current published release and closed issue/PR evidence as the starting point.
 
 Archiving is part of release preparation, **not** an automatic background action. Publication, merging and the next implementation phase each still require Steve’s approval.
@@ -198,7 +198,7 @@ Archiving is part of release preparation, **not** an automatic background action
 
 ### Keep Steve’s Review Simple
 
-Whenever available, the contributor doing the work should prepare the branch, PR, changelog and evidence, then give Steve **one clear decision at a time**: approve the scope, approve the merge, approve the release, and separately approve advisory disclosure when needed. Do not ask Steve to repeat completed work or perform needless manual Git operations. If GitHub permissions require Steve to act directly, provide the exact page and plain-English instruction; never imply an action succeeded without verification.
+Where possible, the contributor doing the work should prepare the branch, PR, changelog and evidence, then give Steve **one clear decision at a time**: approve the scope, approve the merge, approve the release, and separately approve advisory disclosure when needed. Do not ask Steve to repeat completed work or perform needless manual Git operations. If GitHub permissions require Steve to act directly, provide the exact page and plain-English instruction; never imply an action succeeded without verification.
 
 ## Proportionate Recurring Security Checks
 

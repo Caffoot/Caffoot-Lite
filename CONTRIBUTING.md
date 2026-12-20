@@ -77,7 +77,7 @@ Update the affected guides, configuration, README, release notes and developer r
 
 When functions are added, removed, moved or renamed, regenerate and review the [Function Index](docs/technical-details/Function-Index.md) and update the [Function And Code Reference](docs/technical-details/Function-and-Code-Reference.md) where affected. The index is a navigation aid, not proof of unused code. Document meaningful functions and component responsibilities rather than every line.
 
-Use one issue per genuine task, issues for decisions, pull requests for changes, Actions for automated verification and pinned Git history for superseded development material. Don't duplicate evidence or introduce administrative machinery. Remove obsolete development terminology from active documentation; preserve historical wording, necessary fixtures, image provenance and compatibility references.
+Use one issue per genuine task, issues for decisions, pull requests for changes, Actions for automated verification and pinned Git history for superseded development material. Don't duplicate evidence or add unnecessary administrative processes. Remove obsolete development terminology from active documentation; preserve historical wording, necessary fixtures, image provenance and compatibility references.
 
 ### Mandatory Long-Form User And Administrator Guides
 

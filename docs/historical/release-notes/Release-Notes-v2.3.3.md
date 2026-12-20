@@ -45,6 +45,7 @@ No new features have been introduced, and the database structure remains unchang
 - Improved Stock readiness error messages so that they remain visible whilst corrections are checked.
 - Removed duplicate Stock readiness error messages.
 - In Receive Stock, Memory Size and Storage Capacity each stay with their own unit. On small screens, the unit appears immediately below its value.
+- Write Off Equipment keeps clear space between the equipment choice, detail fields and optional note. The list of individual units is unchanged.
 
 ## Staff
 

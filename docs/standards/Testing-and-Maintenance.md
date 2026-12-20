@@ -8,7 +8,7 @@ Before changing Caffoot Lite, identify the existing behaviour that must remain i
 
 Maintain only one active test document for the release in development, in `docs/development-handovers/`. At preparation of each new release, create its version-specific document with empty completed and required test tables. Replace the previous active record and update links, keeping the previous release's record in its released Git history. The current document is [v2.3.3 Tests](../development-handovers/v2.3.3-Tests.md).
 
-As each approved development change starts, add its required tests. Alan, Dave and Colin must record their own changes, affected tests and all actual results before moving on. Use concise tables with tested revision, outcome, evidence and limitations. At each handover, reconcile the record with the approved changes and actual evidence so work and test requirements cannot be omitted. A missing entry does not mean a check is unnecessary or complete.
+As each approved development change starts, add its required tests. Alan, Dave and Colin must record their own changes, affected tests and all actual results before moving on. Use concise tables with tested revision, outcome, evidence and limitations. At each handover, compare the record with the approved changes and actual test evidence. Make sure it includes all completed work and required tests. A missing entry does not mean a check is unnecessary or complete.
 
 Before running a test, check whether valid evidence already exists. Repeat only for a relevant code change, specific defect or agreed release requirement not already satisfied; record the reason. Do not list each browser separately. Link original results for detail, including failures, skips and blockers. Existing acceptance requirements may change only with Steve's approval; never mark an unperformed test as passed.
 
@@ -62,7 +62,7 @@ Application Backend Tests and Application Browser Tests run manually during deve
 
 Docker Tests retain manual/release invocation and automatic filters for deployment, schema, TLS and persistence changes. Release Documentation and Security Checks remain automatic. Publish Release calls the existing backend and browser workflows with full release verification, independently of development selections, and retains the Docker, documentation, platform and publication safeguards. Publication still needs Steve’s separate approval.
 
-Run each affected check once after a coordinated change, and reuse recorded results while they remain applicable. Changing draft status does not by itself require another complete application run. A skipped or untriggered check is not a pass. Independent review and Steve’s acceptance remain separate.
+Run each affected check once after a coordinated change, and reuse recorded results while they remain applicable. Changing draft status does not by itself require another complete application run. A check that was skipped or did not run does not count as a pass. Independent review and Steve’s acceptance remain separate.
 
 ## Maintenance Procedure
 

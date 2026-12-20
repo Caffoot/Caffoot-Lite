@@ -54,11 +54,11 @@ Current Rack CSS includes the approved rail background/border/hover changes and 
 
 `renderSectionTabIcon`, `revealSectionTab` and `revealActiveSectionTabs` share tab icons and horizontal reveal. Focusing a tab scrolls its navigation row, not the page. Main tab/content spacing is 16px; Audit Trail and Rack Overview keep their shared metrics after the secondary navigation.
 
-`applyAllowedControls` and `isBlockedAction` control offered actions using current session rights. Read-only Rack representations retain visible equipment while losing drag/edit affordances. These browser checks are presentation only: each server operation rechecks its own rights.
+`applyAllowedControls` and `isBlockedAction` control offered actions using current session rights. Read-only users can still see equipment in racks, but cannot drag it or edit its placement. These browser checks are presentation only: each server operation rechecks its own rights.
 
 Existing modal open/close helpers are configured into feature modules. The shared form snapshot compares user-entered values, including selected files where applicable, against the initial draft. Domain forms retain their own draft, pending and discard responsibilities. Stock navigation checks the current form, including return and correction forms. Service Desk keeps an authorised update draft when switching tabs within a ticket. Dismissing a dialogue does not submit a separate account, ticket or stock operation. Account workspace closure uses `userProfileChanged` and `requestUserWorkspaceClose`; `closeUserWorkspace` is its unconditional internal path. Updating account security or roles retains the personal draft and original revision. Role layers and feature dialogues preserve their established focus and Escape handling. A generic modal close is not interchangeable with every domain's reviewed cancellation.
 
-`showNotification` paints shared notifications; `showToast`, Device editor feedback and subnet field errors retain their distinct inline/focus roles. A successful queue admission, request or local calculation must not be labelled external delivery or persistence unless that operation establishes it.
+`showNotification` displays shared notifications; `showToast`, Device editor feedback and subnet field errors retain their distinct inline/focus roles. A successful queue admission, request or local calculation must not be labelled external delivery or persistence unless that operation establishes it.
 
 ## Date Controls And Browser-Only State
 

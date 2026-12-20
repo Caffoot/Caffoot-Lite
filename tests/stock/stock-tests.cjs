@@ -88,7 +88,11 @@ async function checkStock({page, context, address}) {
     }),
     readiness:stockFixture('readiness','Save Readiness Change',{'#stock-readyQuantity':{count:1},'#stock-reason':{count:1}}),
     preparation:stockFixture('preparation','Mark Ready To Issue',{'[name="cleanedWorking"]:checked':{count:1}}),
-    writeoff:stockFixture('writeoff','Record Write Off',{'#stock-writeOffReason':{count:1},[select('#stock-writeOffTarget')]:{count:1}}),
+    writeoff:stockFixture('writeoff','Record Write Off',{
+      '#stock-writeOffReason':{count:1},[select('#stock-writeOffTarget')]:{count:1},
+      '.stock-card-stack>.card>.record-form-field+.staff-fields':{count:1,css:{marginTop:'18px'}},
+      '#stock-writeoff-unit-choices:empty+.record-form-field':{count:1,css:{marginTop:'18px'}}
+    }),
     blocked:stockFixture('correction','Save Correction',{'[type="submit"]:disabled':{count:1},'#stock-correction-validation':{count:1}}),
     preview:stockFixture('correction','Save Correction',{'[type="submit"]:enabled':{count:1},'.stock-correction-balances':{count:1}}),
     // Only the measured Receive Stock reference receives precise field metrics.

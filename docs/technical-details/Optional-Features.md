@@ -10,7 +10,7 @@ See the [administrator guide](../how-tos/features-and-instructions/v2.3.3/Option
 
 A new database starts with the optional features off. The first administrator can choose which to enable during onboarding. Historically, schema 13 seeded Devices, IPAM and Network Racks on for existing installations, even when the inventory was empty. Schema 16 preserved those choices and added IT Assets off. Suppliers and Equipment Lifecycle were introduced disabled. The seeds run once within the migration transaction. Current upgrades and restarts retain the saved choices rather than applying the old defaults again.
 
-Inventory imports replace inventory settings. Clean Start also clears operational module data and restores standard catalogues. Both retain the choices in this table. Existing whole-database backup/restore includes it; there is no separate backup mechanism. No toggle changes inventory records, roles, grants or sessions. Successful transitions append attributable history with the previous and new boolean; repeated unchanged values add no event. Existing inventory history retention rules still apply.
+Inventory imports replace inventory settings. Clean Start also clears operational module data and restores standard catalogues. Neither importing inventory nor running Clean Start changes the saved feature choices. Existing whole-database backup/restore includes it; there is no separate backup mechanism. No toggle changes inventory records, roles, grants or sessions. Successful transitions append attributable history with the previous and new boolean; repeated unchanged values add no event. Existing inventory history retention rules still apply.
 
 ## Administrator API
 
