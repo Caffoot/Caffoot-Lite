@@ -28,13 +28,13 @@ No new features have been introduced, and the database structure remains unchang
 - Field errors in the Device editor use shared red highlighting without hiding keyboard focus. Entering spaces alone does not clear a missing Device Name error. If a name is taken while you are editing, the form uses a plain error message instead of showing a database error.
 - Device Details now shows the same public device type as Device Inventory, including **Virtual Machine**.
 - Restored spacing between the optional network card panel and the next Hardware fields.
-- Added visible names and adjacent validation to the installed software and server service catalogue managers.
+- Added visible names and adjacent validation to the installed software and server service catalogue managers. Device Type, Location, Manufacturer and Model forms also show validation beside the field or choice that needs correcting.
 - Equipment assignment shows one error beside the missing choice and takes keyboard focus there.
 - If you try to add a location without a name, the message appears beside New Location Name and puts keyboard focus there.
 
 ## IPAM
 
-- Bulk Edit IP Range shows an invalid address or range message beside the field that needs correcting.
+- Bulk Edit IP Range and Record Address show invalid addresses beside the field that needs correcting. The error remains visible until the input is checked again.
 - Clearer messages when a subnet or its linked records change during a deletion review. If the review is out of date, nothing is deleted.
 - If changes to selected IP addresses are saved but the display cannot refresh, the message tells you to reload the page.
 
@@ -86,6 +86,7 @@ No new features have been introduced, and the database structure remains unchang
 ## Users And Permissions
 
 - Clearer error messages when creating or renaming a Role using a name that already exists.
+- The temporary password form shows missing or mismatched entries beside the affected field and keeps the message visible until the entries are corrected.
 - After a Role change is saved, the message explains which email notices were queued. It does not imply they were delivered and points to Email Settings if you need to check delivery setup.
 
 ## Help And Guides
