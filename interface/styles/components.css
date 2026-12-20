@@ -850,7 +850,7 @@ form.aligned-record-form .record-form-field > label {
 .device-duplication-dialog .device-review-facts dd,.device-duplication-dialog li{overflow-wrap:anywhere}
 .device-duplication-dialog #duplication-error{margin:0;padding:12px 24px}
 .device-duplication-dialog [data-duplicate-network-row]{grid-column:1/-1;min-width:0}
-@media(max-width:700px){.device-duplication-dialog .device-duplication-table,.device-duplication-dialog tbody,.device-duplication-dialog tr,.device-duplication-dialog td{display:block;width:100%}.device-duplication-dialog thead{display:none}.device-duplication-dialog tr{border-bottom:1px solid var(--line)}.device-duplication-dialog .device-review-footer .btn{min-height:44px;white-space:normal}}
+@media(max-width:700px){.device-duplication-dialog .device-duplication-table,.device-duplication-dialog tbody,.device-duplication-dialog tr,.device-duplication-dialog td{display:block;width:100%}.device-duplication-dialog caption{display:block;text-align:start}.device-duplication-dialog thead{display:none}.device-duplication-dialog tr{border-bottom:1px solid var(--line)}.device-duplication-dialog .device-review-footer .btn{min-height:44px;white-space:normal}}
 
 @media(min-width:1200px){.device-review-dialog.device-duplication-dialog{width:min(1320px,100%)}}
 

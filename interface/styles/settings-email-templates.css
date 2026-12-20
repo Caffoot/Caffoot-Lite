@@ -875,6 +875,11 @@ html.dark .email-template-settings .test-result.error {
     margin: 8px 0 14px;
 }
 
+.email-template-settings .email-link-dialog label {
+    display: block;
+    margin-bottom: 8px;
+}
+
 .email-template-settings .email-link-actions {
     display: flex;
     justify-content: flex-end;
