@@ -5472,7 +5472,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             if (!snapshot || JSON.stringify(snapshot) !== JSON.stringify(subnetDeletionSnapshot(subnet, deps, linked))) {
                 pendingSubnetDeletion = null;
                 confirmation.disabled = true;
-                showToast('The subnet or its linked records changed after you reviewed them. Nothing was deleted. Review the subnet again.', 'error');
+                showToast('The subnet or its linked records changed after previewing the deletion. Nothing was deleted. Review the subnet again.', 'error');
                 return;
             }
             pendingSubnetDeletion = null;

@@ -31,6 +31,11 @@ No new features have been introduced, and the database structure remains unchang
 - Added visible names and adjacent validation to the installed software and server service catalogue managers.
 - Equipment assignment shows one error beside the missing choice and takes keyboard focus there.
 
+## IPAM
+
+- Clearer messages when a subnet or its linked records change during a deletion review. If the review is out of date, nothing is deleted.
+- If changes to selected IP addresses are saved but the display cannot refresh, the message tells you to reload the page.
+
 ## Racks
 
 - Rack position selection now only offers positions available for the selected equipment.
@@ -62,7 +67,6 @@ No new features have been introduced, and the database structure remains unchang
 - When you insert an email link, the error stays beside Link Address until the address is valid. The field shows its invalid state without hiding keyboard focus.
 - Excluded Dates and Ticket Categories retain server feedback until the affected value is revalidated.
 - Four administrator guide illustrations now show the current Settings & Data view.
-
 - Supplier and ticket forms keep an error visible while a retry is checked. An edit that leaves the problem unresolved no longer removes the warning.
 - Lifecycle Settings keeps a failed-save message visible while it checks a retry and identifies invalid fields without hiding keyboard focus.
 
@@ -80,6 +84,7 @@ No new features have been introduced, and the database structure remains unchang
 ## Users And Permissions
 
 - Clearer error messages when creating or renaming a Role using a name that already exists.
+- After a Role change is saved, the message explains which email notices were queued. It does not imply they were delivered and points to Email Settings if you need to check delivery setup.
 
 ## Help And Guides
 
