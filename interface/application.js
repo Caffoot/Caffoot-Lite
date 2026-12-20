@@ -16445,7 +16445,7 @@ void (async () => {
         catch (_) { return false; }
       }
       return value.length<=253&&value.split('.').every(label=>
-        /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label));
+        /^[a-z0-9-]{1,63}$/i.test(label)&&!label.startsWith('-')&&!label.endsWith('-'));
     }
     if(field.name==='security')return field.value!=='none'||!form.elements.authenticate.checked;
     if(field.name==='insecureConfirmed')return field.checked;
