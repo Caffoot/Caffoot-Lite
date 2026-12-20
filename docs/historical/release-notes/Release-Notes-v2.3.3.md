@@ -8,7 +8,7 @@ No new features have been introduced, and the database structure remains unchang
 
 - The sidebar menu announces whether it is expanded or collapsed when the application first opens.
 - The main Settings & Data, Devices, IPAM and Network Racks tabs support arrow keys, Home and End. Keyboard focus follows the selected tab when the view changes.
-- In Permissions, Audit Trail, the Devices dashboard and the selected rack view, use arrow keys to move between tabs. Focus stays on the selected tab.
+- In Permissions, Audit Trail and the Devices dashboard, use arrow keys to move between tabs. Focus stays on the selected tab.
 - Screen readers no longer announce an extra hidden control for a searchable list.
 
 ## Dashboard

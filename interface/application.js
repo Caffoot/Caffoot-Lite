@@ -2041,7 +2041,7 @@ function hierarchyValidateTypes(subnets) {
         });
 
         const keyboardSectionTabs = [
-            'select-settings-tab','select-device-section','select-ipam-section','select-rack-section','select-users-section','audit-section','device-intelligence-tab','select-rack-tab'
+            'select-settings-tab','select-device-section','select-ipam-section','select-rack-section','select-users-section','audit-section','device-intelligence-tab'
         ].map(action=>`[role="tab"][data-action="${action}"]`).join(',');
         document.addEventListener('keydown',event=>{
             const tab=event.target.closest('#main-content [role="tab"]');

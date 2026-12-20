@@ -556,8 +556,14 @@ async function checkPlacement(session, rackId) {
   const beforeFaceEdit = savedRecords(await state(page));
   await page.evaluate(id => openAssignDeviceModal(id, 5, 'rack-test-moving'), rackId);
   await page.locator('#assign-face').selectOption('front');
-  assert.equal(await page.locator('#assign-u-start').inputValue(), '');
-  assert.match(await page.locator('form[data-form-action="assign"] [data-form-error]').innerText(), /Choose another Start U/);
+  const currentStart = page.locator('#assign-u-start');
+  const assignmentHint = page.locator('#rack-assignment-position');
+  assert.equal(await currentStart.inputValue(), '');
+  assert.ok(await assignmentHint.isVisible());
+  assert.match(await assignmentHint.innerText(), /Choose another Start U/);
+  assert.equal(await currentStart.getAttribute('aria-invalid'), 'true');
+  assert.match(await currentStart.getAttribute('aria-describedby'), /rack-assignment-position/);
+  assert.equal(await page.locator('form[data-form-action="assign"] [data-form-error]').innerText(), '');
   await submit(page, 'form[data-form-action="assign"]');
   assert.ok(await page.locator('form[data-form-action="assign"]').isVisible());
   assert.deepEqual(savedRecords(await state(page)), beforeFaceEdit);
