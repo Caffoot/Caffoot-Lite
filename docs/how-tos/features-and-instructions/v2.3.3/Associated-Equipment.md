@@ -15,7 +15,7 @@ See [Roles And Permissions](Roles-Section-Permissions-and-MFA.md), [Optional Fea
 
 ## View A Device's Accessories
 
-1. Open **IT → Devices** and open the actual Device's details. Check its name and identifying information before changing its equipment.
+1. Go to **IT → Devices** and open the Device's details. Check its name and identifying information before changing its equipment.
 2. Choose **Associated Equipment**. The first table shows current associations, their **Outstanding** quantities, **Issued To** holder and **Issue Date**.
 3. Review **Association History** for earlier holders and resolved equipment. It retains the original issue, quantity, original holder, association date and recorded technician, followed by recorded returns, preparation and write-offs.
 4. If a former assignment still has outstanding associated equipment, use its available **Return Equipment** or **Write Off** action in the history table to resolve the actual situation. A Device's empty current association table does not by itself prove every former accessory was resolved.
@@ -53,7 +53,7 @@ Use this route when the right equipment has already been issued to this exact ho
 4. Check the original **Issued To** holder against the Device’s current assignment. For Department custody, the original issue must match an eligible Department currently sharing the Device.
 5. Choose **Add Equipment**, then check the association on the Device.
 
-The entire outstanding original issue is linked. If three mice remain outstanding on that issue, this action links that issue's three; it is not a way to select one mouse from the line or move it to another person. No further stock is issued or deducted. If the list says **No Eligible Issued Equipment**, check the original recipient, outstanding balance and existing associations rather than creating a second issue.
+The entire outstanding original issue is linked. If three mice remain outstanding on that issue, all three are linked. You cannot select just one mouse from that issue or move it to another person. No further stock is issued or deducted. If the list says **No Eligible Issued Equipment**, check the original recipient, outstanding balance and existing associations rather than creating a second issue.
 
 In both routes, **Cancel** abandons unsaved work; a discard prompt lets you keep editing. A stale or failed save leaves existing records unchanged. Reload after a holder or stock change and select the equipment again using current information.
 
@@ -116,7 +116,7 @@ To reassign a Device directly, you need **Devices Edit**. If the Device has stoc
 
 ## Relationship And Cancellation Limits
 
-**Add Equipment** links the original outstanding issue as a whole; it has no partial-line split, generic unlink or accessory transfer button. Use actual returns/write-offs and new issues when physical custody changes. A current empty table can coexist with outstanding history from an earlier holder. Successful association changes no Device identity, and linking an already-issued line changes no Ready or held quantity. All saved returns/write-offs remain even if a later Add Equipment or handover is cancelled.
+**Add Equipment** links the original outstanding issue as a whole; you cannot split the issue, unlink it directly or transfer the accessories here. Use actual returns/write-offs and new issues when physical custody changes. A current empty table can coexist with outstanding history from an earlier holder. Successful association changes no Device identity, and linking an already-issued line changes no Ready or held quantity. All saved returns/write-offs remain even if a later Add Equipment or handover is cancelled.
 
 A shared Device has one custody period. An already-issued standalone accessory must belong to an eligible Department currently sharing it; a new Issue And Associate for multiple Departments uses that Device custody as its recipient. The association follows the current Department selection during that custody, while the original issue label remains historical. It does not make separate physical copies or move old tickets to the new holder. Employee visibility is restricted through [My Equipment](Device-Assignments-and-My-Equipment.md#visibility-empty-results-and-permission-changes); full ticket instructions remain in their specialised guide.
 

@@ -113,7 +113,7 @@ Existing accounts with reserved usernames keep their usernames and can still sig
 
 | Tab | What To Review Or Change |
 | --- | --- |
-| Personal Details | Read-only Sign-In Username, First Name, Surname, Display Name and Email Address, with verification shown below the email input. **Save Personal Details & Close Window** saves changed details before closing; the button reads **Close Window** when details are unchanged. |
+| Personal Details | The **Sign-In Username** is read-only. You can edit **First Name**, **Surname**, **Display Name** and **Email Address**. The verification status appears below **Email Address**. **Save Personal Details & Close Window** saves changed details before closing; the button reads **Close Window** when details are unchanged. |
 | Roles | Assigned Roles and the existing individual role-change previews and confirmations. |
 | Permissions | Inherited, Override and Effective section levels. Individual changes still require the existing review and confirmation. |
 | Account Controls | Employment Status, Enable Login/Disable Login, administrator eligibility, Reset Password and Delete User, with their existing restrictions. |
@@ -207,7 +207,7 @@ The server checks the proposal again at confirmation. Another administrator's ch
 
 Successful permission changes are saved with their attributed history and required session changes. Membership changes always end the target's sessions; other role or override changes end sessions when effective rights or MFA requirements change. A rename or a grant masked by an override does not necessarily end sessions. The preview describes the actual consequences.
 
-Notification feedback is separate from saving access. **Notices Queued** means accepted for outgoing processing, not delivered. **Coalesced** notices have been combined; **Not Queued** indicates unsuccessful queue admission. Missing SMTP configuration or an unverified email does not reverse a saved permission change. Investigate through administrator email settings and private delivery records; do not repeat an access change merely to request another notification.
+Notification feedback is separate from saving access. **Notices Queued** means accepted for outgoing processing, not delivered. **Coalesced** notices have been combined; **Not Queued** means the notice was not added to the send queue. Missing SMTP configuration or an unverified email does not reverse a saved permission change. Investigate through administrator email settings and private delivery records; do not repeat an access change merely to request another notification.
 
 ## Enable, Disable Or Delete A Login
 
@@ -409,7 +409,7 @@ If no email arrives, check the junk folder and ask your administrator to check y
 
 ### Password Values And Lost Authenticators
 
-Use long, unique passwords and communicate initial or temporary values privately. Caffoot Lite rejects an empty password; it does not display or enforce a documented minimum length, complexity score or mandatory expiry period. Password and confirmation must match exactly. A mandatory replacement must differ from the temporary password. Initial account creation does not itself set the assisted-reset mandatory-change flag; ask the new user to change their initial password in My Account.
+Use long, unique passwords and communicate initial or temporary values privately. Caffoot Lite rejects an empty password; it does not display or enforce a documented minimum length, complexity score or mandatory expiry period. Password and confirmation must match exactly. A mandatory replacement must differ from the temporary password. A newly created account does not require the person to change their initial password at sign-in. Ask them to change it in **My Account**.
 
 An emailed eight-digit recovery code is a password-recovery proof, not a backup authenticator code. There is no user-facing set of downloadable MFA recovery codes or administrator MFA-reset button in these account controls. A lost required authenticator prevents email recovery as well as normal sign-in. Contact the system operator privately; the [host-only recovery reference](#recover-administrator-access) has limited eligibility and is not a general account bypass. Do not delete an account, create duplicate Staff or remove permissions as an improvised recovery procedure.
 
@@ -484,12 +484,12 @@ After signing in, reopen the record and check its saved state before trying the 
 | An account is missing from Permissions | Open Staff Members, search for the sign-in username, and use View Details → Manage Permissions. Permissions contains the overview and reusable roles. |
 | No inventory after account creation | New accounts have Staff Member only. Ask an administrator to review section grants and switches. Your own My Account and eligible My Equipment are separate. |
 | IT Staff shown, but one section remains Read or No Access | Review the override and current role definition. An access-preserving upgrade or deliberate exception may explain it. Remove an override only through an intentional reviewed change. |
-| Read configured, but sign-in requires an authenticator | Wider Read requires MFA ; any enabled additional role also makes it mandatory. Complete enrolment. |
+| Read configured, but sign-in requires an authenticator | Wider Read requires MFA; any enabled additional role also makes it mandatory. Complete enrolment. |
 | Disabled role, but a section remains readable | Another enabled role or individual override may supply access. Review the effective level. |
 | Feature Disabled beside a configured permission | An administrator must review Optional Features. Editing a role does not turn it on. |
 | IPAM, rack or Device action unavailable in a form | Check that section's permission, feature state and record-specific restrictions. Do not broaden unrelated rights to bypass the error. |
 | Preview changed or expired | Nothing was saved by that rejected confirmation. Review the refreshed impact, or reload if unavailable. |
-| Saved change, but no email | Review notification feedback, verified address and outgoing email privately. Queue admission is not delivery; the access change remains saved. |
+| Saved change, but no email | Review notification feedback, verified address and outgoing email privately. A queued notice has not necessarily been delivered. The access change remains saved. |
 | Remove MFA unavailable | Required access or an enabled additional role may prevent removal. Enrolment does not disappear automatically after role changes. |
 | Password accepted but authenticator code rejected | Follow the [authenticator time checks](Roles-Section-Permissions-and-MFA.md#if-an-authenticator-code-is-rejected) before considering account recovery. Repeated attempts can be throttled. |
 | Recovery email absent | Review eligibility and delivery with the administrator privately. A neutral response reveals neither. Resending does not reset failure limits. |

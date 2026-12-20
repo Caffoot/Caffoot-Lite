@@ -4,7 +4,7 @@ Staff Members is the directory of people who may hold equipment. Use it to recor
 
 | Record | Purpose |
 | --- | --- |
-| Staff Member Directory Record | The person, optional Department and equipment relationships. |
+| Staff Member Directory Record | The person’s details, optional Department and assigned equipment. |
 | Caffoot Login | The account used to sign in, with a fixed sign-in username, password, MFA and access settings. |
 | Staff Member Role | The baseline security role assigned to ordinary logins. It does not grant access to the Staff directory or general inventory. |
 
@@ -28,7 +28,7 @@ Collect known work details before starting. Do not enter passwords, recovery cod
 5. Read **Personal Details**, **Organisation** and, where authorised, **Caffoot Login**. Equipment panels require independent equipment access.
 6. Choose **Back To Staff Members** to return to the list.
 
-**No matching Staff Members.** means the current search/status combination has no rows; clear the search and choose All Statuses before adding another record.
+**No matching Staff Members.** means nobody matches your search and status filter. Clear the search and choose **All Statuses** before adding another record.
 
 **No Department**, **No Email Recorded** and **Name Not Recorded** describe missing details. Administrators see linked usernames and **Linked Login** or **No Login** beside the Staff status. Account status, authenticator enrolment and assigned roles appear in the administrator’s Caffoot Login card.
 
@@ -62,7 +62,7 @@ An active Staff Member with a linked active login can show their current profile
 | Location | Optional directory location. It does not move assigned Devices or change their Location field. |
 | Staff Status | Active or Left Company. Left Company disables a linked login; reactivation leaves it disabled. |
 
-Names allow up to 100 characters each; Job Title 120, Telephone Number 100, Location 200 and Email Address 254. Use printable text without control characters. A nonblank email needs an address in a valid form such as `alex.morgan@example.org`; `alex@` is invalid. Existing migrated blank names may remain blank until the true name is known.
+Names allow up to 100 characters each; Job Title 120, Telephone Number 100, Location 200 and Email Address 254. Use printable text without control characters. If you enter an email address, use a valid address such as `alex.morgan@example.org`; `alex@` is invalid. Existing migrated blank names may remain blank until the true name is known.
 
 **Cancel** or **Back To Staff Members** leaves without saving. If you have changed the form, choose **Keep Editing** or **Discard Changes** before leaving. If validation rejects a save, correct the identified field and try again. Record-wide problems appear once for the form. A failed save does not leave a partial Staff record.
 
@@ -74,7 +74,7 @@ For a fictional example, create **Alex Morgan**, select **Accounts**, enter `ale
 
 ## Create And Link An Optional Caffoot Login
 
-The combined form reuses existing account security and links the login to the person holding their equipment.
+This form links the login to the Staff record, including any existing equipment assignments. The usual account security rules still apply.
 
 1. As an authorised administrator with Staff Members Edit, start **+ Add Staff Member**, or open an existing unlinked person's **Staff Details → Create Login**.
 2. Review the Staff details and confirm **Staff Status: Active**. Creating or linking a login for Left Company Staff is rejected. For an existing person, confirm this is the record holding their equipment.

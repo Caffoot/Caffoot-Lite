@@ -85,6 +85,7 @@ No new features have been introduced, and the database structure remains unchang
 - Clarified the differences between password recovery and administrator account recovery.
 - Corrected documentation navigation on smaller screens.
 - Updated user and technical documentation to reflect the application's existing behaviour.
+- Made guidance clearer for installing and recovering Caffoot Lite, returning stock, reporting on Service Desk activity and correcting an inventory import.
 - Clarified how Staff, Devices and Stock records affect whether a Department can be deleted.
 
 ## Technical Maintenance

@@ -74,7 +74,7 @@ Import has been tested with genuine published v1.3.3 exports containing fictiona
 
 An existing Device can have Staff or Department assignment history, a handover, a stock link or movement history, associated equipment, a Supplier association, Lifecycle information or Service Desk ticket history. Those relationships still count when an optional feature is switched off. The import keeps an identical reviewed Device record, its stored revision and its linked records.
 
-If the reviewed backup changes or omits any protected Device, Caffoot Lite rejects the entire replacement. **Backup Import Could Not Continue** lists each affected Device, **changed in the backup** or **missing from the backup**, and its protected relationship types. For example, the Reception Desktop could be missing from a backup while a renamed Workshop Laptop could conflict with its Lifecycle record. The dialogue confirms that no inventory or associated records have changed. Replacement can also be rejected at confirmation if someone records a new relationship after your preview. Permissions and protected relationships are rechecked under the write lock; the preview is not a reservation or a guaranteed successful confirmation. A rejected import saves none of its proposed replacement, and invalid or expired reviews must be started again from the original file.
+If the reviewed backup changes or omits any protected Device, Caffoot Lite rejects the entire replacement. **Backup Import Could Not Continue** lists each affected Device, **changed in the backup** or **missing from the backup**, and its protected relationship types. For example, the Reception Desktop could be missing from a backup while a renamed Workshop Laptop could conflict with its Lifecycle record. The dialogue confirms that no inventory or associated records have changed. Replacement can also be rejected at confirmation if someone records a new relationship after your preview. Caffoot Lite checks your permissions and the protected relationships again when you confirm. A preview does not reserve any records or guarantee the import will succeed. A rejected import saves none of its proposed replacement, and invalid or expired reviews must be started again from the original file.
 
 ![Backup Import Could Not Continue lists a missing Reception Desktop with a Supplier association and a changed Workshop Laptop with a Lifecycle record.](../../../development-handovers/evidence/stage-6-2/04-protected-import-rejection.png)
 
@@ -193,7 +193,7 @@ sudo tar --numeric-owner -df "$BACKUP" -C "$DATA"
 printf '%s\n' "$BACKUP"
 ```
 
-Stop if any command fails or tar reports differences. The archive must contain `./caffoot.sqlite3` and the complete data directory, including hidden files, any remaining SQLite journal files, the TLS certificate and private key, SMTP settings and account-email key when present. The compare command checks the archive against the stopped source. Do not omit private files or change their permissions.
+Stop if any command fails or tar reports differences. The archive must contain `./caffoot.sqlite3` and the complete data directory, including hidden files, any remaining SQLite journal files, the TLS certificate and private key, SMTP settings and account-email key when present. The compare command checks that the archive matches the files on disk while Caffoot Lite is stopped. Do not omit private files or change their permissions.
 
 ### 3. Restart And Keep The Backup Safe
 
@@ -203,7 +203,7 @@ sudo docker start caffoot-lite
 
 Confirm the application becomes healthy and your existing accounts and records are available. Keep the archive, matching image and saved stack settings in protected storage outside this host. The archive contains private account, MFA, inventory and potentially email credentials and ticket data. Keep it access-controlled; never upload it to GitHub.
 
-A readable archive is not proof of recovery. Practise the [restore procedure](#restore-a-complete-installation) with a separate target before relying on the backup. Caffoot Lite has no complete Docker backup export in the browser. Account details, permissions, staff, inventory, tickets and attachment BLOBs, email templates and branding are stored in SQLite; a standalone inventory JSON cannot recover them. Backups taken while the application writes data are not covered by this example. See [Version And Recovery Limits](#version-and-recovery-limits).
+A readable archive is not proof of recovery. Practise the [restore procedure](#restore-a-complete-installation) with a separate target before relying on the backup. Caffoot Lite has no complete Docker backup export in the browser. SQLite stores account details, permissions, staff, inventory, tickets and their attachments, email templates and branding. A standalone inventory JSON file cannot restore the complete database. Backups taken while the application writes data are not covered by this example. See [Version And Recovery Limits](#version-and-recovery-limits).
 
 ## Restore A Complete Installation
 
@@ -288,6 +288,6 @@ The stopped-volume recovery approach has been tested on specific AMD64 and ARM64
 | TLS fingerprint differs | Check the expected restored TLS pair and actual endpoint. Do not approve a changed identity until independently verified. |
 | Private SMTP/key file cannot be read | Check ownership and restrictive regular-file modes; do not make credentials world-readable or omit the file to suppress an error. |
 | Ticket attachment or branding/photo missing | Verify the complete database and correct snapshot, account permissions/feature switches and original file bytes. An inventory JSON cannot reconstruct those records. |
-| Integrity, permissions or record checks fail | Keep the recovered target stopped and preserve the original backup/source. Obtain a source-supported resolution; no generic repair, row editing or downgrade workaround is established by this guide. |
+| Integrity, permissions or record checks fail | Keep the recovered target stopped and preserve the original backup/source. Ask for help with your specific installation. Do not edit the database by hand or try an older version as a repair. |
 
 [New Installation](Installation.md) · [Installation Time Zone](Service-Desk-Time-Zone.md) · [Service Desk Administration](Service-Desk-Administration.md) · [User Guides](README.md)

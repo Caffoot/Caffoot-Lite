@@ -74,7 +74,7 @@ An administrator can still open **Dashboard** with every optional feature off. *
 4. Wait for the save to finish. The interface reports **Optional feature setting saved.** and the card displays **Enabled**. There is no separate page-wide Save button. When Equipment Lifecycle is enabled, its card also offers **Lifecycle Settings**; enabling the card alone does not configure warranty or replacement warning periods.
 5. Open the feature from the navigation and check that the intended accounts have the necessary section permissions. An administrator can change those permissions separately through **Staff → Permissions** if required.
 
-Controls are temporarily unavailable while a setting is being saved. If saving fails, read the error and check the reloaded card state before trying again. A failed request does not justify assuming the feature is enabled.
+Controls are temporarily unavailable while a setting is being saved. If saving fails, read the error and check the reloaded card state before trying again. If saving fails, do not assume the feature is enabled.
 
 ### Disable Or Re-Enable A Feature
 
@@ -150,7 +150,7 @@ A previously basic address remains editable after IPAM is enabled. You may chang
 
 ### Read Basic IPs Outside Subnets
 
-Open **IPAM → Overview → Basic IPs Outside Subnets**. This read-only figure counts saved, non-empty basic Device addresses outside every configured managed subnet. It excludes Devices with no IP and basic addresses already inside an existing managed network.
+Open **IPAM → Overview → Basic IPs Outside Subnets**. This count shows saved basic Device addresses that fall outside all configured managed subnets. It excludes Devices with no IP and basic addresses already inside an existing managed network.
 
 For example, a basic `192.0.2.10` counts when no managed subnet contains it. After an authorised editor creates the fictional `192.0.2.0/24` subnet, the count falls even though the Device is still basic. A lower count therefore does not prove that linking has happened. Check the Device's association and IPAM allocation separately.
 

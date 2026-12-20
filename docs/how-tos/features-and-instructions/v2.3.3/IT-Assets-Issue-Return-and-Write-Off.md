@@ -201,7 +201,7 @@ If you leave a changed preparation form before saving, choose **Keep Editing** t
 
 Held equipment leaves its actual held state and cannot remain Ready. An issued individual Asset or assigned Device is written off directly: its outstanding issue or assignment closes without recording a return or adding stock. Damaged quantities physically received from a quantity issue use the mixed Return Equipment form.
 
-The Device record, specifications, original holder and prior history remain. Operational status and other Device associations are retained; writing off a Device does not automatically write off its accessories. An explicitly selected Device which was never recorded as stock gets a write-off fact without a receipt or opening stock balance.
+The Device record, specifications, original holder and prior history remain. Operational status and other Device associations are retained; writing off a Device does not automatically write off its accessories. If you select a Device that was never recorded as stock, Caffoot Lite records the write-off without creating a receipt or recording the Device as previously held in stock.
 
 Write-off history is permanent. A genuine write-off has no general reactivation or disposal workflow. Use [Correct Movement](IT-Assets-Correct-Movement.md) for eligible quantity-recording mistakes; a quantity correction cannot remove or recreate an individual Device. Do not record a fictitious return or receipt to reverse a write-off.
 
@@ -256,7 +256,7 @@ All issue/return/preparation/write-off quantities are whole units: positive for 
 | The issue quantity exceeds availability | Check **Ready To Issue For This Item**, not the organisation total or Physically Held. Complete real checks first, or reduce the issue. Registered Devices require their separate reissue workflow. |
 | A recipient is missing | Check **Assign To**, the search text and whether the Staff Member is active or the Department unarchived. The restricted picker does not grant directory access. |
 | The return exceeds outstanding equipment | Check that you selected the correct original issue. Return only what came back. Investigate a recording mistake through **Correct Movement**. |
-| Ready plus damaged exceeds returned | Reduce the disposition quantities. The remaining returned quantity is calculated automatically and stays unavailable pending checks. |
+| Ready plus damaged exceeds returned | Reduce the quantities marked ready to issue or damaged. The remaining returned quantity is calculated automatically and stays unavailable pending checks. |
 | A returned computer cannot become Ready | Complete its working and data preparation confirmations. A receipt-readiness adjustment cannot bypass preparation for returned equipment. |
 | Stock, holder or Device changed while the form was open | Reload the stock or original issue and review fresh figures before saving. A rejected action does not partly apply its requested changes. |
 | A Device is being edited | Finish or cancel the existing Device edit, or wait for its technician, then reload. Do not create another Device to bypass the reservation. |

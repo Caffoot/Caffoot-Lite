@@ -58,11 +58,11 @@ A successful test means SMTP accepted that test message for sending. It does not
    | **Insert Link** | Opens a dialogue for a full `https://` address. Select text first to give the link a label. Without a selection, the address becomes the link text. |
 
 4. In **Insert Link**, enter a trusted address such as `https://support.example.invalid/help` for a fictional example. Choose **Insert Link** to apply it, or **Cancel** or Escape to close the dialogue. Service Desk templates also accept the exact `{{ticket_link}}` token in **Link Address**. Actual ticket access is checked when a signed-in recipient opens a ticket. Links in the on-screen sample are displayed without opening their destinations.
-5. Check **Live Email Preview** for the subject, sample recipient, shared branding, wording and **Required Notification Details**. Caffoot Lite adds those details automatically. The preview follows the current editor text, including unsaved changes. If the editor contains an invalid variable or link, correct the message shown below the preview.
+5. Check **Live Email Preview** for the subject, sample recipient, shared branding, wording and **Required Notification Details**. Caffoot Lite adds those details automatically. The preview follows the current editor text, including unsaved changes. For an invalid variable or link, follow the error beside the affected field, then check the preview again.
 
 ## Insert Or Copy A Variable
 
-A variable is a token in double braces. For example, `{{ticket_number}}` becomes `SD-0048` in a sample. When an eligible real message is rendered, only values authorised for that template and recipient are used. An optional value that is missing becomes empty. Write sentences that will still make sense if the optional value is absent.
+A variable is a token in double braces. For example, `{{ticket_number}}` becomes `SD-0048` in a sample. In a real email, Caffoot Lite uses only the values allowed for that template and recipient. An optional value that is missing becomes empty. Write sentences that will still make sense if the optional value is absent.
 
 1. Choose the template and find **Available Variables** below the body. Each entry shows its name, the exact token and what it means.
 2. Put the cursor where you want the token in **Email Subject** or **Email Body**. Select **Insert** beside the variable, or choose it from **Insert Placeholder** in the toolbar. When starting from the body with no cursor position, the editor adds the token at the end.
@@ -93,7 +93,7 @@ A variable is a token in double braces. For example, `{{ticket_number}}` becomes
 1. After editing, check **Unsaved Changes** and preview your wording. Choose **Save As Draft**. The saved version replaces the previous draft for this template. The currently published wording continues to be used for eligible account and Service Desk emails.
 2. **Saved Draft Ready** means a draft is stored. You can reopen this template later to continue editing. A draft can be incomplete. Fill in both **Email Subject** and **Email Body**, and save again, to enable **Publish**.
 3. Review the sample and, if you can, send a test email. Choose **Publish** when you want Caffoot Lite to use this wording. It becomes the published version, and the saved draft is cleared.
-4. Look for **Published** or **Published Default**. **Published Default** means the built-in wording is active. If another administrator changes the template while you are editing it, the app rejects your stale save or publish. Reopen Email Templates, check their changes and apply yours again if needed.
+4. Look for **Published** or **Published Default**. **Published Default** means the built-in wording is active. If another administrator changes the template while you are editing it, Caffoot Lite stops you from overwriting that newer version. Reopen Email Templates, check their changes and apply yours again if needed.
 5. If you choose another template or leave Email Templates while you have unsaved edits, Caffoot Lite asks whether to discard them. Cancel the prompt to stay with those edits. Saved drafts remain available.
 
 ![Ticket Closed with its saved draft and updated subject in the live preview.](../v2.3.2/screenshots/email-template-saved-draft-desktop-light.png)
@@ -144,9 +144,9 @@ For the sign-in and recovery steps, see [Roles, Section Permissions And MFA](Rol
 
 1. In **Company Branding**, choose **Upload Logo**. Select a PNG or JPEG file up to 2 MB. Use a copy suitable for display at up to 180 × 72 pixels. Large or damaged images may need to be resized or exported again.
 2. Check the logo in **Shared Branding Preview**. Caffoot Lite preserves its proportions, scales it down to fit the display area and leaves a smaller image at its original size. On a narrow screen the logo shrinks further if needed.
-3. Choose **Save Company Branding**. The managed logo is embedded in supported HTML emails, and recipients can still read a plain-text alternative. An email client’s image settings may affect whether it shows the logo.
+3. Choose **Save Company Branding**. Caffoot Lite includes the logo in supported HTML emails. Recipients can still read the plain-text version. An email client’s image settings may affect whether it shows the logo.
 4. To replace it, choose **Upload Logo** again, check the replacement and save. To remove it, choose **Remove Logo**, check the company-name heading in the preview and save. The company name, colours and footer keep their current values.
-5. If the logo is rejected, check the format, file size and image dimensions. The server rejects images above 16,777,216 pixels to bound the work needed to open them. Renaming a different image format to `.png` or `.jpg` will not change its contents. Try exporting a new PNG or JPEG from your image editor and choose it again.
+5. If the logo is rejected, check the format, file size and image dimensions. The maximum image size is 16,777,216 pixels in total. Renaming a different image format to `.png` or `.jpg` will not change its contents. Try exporting a new PNG or JPEG from your image editor and choose it again.
 
 ![Maplebrook’s fictional PNG logo in the shared branding preview, displayed at 180 by 72 pixels.](../v2.3.2/screenshots/email-company-branding-logo-desktop-light.png)
 

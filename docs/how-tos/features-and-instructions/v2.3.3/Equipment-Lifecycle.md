@@ -40,7 +40,7 @@ All four dates are optional. Enter a valid calendar date. Purchase Date and Orig
 ### Set Or Remove A Manual Replacement Override
 
 1. As an Administrator with **Devices Edit**, open **Edit Device → Hardware → Equipment Lifecycle**.
-2. Enter the fixed **Planned Replacement Date**. Check the **Manual Replacement Override** indicator, then choose **Save Device**. Later edits to the baseline or type lifespan leave this fixed date in place.
+2. Enter the fixed **Planned Replacement Date**. Check the **Manual Replacement Override** indicator, then choose **Save Device**. Later changes to the date used in the calculation or to the Device Type's lifespan leave this fixed date in place.
 3. To return to normal calculation, reopen the same section and select **Use Calculated Date**. Review the proposed date or **Not recorded**, then select **Save Device**. Cancelling and discarding the draft keeps the previous saved override.
 
 **Example.** A router covered by a contract will be replaced on 30 June 2030. Save that date as an override. If the contract plan changes, select **Use Calculated Date** and save to put the router back on the type lifespan schedule.
@@ -135,7 +135,7 @@ Creating a new custom type called **Server**, or renaming a different type to **
 
 ## Missing Dates, Rejections And Effects On Equipment
 
-Clearing an optional Purchase Date, Original In Service Date or Warranty Expiry is supported through Edit Device and normal Save. To clear a fixed replacement override, an administrator uses **Use Calculated Date** and saves. A blank baseline or lifespan gives no calculated replacement; a calculation beyond the supported four-digit calendar range also gives no date. Blank warranty/replacement dates generate no corresponding warning, so an empty warning list is not a complete-date or safe-equipment certificate.
+Clearing an optional Purchase Date, Original In Service Date or Warranty Expiry is supported through Edit Device and normal Save. To clear a fixed replacement override, an administrator uses **Use Calculated Date** and saves. A blank baseline or lifespan gives no calculated replacement; a calculation beyond the supported four-digit calendar range also gives no date. A missing warranty or replacement date produces no warning for that date. An empty warning list does not mean all dates are recorded or that the equipment is safe.
 
 For example, **29/02/2024** is valid, **29/02/2023** is rejected, and tomorrow is invalid for Purchase Date/Original In Service Date under UTC today. Warranty Expiry and an administrator's manual Planned Replacement Date can be in the past or future; there is no additional mandatory purchase/service/warranty chronological ordering. A lifespan of zero, a fractional year, 101 years or negative warning days is rejected. Blank lifespan is allowed; zero warning days means due today plus already overdue/expired items. **No Devices match the current selection.** can result from filters, missing dates or no warnings; Clear Filters restores the default warning selection, not every Device without dates.
 

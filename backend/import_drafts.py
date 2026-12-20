@@ -29,13 +29,13 @@ class ImportDrafts:
 
     def _get(self, draft_id, cookie_header):
         if not isinstance(draft_id, str):
-            raise ValueError("Unknown or expired import draft")
+            raise ValueError("This import review is no longer available. Select the export file again to start a new review.")
         draft = self._drafts.get(draft_id)
         if (draft is None or draft["expires"] <= time.monotonic() or
                 not secrets.compare_digest(
                     draft["session"], self._identity(cookie_header)
                 )):
-            raise ValueError("Unknown or expired import draft")
+            raise ValueError("This import review is no longer available. Select the export file again to start a new review.")
         return draft
 
     def begin(self, connection, raw_bytes, *, cookie_header, origin,

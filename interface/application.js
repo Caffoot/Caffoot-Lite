@@ -16015,7 +16015,7 @@ void (async () => {
     if (!file) return;
     if (!canImportLegacyInventory) { showToast('Edit permission is required for Devices, IPAM and Racks.', 'error'); return; }
     if (importDraft) await cancelImport();
-    if (file.size > 10*1024*1024) { showToast('Import file exceeds the supported size.', 'error'); return; }
+    if (file.size > 10*1024*1024) { showToast('Choose an inventory export of 10 MiB or less.', 'error'); return; }
     importWorking=true;
     try {
       const response=await fetch('/api/import/preview',{

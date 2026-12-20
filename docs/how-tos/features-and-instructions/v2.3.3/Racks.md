@@ -8,7 +8,7 @@
 
 Use Network Racks to document enclosures, their physical specifications, accessories and recorded equipment positions. A **rack elevation** is a diagram of the equipment at each height. One **U** is one standard rack unit of vertical space. **Start U** is the lowest numbered unit occupied by an item; a 2U item starting at U5 occupies U5–U6. U1 is at the bottom of the diagram.
 
-The application records front and rear faces independently. Horizontal accessories occupy central U positions. **Vertical 0U** accessories run on a left/right side rail and do not consume central U slots, although their vertical span is recorded. A Device resting on a **Rack shelf** references that actual accessory instead of acquiring its own U footprint.
+The application records front and rear faces independently. Horizontal accessories occupy central U positions. **Vertical 0U** accessories run on a left/right side rail and do not consume central U slots, although their vertical span is recorded. A Device resting on a **Rack shelf** uses that shelf’s position without taking up another rack unit.
 
 This is saved inventory, not live monitoring, automatic discovery, electrical load calculation, a cable connectivity map or a guarantee of physical fit. Measure depth, width, airflow and mounting requirements yourself. Diagram capacity does not prove safe weight, electrical capacity or clearance.
 
@@ -189,9 +189,7 @@ From Rack View you need **Racks Edit** and **Devices Read**. Use **Devices Edit*
 
 ## Record A Device On A Rack Shelf
 
-1. With **Devices Edit** and **Racks Edit**, open the Device editor and go to **General → Mounting & Rack Configuration**.
-2. Select **On A Shelf**. Leave **Rack (Optional)** empty for a standalone shelf. If you choose a rack, you must choose an existing shelf in that rack. Selecting the rack alone is not enough. If the shelf is missing from inventory, record it before saving the Device placement.
-3. Select **Save Device**, then check **Device Details → Location** for the recorded placement. To abandon an unsaved Device change, leave the editor and discard changes if prompted.
+To place a Device on a rack shelf, follow [Record Equipment Resting On A Shelf](#record-equipment-resting-on-a-shelf). For a standalone shelf, leave **Rack (Optional)** empty. To abandon an unsaved Device change, leave the editor and discard changes if prompted.
 
 Existing shelf links stay in place and now display **On A Shelf**. Legacy **Tabletop / Shelf Mounted** records without a shelf link keep their original wording until deliberately changed; they are not silently assigned to a shelf.
 
@@ -205,8 +203,8 @@ Use a shelf for supported physical **On A Shelf** equipment. An actual **Rack sh
 
 1. Open the Device's editor with Devices Edit and Racks Edit. On **General → Mounting & Rack Configuration**, choose **On A Shelf**.
 2. Leave **Rack (Optional)** empty for equipment outside a rack. If choosing a rack, choose its existing shelf. A rack with no shelf cannot substitute for one.
-3. Use **+ Add Rack Shelf** if you need to record a real missing shelf. Complete its existing Horizontal Accessory editor and **Place Accessory**. This saves the shelf immediately and returns you to the Device draft, preserving its editor/reservation.
-4. Select **Save Device**, then check **Details → Location**. It derives the current rack/shelf face and U from the shelf. The Device has no independent U/face footprint.
+3. Use **+ Add Rack Shelf** if you need to record a real missing shelf. Complete its existing Horizontal Accessory editor and **Place Accessory**. This saves the shelf immediately and returns you to the Device draft. Your editing reservation remains in place.
+4. Select **Save Device**, then check **Details → Location**. The Device uses the shelf’s rack, face and U position. It does not occupy a separate position on the rack diagram.
 
 A separately saved shelf remains if you cancel the Device draft. **Duplicate** can copy an eligible shelf association, but creates a separate Device identity; check actual equipment before saving. Read [Devices](Devices.md#shelves-and-recorded-software) for the complete Device-side context.
 

@@ -383,7 +383,7 @@ window.caffootServiceDesk = (() => {
         }
         if (!section.isConnected) return;
         warning.hidden = Boolean(settings.timezone);
-        warning.textContent = 'Set a valid installation time zone (TZ) in your deployment and restart Caffoot Lite. Period reporting and working-time measurements are unavailable while TZ is missing or invalid. Ticket operations are available.';
+        warning.textContent = 'Set a valid time zone (TZ) for this installation, then restart Caffoot Lite. You can still use tickets, but reports and working-time calculations are unavailable until the time zone is set.';
         section.querySelector('[data-support-timezone-description]').textContent = settings.timezone
             ? `Installation Time Zone — ${settings.timezone}` : 'Installation Time Zone — Unavailable';
         updateSupportHours();
@@ -497,9 +497,9 @@ window.caffootServiceDesk = (() => {
         const minutes = available && report.averageSeconds !== null ? Math.floor(report.averageSeconds / 60) : null;
         values.average.textContent = minutes === null ? '—' : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
         notice.textContent = message || (report?.timezoneWarning
-            ? 'Reporting is unavailable. Set a valid installation time zone (TZ) in your deployment and restart Caffoot Lite.'
-            : report && !available ? 'Period reporting is unavailable until your administrator configures the installation time zone.'
-            : report?.durationUnavailable ? 'Average resolution time is unavailable because this period includes a closure without a complete working-time measurement.'
+            ? 'Reports are unavailable until a valid installation time zone (TZ) is set and Caffoot Lite is restarted.'
+            : report && !available ? 'Reports for the selected dates are unavailable until your administrator sets the installation time zone.'
+            : report?.durationUnavailable ? 'Average resolution time is unavailable because at least one ticket closed in this period has no complete record of working time.'
             : '');
         notice.hidden = !notice.textContent;
         rows.innerHTML = available && report.technicians.length

@@ -22,7 +22,7 @@ You need **IPAM Edit** to create/update networks or change independent address a
 
 ## Before You Start And Find Your Networks
 
-IP Address Management (IPAM) records planned address space and saved allocations. It helps your team avoid allocating the same address twice; it does not scan the network, configure routers, provide DHCP or prove that a computer is online.
+Use IPAM to check recorded addresses before assigning a new one. IPAM does not scan your network, configure routers, provide DHCP or tell you whether a device is online.
 
 - An administrator must enable **IP Address Management** in [Optional Features](Optional-Features-and-Link-To-IPAM.md). You need IPAM Read to inspect it and IPAM Edit to change its records, with the account's required MFA verification.
 - Devices and Network Racks are independent features. IPAM alone supports subnets and independent allocations. Device information and Device actions require the corresponding enabled feature/access; IPAM access does not grant general Device editing.
@@ -33,7 +33,7 @@ IP Address Management (IPAM) records planned address space and saved allocations
 3. Open **IP Addresses** and select the required network. Check its CIDR, VLAN, gateway and usable range before editing. For IPv4, search by address or saved hostname and filter the status. A /24 has range controls; other supported prefixes use pages of up to 32 usable addresses. Search/status filters apply to the displayed range or page, so check the other pages if a record seems missing.
 4. Use **Next Available: [address]** to open the suggested address, when one is offered. This suggestion does not reserve it. Another editor may use it before you save.
 
-**CIDR** combines a network address and prefix length. For example, `192.0.2.0/24` has usable host addresses `192.0.2.1`–`192.0.2.254`; the network and broadcast boundaries are not usable hosts. A **gateway** is the router address for that network. A **VLAN** is a numbered logical network association, not an address pool by itself. Use **Add Subnet** to record a network with individual IPs. Use **Create IP Address Block** for CIDR containment, or **Create Network Group** to organise networks by place or purpose.
+**CIDR** combines a network address and prefix length. For example, `192.0.2.0/24` has usable host addresses `192.0.2.1`–`192.0.2.254`; the network and broadcast boundaries are not usable hosts. A **gateway** is the router address for that network. A **VLAN** is a numbered logical network association, not an address pool by itself. Use **Add Subnet** to record a network with individual IPs. Use **Create IP Address Block** to organise subnets within a larger address range, or **Create Network Group** to organise networks by place or purpose.
 
 ### Read Address States And Totals
 
@@ -104,7 +104,7 @@ Consider this fictional documentation example; substitute your approved real net
 1. With IPAM Edit, open **Organise Networks → Create IP Address Block**.
 2. Enter **IP Address Block Name**, for example *Training Networks*, and an aligned **IP Address Block CIDR**, for example `192.0.2.0/24`. A block can be broader than the addressable /23–/30 sizes.
 3. Under **Optional Details**, leave **Parent IP Address Block** at **No IP Address Block**, or choose a strictly larger containing block. Optionally enter a Description. Blocks have no gateway, VLAN or Network Group membership.
-4. Choose **Save IP Address Block**, then select the **IP Address Blocks** view. The new block starts with no explicitly linked children. Creating it does not adopt existing networks contained by its CIDR. **Cancel** leaves inventory unchanged.
+4. Choose **Save IP Address Block**, then select the **IP Address Blocks** view. The new block starts with no linked subnets or smaller blocks. Existing networks within its address range are not linked automatically. **Cancel** leaves inventory unchanged.
 
 ### Choose And Change The Gateway State
 
@@ -197,7 +197,7 @@ An orphaned reservation is a reference to a Device that is no longer present. Or
 
 1. Ensure Devices and IPAM are enabled. For new managed-IP Device creation, you need Devices Edit and IPAM Edit. Open **Devices → Add Device** or the saved Device's editor.
 2. On **Networking → Network Identity**, choose the subnet by name and CIDR. If it is missing, use **Show All Networks**, or clear **Filter By IP Address Block (Optional)** with **All Address Blocks / Standalone Subnets**. To see only standalone choices, select **Networks Without An IP Address Block**. If you need a new subnet and have permission, choose **Create Subnet In IPAM** below **VLAN**. A block groups the choices; you cannot assign an address from a block alone. The read-only **VLAN** comes from the selected subnet or shows **Not Assigned**.
-3. Under **IP Addresses**, use **Choose An Available IP Address**, or enter the exact address in **IP Address**. Both set the same saved primary address. Only a usable host in the selected subnet is accepted. A subnet gateway can belong only to an eligible Firewall, Router or Layer 3 Switch; it is protected from ordinary allocation.
+3. Under **IP Addresses**, use **Choose An Available IP Address**, or enter the exact address in **IP Address**. Both fill the same address field. Nothing is recorded until you save the Device. Only a usable host in the selected subnet is accepted. A subnet gateway can belong only to an eligible Firewall, Router or Layer 3 Switch; it is protected from ordinary allocation.
 4. For the fictional Training Management subnet above, choose or enter **203.0.113.70** for **training-mgmt-switch-01**, provided the address is available and matches the switch's configuration. Do not choose the gateway, an address in the DHCP pool or someone else's allocation. Complete the other Device fields and choose **Save Device**.
 5. Reopen **Device Details → Network** and the subnet's **IP Addresses** grid. Check the saved subnet and that `.70` shows **Static Address** for the Device. If you reserve that same Device IP, it shows **Reserved** instead. Cancelling or discarding unsaved changes leaves both saved records unchanged.
 
@@ -263,7 +263,7 @@ This works inside one subnet; it does not create networks or assign Device ident
 
 1. In **Organise Networks**, select the intended network context and **Bulk Edit Range**. Check the dialogue's IP Address Block, network and VLAN.
 2. Enter **From IP Address** and **To IP Address** as usable addresses in ascending order within that network. The maximum is 512 addresses per operation.
-3. Choose **Allocation Status → Reserve Unassigned Addresses** or **Release Unowned Allocations**. For reservations, optionally enter **Hostname** and **IPAM Notes**. A host offset is appended to the hostname; non-empty entered notes replace notes on eligible reservations. A release retains other existing address metadata.
+3. Choose **Allocation Status → Reserve Unassigned Addresses** or **Release Unowned Allocations**. For reservations, optionally enter **Hostname** and **IPAM Notes**. Caffoot Lite adds a number based on each address to the end of the hostname. If you enter notes, they replace the existing notes on eligible reservations. Releasing an address keeps its other recorded details.
 4. Select **Preview Changes**. Read the eligible count, sample addresses and protected/skipped count. Gateways, Device-owned addresses and conflicting assignments stay protected. Use the individual address editor to review fixed DHCP reservations or static exceptions; the bulk operation does not create them. Zero eligible changes disables confirmation.
 5. Use **Back To Editing** to correct the range, or **Apply 1 Change** or **Apply [number] Changes** to save the eligible set together. Reopen the network and check the results. Cancel/close without applying saves nothing.
 
@@ -337,7 +337,7 @@ Deletion is permanent and can remove active address relationships. It is not a w
 1. Open the exact **Edit Subnet** or **Edit IP Address Block** dialogue and select its **Delete** action.
 2. A block with explicitly linked children cannot be deleted until those relationships are resolved. An independent subnet contained in a block is not its child and is preserved if the empty block is deleted.
 3. A network with independent allocations, reservations, missing/ambiguous ownership or unsafe dependencies shows a blocked notice. Investigate each listed IPAM record instead of deleting it to force the operation. Even a retained Available record with notes can be a dependency.
-4. If the only allocations are matching Device-owned primary addresses, the confirmation lists affected Devices and offers **Move Devices & Delete Subnet**. Here “Move” clears those Devices' active primary IPs, retains the former IP as history metadata and deletes the related active allocations and uniquely linked VLAN. It does not relocate equipment or select replacement addresses. Devices remain in inventory. This established IPAM operation uses IPAM Edit; it does not grant general Device editing.
+4. If the only allocations are matching Device-owned primary addresses, the confirmation lists affected Devices and offers **Move Devices & Delete Subnet**. Here “Move” clears those Devices' active primary IPs, keeps the former IP in the history and deletes the related active allocations and uniquely linked VLAN. It does not relocate equipment or select replacement addresses. Devices remain in inventory. This established IPAM operation uses IPAM Edit; it does not grant general Device editing.
 5. Check every listed effect. Choose **Cancel** if uncertain, or the exact **Delete Subnet**, **Delete IP Address Block** or **Move Devices & Delete Subnet** confirmation only when intended.
 6. Reopen the remaining network and Device records to check the outcome. Current permissions, enabled Devices where detachment is needed, dependency sets, VLAN ownership and active Device edits are rechecked. Stale/changed previews or another editor's reservation reject the entire operation; refresh and review again.
 

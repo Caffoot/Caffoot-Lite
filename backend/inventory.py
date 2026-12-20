@@ -91,13 +91,13 @@ def inspect_export(raw: bytes):
     Metadata is a format gate, not proof that a file was exported by v1.3.3.
     """
     if len(raw) > MAX_BYTES:
-        raise ImportRejected("Export exceeds 10 MiB")
+        raise ImportRejected("Choose an inventory export of 10 MiB or less.")
     try:
         data = json.loads(
             raw, object_pairs_hook=_unique_object, parse_constant=_reject_nonfinite
         )
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise ImportRejected("Invalid JSON export") from exc
+        raise ImportRejected("This file is not a valid JSON export. Check the file or export your inventory again.") from exc
     if not isinstance(data, dict):
         raise ImportRejected("Backup must be a JSON object.")
     _check_keys(data)

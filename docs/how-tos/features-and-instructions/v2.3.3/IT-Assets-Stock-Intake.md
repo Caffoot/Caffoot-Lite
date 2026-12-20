@@ -121,7 +121,7 @@ Stock Inventory currently has no standalone text-search or category-filter toolb
 
 The receiving form requires Model / Description (up to 120 characters), a recognised Equipment Type and Tracking Method, positive whole Quantity Received, valid Date Received and explicit check/ready values. Manufacturer allows 120 characters; Processor 200; Supplier text, Serial Number and Asset Tag 200 each; Receipt Notes 2,000. Nonblank memory/storage must be positive finite values with the displayed unit. Blank is unknown; zero or a negative capacity is invalid. Quantity Received and Minimum Stock Level use whole numbers up to 9,007,199,254,740,991, with the corresponding stock limits also checked at save. Minimum permits zero; receipt quantity does not. Dates must describe completed physical receipt; the ordinary receipt field does not impose a universal no-future-date rule.
 
-Shared specifications and tracking are not a general editable catalogue in this screen. There is no **Edit Specifications** action in this screen. Correct a supported movement quantity through its specialised workflow and a Supplier association through Receipt History; refer other factual metadata problems to the administrator with the receipt reference.
+You cannot edit shared specifications or change how this stock is tracked from this screen. Correct a supported movement quantity through its specialised workflow and a Supplier association through Receipt History; ask your administrator to review other mistakes and give them the receipt reference.
 
 ![Read-only USB Keyboard stock details with held fifty and Ready eight, without a readiness editor.](../v2.2/screenshots/batch-7c/read-only-stock-details.png)
 
@@ -175,7 +175,7 @@ Minimums apply separately to **Quantity-Based Stock** items.
 4. Compare the item's Ready total with its minimum. **Low Stock** appears only when Ready To Issue is strictly below the minimum. Equality does not trigger it.
 5. Use **Overview → Items Below Minimum** to inspect affected items; see the [dashboard guide](IT-Assets-Dashboard.md).
 
-For a minimum of five, five ready is sufficient and four ready produces a warning. Ten physically held with only four ready still produces that warning: awaiting equipment is not available. A threshold-only save records an attributed setting change without inventing a stock movement. There is no compulsory global minimum, automatic purchase or email alert.
+For a minimum of five, five ready is sufficient and four ready produces a warning. Ten physically held with only four ready still produces that warning: awaiting equipment is not available. Changing only the minimum records who changed it, without recording a stock movement. There is no compulsory global minimum, automatic purchase or email alert.
 
 The current readiness hint states that Low Stock compares Ready To Issue with this item's configured minimum.
 

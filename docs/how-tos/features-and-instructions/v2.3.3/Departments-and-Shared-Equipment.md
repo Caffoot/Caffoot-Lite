@@ -61,7 +61,7 @@ The Department retains its identity and existing links. Current holder displays 
 
 An authorised Staff editor receives the limited Department names needed for this form without gaining the general Departments section. Departments Read alone does not permit Staff membership changes.
 
-Moving someone from Accounts to Sales changes their Department-shared equipment visibility on the next My Equipment request. It does not move the Accounts printer, transfer their laptop or alter either Department's equipment assignments. Use the relevant equipment workflow to change an actual holder.
+Moving someone from Accounts to Sales changes which shared Department equipment they see the next time they open **My Equipment**. It does not move the Accounts printer, transfer their laptop or alter either Department's equipment assignments. Use the relevant equipment workflow to change an actual holder.
 
 ![Edit Priya Shah with Department Sales selected while the saved Accounts membership is unchanged until Save.](../v2.2/screenshots/batch-7d/priya-department-change.png)
 
@@ -162,7 +162,7 @@ Archive a Department that should no longer receive new members or equipment, whi
 
 Archive changes status after its own confirmation; it does not save a changed Department Name typed into the editor. Save any rename separately.
 
-Archiving keeps Staff membership, equipment holders, movement dates and history. It does not move members, return stock, close assignments, disable accounts or change permissions. Existing archived membership can remain during an unrelated Staff edit. Shared equipment stays linked to the archived Department; archive does not manufacture personal assignments for its members.
+Archiving keeps Staff membership, equipment holders, movement dates and history. It does not move members, return stock, close assignments, disable accounts or change permissions. Existing archived membership can remain during an unrelated Staff edit. Shared equipment stays linked to the archived Department; archiving does not create personal assignments for its members.
 
 ![Manage Department for Fictional Accounts, with Archive, Cancel and Save Department but no Delete action.](screenshots/department-protected-management.png)
 
