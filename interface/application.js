@@ -2658,7 +2658,7 @@ function hierarchyValidateTypes(subnets) {
                     frame.contentWindow.focus();
                     frame.contentWindow.print();
                 } catch (error) {
-                    showToast('Could not open printing here. Open Caffoot Lite in a new tab, go to Network Racks and choose Print / PDF again.', 'error');
+                    showToast('Could not open printing here. Open Caffoot Lite using your usual address, go to Network Racks and choose Print / PDF again.', 'error');
                 }
             };
             frame.srcdoc = html;
