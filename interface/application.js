@@ -8054,23 +8054,23 @@ function openIpModal(ip) {
                     const error = document.createElement('small');
                     error.className = 'device-editor-field-error';
                     error.id = 'device-editor-field-error';
-                    error.setAttribute('role','alert');
+                    error.setAttribute('role','alert');error.setAttribute('data-validation-message','');
                     error.textContent = message;
                     wrapper.append(error);
                     const controls = [...new Set([control,visibleControl])];
-                    const oldAttributes = controls.map(element=>[element,element.getAttribute('aria-invalid'),element.getAttribute('aria-describedby')]);
-                    for (const [element,,description] of oldAttributes) {
-                        element.setAttribute('aria-invalid','true');
-                        element.setAttribute('aria-describedby',[description,error.id].filter(Boolean).join(' '));
-                    }
+                    const releaseErrors = controls.map(element=>associateValidationError(element,error));
+                    const recordedName = control.id==='dev-name' ? control.value : null;
+                    // Whitespace or case alone does not resolve a missing or duplicate name.
+                    form.deviceEditorErrorName = recordedName === null ? null : recordedName.trim().toLowerCase();
+
                     form.clearDeviceEditorFeedback = () => {
                         error.remove();
-                        for (const [element,invalid,description] of oldAttributes) {
-                            if (invalid===null) element.removeAttribute('aria-invalid');
-                            else element.setAttribute('aria-invalid',invalid);
-                            if (description===null) element.removeAttribute('aria-describedby');
-                            else element.setAttribute('aria-describedby',description);
+                        for (const release of releaseErrors) {
+                            release();
                         }
+                        form.deviceEditorErrorRelated = [];
+                        form.deviceEditorErrorName = null;
+
                         form.deviceEditorErrorScope = null;
                     };
                     form.deviceEditorErrorScope = group || wrapper;
@@ -8108,7 +8108,7 @@ function openIpModal(ip) {
                 });
             },true);
             form.addEventListener('submit', event => {
-                form.clearDeviceEditorFeedback?.();
+                // Keep current feedback visible until validation runs again.
                 const ordinary = document.getElementById('platform-name')?.value || '';
                 if (!isHypervisorHostingEnabledInDeviceForm() && isDeviceEditorHypervisorProduct(ordinary) && ordinary !== form.dataset.originalPlatform) {
                     event.preventDefault();event.stopImmediatePropagation();
@@ -8118,7 +8118,7 @@ function openIpModal(ip) {
             for (const eventName of ['input','change']) form.addEventListener(eventName, event => {
                 if (!event.target.matches('input,select,textarea') || !form.deviceEditorErrorScope ||
                     !(form.deviceEditorErrorScope.contains(event.target) || form.deviceEditorErrorRelated.includes(event.target.id))) return;
-                if (event.target.validity?.valid !== false) form.clearDeviceEditorFeedback?.();
+                if (event.target.validity?.valid !== false && (form.deviceEditorErrorName === null || (event.target.value.trim() && event.target.value.trim().toLowerCase()!==form.deviceEditorErrorName))) form.clearDeviceEditorFeedback?.();
             });
             form.addEventListener('click',event=>{
                 if (event.target.closest('[data-lifecycle-reset]') &&

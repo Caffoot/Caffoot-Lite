@@ -198,4 +198,4 @@ html :is(#app,#modal-container) [data-validation-invalid][aria-invalid="true"] {
 :is([data-validation-message],[data-validation-invalid]) {
     --validation-danger:var(--theme-danger-text,var(--validation-light,#a52626));
 }
-.rack-editor-form,.stock-live { --validation-light:#892020; }
+.rack-editor-form,.stock-live,.device-editor-dialog { --validation-light:#892020; }
