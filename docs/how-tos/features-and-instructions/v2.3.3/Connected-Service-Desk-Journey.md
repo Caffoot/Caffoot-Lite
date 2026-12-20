@@ -2,7 +2,7 @@
 
 <a id="a-connected-service-desk-example--aster-services"></a>
 
-At fictional **Aster Services**, **Alex Morgan** in **Accounts** uses laptop **AST-LAP-014**, issued by technician **Sam Taylor** in the [Connected Equipment Journey](Connected-Equipment-Journey.md). During Alex's continuing personal custody, the laptop's display flickers after waking. The ticket number below is illustrative: use the number your installation actually returns.
+At fictional **Aster Services**, **Alex Morgan** in **Accounts** uses laptop **AST-LAP-014**, issued by technician **Sam Taylor** in the [Connected Equipment Journey](Connected-Equipment-Journey.md). While the laptop is assigned to Alex, its display flickers after waking. The ticket number below is illustrative: use the number your installation actually returns.
 
 This example follows an equipment-linked ticket. For help not tied to equipment, follow [Raise A General IT Request](Service-Desk-Tickets.md#raise-a-general-it-request) instead.
 
@@ -63,7 +63,7 @@ Expected result: Alex can read the visible update; an eligible verified Alex acc
 
 ## 7. Read The Reply And Respond
 
-1. Alex sees an unread-ticket number by **My Tickets**, the applicable tab, and an unread-reply count by the ticket reference. Navigation/tab counts count tickets; the ticket count counts eligible replies, independently of list filters and pages.
+1. Alex sees an unread-ticket number by **My Tickets**, the applicable tab, and an unread-reply count by the ticket reference. The menu and tab badges count tickets with unread replies. The badge beside a ticket counts its unread replies, independently of list filters and pages.
 2. Open the ticket. **Overview** and **History** leave unread replies unread. Select **Updates** and read the successfully loaded conversation. Only the replies loaded in that view are marked as read, and only for Alex.
 3. In **Reply To IT**, enter `The built-in screen still flickers after waking with the external cable disconnected`, then choose **Send Reply**. An eligible current assignee can receive the Employee Reply alert.
 
@@ -72,7 +72,7 @@ Expected result: Alex's acknowledged counts clear; Sam and any other authorised 
 ## 8. Resolve With A Visible Note
 
 1. After the actual repair and checks, Sam opens the ticket and chooses **Close Ticket**. If it is On Hold, first use **Resume Ticket** to restore its previous Open/In Progress status.
-2. In **Resolution Note**, enter a meaningful employee-safe account of the work, for example `Replaced the faulty display cable and checked three wake cycles with Alex; no flicker returned.` Do not record a repair that did not happen.
+2. In **Resolution Note**, enter a clear explanation of the work that you can share with the employee, for example `Replaced the faulty display cable and checked three wake cycles with Alex; no flicker returned.` Do not record a repair that did not happen.
 3. Confirm **Close Ticket**. **Cancel** leaves it open; an empty resolution note is rejected.
 
 Expected result: status becomes **Closed**. The note is employee-visible, retained with this closure attempt and eligible for the closure notification. The actual closer receives **Tickets Closed** credit; Sam's earlier Work Started remains one. If closing is the first action that qualifies as support work, the required visible resolution note can count towards both totals for the technician. There is no need to add a separate update. [Working-time rules](Service-Desk-Administration.md#understand-working-time-measurements)
@@ -88,7 +88,7 @@ Expected result: one ticket number, with a fresh resolution attempt and earlier 
 ## 10. Review Reporting And Recorded History
 
 1. Sam uses **Service Desk Activity → Reporting Period** for the equipment Sam has permission to see. **Current Workload** stays live while period counts use the configured installation time zone.
-2. One creation, closure, reopening, second closure and second reopening within the period gives **1 Tickets Created**, **2 Closure Events**, **2 Tickets Reopened**, and current status Open. It is still one unique ticket. **Technician Activity → Work Started / Tickets Closed** credits actual actors per attempt, independently of assignee.
+2. One creation, closure, reopening, second closure and second reopening within the period gives **1 Tickets Created**, **2 Closure Events**, **2 Tickets Reopened**, and current status Open. It is still one unique ticket. **Technician Activity → Work Started / Tickets Closed** credits the technician who started or closed each attempt, regardless of who was assigned the ticket.
 3. Read **Average Resolution Time** as eligible working time, excluding holds and exclusions. If there are no completed closures in the selected reporting period, a dash is displayed; a genuine zero displays **0h 0m**; an incomplete measurement, including one missing time zone history, is unavailable. Missing/invalid TZ leaves ordinary ticket operations available.
 4. Review ticket **History** for attributed permitted changes and **Updates** for the conversation. The separate application **Audit Trail** records the administrative and inventory changes it supports, not every ticket conversation or application action. A JSON audit export cannot restore an installation.
 

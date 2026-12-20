@@ -139,7 +139,7 @@ Follow [Back up a complete installation](#back-up-a-complete-installation) while
 
 v2.2 uses schema 32. The existing linked-login reconciliation introduced at schema 31 still runs on startup. On startup it checks for existing inactive/Left Company Staff with enabled linked logins. Within the upgrade transaction, it disables those logins and revokes their sessions, email verification/recovery proofs and temporary-password change proofs. Staff identities, assignments, equipment custody, tickets, MFA enrolment and historical records are retained. A new Audit Trail event identifies **Application upgrade** as the actor; original events remain unchanged. Repeated startup does not add duplicate reconciliation events.
 
-If the affected accounts include every active administrator, startup stops with an explicit last-active-administrator conflict and rolls back the transaction. Keep the complete pre-upgrade backup and matching image. Report the conflict to Steve for an approved resolution; do not edit database flags or bypass the safeguard.
+If the affected accounts include every active administrator, startup stops with an explicit last-active-administrator conflict and rolls back the transaction. Keep the complete pre-upgrade backup and matching image. Ask the administrator responsible for your installation to review the conflict. Do not edit database flags or bypass the safeguard.
 
 Reactivation later leaves the login disabled. An administrator must first reactivate Staff and then explicitly use **Enable Login** after reviewing access. See [Staff lifecycle](Staff-Members.md#mark-as-left-company-or-reactivate).
 

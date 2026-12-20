@@ -9,7 +9,7 @@ A verified administrator can enable Suppliers and manage access. Suppliers start
 1. Sign in as an administrator using your authenticator. Open **Settings & Data** → **Optional Features**.
 2. In **Additional Features**, switch on **Suppliers**. Wait for the saved confirmation. **Purchasing** and its **Suppliers** link become available in the workspace sidebar whenever the effective permissions allow it.
 3. To give access to purchasing staff, open **Permissions**. Use **Manage Roles** to give a suitable role **Suppliers Read** or **Suppliers Edit**. To give an individual a different level, open **Manage Permissions** in the person’s **Staff Details** and review its permission overrides. Apply changes through the existing preview and confirmation process. See [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md).
-4. Verify the staff member's effective access after sign-in. **Read** shows company records, locations, contacts, categories and notes. **Edit** adds and changes these records and permits local archive, reactivation and eligible deletion. **No Access** keeps the Supplier section and data unavailable. A deliberate No Access override blocks an inherited role grant. No existing role gains Supplier access automatically.
+4. Verify the staff member's effective access after sign-in. **Read** shows company records, locations, contacts, categories and notes. **Edit** adds and changes these records and lets you archive or reactivate records and delete them when allowed. **No Access** keeps the Supplier section and data unavailable. A deliberate No Access override blocks an inherited role grant. No existing role gains Supplier access automatically.
 5. To suspend Suppliers for the organisation, return to **Optional Features**, switch it off and confirm. Cancel the confirmation to keep the current setting. Switching it on again makes the stored records, categories, statuses and existing permissions available again.
 
 **Example.** Give your purchasing team Edit through a purchasing role. Give a colleague who needs supplier telephone numbers Read through an individual override. A colleague who receives equipment can keep their existing IT Assets permission. The effective permission view shows each section separately.
@@ -46,7 +46,7 @@ You need Suppliers Edit and the feature enabled.
 
 ### Valid Fields And Empty Results
 
-Supplier Name, Location Name and Contact Name are required in their respective forms and allow up to 160 characters. Supplier/Contact role and town/country fields allow 160; Category Name allows 70, Address 400, Postcode 40, Description 4,000 and notes 12,000. Telephone entries allow 80 characters each; email entries 254 each. Use one valid email per line; `jo@` is invalid. Website/professional-link URLs allow up to 2,048 characters and must begin with HTTP or HTTPS, include a host and contain no embedded username/password or spaces. `example.org` alone and `javascript:` links are rejected. Professional links need both a label and URL.
+Supplier Name, Location Name and Contact Name are required in their respective forms and allow up to 160 characters. Supplier/Contact role and town/country fields allow 160; Category Name allows 70, Address 400, Postcode 40, Description 4,000 and notes 12,000. Each telephone number can have up to 80 characters and each email address up to 254. Use one valid email per line; `jo@` is invalid. Website/professional-link URLs allow up to 2,048 characters and must begin with HTTP or HTTPS, include a host and contain no embedded username/password or spaces. `example.org` alone and `javascript:` links are rejected. Professional links need both a label and URL.
 
 Choose **Company-wide Contact** or select one or more locations, but not both. Any category or location you add must be active. You can keep existing links to archived records when you edit. Changing capitalisation alone does not make an existing supplier or category name available. If a value is invalid or someone has changed the record since you opened it, nothing is saved.
 
@@ -121,7 +121,7 @@ Only put work-related information in notes. Keep passwords, tokens, sensitive pe
 
 ![Add Contact Note for Jo Patel, with a fictional delivery note and Cancel and Save Note buttons.](../v2.3.2/screenshots/supplier-contact-note.png)
 
-*This unsaved note belongs to Jo, rather than the company. Keep factual work information in the appropriate note owner.*
+*This unsaved note belongs to Jo, rather than the company. Save work notes against the relevant contact or company.*
 
 ![Northlight Notes showing company and Jo Patel notes, author labels and owner filter.](../v2.2/screenshots/batch-7c/supplier-notes.png)
 
@@ -129,7 +129,7 @@ Only put work-related information in notes. Keep passwords, tokens, sensitive pe
 
 ## Archive, Reactivate Or Delete
 
-Review the record and its links before confirming a lifecycle action. Read users can inspect retained records. Suppliers Edit is required to make local lifecycle changes.
+Check the record and its links before confirming. With Suppliers Read you can view retained records. You need Suppliers Edit to archive, reactivate or delete an eligible record.
 
 1. In the Supplier Details header, on a location card or in Contact Details, choose **Archive** and confirm to keep the record and its existing relationships for reference. Archived locations are unavailable for new contact assignments. Reactivate an archived contact before adding location assignments to it. For a company with Note or Issue history, archiving is the way to take it out of active use.
 2. Choose **Reactivate** and confirm to return the original record to active use. Existing identity and history are retained.

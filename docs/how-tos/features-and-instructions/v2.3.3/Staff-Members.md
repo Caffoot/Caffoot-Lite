@@ -81,7 +81,7 @@ This form links the login to the Staff record, including any existing equipment 
 3. Enable **Create Caffoot Login** if the Create Login action has not already enabled it.
 4. Enter a unique, [permitted **Username**](Roles-Section-Permissions-and-MFA.md#reserved-account-names), an **Initial Password** and the same value in **Confirm Initial Password**. Follow the existing [password rules](Roles-Section-Permissions-and-MFA.md).
 5. Review the **Staff Member** default-role explanation. New logins start with the baseline role and have no general inventory access.
-6. Choose **Save Staff Member**. Staff changes, account creation and their link succeed together. A duplicate username, invalid password or rejected save leaves no unintended partial record/account/link.
+6. Choose **Save Staff Member**. Caffoot Lite saves the Staff details, the account and their link together. If it rejects the save, it does not create a partial record or login.
 7. Check the linked account on Staff Details. Select **Manage Permissions** whenever you need to review or change individual access. Give the person their initial credentials securely and direct them to the [account and MFA instructions](Roles-Section-Permissions-and-MFA.md).
 
 If **This username is already in use. Please choose another username.** appears beneath **Username**, enter a different username. For example, `Alex.Morgan` conflicts with `alex.morgan`. The form keeps the other Staff details you entered and clears both password fields. Re-enter the two passwords and select **Save Staff Member** again. The existing account keeps its credentials and the rejected save creates no Staff record or login.
@@ -119,7 +119,7 @@ A new Username must follow the [reserved account name rules](Roles-Section-Permi
 3. Change an unlinked contact email with Staff Members Edit. For a linked account email, sign in as an authorised administrator or ask the account owner to change it in **My Account → Overview → Personal Details**. The account owner must verify a changed email to use it for password recovery.
 4. Choose **Save Staff Member** and check the saved Staff Details. **Cancel**, **Back To Staff Members** or navigating to another section asks what to do with changed entries. **Keep Editing** retains them; **Discard Changes** leaves the last saved record in place.
 
-Changing Department, job title or location does not change account permissions or move equipment. **Left Company** disables a linked login and revokes sessions/proofs; **Reactivate** leaves it disabled, as explained below. Account owners can edit shared names and email in **My Account → Overview → Personal Details → Save Personal Details**. Account display name and photo belong to My Account. The sign-in username stays fixed.
+Changing Department, job title or location does not change account permissions or move equipment. **Left Company** disables a linked login, ends existing sessions and cancels outstanding codes and temporary-password changes. **Reactivate** leaves the login disabled. Account owners can edit shared names and email in **My Account → Overview → Personal Details → Save Personal Details**. Account display name and photo belong to My Account. The sign-in username stays fixed.
 
 ![Edit Staff Member for Jordan Rivers with Service Coordinator, Training Office and Active selected.](../v2.3.2/screenshots/staff-edit-personal-details-desktop-light.png)
 
@@ -164,11 +164,11 @@ Use **Left Company** when someone has left, rather than to record a temporary ab
 
 To restore employment eligibility, select **Reactivate** and confirm. Reactivation preserves history and leaves the login disabled. An administrator must then explicitly choose **Enable Login** in **Manage Permissions → Account Controls** if sign-in is appropriate. The server prevents enabling a login or creating a new linked login while the Staff Member remains Left Company. Add/Edit Staff uses the same server policy; changing that form does not bypass it. Staff records have no permanent-delete action.
 
-You cannot mark your own signed-in administrator account as Left Company, and the last active administrator cannot be disabled. If a safeguard rejects the action, keep the records intact and ask Steve to resolve the administrator arrangements; do not work around the rejection.
+You cannot mark your own signed-in administrator account as Left Company, and the last active administrator cannot be disabled. If Caffoot Lite blocks the change, keep the records intact and ask the person responsible for your installation to review administrator access. Do not bypass the safeguard.
 
 For example, fictional Alex leaves with a laptop and two adapters recorded against them. Mark As Left Company disables Alex's linked login and ends its sessions, while all three items remain outstanding. IT records only the items physically returned. If Alex returns to the company, Reactivate restores assignment eligibility; the administrator reviews access before explicitly enabling the login.
 
-During an upgrade, existing Left Company/inactive Staff with enabled logins are reconciled to disabled logins with session and proof revocation. If this would disable every active administrator, startup stops and rolls back the transaction for Steve’s approval. Verify your own isolated upgrade and matching-image recovery before changing production. The recorded recovery tests cover local AMD64 source builds, not Raspberry Pi, Portainer or ARM64 recovery. See [upgrade safeguards](Legacy-Import-and-Docker-Upgrade.md#left-company-linked-login-reconciliation).
+During an upgrade, Caffoot Lite disables enabled logins linked to Staff who have left or were marked inactive, ends their sessions and cancels outstanding codes and temporary-password changes. If that would leave no active administrator, startup stops and reverses those changes. Verify your own isolated upgrade and matching-image recovery before changing production. The recorded recovery tests cover local AMD64 source builds, not Raspberry Pi, Portainer or ARM64 recovery. See [upgrade safeguards](Legacy-Import-and-Docker-Upgrade.md#left-company-linked-login-reconciliation).
 
 ![Alex Morgan Staff Details showing Left Company, Disabled Caffoot Login, MFA and roles retained, Reactivate, outstanding AC-LAP-07 and its assignment history.](../v2.2/screenshots/batch-7b/staff-left-company-retained.png)
 
@@ -196,7 +196,7 @@ The [Edit Staff Member example](#edit-staff-and-shared-personal-details) shows t
 
 With Devices Edit, **Assign Equipment** records an eligible initial Device allocation to an active person. With IT Assets Edit, **Issue Equipment** opens stock issue for them. **Return Equipment** beside outstanding stock remains available for Staff who have left. Device returns require both relevant equipment permissions. Follow [Device Assignments And My Equipment](Device-Assignments-and-My-Equipment.md) and the linked stock guides for the full checks.
 
-A linked person opens **My Equipment** for limited personal/shared information without gaining general inventory rights. Changing their Department changes Department-shared visibility on the next request; it does not move personally assigned equipment or reassign the Department's Devices.
+A linked person opens **My Equipment** for limited personal/shared information without gaining general inventory rights. If someone changes Department, they see the new Department’s shared equipment the next time they open **My Equipment**. Their personally assigned equipment and the Department’s Device assignments stay where they are.
 
 ## Troubleshooting
 

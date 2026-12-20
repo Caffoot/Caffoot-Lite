@@ -8,7 +8,7 @@ Aster Services buys two matching laptops and two mice from **Northlight Technolo
 
 ## Access And Records To Prepare
 
-An administrator enables **Devices**, **IT Assets** and **Suppliers** through **Settings & Data → Optional Features**. Enable **Equipment Lifecycle** if its dates and warnings are to be viewed. These switches retain independent permissions. This example does not require IPAM or Network Racks; adding an actual managed address or rack placement uses those separate permissions.
+An administrator enables **Devices**, **IT Assets** and **Suppliers** through **Settings & Data → Optional Features**. Enable **Equipment Lifecycle** if its dates and warnings are to be viewed. Turning on a feature does not grant anyone permission to use it. This example does not require IPAM or Network Racks; adding an actual managed address or rack placement uses those separate permissions.
 
 Sam needs **Devices Edit**, **IT Assets Edit** and **Suppliers Edit**, with confirmed MFA and a current session. Staff/Department administration requires the corresponding Edit rights; creating/enabling logins and security administration also require an administrator. Sam's IT job title or Department does not grant these rights. [Roles and effective access](Roles-Section-Permissions-and-MFA.md)
 
@@ -60,7 +60,7 @@ Registration has not issued anything, declared a first-service date, returned eq
 
 1. When the laptop physically leaves stock on **05/11/2026**, open **IT Assets → Reissue Existing Device**, choose AST-LAP-014, set **Assign To: Staff Member**, select Alex and enter the real **Date Issued** and optional note.
 2. Select **Reissue Existing Device** and verify the same original Device now shows Alex in **Assigned To**. Laptop stock becomes one Physically Held, one Ready and one Currently Issued. The Device assignment and stock issue save together.
-3. Because this example has a recorded registration, no earlier issue/return/assignment and no saved service date, that first issue also records **Original In Service Date: 05/11/2026**. That narrow automatic capture occurs even with Lifecycle off. A future issue date is rejected when it would capture first service.
+3. Because this example has a recorded registration, no earlier issue/return/assignment and no saved service date, that first issue also records **Original In Service Date: 05/11/2026**. Caffoot Lite records the date on this first issue even when Equipment Lifecycle is off. A future issue date is rejected when it would capture first service.
 4. To give Alex a mouse with the laptop, open its **Associated Equipment → Add Equipment → Issue And Associate**, choose the Ready Mouse item, enter one and the actual issue date, then **Add Equipment**. Mouse held/Ready reduces from two to one. The new original mouse issue is explicitly linked to this Device custody.
 
 **Alternative, not an extra issue:** if this laptop is genuinely shared Department equipment, select **Department** instead of Alex. An eligible Laptop can have one or more current active Departments sharing one physical custody period. All selected Departments have equal shared visibility; no copy is issued to each member. Standalone mouse stock can be issued to a single Department, or Issue And Associate can follow the shared Device custody. Use **Manage Departments** only for Department selection changes during that continuing custody, rather than a physical handover.
@@ -95,7 +95,7 @@ For this example, Alex's laptop and mouse physically return on **12/11/2026**.
 
 **Direct-handover alternative:** if the laptop goes straight from Alex to Sarah without entering the storeroom, resolve every outstanding accessory first, then use **Assigned To → Reassign Device**. Select the new holder, actual eligible date and note, complete real preparation checks and choose **Confirm Ready And Reassign**. The old holder remains until the complete save succeeds. A stock-registered laptop stays issued throughout, with no held/Ready increase. Cancelling that handover leaves the separately saved accessory actions in history.
 
-Do not perform both alternatives for the same physical event. A recording mistake belongs in **Correct Movement** where supported; never manufacture a receipt or return to repair a displayed balance. Individual Device quantity changes are unsupported. [Return/preparation](IT-Assets-Issue-Return-and-Write-Off.md#return-equipment) · [Direct handover](Associated-Equipment.md#reassign-a-workstation-directly) · [Quantity corrections](IT-Assets-Correct-Movement.md)
+Do not perform both alternatives for the same physical event. A recording mistake belongs in **Correct Movement** where supported; never invent a receipt or return to repair a displayed balance. Individual Device quantity changes are unsupported. [Return/preparation](IT-Assets-Issue-Return-and-Write-Off.md#return-equipment) · [Direct handover](Associated-Equipment.md#reassign-a-workstation-directly) · [Quantity corrections](IT-Assets-Correct-Movement.md)
 
 ![Return form for AST-LAP-014 from Alex, one returned and zero Ready or damaged.](../v2.2/screenshots/batch-7d/canonical-device-return.png)
 

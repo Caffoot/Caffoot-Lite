@@ -43,7 +43,7 @@ Use [Import Legacy Inventory Or Upgrade Docker](Legacy-Import-and-Docker-Upgrade
 
 ## UK Date Entry And Calendar Controls
 
-Caffoot Lite's date-entry controls show and accept **DD/MM/YYYY** regardless of the browser's own regional date display. For example, **15/03/2023** means 15 March 2023, and **05/06/2024** means 5 June 2024, not 6 May. Use a four-digit year. The visible format is for people: the application continues to save and exchange dates in its existing ISO `YYYY-MM-DD` format.
+Caffoot Lite's date-entry controls show and accept **DD/MM/YYYY** regardless of the browser's own regional date display. For example, **15/03/2023** means 15 March 2023, and **05/06/2024** means 5 June 2024, not 6 May. Use a four-digit year. The application still saves and exchanges dates in ISO `YYYY-MM-DD` format.
 
 Type a date with slashes, or enter eight consecutive digits (for example, `15032023`), which are formatted as `15/03/2023`. Use the calendar button on the same field if you prefer not to type. The calendar begins each week on Monday and includes the month, year and labelled days. With keyboard focus inside the calendar, use the arrow keys to move by day or week, Home/End for the beginning/end of the week, Page Up/Down to move months, Shift+Page Up/Down to move years, Enter to select and Escape to close it.
 
@@ -93,7 +93,7 @@ An application account is the identity used to sign in. A Staff Member is a pers
 | Maintain Departments, archive them or manage shared equipment | [Departments And Shared Equipment](Departments-and-Shared-Equipment.md) |
 | Assign an existing Device or view personal/Department equipment | [Device Assignments And My Equipment](Device-Assignments-and-My-Equipment.md) |
 
-Staff Members and Departments are core functions, with independent section permissions. You do not need to populate them to use Caffoot Lite's infrastructure inventory. **My Equipment** gives linked Staff an appropriately restricted view of their equipment; it does not grant access to IT inventory or another person's private details.
+Staff Members and Departments are core functions, with independent section permissions. You can use Caffoot Lite's infrastructure inventory without adding Staff Members or Departments. **My Equipment** gives linked Staff an appropriately restricted view of their equipment; it does not grant access to IT inventory or another person's private details.
 
 ## Connected Equipment Example
 
@@ -152,11 +152,11 @@ Equipment Lifecycle is independently optional and starts switched off. Enabling 
 | Configure the IT support mailbox, check notification recipients and troubleshoot missing mail | [Service Desk Email Settings](Service-Desk-Administration.md#configure-the-it-support-mailbox) |
 | Edit and publish templates, set company branding and send a sample | [Email Templates And Company Branding](Email-Templates-and-Company-Branding.md) |
 
-Employees use **My Tickets** for [General IT Requests](Service-Desk-Tickets.md#raise-a-general-it-request) and eligible personal equipment tickets, and **Department Tickets** for eligible shared equipment. Technicians use the separately permissioned IT Service Desk. Administrators manage its calendar, categories and email settings.
+Employees use **My Tickets** for [General IT Requests](Service-Desk-Tickets.md#raise-a-general-it-request) and eligible personal equipment tickets, and **Department Tickets** for eligible shared equipment. Technicians need separate permission to use the IT Service Desk. Administrators manage its calendar, categories and email settings.
 
 ## Audit Trail
 
-Use [Read The Audit Trail](Audit-Trail.md) to search authorised event-time names and original references, understand recorded labels and export the history available to your account.
+Use [Read The Audit Trail](Audit-Trail.md) to find the names and original references recorded at the time, where your access allows it, understand recorded labels and export the history available to your account.
 
 <a id="planned-v222-maintenance"></a>
 
