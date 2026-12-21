@@ -2,7 +2,7 @@
 
 [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases). [Release notes](https://github.com/Caffoot/Caffoot-Lite/blob/v@@APPLICATION_VERSION@@/docs/historical/release-notes/Release-Notes-v@@APPLICATION_VERSION@@.md).
 
-Free, open-source, self-hosted IT management software for small businesses, IT teams and homelabs. Keep infrastructure, people, equipment and support work together.
+Free, open-source, self-hosted IT management software for small businesses, IT teams and home labs. Keep infrastructure, people, equipment and support work together.
 
 ## Release Status And Limitations
 

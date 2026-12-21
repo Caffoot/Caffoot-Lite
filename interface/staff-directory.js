@@ -699,8 +699,13 @@ function renderDepartments() {
   }
   async function equipmentChanged(){
     // A newer request replaces any response started before this successful change.
-    if(currentDepartmentId&&config.isActive())await loadDepartmentDetails(currentDepartmentId);
-    else {departmentRequest++;departmentDetails=null;}
+    if(currentDepartmentId&&config.isActive()){
+      const departmentId=currentDepartmentId;
+      const refreshed=await loadDepartmentDetails(departmentId);
+      return departmentId!==currentDepartmentId||!config.isActive()||refreshed===true;
+    }
+    departmentRequest++;departmentDetails=null;
+    return true;
   }
   window.caffootStaffDirectory={configure,refresh,enter,render,openStaffWorkspace,getStaffMember,employmentControl,equipmentChanged};
 })();

@@ -105,6 +105,18 @@ Use this procedure to rehearse the v2.3.2-to-v2.3.3 upgrade before changing a li
 4. Confirm that the v2.3.3 image still reports schema **37**. Check database integrity, trusted HTTPS, sign-in and MFA, existing optional-feature choices and that first-run onboarding does not reappear. Confirm representative active and historical inventory, Device interfaces, rack placements, permissions, tickets, conversations, attachments and [Audit Trail](Audit-Trail.md) entries against the restored v2.3.2 baseline. Include the [saved-view and duplication recovery checks](#version-and-recovery-limits). Restart or recreate the test container with the same data mount. Check that your restored records are still there and note what you checked.
 5. If anything differs unexpectedly, stop and retain the test copy and logs privately. For rollback, restore the complete pre-upgrade snapshot into a clean target using the exact v2.3.2 image that wrote the snapshot and its saved settings. Do not run the earlier image against data written by v2.3.3.
 
+## Upgrade A Live v2.3.2 Installation
+
+Proceed only after the isolated rehearsal succeeds and you have verified the published v2.3.3 release and the exact image for your architecture. Plan downtime. Make a fresh [complete stopped backup](#back-up-a-complete-installation) of the live installation and keep the matching v2.3.2 image and saved configuration.
+
+Update the existing installation, not a new stack. Change only the image to the verified v2.3.3 image. Keep the existing storage mapping, environment, ports and HTTPS settings.
+
+- **Portainer:** Edit the existing stack, change the image and update the stack.
+- **Docker Compose:** In the existing Compose project, change the image in its configuration, then pull and recreate the service using that same project.
+- **Docker CLI:** Recreate the stopped container with its recorded launch options and the verified new image. Use the same named volume or bind mount; do not create replacement storage.
+
+Check trusted HTTPS, About, sign-in and MFA, and representative saved records and permissions as in the rehearsal. If the checks fail, stop and retain the logs privately. Follow [Restore A Complete Installation](#restore-a-complete-installation) using the stopped backup and its exact matching v2.3.2 image. Do not run the earlier image against data written by v2.3.3.
+
 ## Upgrade A v2.1 Docker Installation
 
 This retained reference describes the earlier v2.1 → v2.2 migration. It does not establish a direct upgrade path to v2.3.3. Use the [published v2.2 guide](../v2.2/Legacy-Import-and-Docker-Upgrade.md#upgrade-a-v21-docker-installation) for that published transition. Keep this historical route separate from the v2.3.3 rehearsal.

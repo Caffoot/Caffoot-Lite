@@ -159,9 +159,9 @@ docker run -d \
    docker exec caffoot-lite openssl x509 -in /data/tls/server.crt -noout -fingerprint -sha256 -subject -dates -ext subjectAltName
    ```
 
-3. Compare the SHA-256 fingerprint with a separately trusted copy and check the Subject Alternative Name includes the hostname/IP actually used. Keep `server.key` private. The generated certificate is not automatically publicly trusted or automatically renewed; plan controlled rotation before expiry and update client/proxy trust.
+3. For a direct connection, compare the SHA-256 fingerprint of the certificate presented at the browser address with the certificate checked on the trusted host. Check that the certificate names the hostname or IP address you used. Do not enter credentials if the identity cannot be verified. Keep `server.key` private. The generated certificate is not automatically publicly trusted or automatically renewed; plan controlled rotation before expiry and update client/proxy trust.
 4. If the identity has changed unexpectedly, stop and verify mount/image/host before trusting it. Changing `CAFFOOT_SERVER_ADDRESS` does not silently replace the stored certificate. An incomplete certificate/key pair is a startup error, not permission to delete the whole volume.
-5. For an authorised reverse proxy, keep the external HTTPS origin and encrypted upstream identity consistent and explicitly verify the upstream certificate. The source server serves HTTPS; this guide establishes no plain-HTTP upstream or automatic certificate-service procedure.
+5. For an authorised reverse proxy, verify the certificate presented by the proxy at the public HTTPS address before entering credentials. Separately verify that the proxy trusts the intended Caffoot Lite upstream certificate and connects to that server using HTTPS. The source server serves HTTPS; this guide establishes no plain-HTTP upstream or automatic certificate-service procedure.
 
 The container health check requests `https://127.0.0.1:8080/health` without checking certificate trust. It only tells you that the service responds inside the container. Separately, open the application in a browser and check the certificate, sign-in and saved records.
 

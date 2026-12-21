@@ -55,16 +55,25 @@ def main():
     password = getpass.getpass("New password: ")
     if password != getpass.getpass("Confirm new password: "):
         raise SystemExit("Passwords do not match")
-    with sqlite3.connect(path.as_uri() + "?mode=rw", uri=True) as connection:
-        connection.execute("PRAGMA foreign_keys=ON")
-        from .schema import SCHEMA_VERSION
-        version = connection.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0]
+    try:
+        connection = sqlite3.connect(path.as_uri() + "?mode=rw", uri=True)
+    except (OSError, sqlite3.Error):
+        raise SystemExit("Could not open the recovery database. Check the configured database path and permissions.") from None
+    try:
+        try:
+            connection.execute("PRAGMA foreign_keys=ON")
+            from .schema import SCHEMA_VERSION
+            version = connection.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0]
+        except sqlite3.Error:
+            raise SystemExit("Could not read the recovery database. Check that this is the intact Caffoot Lite database.") from None
         if version != SCHEMA_VERSION:
             raise SystemExit("Use the same application build that last upgraded this database")
         try:
             recover_sole_administrator(connection, username, password)
         except ValueError as exc:
             raise SystemExit(str(exc)) from None
+    finally:
+        connection.close()
     print("Credentials restored. Restart Caffoot Lite, resume setup and confirm a new authenticator before signing in.")
 
 

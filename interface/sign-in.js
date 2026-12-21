@@ -21,6 +21,7 @@ let csrfToken='';
 let pendingCredentials=null;
 let passwordChangeProof='';
 const serviceUnavailable='The service is temporarily unavailable. Please try again.';
+const unconfirmedChange='The result could not be confirmed. Reload and check before repeating the action.';
 const neutralSignInFailure='Unable to sign in. Please check your credentials or contact your administrator.';
 function clearPasswordField(id){
  $(id).value='';$(id).type='password';
@@ -39,9 +40,13 @@ function showMfaQr(id,uri){
  }
 }
 async function showSession(){
- const r=await fetch('/api/session',{cache:'no-store'});
- if(!r.ok)return false;
- const session=await r.json();csrfToken=session.csrf_token;
+ let r, session;
+ try{
+  r=await fetch('/api/session',{cache:'no-store'});
+  if(!r.ok)return false;
+  session=await r.json();
+ }catch{throw Error(serviceUnavailable)}
+ csrfToken=session.csrf_token;
  const ticket=/^\?ticket=(it|personal|department)-[1-9]\d{0,18}$/.exec(window.location.search);
  if(ticket && ticket[1]!=='it'){
   window.location.replace('/account'+ticket[0]);
@@ -54,9 +59,13 @@ async function showSession(){
  window.location.replace('/account');return true;
 }
 async function request(path,data){
- const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json',...(csrfToken?{'X-CSRF-Token':csrfToken}:{})},body:JSON.stringify(data)});
+ const fallback=path==='/api/login'||path==='/api/recovery/request'?serviceUnavailable:unconfirmedChange;
+ let r;
+ try{
+  r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json',...(csrfToken?{'X-CSRF-Token':csrfToken}:{})},body:JSON.stringify(data)});
+ }catch{throw Error(fallback)}
  const payload=await r.json().catch(()=>null);
- if(!payload||typeof payload!=='object'||Array.isArray(payload))throw Error(serviceUnavailable);
+ if(!payload||typeof payload!=='object'||Array.isArray(payload))throw Error(fallback);
  if(!r.ok)throw Object.assign(Error(typeof payload.error==='string'?payload.error:serviceUnavailable),{code:payload.code});
  return payload;
 }

@@ -15,7 +15,7 @@ body:
     id: version
     attributes:
       label: "Caffoot Lite Version"
-      description: "Check My Account > About Caffoot Lite. For an unreleased review build, also include its source commit or private image reference; the published release label alone does not identify it. Do not share private registry credentials."
+      description: "Check My Account > About. For an unreleased review build, also include its source commit or private image reference; the published release label alone does not identify it. Do not share private registry credentials."
       placeholder: "Copy the version or review commit you are using"
     validations:
       required: true

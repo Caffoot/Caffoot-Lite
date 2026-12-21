@@ -137,8 +137,8 @@
     for(const {categories} of rows)
       for(const category of categories) counts.set(category,counts.get(category)+1);
     const captions = [
-      `Warranty expires within ${values.warrantyDays} days`,'Recorded warranty date has passed',
-      `Planned replacement within ${values.replacementDays} days`,'Planned replacement date has passed',
+      `Warranty expires within ${values.warrantyDays} ${values.warrantyDays === 1 ? 'day' : 'days'}`,'Recorded warranty date has passed',
+      `Planned replacement within ${values.replacementDays} ${values.replacementDays === 1 ? 'day' : 'days'}`,'Planned replacement date has passed',
     ];
     const typeChoices = [...new Set(rows.map(row=>row.type))].sort((a,b)=>typeLabel(a).localeCompare(typeLabel(b)));
     const html = renderInterfaceTemplate('dashboard/lifecycle-panel',[

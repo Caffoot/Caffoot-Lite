@@ -397,7 +397,7 @@ def require_legacy_replacement_compatible(connection):
         SELECT 1 FROM inventory_subnets WHERE instr(json_extract(record_json, '$.cidr'), ':') > 0 LIMIT 1
     """).fetchone()
     if has_active_data or has_ipv6:
-        raise ImportRejected('Legacy replacement cannot remove active Batch 1 inventory. Use matching-version SQLite recovery.')
+        raise ImportRejected('This older inventory export cannot replace existing network or virtual drive records. To recover the installation, restore a complete backup with its matching Caffoot Lite version.')
 
 
 def reconstruct_inventory(connection: sqlite3.Connection):

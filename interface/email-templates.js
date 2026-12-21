@@ -415,8 +415,10 @@ window.caffootEmailTemplates = (() => {
             if (action === 'draft') Object.assign(payload, originalWording);
             templateBusy = true;
             syncTemplateStatus();
+            let confirmed = false;
             try {
                 const result = await requestEmailSettings(csrf, payload);
+                confirmed = action !== 'restore';
                 clearEmailValidation('wording');
                 const latest = currentWording();
                 if (action !== 'restore') {
@@ -442,7 +444,11 @@ window.caffootEmailTemplates = (() => {
                     restore: 'Default wording loaded. Save As Draft and Publish to use it.'
                 }[action]);
             } catch (error) {
-                if (showEmailValidation('wording', wordingValidationFields(error), error.message)) {
+                if (confirmed) {
+                    setEmailFeedback(editorFeedback, action === 'draft'
+                        ? 'Draft saved. Reload to see the saved wording.'
+                        : 'Template published. Reload to see the published wording.');
+                } else if (showEmailValidation('wording', wordingValidationFields(error), error.message)) {
                     setEmailFeedback(editorFeedback);
                     setEmailFeedback(previewFeedback);
                 } else setEmailFeedback(editorFeedback, error.message, true);
@@ -535,10 +541,12 @@ window.caffootEmailTemplates = (() => {
             const logo = previousLogo && previousLogo !== 'keep'
                 ? {mime: previousLogo.mime, data: previousLogo.data} : previousLogo;
             syncBrandingControls();
+            let confirmed = false;
             try {
                 savedBranding = await requestEmailSettings(csrf, {
                     action: 'branding', revision: savedBranding.revision, ...fields, logo
                 });
+                confirmed = true;
                 clearEmailValidation('branding');
                 if (Object.entries(readBrandingFields()).every(([key, value]) => value === fields[key])) {
                     applySavedBranding();
@@ -551,7 +559,8 @@ window.caffootEmailTemplates = (() => {
             } catch (error) {
                 brandingBusy = false;
                 syncBrandingControls();
-                if (showEmailValidation('branding', brandingValidationFields(error), error.message)) setEmailFeedback(brandFeedback);
+                if (confirmed) setEmailFeedback(brandFeedback, 'Company branding saved. Reload to see the saved branding.');
+                else if (showEmailValidation('branding', brandingValidationFields(error), error.message)) setEmailFeedback(brandFeedback);
                 else setEmailFeedback(brandFeedback, error.message, true);
             } finally {
                 brandingBusy = false;

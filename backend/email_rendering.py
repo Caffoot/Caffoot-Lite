@@ -154,6 +154,14 @@ def validate_email_wording(template, subject, body, *, complete):
     return {'subject': subject.strip(), 'body': clean_html}
 
 
+def email_colour_luminance(colour):
+    """Return the relative luminance of a six-digit sRGB colour."""
+    channels = [int(colour[start:start + 2], 16) / 255 for start in (1, 3, 5)]
+    linear = [value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+              for value in channels]
+    return sum(weight * value for weight, value in zip((0.2126, 0.7152, 0.0722), linear))
+
+
 def render_email(template, wording, branding, values, details, *, logo_source=None, preview=False):
     """Use the same branded layout for delivery and the fictional live preview."""
     variables = {key: values.get(key, '') for key in template['variables']}
@@ -166,7 +174,13 @@ def render_email(template, wording, branding, values, details, *, logo_source=No
     body_text = re.sub(r'\n{3,}', '\n\n', ''.join(parsed.text)).strip()
 
     name, primary, accent = (branding[key] for key in ('name', 'primary', 'accent'))
-    ink = '#ffffff' if sum((.299, .587, .114)[i] * int(primary[i*2+1:i*2+3], 16) for i in range(3)) < 135 else '#142435'
+    background = email_colour_luminance(primary) + 0.05
+    if 1.05 / background >= 4.5:
+        ink = '#ffffff'
+    elif background / (email_colour_luminance('#142435') + 0.05) >= 4.5:
+        ink = '#142435'
+    else:
+        ink = '#000000'
     footer = branding['footer']
     logo = branding.get('logo')
     if logo and logo_source:

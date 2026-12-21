@@ -24,6 +24,9 @@ No new features have been introduced, and the database structure remains unchang
 - Catalogue and subnet changes now show one result. If a network interruption leaves the result uncertain, check the saved records before trying again. If a catalogue change was saved but the list could not refresh, reload the page to see it.
 - Some forms temporarily lock their submitted fields while saving so that later edits cannot be lost. Where access cannot be checked, reload the page before continuing.
 
+- More save messages distinguish a completed save from a view that could not refresh. If the change was saved, the message tells you to reload rather than try the save again.
+- When resizing closes a searchable list, keyboard focus returns to the control that opened it.
+
 ## Dashboard
 
 - Corrected singular and plural wording for Department totals and Device charts.
@@ -93,9 +96,13 @@ No new features have been introduced, and the database structure remains unchang
 - Supplier and ticket forms keep an error visible while a retry is checked. An edit that leaves the problem unresolved no longer removes the warning. A Supplier record changed by someone else shows one red message while retaining your unsaved entry.
 - Lifecycle Settings keeps a failed-save message visible while it checks a retry and identifies invalid fields without hiding keyboard focus.
 
+- Supplier lookup errors stay visible until a new check succeeds. Failed lookups and failed attempts to open Add Supplier no longer appear as ordinary hints.
+- Service Desk explains that changing the installation time zone requires applying the updated settings and recreating the container, not restarting the existing one.
+- Email previews and messages use readable text on custom branding colours. The template editor explains how the equipment name field is used for general requests.
+
 ## Audit Trail
 
-- Recording Coverage uses consistent capitalisation for headings, row labels and the permission status. Recorded events have not changed.
+- Recording Coverage uses consistent capitalisation for headings, row labels and the permission status. Recording Coverage now makes clear that downloading history as JSON does not record an access event. Recorded events have not changed.
 
 ## My Account
 
@@ -117,10 +124,13 @@ No new features have been introduced, and the database structure remains unchang
 
 - During first-time setup, a reserved name is explained beside **Username**. The error stays visible if another reserved name is entered, and keyboard focus remains distinct from the red error border.
 
+- If Sign In loses its connection, it gives a plain-language message rather than a browser error.
+
 ## Help And Guides
 
 - Improved sign-in and authenticator troubleshooting guidance.
-- Clarified the differences between password recovery and administrator account recovery.
+- Clarified the differences between password recovery and administrator account recovery. The recovery command now gives useful guidance when it cannot open or read the database.
+- My Account explains when files kept outside the default data folder need a separate backup.
 - Corrected documentation navigation on smaller screens.
 - Updated user and technical documentation to reflect the application's existing behaviour.
 - Made guidance clearer for installing and recovering Caffoot Lite, returning stock, reporting on Service Desk activity and correcting an inventory import.
@@ -141,6 +151,8 @@ Caffoot Lite supports installation using [Portainer, Docker Compose or Docker CL
 Check [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) and image availability for your host architecture before installing.
 
 Before upgrading an existing installation, follow the [Upgrade, Backup And Recovery Guide](../../how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md). Preserve your exact data mount, keep a stopped backup of the complete installation and its matching image, and verify restore and upgrade using separate storage before changing the live installation.
+
+The installation guide explains how to check the certificate presented at your browser address before signing in. The upgrade guide now explains how to update an existing installation after a successful rehearsal, without replacing its storage.
 
 An inventory export alone is not a complete backup.
 

@@ -13859,9 +13859,11 @@ void (async () => {
         if(caption.textContent!==value)caption.textContent=value;
         trigger.disabled=select.disabled;
       }
-      function close(){
+      function close(restoreFocus=false){
+        const hadPopupFocus=restoreFocus&&popup.contains(document.activeElement);
         popup.hidden=true;trigger.setAttribute('aria-expanded','false');
         if(openSearchPopup===close)openSearchPopup=null;
+        if(hadPopupFocus&&trigger.isConnected&&!trigger.disabled)trigger.focus({preventScroll:true});
       }
       function choose(option){
         select.value=option.value;
@@ -13955,7 +13957,7 @@ void (async () => {
   document.addEventListener('scroll',event=>{
     if(openSearchPopup&&!event.target.closest?.('.caffoot-search-popup'))openSearchPopup();
   },true);
-  window.addEventListener('resize',()=>{if(openSearchPopup)openSearchPopup();});
+  window.addEventListener('resize',()=>openSearchPopup?.(true));
   const enhanceSelects=()=>enhanceLongSelects();
   new MutationObserver(enhanceSelects).observe(document.getElementById('main-content'),{childList:true,subtree:true});
   new MutationObserver(enhanceSelects).observe(document.getElementById('modal-content'),{childList:true,subtree:true});
@@ -15047,22 +15049,27 @@ void (async () => {
       }
       pendingSave=true;
       try {
-        await postInventory('/api/inventory/reset', {confirmed:true});
-        appState = cloneDefaultData();
-        try { await refreshCentralInventory(false); }
+        try { await postInventory('/api/inventory/reset', {confirmed:true}); }
         catch(error) {
+          showToast(error.outcomeUnknown ? error.message : 'Reset cancelled: '+error.message,'error');
+          return false;
+        }
+        try {
+          appState = cloneDefaultData();
+          selectedSubnetId = '';
+          selectedRackId = '';
+          try { await refreshCentralInventory(false); }
+          catch(error) {
+            renderContent();
+            throw error;
+          }
           renderContent();
-          showToast('Clean Start saved. Unable to refresh the latest inventory.','error');
+        } catch {
+          showToast('Clean Start saved. Reload the page to see the latest inventory.','error');
           return true;
         }
-        selectedSubnetId = '';
-        selectedRackId = '';
-        renderContent();
         showToast('Caffoot Lite has been reset to a clean inventory.', 'success');
         return true;
-      } catch(error) {
-        showToast('Reset cancelled: '+error.message,'error');
-        return false;
       } finally { pendingSave=false; }
     }
   };
@@ -15077,26 +15084,33 @@ void (async () => {
         appState.devices.filter(device=>device[field]===oldName).map(device=>device.id);
       pendingSave=true;
       try {
-        const result=await postInventory('/api/inventory/device-catalogue/change',{
-          kind,operation,oldName,newName,expectedDevices,
-          ...(kind==='location'?{expectedRacks:operation==='add'?[]:appState.racks.filter(r=>r.location===oldName).map(r=>r.id)}:{})
-        });
-        try{await refreshCentralInventory(false);}
-        catch(_){showToast('Catalogue change saved. Reload the page to see the latest Devices catalogue.','error');return true;}
+        let result;
+        try {
+          result=await postInventory('/api/inventory/device-catalogue/change',{
+            kind,operation,oldName,newName,expectedDevices,
+            ...(kind==='location'?{expectedRacks:operation==='add'?[]:appState.racks.filter(r=>r.location===oldName).map(r=>r.id)}:{})
+          });
+        } catch(error) {
+          showToast(error.message,'error');
+          return false;
+        }
+        try {
+          await refreshCentralInventory(false);
+          if(showManager)openDeviceCatalogueManager(kind);
+          if(operation==='archive'||operation==='unarchive'){
+            const button=[...document.querySelectorAll('[data-action="change-device-type-availability"]')]
+              .find(item=>item.dataset.name===oldName);
+            button?.focus();
+          }
+          if(showManager)renderContent();
+        } catch {
+          showToast('Catalogue change saved. Reload the page to see the latest Devices catalogue.','error');
+          return true;
+        }
         showToast(operation==='delete'
           ? (kind==='location'?'Location deleted.':formatInventoryCount(result.affectedDevices, 'device')+' set to Unknown; '+kind+' deleted.')
           : (kind==='type'?'Type':'Location')+' '+({add:'added',rename:'renamed',archive:'archived',unarchive:'unarchived'}[operation])+' successfully.','success');
-        if(showManager)openDeviceCatalogueManager(kind);
-        if(operation==='archive'||operation==='unarchive'){
-          const button=[...document.querySelectorAll('[data-action="change-device-type-availability"]')]
-            .find(item=>item.dataset.name===oldName);
-          button?.focus();
-        }
-        if(showManager)renderContent();
         return true;
-      } catch(error) {
-        showToast(error.message,'error');
-        return false;
       } finally { pendingSave=false; }
     }
   };
@@ -15199,31 +15213,37 @@ void (async () => {
     }
     pendingSave = true;
     try {
-      if (!activeDelete || activeDelete.deviceId!==deviceId)
-        throw new Error('Device edit reservation is no longer active.');
-      const before=JSON.parse(beforeJson);
-      const deleted=before.devices.find(d=>d.id===deviceId);
-      const advanced=recordedNetwork(deviceId).networkInterfaces;
-      const addressReview=advanced?{}:fixedAddressReview(before,deleted,{...deleted,primaryIp:'',dhcpReservation:undefined});
-      const addressReviews=advanced?interfaceAddressReviews(before,deleted,{networkInterfaces:[]}):undefined;
-      if(addressReview===null||addressReviews===null){appState=before;return false;}
-      await postInventory('/api/devices/delete',{
-        ...(addressReview.confirmed?{addressReview}:{}),...(advanced?{addressReviews}:{}),deviceId, revision:activeDelete.revision,
-        relatedDevices:relatedChanges(before,deviceId)
-      });
+      try {
+        if (!activeDelete || activeDelete.deviceId!==deviceId)
+          throw new Error('Device edit reservation is no longer active.');
+        const before=JSON.parse(beforeJson);
+        const deleted=before.devices.find(d=>d.id===deviceId);
+        const advanced=recordedNetwork(deviceId).networkInterfaces;
+        const addressReview=advanced?{}:fixedAddressReview(before,deleted,{...deleted,primaryIp:'',dhcpReservation:undefined});
+        const addressReviews=advanced?interfaceAddressReviews(before,deleted,{networkInterfaces:[]}):undefined;
+        if(addressReview===null||addressReviews===null){appState=before;return false;}
+        await postInventory('/api/devices/delete',{
+          ...(addressReview.confirmed?{addressReview}:{}),...(advanced?{addressReviews}:{}),deviceId, revision:activeDelete.revision,
+          relatedDevices:relatedChanges(before,deviceId)
+        });
+      } catch(error) {
+        appState=JSON.parse(beforeJson);
+        showToast(error.message,'error');
+        return false;
+      }
       activeDelete = null;
-      try { await refreshCentralInventory(); }
-      catch (error) {
-        renderContent();
-        showToast('Device deleted. Unable to refresh the latest inventory.', 'error');
+      try {
+        try { await refreshCentralInventory(); }
+        catch(error) {
+          renderContent();
+          throw error;
+        }
+      } catch {
+        showToast('Device deleted. Reload the page to see the latest inventory.', 'error');
         return true;
       }
       showToast('Device deleted.');
       return true;
-    } catch(error) {
-      appState=JSON.parse(beforeJson);
-      showToast(error.message,'error');
-      return false;
     } finally { pendingSave=false; }
   }
   async function cancelDelete(deviceId) {
@@ -16114,8 +16134,13 @@ void (async () => {
   async function changeCentralUser(path,payload) {
     await postInventory(path,payload);
     try{
-      if(['/api/users/profile','/api/users/delete'].includes(path))await window.caffootStaffDirectory.refresh(false);
+      const refreshDirectory=['/api/users/profile','/api/users/delete'].includes(path);
+      const directoryRefreshed=!refreshDirectory||await window.caffootStaffDirectory.refresh(false,false);
       await loadCentralUsers(path!=='/api/users/profile');
+      if(!directoryRefreshed){
+        showToast('Account updated. Reload the page to see the latest account details.','error');
+        return;
+      }
     }catch(_){showToast('Account updated. Reload the page to see the latest account details.','error');return;}
     showToast('Account updated.');
   }
@@ -16314,10 +16339,14 @@ void (async () => {
         accountProfile=await postInventory('/api/account/profile',details);
         delete form.dataset.saving;
         modalFormSnapshots.delete(form);
-        if(sessionDirectoryPermissions.staffMembers?.read)await window.caffootStaffDirectory.refresh(false);
-        updateAccountHeaderPhoto();
-        if(currentTab==='account')renderContent();
-        showToast('Personal details saved.');
+        try {
+          const directoryRefreshed=!sessionDirectoryPermissions.staffMembers?.read||
+            await window.caffootStaffDirectory.refresh(false,false);
+          updateAccountHeaderPhoto();
+          if(currentTab==='account')renderContent();
+          if(directoryRefreshed){showToast('Personal details saved.');return;}
+        } catch { /* The details were saved even if the page could not be refreshed. */ }
+        showToast('Personal details saved. Reload My Account to see the latest details.','error');
       }else if(id==='my-account-password-change-form'){
         if(data.get('newPassword')!==data.get('confirmPassword'))throw new Error('The new passwords do not match.');
         await postInventory('/api/account/password',{
@@ -16368,17 +16397,18 @@ void (async () => {
     void (async()=>{
       if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024)
         throw new Error('Upload a JPG, PNG or WEBP image up to 5 MB.');
-      const response=await fetch('/api/account/photo',{
+      const fallback='Unable to save the profile photo.';
+      const unknownOutcome='The photo save could not be confirmed. Reload My Account and check your photo before trying again.';
+      const response=await fetchApplicationResponse('/api/account/photo',{
         method:'POST',headers:{'Content-Type':file.type,'X-CSRF-Token':csrfToken},body:file
-      });
-      if(!response.ok){
-        const error=await response.json().catch(()=>({}));
-        throw new Error(error.error||'Unable to save profile photo.');
-      }
-      try{await loadAccountProfile();}catch{
+      },fallback,unknownOutcome);
+      await readApplicationJson(response,fallback,unknownOutcome);
+      try{
+        await loadAccountProfile();
+        if(currentTab==='account')renderContent();
+      }catch{
         showToast('Profile photo saved. Reload My Account to see the updated photo.','error');return;
       }
-      if(currentTab==='account')renderContent();
       showToast('Profile photo saved.');
     })().catch(error=>showToast(error.message,'error'));
   },true);

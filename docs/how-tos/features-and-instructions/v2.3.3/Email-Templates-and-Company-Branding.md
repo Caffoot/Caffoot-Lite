@@ -82,7 +82,7 @@ A variable is a token in double braces. For example, `{{ticket_number}}` becomes
 | Password Recovery | `{{company_name}}`, `{{recipient_name}}` |
 | Account Security Notice | `{{company_name}}` |
 
-**Recipient Name** is the account’s authorised display name when one is available. For Service Desk templates, **Visible Explanation** refers to an explanation deliberately made employee-visible. **Employee-Visible Update** and **Employee Reply** refer only to those authorised messages. Internal notes, account codes and proof identifiers are unavailable as editor variables.
+**Recipient Name** is the account’s authorised display name when one is available. In Service Desk templates, **Device / Asset** is the authorised equipment name for an equipment ticket or **General IT Request** for a general request. **Visible Explanation** refers to an explanation deliberately made employee-visible. **Employee-Visible Update** and **Employee Reply** refer only to those authorised messages. Internal notes, account codes and proof identifiers are unavailable as editor variables.
 
 ![Ticket On Hold with a reason and employee-visible explanation in the sample.](../v2.3.2/screenshots/email-template-ticket-on-hold-desktop-light.png)
 

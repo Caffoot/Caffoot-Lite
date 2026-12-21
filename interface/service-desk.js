@@ -333,14 +333,19 @@ window.caffootServiceDesk = (() => {
             config.remember(hoursForm);
         }
 
-        async function saveSupportSettings(payload, message, form) {
+        async function saveSupportSettings(payload, message, form, updateForm) {
             if (saving) return false;
             saving = true;
             section.setAttribute('aria-busy', 'true');
             showSupportFeedback('');
             confirmError.hidden = true;
+            let confirmed = false;
             try {
-                const {serviceDesk} = await withPendingFormControls(form, () => requestServiceDesk('/api/settings/service-desk', payload));
+                const {serviceDesk} = await withPendingFormControls(form, async () => {
+                    const result = await requestServiceDesk('/api/settings/service-desk', payload);
+                    confirmed = true;
+                    return result;
+                });
                 if (!section.isConnected) return false;
                 if (form) config.clearSettingsFeedback(form);
                 const hoursUnchanged = JSON.stringify(settings.workingHours) === JSON.stringify(serviceDesk.workingHours);
@@ -348,10 +353,15 @@ window.caffootServiceDesk = (() => {
                 settings = serviceDesk;
                 if (payload.action === 'working-hours') updateSupportHours();
                 if (payload.action !== 'working-hours') renderSupportLists(section, settings);
+                if (updateForm) updateForm();
                 showSupportFeedback(message);
                 return true;
             } catch (error) {
                 if (!section.isConnected) return false;
+                if (confirmed) {
+                    showSupportFeedback(message + ' Reload to see the saved settings.');
+                    return true;
+                }
                 const fields = supportValidationFields(form, error).filter(field => field && !field.disabled && field.getClientRects().length);
                 if (fields.length) {
                     // Keep server feedback until the submitted change is revalidated.
@@ -381,7 +391,7 @@ window.caffootServiceDesk = (() => {
         }
         if (!section.isConnected) return;
         warning.hidden = Boolean(settings.timezone);
-        warning.textContent = 'Set a valid time zone (TZ) for this installation, then restart Caffoot Lite. You can still use tickets, but reports and working-time calculations are unavailable until the time zone is set.';
+        warning.textContent = 'Set a valid time zone (TZ) in your deployment configuration, then recreate the Caffoot Lite container. You can still use tickets, but reports and working-time calculations are unavailable until the time zone is set.';
         section.querySelector('[data-support-timezone-description]').textContent = settings.timezone
             ? `Installation Time Zone — ${settings.timezone}` : 'Installation Time Zone — Unavailable';
         updateSupportHours();
@@ -437,9 +447,7 @@ window.caffootServiceDesk = (() => {
                 return;
             }
             const payload = {action, ...Object.fromEntries(new FormData(form))};
-            if (await saveSupportSettings(payload, action === 'add-date' ? 'Excluded date added.' : 'Category added.', form)) {
-                form.reset();
-            }
+            await saveSupportSettings(payload, action === 'add-date' ? 'Excluded date added.' : 'Category added.', form, () => form.reset());
         });
         section.addEventListener('click', event => {
             const button = event.target.closest('[data-support-action]');
@@ -479,12 +487,12 @@ window.caffootServiceDesk = (() => {
             const {action, category, date, success} = confirmation;
             const payload = category ? {action, id:category.id} : {action, date};
             if (action === 'rename-category') Object.assign(payload, {name:rename.value, previousName:category.name});
-            if (await saveSupportSettings(payload, success, dialog.querySelector('form'))) {
+            await saveSupportSettings(payload, success, dialog.querySelector('form'), () => {
                 dialog.close();
                 const nextAction = action === 'hide-category' ? 'restore-category' : action === 'restore-category' ? 'hide-category' : action;
                 const rowAction = category && section.querySelector(`[data-id="${category.id}"][data-support-action="${nextAction}"]`);
                 (rowAction || section.querySelector('[data-support-form="add-date"] input')).focus();
-            }
+            });
         });
     }
 
@@ -496,7 +504,7 @@ window.caffootServiceDesk = (() => {
         const minutes = available && report.averageSeconds !== null ? Math.floor(report.averageSeconds / 60) : null;
         values.average.textContent = minutes === null ? '—' : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
         notice.textContent = message || (report?.timezoneWarning
-            ? 'Reports are unavailable until a valid installation time zone (TZ) is set and Caffoot Lite is restarted.'
+            ? 'Reports are unavailable until you set a valid time zone (TZ) in your deployment configuration and recreate the Caffoot Lite container.'
             : report && !available ? 'Reports for the selected dates are unavailable until your administrator sets the installation time zone.'
             : report?.durationUnavailable ? 'Average resolution time is unavailable because at least one ticket closed in this period has no complete record of working time.'
             : '');
@@ -1598,7 +1606,7 @@ window.caffootServiceDesk = (() => {
         showTicketError(dialog);
         try {
             const priority = field === 'priority';
-            const choices = priority ? priorities : (await requestTickets('categories')).categories.map(entry => [entry.id,entry.name || 'Unnamed Staff Member']);
+            const choices = priority ? priorities : (await requestTickets('categories')).categories.map(entry => [entry.id,entry.name || 'Unnamed Category']);
             if (!ticketDialogActive(dialog) || !slot.isConnected) return;
             const label = priority ? 'Priority' : 'Ticket Category';
             const selected = priority ? ticket.priority : ticket.categoryId;

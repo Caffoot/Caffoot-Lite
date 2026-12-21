@@ -6,7 +6,6 @@ on:
   pull_request:
     paths:
       - ".github/workflows/publish-release.yml"
-      - ".github/workflows/v2-release-image.yml"
       - ".github/workflows/backend-tests.yml"
       - ".github/workflows/browser-compat.yml"
       - ".github/workflows/compose-lifecycle.yml"

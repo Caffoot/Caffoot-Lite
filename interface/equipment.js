@@ -390,9 +390,16 @@
     try{
       await request('/api/equipment/'+(context.manage?'manage-departments':'assignments'),payload);
       delete form.dataset.saving;
-      config.closeModal(true,()=>restoreAssignmentSource(context));
-      await config.equipmentChanged();
-      config.notify(context.manage?'Departments saved.':'Equipment assignment saved.');
+      const message=context.manage?'Departments saved.':'Equipment assignment saved.';
+      let refreshed = false;
+      try{
+        config.closeModal(true,()=>restoreAssignmentSource(context));
+        refreshed=await config.equipmentChanged();
+      }catch{
+        // A display problem does not undo the assignment already saved.
+      }
+      if(refreshed)config.notify(message);
+      else config.notify(message+' Reload the page to see the latest changes.','error');
     }finally{delete form.dataset.saving;controls.forEach(item=>item.disabled=false);}
   }
   document.addEventListener('click',event=>{

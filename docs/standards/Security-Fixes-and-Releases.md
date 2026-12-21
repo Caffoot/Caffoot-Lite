@@ -123,7 +123,7 @@ Prepare everything possible at the beginning, maintain it throughout development
 | **7 — Approve and publish a version** | Before tagging, verify that the *new version* has approved release notes, an appropriate versioned Portainer example, and a working image-publication workflow. Confirm the final `main` commit and release version; create/publish the Git tag and GitHub Release only after approval. Verify the Docker build produced the intended AMD64 and ARM64 image and that its GHCR package is public. Record any verification not actually performed. | **Separate explicit approval to tag, build and publish**. Website updates and production deployments are separate actions unless expressly included. |
 | **8 — Disclose and close** | Coordinate the private advisory's publication only when the fix and affected-version guidance are ready. Record the release, tests, status, links and any consciously deferred work in the relevant tracker. Stop when the agreed checks are complete. | **Separate approval to publish an advisory**, where one exists; confirm the release is complete. |
 
-### Important Release-Workflow Check
+<a id="important-release-workflow-check"></a>
 
 ### Publish Release In One Controlled Run
 
@@ -155,7 +155,7 @@ During development, `python3 scripts/verify_release.py` can validate candidate f
 
 The public image need not exist before the workflow that creates it. The unchanged workflow builds/pushes the exact tested revision, verifies AMD64/ARM64 and anonymous access, then publishes the GitHub Release. Public installation directions and announcements wait for successful verification and their separate approvals.
 
-The publication workflow still enforces its separate protected-main/manual entry restricted to Steve, exact tested commit, required regression/security checks, version/collision/newer-version, architecture, public-pull and revision-label safeguards. Repository consistency alone proves none of those external results.
+The publication workflow still enforces its separate protected-main/manual entry restricted to Steve, exact tested commit, required regression/security checks, version, tag collision, newer-version and architecture safeguards. It sets the source revision label during the build and reads the public registry manifest without credentials. A manifest read is not an anonymous image pull and does not read either platform’s image configuration. During separately approved publication, verify anonymous pulls and the exact source revision label on both AMD64 and ARM64 before announcing availability. Repository consistency alone proves none of those external results.
 
 ### Mandatory Publication Notice, Link And Version Scan
 

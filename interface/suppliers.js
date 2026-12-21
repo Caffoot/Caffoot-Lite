@@ -443,8 +443,16 @@
     field.append(selection, listbox, status);
 
     let choices = [], activeOption = -1, requestNumber = 0;
+    let choicesError = '', addError = '';
+    function showLookupError() {
+      const message = addError || choicesError;
+      status.toggleAttribute('data-validation-message', Boolean(message));
+      if (message) status.textContent = message;
+      return Boolean(message);
+    }
     const value = () => ({name: input.value, id: selection.value ? Number(selection.value) : null});
     function describe() {
+      if (showLookupError()) return;
       status.textContent = selection.value ? 'Linked To Supplier' : input.value.trim()
         ? 'Recorded as text unless you select a Supplier.' : '';
     }
@@ -482,22 +490,22 @@
     }
     async function loadChoices() {
       const generation = ++requestNumber;
-      status.removeAttribute('data-validation-message');
-      status.textContent = 'Loading Suppliers…';
+      if (!showLookupError()) status.textContent = 'Loading Suppliers…';
       try {
         const result = await request(api + '/choices/' + section);
         if (generation !== requestNumber || !input.isConnected) return;
         if (!Array.isArray(result.suppliers)) throw Error('Suppliers could not be loaded. Please try again.');
         choices = result.suppliers;
+        choicesError = '';
         describe();
-        if (!choices.length && !selection.value && !input.value.trim()) status.textContent = 'No Suppliers available.';
+        if (!addError && !choices.length && !selection.value && !input.value.trim()) status.textContent = 'No Suppliers available.';
         show();
       } catch (error) {
         if (generation === requestNumber && input.isConnected) {
           choices = [];
           show();
-          status.setAttribute('data-validation-message', '');
-          status.textContent = error.message + ' Leave this field and return to retry.';
+          choicesError = error.message + ' Leave this field and return to retry.';
+          showLookupError();
         }
       }
     }
@@ -540,9 +548,16 @@
         add.disabled = true;
         try {
           const data = await request(api);
-          if (add.isConnected && editable()) supplierForm({catalogue: data.categories, trigger: add, onCreated: choose});
+          if (add.isConnected) {
+            addError = '';
+            describe();
+            if (editable()) supplierForm({catalogue: data.categories, trigger: add, onCreated: choose});
+          }
         } catch (error) {
-          if (add.isConnected) status.textContent = error.message;
+          if (add.isConnected) {
+            addError = 'Supplier information could not be loaded. Select Add Supplier to try again.';
+            showLookupError();
+          }
         } finally {
           add.disabled = false;
         }
@@ -904,9 +919,14 @@
     const feedback = form.querySelector('[data-supplier-feedback]');
     pending = true;
     form.dataset.saving = 'true';
+    let saved = false;
     try {
       const payload = command('issue-category.save', {name: entry.value});
-      const result = await withPendingFormControls(form, () => request(api, payload));
+      const result = await withPendingFormControls(form, async () => {
+        const data = await request(api, payload);
+        saved = true;
+        return data;
+      });
       const select = form.querySelector('#supplier-issue-category');
       select.innerHTML = options(issueCategoryOptions(result, shownIssue?.issue.categoryId), result.categoryId);
       select.dispatchEvent(new Event('device-dropdown-refresh'));
@@ -915,6 +935,12 @@
       if(form.clearSupplierFeedback)form.clearSupplierFeedback();else feedback.textContent='';
       config.notify('Issue Category added.');
     } catch (failure) {
+      if (saved) {
+        entry.value = '';
+        if(form.clearSupplierFeedback)form.clearSupplierFeedback();else feedback.textContent='';
+        config.notify('Issue Category added. Reload the page to refresh the list before making another change.', 'error');
+        return;
+      }
       showSupplierFormFeedback(form,failure.message,failure.outcomeUnknown||/permission|unavailable|changed/i.test(failure.message)?null:entry,true);
     } finally {
       pending = false;
@@ -1151,7 +1177,7 @@
     const form = event.target;
     if (!form.matches('form[data-supplier-form]')) return;
     event.preventDefault();
-    if (pending || !submitDialog) return;
+    if (pending || form.querySelector('button[type="submit"]')?.disabled || !submitDialog) return;
     const {build, success, path, equipmentSection} = submitDialog;
     if (equipmentSection ? !config.canAssignEquipmentSupplier(equipmentSection) : !editable()) return;
     // Keep the previous message visible until the server checks this save.
@@ -1159,18 +1185,29 @@
     pending = submit.disabled = true;
     form.dataset.saving = 'true';
     void (async () => {
+      let saved = false, displayUpdated = false;
       try {
         const payload = build(form);
-        const data = await withPendingFormControls(form, () => request(path, payload));
+        const data = await withPendingFormControls(form, async () => {
+          const result = await request(path, payload);
+          saved = true;
+          return result;
+        });
         delete form.dataset.saving;
         config.closeModal(true);
         success(data);
+        displayUpdated = true;
         config.notify('Supplier changes saved.');
       } catch (failure) {
-        showSupplierFormFeedback(form,failure.message,null,true);
+        if (saved) {
+          if (form.isConnected) form.clearSupplierFeedback?.();
+          config.notify('Supplier changes saved. Reload the page to see the latest changes.', 'error');
+        } else showSupplierFormFeedback(form,failure.message,null,true);
       } finally {
         delete form.dataset.saving;
-        pending = submit.disabled = false;
+        pending = false;
+        // Do not let a form that could not close submit a confirmed save again.
+        submit.disabled = saved && !displayUpdated;
       }
     })();
   });

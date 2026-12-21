@@ -6,7 +6,7 @@ VARIABLES = {
     'recipient_name': ('Recipient Name', 'The account display name, if one is available.'),
     'company_name': ('Company Name', 'Company Name from the shared branding settings.'),
     'ticket_number': ('Ticket Number', 'The ticket reference, such as SD-0048.'),
-    'device_name': ('Device / Asset', 'Name of the authorised equipment linked to the ticket.'),
+    'device_name': ('Device / Asset', 'Name of the authorised equipment linked to the ticket, or General IT Request for a general request.'),
     'ticket_status': ('Ticket Status', 'The status from the approved notification event.'),
     'resolution_note': ('Resolution Note', 'The required employee-visible closure resolution.'),
     'ticket_link': (

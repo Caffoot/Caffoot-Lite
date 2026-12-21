@@ -72,7 +72,7 @@ An administrator can still open **Dashboard** with every optional feature off. *
 2. Find the relevant card, for example **Devices** under **Infrastructure**.
 3. Turn on its **Enable Feature** switch.
 4. Wait for the save to finish. The interface reports **Optional feature setting saved.** and the card displays **Enabled**. There is no separate page-wide Save button. When Equipment Lifecycle is enabled, its card also offers **Lifecycle Settings**; enabling the card alone does not configure warranty or replacement warning periods.
-5. Open the feature from the navigation and check that the intended accounts have the necessary section permissions. An administrator can change those permissions separately through **Staff → Permissions** if required.
+5. Open the feature from the navigation and check that the intended accounts have the necessary section permissions. To change permissions for one account, an administrator opens **Staff → Staff Members**, opens **Staff Details** for the person and selects **Manage Permissions**.
 
 The switches are unavailable while a change is being saved. If you see an error, check the card’s current **Enabled** or **Disabled** status before trying again.
 

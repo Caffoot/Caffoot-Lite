@@ -253,22 +253,23 @@ def notify_security_change(path, recipients, *, database_path=None):
     """Report queue admission only; delivery remains optional and untracked."""
     result = {"queued": 0, "coalesced": 0, "notQueued": 0}
     for address in recipients:
-        now = time.monotonic()
         with _NOTICE_LOCK:
+            now = time.monotonic()
             for key in list(_NOTICE_NEXT):
                 if _NOTICE_NEXT[key] <= now:
                     del _NOTICE_NEXT[key]
             if _NOTICE_NEXT.get(address, 0) > now:
                 result["coalesced"] += 1
                 continue
-            # Coalesce frequent security changes into a single Audit Trail prompt.
-            _NOTICE_NEXT[address] = now + 60
-        try:
-            queued = queue_email(path, address, "Caffoot Lite account security notice",
-                                 account_security_text("account-security-notice"),
-                                 database_path=database_path, template_id="account-security-notice")
-        except Exception:
-            queued = False
+            try:
+                queued = queue_email(path, address, "Caffoot Lite account security notice",
+                                     account_security_text("account-security-notice"),
+                                     database_path=database_path, template_id="account-security-notice")
+            except Exception:
+                queued = False
+            # Only an admitted notice can cover subsequent changes for this address.
+            if queued:
+                _NOTICE_NEXT[address] = time.monotonic() + 60
         result["queued" if queued else "notQueued"] += 1
     return result
 
