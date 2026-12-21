@@ -18,6 +18,18 @@ Steve decides what is built, how it behaves and when it is released. Read the ap
 - If Steve or an assistant says work is too complicated, stop the repeated procedure and choose the simplest safe supported route. Obtain approval before materially changing the agreed scope, verification method or security boundary. Cloud desktop/computer use and resource-intensive deviations require explicit prior approval.
 - Never invent results or claim completion without verification. Use clear British English. Report blockers immediately.
 
+### Mandatory Standards Compliance
+
+Reading or acknowledging a standard does not demonstrate compliance.
+
+When a standards breach is identified, investigate its underlying cause and other applicable uses of the same component or implementation pattern.
+
+Developers and technical reviewers must verify applicable standards against the actual implementation and record verified findings and outstanding limitations in the existing GitHub records.
+
+Passing automated tests and another contributor's assurances are not substitutes for demonstrated standards compliance.
+
+Work must remain incomplete until all applicable existing requirements have been satisfied.
+
 ### Development Increment Completion
 
 Before recording an approved development increment as complete, verify the following, keeping test results in the single release test document and linking it from the existing release pull request:
