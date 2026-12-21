@@ -21,6 +21,7 @@ No new features have been introduced, and the database structure remains unchang
 - Out-of-date Catalogue, Rack and IP address reviews now tell you to check the latest record before trying again, rather than displaying an unrelated server error.
 - Rack moves, unassignment and deletion now give one message if the save cannot be confirmed. Check the saved record before trying again.
 - If Caffoot Lite cannot confirm a Device Type rack graphic change, VLAN deletion or individual IP address change, it now says to check the saved record or its history before trying again. It no longer says the change failed when the result is unknown.
+- Catalogue and subnet changes now show one result. If a network interruption leaves the result uncertain, check the saved records before trying again. If a catalogue change was saved but the list could not refresh, reload the page to see it.
 - Some forms temporarily lock their submitted fields while saving so that later edits cannot be lost. Where access cannot be checked, reload the page before continuing.
 
 ## Dashboard
