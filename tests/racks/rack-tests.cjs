@@ -377,7 +377,18 @@ async function checkRackStartSelection({page, context, address}) {
   const control=form.getByRole('button',{name:'Start U',exact:true});
   const native=form.locator('[name="startU"]');
   await control.waitFor();
-  assert.equal(await control.getAttribute('aria-describedby'),'rack-position-hint');
+  async function checkStartDescription(selected) {
+    const descriptionIds=(await control.getAttribute('aria-describedby')).split(/\s+/);
+    assert.equal(descriptionIds.length,2);
+    assert.match(descriptionIds[0],/^search-select-value-\d+$/);
+    assert.equal(descriptionIds[1],'rack-position-hint');
+    assert.equal(await page.locator('#'+descriptionIds[0]).textContent(),selected);
+    const count=await native.locator('option:not([value=""])').count();
+    assert.ok(count>0);
+    assert.equal(await form.locator('#rack-position-hint').textContent(),
+      `${count} available starting position${count===1?'':'s'} on the rear face.`);
+  }
+  await checkStartDescription('U6');
   assert.equal(await control.innerText(),'U6');
   await form.locator('[name="face"]').selectOption('front');
   assert.equal(await native.inputValue(),'');
@@ -423,7 +434,7 @@ async function checkRackStartSelection({page, context, address}) {
   await search.press('Enter');
   assert.equal(await native.inputValue(),'5');
   assert.equal(await control.innerText(),'U5');
-  assert.equal(await control.getAttribute('aria-describedby'),'rack-position-hint');
+  await checkStartDescription('U5');
   await closeEditor(page);
   assert.deepEqual(savedRecords(await state(page)),before);
   console.log('Rack Start U: enhanced device and accessory controls tracked native selection and availability; accessory name, description and keyboard selection passed.');

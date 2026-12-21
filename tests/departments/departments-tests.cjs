@@ -117,7 +117,7 @@ async function checkDepartments({page, context, address, department, deviceId}) 
   await page.getByRole('tab', {name: 'Overview', exact: true}).waitFor();
   assert.equal(await page.getByText('Independent Department',{exact:true}).count(),0);
   assert.equal(await page.getByText('Independent Section Rights',{exact:true}).count(),0);
-  await page.getByText('Joining a department does not change what a person can access.',{exact:true}).waitFor();
+  await page.getByText('Department membership does not grant section permissions. It can change access to shared equipment and related tickets.',{exact:true}).waitFor();
   await page.getByRole('tab', {name: 'Staff Members', exact: true}).click();
   assert.match(await page.locator('#department-panel-staff').innerText(), /Morgan Reed/);
   const heading = page.locator("#department-panel-staff .section-heading");

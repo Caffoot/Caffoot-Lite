@@ -2568,9 +2568,9 @@ function hierarchyValidateTypes(subnets) {
             const before = JSON.stringify(appState);
             if(choice==='automatic')delete appState.deviceTypeGraphics[type];
             else appState.deviceTypeGraphics[type]=choice;
-            if (!await settingsPersistenceBridge.save('deviceTypeGraphics')) {
+            if (!settingsPersistenceBridge || !await settingsPersistenceBridge.save('deviceTypeGraphics')) {
                 appState = JSON.parse(before);
-                showToast('Device graphic was not saved; previous selection restored.', 'error');
+                if (!settingsPersistenceBridge) showToast('Device graphic editing is unavailable. Reload the page to try again.', 'error');
             }
             openManageTypesModal();renderContent();
         }
@@ -5529,10 +5529,10 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             if (confirm('Delete this VLAN?')) {
                 const before = JSON.stringify(appState);
                 appState.vlans = appState.vlans.filter(v => v.id !== vId);
-                if (!ipamPersistenceBridge || !await ipamPersistenceBridge.saveSubnet(before, 'VLAN deleted.')) {
+                if (!ipamPersistenceBridge || !await ipamPersistenceBridge.saveSubnet(before, 'VLAN deleted.', undefined, {reportInForm:false})) {
                     appState = JSON.parse(before);
                     renderContent();
-                    showToast('VLAN was not deleted because the changes could not be saved.', 'error');
+                    if (!ipamPersistenceBridge) showToast('VLAN editing is unavailable. Reload the page to try again.', 'error');
                 } else renderContent();
             }
         }
@@ -5619,7 +5619,7 @@ function openIpModal(ip) {
                 appState.ipAllocations[ip] = { ...existing, notes };
                 if (!ipamPersistenceBridge || !await ipamPersistenceBridge.save(ip, previousAllocation)) {
                     appState.ipAllocations[ip] = previousAllocation;
-                    showToast('IP notes could not be saved. Previous allocation restored.', 'error');
+                    if (!ipamPersistenceBridge) showToast('IP address editing is unavailable. Reload the page to try again.', 'error');
                     return;
                 }
                 closeModal(true);
@@ -5651,7 +5651,7 @@ function openIpModal(ip) {
             if (!ipamPersistenceBridge || !await ipamPersistenceBridge.save(ip, previousAllocation)) {
                 if (previousAllocation) appState.ipAllocations[ip] = previousAllocation;
                 else delete appState.ipAllocations[ip];
-                showToast('IP changes could not be saved. Previous allocation restored.', 'error');
+                if (!ipamPersistenceBridge) showToast('IP address editing is unavailable. Reload the page to try again.', 'error');
                 return;
             }
             closeModal(true);
@@ -14672,7 +14672,7 @@ void (async () => {
         return false;
       } finally { pendingSave=false; }
     },
-    async saveSubnet(beforeJson, successMessage='Subnet changes saved.', formReview) {
+    async saveSubnet(beforeJson, successMessage='Subnet changes saved.', formReview, {reportInForm = true} = {}) {
       if (!editPermissions.IPAM || pendingSave) {
         showToast('IPAM edit permission required or another save is in progress.', 'error');
         return false;
@@ -14711,6 +14711,7 @@ void (async () => {
         showToast(successMessage);
         return true;
       } catch(error) {
+        if (!reportInForm) { showToast(error.message, 'error'); return false; }
         const preview=document.getElementById('subnet-batch-preview');
         if(preview&&subnetBatchDraft){
           const message=formatSubnetValidationMessage(error.message,subnetBatchDraft.rows),index=subnetBatchDraft.rows.findIndex(row=>message.toLowerCase().includes(row.name.trim().toLowerCase())&&row.name.trim()||message.includes(row.cidr));
