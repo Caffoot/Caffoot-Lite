@@ -61,7 +61,10 @@ def main():
         version = connection.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0]
         if version != SCHEMA_VERSION:
             raise SystemExit("Use the same application build that last upgraded this database")
-        recover_sole_administrator(connection, username, password)
+        try:
+            recover_sole_administrator(connection, username, password)
+        except ValueError as exc:
+            raise SystemExit(str(exc)) from None
     print("Credentials restored. Restart Caffoot Lite, resume setup and confirm a new authenticator before signing in.")
 
 

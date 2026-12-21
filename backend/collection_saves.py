@@ -62,7 +62,7 @@ def persist_subnet_services(connection, account_id, identity, name, services):
 
 def change_inventory_record(connection, account_id, collection, record_id, record,
                             expected_location=UNCHANGED_LOCATION, new_location=None, *,
-                            expected_record=None, expected_vlans=None, pool_review=None, gateway_review=None, service_edit=None):
+                            expected_record=None, expected_vlans=None, pool_review=None, gateway_review=None, service_edit=None, reviewed=False):
     """Create, update or delete one source-shaped record without replacing other inventory."""
     section = SECTIONS.get(collection)
     if section is None or not can_access(connection, account_id, section, edit=True):
@@ -79,6 +79,8 @@ def change_inventory_record(connection, account_id, collection, record_id, recor
         previous_names = shared_location_names(state) if collection == "racks" else []
         records = state[collection]
         existing = next((item for item in records if item["id"] == record_id), None)
+        if reviewed and collection in ("racks", "rackAccessories") and existing != expected_record:
+            raise FileExistsError("This record has changed. Review the latest details before saving.")
         if collection in ("subnets", "vlans"):
             require_ipam_record_match(existing, expected_record)
             if collection == "subnets":
@@ -319,8 +321,8 @@ def change_ipam_subnet_and_vlan_records(connection, account_id, changes, *, expe
                     ip_belongs_to_subnet(ip, original.get("cidr"))]
                 if dependent_devices or dependent_ips:
                     raise ValueError(
-                        f"CIDR cannot be changed while {len(dependent_devices)} device(s) "
-                        f"and {len(dependent_ips)} IPAM allocation(s) depend on the subnet."
+                        f"CIDR cannot be changed while {len(dependent_devices)} {'device' if len(dependent_devices) == 1 else 'devices'} "
+                        f"and {len(dependent_ips)} IPAM {'allocation' if len(dependent_ips) == 1 else 'allocations'} depend on the subnet."
                     )
             validate_subnet_mutation(record, original, state)
 
@@ -376,7 +378,7 @@ def change_ipam_subnet_and_vlan_records(connection, account_id, changes, *, expe
                 subnet_batch = {"createdCount": len(created_networks),
                                 "firstCidr": ordered[0]["cidr"], "lastCidr": ordered[-1]["cidr"],
                                 "parentCidr": parent["cidr"] if parent else None}
-                reason = (f"Created {len(created_networks)} subnet(s): "
+                reason = (f"Created {len(created_networks)} {'subnet' if len(created_networks) == 1 else 'subnets'}: "
                           f"{ordered[0]['cidr']} – {ordered[-1]['cidr']} · {context}")
             event = {"at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
                      "reason": reason, **({"subnetBatch": subnet_batch} if subnet_batch else {}),

@@ -20,6 +20,7 @@ let setupWelcomeAcknowledged=false;
 let csrfToken='';
 let pendingCredentials=null;
 let passwordChangeProof='';
+const serviceUnavailable='The service is temporarily unavailable. Please try again.';
 const neutralSignInFailure='Unable to sign in. Please check your credentials or contact your administrator.';
 function clearPasswordField(id){
  $(id).value='';$(id).type='password';
@@ -54,11 +55,40 @@ async function showSession(){
 }
 async function request(path,data){
  const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json',...(csrfToken?{'X-CSRF-Token':csrfToken}:{})},body:JSON.stringify(data)});
- const payload=await r.json();
- if(!r.ok)throw Object.assign(Error(payload.error||'Request failed'),{code:payload.code});
+ const payload=await r.json().catch(()=>null);
+ if(!payload||typeof payload!=='object'||Array.isArray(payload))throw Error(serviceUnavailable);
+ if(!r.ok)throw Object.assign(Error(typeof payload.error==='string'?payload.error:serviceUnavailable),{code:payload.code});
  return payload;
 }
+function passwordMatchFeedback(field, hint, mismatch){
+ const inSetup=hint===$('message');
+ if(inSetup){
+  if(mismatch)field.closest('.field').after(hint);
+  else $('submit').before(hint);
+  hint.classList.toggle('auth-field-error',mismatch);
+  hint.classList.toggle('error',mismatch);
+ }
+ const descriptions=new Set((field.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean));
+ if(mismatch) {
+  field.setAttribute('aria-invalid','true');descriptions.add(hint.id);
+ }else{
+  field.removeAttribute('aria-invalid');descriptions.delete(hint.id);
+ }
+ if(descriptions.size)field.setAttribute('aria-describedby',[...descriptions].join(' '));
+ else field.removeAttribute('aria-describedby');
+ if(!inSetup)hint.hidden=!mismatch;
+ hint.textContent=mismatch?'The passwords do not match.':'';
+}
+const setupPassword=$('password'), setupConfirmation=$('confirm-password'), setupMatchError=$('message');
+const recoveryPassword=$('recovery-confirm-form').elements.password,
+ recoveryConfirmation=$('recovery-confirm-form').elements.confirmPassword,
+ recoveryMatchError=$('recovery-confirm-password-error');
+for(const [password,confirmation,hint] of [[setupPassword,setupConfirmation,setupMatchError],[recoveryPassword,recoveryConfirmation,recoveryMatchError]])
+ for(const field of [password,confirmation])field.addEventListener('input',()=>{
+  if(confirmation.getAttribute('aria-invalid')==='true'&&password.value===confirmation.value)passwordMatchFeedback(confirmation,hint,false);
+ });
 function display(){
+ passwordMatchFeedback(setupConfirmation,setupMatchError,false);
  $('password-recovery').hidden=!['login','login-mfa'].includes(mode);
  if($('password-recovery').hidden){resetRecoveryFlow();$('password-recovery').open=false;}
  const welcomeIsVisible=mode==='setup'&&!setupWelcomeAcknowledged;
@@ -118,7 +148,7 @@ function display(){
   $('message').classList.add('good');$('message').textContent='MFA removed. All sessions have ended. Sign in again.';
   history.replaceState(null,'','/setup');
  }
-}catch(e){$('intro').textContent=e.message}})();
+}catch(e){$('intro').textContent=serviceUnavailable}})();
 $('get-started').addEventListener('click',()=>{
  setupWelcomeAcknowledged=true;display();$('username').focus();
 });
@@ -139,12 +169,16 @@ $('code').addEventListener('input',()=>{
 $('form').addEventListener('submit',async e=>{
  e.preventDefault();
  if($('submit').disabled)return;
+ if(mode==='setup')passwordMatchFeedback(setupConfirmation,setupMatchError,false);
  $('submit').disabled=$('back-to-login').disabled=true;$('message').textContent='';$('message').classList.remove('good','error');
  const data=pendingCredentials||{username:$('username').value,password:$('password').value};
  try{
  if(mode==='setup'){
    if(isReservedAccountName(data.username)){$('username').focus();throw Error(RESERVED_ACCOUNT_NAME_MESSAGE);}
-   if($('password').value!==$('confirm-password').value)throw Error('The passwords do not match.');
+   if(setupPassword.value!==setupConfirmation.value){
+    passwordMatchFeedback(setupConfirmation,setupMatchError,true);setupConfirmation.focus();return;
+   }
+   passwordMatchFeedback(setupConfirmation,setupMatchError,false);
    const r=await request('/api/setup',data);$('secret').textContent=r.mfaSecret;mode='enrol';display();showMfaQr('setup-qr',r.mfaUri);
  }else if(mode==='resume'){
    const r=await request('/api/setup/mfa-secret',data);$('secret').textContent=r.mfaSecret;mode='enrol';display();showMfaQr('setup-qr',r.mfaUri);
@@ -226,6 +260,7 @@ function showRecoveryFeedback(message,focusNext,rejected=false){
 }
 function resetRecoveryFlow(){
  recoveryRequestVersion++;recoveryChallengeId='';
+ passwordMatchFeedback(recoveryConfirmation,recoveryMatchError,false);
  for(const id of ['recovery-request-form','recovery-confirm-form']){
   $(id).reset();$(id).removeAttribute('aria-busy');$(id).querySelector('button[type="submit"]').disabled=false;
  }
@@ -264,13 +299,15 @@ for(const id of ['recovery-request-form','recovery-confirm-form']){
     return;
    }
    if(password.value!==confirmPassword.value){
-    showRecoveryFeedback('The new passwords do not match.',confirmPassword);
+    passwordMatchFeedback(recoveryConfirmation,recoveryMatchError,true);recoveryConfirmation.focus();
     return;
    }
   }
+  if(!requesting)passwordMatchFeedback(recoveryConfirmation,recoveryMatchError,false);
   const version=++recoveryRequestVersion;
   button.disabled=true;form.setAttribute('aria-busy','true');$('recovery-resend').disabled=true;
-  showRecoveryFeedback(requesting?'Requesting recovery instructions…':'Checking your recovery code…');
+  if(!$('recovery-message').classList.contains('status'))
+   showRecoveryFeedback(requesting?'Requesting recovery instructions…':'Checking your recovery code…');
   try{
    const payload=Object.fromEntries(new FormData(form));
    if(!requesting){
@@ -295,7 +332,7 @@ for(const id of ['recovery-request-form','recovery-confirm-form']){
     showRecoveryFeedback(result.status||result.message,$('recovery-back'));
    }
   }catch(error){
-   if(version===recoveryRequestVersion)showRecoveryFeedback(error.message,$('recovery-message'),!requesting);
+   if(version===recoveryRequestVersion)showRecoveryFeedback(error.message,$('recovery-message'),true);
   }finally{
    if(version===recoveryRequestVersion){button.disabled=false;form.removeAttribute('aria-busy');$('recovery-resend').disabled=false;}
   }

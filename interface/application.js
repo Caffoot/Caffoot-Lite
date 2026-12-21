@@ -4171,8 +4171,8 @@ function hierarchyValidateTypes(subnets) {
                 const overviewStats = [
                     ['IP Address Blocks', blocks.length],
                     ['Networks', networks.length],
-                    ['Usable Addresses', capacity],
-                    ['Available In Recorded Inventory', available]
+                    ['Usable IPv4 Addresses', capacity],
+                    ['Available IPv4 Addresses In Recorded Inventory', available]
                 ];
                 if(networks.some(n=>n.dhcpPool))overviewStats.push(['DHCP Pool Addresses',dhcp],['DHCP Reservations',reservation]);
                 if(unknown)overviewStats.push(['Historical Addresses Requiring Review',unknown]);
@@ -4352,15 +4352,15 @@ function hierarchyValidateTypes(subnets) {
             for(let offset=start;offset<=end;offset++) {
                 const ip=formatIpv4Address(range.network+offset);
                 if (ip === subnet.gateway||isDhcpPoolAddress(subnet,ip)) { blocked.push(ip); continue; }
-                const owners=appState.devices.filter(d=>d.primaryIp===ip);
+                const owned=appState.devices.some(device=>deviceAddressRows(device).some(row=>
+                    ['managed','basic'].includes(row.mode)&&hierarchyIpNumber(row.address)===range.network+offset));
                 const old=appState.ipAllocations[ip];
-                if (owners.length || (old?.deviceId && getDeviceById(old.deviceId))) {
+                if (owned || old?.deviceId || old?.status==='Assigned' || old?.status==='DHCP Reservation') {
                     blocked.push(ip); continue;
                 }
                 if(status==='Available') {
                     if(old && (old.status!=='Available' || old.deviceId || old.reservedForDeviceId)) changes.push({ip,offset,old,updated:{...old,status:'Available',deviceId:'',reservedForDeviceId:''}});
                 } else {
-                    if(old?.status==='Assigned') {blocked.push(ip);continue;}
                     const updated={...old,status:'Reserved',deviceId:'',hostname:hostname?`${hostname}-${offset}`:(old?.hostname||''),notes:notes||old?.notes||''};
                     if(JSON.stringify(old)!==JSON.stringify(updated)) changes.push({ip,offset,old,updated});
                 }
@@ -4380,7 +4380,7 @@ function hierarchyValidateTypes(subnets) {
 }
 
         function confirmIpamBulkAssignment(plan,status,notes,sample){
-    openIpamModal(renderInterfaceTemplate("ipam/confirm-ipam-bulk-assignment-2",[status==='Reserved'?'Reservation':'Release',plan.changes.length,plan.blocked.length,plan.blocked.length?renderInterfaceTemplate("ipam/confirm-ipam-bulk-assignment-1",[escapeHtml(plan.blocked.slice(0,6).join(', '))]):'',escapeHtml(sample||'none'),status==='Reserved'&&notes?'<p class="ipam-modal-note">Entered IPAM notes replace existing notes on eligible addresses.</p>':'',!plan.changes.length?'disabled':'',plan.changes.length+' '+(plan.changes.length===1?'Change':'Changes')]));
+    openIpamModal(renderInterfaceTemplate("ipam/confirm-ipam-bulk-assignment-2",[status==='Reserved'?'Reservation':'Release',plan.changes.length+' '+(plan.changes.length===1?'address':'addresses'),plan.blocked.length+' protected '+(plan.blocked.length===1?'address':'addresses'),plan.blocked.length?renderInterfaceTemplate("ipam/confirm-ipam-bulk-assignment-1",[escapeHtml(plan.blocked.slice(0,6).join(', '))]):'',escapeHtml(sample||'none'),status==='Reserved'&&notes?'<p class="ipam-modal-note">Entered IPAM notes replace existing notes on eligible addresses.</p>':'',!plan.changes.length?'disabled':'',plan.changes.length+' '+(plan.changes.length===1?'Change':'Changes')]));
 }
 
         function handleBulkIpSubmit(e,subnetId) {
@@ -4399,7 +4399,7 @@ function hierarchyValidateTypes(subnets) {
             if(plan.error) return showSubnetFormError(plan.error,plan.fieldId,false);
             const sample=plan.changes.slice(0,6).map(x=>x.ip).join(', ');
             confirmIpamBulkAssignment(plan,status,notes,sample);
-            pendingBulkIpAssignment={subnetId,start,end,status,hostname,notes};
+            pendingBulkIpAssignment={subnetId,start,end,status,hostname,notes,changes:plan.changes};
         }
         let pendingBulkIpAssignment=null;
         function returnToBulkIpAddressEditor() {
@@ -4421,11 +4421,8 @@ function hierarchyValidateTypes(subnets) {
         async function applyBulkIpChanges() {
             const request=pendingBulkIpAssignment;
             if(!request) return showToast('This review is no longer available. Select the IP addresses again.','error');
-            const subnet=appState.subnets.find(s=>s.id===request.subnetId);
-            const plan=planBulkSubnetAddressAssignment(subnet,request.start,request.end,request.status,request.hostname,request.notes);
-            if(plan.error||!plan.changes?.length) return showToast(plan.error||'No eligible addresses remain.','error');
             // Central persistence belongs to the permission-aware SQLite bridge.
-            if(!ipamPersistenceBridge || !await ipamPersistenceBridge.saveBulk(plan.changes)) return;
+            if(!ipamPersistenceBridge || !await ipamPersistenceBridge.saveBulk(request.changes)) return;
             pendingBulkIpAssignment=null;
             closeModal(true);
             renderContent();
@@ -4458,23 +4455,22 @@ function hierarchyValidateTypes(subnets) {
 
         function suggestSubnetGateway() {
             const cidrInput = document.getElementById('sub-cidr');
-            const gatewayInput = document.getElementById('sub-gw');
-            if (!cidrInput || !gatewayInput || document.getElementById('sub-gateway-state')?.value!=='configured') return;
-            const form = cidrInput.closest('form[data-form-action="subnet"]');
-            if (!form || form.dataset.subnetId) return; // Never overwrite an existing subnet gateway.
-            if (document.getElementById('sub-kind')?.value === 'container') { cidrInput.removeAttribute('aria-invalid'); cidrInput.removeAttribute('aria-describedby'); return; }
-            const hint = document.getElementById('sub-gw-hint');
-            const feedback = subnetCidrFeedback(cidrInput.value);
-            if (hint) {
-                hint.textContent = feedback.message;
-                hint.classList.toggle('text-red-700', feedback.invalid);
-                hint.classList.toggle('dark:text-red-300', feedback.invalid);
-                hint.classList.toggle('text-slate-600', !feedback.invalid);
-                hint.classList.toggle('dark:text-slate-300', !feedback.invalid);
-                hint.setAttribute('role', feedback.invalid ? 'alert' : 'status');
+            const hint = document.getElementById('sub-cidr-hint');
+            const gatewayHint = document.getElementById('sub-gw-hint');
+            const form = cidrInput?.closest('form[data-form-action="subnet"]');
+            if (!form || !hint || form.dataset.subnetId) return;
+            const network = document.getElementById('sub-kind')?.value === 'network';
+            const feedback = network ? subnetCidrFeedback(cidrInput.value) : {message:'',invalid:false};
+            if (feedback.invalid) {
+                if (!hint.releaseValidationError) hint.releaseValidationError = associateValidationError(cidrInput,hint);
+            } else if (hint.releaseValidationError) {
+                hint.releaseValidationError();
+                hint.releaseValidationError = null;
             }
-            cidrInput.setAttribute('aria-invalid', feedback.invalid ? 'true' : 'false');
-            cidrInput.setAttribute('aria-describedby', 'sub-gw-hint');
+            const errorMessage = feedback.invalid ? feedback.message : '';
+            hint.hidden = !errorMessage;
+            if (hint.textContent !== errorMessage) hint.textContent = errorMessage;
+            if (gatewayHint) gatewayHint.textContent = feedback.invalid ? '' : feedback.message;
         }
 
 function readSubnetDhcpPool() {
@@ -5566,6 +5562,7 @@ function openIpModal(ip) {
         const warning=document.createElement('p');warning.className='device-help';warning.textContent=dhcpStaticWarning;statusField.after(warning);
     }
     const ipForm = document.querySelector('#modal-content form[data-form-action="ip"]');
+    ipForm.reviewedAllocation = structuredClone(actualAllocation ?? null);
     if (!ipamPersistenceBridge?.canEdit() || gatewaySubnet || !actualAllocation && primaryDevice) {
         ipForm.querySelectorAll('input, select, textarea, button[type="submit"]').forEach(element => { element.disabled = true; });
     }
@@ -5601,6 +5598,8 @@ function openIpModal(ip) {
             const notes = document.getElementById('ip-notes').value;
             const releaseOrphan = Boolean(document.getElementById('ip-release-orphan')?.checked);
             const previousAllocation = appState.ipAllocations[ip] ? {...appState.ipAllocations[ip]} : null;
+            if (JSON.stringify(e.currentTarget?.reviewedAllocation ?? e.target.reviewedAllocation) !== JSON.stringify(previousAllocation))
+                return showToast('This IP address has changed. Review the latest details before saving.', 'error');
             const primaryDevice = findDeviceUsingIp(ip);
             if (findSubnetUsingGatewayAddress(ip)) {
                 showToast(`Gateway ${ip} is protected. Edit the network device instead.`, 'error');
@@ -5944,7 +5943,9 @@ function openIpModal(ip) {
             }
             const container = document.getElementById('modal-container');
             const removeConfirm = document.getElementById('remove-confirm');
-            if ((!container || container.classList.contains('hidden')) && !(removeConfirm && event.key === 'Tab')) return;
+            const auditDetail = document.getElementById('audit-detail-layer');
+            const auditDialog = auditDetail && !auditDetail.hidden ? auditDetail : null;
+            if ((!container || container.classList.contains('hidden')) && !(event.key === 'Tab' && (removeConfirm || auditDialog))) return;
             if (event.key === 'Escape') {
                 event.preventDefault();
                 const menu=container.querySelector('.device-menu[open]');
@@ -5969,8 +5970,8 @@ function openIpModal(ip) {
                 return;
             }
             if (event.key !== 'Tab') return;
-            const activeDialog=removeConfirm||document.getElementById('hypervisor-selection-dialog')||document.getElementById('rack-correction-dialog')||document.getElementById('delete-dialog')||document.getElementById('discard-dialog');
-            const items = Array.from((activeDialog||container).querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter(el => el.getClientRects().length);
+            const activeDialog=auditDialog||removeConfirm||document.getElementById('hypervisor-selection-dialog')||document.getElementById('rack-correction-dialog')||document.getElementById('delete-dialog')||document.getElementById('discard-dialog');
+            const items = Array.from((activeDialog||container).querySelectorAll('a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])')).filter(el => el.getClientRects().length && !el.closest('[inert], [hidden]') && el.tabIndex>=0);
             if (!items.length) { event.preventDefault(); document.getElementById('modal-content').focus(); return; }
             // Safari can omit buttons/selects from its native Tab order depending on
             // keyboard settings. Advance explicitly through every dialog control.
@@ -6021,6 +6022,7 @@ function openIpModal(ip) {
             openModal(renderInterfaceTemplate("racks/open-rack-modal-2",[rack ? (correction ? 'Correct Rack Specifications' : 'Edit Network Rack') : 'Add Network Rack',!rack?'Create a new enclosure with its physical dimensions.':correction?'A protected correction workflow reviews physical specifications and mounted equipment.':'Edit rack identity and placement; physical specifications remain locked.',escapeHtml(rack ? rack.id : ''),correction,rack ? escapeHtml(rack.name) : '',locationOptions,physicalEditable ? '' : 'disabled',types.map(t => `<option value="${escapeHtml(t)}" ${t === details.type ? 'selected' : ''}>${escapeHtml(publicDeviceTypeName(t))}</option>`).join(''),physicalEditable ? '' : 'disabled',heights.map(h => `<option value="${h}" ${h === details.height ? 'selected' : ''}>${h}U</option>`).join(''),physicalEditable ? '' : 'disabled',Number.isFinite(details.width) ? details.width : '',physicalEditable ? '' : 'disabled',Number.isFinite(details.depth) ? details.depth : '',physicalEditable ? '' : 'disabled',rack && !correction ? renderInterfaceTemplate("racks/open-rack-modal-1",[]) : correction ? '<div class="rack-modal-info rack-warn">Changes to physical specifications must not invalidate any mounted devices or accessories.</div>' : '',correction ? 'Review Correction' : 'Save Rack']));
             const rackForm=document.querySelector('form[data-form-action="rack"]');
             rackForm.dataset.expectedLocation=rack?.location||'';
+            rackForm.reviewedRecord=structuredClone(rack);
             const locationSelect=document.getElementById('rack-location');
             locationSelect.addEventListener('change',()=>{
                 const adding=locationSelect.value==='__caffoot_create_location__';
@@ -6179,7 +6181,7 @@ function openIpModal(ip) {
             let saveError;
             const savedRack = appState.racks.find(item => item.id === (rackId || selectedRackId));
             if (!rackPersistenceBridge || !savedRack ||
-                !await rackPersistenceBridge.save(savedRack.id, savedRack,{expectedLocation:rackForm.dataset.expectedLocation,newLocation},message=>{saveError=message;})) {
+                !await rackPersistenceBridge.save(savedRack.id, savedRack,{expectedRecord:rackForm.reviewedRecord,expectedLocation:rackForm.dataset.expectedLocation,newLocation},message=>{saveError=message;})) {
                 appState = JSON.parse(before);
                 selectedRackId = previousRackSelection;
                 const fieldId = /permission|changed|refresh|reopen/i.test(saveError||'') ? '' :
@@ -6213,7 +6215,7 @@ function openIpModal(ip) {
             const previousSelection=selectedRackId;
             appState.racks=appState.racks.filter(r=>r.id!==rackId);
             selectedRackId=appState.racks[0]?.id||'';
-            if (!rackPersistenceBridge || !await rackPersistenceBridge.save(rackId,null)) {
+            if (!rackPersistenceBridge || !await rackPersistenceBridge.save(rackId,null,{expectedRecord:rack})) {
                 appState=JSON.parse(before);
                 selectedRackId=previousSelection;
                 showToast('Rack was not deleted because the changes could not be saved.','error');
@@ -6938,7 +6940,7 @@ function openIpModal(ip) {
                 }
                 target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
                 target.classList.add('rack-located-device');
-                target.setAttribute('tabindex', '-1');
+                if (!target.matches('button, a[href], [tabindex]')) target.tabIndex=-1;
                 target.focus({ preventScroll: true });
                 target.addEventListener('animationend', () => target.classList.remove('rack-located-device'), { once: true });
             }));
@@ -8006,7 +8008,17 @@ function openIpModal(ip) {
             ];
             const simpleStorageField=form.querySelector('#device-simple-storage')&&/Boot Storage|Additional Storage/i.test(message)
                 ? (/Capacity Unit/i.test(message)?'device-storage-simple-unit':/Drive Type/i.test(message)?'device-storage-simple-driveType':/Capacity/i.test(message)?'device-storage-simple-capacity':'device-simple-storage') : '';
-            const id = fieldId || (fieldId!==null&&!recordFailure ? simpleStorageField||rules.find(([pattern])=>pattern.test(message))?.[1] : '');
+            const storageRow=message.match(/^Additional Storage (\d+): (.+)$/);
+            const vdevRow=message.match(/^VDEV (\d+) in ZFS Pool (\d+): (.+)$/);
+            const poolRow=message.match(/ZFS Pool (\d+)(?: Name|:)/);
+            const storageFieldKey=/drive count/i.test(message)?'driveCount':/capacity unit/i.test(message)?'unit':
+                /capacity/i.test(message)?'capacity':/drive type/i.test(message)?'driveType':
+                /description/i.test(message)?'description':/storage name/i.test(message)?'name':
+                /RAID level/i.test(message)?'raidLevel':vdevRow?'layout':'method';
+            const repeatedStorageField=vdevRow?'device-storage-vdev-'+(Number(vdevRow[2])-1)+'-'+(Number(vdevRow[1])-1)+'-'+storageFieldKey:
+                storageRow?'device-storage-additional-'+(Number(storageRow[1])-1)+'-'+storageFieldKey:
+                poolRow?'device-storage-pool-'+(Number(poolRow[1])-1)+'-name':'';
+            const id = fieldId || (fieldId!==null&&!recordFailure ? simpleStorageField||repeatedStorageField||rules.find(([pattern])=>pattern.test(message))?.[1] : '');
             const field = id && document.getElementById(id);
             let feedback = summary;
             if (nested) {
@@ -8210,25 +8222,19 @@ function openIpModal(ip) {
                 error.id='review-new-'+kind+'-error';
                 error.textContent=message;
                 error.hidden=false;
-                if(field){
-                    field.setAttribute('aria-describedby',error.id);
-                    field.setAttribute('aria-invalid','true');
-                    focusDeviceQuickAddControl(field);
-                }
+                error.setAttribute('data-validation-message','');
+                const release = field ? associateValidationError(field,error) : null;
+                if(field)focusDeviceQuickAddControl(field);
                 if(scope)scope.after(error);
                 else {
                     panel.append(error);
                     error.tabIndex=-1;
                     focusDeviceQuickAddControl(error);
                 }
-                const clear=()=>{
-                    scope?.removeEventListener('input',clear);
-                    field?.removeAttribute('aria-invalid');
-                    field?.removeAttribute('aria-describedby');
+                panel.clearQuickAddFeedback=()=>{
+                    release?.();
                     error.hidden=true;
                 };
-                panel.clearQuickAddFeedback=clear;
-                scope?.addEventListener('input',clear);
             };
             const label=String(input?.value||'').trim();
             if(!label||label.length>SOFTWARE_SERVICE_NAME_MAX_LENGTH)return fail(`Enter a name of ${SOFTWARE_SERVICE_NAME_MAX_LENGTH} characters or fewer.`);
@@ -8355,6 +8361,7 @@ function openIpModal(ip) {
                     if (error) {
                         error.clearCatalogueFieldFeedback?.();
                         error.textContent = 'Could not save this catalogue item. The device form is unchanged.';
+                        error.setAttribute('data-validation-message','');
                         error.hidden = false;
                         error.tabIndex = -1;
                         focusDeviceQuickAddControl(error);
@@ -8581,6 +8588,10 @@ function openIpModal(ip) {
             const root=document.getElementById('device-storage-controls');
             if(!root)return;
             const type=root.dataset.storageType;
+            const focused = root.contains(document.activeElement) ? document.activeElement : null;
+            const selector = focused?.dataset.action
+                ? '[data-action="'+CSS.escape(focused.dataset.action)+'"]' : '';
+            const index = selector ? [...root.querySelectorAll(selector)].indexOf(focused) : -1;
             const newMethod=root.querySelector('[data-device-storage-field="new-method"]')?.value;
             captureDeviceDetailFieldValues();
             const before=storageEditorValues(type,deviceDetailFormValues);
@@ -8603,6 +8614,13 @@ function openIpModal(ip) {
             if(action==='remove-vdev'&&pool)pool.vdevs=pool.vdevs.filter(item=>item.id!==vdevId);
             storeStorageDraft(type,before,after);
             refreshDeviceStorageControls();
+            if (focused) {
+                const updated = document.getElementById('device-storage-controls');
+                const actions = selector ? [...updated.querySelectorAll(selector)] : [];
+                const target = focused.id && document.getElementById(focused.id) ||
+                    actions[Math.min(index,actions.length-1)] || updated.querySelector('[data-device-storage-field="new-method"]');
+                target?.focus();
+            }
         }
         function deviceStorageDetailRows(type,details,field) {
             const {bootStorage:boot,additionalStorage:additional,zfsPools:pools}=storageEditorValues(type,details);
@@ -12485,6 +12503,7 @@ function openIpModal(ip) {
             const rack=appState.racks.find(r=>r.id===rackId);
             if(!rack) return;
             const existing=(appState.rackAccessories||[]).find(a=>a.id===editId);
+            const reviewedAccessory=structuredClone(existing??null);
             const type=existing?.type||selectedRackAccessoryType;
             const verticalWorkflow=!!rackAccessoryTypeDefinitions[type]?.vertical;
             const face=existing?.face||activeRackFace;
@@ -12595,7 +12614,7 @@ function openIpModal(ip) {
                 controls.forEach(control=>control.disabled=true);
                 let saved,saveError;
                 try {
-                    saved=await rackPersistenceBridge.saveAccessory(candidate.id,candidate,message=>{saveError=message;});
+                    saved=await rackPersistenceBridge.saveAccessory(candidate.id,candidate,message=>{saveError=message;},reviewedAccessory);
                 } finally {
                     delete form.dataset.saving;
                     controls.forEach(control=>control.disabled=false);
@@ -12629,14 +12648,20 @@ function openIpModal(ip) {
             overlay.querySelector('#remove-cancel').focus();
             overlay.querySelector('#remove-accept').addEventListener('click',async ()=>{
             overlay.remove();
-            const before=JSON.stringify(appState);
-            appState.rackAccessories=appState.rackAccessories.filter(a=>a.id!==id);
-            if (!rackPersistenceBridge || !await rackPersistenceBridge.saveAccessory(id,null)) {
-                appState=JSON.parse(before);
-                showToast('Accessory could not be removed. Your previous inventory is unchanged.','error');
-                return;
-            }
-            closeModal();renderContent();
+            const remove = async () => {
+                const before=JSON.stringify(appState);
+                appState.rackAccessories=appState.rackAccessories.filter(a=>a.id!==id);
+                if (!rackPersistenceBridge || !await rackPersistenceBridge.saveAccessory(id,null,undefined,accessory)) {
+                    appState=JSON.parse(before);
+                    showToast('Accessory could not be removed. Your previous inventory is unchanged.','error');
+                    if(previousFocus?.isConnected) previousFocus.focus();
+                    return;
+                }
+                closeModal(true);renderContent();
+            };
+            const editor = document.querySelector('#rack-accessory-form');
+            if (formHasChanges(editor)) confirmDiscardDeviceFormChanges(remove);
+            else await remove();
             });
         }
         async function moveRackAccessoryToPosition(id,rackId,startU){
@@ -12646,8 +12671,8 @@ function openIpModal(ip) {
             const candidate={...a,rackId,face:activeRackFace,startU:Number(startU)};
             const error=validateRackAccessoryPlacement(candidate,id);
             if(error){showToast(error,'error');return false;}
-            const before=JSON.stringify(appState);Object.assign(a,candidate);
-            if (!rackPersistenceBridge || !await rackPersistenceBridge.saveAccessory(id,candidate)) {
+            const before=JSON.stringify(appState), reviewedAccessory=structuredClone(a);Object.assign(a,candidate);
+            if (!rackPersistenceBridge || !await rackPersistenceBridge.saveAccessory(id,candidate,undefined,reviewedAccessory)) {
                 appState=JSON.parse(before);
                 showToast('Accessory move could not be saved. Original placement restored.','error');
                 return false;
@@ -12827,8 +12852,9 @@ function openIpModal(ip) {
                 if(!await rackPersistenceBridge.savePlacement(d.id)){appState=JSON.parse(before);return;}
                 renderRackViewPreservingScrollPosition();return;
             }
+            const reviewedAccessory=structuredClone(a);
             Object.assign(a,placement.candidate);
-            if (!rackPersistenceBridge || !await rackPersistenceBridge.saveAccessory(a.id, a)) {
+            if (!rackPersistenceBridge || !await rackPersistenceBridge.saveAccessory(a.id,a,undefined,reviewedAccessory)) {
                 appState=JSON.parse(before);
                 showToast('Accessory move could not be saved. Original placement restored.','error');
                 return;
@@ -13495,6 +13521,7 @@ void (async () => {
     sidebar.removeAttribute('data-session-permissions-pending');
     void window.caffootServiceDesk.refreshUnread();
   }
+  let reviewedInventorySettings = {};
   async function refreshCentralInventory(render = true) {
     const request = ++inventoryPermissionsRequest;
     sidebar.setAttribute('data-inventory-permissions-pending','');
@@ -13524,6 +13551,7 @@ void (async () => {
     for (const key of collections) {
       if (Object.prototype.hasOwnProperty.call(state,key)) fresh[key] = state[key];
     }
+    reviewedInventorySettings = structuredClone(state.settings || {});
     for (const [key,value] of Object.entries(state.settings || {})) fresh[key] = value;
     appState = fresh;
     recordedDeviceHoneypots = new Set();
@@ -13728,6 +13756,7 @@ void (async () => {
   }
   // The native select remains authoritative; only longer lists get a searchable view.
   let openSearchPopup=null;
+  let searchCaptionSequence=0;
   const popupSources=new Map();
   function enhanceLongSelects(){
     for(const [popup,select] of popupSources){
@@ -13774,7 +13803,8 @@ void (async () => {
       if(labelledBy.length)trigger.setAttribute('aria-labelledby',labelledBy.join(' '));
       else trigger.setAttribute('aria-label',name);
       const description=select.getAttribute('aria-describedby');
-      if(description)trigger.setAttribute('aria-describedby',description);
+      caption.id='search-select-value-'+(++searchCaptionSequence);
+      trigger.setAttribute('aria-describedby',[caption.id,description].filter(Boolean).join(' '));
       trigger.setAttribute('aria-haspopup','listbox');
       trigger.setAttribute('aria-expanded','false');
       const popup=document.createElement('div');
@@ -13879,13 +13909,17 @@ void (async () => {
     if(openSearchPopup && !event.target.closest('.caffoot-search-popup,.caffoot-select-host'))openSearchPopup();
   },true);
   document.addEventListener('keydown',event=>{
-    if(event.key==='Escape'&&openSearchPopup){
+    if((event.key==='Escape'||event.key==='Tab')&&openSearchPopup){
       const popup=[...popupSources.keys()].find(element=>!element.hidden);
       const select=popupSources.get(popup);
-      openSearchPopup();event.preventDefault();event.stopImmediatePropagation();
-      select?.nextElementSibling?.querySelector('.caffoot-search-trigger')?.focus();
+      openSearchPopup();
+      if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();}
+      select?.nextElementSibling?.querySelector('.caffoot-search-trigger')?.focus({preventScroll:true});
     }
   },true);
+  document.addEventListener('focusin',event=>{
+    if(openSearchPopup && !event.target.closest('.caffoot-search-popup,.caffoot-select-host'))openSearchPopup();
+  });
   // A fixed popup must not stay detached from its field when the form scrolls or resizes.
   document.addEventListener('scroll',event=>{
     if(openSearchPopup&&!event.target.closest?.('.caffoot-search-popup'))openSearchPopup();
@@ -14488,7 +14522,7 @@ void (async () => {
       pendingSave=true;
       try {
         await postInventory('/api/ipam/allocation/bulk',{
-          changes:changes.map(change=>({ip:change.ip,record:change.updated}))
+          changes:changes.map(change=>({ip:change.ip,record:change.updated,expected:change.old??null}))
         });
         try { await refreshCentralInventory(false); }
         catch(error) {
@@ -14540,7 +14574,7 @@ void (async () => {
       }
       try {
         await postInventory(record ? '/api/ipam/allocation/save' : '/api/ipam/allocation/delete',
-          record ? {ip,record,...(confirmation?{expected:previous,confirmation}:{})} : {ip,...(confirmation?{expected:previous,confirmation}:{})});
+          record ? {ip,record,expected:previous,...(confirmation?{confirmation}:{})} : {ip,expected:previous,...(confirmation?{confirmation}:{})});
         try { await refreshCentralInventory(false); }
         catch (error) {
           showToast('IPAM changes saved. Unable to refresh the latest inventory.', 'error');
@@ -14833,8 +14867,11 @@ void (async () => {
       }
       pendingSave=true;
       try {
-        await postInventory('/api/inventory/settings/save',{key,value:appState[key]});
-        await refreshCentralInventory(false);
+        const value = structuredClone(appState[key]);
+        await postInventory('/api/inventory/settings/save',{key,value,expected:reviewedInventorySettings[key]??null});
+        reviewedInventorySettings[key] = value;
+        try { await refreshCentralInventory(false); }
+        catch(error) { showToast('Catalogue changes saved. Reload to see the latest entries.','error'); }
         return true;
       } catch(error) {
         if(showError)showToast(error.message,'error');
@@ -15007,8 +15044,8 @@ void (async () => {
     async save(rackId, record, locationReview={}, onError) {
       return this.persist('racks',rackId,record,locationReview,onError);
     },
-    async saveAccessory(accessoryId,record,onError) {
-      return this.persist('rackAccessories',accessoryId,record,{},onError);
+    async saveAccessory(accessoryId,record,onError,expectedRecord=null) {
+      return this.persist('rackAccessories',accessoryId,record,{expectedRecord},onError);
     },
     async persist(collection,recordId,record,locationReview={},onError = message=>showToast(message,'error')) {
       if (!editPermissions.Racks || pendingSave) {
@@ -15018,7 +15055,7 @@ void (async () => {
       pendingSave=true;
       try {
         await postInventory(record ? '/api/inventory/record/save' : '/api/inventory/record/delete',
-          record ? {collection,id:recordId,record,...locationReview} : {collection,id:recordId});
+          record ? {collection,id:recordId,record,...locationReview} : {collection,id:recordId,...locationReview});
         try { await refreshCentralInventory(false); }
         catch(error) {
           showToast('Rack changes saved. Unable to refresh the latest inventory.','error');
@@ -15199,7 +15236,7 @@ void (async () => {
       requestVersion++;emailChallengeId='';form.reset();clearAccountFormFeedback(form);form.removeAttribute('aria-busy');
       form.querySelectorAll('button').forEach(button=>{button.disabled=false;});
       fields.hidden=true;fields.disabled=true;panel.hidden=true;
-      send.textContent='Send Confirmation Code';status.textContent='';
+      send.textContent='Send Confirmation Code';status.textContent='';status.removeAttribute('data-validation-message');
       action.setAttribute('aria-expanded','false');
     }
     function updateEmailVerificationStatus(){
@@ -15229,20 +15266,22 @@ void (async () => {
     updateEmailVerificationStatus();
     send.addEventListener('click',async()=>{
       if(send.disabled||!form.elements.password.reportValidity())return;
-      clearAccountFormFeedback(form);
       const version=++requestVersion;
       send.disabled=true;form.querySelector('[type="submit"]').disabled=true;
       form.setAttribute('aria-busy','true');
-      showEmailVerificationFeedback('Requesting a confirmation code…');
+      if(!form.accountFormFeedback&&!status.hasAttribute('data-validation-message'))
+        showEmailVerificationFeedback('Requesting a confirmation code…');
       try{
         const result=await postInventory('/api/account/email/request',{password:form.elements.password.value});
         if(version!==requestVersion||!root.isConnected)return;
+        clearAccountFormFeedback(form);status.removeAttribute('data-validation-message');
         emailChallengeId=result.challengeId;
         form.elements.token.value='';fields.hidden=false;fields.disabled=false;
         send.textContent='Resend Confirmation Code';
         showEmailVerificationFeedback(result.message+' Check your email and enter the confirmation code.',form.elements.token);
       }catch(error){
-        if(version===requestVersion&&root.isConnected)showEmailVerificationFeedback(error.message,status);
+        if(version===requestVersion&&root.isConnected)showAccountFormFeedback(form,error.message,
+          error.message==='Invalid or expired confirmation'?[form.elements.password]:[],status,true,()=>false);
       }finally{
         if(version===requestVersion&&root.isConnected){send.disabled=false;form.querySelector('[type="submit"]').disabled=false;form.removeAttribute('aria-busy');}
       }
@@ -15251,21 +15290,28 @@ void (async () => {
       event.preventDefault();event.stopPropagation();
       const button=form.querySelector('[type="submit"]');
       if(fields.disabled||button.disabled)return;
-      clearAccountFormFeedback(form);
       const version=++requestVersion;
       button.disabled=true;send.disabled=true;form.setAttribute('aria-busy','true');
-      showEmailVerificationFeedback('Checking your confirmation code…');
+      if(!form.accountFormFeedback&&!status.hasAttribute('data-validation-message'))
+        showEmailVerificationFeedback('Checking your confirmation code…');
       try{
         await postInventory('/api/account/email/confirm',{password:form.elements.password.value,token:form.elements.token.value.trim(),challengeId:emailChallengeId});
         if(version!==requestVersion||!root.isConnected)return;
-        form.reset();await loadAccountProfile();
-        if(version!==requestVersion||!root.isConnected)return;
+        closeEmailVerification();accountProfile={...accountProfile,emailVerified:true};
+        try{await loadAccountProfile();}catch{
+          if(root.isConnected){
+            updateEmailVerificationStatus();hint.focus();
+            showToast('Email address verified. Reload My Account to refresh the other details.','error');
+          }
+          return;
+        }
+        if(!root.isConnected)return;
         renderContent();
         const confirmation=document.getElementById('account-email-hint');
         if(confirmation){confirmation.textContent='Email address verified. You can use optional password recovery.';confirmation.focus();}
         showToast('Email address verified.');
       }catch(error){
-        if(version===requestVersion&&root.isConnected)showEmailVerificationFeedback(error.message,status);
+        if(version===requestVersion&&root.isConnected)showAccountFormFeedback(form,error.message,[],status);
       }finally{
         if(version===requestVersion&&root.isConnected){button.disabled=false;send.disabled=false;form.removeAttribute('aria-busy');}
       }
@@ -15417,7 +15463,9 @@ void (async () => {
   }
   async function requestRoleChange(path,payload){
     const response=await fetch('/api/users/roles/'+path,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:JSON.stringify(payload)});
-    const result=await response.json();
+    if(response.status===403)throw Error('You do not have permission to change access. Close this dialogue and refresh the page.');
+    const result=await response.json().catch(()=>null);
+    if(!result)throw Error('Unable to confirm the role change status. Refresh the page and check the current access.');
     if(response.status===409&&result.preview)return result;
     if(!response.ok)throw Error(result.error||'Unable to review role change.');
     return result;
@@ -15426,8 +15474,9 @@ void (async () => {
     if(!notice)return 'Change saved. Caffoot Lite could not confirm whether email notices were sent.';
     return 'Change saved. '+(!notice.smtpConfigured?'Outgoing email is not set up. ':'Email notices: '+notice.queued+' queued, '+notice.coalesced+' combined and '+notice.notQueued+' not queued. ')+notice.eligibleAccountCount+' of '+notice.accountCount+' affected accounts have a verified email address that can receive notices. Adding emails to the queue does not confirm delivery. '+notice.guidance;
   }
-  async function previewRoleAction(action){
+  async function previewRoleAction(action,initiatingLayer=roleLayers.at(-1)?.layer,opener=document.activeElement){
     const preview=await requestRoleChange('preview',{action});
+    if(!opener?.isConnected||initiatingLayer!==roleLayers.at(-1)?.layer)return;
     const layer=openRoleLayer('Review Access Change','Review what will change before confirming.','<div data-role-impact>'+renderRoleImpact(preview)+'</div>','<button type="button" class="btn" data-role-command="close">Cancel</button><button type="button" class="btn primary" data-role-command="confirm">Confirm Change</button>');
     layer.rolePreview=preview;
   }
@@ -15440,7 +15489,7 @@ void (async () => {
     delete form.accountFormFeedback;
   }
   function usesSharedAccountValidationStyle(form){
-    return form.matches('#personal-details-form,#my-account-password-change-form,#my-account-mfa-enrolment-start-form,#my-account-mfa-enrolment-confirm-form,#role-definition-form,#smtp-settings-form,#smtp-test-form,#staff-password-reset,[data-support-form="add-date"],[data-support-form="add-category"],[data-support-confirm]');
+    return form.matches('#personal-details-form,#my-account-password-change-form,#my-account-mfa-enrolment-start-form,#my-account-mfa-enrolment-confirm-form,#account-mfa-removal-form,#account-email-verification-form,#role-definition-form,#smtp-settings-form,#smtp-test-form,#staff-password-reset,[data-support-form="add-date"],[data-support-form="add-category"],[data-support-confirm]');
   }
   function showAccountFormFeedback(form,message,fields=[],wideFeedback=null,focus=true,canClear=null){
     if(!form?.isConnected)return;
@@ -15545,24 +15594,37 @@ void (async () => {
     if(command==='close'){closeRoleLayer();return;}
     if(command==='create'||command==='edit'){openRoleEditor(Number(button.dataset.roleId));return;}
     if(command==='delete'){
-      void previewRoleAction({type:'role.delete',roleId:Number(button.dataset.roleId)}).catch(error=>roleLayers.at(-1).layer.querySelector('[data-role-feedback]').textContent=error.message);return;
+      const initiatingLayer=button.closest('[data-role-layer]');
+      void previewRoleAction({type:'role.delete',roleId:Number(button.dataset.roleId)},initiatingLayer,button).catch(error=>{
+        if(initiatingLayer?.isConnected&&roleLayers.at(-1)?.layer===initiatingLayer){
+          const feedback=initiatingLayer.querySelector('[data-role-feedback]');
+          feedback.setAttribute('data-validation-message','');feedback.textContent=error.message;
+        }
+      });return;
     }
     if(command==='confirm'){
       const layer=roleLayers.at(-1).layer,preview=layer.rolePreview;
       button.disabled=true;
       void requestRoleChange('confirm',{action:preview.action,proof:preview.proof}).then(async result=>{
         if(result.status==='confirmation required'){
+          if(!layer.isConnected||roleLayers.at(-1)?.layer!==layer)return;
           layer.rolePreview=result.preview;
           const body=layer.querySelector('.modal-body');
           body.querySelector('[data-role-impact]').innerHTML=renderRoleImpact(result.preview);
           const feedback=layer.querySelector('[data-role-feedback]');feedback.textContent='The preview changed or expired. Nothing was saved. Review the latest consequences and confirm again.';feedback.focus();
           button.disabled=!result.preview.available;return;
         }
-        while(roleLayers.length)closeRoleLayer();
-        await loadCentralUsers();
+        if(layer.isConnected&&roleLayers.at(-1)?.layer===layer)while(roleLayers.length)closeRoleLayer();
+        try{await loadCentralUsers();}catch{
+          showToast(roleNotificationMessage(result.notifications)+' Reload the page to see the updated access.','error');return;
+        }
         showToast(roleNotificationMessage(result.notifications));
         document.querySelector(currentTab==='users'?'[data-role-command="create"]':'[data-action="users-close-editor"]')?.focus({preventScroll:true});
-      }).catch(error=>{layer.querySelector('[data-role-feedback]').textContent=error.message;button.disabled=false;});
+      }).catch(error=>{
+        if(!layer.isConnected||roleLayers.at(-1)?.layer!==layer)return;
+        const feedback=layer.querySelector('[data-role-feedback]');
+        feedback.setAttribute('data-validation-message','');feedback.textContent=error.message;button.disabled=false;
+      });
     }
   },true);
   document.addEventListener('change',event=>{
@@ -16001,6 +16063,7 @@ void (async () => {
     if (!file) return;
     if (!canImportLegacyInventory) { showToast('Edit permission is required for Devices, IPAM and Racks.', 'error'); return; }
     if (importDraft) await cancelImport();
+    if (file.size === 0) { showToast('This inventory export is empty. Choose a backup file with your saved inventory.', 'error'); return; }
     if (file.size > 10*1024*1024) { showToast('Choose an inventory export of 10 MiB or less.', 'error'); return; }
     importWorking=true;
     try {
@@ -16195,7 +16258,9 @@ void (async () => {
         const error=await response.json().catch(()=>({}));
         throw new Error(error.error||'Unable to save profile photo.');
       }
-      await loadAccountProfile();
+      try{await loadAccountProfile();}catch{
+        showToast('Profile photo saved. Reload My Account to see the updated photo.','error');return;
+      }
       if(currentTab==='account')renderContent();
       showToast('Profile photo saved.');
     })().catch(error=>showToast(error.message,'error'));
@@ -16631,12 +16696,7 @@ void (async () => {
     applyNavigationVisibility();
     document.getElementById('app').setAttribute('aria-busy','false');
     void window.caffootServiceDesk.refreshUnread();
-  }catch(error){
-    const container=document.getElementById('main-content');
-    container.replaceChildren();
-    const warning=document.createElement('p');
-    warning.textContent=error.message;
-    warning.style.cssText='padding:24px;color:#b91c1c;font-weight:bold';
-    container.append(warning);
+  }catch{
+    showInterfaceLoadError();
   }
 })();

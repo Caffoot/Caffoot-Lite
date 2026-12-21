@@ -169,3 +169,5 @@ body{font-size:14px}
         justify-content:center; text-align:center;
     }
 }
+
+.interface-load-error{margin:24px;color:var(--theme-danger-text,#a52626);font-weight:650}

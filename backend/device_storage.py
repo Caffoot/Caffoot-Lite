@@ -70,7 +70,7 @@ def validate_additional_storage(entries, before):
             prior['raidLevel'] = raid
         old['legacy-storage'] = prior
     seen = set()
-    for entry in entries:
+    for index, entry in enumerate(entries, start=1):
         if not isinstance(entry, dict):
             raise ValueError('Enter valid Additional Storage')
         storage_text(entry.get('id'), 'Storage identity')
@@ -80,16 +80,19 @@ def validate_additional_storage(entries, before):
         prior = old.get(entry['id'], {})
         if entry == prior:
             continue
-        validate_drive_fields(entry, 'Additional Storage', previous=prior)
-        method = entry.get('method', '')
-        if method not in STORAGE_METHODS or method == 'ZFS':
-            raise ValueError('Choose an Additional Storage configuration; record ZFS as a pool')
-        if method == 'Hardware RAID':
-            level = entry.get('raidLevel')
-            if not isinstance(level, str) or level not in RAID_MINIMUMS:
-                raise ValueError('Choose a Hardware RAID level')
-            if any(entry.get(key) != prior.get(key) for key in ('method', 'raidLevel', 'driveCount')):
-                validate_raid_count(entry, level, 'Hardware RAID')
+        try:
+            validate_drive_fields(entry, 'Additional Storage', previous=prior)
+            method = entry.get('method', '')
+            if method not in STORAGE_METHODS or method == 'ZFS':
+                raise ValueError('Choose an Additional Storage configuration; record ZFS as a pool')
+            if method == 'Hardware RAID':
+                level = entry.get('raidLevel')
+                if not isinstance(level, str) or level not in RAID_MINIMUMS:
+                    raise ValueError('Choose a Hardware RAID level')
+                if any(entry.get(key) != prior.get(key) for key in ('method', 'raidLevel', 'driveCount')):
+                    validate_raid_count(entry, level, 'Hardware RAID')
+        except ValueError as exc:
+            raise ValueError(f"Additional Storage {index}: {exc}") from None
 
 
 def validate_device_storage(record, previous=None):
@@ -123,14 +126,14 @@ def validate_device_storage(record, previous=None):
     names, identities = set(), set()
     old_pools = {pool.get('id'): pool for pool in before.get('zfsPools', []) if isinstance(pool, dict)} if isinstance(before.get('zfsPools'), list) else {}
     layouts = {'Single': 1, 'Mirror': 2, 'RAIDZ1': 3, 'RAIDZ2': 4, 'RAIDZ3': 5}
-    for pool in pools:
+    for pool_index, pool in enumerate(pools, start=1):
         if not isinstance(pool, dict):
             raise ValueError('Enter a valid ZFS Pool')
         storage_text(pool.get('id'), 'ZFS Pool identity')
-        storage_text(pool.get('name'), 'ZFS Pool Name')
+        storage_text(pool.get('name'), f'ZFS Pool {pool_index} Name')
         name = pool['name'].strip().casefold()
         if name in names or pool['id'] in identities:
-            raise ValueError('ZFS Pool names and identities must be unique within the Device')
+            raise ValueError(f'ZFS Pool {pool_index}: Pool names and identities must be unique within the Device')
         names.add(name); identities.add(pool['id'])
         vdevs = pool.get('vdevs')
         if not isinstance(vdevs, list) or not 1 <= len(vdevs) <= 100:
@@ -138,7 +141,7 @@ def validate_device_storage(record, previous=None):
         old_pool = old_pools.get(pool['id'], {})
         old_vdevs = {v.get('id'): v for v in old_pool.get('vdevs', []) if isinstance(v, dict)}
         seen = set()
-        for vdev in vdevs:
+        for vdev_index, vdev in enumerate(vdevs, start=1):
             if not isinstance(vdev, dict):
                 raise ValueError('Enter a valid VDEV')
             storage_text(vdev.get('id'), 'VDEV identity')
@@ -147,14 +150,17 @@ def validate_device_storage(record, previous=None):
             seen.add(vdev['id'])
             if vdev == old_vdevs.get(vdev['id']):
                 continue
-            layout = vdev.get('layout')
-            if not isinstance(layout, str) or layout not in layouts:
-                raise ValueError('Choose Single, Mirror or RAIDZ1/2/3 for each VDEV')
-            storage_number(vdev.get('driveCount'), 'VDEV Drive Count', whole=True, minimum=layouts[layout])
-            storage_number(vdev.get('capacity'), 'VDEV Capacity Per Drive')
-            if vdev.get('unit') not in ('GB', 'TB'):
-                raise ValueError('Choose a VDEV Capacity Unit')
-            storage_text(vdev.get('driveType'), 'VDEV Drive Type')
+            try:
+                layout = vdev.get('layout')
+                if not isinstance(layout, str) or layout not in layouts:
+                    raise ValueError('Choose Single, Mirror or RAIDZ1/2/3 for each VDEV')
+                storage_number(vdev.get('driveCount'), 'VDEV Drive Count', whole=True, minimum=layouts[layout])
+                storage_number(vdev.get('capacity'), 'VDEV Capacity Per Drive')
+                if vdev.get('unit') not in ('GB', 'TB'):
+                    raise ValueError('Choose a VDEV Capacity Unit')
+                storage_text(vdev.get('driveType'), 'VDEV Drive Type')
+            except ValueError as exc:
+                raise ValueError(f"VDEV {vdev_index} in ZFS Pool {pool_index}: {exc}") from None
     if boot is None:
         return
     if not isinstance(boot, dict):

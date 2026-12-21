@@ -311,10 +311,11 @@ def receive_stock(connection, actor, token, payload):
             model = stock_text(values["model"], "Model / Description", 120, required=True)
             specs = stock_specifications(values["sharedSpecifications"], category)
             existing = connection.execute(
-                "SELECT shared_spec_json FROM it_asset_stock_items WHERE category=? AND tracking_mode=? "
-                "AND lower(manufacturer)=lower(?) AND lower(model)=lower(?)",
-                (category, values["trackingMode"], manufacturer, model))
-            if any(json.loads(raw) == specs for raw, in existing):
+                "SELECT manufacturer,model,shared_spec_json FROM it_asset_stock_items "
+                "WHERE category=? AND tracking_mode=?", (category, values["trackingMode"]))
+            name_key = (manufacturer.casefold(), model.casefold())
+            if any((saved_manufacturer.casefold(), saved_model.casefold()) == name_key
+                   and json.loads(raw) == specs for saved_manufacturer, saved_model, raw in existing):
                 raise FileExistsError("An identical stock item exists. Choose Receive More Of An Existing Item.")
             item_id = uuid.uuid4().hex
             connection.execute(

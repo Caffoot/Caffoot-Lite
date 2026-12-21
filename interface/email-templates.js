@@ -32,9 +32,11 @@ window.caffootEmailTemplates = (() => {
         return element;
     }
 
-    function setEmailFeedback(element, message = '', error = false) {
+    function setEmailFeedback(element, message = '', error = false, source = '') {
         element.textContent = message;
         element.classList.toggle('error', error);
+        element.toggleAttribute('data-validation-message',error);
+        if(source)element.dataset.feedbackSource=source;else delete element.dataset.feedbackSource;
         element.hidden = !message;
     }
 
@@ -391,10 +393,12 @@ window.caffootEmailTemplates = (() => {
                     if (request.signal.aborted || !panel.isConnected) return;
                     renderEmailPreview(byId('branding-preview-email'), result, logo, values.name);
                     if (validation.get('branding')?.source === 'preview') clearEmailValidation('branding');
+                    if (brandFeedback.dataset.feedbackSource === 'preview') setEmailFeedback(brandFeedback);
                 } catch (error) {
                     if (request.signal.aborted || !panel.isConnected) return;
-                    if (!showEmailValidation('branding', brandingValidationFields(error), error.message, false, 'preview'))
-                        setEmailFeedback(brandFeedback, error.message, true);
+                    if (!showEmailValidation('branding', brandingValidationFields(error), error.message, false, 'preview') &&
+                        (!brandFeedback.classList.contains('error') || brandFeedback.dataset.feedbackSource === 'preview'))
+                        setEmailFeedback(brandFeedback, error.message, true, 'preview');
                 }
             }, 160);
         }

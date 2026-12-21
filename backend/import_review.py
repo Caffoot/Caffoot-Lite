@@ -31,7 +31,7 @@ def prepare_detached_import_review(raw):
     if issues:
         summary = "; ".join(issues[:4]) + ("; and more" if len(issues) > 4 else "")
         raise ValueError(
-            f"Inventory integrity check found {len(issues)} issue(s): {summary}"
+            f"Inventory integrity check found {len(issues)} {'issue' if len(issues) == 1 else 'issues'}: {summary}"
         )
     findings = inspect_detached_candidate(candidate)
     return {

@@ -515,7 +515,7 @@ async function checkPlacement(session, rackId) {
   await persisted(page, inventory => accessoryById(inventory, shelf.id).face === 'front' &&
     accessoryById(inventory, shelf.id).startU === 3, 'Explicit shelf placement');
   await page.locator('#modal-container').waitFor({state: 'hidden'});
-  await post(context, address, '/api/inventory/record/delete', {collection: 'rackAccessories', id: shelf.id});
+  await post(context, address, '/api/inventory/record/delete', {collection: 'rackAccessories', id: shelf.id, expectedRecord: accessoryById(await state(page), shelf.id)});
   // The same rule applies to vertical 0U rails, even with free alternative positions.
   for (const face of ['front', 'rear']) {
     const rail = {...shelf, id: 'rack-test-face-rail-' + face, name: 'Face review rail', type: 'pdu_vertical',
@@ -538,7 +538,8 @@ async function checkPlacement(session, rackId) {
   await closeEditor(page);
   assert.deepEqual(savedRecords(await state(page)), beforeRail);
   for (const face of ['front', 'rear']) {
-    await post(context, address, '/api/inventory/record/delete', {collection: 'rackAccessories', id: 'rack-test-face-rail-' + face});
+    const id = 'rack-test-face-rail-' + face;
+    await post(context, address, '/api/inventory/record/delete', {collection: 'rackAccessories', id, expectedRecord: accessoryById(await state(page), id)});
   }
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();

@@ -5,7 +5,7 @@
   const staffTemplate = {};
   let staff=[],departments=[],managedDepartments=[];
   let currentStaffId=null,searchText='',statusFilter='all',createLoginIntent=false;
-  let mode='list',config=null,loaded=false,loading=false,activeSection='staff';
+  let mode='list',config=null,loaded=false,loading=false,directoryLoadFailed=false,activeSection='staff';
   let currentDepartmentId=null,departmentTab='overview',departmentDetails=null,departmentRequest=0;
   const displayDeviceType=name=>window.caffootPublicDeviceTypeName?.(name) ?? (name==='Server - Physical'?'Server':name==='Server - Virtual'?'Virtual Machine':name);
   const displayName=record=>[record.firstName,record.lastName].filter(Boolean).join(' ')||'Name Not Recorded';
@@ -231,13 +231,20 @@ function renderDepartments() {
       staff=people;managedDepartments=managed;
       departments=canReadDepartments()?managed:(choices.departments||[]);
       if(canEditStaff()&&!canReadDepartments())departments=choices.departments||[];
-      loaded=true;
+      loaded=true;directoryLoadFailed=false;
       if(draw&&(activeSection==='staff'||activeSection==='departments'))config.redraw();
       return true;
-    }catch(error){config.notify(error.message,'error');}
+    }catch(error){
+      if(loaded)config.notify(error.message,'error');
+      else{
+        directoryLoadFailed=true;
+        if(draw&&(activeSection==='staff'||activeSection==='departments'))config.redraw();
+      }
+    }
     finally{loading=false;}
   }
   function render(section){
+    if(!loaded&&directoryLoadFailed)return '<div class="card cardpad"><p role="alert" data-validation-message>The directory could not be loaded.</p>'+button('Retry','directory-retry')+'</div>';
     if(!loaded)return '<p role="status" class="card cardpad">Loading directory…</p>';
     if(section==='departments'){
       if(!canReadDepartments())return '<p role="status">Department access is required.</p>';
@@ -275,7 +282,7 @@ function renderDepartments() {
       mode='list';currentStaffId=null;createLoginIntent=false;
       currentDepartmentId=null;departmentDetails=null;departmentRequest++;
     }
-    if(!loaded)void refresh();
+    if(!loaded&&!directoryLoadFailed)void refresh();
     if(section==='departments'&&currentDepartmentId&&!departmentDetails)void loadDepartmentDetails(currentDepartmentId);
   }
   function openStaffWorkspace(view,accountId){
@@ -368,6 +375,7 @@ function renderDepartments() {
   function showStaffConflict(error,feedback,id){
     if(!feedback)return;
     feedback.textContent=error.message;
+    feedback.setAttribute('data-validation-message','');
     if(error.code==='stale_staff_edit'){
       feedback.append(document.createTextNode(feedback.closest('#staff-record-form')?' Your unsaved details have been kept. ':' '));
       feedback.insertAdjacentHTML('beforeend',button('Refresh Current Details','staff-refresh',id));
@@ -463,7 +471,7 @@ function renderDepartments() {
     return result;
   }
   function configure(settings){
-    config=settings;loaded=false;mode='list';activeSection='';
+    config=settings;loaded=false;directoryLoadFailed=false;mode='list';activeSection='';
     currentDepartmentId=null;departmentDetails=null;departmentRequest++;
     staff=[];departments=[];managedDepartments=[];
   }
@@ -472,6 +480,9 @@ function renderDepartments() {
     if(!control.closest('#main-content'))return;
     event.preventDefault();event.stopImmediatePropagation();
     const action=control.dataset.staffAction,id=control.dataset.id;
+    if(action==='directory-retry'){
+      control.disabled=true;void refresh();return;
+    }
     if(action==='department-issue-stock'){window.caffootStockIntake.openWorkflow('issue',{recipientKind:'department',recipientId:id});return;}
     if(action==='department-back'){currentDepartmentId=null;departmentDetails=null;departmentRequest++;redraw();document.querySelector('[data-staff-action="department-details"]')?.focus();return;}
     if(action==='department-tab'){selectDepartmentTab(control.dataset.tab);return;}
@@ -516,10 +527,11 @@ function renderDepartments() {
       if(!confirm((next?'Reactivate':'Mark As Left Company')+' '+displayName(record)+'? '+(next?'The login stays disabled until an administrator explicitly enables it.':'Any linked login will be disabled and active sessions ended. Equipment, tickets and history are retained.')))return;
       void request('/api/staff-members/'+encodeURIComponent(id),{active:next,revision:record.revision}).then(async()=>{await refresh(false);if(isAdministrator())await config.reloadAccounts();if(!document.querySelector('[data-staff-account-modal]'))redraw();config.notify('Staff status saved.');}).catch(error=>{
         if(error.code==='stale_staff_edit'&&control.isConnected){
-          const feedback=document.createElement('p');feedback.className='formhint';feedback.setAttribute('role','status');
-          control.parentElement.querySelector('[role="status"]')?.remove();
+          const feedback=document.createElement('p');feedback.className='formhint';feedback.setAttribute('role','alert');feedback.setAttribute('data-validation-message','');
+          control.parentElement.querySelector('[data-validation-message][role="alert"]')?.remove();
           control.parentElement.append(feedback);
           showStaffConflict(error,feedback,id);
+          return;
         }
         config.notify(error.message,'error');
       });return;

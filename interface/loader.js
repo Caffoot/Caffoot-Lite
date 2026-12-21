@@ -209,7 +209,11 @@ function showInterfaceLoadError() {
     root.replaceChildren();
     const message = document.createElement('p');
     message.textContent = 'Caffoot Lite could not open. Reload the page or sign in again.';
+    message.className = 'interface-load-error';
+    message.setAttribute('role', 'alert');
+    message.tabIndex = -1;
     root.append(message);
     root.setAttribute('aria-busy', 'false');
+    message.focus();
 }
 void initialiseInterface().catch(showInterfaceLoadError);

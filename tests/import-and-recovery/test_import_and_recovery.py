@@ -354,7 +354,7 @@ class ImportAndRecoveryTests(unittest.TestCase):
             self.assertEqual(body['code'], 'protected_devices')
             status, body = post('confirm', request, 'application/json')
             self.assertEqual(status, 400, body)
-            self.assertIn('Unknown or expired', body['error'])
+            self.assertEqual(body['error'], 'This import review is no longer available. Select the export file again to start a new review.')
             self.assertEqual(list(db.iterdump()), before)
 
     def test_local_sole_administrator_recovery(self):

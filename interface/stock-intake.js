@@ -93,9 +93,10 @@
 
   function canRead(){return !!config?.canRead();}
   function canEdit(){return !!config?.canEdit();}
-  // Preserve the browser-local calendar day; avoid locale-dependent native input defaults.
-  function stockTodayIso(){
+  // Use UTC for workflows with a UTC server cut-off; otherwise preserve the local calendar day.
+  function stockTodayIso(utc=false){
     const today=new Date();
+    if(utc)return today.toISOString().slice(0,10);
     return String(today.getFullYear()).padStart(4,'0')+'-'+
       String(today.getMonth()+1).padStart(2,'0')+'-'+
       String(today.getDate()).padStart(2,'0');
@@ -606,7 +607,7 @@
       ${stockSelect(handover?'Recipient Type':'Assign To','recipientKind',[['staff','Staff Member'],['department','Department']], '',stockContext.recipientKind||'staff')}
       ${handover?stockSelect('Find A Recipient','recipientId',[['','Select A Staff Member']], 'required'):stockField('Find A Recipient','recipientSearch','search','','maxlength="100"')+stockSelect('Staff Member Or Department','recipientId',[['','Select An Eligible Recipient']], 'required')}
       ${window.caffootEquipment.departmentPickerMarkup()}
-      ${stockField(handover?'Date Reassigned':'Date Issued','issuedOn','date',stockTodayIso(),'required')}</div>${checks}${stockNote(handover?'Reassignment Note (Optional)':'Issue Note (Optional)','issueNote')}`;
+      ${stockField(handover?'Date Reassigned':'Date Issued','issuedOn','date',stockTodayIso(handover),'required')}</div>${checks}${stockNote(handover?'Reassignment Note (Optional)':'Issue Note (Optional)','issueNote')}`;
     return stockWorkflowForm('reissue',handover?'Reassignment Details':'Reissue Existing Device',handover?'The current holder stays recorded until this complete handover succeeds.':'Issue one genuinely held, prepared Device while preserving its identity and all previous assignments.',content,
       handover?'<p>This Device goes directly to its new holder. It is not being returned to the storeroom. Associated equipment must already be resolved.</p>':'<p>Only unassigned registered Devices recorded as Ready To Issue are eligible. A successful assignment reduces Physically Held and Ready To Issue by one. Device Status, configuration, network and rack details stay as recorded.</p>',handover?'Confirm Ready And Reassign':'Reissue Existing Device');
   }
@@ -670,8 +671,8 @@
     if(!canEdit())return stockNotice('Read Only','IT Assets Edit is required to return equipment.');
     const unassigned=stockContext.returnSource?.startsWith('unassigned-device:'),sources=stockReturnSources(),choices=sources.map(source=>[source.key,source.unassignedDevice?source.name:source.name+' · '+source.recipientLabel+' · '+source.outstanding+' Outstanding']);
     const content=`${stockSelect(unassigned?'Device Being Returned':'Select Issued Equipment','returnSource',choices.length?choices:[['',unassigned?'Device No Longer Eligible':'No Outstanding Equipment']], unassigned?'required disabled':'required',stockContext.returnSource)}<div class="record-details-actions"><div id="stock-original-issue"></div><span id="stock-return-correction" hidden>${stockButton('Correct Movement','correct-return-movement')}</span></div><p class="formhint" id="stock-return-refresh" role="status"></p><div class="staff-fields">
-      ${stockField('Date Returned','returnedOn','date',stockTodayIso(),'required')}${stockField('Quantity Returned','quantityReturned','number','1','required min="1" step="1"')}
-      ${stockField('Cleaned &amp; Checked — Ready To Issue','readyReturnQuantity','number','0','required min="0" step="1"')}${stockField('Damaged — Write Off','writeOffReturnQuantity','number','0','required min="0" step="1"')}</div>
+      ${stockField('Date Returned','returnedOn','date',stockTodayIso(unassigned),'required')}${stockField('Quantity Returned','quantityReturned','number','1','required min="1" step="1"')}
+      ${stockField('Cleaned &amp; Checked — Ready To Issue','readyReturnQuantity','number','0','required min="0" step="1"')}${stockField('Damaged — Write Off','writeOffReturnQuantity','number','0','required min="0" step="1"')}<p id="stock-return-distribution-error" class="full" data-validation-message role="alert" hidden></p></div>
       <label class="stock-check"><input type="checkbox" name="cleanedWorking"><span data-stock-working-label>Cleaned And Checked Working</span></label><label class="stock-check" data-stock-wipe><input type="checkbox" name="dataPreparationConfirmed"><span data-stock-data-label>Data Wiped / Reset</span></label>
       <p class="formhint" data-stock-preparation-note>Only equipment that passes the applicable checks can become Ready.</p>${stockField('Damaged / Write-Off Reason','writeOffReason','text','','maxlength="2000"')}${stockNote('Return Note (Optional)','returnNote')}`;
     return stockWorkflowForm('return','Record An Equipment Return',unassigned?'Record the actual physical return of this existing Device. This does not close an existing issue or assignment.':'Return against the original outstanding issue. Unreturned equipment stays with its original holder.',content,
@@ -824,8 +825,11 @@
     form.dataset.previewRequest='';form.dataset.previewCompleted='';form.dataset.validatedPayload='';
     form.querySelector('[type="submit"]').disabled=true;
     form.querySelector('#stock-correction-impact').innerHTML=renderCorrectionImpact(correction.before,null);
-    form.querySelector('#stock-correction-validation').textContent='Checking the proposed correction…';
-    form.querySelector('#stock-correction-validation').removeAttribute('data-allowed');
+    const validation=form.querySelector('#stock-correction-validation');
+    if(validation.dataset.allowed!=='false'){
+      validation.textContent='Checking the proposed correction…';
+      validation.removeAttribute('data-allowed');
+    }
     correctionTimer=setTimeout(()=>void previewStockCorrection(form),200);
   }
   async function submitStockCorrection(form){
@@ -965,7 +969,19 @@
       returned.querySelector('#stock-original-issue').textContent=unassigned?`${source.name} · This does not close an existing issue or assignment.`:source?`${source.name} · ${source.recipientLabel} · Issued ${source.issuedOn} · ${source.outstanding} Outstanding`:'Select the issued equipment you are returning.';
       returned.querySelector('#stock-return-correction').hidden=!stockReturnCorrectionEntry(source)||!!returnCorrection?.refreshRequired;
       returned.querySelector('[data-stock-preparation-note]').textContent=unassigned?'This physical return records Awaiting Preparation only. Confirm the applicable checks later in Stock Inventory.':source?.category==='Printer'?'Clear stored documents, credentials and user data where applicable; a factory reset is not always required.':'Confirm the applicable preparation requirements before returned equipment becomes Ready.';
-      returned.querySelector('#stock-return-summary').textContent=unassigned&&valid?'1 Device Returned · 1 Physically Held · 1 Awaiting Preparation · 0 Ready To Issue.':valid?`${quantity} Returned · ${ready} Ready · ${written} Written Off · ${quantity-ready-written} Awaiting Preparation. Physically Held increases by ${quantity-written}.`:'Enter whole numbers. Do not return more than is outstanding. The total marked Ready and Written Off cannot exceed the amount returned.';
+      const distributionError=returned.querySelector('#stock-return-distribution-error');
+      const message=!source||valid?'':'Enter whole numbers. Do not return more than is outstanding. The total marked Ready and Written Off cannot exceed the amount returned.';
+      if(message&&!distributionError.releaseValidationError){
+        const releases=[returned.elements.quantityReturned,returned.elements.readyReturnQuantity,returned.elements.writeOffReturnQuantity]
+          .filter(field=>!field.disabled&&!field.readOnly).map(field=>associateValidationError(field,distributionError));
+        distributionError.releaseValidationError=()=>{for(const release of releases)release();};
+      }else if(!message&&distributionError.releaseValidationError){
+        distributionError.releaseValidationError();
+        distributionError.releaseValidationError=null;
+      }
+      distributionError.hidden=!message;
+      if(distributionError.textContent!==message)distributionError.textContent=message;
+      returned.querySelector('#stock-return-summary').textContent=unassigned&&valid?'1 Device Returned · 1 Physically Held · 1 Awaiting Preparation · 0 Ready To Issue.':valid?`${quantity} Returned · ${ready} Ready · ${written} Written Off · ${quantity-ready-written} Awaiting Preparation. Physically Held increases by ${quantity-written}.`:'';
       const checked=!ready||(returned.elements.cleanedWorking.checked&&(!requirements.dataConfirmationRequired||returned.elements.dataPreparationConfirmed.checked));
       returned.querySelector('[type="submit"]').disabled=!!returnCorrection?.refreshRequired||!valid||!checked||(written>0&&!returned.elements.writeOffReason.value.trim());
     }

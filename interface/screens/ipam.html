@@ -364,7 +364,7 @@
       <div class="ipam-modal-head"><div><div class="eyebrow">IP ADDRESS MANAGEMENT</div><h2>Confirm Bulk {{slot:0}}</h2></div><button type="button" class="ipam-modal-close app-modal-close" aria-label="Back To Editing" data-action="return-from-bulk-ip-assignment">Close ×</button></div>
       <div class="ipam-modal-body">
         <div class="ipam-modal-explain warn">Review changes before applying. Gateways, device-owned IPs and conflicting records remain protected.</div>
-        <p>{{slot:1}} address(es) will change; {{slot:2}} protected address(es) will be skipped.</p>
+        <p>{{slot:1}} will change; {{slot:2}} will be skipped.</p>
         {{slot:3}}
         <p class="ipam-modal-note">Changes include: {{slot:4}}</p>
         {{slot:5}}
@@ -389,6 +389,7 @@
                     </label>
                     <label class="ipam-field wide" for="sub-cidr"><span><span id="sub-cidr-label">Network Range (CIDR)</span> *</span>
                         <input type="text" id="sub-cidr" required value="{{slot:5}}" placeholder="192.168.10.0/24">
+                        <small id="sub-cidr-hint" data-validation-message role="alert" hidden></small>
                     </label>
                     <label class="ipam-field wide" for="sub-purpose" data-network-only>Subnet Purpose *
                         <select id="sub-purpose">{{slot:12}}</select>

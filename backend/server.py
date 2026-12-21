@@ -176,6 +176,8 @@ def profile_email_notice_recipients(connection, account_id):
     return security_recipients(connection, account_id) | security_recipients(connection, administrators=True)
 
 
+WORKSPACE_SECTIONS = ("Devices", "IPAM", "Racks", "Staff Members", "Departments", "IT Assets", "Suppliers", "Service Desk")
+
 class Handler(BaseHTTPRequestHandler):
     def end_headers(self):
         # Block framing without restricting the established inline inventory scripts.
@@ -288,7 +290,7 @@ class Handler(BaseHTTPRequestHandler):
                     self.end_headers()
                     return
                 if path != "/account" and not evaluate_role_policy(connection, account_id).is_admin and not any(can_access(connection, account_id, section)
-                           for section in ("Devices", "IPAM", "Racks", "Staff Members", "Departments", "IT Assets", "Suppliers")):
+                           for section in WORKSPACE_SECTIONS):
                     self.respond(403, {"error": "forbidden"})
                     return
             body = (Path(__file__).resolve().parent.parent / "inventory.html").read_bytes()
@@ -572,7 +574,7 @@ class Handler(BaseHTTPRequestHandler):
                     ),
                     "can_enter_workspace": bool(account[1]) or any(
                         can_access(connection, account_id, section)
-                        for section in ("Devices", "IPAM", "Racks", "Staff Members", "Departments", "IT Assets", "Suppliers")
+                        for section in WORKSPACE_SECTIONS
                     ),
                     "service_desk_permissions": {
                         access: can_access(connection, account_id, "Service Desk", edit=access == 'edit')
@@ -1595,9 +1597,10 @@ class Handler(BaseHTTPRequestHandler):
                     remove_profile_photo(connection, actor)
                     result = {"status": "removed"}
                 elif self.path == "/api/inventory/settings/save":
-                    if set(payload) != {"key", "value"}:
+                    if set(payload) != {"key", "value", "expected"}:
                         raise ValueError("Invalid inventory settings request")
-                    save_inventory_setting(connection, actor, payload["key"], payload["value"])
+                    save_inventory_setting(connection, actor, payload["key"], payload["value"],
+                                           expected=payload["expected"], reviewed=True)
                     result = {"status": "saved"}
                 elif self.path == "/api/inventory/ipam/repair":
                     if set(payload) != {"expectedFixes"}:
@@ -1630,11 +1633,14 @@ class Handler(BaseHTTPRequestHandler):
                     expected = ({"collection", "id", "record"}
                                 if self.path.endswith("/save") else {"collection", "id"})
                     rack_location_review = (self.path.endswith("/save") and payload.get("collection") == "racks"
-                                            and set(payload) == expected | {"expectedLocation", "newLocation"})
+                                            and set(payload) == expected | {"expectedRecord", "expectedLocation", "newLocation"})
                     if payload.get("collection") in ("subnets", "vlans"):
                         expected |= {"expectedRecord"}
                         if payload["collection"] == "subnets":
                             expected |= {"expectedVlans"}
+                    rack_write = payload.get("collection") in ("racks", "rackAccessories")
+                    if rack_write and ("expectedRecord" in payload or self.path.endswith("/delete")):
+                        expected |= {"expectedRecord"}
                     if set(payload) - ({"poolReview", "gatewayReview", "serviceEdit"} if payload.get("collection") == "subnets" else set()) != expected and not rack_location_review:
                         raise ValueError("Invalid inventory request")
                     if rack_location_review and (not isinstance(payload["expectedLocation"], str) or
@@ -1647,19 +1653,19 @@ class Handler(BaseHTTPRequestHandler):
                            if rack_location_review else {}),
                         expected_record=payload.get("expectedRecord"), expected_vlans=payload.get("expectedVlans"),
                         pool_review=payload.get("poolReview"), gateway_review=payload.get("gatewayReview"),
-                        service_edit=payload.get("serviceEdit"),
+                        service_edit=payload.get("serviceEdit"), reviewed=rack_write,
                     )
                     result = {"status": "saved"}
                 elif self.path in ("/api/ipam/allocation/save", "/api/ipam/allocation/delete"):
                     expected = ({"ip", "record"} if self.path.endswith("/save") else {"ip"})
                     optional = {"expected", "confirmation"} if "honeypot" not in payload else {"expected", "honeypot"}
-                    if set(payload) not in (expected, expected | optional):
+                    if not expected <= set(payload) <= expected | optional:
                         raise ValueError("Invalid IPAM request")
                     change_independent_allocation(
                         connection, actor, payload["ip"],
                         payload["record"] if self.path.endswith("/save") else None,
                         expected=payload.get("expected"), confirmation=payload.get("confirmation"),
-                        designation=payload.get("honeypot"),
+                        designation=payload.get("honeypot"), reviewed=True,
                     )
                     result = {"status": "saved"}
                 elif self.path == "/api/ipam/subnets/delete":
@@ -1698,7 +1704,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif self.path == "/api/ipam/allocation/bulk":
                     if set(payload) != {"changes"}:
                         raise ValueError("Invalid bulk IPAM request")
-                    change_bulk_allocations(connection, actor, payload["changes"])
+                    change_bulk_allocations(connection, actor, payload["changes"], reviewed=True)
                     result = {"status": "saved"}
                 elif self.path == "/api/devices/delete":
                     if set(payload) - {"addressReview", "addressReviews"} not in ({"deviceId", "revision"},
@@ -2202,11 +2208,11 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
-    initialise_database()
     validate_published_port(os.environ.get("CAFFOOT_PORT", "8080"))
     validate_public_origin(PUBLIC_ORIGIN)
     if not TLS_NAMES:
         raise RuntimeError("CAFFOOT_SERVER_ADDRESS must identify the TLS hostname or IP")
+    initialise_database()
     context = ensure_certificate(TLS_DIR, TLS_NAMES)
     server = CaffootHttpsServer((HOST, PORT), Handler, context)
     # Apply the installed timezone immediately before the server accepts requests.

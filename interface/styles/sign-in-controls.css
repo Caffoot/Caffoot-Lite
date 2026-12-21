@@ -60,3 +60,8 @@ html:not(.dark) .form-side :is(.field input,#auth-live-screen .panel input)::pla
 :is(#message.status.error,#recovery-message.status){background:#fcece9;color:#a52626;border-color:#a52626;font-weight:650}
 html.dark :is(#message.status.error,#recovery-message.status){background:#4c2d3a;color:#fecdd3;border-color:#fecdd3}
 #recovery-message.status::before{content:"!";content:"!" / "";display:inline-flex;align-items:center;justify-content:center;width:1.15em;height:1.15em;border:1px solid currentColor;border-radius:50%;margin-inline-end:.5em;font-weight:800;vertical-align:baseline}
+
+.form-side{--auth-danger:#a52626}
+html.dark .form-side{--auth-danger:#fecdd3}
+.form-side .auth-field-error{color:var(--auth-danger);font-size:12px;font-weight:650}
+.form-side .field input[aria-invalid=true]{border-color:var(--auth-danger)}

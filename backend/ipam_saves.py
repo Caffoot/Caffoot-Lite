@@ -18,7 +18,14 @@ def gateway_addresses(subnets):
     return {canonical_ip(subnet.get("gateway"), historical=True) for subnet in subnets} - {None}
 
 
-def change_independent_allocation(connection, account_id, ip, record, *, expected=None, confirmation=None, designation=None):
+def visible_allocation(record, can_view_devices):
+    """Match the allocation supplied to an IPAM reviewer without Device access."""
+    if record and not can_view_devices and (record.get('deviceId') or record.get('reservedForDeviceId')):
+        return {key: value for key, value in record.items() if key != 'hostname'}
+    return record
+
+
+def change_independent_allocation(connection, account_id, ip, record, *, expected=None, confirmation=None, designation=None, reviewed=False):
     """Save or delete an unassigned IP allocation without altering device-owned links."""
     if not can_access(connection, account_id, "IPAM", edit=True):
         raise PermissionError("IPAM edit permission required")
@@ -37,13 +44,16 @@ def change_independent_allocation(connection, account_id, ip, record, *, expecte
         if record is not None and record.get("status") not in (*IP_ALLOCATION_STATUSES, RESERVATION):
             raise ValueError("Choose Available, Assigned or Reserved for the IP allocation.")
         before = state["ipAllocations"].get(ip)
+        if reviewed and designation is None:
+            visible_before = visible_allocation(before, can_access(connection, account_id, 'Devices'))
+            if expected != visible_before:
+                raise FileExistsError('This IP address has changed. Review the latest details before saving.')
+            if record is not None and visible_before is not before and 'hostname' in before:
+                record = {**record, 'hostname': before['hostname']}
         if record is not None:
             record = preserve_fields(dict(record), before or {}, ('addressId', 'honeypot'))
         if designation is not None:
-            safe_before = dict(before or {})
-            if not can_access(connection, account_id, 'Devices') and (
-                    safe_before.get('deviceId') or safe_before.get('reservedForDeviceId')):
-                safe_before.pop('hostname', None)
+            safe_before = visible_allocation(before, can_access(connection, account_id, 'Devices'))
             if expected != safe_before or before is None:
                 raise ValueError('Address changed. Review the recorded IPAM allocation again.')
             if record != safe_before:
@@ -134,7 +144,7 @@ def change_independent_allocation(connection, account_id, ip, record, *, expecte
         raise
 
 
-def change_bulk_allocations(connection, account_id, changes):
+def change_bulk_allocations(connection, account_id, changes, *, reviewed=False):
     """Commit the published bulk IP reservation/release preview atomically."""
     if not can_access(connection, account_id, "IPAM", edit=True):
         raise PermissionError("IPAM edit permission required")
@@ -145,13 +155,14 @@ def change_bulk_allocations(connection, account_id, changes):
         if not can_access(connection, account_id, "IPAM", edit=True):
             raise PermissionError("Section edit permission was revoked")
         state = reconstruct_inventory(connection)
+        can_view_devices = can_access(connection, account_id, 'Devices')
         gateways = gateway_addresses(state["subnets"])
         recorded_addresses = {canonical_ip(row['address'], historical=True)
                               for device in state["devices"] for row in owning_addresses(device, state)}
         seen = set()
         updates = []
         for change in changes:
-            if (not isinstance(change, dict) or set(change) != {"ip", "record"} or
+            if (not isinstance(change, dict) or set(change) != ({"ip", "record", "expected"} if reviewed else {"ip", "record"}) or
                     not isinstance(change["ip"], str) or not isinstance(change["record"], dict)):
                 raise ValueError("Invalid bulk IPAM change")
             ip, record = change["ip"], change["record"]
@@ -162,6 +173,21 @@ def change_bulk_allocations(connection, account_id, changes):
                 raise ValueError("Duplicate IPAM address in bulk operation")
             seen.add(ip)
             previous = state["ipAllocations"].get(ip)
+            if reviewed:
+                expected = change['expected']
+                visible_previous = visible_allocation(previous, can_view_devices)
+                if expected is not None and not isinstance(expected, dict):
+                    raise ValueError('Invalid reviewed allocation')
+                if record.get('status') == 'Available':
+                    if (previous is None or expected is None or
+                            {key: value for key, value in expected.items() if key not in ('notes', 'hostname')} !=
+                            {key: value for key, value in visible_previous.items() if key not in ('notes', 'hostname')}):
+                        raise FileExistsError('An IP address has changed. Review the bulk changes again.')
+                    record = {**previous, 'status': 'Available', 'deviceId': '', 'reservedForDeviceId': ''}
+                elif expected != visible_previous:
+                    raise FileExistsError('An IP address has changed. Review the bulk changes again.')
+                elif visible_previous is not previous and 'hostname' in previous:
+                    record = {**record, 'hostname': previous['hostname']}
             record = preserve_fields(dict(record), previous or {}, ('addressId', 'honeypot'))
             if any(key != ip and canonical_ip(key, historical=True) == canonical for key in state['ipAllocations']):
                 raise ValueError('Resolve the existing numeric IPv4 alias before a bulk claim')

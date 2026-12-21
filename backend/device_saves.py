@@ -61,7 +61,7 @@ def validate_device_poe(record, previous=None):
     if (record.get('type') == 'Firewall' and _is_vm(record) and 'portCount' in details
             and (previous is None or 'portCount' not in older or
                  type(details['portCount']) is not type(older['portCount']) or details['portCount'] != older['portCount'])):
-        raise ValueError('New Firewall port fields are only available for physical devices.')
+        raise ValueError('Number Of Ports is only available for physical Firewalls.')
     if (previous is not None and record.get('type') == previous.get('type') and _is_vm(record) == _is_vm(previous)
             and all((key in details, type(details.get(key)), details.get(key)) ==
                     (key in older, type(older.get(key)), older.get(key))

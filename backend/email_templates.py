@@ -208,9 +208,10 @@ def sample_email(connection, actor, payload, *, complete=False):
     return mail, logo
 
 
-def render_ticket_email(template_id, wording, branding, values, *, preview=False):
+def render_ticket_email(template_id, wording, branding, values, *, preview=False, general_request=False):
     template = TEMPLATES[template_id]
-    details = [(label, values.get(key, '')) for label, key in template['locked']
+    details = [('Request Type' if general_request and key == 'device_name' else label, values.get(key, ''))
+               for label, key in template['locked']
                if values.get(key)]
     if template_id == 'ticket-reopened':
         details.append(('Status', 'Open (Reopened)'))

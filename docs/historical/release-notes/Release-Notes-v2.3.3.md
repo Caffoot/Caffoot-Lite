@@ -11,6 +11,13 @@ No new features have been introduced, and the database structure remains unchang
 - In Permissions, Audit Trail and the Devices dashboard, use arrow keys to move between tabs. Focus stays on the selected tab.
 - Screen readers no longer announce an extra hidden control for a searchable list.
 
+## Saving And Validation
+
+- Caffoot Lite checks for changes made by someone else before saving or deleting reviewed catalogue, IPAM, Rack and Service Desk records. When a review is out of date, check the latest details before you try again.
+- When an action saves successfully but its view cannot refresh, the message distinguishes the successful save from the refresh problem.
+- More validation messages point to the affected field or choice. This includes Network Range, reporting dates, Device storage entries and equipment return quantities.
+- Improved keyboard focus in Audit Trail details, searchable choices and Device storage controls.
+
 ## Dashboard
 
 - Corrected singular and plural wording for Department totals and Device charts.
@@ -49,6 +56,9 @@ No new features have been introduced, and the database structure remains unchang
 
 ## Stock
 
+- Stock matching treats names that only differ in upper and lower case as the same, including accented letters. Existing names and records are unchanged.
+- Return Equipment separates quantity errors from its summary. Errors in Correct Stock Movement remain visible whilst a revised entry is checked.
+
 - Improved Stock readiness error messages so that they remain visible whilst corrections are checked.
 - Removed duplicate Stock readiness error messages.
 - In Receive Stock, Memory Size and Storage Capacity each stay with their own unit. On small screens, the unit appears immediately below its value.
@@ -77,6 +87,8 @@ No new features have been introduced, and the database structure remains unchang
 - Recording Coverage uses consistent capitalisation for headings, row labels and the permission status. Recorded events have not changed.
 
 ## My Account
+
+- Wrong or missing confirmation details are shown in the relevant verification form. A saved email verification or profile photo update is not reported as an unsuccessful save if the page cannot refresh.
 
 - Improved Personal Details and password error messages, making it clearer what needs correcting.
 - Corrected the display of the default Display Name guidance.

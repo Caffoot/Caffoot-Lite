@@ -352,8 +352,11 @@
       method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': config.csrf},
       body: JSON.stringify(payload), cache: 'no-store'
     } : {cache: 'no-store'});
-    const body = await response.json();
-    if (!response.ok) throw Error(response.status === 403 ? 'Suppliers access is unavailable. Check Optional Features and your permissions.' : body.error);
+    const body = await response.json().catch(() => null);
+    if (!response.ok && response.status === 403) throw Error('Suppliers access is unavailable. Check Optional Features and your permissions.');
+    const unavailable = 'Suppliers could not be loaded or saved. Please try again.';
+    if (!body || typeof body !== 'object' || Array.isArray(body)) throw Error(unavailable);
+    if (!response.ok) throw Error(typeof body.error === 'string' ? body.error : unavailable);
     return body;
   }
   function readRoute(section) {
@@ -481,13 +484,23 @@
     }
     async function loadChoices() {
       const generation = ++requestNumber;
+      status.removeAttribute('data-validation-message');
+      status.textContent = 'Loading Suppliers…';
       try {
         const result = await request(api + '/choices/' + section);
         if (generation !== requestNumber || !input.isConnected) return;
+        if (!Array.isArray(result.suppliers)) throw Error('Suppliers could not be loaded. Please try again.');
         choices = result.suppliers;
+        describe();
+        if (!choices.length && !selection.value && !input.value.trim()) status.textContent = 'No Suppliers available.';
         show();
       } catch (error) {
-        if (generation === requestNumber && input.isConnected) status.textContent = error.message;
+        if (generation === requestNumber && input.isConnected) {
+          choices = [];
+          show();
+          status.setAttribute('data-validation-message', '');
+          status.textContent = error.message + ' Leave this field and return to retry.';
+        }
       }
     }
     input.addEventListener('focus', () => void loadChoices());

@@ -9,7 +9,7 @@ from .permissions import can_access
 SOFTWARE_SERVICE_NAME_MAX_LENGTH = 100
 
 # Managed hardware, software and device options belong to Devices.
-def save_inventory_setting(connection, account_id, key, value):
+def save_inventory_setting(connection, account_id, key, value, *, expected=None, reviewed=False):
     if key not in SETTINGS:
         raise ValueError("Unknown inventory setting")
     if not can_access(connection, account_id, "Devices", edit=True):
@@ -22,6 +22,8 @@ def save_inventory_setting(connection, account_id, key, value):
         row = connection.execute(
             "SELECT value_json FROM inventory_settings WHERE key=?", (key,)
         ).fetchone()
+        if reviewed and key != "deviceLocations" and expected != (json.loads(row[0]) if row else None):
+            raise FileExistsError("This catalogue has changed. Review the latest entries before saving.")
         if key == "deviceLocations":
             # Older clients can add names, but cannot bypass dependency-aware rename/delete.
             names = read_shared_location_names(connection)
