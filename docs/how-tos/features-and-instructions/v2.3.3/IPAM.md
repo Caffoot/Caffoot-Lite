@@ -18,6 +18,8 @@ A **Network Group** is an optional named collection, such as Head Office or Home
 
 New subnets need a purpose: **LAN**, **Management** or **VPN**. A VLAN is optional. Every new subnet needs an explicit **Default Gateway** choice: **Gateway Configured**, **No Gateway** or **Not Yet Known**. These choices apply to LAN, Management and VPN alike; no choice is preselected. Existing subnets without a purpose display **Not Assigned** and remain editable without reclassification. The individual IP address grid records **Available**, **Static Address**, **Reserved**, **DHCP Pool** and **DHCP Reservation** states along with an optional hostname and **IPAM Notes**. IPAM notes are about the *address*, not about one particular device.
 
+If Caffoot Lite cannot confirm an individual address change, check the saved address or its history before trying again. This also applies when you change only the notes on a Device’s address.
+
 You need **IPAM Edit** to create/update networks or change independent address allocations. A Devices editor with only IPAM Read cannot alter a primary IP through the device form.
 
 ## Before You Start And Find Your Networks
