@@ -69,7 +69,7 @@ Registration has not issued anything, declared a first-service date, returned eq
 
 ![AST-LAP-014 Assigned To showing Alex Morgan and its assignment history.](../v2.2/screenshots/batch-7c/alex-saved-custody.png)
 
-*Saved current custody belongs to Alex. The original Device and assignment history remain the authoritative identity; registration was a different event.*
+*Saved current custody belongs to Alex. The Device keeps its original record and earlier assignments. Registering it in stock did not assign it to Alex.*
 
 ## 5. View Only The Employee's Permitted Information
 

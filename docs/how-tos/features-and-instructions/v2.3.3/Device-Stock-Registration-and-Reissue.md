@@ -21,11 +21,11 @@ An imported, retired, unassigned or directly created Device is not automatically
 
 ## Before You Start
 
-For stock registration or reissue, an administrator enables **Devices** and **IT Assets** independently in **Settings & Data → Optional Features**. The technician needs effective **Devices Edit** and **IT Assets Edit**, a current authorised session and any required MFA. Read Only is insufficient. Stock Edit does not grant Staff directory, account or permission-management access.
+For stock registration or reissue, an administrator enables **Devices** and **IT Assets** independently in **Settings & Data → Optional Features**. The technician needs effective **Devices Edit** and **IT Assets Edit**, a current authorised session and any required MFA. Read Only is insufficient. IT Assets Edit does not grant Staff directory, account or permission-management access.
 
 Normal direct Add Device uses its existing Devices permissions and works with IT Assets disabled. A Device can have no IP address. Add a managed address or rack placement only when needed and authorised, using the independent IPAM and Network Racks permissions. A stock source adds no IPAM or rack requirement. See [Optional Features](Optional-Features-and-Link-To-IPAM.md) and [roles and access](Roles-Section-Permissions-and-MFA.md).
 
-Have the actual equipment available when checking identities and recording a physical issue or return. For registration, confirm that the stock item represents the correct common specification. For reissue, identify the intended active Staff Member or eligible Departments and resolve outstanding Associated Equipment first.
+Have the actual equipment available when checking identities and recording a physical issue or return. For registration, confirm that the stock item represents the correct common specification. For reissue, identify the intended active Staff Member or eligible Department and resolve outstanding Associated Equipment first.
 
 ## Receive And Check New Computers
 
@@ -44,7 +44,7 @@ See the [full stock-intake guide](IT-Assets-Stock-Intake.md) for partial checks,
 
 *Selecting a stock source does not save a Device or move stock. Before saving this example, confirm that the physical Device Type is Workstation PC.*
 
-1. Open **IT → Devices → Add Device**. In the existing **General** tab, choose the **Brand New** button marked **Get From Stock**.
+1. Open **IT → Devices → Add Device**. On the **General** tab, choose the **Brand New** button marked **Get From Stock**.
 2. Under **Ready Unregistered Computer Stock**, select the correct batch. The list shows its actual unregistered Ready quantity. It excludes already registered Devices, awaiting equipment, issued stock and written-off stock.
 3. Verify the prefilled physical Device Type, Manufacturer and Model. In **Hardware**, check compatible common details such as Processor, memory, storage capacity and Storage Type.
 4. Enter an individual, unique **Device Name**. If you know the genuine **Serial Number**, enter it; otherwise leave it blank. Distinct Devices can have blank serials. Do not use a dummy serial or another machine's serial.
@@ -111,7 +111,7 @@ A qualifying first issue of a Device registered from stock also records its **Or
 
 ![AST-LAP-014 Assigned To showing Alex Morgan and its assignment history.](../v2.2/screenshots/batch-7c/alex-saved-custody.png)
 
-*Saved current custody belongs to Alex. The original Device and assignment history remain the authoritative identity; registration was a different event.*
+*Saved current custody belongs to Alex. The Device keeps its original record and earlier assignments. Registering it in stock did not assign it to Alex.*
 
 ![Reissue Existing Device with no Ready registered Devices while AST-LAP-014 awaits preparation.](../v2.2/screenshots/batch-7c/awaiting-device-not-reissuable.png)
 

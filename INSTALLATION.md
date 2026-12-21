@@ -1,6 +1,6 @@
 # Caffoot Lite v2.3.3 — Docker / SQLite Installation
 
-Check [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for v2.3.3 and confirm that the matching Docker image is available for your host’s processor architecture before installing or upgrading. Use the earlier guides below for older releases.
+Check [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for v2.3.3 and confirm that the matching Docker image is available for your host’s processor architecture before installing or upgrading. If v2.3.3 is not available, use the guide that matches your version in [Earlier Installation Guides](#earlier-installation-guides).
 
 - **New installation:** choose [Portainer](docs/how-tos/features-and-instructions/v2.3.3/Installation.md#portainer), [Docker Compose](docs/how-tos/features-and-instructions/v2.3.3/Installation.md#docker-compose) or [Docker CLI (`docker run`)](docs/how-tos/features-and-instructions/v2.3.3/Installation.md#docker-cli). All three use the same Docker image. Follow the same steps for storage, trusted HTTPS, your first administrator and backups. GitHub source archives are not needed.
 - **Existing installation:** use the [upgrade, backup and recovery guide](docs/how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md). Keep the original `/data` mapping, the matching image and your private settings. Make a complete backup while the application is stopped, then verify you can recover it using separate storage before you change the live installation.
@@ -8,6 +8,8 @@ Check [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for v2
 - **Time zone:** change `TZ: "Europe/London"` in your stack or Compose file, or change `TZ=Europe/London` in the Docker CLI command, if your organisation works in a different IANA time zone. See [Service Desk Time Zone](docs/how-tos/features-and-instructions/v2.3.3/Service-Desk-Time-Zone.md).
 
 **Developers:** [Build from source](docs/how-tos/features-and-instructions/v2.3.3/Installation.md#build-from-source-developers) using the separate, existing source-build procedure.
+
+Before starting a new installation, check the [Docker prerequisites](docs/how-tos/features-and-instructions/v2.3.3/Installation.md#prerequisites-and-preparation), [example addresses and ports](docs/how-tos/features-and-instructions/v2.3.3/Installation.md#environment-and-ports), and [persistent storage](docs/how-tos/features-and-instructions/v2.3.3/Installation.md#choose-persistent-storage). A second installation needs its own container name, host port and storage. A different stack or project name does not change the explicit container name in the YAML.
 
 ## Install With Portainer
 
@@ -45,7 +47,7 @@ docker run -d \
   ghcr.io/caffoot/caffoot-lite:v2.3.3
 ```
 
-After any of the three methods, confirm the container is running the expected image, is healthy and is using the intended storage. [Verify HTTPS identity](docs/how-tos/features-and-instructions/v2.3.3/Installation.md#verify-https-identity-before-setup) before setting up the first administrator. Follow the full guide for storage, certificate and reverse-proxy guidance.
+After any of the three methods, confirm the container is running the expected image, is healthy and is using the intended storage. [Verify HTTPS identity](docs/how-tos/features-and-instructions/v2.3.3/Installation.md#verify-https-identity-before-setup) before setting up the first administrator. Then [create the first administrator and enrol an authenticator](docs/how-tos/features-and-instructions/v2.3.3/Installation.md#create-the-initial-administrator-and-first-sign-in). The full guide explains how to check that your data persists and where to find backup instructions.
 
 ## Earlier Installation Guides
 

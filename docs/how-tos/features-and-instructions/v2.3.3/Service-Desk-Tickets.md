@@ -84,7 +84,7 @@ A physical return, reassignment, write-off or reissue ends the previous employee
 
 ## Find And Review Your Tickets
 
-1. Select **My Tickets** directly below **My Equipment** at the top of the sidebar. The **My Tickets** tab shows your eligible General IT Requests and tickets for your current personal equipment assignments. Switch to **Department Tickets** for equipment shared with your current Department. A shared-equipment ticket stays in the Department tab, including when you raised it yourself.
+1. Open **My Tickets** in the sidebar. If **My Equipment** is available, **My Tickets** appears beneath it. The **My Tickets** tab shows your eligible General IT Requests and tickets for your current personal equipment assignments. Switch to **Department Tickets** for equipment shared with your current Department. A shared-equipment ticket stays in the Department tab, including when you raised it yourself.
 2. Each tab starts with **Open** selected. Choose **Open**, **In Progress** or **On Hold** in **Current Tickets** to change the status filter. The cards show totals for the selected tab even when a search or equipment filter narrows the list. Choose **Closed** or **All Tickets** from **Ticket Status** for other views.
 3. In **Search Tickets**, enter a ticket number, subject, requester or equipment name. Choose an item under **Device / Asset** to narrow the list. **Clear Filters** clears both fields, shows **All Tickets** and resets **Sort By** to **Updated · Newest**.
 4. Use **Sort By** to choose the newest or oldest update first, or the highest ticket number first. Use **Previous** and **Next** when there are multiple pages. If the table is wider than your screen, scroll it sideways to reach **Actions**.
@@ -199,10 +199,10 @@ If no equipment qualifies, you can still create a General IT Request. For a spec
 
 - **The equipment is missing from My Equipment.** Ask IT to check the genuine equipment assignment and confirm which Staff Member and Department are linked to your account. A disabled equipment feature can temporarily hide its records.
 - **A colleague can see a shared ticket that you cannot.** Ask IT to check your current Department membership and the equipment's assignment. The ticket may belong to a previous equipment assignment.
-- **An attachment is unavailable.** A download follows the visibility of its message and your current access to the ticket. Ask IT to check the conversation if you still need the file. If you can see the file but a normal click fails in Edge over direct HTTPS, report the browser and connection type to IT; [#534](https://github.com/Caffoot/Caffoot-Lite/issues/534) records a correction in the development baseline and outstanding confirmation on the affected installation.
+- **An attachment is unavailable.** A download follows the visibility of its message and your current access to the ticket. Ask IT to check the conversation if you still need the file. If you can see the file but cannot download it, tell IT which browser you use and whether you connect directly to Caffoot Lite.
 - **A ticket is in Caffoot Lite but email is missing.** Check your verified address and junk folder. Keep using the ticket to track replies and status. Ask IT to check delivery if you expected an employee-visible update, hold or closure email.
 - **The equipment was returned or moved.** Earlier conversations stay available to authorised IT. A new problem under an eligible new assignment can have its own ticket.
-- **A ticket you expect is missing from the list.** Check the two tabs and select **Clear Filters**. Open is the default status. If it is still missing, ask IT to check the equipment’s assignment history.
+- **A ticket you expect is missing from the list.** Check both tabs and select **Clear Filters** to show all statuses. If the ticket is still missing, ask IT to check its requester or equipment assignment.
 - **Affected Software is missing or an application is unavailable.** The field appears for the Software / Applications category on a Laptop or Workstation PC. Your administrator may have renamed that category. It uses the Device’s recorded applications. You can choose **Other / Not Listed** or leave the field blank.
 
 ## Find Tickets In The IT Queue
@@ -264,7 +264,7 @@ In **Updates**, the original request shows its creator and each reply or note sh
 
 ## Read Service Desk Activity
 
-With authorised **Service Desk** and equipment access, open **IT → Service Desk**. The reports and queue each follow your effective equipment permissions. If you can read Devices only, the activity figures cover Device tickets.
+With **Service Desk Read** or **Edit**, open **IT → Service Desk**. The reports include General IT Requests even if you have no equipment access. Equipment-linked figures include only tickets for equipment you can read in enabled sections. For example, if you can read Devices but not IT Assets, you see General IT Requests and eligible Device tickets.
 
 1. Use **Current Workload** for live **Open**, **In Progress** and **On Hold** totals. Select a card to filter the **Ticket Queue**. Changing the reporting period leaves these workload totals at their current live values.
 2. Under **Service Desk Activity**, choose **Today**, **Last 7 Days**, **Last 30 Days**, **This Month**, **This Year** or **Custom Date Range** in **Reporting Period**. The first visit uses **This Month**. The app remembers each technician’s selection and last valid custom dates, including both visible **From** and **To** values after signing out and back in. The rolling periods include today and the preceding 6 or 29 calendar days.

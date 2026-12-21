@@ -30,14 +30,14 @@ Network Racks can be used without IPAM, or independently for enclosure/accessory
 
 ## Find A Rack And Read Capacity
 
-1. Open **IT → Network Racks**. **Overview** describes the recorded estate. Its **Capacity**, **Equipment** and **Locations & Types** views offer different summaries. **Not Recorded** in **Locations & Types** means a rack has no saved location or type. A missing location also reads **Not Recorded** in **Rack View** and **Rack Settings**.
+1. Open **IT → Network Racks**. **Overview** summarises your recorded racks. Its **Capacity**, **Equipment** and **Locations & Types** views offer different summaries. **Not Recorded** in **Locations & Types** means a rack has no saved location or type. A missing location also reads **Not Recorded** in **Rack View** and **Rack Settings**.
 2. Open **Rack Inventory** and use **Search racks** to find a name or recorded room. Select the matching rack card to open it. Clear the search if no racks match before adding another enclosure.
 3. Check the name, room, type, height and dimensions. Use **Viewing rack** to select another enclosure or **Back to Rack Inventory** to return.
 4. Select **Rack View**, **Equipment** or **Rack Settings**. In Rack View choose **Front** or **Rear** and scroll the elevation. Use the equipment list to identify the item before moving it.
 5. Read **Available U Positions** for uninterrupted ranges on the selected face, and **Other Side** for opposite-face equipment. Total free units can be spread into several gaps; a 4U item needs four consecutive units on one face.
 6. Use **Rack Accessories** from the section's main tabs to browse accessories in their owning rack, including vertical 0U items.
 
-The elevation grows naturally up to the available viewport height, leaving a small margin. A short cabinet that fits has no internal overflow. Taller cabinets keep one scrollable elevation region, while the surrounding page still scrolls to its controls. An 18U cabinet can fit on a larger desktop display; small screens may still need elevation scrolling. Each U retains its 40-pixel scale, and front/rear equipment and 0U side rails retain their proportions.
+If the entire rack fits on your screen, you can see it without scrolling inside the drawing. For taller racks or smaller screens, scroll within the drawing to reach all rack positions, then scroll the page to reach the other controls. All positions keep the same scale.
 
 Focus the elevation and use the keyboard to reach lower units, including **U1**. Scroll cues reflect the actual rendered overflow and update after resizing. During a drag, keep the pointer near the visible top or bottom edge to scroll the elevation. If the page is partly scrolled, use the part of the elevation visible on screen. Re-rendering keeps the elevation's scroll position within its current limits. Existing placement validation still rejects collisions and out-of-range positions; an expanded view does not create more rack capacity or change saved placements.
 
@@ -239,7 +239,7 @@ Correcting a measurement is different from recording a physically replaced enclo
 
 ## Remove An Accessory Or Empty Rack
 
-1. For an ordinary unlinked accessory, open its editor and check the name, rack, face and position. Select **Remove Accessory** and read **Remove Rack Accessory?**. **Keep Accessory** receives initial focus. Tab and Shift+Tab stay inside the confirmation. Choose **Keep Accessory** or press Escape to cancel; focus returns to the control that opened it. Confirm **Remove Accessory** to delete only the named saved record, not physically remove equipment. The actions wrap on narrow screens. Linked shelves use the [separate shelf removal review](#remove-a-shelf-that-holds-devices).
+1. For an ordinary unlinked accessory, open its editor and check the name, rack, face and position. Select **Remove Accessory** and read **Remove Rack Accessory?**. **Keep Accessory** receives initial focus. Tab and Shift+Tab stay inside the confirmation. Choose **Keep Accessory** or press Escape to cancel; focus returns to the control that opened it. Choose **Remove Accessory** to confirm. If the editor has unsaved changes, choose **Discard Changes** before removal can continue, or **Keep Editing** to keep the accessory and your draft. Removal deletes the named saved record only; it does not physically remove equipment. The actions wrap on narrow screens. Linked shelves use the [separate shelf removal review](#remove-a-shelf-that-holds-devices).
 2. To delete a rack, first move or unmount every linked Device, including shelf-associated equipment, and remove or relocate its accessories and rails. A rack with any remaining relationship is protected, including occupants hidden from your account.
 3. In **Rack Settings**, choose **Delete Rack**. Read **Delete empty rack [name]? This cannot be undone.** Cancel retains it; confirm removes only an eligible empty rack.
 4. Check the inventory afterwards. A rejected or failed save restores the previous record. Do not treat a network interruption as evidence of successful deletion; refresh before retrying.

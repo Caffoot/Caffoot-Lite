@@ -106,7 +106,7 @@ A warning offers **View / Update** for an editor or **View Details** for a read-
 
 ![Filtered Stock Inventory with USB Keyboards Low Stock and Clear Dashboard Filters.](../v2.2/screenshots/batch-7c/low-stock-drill.png)
 
-*The Low Stock drill-down identifies the eight-Ready keyboard item below minimum ten. Clear Dashboard Filters returns to the full stock list.*
+*The Low Stock list shows eight keyboards ready to issue against a minimum of ten. Clear Dashboard Filters returns to the full stock list.*
 
 ## Permissions, Complete Totals And Privacy
 
@@ -118,7 +118,7 @@ Read-only access offers no stock-changing controls. Changing a feature switch or
 
 ![IT Assets-only Overview with complete totals and restricted Device classification guidance.](../v2.2/screenshots/batch-7c/assets-only-protected.png)
 
-*IT Assets Read without Devices Read receives complete aggregate totals, while Device identities, classifications and Device drill-down stay protected.*
+*IT Assets Read without Devices Read receives complete aggregate totals, but cannot see Device names, the held-stock breakdown or links to individual Devices.*
 
 ## Troubleshooting
 

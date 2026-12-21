@@ -22,7 +22,7 @@ Before upgrading an existing installation, keep a complete stopped backup and th
 
 ## Prerequisites And Preparation
 
-1. Get approval to install the intended version and source revision on the chosen Docker host. Decide who will run the installation, which HTTPS address you will use in your browser and which host port is free. Use a Portainer Docker Standalone environment, or a Docker host with Docker Engine. The Compose method also requires the **Docker Compose plugin**. Host administrator/Docker permissions can expose the installation's secrets; limit them appropriately.
+1. If you do not manage the Docker host, ask its administrator to arrange access and agree the installation first. Choose the HTTPS address you will open in your browser and a free port on the host. Use a Portainer Docker Standalone environment, or a Docker host with Docker Engine. The Compose method also requires the **Docker Compose plugin**. Host administrator/Docker permissions can expose the installation's secrets; limit them appropriately.
 2. Before deploying, check that the image and its exact source revision match the release and that the image supports your host’s processor type, such as AMD64 or ARM64. A successful build does not show that the application has started.
 3. Allow space for the image or source build, the growing SQLite database, ticket attachments, profile and branding images, and complete protected backups. No universal minimum disk/RAM requirement is specified. Check free capacity for the intended workload and retention; the 100 MB attachment allowance is per ticket, not an installation storage cap.
 4. Choose a distinct project/stack, container identity, host endpoint and data mount. Keep production and other installations inaccessible to an isolated test stack. Copied data may contain active accounts, private files and SMTP settings: isolate it and use controlled mail destinations before exercising notifications. Never reuse a production mount for an isolated test.
@@ -61,7 +61,7 @@ The image defaults to `/data/caffoot.sqlite3` and `/data/tls`. Advanced `CAFFOOT
 
 ## Install The Published Image
 
-Use one method only. These are alternatives, not successive steps. Both the container name and host port must be free. For a separate test installation, use distinct names, a different host port and separate empty storage. Never point a test installation at live data.
+Use one method only. These are alternatives, not successive steps. Both the container name and host port must be free. Portainer and Docker Compose use the explicit `container_name` from the example: changing only the stack or project name does not change that name. For a separate test installation, edit the example's container name and host port and use separate empty storage. Never point a test installation at live data.
 
 ### Portainer
 
@@ -179,7 +179,7 @@ A new installation has no default administrator password and no public registrat
 
 1. Open the verified HTTPS address for your installation. On a new installation, choose **Get Started**, then **Create Your Administrator**. Enter your chosen **Username**, **Password** and **Confirm Password**. For a fictional example use `aster.admin`, with a unique secret stored securely rather than a published example password.
 2. Choose **Continue To Authenticator Setup**. Correct any field error, including mismatched confirmation, before continuing. **Back** returns to the welcome step before the account is created. If you already created the account, resume enrolment instead of creating another.
-3. On **Secure Your Account**, scan the private QR code with your authenticator. If needed use **Can't scan? Show setup key**. Enter the current six-digit **Authenticator Code** and choose **Confirm MFA Setup**. Keep the QR code, setup key and authenticator codes private. An invalid code leaves setup incomplete; check the selected account and device clock before trying again.
+3. On **Secure Your Account**, scan the private QR code with your authenticator. If needed use **Can't Scan? Show Setup Key**. Enter the current six-digit **Authenticator Code** and choose **Confirm MFA Setup**. Keep the QR code, setup key and authenticator codes private. An invalid code leaves setup incomplete; check the selected account and device clock before trying again.
 4. At **You're All Set!**, choose **Continue To Sign In**. Enter **Username** and **Password**, then **Sign In**. The enrolled account sees **Verify Your Identity**: enter **Authenticator Code** and choose **Verify & Sign In**.
 5. If setup was interrupted, use **Finish Administrator Setup → Continue Enrolment** with the original credentials. Do not clear the database to restart enrolment. Unexpected first-run setup on an existing installation is a reason to stop and check the mount.
 6. After sign-in and the [initial feature choice](#choose-your-features), use **My Account** to review personal/security settings and verify an email address when SMTP is configured. A successful SMTP test does not verify the account’s address or make it eligible for password recovery. Later promotion of another administrator has its own verified-email/MFA/no-pending-password-change requirements; the first administrator can enrol MFA without first verifying an email address. Reserved usernames are still rejected during initial setup. [Accounts and MFA](Roles-Section-Permissions-and-MFA.md)
@@ -214,7 +214,7 @@ Keep a protected copy of your backup and deployment settings outside the Docker 
 | --- | --- |
 | Image missing, pull denied or wrong architecture | Confirm the selected Docker host, publication, image access, exact revision and architecture. Stop rather than substitute an unverified image. |
 | Build cannot verify package-server TLS | Check the approved trusted CA/BuildKit-secret configuration with the environment administrator. Keep TLS verification enabled, then retry the build once the trust configuration is correct. |
-| Container does not start | Read the targeted logs and validate actual web origin, numeric host port, server identity, mount permissions and database compatibility. Startup initialises/migrates the database before serving HTTPS; a later configuration failure does not prove no migration occurred. Preserve that copy and use matching-image recovery if needed. |
+| Container does not start | Read the targeted logs and validate actual web origin, numeric host port, server identity, mount permissions and database compatibility. A failure later in startup does not prove that the database was left unchanged. Preserve that copy and use matching-image recovery if needed. |
 | Address unreachable or host port occupied | Check reachable host/DNS, matching URL and left port mapping, firewall and another container using that port. Keep internal 8080; do not stop unrelated services or change an existing mount to fix networking. |
 | Browser certificate warning/mismatch | Compare independent trusted fingerprint, SAN, date/expiry and actual host/mount. Establish trust deliberately. Do not bypass an unexplained warning or delete persistent identity. |
 | Permission denied writing data/private file | Check `10001:10001` inside the container, rootless mappings, layout and restrictive file modes; do not make credential files world-readable. |
@@ -264,7 +264,7 @@ Use a separate isolated instance when testing a source build or upgrade; do not 
 
    The label records what the builder supplies; verify it against the source and actual resulting image. The example file itself sets no revision build argument. If a private build proxy needs an extra trusted CA, the Dockerfile supports the existing BuildKit secret `proxy_ca`; follow the approved environment's trusted-build configuration. Do not disable certificate verification or invent a different source/image as a workaround.
 
-6. With the same file/project options, use `docker compose ps` and `docker compose logs --follow caffoot-lite` to check startup, and inspect the actual image architecture/revision and `/data` mount. Keep logs private. Use **Ctrl+C** to stop following logs, not to delete storage.
+6. With the same file/project options, use `docker compose ps` and `docker compose logs --follow caffoot-lite` to check startup, and inspect the actual image architecture/revision and `/data` mount. Keep logs private. Press **Ctrl+C** to stop viewing logs. This leaves the container and its data in place.
 
 The Dockerfile uses Python 3.12 Alpine with OpenSSL and IANA tzdata, packages the backend/setup/interface and required local assets, and runs as `10001:10001`. Its source revision label defaults to `development` unless supplied. Build-context ignore files and explicit COPY paths are packaging controls; they do not certify an arbitrary private checkout contains no secrets.
 

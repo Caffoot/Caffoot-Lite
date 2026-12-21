@@ -10,7 +10,7 @@ IP address management (IPAM) records your networks and address allocations. It d
 
 - [Add one subnet](#worked-example-add-one-subnet) or [generate several subnets](#add-multiple-subnets).
 - [Reserve a spare address](#reserve-and-release-a-spare-address) or [assign an address to a Device](#give-an-address-to-a-device).
-- [Document DHCP and DNS servers](#document-dhcp-and-dns-servers). DHCP allocates network settings to connected equipment; DNS resolves names to addresses.
+- [Document DHCP and DNS servers](#document-dhcp-and-dns-servers). DHCP supplies settings such as IP addresses to equipment as it joins a network. DNS translates names to addresses.
 
 ## Understand The Records
 
@@ -28,7 +28,7 @@ Use IPAM to check recorded addresses before assigning a new one. IPAM does not s
 - Devices and Network Racks are independent features. IPAM alone supports subnets and independent allocations. Device information and Device actions require the corresponding enabled feature/access; IPAM access does not grant general Device editing.
 - Agree the real network plan before saving. Documentation examples must not be copied onto equipment without checking your actual network.
 
-1. Open **IT → IPAM**. **Overview** shows inventory-wide IP Address Blocks, Networks, Usable Addresses and Available In Recorded Inventory. Select an address-block card to inspect its networks.
+1. Open **IT → IPAM**. **Overview** shows inventory-wide counts for **IP Address Blocks**, **Networks**, **Usable IPv4 Addresses** and **Available IPv4 Addresses In Recorded Inventory**. Select an address-block card to inspect its networks.
 2. Open **Organise Networks**. Choose **Network Groups** or **IP Address Blocks** to view the same subnet records organised in two different ways. **Browse IP Addresses** opens one network's addresses; **Edit Subnet** and **Edit Block** open their respective editors when authorised. A block filter can be cleared with **Show All IP Address Blocks**.
 3. Open **IP Addresses** and select the required network. Check its CIDR, VLAN, gateway and usable range before editing. For IPv4, search by address or saved hostname and filter the status. A /24 has range controls; other supported prefixes use pages of up to 32 usable addresses. Search/status filters apply to the displayed range or page, so check the other pages if a record seems missing.
 4. Use **Next Available: [address]** to open the suggested address, when one is offered. This suggestion does not reserve it. Another editor may use it before you save.
@@ -55,7 +55,7 @@ On the Dashboard, **Network Allocation Overview** and **IP Address Utilisation**
 
 In **IP Addresses**, select the Active Subnet. Its summary includes CIDR, VLAN, Purpose, Gateway, IP Address Block, Subnet Mask and Usable Range. Use the **Allocation Status** filter and text labels, not colour alone. Available is neutral, Static Address purple, Reserved amber, DHCP Pool blue and DHCP Reservation teal. These figures describe saved inventory, not live traffic.
 
-If a subnet deletion is blocked or cancelled, the editor stays open. If its records changed while you were reviewing, refresh and review again. A rejected confirmation does not delete the subnet or remove its links.
+If you cancel or Caffoot Lite blocks deletion, the editor stays open. If its records changed after you opened the review, reload the current subnet and check its linked records again before deciding whether to delete it. A rejected confirmation does not delete the subnet or remove its links.
 
 ![Fictional IPv4 grid showing a blue DHCP Pool card and a teal DHCP Reservation card.](../v2.3.1/screenshots/5fa28db-presentation/572-address-statuses-light-1440.png)
 
@@ -235,7 +235,7 @@ Create a subnet using an IPv6 prefix, for example `2001:db8:20::/64`. In **IP Ad
 
 ## Document DHCP And DNS Servers
 
-Edit a subnet and expand **Optional Details → DHCP And DNS Servers**. **DHCP Servers** and its pool settings are on the left and **DNS Servers** is on the right; on narrow screens they stack. Select **Add DHCP Server** or **Add DNS Server** in the relevant list. You can document a DHCP server without enabling a DHCP pool. For a service on managed equipment, choose **Device Address** and select a recorded address; the device can be on another subnet. For an external service choose **External** and record a name or IP address, plus optional notes. Use **Move Up** or **Move Down** to order the entries within each list. If an external entry has neither a name nor an IP address, fill in one of those fields or remove the unused row. Correct an invalid address before saving. In **Organise Networks**, expand the DHCP or DNS count on a subnet to see the recorded servers in order. **Browse IP Addresses** shows those same details without expanding a list. You need IPAM Edit to change the subnet; access to Devices controls whether you can choose or see linked equipment details.
+Edit a subnet and expand **Optional Details → DHCP And DNS Servers**. **DHCP Servers** and its pool settings are on the left and **DNS Servers** is on the right; on narrow screens they stack. Select **Add DHCP Server** or **Add DNS Server** in the relevant list. You can document a DHCP server without enabling a DHCP pool. For a service that runs on recorded equipment, choose **Device Address** and select its saved address. The equipment can be on another subnet. For an external service choose **External** and record a name or IP address, plus optional notes. Use **Move Up** or **Move Down** to order the entries within each list. If an external entry has neither a name nor an IP address, fill in one of those fields or remove the unused row. Correct an invalid address before saving. In **Organise Networks**, expand the DHCP or DNS count on a subnet to see the recorded servers in order. **Browse IP Addresses** shows those same details without expanding a list. You need IPAM Edit to change the subnet; access to Devices controls whether you can choose or see linked equipment details.
 
 These entries document existing services. They do not deploy or change DHCP or DNS, and do not replace the subnet's separate DHCP pool records.
 
@@ -310,7 +310,7 @@ IP Address Management must be enabled and you need **IPAM Edit**. This example u
 1. **Rename the subnet.** In **Organise Networks → IP Address Blocks**, expand **Unassigned Networks**, find the subnet by its CIDR and choose **Edit Subnet**. Change **Subnet Name** to **Training Lab**. Leave the CIDR, gateway, purpose and VLAN as they are, then select **Save Subnet**.
 2. **Create a block.** Select **Create IP Address Block**, enter `192.0.2.0/24` in **IP Address Block CIDR** and enter **Training Networks** in **IP Address Block Name**. Under Optional Details, leave the parent as **No IP Address Block** and select **Save IP Address Block**. The subnet stays under **Unassigned Networks** for now.
 3. **Move the existing subnet into the block.** Choose **Edit Subnet** on **Training Lab** again. Under Optional Details, in **Parent IP Address Block**, select **192.0.2.0/24 — Training Networks**. Check that everything else is unchanged and select **Save Subnet**. Expand the new block and check that the subnet appears there. Use **Browse IP Addresses** to check its CIDR, gateway and any existing assignments and reservations.
-4. **Rename the block.** Select **Edit Block** on **Training Networks**. Change **IP Address Block Name** to **Training Infrastructure**, leave the CIDR and parent unchanged, and select **Save IP Address Block**. Reopen the group to check that **Training Lab** is still listed beneath it.
+4. **Rename the block.** Select **Edit Block** on **Training Networks**. Change **IP Address Block Name** to **Training Infrastructure**, leave the CIDR and parent unchanged, and select **Save IP Address Block**. Expand the renamed block to check that **Training Lab** is still listed beneath it.
 
 A subnet must fit entirely inside a larger block. If the save is rejected, check the ranges, any overlap and, for a subnet with a VLAN, whether its VLAN number conflicts in the destination block. Fix the reported conflict or choose **Cancel** to leave the saved records unchanged. If the subnet or its VLAN changed while you were editing or reviewing deletion, reopen the form and check the current records before saving or confirming again. These edits organise your inventory without deleting or recreating the subnet. They do not reconfigure routers or switches.
 

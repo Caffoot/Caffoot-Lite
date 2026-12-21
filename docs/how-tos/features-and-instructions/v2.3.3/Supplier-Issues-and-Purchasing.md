@@ -57,7 +57,7 @@ The creation form sets Open automatically. It lets you link active contacts and 
 1. Open the company's **Notes & Issues → Issues**, or open **Purchasing → View All Supplier Issues**. Use **Filter Issues By Status** and **Filter Issues By Category** together to narrow the list. The default **All Statuses** and **All Categories** show the full list. Retired categories remain available for finding earlier assignments.
 2. Choose the **Issue Title** or **View Details**. The dialogue shows the same Supplier Issue from either list, the Purchasing Dashboard and any associated Contact Details.
 3. With Edit access, correct the title or main description if necessary. You can also change the selected category or contacts. Creation time and creator stay with the record. Read users can view current details, contacts and chronological updates and use **Close** to return.
-4. To record progress, enter text in **New Dated Update (Optional)** and choose **Save Issue Changes**. The application dates and attributes the new entry. Older entries and the main description remain in place. Use one update per meaningful step so another colleague can follow the timeline.
+4. To record progress, enter text in **New Dated Update (Optional)** and choose **Save Issue Changes**. Caffoot Lite records who added the update and when. Older entries and the main description remain in place. Use one update per meaningful step so another colleague can follow the timeline.
 5. To correct an earlier update, choose its **Edit** control, enter the corrected **Issue Update** and choose **Save Changes**. You can correct updates recorded by a different editor. The corrected text appears in the same chronological position. The original date and author remain visible, along with who corrected the update and when. The protected audit keeps the original text and each correction.
 6. To leave a form, use **Cancel**, the header close button or **Escape**. If you have unsaved changes, choose whether to keep editing or discard. If a save reports that the record changed, review your unsaved text, reopen the Issue and compare with the latest record before applying your changes.
 
@@ -72,7 +72,7 @@ The creation form sets Open automatically. It lets you link active contacts and 
 
 1. Open **Supplier Issue Details**, select the appropriate **Issue Status** and choose **Save Issue Changes**.
 2. Choose any of the four statuses as the situation requires. To reopen a Closed Issue, select **Open** or **In Progress** and save the same record.
-3. If useful, add the reason or outcome through **New Dated Update (Optional)**. Resolved and Closed can be saved without an explanation. Status changes remain attributable in the protected audit history.
+3. If useful, add the reason or outcome through **New Dated Update (Optional)**. Resolved and Closed can be saved without an explanation. The protected audit history records who changed the status and when.
 
 Caffoot Lite does not send automatic notifications about these changes. Keep your team's supplier communication in its usual channels.
 

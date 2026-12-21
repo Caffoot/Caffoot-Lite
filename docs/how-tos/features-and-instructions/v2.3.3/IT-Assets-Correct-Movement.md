@@ -22,7 +22,7 @@ Read-only users can view permitted original records and correction history but c
 
 1. Open **IT → IT Assets → Movement History**.
 2. Locate the original **Received**, **Issued**, **Returned** or **Written Off** entry. Check the equipment, **Original Holder**, date, actor and movement/entry references. Do not rely on a model name alone when several items share it.
-3. Read **Original / Effective Quantity**. The original quantity is the immutable first record; the effective quantity is the total currently used after any earlier correction.
+3. Read **Original / Effective Quantity**. The original quantity is what was first entered and remains unchanged. The effective quantity is the total used after any earlier correction.
 4. Expand **Movement Details** if you need the recorded time, original issue reference, Supplier or preparation evidence.
 5. Choose **Correct Movement** for the intended original entry. On narrow screens, scroll horizontally to reach **Actions**.
 
@@ -31,12 +31,12 @@ Read-only users can view permitted original records and correction history but c
 ## Preview And Save A Correction
 
 1. Review **Original Movement Details**. Confirm **Original Recorded Quantity**, **Current Effective Quantity**, equipment, dates, **Recorded By**, **Supplier / Source** and original recipient where recorded.
-2. Read **Correction History** to understand any earlier correction. A further correction is another attributed record, not removal of the earlier one.
+2. Read **Correction History** to understand any earlier correction. A further correction adds a record showing who made it. It does not remove earlier corrections.
 3. Enter **Corrected Quantity** as the correct total for this entry, not the amount to add or subtract. To change 20 to ten, enter `10`; do not enter `-10`.
 4. Enter **Reason For Correction (Required)**. Explain both the mistake and its evidence, for example “Delivery note HV-104 confirms ten keyboards; twenty was entered in error”.
 5. Wait for **Stock Impact Before Saving** to calculate. Compare every relevant **Before** and **After** balance: **Physically Held**, **Ready To Issue**, **Awaiting Checks**, **Awaiting Preparation**, **Currently Issued**, **Written Off** and, where shown, **Original Issue Outstanding**.
 6. Read the validation result. **Ready To Save** means the requested total and reason pass the current checks. **Correction Blocked** explains why the operation cannot be saved. The preview itself records no correction and changes no stock.
-7. When the preview is correct and the action is enabled, choose the orange **Save Correction** button at the bottom of the form.
+7. When the preview is correct and the action is enabled, choose **Save Correction** at the bottom of the form.
 8. Check the saved result: before/after quantities, reason, actor, recorded time and correction reference. Review the updated effective quantity and relevant stock/outstanding balance.
 
 A successful save appends the correction and updates calculated balances together. The original transaction, its recorded Supplier information, original holder and later chronological records remain. The correction does not change a movement's equipment, event date, recipient, specifications or preparation checks.
@@ -81,7 +81,7 @@ Use this option if you spot a mistake in the issue record when equipment comes b
 2. Choose **Correct Movement** beside the original issue information. The action appears only for an original stock issue you are allowed to correct.
 3. Complete the review, reason and preview steps above. Your entered return date, quantities, checks, damage reason and note are retained while the correction form is open.
 4. Choose **Save Correction** only if the corrected issue total is supported by the evidence and the preview permits it.
-5. Back in **Return Equipment**, review the refreshed authoritative quantities and retained return fields. The form reloads current quantities and versions rather than saving a return against the old balance.
+5. Back in **Return Equipment**, check the latest quantities and the return details you entered before opening the correction. The return uses the updated balance.
 6. Amend retained return quantities if necessary, then choose **Record Return** as a separate action for the equipment physically received.
 
 For example, four keyboards were physically issued to fictional Alex, but five were recorded. With no conflicting dependent history, correct the issue total to four, then record the actual return of four. Saving the correction does not record the return: Alex's outstanding balance remains four until **Record Return** succeeds.

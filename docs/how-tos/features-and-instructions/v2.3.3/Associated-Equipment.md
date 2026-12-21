@@ -2,7 +2,7 @@
 
 Associated Equipment records which accessories belong with a particular Device's assignment. For example, a technician can explicitly link a monitor, keyboard and mouse to a workstation issued to Alex. Equipment issued to the same person or Department is not linked automatically: Alex's other monitor may belong with a different workstation.
 
-The association refers to the original equipment issue and the Device's actual holder. It does not create another Asset, copy a Device or issue already-issued equipment again. When the workstation changes hands, its accessories must be accounted for through their existing return or write-off processes.
+The link records the original equipment issue and the Device’s assignment. The term ‘custody’ means the period during which that assignment is active. It does not create another Asset, copy a Device or issue already-issued equipment again. When the workstation changes hands, its accessories must be accounted for through their existing return or write-off processes.
 
 ## Before You Start
 
@@ -93,7 +93,7 @@ Direct reassignment records a prepared Device moving from its current holder str
 1. Resolve **all** explicitly associated outstanding equipment first using the actual returns, damage dispositions or missing-equipment write-offs above. Accessories do not follow the workstation to its next holder automatically.
 2. Open **Device Details → Assigned To → Reassign Device** for the currently assigned physical Device. The selected Device is fixed on the existing form; it is not a bulk reassignment screen.
 3. Choose **Recipient Type**. Select the new Staff Member under **Find A Recipient**, or search and tick the applicable Departments for an eligible shared Device. The current single holder is omitted. A changed shared selection can retain one current Department, but an unchanged selection is rejected.
-4. Enter the actual **Date Reassigned** and an optional **Reassignment Note**. The date cannot precede the current issue or be in the future.
+4. Enter the actual **Date Reassigned** and an optional **Reassignment Note**. The date cannot be earlier than the current issue date or later than today in UTC.
 5. Physically check and prepare the workstation. Complete its displayed **Preparation Checks** only after doing the work. These checks start unchecked.
 6. Choose **Confirm Ready And Reassign** as the explicit confirmation that the Device is ready for its new holder.
 7. Check the new current holder and dated **Reassigned** entry in **Assignment History**. The old assignment closes, the new assignment opens and the same Device identity remains.

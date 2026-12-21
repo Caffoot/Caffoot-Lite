@@ -505,4 +505,4 @@ Essential **Account**, **Role** and **Security** audit events remain available t
 
 ## Temporary Sign-In Restrictions
 
-The fifth counted failure and blocked attempts show **Sign-In Temporarily Restricted** with a server-calculated remaining wait, rounded up to whole minutes. Wait before retrying; a blocked retry does not extend the restriction. The existing peer/normalised-username five-failure rolling 15-minute limit remains. See [Sign-In Feedback](Sign-In-Throttling.md) for examples, MFA/enrolment, expiry and troubleshooting.
+The fifth counted failure and blocked attempts show **Sign-In Temporarily Restricted** with a server-calculated remaining wait, rounded up to whole minutes. Wait before retrying; a blocked retry does not extend the restriction. Caffoot Lite counts failed attempts in the past 15 minutes for the same username and IP address seen by the server. See [Sign-In Feedback](Sign-In-Throttling.md) for examples, MFA/enrolment, expiry and troubleshooting.

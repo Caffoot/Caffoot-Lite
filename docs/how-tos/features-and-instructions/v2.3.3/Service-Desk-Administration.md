@@ -66,10 +66,10 @@ See [New Requests In IT Service Desk](Service-Desk-Tickets.md#recognise-new-requ
 
 ## Configure The IT Support Mailbox
 
-The **Ticket Created** email alerts IT when someone raises a request for their own or their Department’s assigned Device or IT Asset. It contains the ticket reference, its initial **Open** status and a link to the authorised IT ticket view. The description, attachments and request subject stay inside Caffoot Lite.
+The **Ticket Created** email alerts IT when an employee raises a General IT Request or reports a problem with a Device or IT Asset assigned to them or their Department. It contains the ticket reference, its initial **Open** status and a link to the authorised IT ticket view. The description, attachments and request subject stay inside Caffoot Lite.
 
 1. Sign in as an administrator with your authenticator. Open **Settings & Data → Email Settings**.
-2. Under **Outgoing Email Settings**, enter the **Server Address**, **Port**, **Connection Security**, SMTP authentication details and **Sender Identity** supplied by your mail administrator. Keep credentials private. If you are editing an existing installation and the SMTP username stays the same, leave **Password** blank to keep the saved password. Select the TLS option your provider requires. [Complete v2.2.1 SMTP fields and security](Email-Templates-and-Company-Branding.md#configure-outgoing-email-smtp)
+2. Under **Outgoing Email Settings**, enter the **Server Address**, **Port**, **Connection Security**, SMTP authentication details and **Sender Identity** supplied by your mail administrator. Keep credentials private. If you are editing an existing installation and the SMTP username stays the same, leave **Password** blank to keep the saved password. Select the TLS option your provider requires. [Outgoing email fields and security](Email-Templates-and-Company-Branding.md#configure-outgoing-email-smtp)
 3. Under **Service Desk Notifications**, enter one mailbox in **IT Support Email Address**. For example, use `it-support@example.invalid` for a shared mailbox, or enter the address of the administrator who checks new requests. Give the people who monitor a shared mailbox their own authorised Caffoot Lite accounts. Enter the address alone, without a display name or a list of mailboxes.
 4. Select **Save Email Settings**. If the address is rejected, correct it and save again. **Discard Changes** reloads the last saved settings. To stop **Ticket Created** mail, clear the address and save. The other approved events use their own eligible recipients.
 5. Under **Send A Test Email**, enter your IT mailbox in **Recipient Email Address** and select **Send Test Email**. Check the mailbox and its junk folder. A successful connection test means your mail server accepted the test for sending. It can still take time to reach the mailbox. Wait at least 30 seconds between tests.
@@ -83,7 +83,7 @@ The **Ticket Created** email alerts IT when someone raises a request for their o
 
 | Event | Recipient And Content |
 | --- | --- |
-| Staff Member creates a personal or Department ticket | The configured IT support mailbox receives the reference, initial Open status and the secure IT link. |
+| Staff Member creates a General IT Request or a personal or Department equipment ticket | The configured IT support mailbox receives the reference, initial Open status and the secure IT link. |
 | A technician assigns or reassigns to a colleague | The receiving technician gets the reference, equipment and secure link. Self-assignment and the move to In Progress generate no separate email. |
 | An employee adds a reply | The currently assigned technician receives the reply and secure link. For an unassigned ticket, the reply stays in the shared IT queue. |
 | IT adds an employee-visible update | The currently authorised employee audience receives the update and secure link. An internal note or edit of an existing message generates no email. |

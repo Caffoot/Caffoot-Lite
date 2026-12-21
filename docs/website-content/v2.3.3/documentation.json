@@ -254,7 +254,7 @@
       "sourcePath": "docs/how-tos/features-and-instructions/v2.3.3/Devices.md",
       "title": "Devices: Creating, Editing And Managing Equipment",
       "seoTitle": "Devices: Creating, Editing And Managing Equipment | Caffoot Lite",
-      "description": "Record Devices and virtual machines, including power status, mounting and optional storage.",
+      "description": "Record physical equipment and virtual machines, including mounting, storage and recorded virtual machine power status.",
       "categoryId": "infrastructure"
     },
     {
@@ -329,7 +329,7 @@
       "sourcePath": "docs/how-tos/features-and-instructions/v2.3.3/IT-Assets-Stock-Intake.md",
       "title": "Receive Stock And Stock Inventory",
       "seoTitle": "Receive Stock And Stock Inventory | Caffoot Lite",
-      "description": "Receive equipment, inspect readiness and register eligible Workstation PC stock.",
+      "description": "Record deliveries, check which equipment is ready to issue and register eligible computers from stock.",
       "categoryId": "stock"
     },
     {
@@ -455,7 +455,7 @@
       "sourcePath": "docs/how-tos/features-and-instructions/v2.3.3/Service-Desk-Tickets.md",
       "title": "Service Desk Tickets",
       "seoTitle": "Service Desk Tickets | Caffoot Lite",
-      "description": "Raise, manage and follow support requests, including IT Close Window and employee Send Reply.",
+      "description": "Raise and follow support requests, or manage tickets and reply to employees as an IT technician.",
       "categoryId": "service-desk"
     },
     {
@@ -506,7 +506,7 @@
       "description": "Preview, test and publish email templates and configure branding.",
       "seo": {
         "title": "Email Templates and Company Branding | Caffoot Lite",
-        "description": "Edit and preview notification templates, send a test email and apply shared company branding before publishing changes."
+        "description": "Preview, test and publish notification templates. Save shared company branding separately to use it in future emails."
       },
       "categoryId": "email"
     },

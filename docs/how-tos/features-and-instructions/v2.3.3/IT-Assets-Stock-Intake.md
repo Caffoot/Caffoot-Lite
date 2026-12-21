@@ -1,6 +1,6 @@
 # IT Assets: Receive Stock And Stock Inventory
 
-> For the Supplier selector and retrospective receipt corrections, see [Equipment Supplier Integration](Equipment-Supplier-Integration.md#record-a-supplier-when-equipment-arrives).
+> To choose a Supplier or correct a saved receipt’s Supplier link, see [Equipment Supplier Integration](Equipment-Supplier-Integration.md#record-a-supplier-when-equipment-arrives).
 
 ## What Stock Intake Records
 
@@ -10,7 +10,7 @@ Receiving ten computers does not create ten managed Devices or assign them to em
 
 ## Date Format For Receipts
 
-Enter **Date Received** using UK **DD/MM/YYYY** (for example, **18/11/2026**) or choose the date with the calendar button. The system retains the existing ISO `YYYY-MM-DD` value in the saved receipt and movement history. Invalid day/month combinations are rejected rather than silently swapped. See [UK Date Entry And Calendar Controls](README.md#uk-date-entry-and-calendar-controls) for keyboard instructions.
+Enter **Date Received** using UK **DD/MM/YYYY** (for example, **18/11/2026**) or choose the date with the calendar button. If the date is invalid, correct it before saving. Caffoot Lite does not swap the day and month. See [UK Date Entry And Calendar Controls](README.md#uk-date-entry-and-calendar-controls) for keyboard instructions.
 
 ## Before You Start
 
@@ -117,7 +117,7 @@ Open **Stock Inventory** to compare recorded balances. **View / Update** opens a
 
 ### Find A Stock Item And Recognise An Empty View
 
-Stock Inventory currently has no standalone text-search or category-filter toolbar. Use **Overview → Equipment Category** and an authorised card/category drill-down to open a filtered stock list. Read **Dashboard selection**, then choose **Clear Dashboard Filters** to remove that selection. A Stock Inventory table showing **No Stock Received** has no rows in its current view; check any dashboard selection, permissions and the registered-Device table before concluding that no equipment is held. The existing-item chooser can show **No Stock Items Recorded**; do not enter a second receipt to recover a hidden or failed-to-load record.
+Stock Inventory currently has no standalone text-search or category-filter toolbar. In **Overview**, choose an **Equipment Category**, then select an available summary card to open the filtered stock list. Read **Dashboard selection**, then choose **Clear Dashboard Filters** to remove that selection. A Stock Inventory table showing **No Stock Received** has no rows in its current view; check any dashboard selection, permissions and the registered-Device table before concluding that no equipment is held. The existing-item chooser can show **No Stock Items Recorded**; do not enter a second receipt to recover a hidden or failed-to-load record.
 
 The receiving form requires Model / Description (up to 120 characters), a recognised Equipment Type and Tracking Method, positive whole Quantity Received, valid Date Received and explicit check/ready values. Manufacturer allows 120 characters; Processor 200; Supplier text, Serial Number and Asset Tag 200 each; Receipt Notes 2,000. Nonblank memory/storage must be positive finite values with the displayed unit. Blank is unknown; zero or a negative capacity is invalid. Quantity Received and Minimum Stock Level use whole numbers up to 9,007,199,254,740,991, with the corresponding stock limits also checked at save. Minimum permits zero; receipt quantity does not. Dates must describe completed physical receipt; the ordinary receipt field does not impose a universal no-future-date rule.
 
@@ -142,7 +142,7 @@ The readiness form is for receipt checks on stock that has not yet passed them. 
 5. Add **Reason / Note** where useful. Read the proposed after-saving summary.
 6. Choose **Save Readiness Change**, then verify the new total. If the form asks for both checks, confirm them and select **Save Readiness Change** again to recheck the whole entry.
 
-For example, fictional Aster Services receives ten identical keyboards and checks four on arrival. Stock shows ten held, four ready and six awaiting checks. After checking three more, enter **7**, not **3**, as New Ready To Issue Total. Held stays ten; ready becomes seven and awaiting checks becomes three. The later checks have their own attributed readiness record; the original receipt is preserved.
+For example, fictional Aster Services receives ten identical keyboards and checks four on arrival. Stock shows ten held, four ready and six awaiting checks. After checking three more, enter **7**, not **3**, as New Ready To Issue Total. Held stays ten; ready becomes seven and awaiting checks becomes three. The later checks have their own record showing who saved them. The original receipt is kept.
 
 The quantity form cannot change the registered Ready portion of a computer item's balance. Use the relevant individual Device workflow for registered machines. It also cannot bypass preparation requirements for returned units. A rejected change leaves the saved readiness intact. **Cancel**, changing stock tabs or leaving the changed form may prompt you to **Keep Editing** or **Discard Changes**. Neither choice saves a readiness change; use **Save Readiness Change** to do that.
 

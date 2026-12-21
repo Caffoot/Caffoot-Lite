@@ -6,7 +6,7 @@ This guide follows equipment after [receipt and checking](IT-Assets-Stock-Intake
 
 ## Date Format For Stock Movements
 
-Use UK **DD/MM/YYYY** for Date Issued, Date Returned, Date Checked, Date Reassigned and Date Written Off (for example, **18/11/2026**), or choose from the calendar button. Caffoot Lite preserves the event as an ISO `YYYY-MM-DD` value internally and retains the original stock movement, validation, future-date and handover safeguards. An invalid typed date cannot be saved. For accessibility and calendar-keyboard help, see [UK Date Entry And Calendar Controls](README.md#uk-date-entry-and-calendar-controls).
+Use UK **DD/MM/YYYY** for Date Issued, Date Returned, Date Checked, Date Reassigned and Date Written Off (for example, **18/11/2026**), or choose from the calendar button. Enter the date the movement actually happened. For direct Device reassignment and the return of an unassigned Device, Caffoot Lite rejects dates later than today in UTC. If a date is invalid, correct it before saving. For help using the calendar with a keyboard, see [UK Date Entry And Calendar Controls](README.md#uk-date-entry-and-calendar-controls).
 
 ### Date Validation Depends On The Action
 

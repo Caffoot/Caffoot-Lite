@@ -29,7 +29,7 @@ For the changes in this version, see the [v2.3.3 release notes](docs/historical/
 ## Infrastructure In One Place
 
 - **Devices:** find, filter, create, duplicate and maintain physical equipment and virtual machines. Record hardware, serial numbers, software, locations, host/guest relationships and type-specific details, including physical-server boot storage and ZFS information. Five-minute editing reservations protect a Device from competing edits.
-- **Flexible Networking:** save a Device without an address, record a supported IPv4 address without using IPAM, or choose to link a saved basic address to an existing subnet. Enabling IPAM does not silently convert an address.
+- **Flexible Networking:** save a Device without an address, record IPv4 or IPv6 addresses without using IPAM, or link an eligible saved IPv4 address to an existing subnet. Enabling IPAM does not silently convert an address.
 - **IPAM:** manage named LAN, Management and VPN subnets, optional VLANs and address blocks, gateways, allocations, notes and reservations. Preview guided subnet batches and bulk address changes before confirming them.
 - **Network Racks:** document measured enclosures, front/rear elevations, Device placement, horizontal and vertical 0U accessories, shelves and capacity. Review collisions and dependent equipment; print or save a rack view as PDF.
 
@@ -139,7 +139,7 @@ For legacy inventory migration, export a fresh JSON backup using **published Caf
 
 **Existing installations:** Keep your original `/data` mapping when updating, whether it is a named volume or custom host directory. Switching to a different, empty volume does **not** migrate your existing database and can make the application appear empty.
 
-**Optional custom location:** You may replace `caffoot_data:/data` with a host bind mount such as `/srv/caffoot-lite/data:/data`. Give the container's non-root UID/GID `10001:10001` access to the directory. See the [v2.3.3 installation guide](INSTALLATION.md).
+**Optional custom location:** You may replace `caffoot_data:/data` with a host bind mount such as `/srv/caffoot-lite/data:/data`. Give the container access to that directory. On a standard rootful Docker host, the container uses user and group IDs `10001:10001`. Rootless Docker or user namespaces can use different IDs on the host. Follow [Choose Persistent Storage](docs/how-tos/features-and-instructions/v2.3.3/Installation.md#choose-persistent-storage) before changing ownership or permissions.
 
 ## Backups And HTTPS
 

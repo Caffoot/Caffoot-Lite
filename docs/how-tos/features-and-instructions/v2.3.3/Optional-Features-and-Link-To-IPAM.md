@@ -74,7 +74,7 @@ An administrator can still open **Dashboard** with every optional feature off. *
 4. Wait for the save to finish. The interface reports **Optional feature setting saved.** and the card displays **Enabled**. There is no separate page-wide Save button. When Equipment Lifecycle is enabled, its card also offers **Lifecycle Settings**; enabling the card alone does not configure warranty or replacement warning periods.
 5. Open the feature from the navigation and check that the intended accounts have the necessary section permissions. An administrator can change those permissions separately through **Staff → Permissions** if required.
 
-Controls are temporarily unavailable while a setting is being saved. If saving fails, read the error and check the reloaded card state before trying again. If saving fails, do not assume the feature is enabled.
+The switches are unavailable while a change is being saved. If you see an error, check the card’s current **Enabled** or **Disabled** status before trying again.
 
 ### Disable Or Re-Enable A Feature
 
@@ -94,7 +94,7 @@ A new installation starts with all six switches off until the first administrato
 
 | Intended Use | Feature Choices And Practical Effect |
 | --- | --- |
-| Record equipment without managing networks | Enable Devices; IPAM and Network Racks may remain off. Devices may have no IP or an optional basic IPv4 address. |
+| Record equipment without managing networks | Enable Devices; IPAM and Network Racks may remain off. Devices may have no IP, or you can save basic IPv4 and IPv6 addresses without an IPAM allocation. |
 | Manage address space alone | Enable IPAM. Subnet and independent allocation work remains available with IPAM permissions; Device access is not granted. |
 | Document rack enclosures and accessories | Enable Network Racks. Independent rack operations use Rack permissions; operations involving Devices still require the Devices feature to be enabled. |
 | Manage stock without a general Device inventory | Enable IT Assets. Stock workflows use IT Assets permissions; registering or changing an individual Device record also needs the applicable Devices access. |
@@ -213,7 +213,7 @@ When Rack information is unavailable, related views may show **Rack information 
 | A feature switch appears to revert | Wait for the pending save, read its error and check the reloaded saved state. Verify your session before trying again. |
 | I cannot edit the Device's IP | Determine whether it is managed. Managed changes require enabled IPAM and IPAM Edit; turning IPAM off preserves the address read-only. |
 | I cannot start a new basic address with IPAM on | The basic entry route starts with IPAM disabled. A previously basic Device remains editable after re-enabling; a new managed address uses the normal subnet workflow. |
-| **Link To IPAM** is absent | Check for a non-empty basic address, enabled Devices/IPAM and both Edit permissions. A managed or address-free Device does not qualify. |
+| **Link To IPAM** is absent | Check for an eligible saved basic IPv4 address, enabled Devices and IPAM, and both Edit permissions. IPv6, already managed addresses and Devices without an address do not qualify. |
 | The dialogue has no suitable subnet | Create an appropriate managed subnet separately through authorised IPAM controls. An organisational address block does not substitute for it. |
 | Linking reports a changed Device or active edit | Finish or cancel the edit, refresh Details and reopen the dialogue. Recheck the current saved address before confirming. |
 | An address is rejected although I cannot see its owner | Ask an authorised administrator to investigate. Hidden records still protect uniqueness and reservations; do not bypass the conflict. |

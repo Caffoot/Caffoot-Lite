@@ -131,7 +131,7 @@ If **Supplied Equipment** and **Supplier Equipment** are both absent, check whet
 
 ### Interpret Totals And Separate Associations
 
-**Supplier Equipment** measures original associated supply, not current held, Ready or outstanding stock. A quantity correction changes effective stock calculations; this Supplier view still uses the immutable original receipt quantity. For example, a recorded receipt originally containing 20 later corrected to ten contributes 20 to this historical Supplier metric while effective stock is ten. Review Movement History for effective balances rather than using this metric as a stocktake or financial total.
+**Supplier Equipment** measures original associated supply, not current held, Ready or outstanding stock. A quantity correction changes effective stock calculations; this Supplier view still uses the quantity originally entered on the receipt. For example, a recorded receipt originally containing 20 later corrected to ten contributes 20 to this historical Supplier metric while effective stock is ten. Review Movement History for effective balances rather than using this metric as a stocktake or financial total.
 
 Registration does not automatically copy a receipt's Supplier association onto its new Device. Record a Device association explicitly if appropriate. A stock-derived Device explicitly linked later is listed without another quantity contribution; its original supply belongs to its receipt. Being able to choose a company on an equipment form does not give you access to its contacts, notes or Issues. A reader lacking Devices access may have Device-related source rows withheld, so permitted source totals can differ between users.
 

@@ -78,7 +78,7 @@ Moving someone from Accounts to Sales changes which shared Department equipment 
 
 | Tab | What It Shows |
 | --- | --- |
-| Overview | Name, status, independent structure and New Membership availability. Staff, Shared Devices and IT Assets summaries require independent access. **Not Available** is not a zero count. |
+| Overview | Department Name, Status and New Membership availability. Staff, Shared Devices and IT Assets summaries require independent access. **Not Available** is not a zero count. |
 | Staff Members | Current members, including Left Company Staff whose membership is retained. Change membership through the Staff form. |
 | Equipment | Devices shared with the Department and outstanding IT Assets issued to it, followed by recorded equipment history. A Device shared with Sales and Accounts appears in both Departments and opens the same inventory record. Its outstanding explicitly associated accessories appear with the same current Departments when you have Devices and IT Assets access. Personally assigned Staff equipment is excluded. |
 | History | Available recorded Department changes and authorised equipment activity, with dates and responsible accounts. Visibility depends on access to the existing history/equipment services. An empty state does not prove no changes have occurred. |
@@ -95,7 +95,7 @@ If a panel could not load, reopen Details to retry. Check your access before int
 
 ![Accounts Department Staff Members tab listing Alex and Priya with current eligibility.](../v2.2/screenshots/batch-7d/department-staff-members.png)
 
-*Authorised Staff Members Read exposes the Department’s current people. Personally held equipment is not the Department’s shared stock.*
+*Staff Members Read lets you see the Department’s current members. Personally held equipment is not the Department’s shared stock.*
 
 ![Accounts Equipment tab showing shared AST-PRN-01 and its original assignment history.](../v2.2/screenshots/batch-7d/department-current-equipment.png)
 

@@ -4,11 +4,13 @@ The Audit Trail helps you establish what changed, who performed the recorded act
 
 ## Before You Start
 
-Sign in using an active account and complete any required MFA. An administrator with confirmed MFA retains essential administration/security history even with optional inventory features off. To open the Audit Trail screen from the current navigation, you need effective Read access to at least one enabled **Devices**, **IPAM** or **Network Racks** section. Independent IT Assets and Suppliers permissions determine which related events and details you may read; those grants alone do not expose the Audit Trail navigation. Staff directory or employee ticket eligibility alone does not grant the general Audit Trail. An administrator with all infrastructure features off retains essential history through the protected history service, but this does not make the Audit Trail screen available. Open **Audit Trail** from the sidebar when it is offered. Your administrator controls the section permissions and optional features that determine which events are available. Some details and complete events may be withheld, including Device-linked stock events when Devices access is unavailable. A missing event or area is not evidence that no change occurred.
+Sign in and complete multi-factor authentication (MFA) if asked. To open **Audit Trail** from the sidebar, you need Read access to at least one enabled section: **Devices**, **IPAM** or **Network Racks**. Access to IT Assets, Suppliers, Staff or employee tickets alone does not give you this menu item.
+
+Once you open the Audit Trail, what you can see still depends on your section permissions. For example, a stock movement linked to a Device can be hidden if you cannot read that Device. If you cannot find an event, ask your administrator to check access rather than assuming it did not happen. Administrators with all infrastructure features off still retain essential administration and security history, but do not see the Audit Trail screen.
 
 ## Find An Event
 
-1. Open **All Activity**. The list shows authorised saved changes, newest first, with UTC timestamps, recorded actors, actions and affected records. **Recorded Events**, **Inventory Activity**, **Accounts & Security** and **Recorded Users** summarise the visible history. **Recorded Users** counts the identified accounts that performed recorded actions. It does not count anonymous or system activity or accounts that were only affected by an action. These are account names actually recorded in the visible history.
+1. Open **All Activity**. The list shows authorised saved changes, newest first. It shows who or what performed each action, what it affected and when it happened. Times are in UTC (the common reference time), not necessarily your local time. **Recorded Events**, **Inventory Activity**, **Accounts & Security** and **Recorded Users** summarise the visible history. **Recorded Users** counts the identified accounts that performed recorded actions. It does not count anonymous or system activity or accounts that were only affected by an action. These are account names actually recorded in the visible history.
 2. Enter a name, original reference, actor or event wording in **Search actor, record or event**.
 3. Select **Area**, **Action** or **Performed By** to narrow the results. The Area choices reflect visible saved history. Staff Member and Department changes appear under Staff; role changes under Users. The Service Desk area covers the existing Clean Start ticket-data summary if visible to you, not ticket conversations.
 4. Select **Clear Filters** to return to the unfiltered list. If no events match, revise or clear the filters.
@@ -123,8 +125,8 @@ Open **View Details**, then expand **Technical Details** to inspect **Original R
 
 ## Check Recording Coverage
 
-1. Open **Audit Recording Coverage**. Read its retention and permission explanation. History has no automatic expiry and the Audit Trail offers no delete/purge control.
-2. Use the following recording limits. **User and permission changes** and **Sign-in & MFA** are labelled **Recorded**. New events record the actor and outcome where known. Older records retain the information originally recorded.
+1. In **Audit Trail**, select the **Recording Coverage** tab. Read its retention and permission explanation. History has no automatic expiry and the Audit Trail offers no delete/purge control.
+2. Use the following recording limits. **User And Permission Changes** and **Sign-In & MFA** are labelled **Recorded**. New events record the actor and outcome where known. Older records retain the information originally recorded.
 
    | Recorded Area | Scope And Limits |
    | --- | --- |
@@ -162,7 +164,7 @@ A database failure may prevent an observation being stored. Credential rejection
 
 ## Export And Recording Coverage
 
-1. Review the scope above, then select **Export History (JSON)**. The download includes the history loaded for your account, not only the rows that match your current search or filters.
+1. Review the scope above, then select **Export History (JSON)**. The download is a JSON file that other tools can read. It includes the history loaded for your account, not only the rows that match your current search or filters.
 2. Store it in an approved restricted location and share it only with authorised recipients. It can contain historical names, equipment references and, for authorised administrators, recorded sign-in targets.
 3. Keep a separate complete installation backup for recovery.
 

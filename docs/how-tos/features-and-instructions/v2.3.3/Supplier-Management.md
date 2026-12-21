@@ -21,7 +21,7 @@ If Suppliers is missing, check the organisation's switch, the user's active role
 1. Open **Purchasing → Suppliers**. The **Supplier Directory** lists names, categories, location and contact counts, and status. A town or city appears under the name when recorded for the Main Office. The counts show active locations and contacts.
 2. Enter part of the company name or description in **Search Suppliers**. Choose a category in **Filter By Category** to narrow the results. Clear the search or choose **All Categories** to broaden them.
 3. Select the supplier name or **View**. **Overview** shows company information and an **At A Glance** summary. Select **Locations** or **Contacts** in that summary to open the respective tab. **Active Issues** opens the company Issues list and counts Open and In Progress records.
-4. Choose **Back To Suppliers** to return to your directory search. You can share a Supplier Details link with a colleague who has sign-in and Supplier Read access.
+4. Choose **Back To Suppliers** to return to your directory search. You can share a Supplier Details link with a colleague who can sign in and has Suppliers Read access.
 
 An archived supplier is still searchable. Retired categories remain visible on suppliers that already use them. Use **All Categories** to find a record whose only category is archived.
 
@@ -34,7 +34,7 @@ An archived supplier is still searchable. Retired categories remain visible on s
 You need Suppliers Edit and the feature enabled.
 
 1. In the directory, choose **Add Supplier**. Enter **Supplier Name**. An existing name, including a name on an archived record, remains in use regardless of capitalisation.
-2. Enter a **Website** using its full HTTP or HTTPS address, and a **Description** if useful.
+2. If known, enter the **Website** address, including `https://` or `http://`. Add a **Description** if useful.
 3. Under **Main Office Address (Optional)**, enter any known **Address**, **Town / City**, **Postcode** and **Country**. These fields are optional. The form starts with United Kingdom in Country, which you can change or clear. Caffoot Lite creates an editable Main Office Location even when the address is blank.
 4. Under **Supplier Categories (Optional)**, tick any applicable categories. A company can have several. You can leave them blank.
 5. Under **Contacts (Optional)**, choose **Add Contact** when you want to add someone. For each contact, enter **Contact Name**, optional **Role / Job Title**, **Telephone Numbers** and **Email Addresses**. Put each telephone number or email address on a separate line. Choose **Main Office** or **Company-wide** in **Contact Scope**. A wholly unused entry can be left blank. A contact with other details requires a name.
@@ -115,9 +115,9 @@ A Supplier Note belongs to the company. A Contact Note belongs to one contact. E
 2. Enter **Note** and select **Save Note**. For example, record that the quarterly licence review takes place in March or that a named contact covers two branches.
 3. In the Notes view, choose **All Notes**, **Supplier Notes** or **Contact Notes** from **Filter Notes By Owner**. Use **View Contact** to check who owns a Contact Note.
 4. To correct a note, choose **Edit**, make the correction and choose **Save Changes**. Any Suppliers editor can correct it. The original creator, time and owner stay on the note and the current correction shows who edited it and when.
-5. To remove an ordinary note, choose **Delete** and confirm. **Cancel** leaves it intact. The application keeps an attributed audit event and the note history still protects the company and, where relevant, the contact against permanent deletion.
+5. To remove an ordinary note, choose **Delete** and confirm. **Cancel** leaves it intact. The audit history records who deleted the note. The company and any contact linked to that note still cannot be permanently deleted.
 
-Only put work-related information in notes. Keep passwords, tokens, sensitive personal material and payment details in your approved systems. Supplier Read includes access to the contact details and notes stored in this section.
+Only put work-related information in notes. Keep passwords, tokens, sensitive personal material and payment details in your approved systems. Suppliers Read includes access to the contact details and notes stored in this section.
 
 ![Add Contact Note for Jo Patel, with a fictional delivery note and Cancel and Save Note buttons.](../v2.3.2/screenshots/supplier-contact-note.png)
 

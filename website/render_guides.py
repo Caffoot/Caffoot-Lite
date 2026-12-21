@@ -179,7 +179,7 @@ def documentation_centre(data, guides, listing, body, top_anchors, old_heading):
     getting_started = (
         ('installation', 'Installation', '/install/', 'Choose Portainer Stack, Docker Compose or Docker CLI.'),
         ('initial-configuration', 'Initial Configuration', '/documentation/installation/#create-the-initial-administrator-and-first-sign-in', 'Create the first administrator, protect sign-in and choose the features you need.'),
-        ('updating', 'Updating', recovery + '#rehearse-an-upgrade-from-v231', 'Use the matching image and make a verified backup first.'),
+        ('updating', 'Updating', recovery + '#upgrade-an-existing-installation', 'Use the matching image and make a verified backup first.'),
         ('recovery', 'Backup And Restore', recovery + '#back-up-a-complete-installation', 'Back up the complete installation and restore into separate storage.'),
     )
     current = '/documentation/'
@@ -222,7 +222,7 @@ def documentation_centre(data, guides, listing, body, top_anchors, old_heading):
         '<li><a href="/documentation/roles-section-permissions-and-mfa/#create-a-sign-in-account">Create A User Account</a></li>'
         '<li><a href="/documentation/roles-section-permissions-and-mfa/">Roles And Permissions</a></li>'
         '<li><a href="/documentation/roles-section-permissions-and-mfa/#set-up-and-use-mfa">Set Up Multi-Factor Authentication</a></li>'
-        '<li><a href="/documentation/legacy-import-and-docker-upgrade/#rehearse-an-upgrade-from-v231">System Maintenance And Upgrades</a></li></ul>'
+        '<li><a href="/documentation/legacy-import-and-docker-upgrade/#upgrade-an-existing-installation">System Maintenance And Upgrades</a></li></ul>'
         + listing(admin_ids) + '</section>'
         '<section id="start-with-a-task"><h2>Common Tasks</h2><ul>' + task_links + '</ul>'
         '<div id="examples"><h3>Worked Examples</h3>' + listing(category_guides['examples']) + '</div></section>'
@@ -658,8 +658,11 @@ def render(repo, output, *, private_preview=False):
                 top_anchors += f'<a id="{alias}"></a>'
         body = html[h1.end():]
         if page == '/documentation/legacy-import-and-docker-upgrade/':
+            # Link first-time readers to the supported upgrade for the selected guide,
+            # while retaining the version-specific heading ID for existing bookmarks.
             body = re.sub(r'(<h2 id="rehearse-an-upgrade-from-v[0-9]+">)Rehearse An Upgrade From (v[0-9.]+)(</h2>)',
-                          lambda match: match[1] + f'Upgrade From {match[2]} To The Latest Version (v{CURRENT})' + match[3],
+                          lambda match: '<a id="upgrade-an-existing-installation"></a>' +
+                          match[1] + f'Upgrade From {match[2]} To The Latest Version (v{CURRENT})' + match[3],
                           body, count=1)
 
         historical_bookmarks = {

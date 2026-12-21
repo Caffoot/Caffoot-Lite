@@ -10,7 +10,7 @@ Use the screenshots alongside the written steps, which give the current control 
 
 For another version, see the [v2.3.2 guides](../v2.3.2/README.md) or the [version index](../README.md). See the [v2.3.3 release notes](../../../historical/release-notes/Release-Notes-v2.3.3.md).
 
-Start with the task you need to complete. Each feature guide explains its permissions, controls, numbered procedures, examples and recovery steps. A missing section may mean the feature is switched off or your account lacks permission; ask an administrator to check before creating duplicate records.
+Start with the task you want to do. If you cannot see a menu item or action, ask your administrator to check whether the feature is switched on and your account has access. Clear any filters before deciding that a record is missing.
 
 On a fresh installation, the first administrator can [choose the optional features or leave them all off](Optional-Features-and-Link-To-IPAM.md#first-run-onboarding).
 
@@ -43,7 +43,7 @@ Use [Import Legacy Inventory Or Upgrade Docker](Legacy-Import-and-Docker-Upgrade
 
 ## UK Date Entry And Calendar Controls
 
-Caffoot Lite's date-entry controls show and accept **DD/MM/YYYY** regardless of the browser's own regional date display. For example, **15/03/2023** means 15 March 2023, and **05/06/2024** means 5 June 2024, not 6 May. Use a four-digit year. The application still saves and exchanges dates in ISO `YYYY-MM-DD` format.
+Caffoot Lite's date-entry controls show and accept **DD/MM/YYYY** regardless of the browser's own regional date display. For example, **15/03/2023** means 15 March 2023, and **05/06/2024** means 5 June 2024, not 6 May. Use a four-digit year. Saved dates and data exports still use year-month-day format, such as `2023-03-15`.
 
 Type a date with slashes, or enter eight consecutive digits (for example, `15032023`), which are formatted as `15/03/2023`. Use the calendar button on the same field if you prefer not to type. The calendar begins each week on Monday and includes the month, year and labelled days. With keyboard focus inside the calendar, use the arrow keys to move by day or week, Home/End for the beginning/end of the week, Page Up/Down to move months, Shift+Page Up/Down to move years, Enter to select and Escape to close it.
 
@@ -63,9 +63,9 @@ This is a change to how dates are **entered and shown**, not to the dates alread
 ### A Sensible Infrastructure Setup Order
 
 1. Agree which infrastructure areas the organisation uses. An administrator enables the required Optional Features and grants access separately.
-2. If using managed IPAM, record the real addressable subnets first, with their purpose and gateway/VLAN where applicable. An Address Block is optional and cannot substitute for a subnet.
-3. If recording rack-mounted or shelf equipment, add the measured rack and any actual shelf accessories. Check the intended face and free span.
-4. Search Devices before adding equipment. Save it with no address, an eligible basic IPv4 address, or a managed allocation using the corresponding guide.
+2. If you use IPAM to manage addresses, record the subnets you already use, including their purpose, gateway choice and any VLAN. An IP Address Block can organise subnets, but you cannot assign an individual address from the block itself.
+3. For equipment in a rack or on a rack shelf, first record the measured rack and any shelves it contains. Check which side the equipment mounts on and that enough space is free.
+4. Search Devices before adding equipment. You can save a Device without an address, record basic IPv4 or IPv6 addresses, or use IPAM to manage an eligible IPv4 allocation. [Choose the right address workflow](Devices.md#choose-the-right-address-workflow) before adding an address.
 5. Reopen the Device and related IPAM/Rack records to verify the saved result. Use the specialised assignment and stock guides for custody or physical issue; Add Device alone does not complete those tasks.
 6. Review authorised Audit Trail records where navigation is available. An audit entry explains a change; it is not a backup or proof of a physical action.
 

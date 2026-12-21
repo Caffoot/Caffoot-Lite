@@ -118,7 +118,7 @@ A variable is a token in double braces. For example, `{{ticket_number}}` becomes
 
 1. Choose **Email Verification**. The sample shows where an eight-digit code and the 15-minute limit appear. An account holder still requests verification through their account and confirms the code there.
 2. Choose **Password Recovery**. The sample uses an eight-digit code. Account recovery continues to require an active account with a verified saved address and the authenticator where the account’s rules require it. A successful password recovery revokes the account’s old sessions.
-3. Choose **Account Security Notice**. Review the generic warning and the direction to sign in and review the protected **Audit Trail**. The administrator can change the surrounding wording. Caffoot Lite always adds the security instructions.
+3. Choose **Account Security Notice**. Review the warning about the account change and the instruction to contact your administrator if you did not expect it. The administrator can change the surrounding wording. Caffoot Lite always adds the security instructions.
 4. Keep example codes, passwords, confidential ticket details and real customer records out of the editable wording. The code shown in a preview or test is fictional. A real verification or recovery flow issues its own single-use code.
 
 ![Password Recovery showing the protected eight-digit sample code and expiry.](../v2.3.2/screenshots/email-template-password-recovery-desktop-light.png)
