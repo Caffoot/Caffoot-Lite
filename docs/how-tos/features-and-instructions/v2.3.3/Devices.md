@@ -274,9 +274,9 @@ The **Details** action opens the read-only Device view. Opening and viewing a De
 
 Available tabs and fields depend on type, recorded information, enabled features and effective access. Virtual machines do not have an **Assigned To** tab in Device Details because they cannot be physically allocated. Other applicable Device Details tabs remain available according to the existing permissions and feature settings. Physical Devices retain the Assigned To tab, including any saved assignment history. See the [virtual and physical Device examples](Device-Assignments-and-My-Equipment.md#choose-the-correct-workflow) and [desktop navigation guidance](README.md#move-around-the-application). Missing related data is not proof that no relationship exists. **My Equipment** is a separate restricted employee view, not an alternative route into the IT Device Inventory.
 
-![Read-only Device Details Overview for training-switch-01, including its active status, managed primary IP and recorded location.](../v2.2/screenshots/batch-7a/devices-details-overview.png)
+![Read-only Device Details Overview for a fictional mounted switch, showing its active status, primary IP address and rack.](screenshots/device-details-overview-read.png)
 
-*The saved training-switch-01 Overview, viewed with Devices Read.*
+*The saved switch Overview with Devices Read and Racks Read. No editing controls are available.*
 
 ![Device Details Hardware tab for training-switch-01 with fictional manufacturer, model and serial number.](../v2.2/screenshots/batch-7a/devices-details-hardware.png)
 

@@ -138,7 +138,7 @@ Open **View Details**, then expand **Technical Details** to inspect **Original R
 3. Use **All Activity → View Details** to inspect what the individual event actually retained. A saved label or summary does not establish that every action was recorded. Completed sign-ins are recorded only when a full session is issued. Password-only MFA challenges, pending enrolment and temporary-password proofs are not completed sign-ins. Page views, session lookups, logout, general validation errors and JSON exports are not added as access events; this is not comprehensive request logging.
 4. For a ticket's conversation, use its authorised **Overview**, **Updates** and **History** in the Service Desk. Ticket messages, internal notes, attachments, assignment/status changes and resolution attempts have their own ticket records. They are not copied wholesale into application Audit Trail. Central calendar/template administration and the retained Clean Start summary are separate recorded events.
 
-![Recording Coverage with User and permission changes and Sign-in & MFA marked Recorded.](../../../development-handovers/evidence/audit-account-security/recording-coverage-light-1440.png)
+![Recording Coverage showing Recorded Events, Recorded Users, and the recorded or permission-protected status of different changes.](screenshots/audit-recording-coverage.png)
 
 *Recording Coverage explains which changes are recorded and where recording has limits.*
 

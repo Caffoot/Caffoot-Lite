@@ -58,15 +58,15 @@ Import has been tested with genuine published v1.3.3 exports containing fictiona
 5. To leave the destination unchanged, choose **Cancel**. To proceed, check **I understand that this replaces all existing central inventory (not user accounts or permissions)** and select **Confirm Import**. The application validates the replacement again and shows **Inventory imported.** after it succeeds.
 6. Open **Devices**, **IPAM** and **Network Racks** and verify the results. Check representative device names, notes and custom fields, linked IP allocations and rack positions. For example, the Reception Desktop should still show asset tag `TRAIN-204` and its saved IP allocation. Existing Docker users, permissions, MFA, audit records and private settings stay with the destination.
 
-![Import Inventory from v1.3.3 lists a Landing Access Point awaiting a mounting choice.](../../../development-handovers/evidence/stage-6-2/01-access-point-review.png)
+![Import Inventory From v1.3.3 showing the mounting choice for a fictional Landing Access Point.](screenshots/legacy-import-access-point-review.png)
 
 *Choose the mounting for every listed Access Point before continuing to the counts.*
 
-![The replacement review shows inventory counts, a Workshop Laptop mounting correction and both approval controls.](../../../development-handovers/evidence/stage-6-2/02-replacement-review.png)
+![Replacement counts include Network Groups that will be removed. A Workshop Laptop mounting correction and the two approval checkboxes are shown.](screenshots/legacy-import-replacement-review.png)
 
-*Review the counts and the proposed change to the Workshop Laptop before approving replacement.*
+*Review the counts, including Network Groups, and the proposed mounting change before you approve either action.*
 
-![The Data and Backups screen displays the Inventory imported confirmation.](../../../development-handovers/evidence/stage-6-2/03-import-success.png)
+![Settings & Data shows Inventory imported, with Back Up Your Docker Data and Import Standalone Inventory in view.](screenshots/legacy-import-success.png)
 
 *After the confirmation appears, check the Device, IPAM and rack records themselves.*
 

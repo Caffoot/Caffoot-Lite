@@ -220,9 +220,9 @@ The IT **Current Workload** and **Ticket Queue** refresh automatically every 30 
 
 If a temporary refresh failure occurs, the last successful results remain visible and the queue shows **Automatic refresh failed. Retrying…**. These results may be out of date until the next successful refresh. If access is withdrawn or the session ends, inaccessible results are cleared or the application returns you to sign-in. The automatic queue refresh does not reload historical reporting or the employee ticket lists.
 
-![The IT ticket queue with Search Tickets, Status, Priority, Assignment, Assigned Technician and Sort By controls.](../../../development-handovers/evidence/milestone-01-service-desk-corrections/queue-auto-created.png)
+![The IT Ticket Queue shows search and filters and a fictional open ticket with Created By beneath the requester.](screenshots/service-desk-queue.png)
 
-*Use the queue filters to narrow the list, then open a ticket from its row.*
+*Filter the queue, check the requester and who created the ticket, then select Open Details.*
 
 <a id="read-unread-replies-in-the-it-queue"></a>
 

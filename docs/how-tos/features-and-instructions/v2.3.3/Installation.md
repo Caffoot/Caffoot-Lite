@@ -169,9 +169,9 @@ The container health check requests `https://127.0.0.1:8080/health` without chec
 
 Choose a new username for the first administrator. Exact names such as `admin`, `root` and `system` are reserved, including capital-letter and surrounding-space variants. Use a personal choice such as `aster.admin`. **This name is reserved. Please choose another.** means no administrator was created by that submission: correct Username and continue. Existing administrators keep their saved usernames and can resume setup normally. See the [complete reserved-name rules](Roles-Section-Permissions-and-MFA.md#reserved-account-names).
 
-![Create Your Administrator showing the reserved username warning and Continue To Authenticator Setup.](../v2.3.1/screenshots/first-administrator-reserved-username.png)
+![Create Your Administrator showing a red reserved-name error just below the focused Username field.](screenshots/setup-username-validation.png)
 
-*Choose a different username before continuing to authenticator setup.*
+*Choose a different username. The error remains beside Username while the name is reserved.*
 
 ## Create The Initial Administrator And First Sign-In
 
