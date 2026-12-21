@@ -4,10 +4,10 @@ The Service Desk uses one installation time zone for working hours, excluded dat
 
 ## Before You Start
 
-- You need permission to edit the existing Portainer stack or Compose configuration. You also need a Caffoot Lite administrator account to verify the setting in the app.
+- You need permission to update the existing Portainer stack, Compose project or Docker CLI container. You also need a Caffoot Lite administrator account to verify the setting in the app.
 - Find the name for your organisation in the [IANA Time Zone Database](https://www.iana.org/time-zones). Ask whoever manages your server if you are unsure of the right zone. `Europe/London` is an example for the UK. Choose the zone where your support calendar operates.
 - Use [Installation](Installation.md) for a new isolated test instance. For existing data, record the original matching image/configuration and protect a complete stopped backup before changes that need recovery. Do not replace an existing stack with a new-install template.
-- Identify the current Portainer stack, Compose project or Docker CLI container, and its existing mount at `/data`. That mount holds the SQLite database and your accounts. Keep the same project, mount, image or build source, HTTPS address, server address, ports and network settings when changing the time zone.
+- Identify the current Portainer stack, Compose project or Docker CLI container, and its existing mount at `/data`. In a standard installation, SQLite and its account records are stored in that mount. If you set a custom database or certificate location, identify and retain those paths and their storage too. See [persistent storage settings](Installation.md#choose-persistent-storage). Keep the same project, storage, image or build source, HTTPS address, server address, ports and network settings when changing the time zone.
 
 ## Update A Portainer Stack
 

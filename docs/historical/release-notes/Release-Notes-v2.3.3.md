@@ -14,12 +14,12 @@ No new features have been introduced, and the database structure remains unchang
 ## Saving And Validation
 
 - Caffoot Lite checks for changes made by someone else before saving or deleting reviewed catalogue, IPAM, Rack and Service Desk records. When a review is out of date, check the latest details before you try again.
-- When an action saves successfully but its view cannot refresh, the message distinguishes the successful save from the refresh problem.
-- More validation messages point to the affected field or choice. This includes Network Range, reporting dates, Device storage entries and equipment return quantities.
+- Staff Member, Department and Lifecycle Settings saves now tell you when the change was saved but the view needs reloading.
+- More validation messages point to the affected field or choice. This includes Network Range, reporting dates, Device storage entries and equipment return quantities. Working Hours keeps its error visible until the server checks the save again.
 - Improved keyboard focus in Audit Trail details, searchable choices and Device storage controls.
 
 - Out-of-date Catalogue, Rack and IP address reviews now tell you to check the latest record before trying again, rather than displaying an unrelated server error.
-- If the server does not confirm a change, the message tells you to check the saved record before trying again. Confirmed saves are not reported as failed when the view cannot reload.
+- Rack moves, unassignment and deletion now give one message if the save cannot be confirmed. Check the saved record before trying again.
 - Some forms temporarily lock their submitted fields while saving so that later edits cannot be lost. Where access cannot be checked, reload the page before continuing.
 
 ## Dashboard
@@ -28,7 +28,7 @@ No new features have been introduced, and the database structure remains unchang
 
 ## Departments
 
-- Clearer error messages when a Department name is already in use.
+- Clearer error messages when a Department name is already in use. In Assign Equipment, a recipient or Device search error stays visible until that search is checked again.
 - Improved keyboard navigation when saving, archiving, reactivating or deleting Departments.
 
 ## Devices
