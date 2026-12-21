@@ -65,7 +65,7 @@ This is a change to how dates are **entered and shown**, not to the dates alread
 1. Agree which infrastructure areas the organisation uses. An administrator enables the required Optional Features and grants access separately.
 2. If you use IPAM to manage addresses, record the subnets you already use, including their purpose, gateway choice and any VLAN. An IP Address Block can organise subnets, but you cannot assign an individual address from the block itself.
 3. For equipment in a rack or on a rack shelf, first record the measured rack and any shelves it contains. Check which side the equipment mounts on and that enough space is free.
-4. Search Devices before adding equipment. You can save a Device without an address, record basic IPv4 or IPv6 addresses, or use IPAM to manage an eligible IPv4 allocation. [Choose the right address workflow](Devices.md#choose-the-right-address-workflow) before adding an address.
+4. Search Devices before adding equipment. You can save a Device without an address, record basic IPv4 or IPv6 addresses, or link an eligible address to an existing managed network in IPAM. [Choose the right address workflow](Devices.md#choose-the-right-address-workflow) before adding an address.
 5. Reopen the Device and related IPAM/Rack records to verify the saved result. Use the specialised assignment and stock guides for custody or physical issue; Add Device alone does not complete those tasks.
 6. Review authorised Audit Trail records where navigation is available. An audit entry explains a change; it is not a backup or proof of a physical action.
 
@@ -147,7 +147,7 @@ Equipment Lifecycle is independently optional and starts switched off. Enabling 
 | Raise, find, reply to and reopen tickets for personal and Department equipment | [Employee Ticket Instructions](Service-Desk-Tickets.md#raise-a-support-request) |
 | Use the IT queue, record tickets, handle technician actions and attachments, and understand equipment privacy | [Service Desk Tickets](Service-Desk-Tickets.md) |
 | Grant technician access, configure Working Hours, Excluded Dates and Ticket Categories, and protect ticket-linked records | [Administer The Service Desk](Service-Desk-Administration.md) |
-| Set or correct the Service Desk time zone in Portainer or Docker Compose | [Set The Service Desk Time Zone](Service-Desk-Time-Zone.md) |
+| Set or correct the Service Desk time zone in Portainer, Docker Compose or Docker CLI | [Set The Service Desk Time Zone](Service-Desk-Time-Zone.md) |
 | Read workload figures, change the reporting period and see how work is credited to technicians | [Read Service Desk Activity](Service-Desk-Tickets.md#read-service-desk-activity) |
 | Configure the IT support mailbox, check notification recipients and troubleshoot missing mail | [Service Desk Email Settings](Service-Desk-Administration.md#configure-the-it-support-mailbox) |
 | Edit and publish templates, set company branding and send a sample | [Email Templates And Company Branding](Email-Templates-and-Company-Branding.md) |

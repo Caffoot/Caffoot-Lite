@@ -128,7 +128,7 @@ The Dashboard mounts the one-time organisation form for an eligible administrato
 
 ## Advanced Networking And Virtual Drives — v2.3.2
 
-The Device editor retains its simple address controls and offers optional physical interface entry on Hardware. The VM editor and Details Overview group drive rows with allocated virtual hardware. The IPAM editor stores network documentation separately from DHCP pool ranges and renders IPv6 as recorded rows, not an enumerated grid. A honeypot designation is a label, independent of allocation status.
+The Device editor retains its simple address controls and offers optional physical interface entry on Hardware. Assign addresses separately under Networking. The VM editor and Details Overview group drive rows with allocated virtual hardware. The IPAM editor stores network documentation separately from DHCP pool ranges and renders IPv6 as recorded rows, not an enumerated grid. A honeypot designation is a label, independent of allocation status.
 
 The browser displays authorised active data from the inventory projection. The server validates identity, ownership and permissions before committing changes; matching historical fields are not active data. See [Database](Database.md#advanced-networking-and-virtual-drives--schema-36) and the [code reference](Function-and-Code-Reference.md#batch-1-advanced-networking-and-virtual-drives).
 

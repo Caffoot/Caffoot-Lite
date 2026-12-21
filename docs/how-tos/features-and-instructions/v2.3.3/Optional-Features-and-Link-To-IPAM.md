@@ -144,7 +144,7 @@ Use this workflow when your organisation deliberately records Device IPs without
 5. Reopen **Device Details → Network** and check the saved **Primary IP**. The subnet is **Not Linked**.
 6. If an administrator later re-enables IPAM, reopen the Device and confirm that the address remains recorded. It stays basic until an authorised user deliberately links it.
 
-To record more than one address, use [Add IP Address on Networking](Devices.md#add-multiple-ip-addresses). Basic IPv4 entries do not create allocations, and IPv6 entries are record-only.
+To record more than one address, use [Add IP Address on Networking](Devices.md#add-multiple-ip-addresses). Recording a basic IPv4 or IPv6 address does not create an allocation. IPv6 addresses are shown as individual recorded entries, not as an address grid.
 
 An existing managed address does not become basic when IPAM is disabled. Its address field remains read-only. Re-enable IPAM and use the authorised managed-address workflow if it needs changing.
 
@@ -213,7 +213,7 @@ When Rack information is unavailable, related views may show **Rack information 
 | A feature switch appears to revert | Wait for the pending save, read its error and check the reloaded saved state. Verify your session before trying again. |
 | I cannot edit the Device's IP | Determine whether it is managed. Managed changes require enabled IPAM and IPAM Edit; turning IPAM off preserves the address read-only. |
 | I cannot start a new basic address with IPAM on | The basic entry route starts with IPAM disabled. A previously basic Device remains editable after re-enabling; a new managed address uses the normal subnet workflow. |
-| **Link To IPAM** is absent | Check for an eligible saved basic IPv4 address, enabled Devices and IPAM, and both Edit permissions. IPv6, already managed addresses and Devices without an address do not qualify. |
+| **Link To IPAM** is absent | Check for an eligible saved basic address, enabled Devices and IPAM, and both Edit permissions. The repeatable address workflow can link an eligible IPv4 or IPv6 entry to an existing managed network of the same address family. Already managed addresses and Devices without an address do not qualify. |
 | The dialogue has no suitable subnet | Create an appropriate managed subnet separately through authorised IPAM controls. An organisational address block does not substitute for it. |
 | Linking reports a changed Device or active edit | Finish or cancel the edit, refresh Details and reopen the dialogue. Recheck the current saved address before confirming. |
 | An address is rejected although I cannot see its owner | Ask an authorised administrator to investigate. Hidden records still protect uniqueness and reservations; do not bypass the conflict. |

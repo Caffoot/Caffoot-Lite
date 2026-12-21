@@ -159,7 +159,7 @@ If equipment previously marked ready needs checking again:
 3. Enter a meaningful **Reason / Note**, for example “Two keyboards require further key testing”. A reduction requires a reason.
 4. Check the summary and select **Save Readiness Change**.
 
-The held total does not change. Equipment that has not been returned moves back to Awaiting Checks; equipment with a recorded return follows the applicable preparation state. This records a dated readiness change, not a delivery, physical return or Write Off. If equipment has actually been issued or permanently disposed of, use the corresponding movement workflow instead.
+The held total does not change. For individually tracked equipment, the saved return history of each selected unit determines whether it moves to Awaiting Checks or Awaiting Preparation. For quantity-based stock, any recorded return for that stock item sends the reduced Ready quantity to Awaiting Preparation. If that stock item has never had a recorded return, the quantity moves to Awaiting Checks. This records a dated readiness change, not a delivery, physical return or Write Off. If equipment has actually been issued or permanently disposed of, use the corresponding movement workflow instead.
 
 ![Laptop stock readiness editor showing one unregistered Ready unit, one returned registered unit and the registered-Device readiness safeguard.](../v2.2/screenshots/batch-7c/returned-device-readiness-protection.png)
 

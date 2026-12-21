@@ -18,6 +18,10 @@ No new features have been introduced, and the database structure remains unchang
 - More validation messages point to the affected field or choice. This includes Network Range, reporting dates, Device storage entries and equipment return quantities.
 - Improved keyboard focus in Audit Trail details, searchable choices and Device storage controls.
 
+- Out-of-date Catalogue, Rack and IP address reviews now tell you to check the latest record before trying again, rather than displaying an unrelated server error.
+- If the server does not confirm a change, the message tells you to check the saved record before trying again. Confirmed saves are not reported as failed when the view cannot reload.
+- Some forms temporarily lock their submitted fields while saving so that later edits cannot be lost. Where access cannot be checked, reload the page before continuing.
+
 ## Dashboard
 
 - Corrected singular and plural wording for Department totals and Device charts.
@@ -39,6 +43,8 @@ No new features have been introduced, and the database structure remains unchang
 - Added visible names and adjacent validation to the installed software and server service catalogue managers. Device Type, Location, Manufacturer and Model forms also show validation beside the field or choice that needs correcting.
 - Equipment assignment shows one error beside the missing choice and takes keyboard focus there.
 - If you try to add a location without a name, the message appears beside New Location Name and puts keyboard focus there.
+
+- Reopening **Get From Stock** keeps the current batch visible. If that batch has changed or is no longer available, review the choice before saving. Choosing **Use Direct Device Add** continues without consuming stock.
 
 ## IPAM
 
@@ -142,3 +148,9 @@ An inventory export alone is not a complete backup.
 - [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases)
 - [v2.3.2 Release Notes](Release-Notes-v2.3.2.md)
 - [Development Roadmap](../../../ROADMAP.md)
+
+## Instructions And Technical References
+
+- Clarified how to check Stock balances and movement history after an interrupted save, and when pooled and individually tracked equipment return to preparation.
+- Corrected guidance on Department membership and shared equipment access, managed IPv4 and IPv6 address links, Docker CLI time-zone changes, and the limits of the default backup procedure.
+- Updated the technical Function Index to match the corrected application source.

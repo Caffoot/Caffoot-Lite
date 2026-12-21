@@ -151,7 +151,7 @@ Reactivation later leaves the login disabled. An administrator must first reacti
 
 ## Back Up A Complete Installation
 
-Use this example for a complete backup of a Docker installation, whether it was started with Portainer, Docker Compose or Docker CLI. Practise on an isolated installation first. Check the actual settings and mount before using the commands. It backs up the complete stopped `/data` mount, whether you chose a Docker-managed named volume or your own host directory. You need authorised SSH or terminal access to the Linux Docker host, standard rootful Docker and GNU tar. Use the actual container name if you changed `caffoot-lite`. Before relying on this example, check whether your database or TLS files are stored outside `/data`. If they are, [identify and back up those locations too](Installation.md#choose-persistent-storage). For rootless Docker or remapped users, use a backup tool that preserves your installation’s ownership and permissions.
+Use this example for a Docker installation that keeps its database and TLS files under their default locations in `/data`, whether it was started with Portainer, Docker Compose or Docker CLI. Practise on an isolated installation first. Check the actual settings and mount before using the commands. It backs up the complete stopped `/data` mount, whether you chose a Docker-managed named volume or your own host directory. You need authorised SSH or terminal access to the Linux Docker host, standard rootful Docker and GNU tar. Use the actual container name if you changed `caffoot-lite`. Before relying on this example, check whether your database or TLS files are stored outside `/data`. If they are, stop before running these examples. [Identify the configured locations](Installation.md#choose-persistent-storage) and use a backup and restore procedure that covers every persistent location and preserves its ownership and permissions. This example does not back up files outside `/data`. For rootless Docker or remapped users, use a backup tool that preserves your installation’s ownership and permissions.
 
 ### 1. Find Your Data And Save Your Settings
 
@@ -209,7 +209,7 @@ A readable archive is not proof of recovery. Practise the [restore procedure](#r
 
 Restore the entire archive with its matching image and saved stack settings. Restoring returns the installation to the date of the backup. Preserve the original installation and archive. Practise on an isolated host or separate endpoint first; never extract over your only working data or mix old and newer databases.
 
-These examples use standard rootful Linux Docker and the archive created above. Replace the example backup path with your actual archive filename:
+These examples use standard rootful Linux Docker and the archive created above with the database in its default location. If your saved configuration points to a database or TLS files outside `/data`, stop here and use the recovery procedure for those locations as well. Replace the example backup path with your actual archive filename:
 
 ```sh
 BACKUP=/var/backups/caffoot/caffoot-20261203-070000.tar

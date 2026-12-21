@@ -7,7 +7,7 @@ The Service Desk uses one installation time zone for working hours, excluded dat
 - You need permission to edit the existing Portainer stack or Compose configuration. You also need a Caffoot Lite administrator account to verify the setting in the app.
 - Find the name for your organisation in the [IANA Time Zone Database](https://www.iana.org/time-zones). Ask whoever manages your server if you are unsure of the right zone. `Europe/London` is an example for the UK. Choose the zone where your support calendar operates.
 - Use [Installation](Installation.md) for a new isolated test instance. For existing data, record the original matching image/configuration and protect a complete stopped backup before changes that need recovery. Do not replace an existing stack with a new-install template.
-- Identify the current stack or Compose project and the existing mount ending in `:/data`. That mount holds the SQLite database and your accounts. Keep the same project, mount, image or build source, HTTPS address, server address, ports and network settings when changing the time zone.
+- Identify the current Portainer stack, Compose project or Docker CLI container, and its existing mount at `/data`. That mount holds the SQLite database and your accounts. Keep the same project, mount, image or build source, HTTPS address, server address, ports and network settings when changing the time zone.
 
 ## Update A Portainer Stack
 
@@ -38,6 +38,15 @@ The [Portainer example](portainer-v2.3.3.yaml) shows where `TZ` goes. The exampl
 5. Use [Check The Result](#check-the-result) after Caffoot Lite comes back.
 
 For a separate source checkout, the [Docker Compose example](compose-v2.3.3.yaml) uses `TZ: "Europe/London"` for the UK. Edit that line directly in your private YAML copy to use your organisation's time zone. The root source-build Compose file also passes `TZ` through, retaining the application warning if it is unset; it assumes no default zone.
+
+## Update A Docker CLI Installation
+
+Use the saved `docker run` command for your existing installation. Do not use the new-install command as a replacement.
+
+1. Record the current container name, exact image, persistent mount, ports, network settings and HTTPS configuration. [Back up the stopped installation](Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation) before replacing its container.
+2. Add or replace the single `--env TZ=Europe/London` option in the saved command, before the image name. Use the correct IANA time zone for your organisation. Keep the same image and existing storage and network options.
+3. Stop the original container and make sure it is not writing to the data. Retain it for recovery, using a different container name if needed, then recreate the container with the amended command. Do not start both containers against the same data.
+4. Open the same trusted HTTPS address. If you see first-time setup instead of your existing installation, stop and check the data mount before continuing.
 
 ## Check The Result
 

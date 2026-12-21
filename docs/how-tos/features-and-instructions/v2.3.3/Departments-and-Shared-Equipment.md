@@ -71,7 +71,7 @@ Moving someone from Accounts to Sales changes which shared Department equipment 
 ## Department Details
 
 1. Open **Staff → Departments → View Details** beside the group.
-2. Start with **Overview** to confirm its name and status. Joining a department does not change what a person can access.
+2. Start with **Overview** to confirm its name and status. Joining a Department does not grant section permissions. It can change which shared equipment and related tickets a person can see within their existing access.
 3. Choose the relevant tab below. On narrow screens, scroll the tab row or wide tables sideways. Arrow keys, Home and End also move between tabs.
 4. Use **View Staff Details** or **View Device**, where offered, to open the original permitted record.
 5. Choose **Back To Departments** to return to the directory. Viewing tabs saves no changes.

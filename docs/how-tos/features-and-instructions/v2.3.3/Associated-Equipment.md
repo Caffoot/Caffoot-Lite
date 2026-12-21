@@ -55,7 +55,7 @@ Use this route when the right equipment has already been issued to this exact ho
 
 The entire outstanding original issue is linked. If three mice remain outstanding on that issue, all three are linked. You cannot select just one mouse from that issue or move it to another person. No further stock is issued or deducted. If the list says **No Eligible Issued Equipment**, check the original recipient, outstanding balance and existing associations rather than creating a second issue.
 
-In both routes, **Cancel** abandons unsaved work; a discard prompt lets you keep editing. A stale or failed save leaves existing records unchanged. Reload after a holder or stock change and select the equipment again using current information.
+In both routes, **Cancel** abandons unsaved work; a discard prompt lets you keep editing. A rejected save leaves existing records unchanged. If the connection drops before you get a result, check the saved record or its history before trying again. Reload after a holder or stock change and select the equipment again using current information.
 
 ![Add Equipment showing the original two-unit outstanding keyboard issue and No Stock Deduction.](../v2.2/screenshots/batch-7d/associate-entire-existing-issue.png)
 
@@ -100,7 +100,7 @@ Direct reassignment records a prepared Device moving from its current holder str
 
 For Workstation PC, Laptop and physical Server, preparation requires **Checked Working** and **Data Wiped / Reset**. A Printer needs **Cleaned And Checked Working** and confirmation that stored documents, credentials and user data were cleared where applicable; a factory reset is not compulsory for every Printer. Monitor, Keyboard, Mouse and Docking Station require **Cleaned And Checked Working** without a mandatory data wipe. Other equipment requires its displayed working/condition and applicable data-preparation confirmations. These are factual checks, not tick boxes to bypass.
 
-**Cancel** or a failed save keeps the old holder. A successful handover saves its new holder, closure of the old assignment, preparation confirmation and applicable stock custody together. For a registered issued Device, **Movement History** shows **Reassigned**, **Currently Issued → Currently Issued**. The handover does not create a storeroom receipt or add Physically Held/Ready stock. Device status, Location, Rack, network details and specifications stay as recorded.
+**Cancel** or a rejected save keeps the old holder. If the connection drops before you get a result, check the saved record or its history before trying again. A successful handover saves its new holder, closure of the old assignment, preparation confirmation and applicable stock custody together. For a registered issued Device, **Movement History** shows **Reassigned**, **Currently Issued → Currently Issued**. The handover does not create a storeroom receipt or add Physically Held/Ready stock. Device status, Location, Rack, network details and specifications stay as recorded.
 
 ### Permissions For A Direct Handover
 
@@ -132,7 +132,7 @@ All names and equipment in this example are fictional. Alex holds workstation `H
 6. Alex's workstation assignment closes and Sarah's opens. The workstation remains one permanent Device record. If it was already registered stock, it stays issued throughout; no extra held workstation appears.
 7. Morgan issues the returned, Ready monitor and keyboard to Sarah through **Issue And Associate**. They become new issues linked to Sarah's workstation assignment. Alex's original issues, returns and missing-mouse write-off remain visible.
 
-If step 5 fails, Alex stays the workstation's recorded holder. The accessory returns and missing-mouse write-off already saved in steps 2–3 remain valid historical actions. Review the error and current holder before retrying; do not repeat those accessory actions.
+If the handover is rejected in step 5, Alex stays the workstation's recorded holder. If the connection drops before the result, check the current holder and **Association History** before retrying. The accessory returns and missing-mouse write-off already saved in steps 2–3 remain valid historical actions. Review the error and current holder before retrying; do not repeat those accessory actions.
 
 ## Troubleshooting
 
