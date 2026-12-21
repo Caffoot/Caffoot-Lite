@@ -15245,7 +15245,7 @@ void (async () => {
       const savedVerified=!!savedEmail&&accountProfile?.emailVerified===true;
       const verified=savedVerified&&!dirty;
       administratorWarning.hidden=!sessionIsAdmin||savedVerified;
-      badge.textContent=verified?'Verified':'Not Verified';
+      [badge.textContent,badge.className]=verified?['Verified','badge green']:['Not Verified','badge amber'];
       action.hidden=verified;action.disabled=!savedEmail||dirty;
       hint.textContent=dirty?'Save Personal Details before verifying this address.':!savedEmail?
         'Save an email address before verifying it.':verified?
