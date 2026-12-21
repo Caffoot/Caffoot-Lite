@@ -29,6 +29,7 @@ No new features have been introduced, and the database structure remains unchang
 
 ## Devices
 
+- Virtual Machine forms, Details and validation use the same **vCPU Count** wording.
 - Corrected the Switch configuration example in the user guide.
 - Updated the software management instructions to reflect the options available within Device Details.
 - When you make a single copy of a Device, the editor now makes clear that adding an IP address is optional.
@@ -56,6 +57,7 @@ No new features have been introduced, and the database structure remains unchang
 
 ## Stock
 
+- Read-only stock actions say **View Details**, including registered Device rows. **View / Update** appears only where the account can edit the record.
 - Stock matching treats names that only differ in upper and lower case as the same, including accented letters. Existing names and records are unchanged.
 - Return Equipment separates quantity errors from its summary. Errors in Correct Stock Movement remain visible whilst a revised entry is checked.
 

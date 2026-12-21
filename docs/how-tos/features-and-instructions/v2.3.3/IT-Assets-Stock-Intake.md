@@ -102,7 +102,7 @@ The existing item's common specifications remain unchanged. Earlier receipts, re
 
 ## Understand Stock Inventory
 
-Open **Stock Inventory** to compare recorded balances. **View / Update** opens an item's details for an editor; read-only users see **View Details**. The stock-item name also opens details. Use **Close Details** when finished.
+Open **Stock Inventory** to compare recorded balances. **View / Update** opens an item's details for an editor; read-only users see **View Details**. The stock-item name also opens details. Use **Close Details** when finished. For a registered Device, **View / Update** requires both IT Assets Edit and Devices Edit; otherwise use **View Details** if you can see the Device.
 
 | Column Or State | Meaning |
 | --- | --- |
