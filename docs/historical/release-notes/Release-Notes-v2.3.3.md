@@ -79,7 +79,7 @@ No new features have been introduced, and the database structure remains unchang
 - When you insert an email link, the error stays beside Link Address until the address is valid. The field shows its invalid state without hiding keyboard focus.
 - Excluded Dates and Ticket Categories retain server feedback until the affected value is revalidated.
 - Four administrator guide illustrations now show the current Settings & Data view.
-- Supplier and ticket forms keep an error visible while a retry is checked. An edit that leaves the problem unresolved no longer removes the warning.
+- Supplier and ticket forms keep an error visible while a retry is checked. An edit that leaves the problem unresolved no longer removes the warning. A Supplier record changed by someone else shows one red message while retaining your unsaved entry.
 - Lifecycle Settings keeps a failed-save message visible while it checks a retry and identifies invalid fields without hiding keyboard focus.
 
 ## Audit Trail
