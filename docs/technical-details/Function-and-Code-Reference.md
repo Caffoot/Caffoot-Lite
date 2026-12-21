@@ -12,6 +12,12 @@ The existing reviewed catalogue, IPAM and Rack writes raise `ReviewedInventoryCo
 
 `interface/loader.js` provides `fetchApplicationResponse` and `readApplicationJson` for the reviewed authenticated request paths. They preserve valid domain errors and the response status, avoid exposing browser or parser messages when a response is unreadable and distinguish an unconfirmed write from a confirmed rejection. A successful write remains successful even when the next read fails. `withPendingFormControls` locks already-enabled submitted controls for the request and restores their enabled state afterwards; it does not store credentials or replace existing save and discard guards. See the [Function Index](Function-Index.md) for the current definitions.
 
+### Corrective Paths In v2.3.3
+
+Stock, Supplier and account forms distinguish the completed write from the read or redraw that follows it. Device duplication keeps the submitted operation and payload together if the response cannot confirm the outcome. Device inventory saved views expose their existing reload action before another write. The guards still enforce the same scope, expected state and transaction rules.
+
+Dashboard availability uses managed network ranges, not IP Address Blocks. Existing spreadsheet headings and unrelated values are retained. Linked Tickets keeps requests in order and focuses the remaining pager or heading after a reload. Outgoing Email Settings stays disabled until a read supplies the current configuration; the retry does not write settings or send test email.
+
 ## Shared Form Validation — v2.3.3
 
 Rack placement, Stock readiness, Staff and Department forms, the Device editor, Email Templates’ Insert Link dialogue, and account and role editors reuse the shared [validation association helper](../../interface/loader.js) and [theme rules](../../interface/styles/themes.css). The helper adds the field’s error description without replacing existing help and removes only the association it owns. Each affected form still decides which field or group owns a message, when the cause has been corrected, and how a server rejection is presented. Existing validation, permissions and protected writes remain authoritative. The danger cue is separate from keyboard focus.

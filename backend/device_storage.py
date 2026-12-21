@@ -14,8 +14,10 @@ def storage_number(value, label, *, whole=False, minimum=0):
         number = float(value)
     except (ValueError, OverflowError):
         raise ValueError('Enter a positive ' + label) from None
-    if not math.isfinite(number) or number <= 0 or number < minimum or whole and (not number.is_integer() or number > 9007199254740991):
+    if not math.isfinite(number) or number <= 0 or whole and (not number.is_integer() or number > 9007199254740991):
         raise ValueError('Enter a valid positive ' + label)
+    if number < minimum:
+        raise ValueError(f'{label} must be at least {minimum} for the selected layout')
     return number
 
 

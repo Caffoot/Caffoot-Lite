@@ -30,7 +30,7 @@
     return renderInterfaceTemplate('device-details/lifecycle-details', [
       dates.map(([key,label])=>field(label,dateLabel(
         key==='replacementOverride'?values.plannedReplacementDate:values[key]))).join(''),
-      values.replacementOverride?'Manual override':
+      values.replacementOverride?'Manual Override':
         `Calculated · ${esc(typeLabel(type))} · ${yearsLabel(values.lifespan)}`,
     ]);
   }
@@ -42,7 +42,7 @@
       dates.map(([key,label,help])=>renderInterfaceTemplate('device-details/lifecycle-field',[
         key,label,key==='replacementOverride'&&!admin?'readonly':'',
         ['purchaseDate','originalInServiceDate'].includes(key)?`max="${esc(today)}"`:'',
-        help,
+        help,key.replace(/([a-z0-9])([A-Z])/g,'$1-$2').toLowerCase(),
       ])).join(''),
     ]));
     const section = form.querySelector('[data-lifecycle-editor]');
@@ -61,7 +61,7 @@
       const manual = mode.value==='manual';
       if (!manual) planned.value=calculated;
       planned.setAttribute('aria-invalid',String(manual&&!planned.value));
-      section.querySelector('#lifecycle-help-replacementOverride').textContent = manual
+      section.querySelector('#lifecycle-help-replacement-override').textContent = manual
         ? 'Uses the date you entered.' : 'Uses the service date, or the purchase date if no service date is recorded, and the expected lifespan for this device type.';
       section.querySelector('[data-lifecycle-mode-title]').textContent = manual
         ? 'Manual Replacement Override' : 'Calculated Replacement Date';

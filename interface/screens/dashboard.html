@@ -80,8 +80,9 @@
               <div class="card db-card" data-dashboard-sections="IPAM">
                 <div class="card-head"><span class="iconwrap orange"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-network"></use></svg></span><div><h3>IP Address Utilisation</h3><p class="sub">Allocated or reserved addresses across managed subnets.</p></div></div>
                 <div class="divider"></div>
-                <div class="db-stat-number">{{slot:0}}%</div>
-                <div class="db-bar" role="progressbar" aria-label="IP address utilisation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{slot:1}}"><span style="width:{{slot:2}}%;background:#7197b9"></span></div>
+                <div class="db-stat-number" {{slot:9}}>{{slot:0}}%</div>
+                <div {{slot:10}}><p class="db-muted">Utilisation is not calculated for recorded IPv6 subnets.</p></div>
+                <div class="db-bar" {{slot:9}} role="progressbar" aria-label="IP address utilisation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{slot:1}}"><span style="width:{{slot:2}}%;background:#7197b9"></span></div>
                 <div class="db-legend db-ipam-legend">{{slot:3}}</div>
                 <p class="db-muted">DHCP Pool counts documented dynamic-range slots, not live DHCP leases.</p>
                 {{slot:8}}
@@ -133,6 +134,8 @@
                                         <div class="db-progress-title"><span>{{slot:0}} · {{slot:1}}</span><strong>{{slot:2}}%</strong></div>
                                         <div class="db-bar" role="progressbar" aria-label="{{slot:3}} utilisation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{slot:4}}"><span style="width:{{slot:5}}%;background:#4a9c86"></span></div>
                                     <!-- /interface-template -->
+
+<!-- interface-template:dashboard/record-only-subnet --><div class="db-progress-title"><span>{{slot:0}} · {{slot:1}}</span></div><p class="db-muted">{{slot:2}}</p><!-- /interface-template -->
 
 <!-- interface-template:dashboard/render-dashboard-html-7 --><div class="db-progress-title"><span>{{slot:0}}</span><strong>{{slot:1}} / {{slot:2}}U</strong></div>
                                         <div class="db-bar" role="progressbar" aria-label="{{slot:3}} occupied rack units" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{slot:4}}"><span style="width:{{slot:5}}%;background:{{slot:6}}"></span></div><!-- /interface-template -->
@@ -239,7 +242,7 @@
                           </div>
                         </div>
                       </div>
-                      <div class="db-section card db-card">
+                      <div class="db-section card db-card" data-dashboard-report-card>
                         <div class="card-head"><span class="iconwrap"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-download"></use></svg></span>
                           <div><h3>Reports &amp; Exports</h3></div></div>
                         <div class="divider"></div>

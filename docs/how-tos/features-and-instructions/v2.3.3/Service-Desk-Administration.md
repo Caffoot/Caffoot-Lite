@@ -10,7 +10,7 @@
 
 Employees do not need general access to inventory, the staff directory or the Service Desk to use these personal views. An active linked Staff record lets the employee open **My Tickets**, even with Devices and IT Assets off. Current assignment determines equipment ticket access; General IT Requests follow the requester rules below. If the equipment picker is empty, correct a genuine assignment through the existing workflow where appropriate. [Employee instructions](Service-Desk-Tickets.md#raise-a-support-request)
 
-![Employee Department Tickets showing Shared With My Department and the Created By column.](screenshots/department-tickets-with-creator.png)
+![Employee Department Tickets showing Shared With My Department and Created By beneath the requester’s name in the Requester column.](screenshots/department-tickets-with-creator.png)
 
 *Department Tickets shows the current shared requests for the selected Department. Created By identifies who recorded the ticket.*
 
@@ -68,7 +68,7 @@ See [New Requests In IT Service Desk](Service-Desk-Tickets.md#recognise-new-requ
 
 The **Ticket Created** email alerts IT when an employee raises a General IT Request or reports a problem with a Device or IT Asset assigned to them or their Department. It contains the ticket reference, its initial **Open** status and a link to the authorised IT ticket view. The description, attachments and request subject stay inside Caffoot Lite.
 
-1. Sign in as an administrator with your authenticator. Open **Settings & Data → Email Settings**.
+1. Sign in as an administrator with your authenticator. Open **Settings & Data → Email Settings**. If the settings could not be loaded, select **Retry Loading Email Settings** before editing.
 2. Under **Outgoing Email Settings**, enter the **Server Address**, **Port**, **Connection Security**, SMTP authentication details and **Sender Identity** supplied by your mail administrator. Keep credentials private. If you are editing an existing installation and the SMTP username stays the same, leave **Password** blank to keep the saved password. Select the TLS option your provider requires. [Outgoing email fields and security](Email-Templates-and-Company-Branding.md#configure-outgoing-email-smtp)
 3. Under **Service Desk Notifications**, enter one mailbox in **IT Support Email Address**. For example, use `it-support@example.invalid` for a shared mailbox, or enter the address of the administrator who checks new requests. Give the people who monitor a shared mailbox their own authorised Caffoot Lite accounts. Enter the address alone, without a display name or a list of mailboxes.
 4. Select **Save Email Settings**. If the address is rejected, correct it and save again. **Discard Changes** reloads the last saved settings. To stop **Ticket Created** mail, clear the address and save. The other approved events use their own eligible recipients.
@@ -139,7 +139,7 @@ Use **Excluded Dates** for holidays, training days and other one-off closures. A
 
 ![The Ticket Categories settings page with alphabetical entries and Rename and Hide actions.](../v2.3.2/screenshots/service-desk-ticket-categories-desktop-light.png)
 
-*Category management affects the shared list used by employees and IT. Existing tickets retain the labels recorded for them.*
+*Category management affects the shared list used by employees and IT. Existing tickets retain the labels recorded for them. Use the current banner’s instruction to recreate the container when applying an installation time-zone change; restarting alone does not apply a changed setting.*
 
 A renamed category keeps the same record. Earlier ticket classifications and their labels stay available, including when an administrator hides a category. Only an authorised technician can correct a submitted ticket’s category. When a correction makes **Affected Software** inapplicable, the prior selection is kept in the ticket history and the active field is cleared. [Correct ticket details](Service-Desk-Tickets.md#review-and-correct-ticket-details)
 
@@ -194,11 +194,11 @@ The employee **Create Ticket** warning applies to every Department-assigned Devi
 
 ![Priya’s My Equipment before changing Accounts membership, showing the shared AST-PRN-01 printer.](../v2.2/screenshots/batch-7e/priya-membership-before.png)
 
-*Priya’s current Accounts membership grants the shared Accounts printer. This preserved view precedes her membership change and moves no physical equipment.*
+*Priya’s current Accounts membership grants the shared Accounts printer. This preserved view precedes her membership change and moves no physical equipment. These equipment examples preserve the original scenario. Current brief labels include Assigned To Me and Shared With My Department.*
 
 ![Priya’s My Equipment after moving to Sales, with personal AST-LAP-016 and no Accounts shared printer.](../v2.2/screenshots/batch-7e/priya-membership-after.png)
 
-*Priya is now in Sales. The unchanged Accounts printer is absent; AST-LAP-016 is a separately recorded personal first issue. Membership did not move the Accounts printer or confer an IT role.*
+*Priya is now in Sales. The unchanged Accounts printer is absent; AST-LAP-016 is a separately recorded personal first issue. Membership did not move the Accounts printer or confer an IT role. These equipment examples preserve the original scenario. Current brief labels include Assigned To Me and Shared With My Department.*
 
 ![Employee ticket window showing the former personal ticket is not available, without its historical content.](../v2.2/screenshots/batch-7e/former-personal-ticket-unavailable.png)
 
@@ -210,7 +210,7 @@ The employee **Create Ticket** warning applies to every Department-assigned Devi
 
 ![Alex’s refreshed My Equipment list with AST-LAP-014 shared with Accounts after the real personal-to-Department handover.](../v2.2/screenshots/batch-7e/r1-alex-department-equipment.png)
 
-*In this alternative handover example, AST-LAP-014 moves from Alex to Accounts. Alex remains an Accounts member, so the refreshed list shows it under Shared With My Department rather than Assigned To Me.*
+*In this alternative handover example, AST-LAP-014 moves from Alex to Accounts. Alex remains an Accounts member, so the refreshed list shows it under Shared With My Department rather than Assigned To Me. These equipment examples preserve the original scenario. Current brief labels include Assigned To Me and Shared With My Department.*
 
 After the personal-to-Accounts handover, Alex can see the shared AST-LAP-014 but cannot open its earlier personal-custody ticket SD-0001. Authorised IT retains access to the historical ticket.
 
@@ -270,6 +270,4 @@ For employee-facing explanations, see [Service Desk Tickets](Service-Desk-Ticket
 
 [Follow The Connected Aster Services Support Request](Connected-Service-Desk-Journey.md) · [Guide Index](README.md)
 
-### General IT Request Screenshot Source
-
-The fictional workshop example was captured in Chromium, desktop Light Mode, on 11 December 2026 at [`6800b42`](https://github.com/Caffoot/Caffoot-Lite/commit/6800b42d903471591a1187c087615c2b0502814b).
+<a id="general-it-request-screenshot-source"></a>

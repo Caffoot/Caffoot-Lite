@@ -239,7 +239,7 @@
         const apps=item.installedSoftware||[];
         body.innerHTML=`<dl class="my-equipment-facts">${fields.map(([key,value])=>`<div><dt>${key}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}</dl>${equipmentKind(item)==='Device'&&['Laptop','Desktop'].includes(item.type)?`<section class="my-equipment-software"><h3>Recorded Installed Software</h3><p>${apps.length?'Software names recorded against this Device. This is not a live scan.':'No installed software is recorded for this Device.'}</p>${apps.length?'<ul>'+apps.map(app=>`<li><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12 4 4L19 6"/></svg>${escapeHtml(app)}</li>`).join('')+'</ul>':''}</section>`:''}`;
         report.innerHTML=equipmentReport(item,scope,true);
-      }catch(err){if(root.isConnected&&dialog.open&&generation===detailGeneration){title.textContent='Equipment Details';body.textContent='Equipment details could not be loaded or are no longer available.';report.replaceChildren();}}
+      }catch(err){if(root.isConnected&&dialog.open&&generation===detailGeneration){title.textContent='Equipment Details';(body.querySelector('[role=status]') || body).textContent='Equipment details could not be loaded or are no longer available. Close and reopen Details to try again.';report.replaceChildren();}}
     }
     search.addEventListener('input',render);type.addEventListener('change',render);kind.addEventListener('change',render);
     clear.addEventListener('click',()=>{search.value=type.value=kind.value='';render();});

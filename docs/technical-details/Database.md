@@ -198,8 +198,7 @@ without creating additional physical Devices. See
 
 ## Clean Start
 
-[`reset_inventory.py`](../../backend/reset_inventory.py) requires Edit access to
-Devices, IPAM and Racks, then rechecks those grants under its write lock. It
+[`reset_inventory.py`](../../backend/reset_inventory.py) requires an Administrator, enabled Devices, IPAM and Racks with Edit access to each, and deliberate reset confirmation. It rechecks administrator access and the applicable grants under its write lock. It
 clears operational dependencies in order, restores catalogue defaults and
 retains accounts and central Change History. Linked Staff identities remain,
 with directory fields rebuilt from account profiles; unlinked Staff and

@@ -27,7 +27,7 @@ On desktop, the left-hand navigation scrolls independently of the main page when
 
 ![IT Assets Overview with the expanded sidebar scrolled to Settings & Data and Collapse Menu.](../v2.2/screenshots/milestone-01-sidebar-device-staff-corrections/sidebar-it-assets-overview-light.png)
 
-*Scroll within the desktop sidebar rather than moving the main page. The lower links remain reachable at a short 1440 × 600 viewport.*
+*Scroll within the desktop sidebar rather than moving the main page. The lower links remain reachable at a short 1440 × 600 viewport. The combined stock total is now labelled Awaiting Checks Or Preparation; individual stock states are separate.*
 
 The same navigation works from [Device Inventory](Devices.md#find-equipment-and-understand-your-inventory). In the main tabs for Devices, IPAM, Network Racks and Settings & Data, Tab reaches the selected tab. Use Left or Right Arrow to change tabs, or Home and End to go to the first or last tab.
 
@@ -58,7 +58,7 @@ This is a change to how dates are **entered and shown**, not to the dates alread
 | Find, record, edit and manage physical Devices or virtual machines | [Devices: Creating, Editing And Managing Equipment](Devices.md) |
 | Manage subnets, address blocks, VLANs, reservations and address allocations | [IPAM: Subnets, VLANs And Individual Addresses](IPAM.md) |
 | Record racks, inspect elevations, place equipment and manage shelves/accessories | [Network Racks](Racks.md) |
-| Enable optional features, record basic IPv4 or IPv6 addresses, or link an eligible address to IPAM | [Optional Features, Basic IPv4 And Link To IPAM](Optional-Features-and-Link-To-IPAM.md) |
+| Enable optional features, record basic IPv4 or IPv6 addresses, or link an eligible address to IPAM | [Optional Features, Basic IPv4 And IPv6, And Link To IPAM](Optional-Features-and-Link-To-IPAM.md) |
 
 ### A Sensible Infrastructure Setup Order
 
@@ -81,7 +81,7 @@ This is a change to how dates are **entered and shown**, not to the dates alread
 | Reset an ordinary user’s password or sign in with a temporary password | [Reset A Staff Member’s Password](Roles-Section-Permissions-and-MFA.md#reset-a-staff-members-password) · [Change A Temporary Password](Roles-Section-Permissions-and-MFA.md#after-an-administrator-gives-you-a-temporary-password) |
 | Check eligibility and promote an existing user to Administrator | [Make An Existing User An Administrator](Roles-Section-Permissions-and-MFA.md#make-an-existing-user-an-administrator) |
 | Edit, preview, test and publish email wording or set shared branding | [Email Templates And Company Branding](Email-Templates-and-Company-Branding.md) |
-| Enable sections, preserve Rack information or record or link basic IPv4 or IPv6 addresses | [Optional Features, Basic IPv4 And Link To IPAM](Optional-Features-and-Link-To-IPAM.md) |
+| Enable sections, preserve Rack information or record or link basic IPv4 or IPv6 addresses | [Optional Features, Basic IPv4 And IPv6, And Link To IPAM](Optional-Features-and-Link-To-IPAM.md) |
 
 An application account is the identity used to sign in. A Staff Member is a person in your organisation; that person may have a linked account or no login at all. Roles determine section access, while an organisation's Optional Features switches determine whether optional functions are available. A role does not switch a feature on.
 

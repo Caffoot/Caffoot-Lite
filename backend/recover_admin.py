@@ -70,6 +70,8 @@ def main():
             raise SystemExit("Use the same application build that last upgraded this database")
         try:
             recover_sole_administrator(connection, username, password)
+        except sqlite3.Error:
+            raise SystemExit("Could not save the recovery changes. Check database access and storage before trying again.") from None
         except ValueError as exc:
             raise SystemExit(str(exc)) from None
     finally:

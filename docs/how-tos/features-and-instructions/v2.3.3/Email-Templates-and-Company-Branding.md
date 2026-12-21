@@ -8,7 +8,7 @@ When validation identifies a particular subject, body, recipient or branding ent
 
 SMTP is the outgoing mail service. Obtain its server, port, transport and relay/sender requirements from your mail administrator before saving. Email is optional: sign-in, inventory and permitted ticket operations continue without it.
 
-1. Sign in as an active administrator with confirmed MFA. Open **Settings & Data → Email Settings → Outgoing Email Settings**.
+1. Sign in as an active administrator with confirmed MFA. Open **Settings & Data → Email Settings → Outgoing Email Settings**. If the settings could not be loaded, select **Retry Loading Email Settings** before editing.
 2. Under **SMTP Server**, complete the following fields. For fictional Aster Services, the server might be `smtp.example.invalid`; this example cannot deliver mail.
 
    | Field | What To Enter |
@@ -41,7 +41,7 @@ A successful test means SMTP accepted that test message for sending. It does not
 
 ![Email Templates and Company Branding tabs above the Ticket Created editor, notification list and live preview.](../v2.3.2/screenshots/email-template-ticket-created-desktop-light.png)
 
-*Choose from seven Service Desk and three Account & Security notifications. Edit the wording in the centre and review the sample on the right.*
+*Choose from seven Service Desk and three Account & Security notifications. Edit the wording in the centre and review the sample on the right. For the current sending prerequisites, check Email Settings as described above.*
 
 ## Edit The Subject And Message
 
@@ -86,7 +86,7 @@ A variable is a token in double braces. For example, `{{ticket_number}}` becomes
 
 ![Ticket On Hold with a reason and employee-visible explanation in the sample.](../v2.3.2/screenshots/email-template-ticket-on-hold-desktop-light.png)
 
-*For this fictional ticket, the selected reason is Waiting for Parts. The example also contains an employee-visible explanation.*
+*For this fictional ticket, the selected reason is Waiting for Parts. The example also contains an employee-visible explanation. The current sample wording refers to the linked equipment when one is recorded; use the preview of your selected template to check the actual text.*
 
 ## Save A Draft And Publish
 
@@ -96,9 +96,9 @@ A variable is a token in double braces. For example, `{{ticket_number}}` becomes
 4. Look for **Published** or **Published Default**. **Published Default** means the built-in wording is active. If another administrator changes the template while you are editing it, Caffoot Lite stops you from overwriting that newer version. Reopen Email Templates, check their changes and apply yours again if needed.
 5. If you choose another template or leave Email Templates while you have unsaved edits, Caffoot Lite asks whether to discard them. Cancel the prompt to stay with those edits. Saved drafts remain available.
 
-![Ticket Closed with its saved draft and updated subject in the live preview.](../v2.3.2/screenshots/email-template-saved-draft-desktop-light.png)
+![Older Email Templates example showing a saved Ticket Closed draft beside a Ticket On Hold preview.](../v2.3.2/screenshots/email-template-saved-draft-desktop-light.png)
 
-*The draft is saved and visible to administrators. Publish applies the reviewed wording.*
+*This older example shows the saved Ticket Closed draft, not its preview. Before publishing, select Ticket Closed and make sure the subject and example content both describe a closed ticket.*
 
 ## Edit And Publish Ticket Created
 

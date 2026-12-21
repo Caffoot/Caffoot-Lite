@@ -348,7 +348,7 @@
   }
 
   async function request(path, payload) {
-    const fallback='Suppliers could not be loaded or saved.';
+    const fallback=payload?'Suppliers could not be saved.':'Suppliers could not be loaded.';
     const unknown=payload?'Supplier changes could not be confirmed. Reload and check the saved record before trying again.':'';
     const response=await fetchApplicationResponse(path,payload?{
       method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':config.csrf},
@@ -415,6 +415,7 @@
     loading = false;
     config.redraw();
     if (focus) document.getElementById(focus)?.focus();
+    return !error;
   }
 
   function mountEquipmentChooser(input, section, initial = {}, {allowCreate = true} = {}) {
@@ -877,8 +878,8 @@
         if (issue) Object.assign(payload, {status: data.get('issue-status'), newUpdate: valueOf(data, 'issue-new-update')});
         return command('issue.save', payload, company, issue);
       },
-      success(data) {
-        refreshAfterIssueSave(data);
+      async success(data) {
+        await refreshAfterIssueSave(data);
         restore?.();
       }
     });
@@ -892,9 +893,9 @@
       if (active && generation === requestId) config.notify(failure.message, 'error');
     }
   }
-  function refreshAfterIssueSave(data) {
+  async function refreshAfterIssueSave(data) {
     if (supplier?.id === data.id) updateSupplier(data);
-    else if (purchasing) void show(null, tab, false, '', true);
+    else if (purchasing && await show(null, tab, false, '', true) === false) throw Error('Supplier details could not be refreshed.');
   }
   function correctIssueUpdate(identity) {
     if (!shownIssue) return;
@@ -907,8 +908,8 @@
         field('Issue Update *', 'issue-correction', update.text, {type: 'textarea', attrs: issueText + ' required'}), {
         submit: 'Save Changes', restore: backToIssue,
         build: form => command('issue-update.correct', {issueId: issue.id, text: valueOf(new FormData(form), 'issue-correction')}, company, update),
-        success(data) {
-          refreshAfterIssueSave(data);
+        async success(data) {
+          await refreshAfterIssueSave(data);
           issueDialog(data.issue.supplier, data.issue, restore);
         }
       });
@@ -1034,9 +1035,11 @@
       `<p>${descriptions[verb]}</p>`, {
         submit: title, destructive: verb === 'delete', restore: categoryAction ? () => categoriesDialog(issueCategory) : restore,
         build: () => command(operation, {confirmed: true}, categoryAction ? null : supplier, kind === 'supplier' ? null : record),
-        success(data) {
+        async success(data) {
           if (categoryAction) updateCategories(data, issueCategory);
-          else if (kind === 'supplier' && verb === 'delete') void show(null);
+          else if (kind === 'supplier' && verb === 'delete') {
+            if(await show(null)===false)throw Error('Supplier details could not be refreshed.');
+          }
           else {
             updateSupplier(data);
             if (kind !== 'contact' || verb !== 'delete') restore?.();
@@ -1195,7 +1198,7 @@
         });
         delete form.dataset.saving;
         config.closeModal(true);
-        success(data);
+        await success(data);
         displayUpdated = true;
         config.notify('Supplier changes saved.');
       } catch (failure) {

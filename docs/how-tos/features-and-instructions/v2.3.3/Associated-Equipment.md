@@ -59,7 +59,7 @@ In both routes, **Cancel** abandons unsaved work; a discard prompt lets you keep
 
 ![Add Equipment showing the original two-unit outstanding keyboard issue and No Stock Deduction.](../v2.2/screenshots/batch-7d/associate-entire-existing-issue.png)
 
-*Associate Already Issued Equipment links the entire two-keyboard outstanding issue for Sarah’s AST-LAP-015 custody. It does not issue stock or deduct quantity again.*
+*Associate Already Issued Equipment links the entire two-keyboard outstanding issue for Sarah’s AST-LAP-015 custody. It does not issue stock or deduct quantity again. The combined stock total is now labelled Awaiting Checks Or Preparation; individual stock states are separate.*
 
 ## Check The Accessory’s Current Department
 

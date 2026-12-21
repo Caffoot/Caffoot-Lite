@@ -20,7 +20,7 @@ New subnets need a purpose: **LAN**, **Management** or **VPN**. A VLAN is option
 
 If Caffoot Lite cannot confirm an individual address change, check the saved address or its history before trying again. This also applies when you change only the notes on a Device’s address.
 
-You need **IPAM Edit** to create/update networks or change independent address allocations. A Devices editor with only IPAM Read cannot alter a primary IP through the device form.
+You need **IPAM Edit** to create/update networks or change independent address allocations. A Devices editor with only IPAM Read cannot change a managed primary IP through the Device form. They can still update an existing basic address where the Devices editor permits it.
 
 ## Before You Start And Find Your Networks
 
@@ -52,6 +52,8 @@ A configured gateway is protected and shown separately. **No Gateway** means its
 The IPAM overview counts all recorded networks, including IPv6 records. Usable and available address totals cover supported IPv4 subnets only; they do not estimate IPv6 capacity.
 
 On the Dashboard, **Network Allocation Overview** and **IP Address Utilisation** use the same recorded states as IPAM: **Static Address**, **Reserved**, **DHCP Pool**, **DHCP Reservation** and **Available**. Utilisation counts static addresses, ordinary reservations and fixed DHCP reservations. The documented dynamic range is not a live lease count. Historical addresses that need review are shown separately when present and are not counted as available or used.
+
+IP Address Blocks are for planning. They do not add to the Dashboard subnet count or available addresses, and they are not rows in **Network Reports** or the **IPAM CSV**. The reports list recorded IPv6 subnets without calculating their utilisation.
 
 ## Read The Active Subnet And Address Status
 
@@ -227,7 +229,7 @@ Use [the complete Link to IPAM procedure](Optional-Features-and-Link-To-IPAM.md#
 
 ![IPAM Overview showing Add Subnet, Organise Networks and one basic IP outside three managed networks.](../v2.3.2/screenshots/ipam-overview-basic-address-count-desktop-light.png)
 
-*Basic IPs Outside Subnets is 1: the fictional offsite printer has a basic address outside all three managed networks. A count does not prove linking.*
+*Basic IPs Outside Subnets is 1: the fictional offsite printer has a basic address outside all three managed networks. A count does not prove linking. Current Overview labels identify Usable IPv4 Addresses and Available IPv4 Addresses In Recorded Inventory; these figures do not measure IPv6.*
 
 *This [saved managed-address example](screenshots/device-network-managed-current.png) shows the result after linking.*
 
@@ -303,7 +305,7 @@ Network Groups and IP Address Blocks are alternative views of the same records, 
 
 ![Create Network Group with the duplicate-name error beside Group Name, which has keyboard focus. The optional description remains filled in.](../v2.3.2/screenshots/ipam-organisation/group-name-rejection-after.png)
 
-*Choose a unique Group Name and save again. Your description stays in the editor.*
+*Choose a unique Group Name and save again. Your description stays in the editor. The current form marks the duplicate name as an error beside Group Name.*
 
 ## Worked Example: Rename And Group An Imported Subnet
 
@@ -353,7 +355,7 @@ Basic Device addresses are not detached by subnet deletion. They remain basic an
 
 ![Delete Subnet review listing training-review-switch at 198.51.100.10 and warning that its active primary IP will be cleared before deletion.](../v2.2/screenshots/batch-7a/ipam-move-devices-review.png)
 
-*Move Devices & Delete Subnet would clear the listed active primary IP; it does not physically relocate equipment. This is a review only.*
+*Move Devices & Delete Subnet would clear the listed active primary IP; it does not physically relocate equipment. This is a review only. For one affected Device, the current review uses the singular label Move 1 Device To Unassigned.*
 
 ## Investigate A Consistency Warning
 

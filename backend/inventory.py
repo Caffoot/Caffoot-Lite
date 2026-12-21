@@ -311,7 +311,7 @@ def _write_detached(connection: sqlite3.Connection, data, *, clean_start=False):
             require_legacy_replacement_compatible(connection)
     if not clean_start and (connection.execute("SELECT 1 FROM inventory_devices WHERE json_type(record_json,'$.dhcpReservation') IS NOT NULL LIMIT 1").fetchone() or
             connection.execute("SELECT 1 FROM inventory_ip_allocations WHERE json_extract(record_json,'$.status')='DHCP Reservation' OR json_type(record_json,'$.staticInDhcpPoolConfirmed') IS NOT NULL LIMIT 1").fetchone()):
-        raise ImportRejected('Legacy replacement cannot remove fixed DHCP reservation or in-pool static confirmation data. Use matching-version SQLite recovery.')
+        raise ImportRejected('Import cannot replace saved fixed DHCP reservations or the confirmation for static addresses inside a DHCP pool. To recover this data, restore a complete backup using the matching application version.')
     retained_devices = retain_protected_devices(connection, data.get('devices', []),
                                                  clean_start=clean_start)
     if retained_devices:

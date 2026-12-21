@@ -19,7 +19,7 @@ def gateway_addresses(subnets):
 
 
 def visible_allocation(record, can_view_devices):
-    """Match the allocation supplied to an IPAM reviewer without Device access."""
+    """Omit the name used to identify a linked Device on the network when the reviewer cannot view Devices."""
     if record and not can_view_devices and (record.get('deviceId') or record.get('reservedForDeviceId')):
         return {key: value for key, value in record.items() if key != 'hostname'}
     return record

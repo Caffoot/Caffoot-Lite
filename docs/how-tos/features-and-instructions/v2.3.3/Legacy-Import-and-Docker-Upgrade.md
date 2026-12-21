@@ -113,7 +113,7 @@ Update the existing installation, not a new stack. Change only the image to the 
 
 - **Portainer:** Edit the existing stack, change the image and update the stack.
 - **Docker Compose:** In the existing Compose project, change the image in its configuration, then pull and recreate the service using that same project.
-- **Docker CLI:** Recreate the stopped container with its recorded launch options and the verified new image. Use the same named volume or bind mount; do not create replacement storage.
+- **Docker CLI:** Recreate the stopped container with its recorded launch options and the verified new image. Use the same named volume or bind mount, not the new-installation example. Copy the recorded `--mount` or `--volume` option into the recreated container command without changing its source or its `/data` destination. For recovery into separate storage, use the restored target instead, as described in [Restore A Complete Installation](#restore-a-complete-installation).
 
 Check trusted HTTPS, About, sign-in and MFA, and representative saved records and permissions as in the rehearsal. If the checks fail, stop and retain the logs privately. Follow [Restore A Complete Installation](#restore-a-complete-installation) using the stopped backup and its exact matching v2.3.2 image. Do not run the earlier image against data written by v2.3.3.
 
@@ -172,9 +172,11 @@ On the Docker host, run:
 ```sh
 sudo docker inspect --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Type}} {{.Source}}{{end}}{{end}}' caffoot-lite
 sudo docker inspect --format '{{.Config.Image}} {{.Image}}' caffoot-lite
+IMAGE_ID=$(sudo docker inspect --format '{{.Image}}' caffoot-lite)
+sudo docker image inspect --format '{{.Architecture}} {{json .RepoDigests}}' "$IMAGE_ID"
 ```
 
-The first command shows `volume` or `bind` followed by the actual host directory. A named volume may have a Portainer stack prefix. The second shows the configured image and exact local image ID. Save these details and the matching image digest and architecture with a private copy of your stack, environment settings, `TZ`, addresses, ports and any secrets. If you use a reverse proxy, back up its configuration and TLS credentials separately. Keep access to the exact matching image; a version tag alone is not proof of identity.
+The first command shows `volume` or `bind` followed by the actual host directory. A named volume may have a Portainer stack prefix. The second shows the configured image and exact local image ID. The final command uses that ID to show the image architecture and recorded repository digests. If there is no repository digest, retain the exact local image and record its ID; do not substitute a tag for the missing digest. Save these details and the matching image digest and architecture with a private copy of your stack, environment settings, `TZ`, addresses, ports and any secrets. If you use a reverse proxy, back up its configuration and TLS credentials separately. Keep access to the exact matching image; a version tag alone is not proof of identity.
 
 ### 2. Stop And Back Up
 
@@ -221,10 +223,10 @@ A readable archive is not proof of recovery. Practise the [restore procedure](#r
 
 Restore the entire archive with its matching image and saved stack settings. Restoring returns the installation to the date of the backup. Preserve the original installation and archive. Practise on an isolated host or separate endpoint first; never extract over your only working data or mix old and newer databases.
 
-These examples use standard rootful Linux Docker and the archive created above with the database in its default location. If your saved configuration points to a database or TLS files outside `/data`, stop here and use the recovery procedure for those locations as well. Replace the example backup path with your actual archive filename:
+These examples use standard rootful Linux Docker and the archive created above with the database in its default location. If your saved configuration points to a database or TLS files outside `/data`, stop here and use the recovery procedure for those locations as well. Run the commands in the same terminal so that the archive path and selected destination remain available for extraction. Replace the example backup path with your actual archive filename:
 
 ```sh
-BACKUP=/var/backups/caffoot/caffoot-20261203-070000.tar
+BACKUP=/var/backups/caffoot/caffoot-20261203-070000-AbCdEf.tar
 sudo tar -tf "$BACKUP"
 ```
 
@@ -273,9 +275,10 @@ Remove the unused top-level `caffoot_data` volume definition if nothing else use
 
 ### Extract And Start The Restored Installation
 
-With the new empty destination confirmed and no container writing to it:
+Before extracting, print and verify the archive path and destination below. The destination must still be the new empty location you chose, with no container writing to it. Run the extraction and checks one at a time, stopping at the first error:
 
 ```sh
+printf 'Archive: %s\nDestination: %s\n' "$BACKUP" "$DATA"
 sudo tar --numeric-owner --same-owner --same-permissions -xpf "$BACKUP" -C "$DATA"
 sudo tar --numeric-owner -df "$BACKUP" -C "$DATA"
 sudo ls -la "$DATA"

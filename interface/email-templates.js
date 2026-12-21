@@ -8,8 +8,11 @@ window.caffootEmailTemplates = (() => {
     let settingsCsrf;
 
     async function requestEmailSettings(csrf, payload, signal) {
-        const fallback='Email Templates is temporarily unavailable.';
-        const unknown=payload?'The result could not be confirmed. Reload and check the saved settings before repeating the action.':'';
+        const preview=payload?.action==='preview'||payload?.action==='branding-preview';
+        const restoring=payload?.action==='restore';
+        const fallback=preview?'Unable to load this preview. Try again.':restoring?'Unable to load the default wording. Try Restore Default again.':'Email Templates is temporarily unavailable.';
+        const unknown=payload?.action==='test'?'Unable to confirm whether the test email was sent. Check the recipient’s inbox before sending another one.':
+            payload&&!preview&&!restoring?'The result could not be confirmed. Reload and check the saved settings before repeating the action.':'';
         const response = await fetchApplicationResponse(endpoint, {
             cache: 'no-store', signal,
             ...(payload ? {

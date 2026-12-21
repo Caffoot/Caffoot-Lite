@@ -115,7 +115,7 @@ A qualifying first issue of a Device registered from stock also records its **Or
 
 ![Reissue Existing Device with no Ready registered Devices while AST-LAP-014 awaits preparation.](../v2.2/screenshots/batch-7c/awaiting-device-not-reissuable.png)
 
-*AST-LAP-014 is Awaiting Preparation, so it is absent from the Ready registered Device chooser. The returned identity and history remain saved.*
+*AST-LAP-014 is Awaiting Preparation, so it is absent from the Ready registered Device chooser. The returned identity and history remain saved. The combined stock total is now labelled Awaiting Checks Or Preparation; individual stock states are separate.*
 
 ## Return And Prepare The Same Device
 
@@ -141,7 +141,7 @@ Preparation preserves Physically Held and the original return. If checks are out
 
 ![Laptop stock readiness editor showing one unregistered Ready unit, one returned registered unit and the registered-Device readiness safeguard.](../v2.2/screenshots/batch-7c/returned-device-readiness-protection.png)
 
-*The returned registered Device cannot be made Ready by increasing the stock item’s receipt-readiness total. Its own Prepare Returned Equipment checks are required; this out-of-range draft is discarded.*
+*The returned registered Device cannot be made Ready by increasing the stock item’s receipt-readiness total. Its own Prepare Returned Equipment checks are required; this out-of-range draft is discarded. The combined stock total is now labelled Awaiting Checks Or Preparation; individual stock states are separate.*
 
 ![AST-LAP-014 Assigned To showing Sarah Lewis as the current holder and Alex Morgan’s closed assignment.](screenshots/journey-sarah-current-custody.png)
 

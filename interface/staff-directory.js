@@ -156,7 +156,9 @@ function renderDepartments() {
     activity.push(...(departmentDetails.assignments?.assetMovements||[]).map(item=>({at:item.date,actor:item.actor,title:assetLabels[item.kind]||'Equipment Movement',description:item.name+' · Quantity: '+item.quantity})));
     activity.sort((a,b)=>(Date.parse(b.at)||0)-(Date.parse(a.at)||0));
     const rows=activity.map(item=>`<tr><td>${escapeHtml(departmentDate(item.at))}</td><td><strong>${escapeHtml(item.title)}</strong><div class="sub">${escapeHtml(item.description)}</div></td><td>${escapeHtml(item.actor||'Not Recorded')}</td></tr>`).join('');
-    return `<div class="section-heading"><div><h2>Department History</h2><p>Department activity and Device assignments available with your current access.</p></div></div>${departmentCard('Recorded Activity','Saved Department changes and equipment assignment records.',departmentTable(['Date','Event','Recorded By'],rows,departmentNotice('No Recorded Activity Available','No Department changes or Device assignments are available with your current access.')))}${departmentDetails.historyError?'<p class="formhint" role="status">Department activity could not be loaded. Reopen Details to try again.</p>':''}`;
+    return `<div class="section-heading"><div><h2>Department History</h2><p>Department activity and Device assignments available with your current access.</p></div></div>${departmentCard('Recorded Activity','Saved Department changes and equipment assignment records.',departmentTable(['Date','Event','Recorded By'],rows,(departmentDetails.historyError || departmentDetails.equipmentError)
+        ? departmentNotice('Activity Could Not Be Loaded','Reopen Details to try again.')
+        : departmentNotice('No Recorded Activity Available','No Department changes or Device assignments are available with your current access.')))}${(departmentDetails.historyError || departmentDetails.equipmentError) && rows?'<p class="formhint" role="status">Some authorised activity could not be loaded. Reopen Details to try again.</p>':''}`;
   }
   function renderDepartmentDetails(){
     const detail=departmentDetails,record=detail?.record;

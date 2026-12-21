@@ -7,7 +7,7 @@ Equipment Lifecycle helps IT staff review warranty cover and plan replacements f
 - An **Administrator** with the required MFA verification can turn on **Equipment Lifecycle** and save **Lifecycle Settings**. Equipment Lifecycle starts switched off.
 - With both **Devices** and **Equipment Lifecycle** enabled, **Devices Read** allows you to see dates on Device Details and use **IT → Lifecycle** on the IT Dashboard. Effective access includes any individual account overrides.
 - With **Devices Edit**, you can enter or correct **Purchase Date**, **Original In Service Date** and **Warranty Expiry**. The **Planned Replacement Date** override and **Use Calculated Date** also require Administrator access.
-- Stock issue and reissue require the existing **Devices Edit** and **IT Assets Edit** permissions. The automatic first-service record uses those permissions, including when Equipment Lifecycle is switched off. Ordinary staff can use their permitted [My Equipment](Device-Assignments-and-My-Equipment.md) view.
+- Ordinary stock issue requires **IT Assets Edit**. Registering or reissuing a Device, or issuing stock and associating it with a Device, also requires **Devices Edit**. The automatic first-service record for a Device uses those permissions even when Equipment Lifecycle is switched off. Ordinary staff can use their permitted [My Equipment](Device-Assignments-and-My-Equipment.md) view.
 
 Use an existing physical Device. Standalone quantity/individually tracked IT Asset accessories do not have these per-Device lifecycle date fields. Virtual Machines have no equipment dates or lifespan settings. See [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md) for help locating your effective permissions.
 
@@ -31,7 +31,7 @@ All four dates are optional. Enter a valid calendar date. Purchase Date and Orig
 ## Review Or Update A Device
 
 1. Open **IT → Devices → Device Inventory** and open the relevant Device Details. You can also open the Device from a Lifecycle Dashboard result.
-2. Select **Hardware**. In **Hardware & Lifecycle**, find **Equipment Lifecycle**. Review the four dates and the **Calculated** or **Manual override** label. A blank date is shown as **Not recorded**.
+2. Select **Hardware**. In **Hardware & Lifecycle**, find **Equipment Lifecycle**. Review the four dates and the **Calculated** or **Manual Override** label. A blank date is shown as **Not Recorded**.
 3. Choose **Edit Device**, select **Hardware**, and enter the dates you know. To record a warranty from supporting paperwork, type its expiry directly. To use the proposed 12-month date, review it and choose **Use Suggestion**. Changing Purchase Date leaves a recorded warranty in place.
 4. Choose **Save Device**. If the application rejects a date, check the message and correct it before trying again. Use **Back To Details** or close the editor to leave without saving. If prompted, **Keep Editing** retains the draft or **Discard Changes** returns to the last saved values.
 
@@ -41,13 +41,13 @@ All four dates are optional. Enter a valid calendar date. Purchase Date and Orig
 
 1. As an Administrator with **Devices Edit**, open **Edit Device → Hardware → Equipment Lifecycle**.
 2. Enter the fixed **Planned Replacement Date**. Check the **Manual Replacement Override** indicator, then choose **Save Device**. Later changes to the date used in the calculation or to the Device Type's lifespan leave this fixed date in place.
-3. To return to normal calculation, reopen the same section and select **Use Calculated Date**. Review the proposed date or **Not recorded**, then select **Save Device**. Cancelling and discarding the draft keeps the previous saved override.
+3. To return to normal calculation, reopen the same section and select **Use Calculated Date**. Review the proposed date or **Not Recorded**, then select **Save Device**. Cancelling and discarding the draft keeps the previous saved override.
 
 **Example.** A router covered by a contract will be replaced on 30 June 2030. Save that date as an override. If the contract plan changes, select **Use Calculated Date** and save to put the router back on the type lifespan schedule.
 
 ![Workshop Laptop Hardware editor scrolled to Equipment Lifecycle, with purchase, first-service and warranty dates and an unsaved Manual Replacement Override.](../v2.3.2/screenshots/device-lifecycle-manual-replacement-override-desktop-light.png)
 
-*This fictional draft shows the example dates and a manual replacement override. Choose **Use Calculated Date** to preview the calculated replacement date again, or leave without saving to discard the example.*
+*This fictional draft shows the example dates and a manual replacement override. Choose **Use Calculated Date** to preview the calculated replacement date again, or leave without saving to discard the example. The current explanation describes the replacement date as entered rather than calculated.*
 
 ## Record First Service From Stock
 

@@ -31,8 +31,8 @@ Network Racks can be used without IPAM, or independently for enclosure/accessory
 ## Find A Rack And Read Capacity
 
 1. Open **IT → Network Racks**. **Overview** summarises your recorded racks. Its **Capacity**, **Equipment** and **Locations & Types** views offer different summaries. **Not Recorded** in **Locations & Types** means a rack has no saved location or type. A missing location also reads **Not Recorded** in **Rack View** and **Rack Settings**.
-2. Open **Rack Inventory** and use **Search racks** to find a name or recorded room. Select the matching rack card to open it. Clear the search if no racks match before adding another enclosure.
-3. Check the name, room, type, height and dimensions. Use **Viewing rack** to select another enclosure or **Back to Rack Inventory** to return.
+2. Open **Rack Inventory** and use **Search Racks** to find a name or recorded room. Select the matching rack card to open it. Clear the search if no racks match before adding another enclosure.
+3. Check the name, room, type, height and dimensions. Use **Viewing Rack** to select another enclosure or **Back To Rack Inventory** to return.
 4. Select **Rack View**, **Equipment** or **Rack Settings**. In Rack View choose **Front** or **Rear** and scroll the elevation. Use the equipment list to identify the item before moving it.
 5. Read **Available U Positions** for uninterrupted ranges on the selected face, and **Other Side** for opposite-face equipment. Total free units can be spread into several gaps; a 4U item needs four consecutive units on one face.
 6. Use **Rack Accessories** from the section's main tabs to browse accessories in their owning rack, including vertical 0U items.
@@ -171,7 +171,7 @@ For example, open the rear-right control and record **Training Rear PDU** with 1
 
 ![Add Vertical Accessory form with a Vertical PDU, 12 optional power outlets and rear-right placement from U1 to U12.](../v2.3.2/screenshots/add-vertical-pdu-desktop-light.png)
 
-*This fictional PDU accessory is an unsaved draft. It is not the tracked PDU Device shown below.* Captured at [application revision `4f599c4`](https://github.com/Caffoot/Caffoot-Lite/commit/4f599c4959a602da4ea935a5d412a9e783902ebf) in Chromium, 1440 × 950, Light Mode.
+*This fictional PDU accessory is an unsaved draft. It is not the tracked PDU Device shown below.*
 
 ## Place A Vertical PDU Device
 
@@ -210,7 +210,7 @@ A separately saved shelf remains if you cancel the Device draft. **Duplicate** c
 
 ### Remove A Shelf That Holds Devices
 
-1. Open the shelf's accessory editor and choose **Remove**. With linked Devices, this opens **Remove Rack Shelf**, not the ordinary accessory deletion confirmation.
+1. Open the shelf's accessory editor and choose **Remove Accessory**. With linked Devices, this opens **Remove Rack Shelf**, not the ordinary accessory deletion confirmation.
 2. With both Edit grants, review every linked Device. Choose an existing replacement shelf (including one in another rack), or **Retired**, marked **Clear Active Rack And Shelf** for each.
 3. If a real replacement is missing, choose **Rack For Replacement Shelf**, then **+ Add Rack Shelf**. Its separate successful save remains even if you cancel the removal review.
 4. Choose an action for each Device, then select **Confirm Shelf Removal**. If you miss a choice, the form takes you to that Device without clearing your other choices. Shelf deletion and the reviewed Device reassignment/retirement save together, or none do. Retirement retains the Device/history while clearing its active placement; it is not a physical stock return or write-off.

@@ -30,7 +30,7 @@ Details can show **No Staff Members In This Department** or **No Recorded Activi
 
 ![Fictional Accounts Department Overview for a Departments-only reader, with Staff Members and Shared Devices marked Not Available.](screenshots/department-permission-boundary.png)
 
-*Departments Read alone does not disclose Staff or equipment counts. Not Available means missing independent permission, rather than an empty Department.*
+*Departments Read alone does not disclose Staff or equipment counts. Not Available means missing independent permission, rather than an empty Department. The wording of the access notice has since changed. A Department-only reader still cannot see staff or equipment details they lack permission to read.*
 
 ## Add A Department
 
@@ -72,7 +72,7 @@ Moving someone from Accounts to Sales changes which shared Department equipment 
 
 1. Open **Staff → Departments → View Details** beside the group.
 2. Start with **Overview** to confirm its name and status. Joining a Department does not grant section permissions. It can change which shared equipment and related tickets a person can see within their existing access.
-3. Choose the relevant tab below. On narrow screens, scroll the tab row or wide tables sideways. Arrow keys, Home and End also move between tabs.
+3. Choose the relevant tab below. On narrow screens, the tabs wrap onto additional rows. Scroll wide tables sideways within their own region. Arrow keys, Home and End also move between tabs.
 4. Use **View Staff Details** or **View Device**, where offered, to open the original permitted record.
 5. Choose **Back To Departments** to return to the directory. Viewing tabs saves no changes.
 
@@ -91,7 +91,7 @@ If a panel could not load, reopen Details to retry. Check your access before int
 
 ![Department Details Equipment tab showing a fictional Department's outstanding dock quantity and genuine issue and return history](../../../development-handovers/evidence/stock-circulation/screenshots/department-equipment-light-1440.png)
 
-*The dock remains assigned to the Department once; the history records its original issue and partial return. Personally assigned Staff equipment is excluded from this view.*
+*The dock remains assigned to the Department once; the history records its original issue and partial return. Personally assigned Staff equipment is excluded from this view. The current heading is Shared Equipment.*
 
 ![Accounts Department Staff Members tab listing Alex and Priya with current eligibility.](../v2.2/screenshots/batch-7d/department-staff-members.png)
 
@@ -99,7 +99,7 @@ If a panel could not load, reopen Details to retry. Check your access before int
 
 ![Department Details showing Shared Equipment and Assignment History.](screenshots/department-shared-equipment.png)
 
-*Shared Equipment shows the Department’s current holdings; Assignment History shows past activity. A personally held Device does not become Department equipment.*
+*Shared Equipment shows the Department’s current holdings; Assignment History shows past activity. A personally held Device does not become Department equipment. Read the current membership and access notice for the signed-in account; this illustration shows an earlier version of that notice.*
 
 ## Change Which Departments Share A Device
 

@@ -18,7 +18,7 @@ window.caffootServiceDesk = (() => {
 
     async function requestServiceDesk(path, payload, signal) {
         const fallback='Unable to complete the Service Desk request.';
-        const unknown=payload===undefined?'':'The result could not be confirmed. Reload the ticket or settings and check before repeating the action.';
+        const unknown=payload===undefined?'':path===apiRoot+'it/report'?'Unable to confirm the reporting period. Reload the report and check its saved period before trying again.':'The result could not be confirmed. Reload the ticket or settings and check before repeating the action.';
         const response = await fetchApplicationResponse(path, {
             cache:'no-store', signal,
             ...(payload === undefined ? (path.endsWith('/unread') ? {headers:{'X-CSRF-Token':config.csrf}} : {}) : {method:'POST', headers:{
@@ -491,7 +491,7 @@ window.caffootServiceDesk = (() => {
                 dialog.close();
                 const nextAction = action === 'hide-category' ? 'restore-category' : action === 'restore-category' ? 'hide-category' : action;
                 const rowAction = category && section.querySelector(`[data-id="${category.id}"][data-support-action="${nextAction}"]`);
-                (rowAction || section.querySelector('[data-support-form="add-date"] input')).focus();
+                (rowAction || section.querySelector('[data-support-form="add-date"] .caffoot-uk-date-text, [data-support-form="add-date"] input[type=date]:not([aria-hidden=true])'))?.focus();
             });
         });
     }
@@ -545,9 +545,11 @@ window.caffootServiceDesk = (() => {
                         initialised = true;
                     }
                     today = report.today;
+                    notice.removeAttribute('data-validation-message');
                     renderReportActivity(report, values, rows, notice);
                 } catch (error) {
                     if (page.isConnected && version === latest) {
+                        notice.setAttribute('data-validation-message','');
                         renderReportActivity(null, values, rows, notice, error.message);
                     }
                 } finally {
@@ -763,9 +765,15 @@ window.caffootServiceDesk = (() => {
                     ? `Showing ${data.tickets.length} of ${total} ${total === 1 ? 'ticket' : 'tickets'}`
                     : `Showing ${first}–${offset + data.tickets.length} of ${data.filteredTotal} ${data.filteredTotal === 1 ? 'ticket' : 'tickets'}`;
                 if (count.textContent !== lastCount) count.textContent = lastCount;
+                const focusedPager = pagination.contains(document.activeElement);
+                const pager = document.activeElement;
                 pagination.hidden = data.filteredTotal <= pageSize;
                 pagination.querySelector('[data-ticket-page="-1"]').disabled = offset === 0;
                 pagination.querySelector('[data-ticket-page="1"]').disabled = offset + pageSize >= data.filteredTotal;
+                if (focusedPager && (pagination.hidden || pager.disabled)) {
+                    count.tabIndex = -1;
+                    ((!pagination.hidden && pagination.querySelector('[data-ticket-page]:enabled')) || count).focus({preventScroll:true});
+                }
             } catch (error) {
                 if (signal.aborted || stopped || !page.isConnected) return;
                 if (!employee && [401,403].includes(error.status)) return deny(error.message);
@@ -778,8 +786,10 @@ window.caffootServiceDesk = (() => {
                 lastCount = '';
                 counts.replaceChildren();
                 rows.replaceChildren();
+                const focusedPager = pagination.contains(document.activeElement);
                 pagination.hidden = true;
                 count.textContent = error.message;
+                if (focusedPager) { count.tabIndex = -1; count.focus({preventScroll:true}); }
                 if (error.status === 403) page.querySelector('[data-ticket-create],[data-employee-ticket-create]').hidden = true;
             } finally {
                 if (request === controller) {
@@ -909,7 +919,7 @@ window.caffootServiceDesk = (() => {
         if (!config?.canRead()) return '';
         const panelClass = kind === 'device' ? 'device-review-panel full' : 'card card-padded';
         return `<section class="${panelClass} service-desk-equipment" tabindex="-1" data-ticket-equipment-kind="${kind}" data-ticket-equipment-id="${escapeHtml(id)}">
-          <h3>Linked Tickets</h3><div data-ticket-equipment-results aria-live="polite">Loading Tickets…</div>
+          <h3 tabindex="-1">Linked Tickets</h3><div data-ticket-equipment-results aria-live="polite">Loading Tickets…</div>
         </section>`;
     }
 
@@ -921,8 +931,12 @@ window.caffootServiceDesk = (() => {
                 equipmentId:panel.dataset.ticketEquipmentId, limit:10});
             const linkedPages = {offset:Number(panel.dataset.ticketEquipmentOffset || 0)};
             let pageVersion=0;
-            async function refreshEquipmentTickets() {
+            async function refreshEquipmentTickets(navigation = null, restoreFocus = false) {
                 const version=++pageVersion;
+                function shouldRestoreFocus() {
+                    return restoreFocus && (document.activeElement === document.body ||
+                        document.activeElement === navigation || panel.contains(document.activeElement));
+                }
                 query.set('offset', linkedPages.offset);
                 try {
                     const {tickets, filteredTotal} = await requestTickets('tickets?' + query);
@@ -930,8 +944,9 @@ window.caffootServiceDesk = (() => {
                     if (linkedPages.offset && linkedPages.offset >= filteredTotal) {
                         linkedPages.offset=Math.max(0,Math.ceil(filteredTotal/10)*10-10);
                         panel.dataset.ticketEquipmentOffset=String(linkedPages.offset);
-                        return refreshEquipmentTickets();
+                        return refreshEquipmentTickets(navigation, restoreFocus);
                     }
+                    const restore = shouldRestoreFocus() || result.contains(document.activeElement);
                     result.innerHTML = tickets.length ? `<ul>${tickets.map(ticket => `<li>
                       <button type="button" class="btn btn-small btn-outline" data-ticket-open="${ticket.id}">${ticketNumber(ticket.id)} · ${escapeHtml(ticket.subject)}</button>
                       ${ticketTag(ticket.status)}</li>`).join('')}</ul>
@@ -939,19 +954,33 @@ window.caffootServiceDesk = (() => {
                         <button type="button" class="btn btn-small btn-outline" data-linked-page="-1" ${linkedPages.offset === 0 ? 'disabled' : ''}>Previous</button>
                         <button type="button" class="btn btn-small btn-outline" data-linked-page="1" ${linkedPages.offset + 10 >= filteredTotal ? 'disabled' : ''}>Next</button>
                       </div>` : ''}` : 'No linked tickets.';
+                    if (restore) {
+                        const direction = navigation?.dataset.linkedPage;
+                        const sameDirection = direction && result.querySelector(`[data-linked-page="${direction}"]:enabled`);
+                        (sameDirection || result.querySelector('[data-linked-page]:enabled') || panel.querySelector('h3')).focus({preventScroll:true});
+                    }
                 } catch (error) {
                     if (!panel.isConnected || version!==pageVersion) return;
-                    if (error.status === 403 || error.status === 404) panel.hidden = true;
-                    else result.textContent = error.message;
+                    const restore = shouldRestoreFocus() || result.contains(document.activeElement);
+                    if (error.status === 403 || error.status === 404) {
+                        result.replaceChildren();
+                        panel.hidden = true;
+                    } else {
+                        result.innerHTML = '<p>Linked tickets could not be loaded.</p><button type="button" class="btn btn-small btn-outline" data-linked-retry>Retry</button>';
+                        if (restore) result.querySelector('[data-linked-retry]').focus({preventScroll:true});
+                    }
                 }
             }
             panel.addEventListener('click', event => {
-                const navigation = event.target.closest('[data-linked-page]');
-                if (!navigation) return;
-                result.querySelectorAll('[data-linked-page]').forEach(button=>{button.disabled=true;});
-                linkedPages.offset = Math.max(0,linkedPages.offset + Number(navigation.dataset.linkedPage) * 10);
-                panel.dataset.ticketEquipmentOffset = String(linkedPages.offset);
-                void refreshEquipmentTickets();
+                const navigation = event.target.closest('[data-linked-page],[data-linked-retry]');
+                if (!navigation || navigation.disabled) return;
+                const restoreFocus = navigation === document.activeElement;
+                result.querySelectorAll('[data-linked-page],[data-linked-retry]').forEach(button=>{button.disabled=true;});
+                if (navigation.hasAttribute('data-linked-page')) {
+                    linkedPages.offset = Math.max(0,linkedPages.offset + Number(navigation.dataset.linkedPage) * 10);
+                    panel.dataset.ticketEquipmentOffset = String(linkedPages.offset);
+                }
+                void refreshEquipmentTickets(navigation, restoreFocus);
             });
             panel.addEventListener('ticket-refresh', () => void refreshEquipmentTickets());
             void refreshEquipmentTickets();
@@ -1719,7 +1748,7 @@ window.caffootServiceDesk = (() => {
             dialog.root.dataset.saving = 'false';
             controls.forEach(control => { control.disabled = false; });
         }
-        // The POST has committed. Clear the submitted draft and feedback before follow-up reads.
+        // The change is saved. Clear the submitted draft and feedback before loading the updated ticket.
         if (!ticketDialogActive(dialog)) return;
         clearTicketFieldFeedback(form); showTicketError(dialog); void refreshUnread();
         if (action === 'create') {
@@ -1745,8 +1774,14 @@ window.caffootServiceDesk = (() => {
             config.notify(message, 'success');
         } else {
             const refreshed = await refreshTicketDetails(dialog);
-            if (ticketDialogActive(dialog))
+            if (ticketDialogActive(dialog)) {
+                if (!dialog.root.contains(document.activeElement)) {
+                    const heading = dialog.root.querySelector('h2');
+                    heading.tabIndex = -1;
+                    heading.focus({preventScroll:true});
+                }
                 config.notify(refreshed ? message : message + ' The latest ticket details could not be loaded.', refreshed ? 'success' : 'error');
+            }
         }
     }
 

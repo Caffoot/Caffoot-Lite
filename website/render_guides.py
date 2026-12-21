@@ -274,7 +274,8 @@ def current_guide_title(guide):
         return 'Documentation Centre Link | Caffoot Lite'
     revised_titles = {
         'devices': 'Creating And Managing Devices | Caffoot Lite',
-        'optional-features-and-link-to-ipam': 'Optional Features, IPv4 And IPAM | Caffoot Lite',
+        'optional-features-and-link-to-ipam': ('Optional Features, IPv4 And IPAM | Caffoot Lite'
+            if guide['sourcePath'].startswith(BASE + 'v2.3.2/') else guide['seoTitle']),
     }
     if guide['slug'] in revised_titles:
         return revised_titles[guide['slug']]

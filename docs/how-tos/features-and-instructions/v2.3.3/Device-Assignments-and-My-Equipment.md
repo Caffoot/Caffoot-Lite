@@ -26,7 +26,7 @@ Virtual machines do not have an **Assigned To** tab in Device Details because th
 
 ![App-VM-01 Device Details Overview showing applicable tabs without Assigned To.](../v2.2/screenshots/milestone-01-sidebar-device-staff-corrections/virtual-device-light.png)
 
-*A virtual machine is not physically assigned.*
+*A virtual machine is not physically assigned. The Device Type is now displayed as Virtual Machine.*
 
 ![TEST-070-DESKTOP Assigned To tab showing Alex Morgan, the issue date and retained physical assignment history.](../v2.2/screenshots/stage-6-7-approved/physical-device-assigned-light.png)
 
@@ -87,7 +87,7 @@ The recipient picker reveals only eligible recipient names and identifiers neede
 
 Departments share one custody period. Each selected Department has equal access to the Device under its existing membership and permissions. [Departments And Shared Equipment](Departments-and-Shared-Equipment.md)
 
-![Assign Device dialog selecting Department custody and Accounts for AST-PRN-01.](../v2.2/screenshots/batch-7d/assign-printer-department.png)
+![Assign Equipment dialogue selecting Department custody and Accounts for AST-PRN-01.](../v2.2/screenshots/batch-7d/assign-printer-department.png)
 
 *This unsaved assignment selects Accounts for one shared physical printer. Membership affects access, rather than creating another physical issue.*
 
@@ -107,7 +107,7 @@ Choose **Cancel** to leave. If the selection changed, choose **Keep Editing** to
 
 ![Manage Departments for a Device shared by Accounts, Sales and HR](../../../development-handovers/evidence/stage-6-4/screenshots/manage-departments-desktop-light.png)
 
-*Search and tick the Departments sharing the Device, then choose **Save Changes**.*
+*Search and tick the Departments sharing the Device, then choose **Save Changes**. The current form describes the custody period for the selected Departments.*
 
 ## Read Current Assignments And History
 
@@ -209,7 +209,7 @@ My Equipment is for a person signing in with a login linked to an active Staff M
 
 ![My Equipment with the Studio Laptop in Assigned to Me and a printer and its associated cable in Shared with My Department.](../../../development-handovers/evidence/stage-6-6-batch-2/screenshots/my-equipment-desktop-light.png)
 
-*The Assigned To Me and Shared With My Department lists show current custody. The cable quantity is the outstanding quantity.*
+*The Assigned To Me and Shared With My Department lists show current custody. The cable quantity is the outstanding quantity. These equipment examples preserve the original scenario. Current brief labels include Assigned To Me and Shared With My Department.*
 
 The employee Details view excludes network configuration, licence keys, credentials, private notes, stock totals and former holders.
 
@@ -221,7 +221,7 @@ Devices and IT Assets obey independent feature switches. Disabling one hides its
 
 ### Visibility, Empty Results And Permission Changes
 
-**No matching equipment** means the filters excluded the records already available to you: select **Clear Filters**. **No equipment available** means no current records were returned for that personal or Department section. Missing manufacturer/model/serial fields show **Not recorded**; a Laptop or Workstation PC with no eligible recorded software shows **No installed software is recorded for this Device.** These are recorded inventory facts, not live detection results.
+**No Matching Equipment** means the filters excluded the records already available to you: select **Clear Filters**. **No Equipment Available** means no current records were returned for that personal or Department section. Missing manufacturer/model/serial fields show **Not Recorded**; a Laptop or Workstation PC with no eligible recorded software shows **No installed software is recorded for this Device.** These are recorded inventory facts, not live detection results.
 
 Details reloads authorised equipment before displaying it. A changed assignment or Department membership can produce **Equipment details could not be loaded or are no longer available.** Close it, reopen My Equipment and check with IT. A row in an older page does not give you continued access. Caffoot Lite cannot take back information someone has already seen or captured.
 
@@ -239,35 +239,35 @@ Marking Priya **Left Company** disables her linked login, revokes its sessions/p
 
 ![Employee-safe equipment Details with recorded hardware fields and Close and Report A Problem.](../v2.2/screenshots/batch-7e/employee-safe-device-details.png)
 
-*Employee Details offers a safe recorded-equipment summary. It does not grant access to network identities, Supplier purchase information, private IT notes or protected historical records.*
+*Employee Details offers a safe recorded-equipment summary. It does not grant access to network identities, Supplier purchase information, private IT notes or protected historical records. The illustrated equipment view is historical. Current controls and brief labels use the capitalisation shown in the steps above.*
 
 ![Priya’s My Equipment before changing Accounts membership, showing the shared AST-PRN-01 printer.](../v2.2/screenshots/batch-7e/priya-membership-before.png)
 
-*Priya’s current Accounts membership grants the shared Accounts printer. This preserved view precedes her membership change and moves no physical equipment.*
+*Priya’s current Accounts membership grants the shared Accounts printer. This preserved view precedes her membership change and moves no physical equipment. The illustrated equipment view is historical. Current controls and brief labels use the capitalisation shown in the steps above.*
 
 ![Priya’s My Equipment after moving to Sales, with personal AST-LAP-016 and no Accounts shared printer.](../v2.2/screenshots/batch-7e/priya-membership-after.png)
 
-*Priya is now in Sales. The unchanged Accounts printer is absent; AST-LAP-016 is a separately recorded personal first issue. Membership did not move the Accounts printer or confer an IT role.*
+*Priya is now in Sales. The unchanged Accounts printer is absent; AST-LAP-016 is a separately recorded personal first issue. Membership did not move the Accounts printer or confer an IT role. The illustrated equipment view is historical. Current controls and brief labels use the capitalisation shown in the steps above.*
 
 ![Sarah’s My Equipment showing current AST-LAP-015 and its outstanding associated keyboards.](../v2.2/screenshots/batch-7e/sarah-current-equipment.png)
 
-*Sarah’s current list contains independent AST-LAP-015 and its explicit keyboard issue. Retired/written-off AST-LAP-014 and its former holders’ IT history are not employee equipment.*
+*Sarah’s current list contains independent AST-LAP-015 and its explicit keyboard issue. Retired/written-off AST-LAP-014 and its former holders’ IT history are not employee equipment. The illustrated equipment view is historical. Current controls and brief labels use the capitalisation shown in the steps above.*
 
 ![Employee-safe USB Keyboards Details showing outstanding quantity two and safe equipment fields.](../v2.2/screenshots/batch-7e/employee-safe-asset-quantity.png)
 
-*The employee asset summary shows only Sarah’s outstanding quantity and safe identity fields, not full stock totals, Supplier details or movement history.*
+*The employee asset summary shows only Sarah’s outstanding quantity and safe identity fields, not full stock totals, Supplier details or movement history. The illustrated equipment view is historical. Current controls and brief labels use the capitalisation shown in the steps above.*
 
 ![Employee-safe AST-LAP-016 Details with Windows 11 Pro and recorded Google Chrome, without private IT fields.](../v2.2/screenshots/batch-7e/employee-recorded-software.png)
 
-*Priya’s permitted Details shows recorded Windows and Google Chrome names for her current AST-LAP-016. Private IT notes are excluded.*
+*Priya’s permitted Details shows recorded Windows and Google Chrome names for her current AST-LAP-016. Private IT notes are excluded. The illustrated equipment view is historical. Current controls and brief labels use the capitalisation shown in the steps above.*
 
 ![Alex’s My Equipment with personal laptop and mouse and shared Accounts printer.](../v2.2/screenshots/batch-7c/alex-before-handover.png)
 
-*Alex sees the personally assigned AST-LAP-014 and outstanding mouse, plus the Accounts printer shared through current membership. This is the preserved pre-handover state.*
+*Alex sees the personally assigned AST-LAP-014 and outstanding mouse, plus the Accounts printer shared through current membership. This is the preserved pre-handover state. The illustrated equipment view is historical. Current controls and brief labels use the capitalisation shown in the steps above.*
 
 ![Alex’s refreshed My Equipment list with AST-LAP-014 shared with Accounts after the real personal-to-Department handover.](../v2.2/screenshots/batch-7e/r1-alex-department-equipment.png)
 
-*In this alternative handover example, AST-LAP-014 moves from Alex to Accounts. Alex remains an Accounts member, so the refreshed list shows it under Shared With My Department rather than Assigned To Me.*
+*In this alternative handover example, AST-LAP-014 moves from Alex to Accounts. Alex remains an Accounts member, so the refreshed list shows it under Shared With My Department rather than Assigned To Me. The illustrated equipment view is historical. Current controls and brief labels use the capitalisation shown in the steps above.*
 
 ![Equipment Details displaying Equipment details could not be loaded or are no longer available after Priya lost Accounts membership.](../v2.2/screenshots/batch-7e/r2-equipment-details-denied.png)
 

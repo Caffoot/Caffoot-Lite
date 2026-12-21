@@ -90,11 +90,11 @@ A physical return, reassignment, write-off or reissue ends the previous employee
 4. Use **Sort By** to choose the newest or oldest update first, or the highest ticket number first. Use **Previous** and **Next** when there are multiple pages. If the table is wider than your screen, scroll it sideways to reach **Actions**.
 5. Select a ticket number or **Open**. **Overview** shows the reported problem, equipment, requester, status, category, priority and technician. It also shows the affected software if recorded, the reason for an On Hold ticket and the resolution note for a Closed ticket. **Updates** shows the conversation and permitted files. **History** shows the people and dates behind the employee-visible changes. Select **Close Window** to return to the list.
 
-![Employee Department Tickets showing Shared With My Department and the Created By column.](screenshots/department-tickets-with-creator.png)
+![Employee Department Tickets showing Shared With My Department and Created By beneath the requester’s name in the Requester column.](screenshots/department-tickets-with-creator.png)
 
 *Department Tickets shows the current shared requests for the selected Department. Created By identifies who recorded the ticket.*
 
-![Department Tickets with All Tickets selected, a named technician, an unread badge and the Created By column.](screenshots/department-ticket-assigned-unread.png)
+![Department Tickets with All Tickets selected, a named technician, an unread badge and Created By beneath the requester’s name in the Requester column.](screenshots/department-ticket-assigned-unread.png)
 
 *An In Progress ticket can show both its assigned technician and unread replies. Created By identifies who recorded it.*
 
@@ -236,7 +236,7 @@ Authorised technicians use **IT → Service Desk** with effective **Service Desk
 4. Select **Updates**. The conversation begins with **Original Request**, identifying the recorded author, creation time and description, followed by replies, notes and permitted files. Once that conversation successfully loads and displays, its original request and eligible displayed replies are marked as read for your account. This also works when the ticket has no replies. You do not need editing permission to acknowledge a conversation you can read.
 5. Select **Close Window** when finished. Reading does not send a reply, change ticket status or acknowledge another account's unread items. To add an update, use the existing **Add Ticket Update** form and review its employee-visibility choice separately.
 
-![Service Desk Ticket Queue showing two new fictional tickets with one unread original request each and a Created By column.](screenshots/it-queue-unread-original-requests-current.png)
+![Service Desk Ticket Queue showing two new fictional tickets with one unread original request each and Created By beneath the requester’s name in the Requester column.](screenshots/it-queue-unread-original-requests-current.png)
 
 *Each new request adds one unread item to its ticket. An attachment to that request does not count as a separate unread item.*
 
@@ -374,6 +374,4 @@ The [administrator guide](Service-Desk-Administration.md) covers access, histori
 
 [Follow The Connected Aster Services Support Request](Connected-Service-Desk-Journey.md) · [Guide Index](README.md)
 
-### General IT Request Screenshot Source
-
-The fictional workshop example was captured in Chromium, desktop Light Mode, on 11 December 2026 at [`6800b42`](https://github.com/Caffoot/Caffoot-Lite/commit/6800b42d903471591a1187c087615c2b0502814b). It is scoped visual evidence, not native Safari or release acceptance.
+<a id="general-it-request-screenshot-source"></a>

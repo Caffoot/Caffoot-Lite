@@ -10,6 +10,7 @@ No new features have been introduced, and the database structure remains unchang
 - The main Settings & Data, Devices, IPAM and Network Racks tabs support arrow keys, Home and End. Keyboard focus follows the selected tab when the view changes.
 - In Permissions, Audit Trail and the Devices dashboard, use arrow keys to move between tabs. Focus stays on the selected tab.
 - Screen readers no longer announce an extra hidden control for a searchable list.
+- Keyboard focus stays on a useful control when you page through linked tickets, filter inventory, change Rack views or close a searchable list by scrolling.
 
 ## Saving And Validation
 
@@ -30,6 +31,7 @@ No new features have been introduced, and the database structure remains unchang
 ## Dashboard
 
 - Corrected singular and plural wording for Department totals and Device charts.
+- IP Address Blocks no longer add to subnet totals, available addresses or the IPAM report. Recorded IPv6 subnets no longer show a misleading utilisation percentage. The CSV column names are unchanged.
 
 ## Departments
 
@@ -41,7 +43,7 @@ No new features have been introduced, and the database structure remains unchang
 - Virtual Machine forms, Details and validation use the same **vCPU Count** wording.
 - Corrected the Switch configuration example in the user guide.
 - Updated the software management instructions to reflect the options available within Device Details.
-- When you make a single copy of a Device, the editor now makes clear that adding an IP address is optional.
+- When you make a single copy of a Device, the editor now makes clear that adding an IP address is optional. If the app cannot confirm a batch copy, it keeps the submitted details unchanged while you check the result.
 - **Add & Select** now confirms selection only after the item is selected in the Device form. If the catalogue item was saved but the form could not update, the message tells you to check the form rather than add the item again.
 - Field errors in the Device editor use shared red highlighting without hiding keyboard focus. Entering spaces alone does not clear a missing Device Name error. If a name is taken while you are editing, the form uses a plain error message instead of showing a database error.
 - Device Details now shows the same public device type as Device Inventory, including **Virtual Machine**.
@@ -74,7 +76,7 @@ No new features have been introduced, and the database structure remains unchang
 - Return Equipment separates quantity errors from its summary. Errors in Correct Stock Movement remain visible whilst a revised entry is checked.
 
 - Improved Stock readiness error messages so that they remain visible whilst corrections are checked.
-- Removed duplicate Stock readiness error messages.
+- Removed duplicate Stock readiness error messages. If a stock change is saved but the screen cannot refresh, the app tells you to reload instead of asking you to repeat the change.
 - In Receive Stock, Memory Size and Storage Capacity each stay with their own unit. On small screens, the unit appears immediately below its value.
 - Write Off Equipment keeps clear space between the equipment choice, detail fields and optional note. The list of individual units is unchanged.
 
@@ -88,7 +90,7 @@ No new features have been introduced, and the database structure remains unchang
 
 ## Settings And Service Desk
 
-- Outgoing email errors use the shared field styling and remain visible while a retry is checked. The test recipient control uses its visible label as its accessible name.
+- If Outgoing Email Settings cannot load, you can retry without leaving the page. The settings stay locked until they load. If a test send cannot be confirmed, the message distinguishes that from a settings save.
 - Email Templates and Company Branding retain applicable feedback while corrections are checked.
 - When you insert an email link, the error stays beside Link Address until the address is valid. The field shows its invalid state without hiding keyboard focus.
 - Excluded Dates and Ticket Categories retain server feedback until the affected value is revalidated.

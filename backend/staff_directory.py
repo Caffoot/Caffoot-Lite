@@ -329,6 +329,10 @@ def save_department(connection, actor_id, session_token, payload, *, department_
             name = _text(payload.get('name', before.get('name')), 'Department name', 120)
             if not name:
                 raise ValueError('Department name is required')
+            if (creating or name != before.get('name')) and any(
+                    existing_id != department_id and existing_name.casefold() == name.casefold()
+                    for existing_id, existing_name in connection.execute("SELECT id,name FROM departments")):
+                raise DuplicateDepartmentName('Department Name already exists. Enter a different name.')
             archived = payload.get('archived', before.get('archived', False))
             if type(archived) is not bool:
                 raise ValueError('Invalid Department status')

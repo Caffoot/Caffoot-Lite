@@ -946,12 +946,12 @@ async function checkStorageControls({page}) {
   await poolName.fill('Renamed Data Pool');
   await poolName.press('Tab');
   assert.equal(await bootPool.locator('option:checked').innerText(), 'Renamed Data Pool');
-  assert.equal(await storage.locator('#device-storage-boot-driveType').count(),0);
+  assert.equal(await storage.locator('#device-storage-boot-drive-type').count(),0);
   await bootMethod.selectOption('Hardware RAID');
   assert.equal(await bootPool.count(),0);
   assert.ok(await storage.locator('#device-storage-boot-configuration').isVisible());
   await bootMethod.selectOption('ZFS');
-  assert.ok(await storage.locator('#device-storage-boot-poolName').isVisible());
+  assert.ok(await storage.locator('#device-storage-boot-pool-name').isVisible());
   await bootMethod.selectOption('pool');
   await bootPool.selectOption({label:'Renamed Data Pool'});
   await storage.getByRole('button', {name: 'Remove Pool', exact: true}).click();
@@ -988,28 +988,28 @@ async function checkStorageControls({page}) {
   await page.locator('#device-form-tab-hardware').click();
   await storage.getByText('Advanced Storage Configuration',{exact:true}).click();
   await storage.locator('[data-device-boot-enabled]').check();
-  await storage.locator('#device-storage-boot-driveType').selectOption('NVMe SSD');
-  await storage.locator('#device-storage-boot-driveCount').fill('1');
+  await storage.locator('#device-storage-boot-drive-type').selectOption('NVMe SSD');
+  await storage.locator('#device-storage-boot-drive-count').fill('1');
   await storage.locator('#device-storage-boot-capacity').fill('512');
   await storage.locator('#device-storage-boot-unit').selectOption('GB');
   await storage.locator('#device-storage-boot-method').selectOption('No RAID');
   await storage.getByLabel('New Storage Configuration').selectOption('Hardware RAID');
   await storage.getByRole('button', {name:'Add Storage',exact:true}).click();
   await storage.locator('#device-storage-additional-0-name').fill('Data');
-  await storage.locator('#device-storage-additional-0-driveType').selectOption('HDD');
-  await storage.locator('#device-storage-additional-0-driveCount').fill('2');
+  await storage.locator('#device-storage-additional-0-drive-type').selectOption('HDD');
+  await storage.locator('#device-storage-additional-0-drive-count').fill('2');
   await storage.locator('#device-storage-additional-0-capacity').fill('2');
   await storage.locator('#device-storage-additional-0-unit').selectOption('TB');
-  await storage.locator('#device-storage-additional-0-raidLevel').selectOption('RAID 1');
+  await storage.locator('#device-storage-additional-0-raid-level').selectOption('RAID 1');
   await storage.getByLabel('New Storage Configuration').selectOption('ZFS');
   await storage.getByRole('button',{name:'Add Storage',exact:true}).click();
   await storage.locator('#device-storage-pool-0-name').fill('Workstation Pool');
   await layout.measure(page,'workstation');
   await storage.locator('#device-storage-vdev-0-0-layout').selectOption('Single');
-  await storage.locator('#device-storage-vdev-0-0-driveCount').fill('1');
+  await storage.locator('#device-storage-vdev-0-0-drive-count').fill('1');
   await storage.locator('#device-storage-vdev-0-0-capacity').fill('2');
   await storage.locator('#device-storage-vdev-0-0-unit').selectOption('TB');
-  await storage.locator('#device-storage-vdev-0-0-driveType').selectOption('HDD');
+  await storage.locator('#device-storage-vdev-0-0-drive-type').selectOption('HDD');
   await page.locator('#device-editor-form').evaluate(form=>form.requestSubmit());
   const saved=await persisted(page,inventory=>inventory.devices.find(item=>item.id==='visual-device-4')?.typeDetails?.bootStorage?.capacity==='512','Workstation storage');
   const savedDetails=saved.devices.find(item=>item.id==='visual-device-4').typeDetails;
@@ -1050,7 +1050,7 @@ async function checkStorageControls({page}) {
   assert.equal(await bootMethod.inputValue(),'pool');
   assert.equal(await bootPool.inputValue(),savedDetails.zfsPools[0].id);
   await bootMethod.selectOption('No RAID');
-  assert.ok(await storage.locator('#device-storage-boot-driveType').isVisible());
+  assert.ok(await storage.locator('#device-storage-boot-drive-type').isVisible());
   assert.deepEqual(await page.evaluate(()=>{captureDeviceStorageValues();return deviceDetailFormValues.bootStorage;}),
     {source:'independent',method:'No RAID',capacityMeaning:'perDrive'});
   await page.reload();
@@ -1407,7 +1407,7 @@ async function checkSimpleStorage({page}) {
     assert.equal(await storage.locator('[data-device-storage-field="new-method"]').count(),0);
     await checkHardwareCatalogueBoundary(page,type+' — simple storage');
     await checkStorageBoundary(page,storage,type+' — simple storage');
-    await storage.locator('#device-storage-simple-driveType').selectOption('NVMe SSD');
+    await storage.locator('#device-storage-simple-drive-type').selectOption('NVMe SSD');
     await storage.locator('#device-storage-simple-capacity').fill('512');
     await storage.locator('#device-storage-simple-unit').selectOption('GB');
     await storage.getByText('Advanced Storage Configuration',{exact:true}).click();
@@ -1415,7 +1415,7 @@ async function checkSimpleStorage({page}) {
     await checkStorageBoundary(page,storage,type+' — advanced storage');
     const prefix=type==='Laptop'?'boot':'additional-0';
     assert.equal(await storage.locator('#device-storage-'+prefix+'-capacity').inputValue(),'512');
-    assert.equal(await storage.locator('#device-storage-'+prefix+'-driveCount').inputValue(),'');
+    assert.equal(await storage.locator('#device-storage-'+prefix+'-drive-count').inputValue(),'');
     await storage.getByText('Advanced Storage Configuration',{exact:true}).click();
     assert.equal(await storage.locator('#device-storage-simple-capacity').inputValue(),'512');
     await page.locator('button[form="device-editor-form"][type="submit"]').click();
@@ -1440,8 +1440,8 @@ async function checkSimpleStorage({page}) {
 async function checkTabletHardware(session) {
   const layout=layoutSuite({
     tablet:editorLayout('#device-form-panel-hardware',{
-      '#device-detail-processor,#device-detail-memory,#device-detail-storage,#device-detail-networkConnection':{count:4},
-      '#device-detail-graphics,#device-detail-networkCard':{count:0,present:0}
+      '#device-detail-processor,#device-detail-memory,#device-detail-storage,#device-detail-network-connection':{count:4},
+      '#device-detail-graphics,#device-detail-network-card':{count:0,present:0}
     })
   });
   const {page}=session;
@@ -1451,8 +1451,8 @@ async function checkTabletHardware(session) {
   await form.locator('#dev-type').selectOption('Tablet');
   await page.locator('#modal-container #device-form-tab-hardware').click();
   for(const key of ['processor','memory','memoryUnit','storage','storageUnit','networkConnection'])
-    assert.ok(await form.locator('#device-detail-'+key).isVisible(),key);
-  for(const key of ['graphics','networkCard'])assert.equal(await form.locator('#device-detail-'+key).count(),0,key);
+    assert.ok(await form.locator('#device-detail-'+key.replace(/([a-z0-9])([A-Z])/g,'$1-$2').toLowerCase()).isVisible(),key);
+  for(const key of ['graphics','networkCard'])assert.equal(await form.locator('#device-detail-'+key.replace(/([a-z0-9])([A-Z])/g,'$1-$2').toLowerCase()).count(),0,key);
   assert.equal(await form.locator('#device-tablet-recorded-hardware').count(),0);
   await checkHardwareCatalogueBoundary(page,'Tablet — ordinary hardware');
   await layout.measure(page,'tablet');
@@ -1467,7 +1467,7 @@ async function checkTabletHardware(session) {
       div.innerHTML=renderDeviceDetailFields('Tablet',values,'hardware',false);
       const historical=div.querySelector('#device-tablet-recorded-hardware');
       return {open:historical.open,graphics:historical.querySelector('#device-detail-graphics').value,
-        network:historical.querySelector('#device-detail-networkCard').value,
+        network:historical.querySelector('#device-detail-network-card').value,
         active:getDetailFieldsForDeviceType('Tablet',false)};
     }finally{deviceEditorSoftwareSource=old;}
   });
@@ -1508,7 +1508,7 @@ async function checkPersistedTabletHardware({page,context,address,python,tmp}) {
   assert.equal(await disclosure.evaluate(el=>el.open),false);
   await disclosure.locator('summary').click();
   assert.equal(await disclosure.locator('#device-detail-graphics').inputValue(),'Recorded graphics');
-  assert.equal(await disclosure.locator('#device-detail-networkCard').inputValue(),'Recorded network');
+  assert.equal(await disclosure.locator('#device-detail-network-card').inputValue(),'Recorded network');
   await disclosure.locator('#device-detail-graphics').fill('Corrected graphics');
   await save();
   const corrected=await read();
@@ -1522,7 +1522,7 @@ async function checkPersistedTabletHardware({page,context,address,python,tmp}) {
   assert.equal(await disclosure.evaluate(el=>el.open),false);
   await disclosure.locator('summary').click();
   assert.equal(await disclosure.locator('#device-detail-graphics').inputValue(),'Corrected graphics');
-  assert.equal(await disclosure.locator('#device-detail-networkCard').inputValue(),'Recorded network');
+  assert.equal(await disclosure.locator('#device-detail-network-card').inputValue(),'Recorded network');
   await page.locator('#device-form-tab-notes').click();
   assert.ok(await page.getByText('Record useful details and format your notes.',{exact:true}).isVisible());
   await page.locator('#dev-notes').fill('Unrelated Tablet edit');
@@ -1536,7 +1536,7 @@ async function checkPersistedTabletHardware({page,context,address,python,tmp}) {
   assert.equal(await disclosure.evaluate(el=>el.open),false);
   await disclosure.locator('summary').click();
   assert.equal(await disclosure.locator('#device-detail-graphics').inputValue(),'Corrected graphics');
-  assert.equal(await disclosure.locator('#device-detail-networkCard').inputValue(),'Recorded network');
+  assert.equal(await disclosure.locator('#device-detail-network-card').inputValue(),'Recorded network');
   await save();
   const inventory=await persisted(page,s=>s.devices.some(d=>d.name==='Historical Tablet copy'),'Historical Tablet copy');
   const copy=inventory.devices.find(d=>d.name==='Historical Tablet copy');
@@ -1705,7 +1705,7 @@ async function checkSwitchPoe({page,context,address,python,tmp}) {
     const original=await saved(id);
     await open(id);
     await checkHardwareCatalogueBoundary(page,id+' — physical network hardware');
-    assert.equal(await page.locator('#device-detail-portCount').inputValue(),original.typeDetails.portCount);
+    assert.equal(await page.locator('#device-detail-port-count').inputValue(),original.typeDetails.portCount);
     const hardware=await page.locator('#device-detail-fields-panel [data-device-detail-field]').evaluateAll(fields=>fields.map(f=>f.dataset.deviceDetailField));
     assert.deepEqual(hardware.slice(0,3),['portCount','poeSupport','poePortCount']);
     if(id==='layer-switch'){
@@ -1715,7 +1715,7 @@ async function checkSwitchPoe({page,context,address,python,tmp}) {
     }
     const support=page.locator('#device-detail-poe-support'),count=page.locator('#device-detail-poe-port-count');
     assert.equal(await page.locator('#device-port-count-help').innerText(),'Count Ethernet ports only. Leave blank if unknown.');
-    assert.equal(await page.locator('#device-detail-portCount').getAttribute('aria-describedby'),'device-port-count-help');
+    assert.equal(await page.locator('#device-detail-port-count').getAttribute('aria-describedby'),'device-port-count-help');
     assert.equal(await page.locator('#device-poe-help').innerText(),'Power supplied by ports, not received. Saving clears the PoE count unless Some Ports Support PoE is selected.');
     assert.equal(await support.inputValue(),'');
     assert.equal(await count.isVisible(),false);
@@ -1731,7 +1731,7 @@ async function checkSwitchPoe({page,context,address,python,tmp}) {
     assert.equal((await saved(id)).typeDetails.poePortCount,3);
     assert.equal((await saved(id)).typeDetails.legacyNote,'Preserve');
     await open(id);
-    await page.locator('#device-detail-portCount').fill('4');
+    await page.locator('#device-detail-port-count').fill('4');
     await count.fill('4');
     const before=await saved(id);
     await page.locator('button[form="device-editor-form"][type="submit"]').click();
@@ -1820,7 +1820,7 @@ with sqlite3.connect(sys.argv[1]) as db:
 `,[path.join(tmp,'inventory.sqlite3'),legacy.id,JSON.stringify(total)]);
     await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
     await open(legacy.id);
-    assert.equal(await page.locator('#device-detail-portCount').inputValue(),total===null?'':'0');
+    assert.equal(await page.locator('#device-detail-port-count').inputValue(),total===null?'':'0');
     await page.locator('#device-form-tab-notes').click();await page.locator('#dev-notes').fill('Keep historical total');await save();
     assert.equal((await saved(legacy.id)).typeDetails.portCount,total);
   }
@@ -1848,7 +1848,7 @@ async function checkPhysicalPoeScope({page,context,address}) {
   const rendered=await page.evaluate(()=>{
     const inspect=(type,values,virtual=false)=>{
       const root=document.createElement('div');root.innerHTML=renderDeviceDetailFields(type,values,'hardware',virtual);
-      const choices=key=>{const input=root.querySelector('#device-detail-'+key);return input?{value:input.value,options:Array.from(input.options||[]).map(o=>o.value)}:null;};
+      const choices=key=>{const input=root.querySelector('#device-detail-'+key.replace(/([a-z0-9])([A-Z])/g,'$1-$2').toLowerCase());return input?{value:input.value,options:Array.from(input.options||[]).map(o=>o.value)}:null;};
       return {port:choices('portCount'),raid:choices('raid'),storageType:choices('storageType'),poe:!!root.querySelector('#device-detail-poe-support')};
     };
     return {raidZero:inspect('NAS',{raid:0}),raidNumber:inspect('NAS',{raid:1}),raidLegacy:inspect('NAS',{raid:'Historical RAID'}),
@@ -1892,14 +1892,14 @@ async function checkPhysicalPoeScope({page,context,address}) {
     assert.equal(await page.locator('#device-interface-hardware').getByRole('button').count(),0);
     assert.equal(await page.getByRole('button',{name:/^(Add Network Interface|Add Interface|Remove Interface)$/}).count(),0);
     const resources=page.locator('#device-form-panel-general #virtual-fields');
-    assert.equal(await resources.locator('#dev-vmVcpu').isVisible(),true);
-    assert.equal(await resources.locator('#dev-vmRamGb').isVisible(),true);
+    assert.equal(await resources.locator('#dev-vm-vcpu').isVisible(),true);
+    assert.equal(await resources.locator('#dev-vm-ram-gb').isVisible(),true);
     assert.equal(await resources.locator('#virtual-drive-editor').isVisible(),true);
     assert.equal(await resources.getByRole('button',{name:'Add Virtual Drive',exact:true}).isVisible(),true);
     assert.equal(await page.locator('#device-detail-poe-support').count(),0);
-    if(type==='Firewall')assert.equal(await page.locator('#device-detail-portCount').count(),0);
+    if(type==='Firewall')assert.equal(await page.locator('#device-detail-port-count').count(),0);
     if(type==='Router') {
-      assert.equal(await page.locator('#device-detail-portCount').inputValue(),'');
+      assert.equal(await page.locator('#device-detail-port-count').inputValue(),'');
       assert.equal(await page.evaluate(()=>captureDeviceDetailFieldValues().portCount),'');
     }
     await page.locator('#device-form-tab-notes').click();await page.locator('#dev-notes').fill('Unrelated VM edit');
@@ -1907,14 +1907,14 @@ async function checkPhysicalPoeScope({page,context,address}) {
     const saved=(await state(page)).devices.find(d=>d.id===record.id);assert.equal(saved.typeDetails.legacyNote,'Preserve VM data');
     assert.equal(Object.hasOwn(saved.typeDetails,'poeSupport'),false);
     await page.evaluate(id=>duplicateDevice(id),record.id);await page.locator('#device-editor-form').waitFor();
-    assert.equal(await page.locator('#device-detail-poe-support').count(),0);if(type==='Firewall')assert.equal(await page.locator('#device-detail-portCount').count(),0);
+    assert.equal(await page.locator('#device-detail-poe-support').count(),0);if(type==='Firewall')assert.equal(await page.locator('#device-detail-port-count').count(),0);
     await page.evaluate(()=>closeModal(true));
     assert.equal(await page.evaluate(id=>buildDeviceDetailRows(appState.devices.find(d=>d.id===id),(name,value)=>name+': '+value),record.id).then(text=>text.includes('PoE')),false);
   }
   for(const type of ['Router','Firewall']) {
     await page.evaluate(()=>openDeviceModal());await page.locator('#device-editor-form').waitFor();
     await page.locator('#dev-name').fill('Fictional Draft Virtual '+type);await page.locator('#dev-type').selectOption(type);
-    await page.locator('#device-form-tab-hardware').click();await page.locator('#device-detail-portCount').fill('8');
+    await page.locator('#device-form-tab-hardware').click();await page.locator('#device-detail-port-count').fill('8');
     await page.locator('#device-detail-poe-support').selectOption('some');await page.locator('#device-detail-poe-port-count').fill('2');
     await page.locator('#device-form-tab-general').click();
     await page.locator('#dev-type').selectOption(type==='Router'?'Firewall':'Router');

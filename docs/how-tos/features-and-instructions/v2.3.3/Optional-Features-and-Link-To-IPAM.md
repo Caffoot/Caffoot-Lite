@@ -1,4 +1,6 @@
-# Optional Features, Basic IPv4 And Link To IPAM
+<a id="optional-features-basic-ipv4-and-link-to-ipam"></a>
+
+# Optional Features, Basic IPv4 And IPv6, And Link To IPAM
 
 ## Choose The Features Your Organisation Uses
 
@@ -16,7 +18,6 @@ With all six off, the administrator Dashboard shows **Your Workspace** without d
 
 *An administrator can use Your Workspace without setting up any inventory features.*
 
-Screenshot: fictional installation, Chromium, desktop Light Mode, 11 December 2026, [`6800b42`](https://github.com/Caffoot/Caffoot-Lite/commit/6800b42d903471591a1187c087615c2b0502814b).
 
 ### Before You Start
 

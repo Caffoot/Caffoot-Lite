@@ -102,7 +102,37 @@ $('username').addEventListener('input',()=>{
  if(mode==='setup'&&field.getAttribute('aria-invalid')==='true'&&!isReservedAccountName(field.value)&&field.value.trim())
   showAuthFieldFeedback(field,setupMatchError);
 });
+const requiredAuthFeedback=new Map();
+function clearRequiredAuthFeedback(field){
+ const feedback=requiredAuthFeedback.get(field);
+ if(!feedback)return;
+ requiredAuthFeedback.delete(field);
+ showAuthFieldFeedback(field,feedback);
+ feedback.remove();
+}
+for(const id of ['form','recovery-request-form','recovery-confirm-form']){
+ const form=$(id);
+ form.addEventListener('invalid',event=>{
+  const field=event.target;
+  if(!field.validity.valueMissing)return;
+  event.preventDefault();
+  if(!requiredAuthFeedback.has(field)){
+   const hint=document.createElement('small');
+   hint.className='auth-field-error';
+   hint.id=id+'-required-'+(field.id||field.name);
+   hint.setAttribute('role','alert');
+   field.closest('label').after(hint);
+   requiredAuthFeedback.set(field,hint);
+   showAuthFieldFeedback(field,hint,'Complete this required field.');
+  }
+  if([...form.elements].find(control=>control.willValidate&&!control.validity.valid)===field)field.focus();
+ },true);
+ form.addEventListener('input',event=>{
+  if(event.target.validity&&!event.target.validity.valueMissing)clearRequiredAuthFeedback(event.target);
+ });
+}
 function display(){
+ for(const field of [...requiredAuthFeedback.keys()])if(field.form===$('form'))clearRequiredAuthFeedback(field);
  showAuthFieldFeedback($('username'),setupMatchError);
  showAuthFieldFeedback(setupConfirmation,setupMatchError);
  $('password-recovery').hidden=!['login','login-mfa'].includes(mode);
@@ -275,6 +305,7 @@ function showRecoveryFeedback(message,focusNext,rejected=false){
  if(focusNext)focusNext.focus({preventScroll:true});
 }
 function resetRecoveryFlow(){
+ for(const field of [...requiredAuthFeedback.keys()])if(field.form!==$('form'))clearRequiredAuthFeedback(field);
  recoveryRequestVersion++;recoveryChallengeId='';
  showAuthFieldFeedback(recoveryConfirmation,recoveryMatchError);
  for(const id of ['recovery-request-form','recovery-confirm-form']){

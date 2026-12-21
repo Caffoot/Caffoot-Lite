@@ -1,6 +1,7 @@
 """Focused schema 36 networking and historical collision regressions."""
 import copy
 import json
+import re
 import sqlite3
 import time
 import unittest
@@ -225,7 +226,9 @@ class Batch1NetworkingTests(unittest.TestCase):
         self.assertEqual(active_records(state, 'ipAllocations')['fd42::20']['addressId'],
                          lan['addresses'][1]['id'])
 
-        with self.assertRaisesRegex(ImportRejected, 'Legacy replacement'):
+        message = ('This older inventory export cannot replace existing network or virtual drive records. '
+                   'To recover the installation, restore a complete backup with its matching Caffoot Lite version.')
+        with self.assertRaisesRegex(ImportRejected, '^' + re.escape(message) + '$'):
             stage_inventory(self.db, before)
         with sqlite3.connect(':memory:') as recovered:
             self.db.backup(recovered)

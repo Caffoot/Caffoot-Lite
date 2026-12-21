@@ -39,7 +39,7 @@ If the cards show 25 Physically Held, 15 Ready and ten Awaiting Checks Or Prepar
 
 ![Empty IT Assets Overview before any stock has been received.](../v2.2/screenshots/batch-7c/stock-empty.png)
 
-*Before the first receipt, this example has no stock. Check filters and history before repeating a delivery.*
+*Before the first receipt, this example has no stock. Check filters and history before repeating a delivery. The combined stock total is now labelled Awaiting Checks Or Preparation; individual stock states are separate.*
 
 ![Stock Inventory showing the keyboard totals and the Stock Item Details section.](screenshots/stock-low-stock-details-1440.png)
 
@@ -118,7 +118,7 @@ Read-only access offers no stock-changing controls. Changing a feature switch or
 
 ![IT Assets-only Overview with complete totals and restricted Device classification guidance.](../v2.2/screenshots/batch-7c/assets-only-protected.png)
 
-*IT Assets Read without Devices Read receives complete aggregate totals, but cannot see Device names, the held-stock breakdown or links to individual Devices.*
+*IT Assets Read without Devices Read receives complete aggregate totals, but cannot see Device names, the held-stock breakdown or links to individual Devices. The combined stock total is now labelled Awaiting Checks Or Preparation; individual stock states are separate.*
 
 ## Troubleshooting
 

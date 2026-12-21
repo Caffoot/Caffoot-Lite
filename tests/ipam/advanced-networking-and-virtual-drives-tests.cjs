@@ -19,7 +19,7 @@ function layouts() {
   const network=key=>device(invalid(key),{'[data-network-interface]':two,
     '#device-interface-hardware [data-field="mac"]':two});
   const vm=key=>device(key?invalid(key):'#virtual-drive-editor',{
-    '[data-virtual-drive]':key?one:two,'#dev-vmRamGb':one,'#dev-vmVcpu':one,
+    '[data-virtual-drive]':key?one:two,'#dev-vm-ram-gb':one,'#dev-vm-vcpu':one,
     '#device-form-tab-hardware':{count:0,present:1},'#virtual-drive-editor':{css:{marginTop:'20px'}},
     '#virtual-drive-editor .device-review-field > span':{css:{fontSize:'12px',fontWeight:'750'},readable:true}
   });
@@ -53,7 +53,7 @@ function layouts() {
     dns:dns('[data-service-row] [data-field="address"]'),'dns-invalid':dns(invalid('address')),
     'marked-v4':marked,'marked-v6':marked,
     'record-v6':{root:'form[data-form-action="record-ipv6"]',role:'IPAM editor',source:'interface/application.js',
-      required:'[name="ipv6"]',rules:width=>({'label':{title:true,direct:true},'[type="submit"]':primary(width,'Record Address')})},
+      required:'[name="ipv6"]',rules:width=>({'label.ipam-field > span':{count:1,title:true,text:'IPv6 Address'},'[type="submit"]':primary(width,'Record Address')})},
     'assign-v6':ipam('#ip-status:enabled',{'#ip-hostname':one,'#ip-notes':one})
   });
 }
@@ -284,8 +284,8 @@ if (require.main===module) run(async session => {
   const resources = page.locator('#device-form-panel-general #virtual-fields');
   await resources.locator('#virtual-drive-editor').waitFor({state:'visible'});
   assert.equal(await page.locator('#device-form-tab-hardware').isVisible(),false);
-  assert.equal(await resources.locator('#dev-vmVcpu').isVisible(),true);
-  assert.equal(await resources.locator('#dev-vmRamGb').isVisible(),true);
+  assert.equal(await resources.locator('#dev-vm-vcpu').isVisible(),true);
+  assert.equal(await resources.locator('#dev-vm-ram-gb').isVisible(),true);
   await resources.getByRole('button',{name:'Add Virtual Drive'}).click();
   const drive = page.locator('[data-virtual-drive]').first();
   await drive.getByLabel('Name').fill('System');
@@ -307,7 +307,7 @@ if (require.main===module) run(async session => {
   assert.equal(await resources.locator('[data-virtual-drive]').first().getByLabel('Name').inputValue(),'System');
   await layout.measure(page,'saved');
   assert.match(await resources.locator('[data-virtual-drive-summary]').textContent(), /Known total: 1.5 TB.*1 without/);
-  const adapterCount=resources.locator('#dev-vmNicCount');
+  const adapterCount=resources.locator('#dev-vm-nic-count');
   await adapterCount.fill('0');await adapterCount.press('Tab');
   await page.getByRole('tab',{name:'Networking',exact:true}).click();
   const vmAddresses=page.locator('#device-address-editor');
@@ -561,7 +561,7 @@ if (require.main===module) run(async session => {
 async function checkPrimaryAdapterAndReservedChoices({page,python,tmp}) {
   await page.evaluate(()=>{switchTab('devices');openDeviceModal('visual-device-1');});
   const tab=key=>page.locator('#device-form-tab-'+key).click();
-  const count=page.locator('#dev-vmNicCount');
+  const count=page.locator('#dev-vm-nic-count');
   const simple=page.locator('[data-primary-adapter] [data-field="assignedInterface"]');
   const editor=page.locator('#device-interface-editor');
   const assertMovedFocus=async(numberEntry=false)=>{

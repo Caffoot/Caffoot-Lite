@@ -18,8 +18,8 @@ async function checkStockReadinessFeedback({page,context,address}, individual=fa
   const description=individual?'Fictional individual readiness mouse':'Fictional readiness mouse';
   await receipt.locator('#stock-model').fill(description);
   if(individual){
-    await receipt.locator('#stock-trackingMode').selectOption('individual');
-    await receipt.locator('#stock-serialNumber').fill('FICT-IC005-001');
+    await receipt.locator('#stock-tracking-mode').selectOption('individual');
+    await receipt.locator('#stock-serial-number').fill('FICT-IC005-001');
   }
   const received=page.waitForResponse(r=>r.url()===address+'/api/it-assets/receive'&&r.request().method()==='POST');
   await receipt.locator('[type="submit"]').click();
@@ -79,17 +79,17 @@ async function checkStock({page, context, address}) {
   const receiptFields={
     '[data-stock-action="mode-existing"]':{count:1,readable:true,reachable:true},
     '#stock-quantity':{count:1},
-    '#caffoot-uk-stock-receivedOn':{count:1},
-    '#stock-readyQuantity':{count:1}
+    '#caffoot-uk-stock-received-on':{count:1},
+    '#stock-ready-quantity':{count:1}
   };
   const layout=layoutSuite({
     individual:stockFixture('receipt','Record Receipt',{
-      '#stock-individual-fields:enabled':{count:1},'#stock-serialNumber':{count:1},'#stock-assetTag':{count:1}
+      '#stock-individual-fields:enabled':{count:1},'#stock-serial-number':{count:1},'#stock-asset-tag':{count:1}
     }),
-    readiness:stockFixture('readiness','Save Readiness Change',{'#stock-readyQuantity':{count:1},'#stock-reason':{count:1}}),
+    readiness:stockFixture('readiness','Save Readiness Change',{'#stock-ready-quantity':{count:1},'#stock-reason':{count:1}}),
     preparation:stockFixture('preparation','Mark Ready To Issue',{'[name="cleanedWorking"]:checked':{count:1}}),
     writeoff:stockFixture('writeoff','Record Write Off',{
-      '#stock-writeOffReason':{count:1},[select('#stock-writeOffTarget')]:{count:1},
+      '#stock-write-off-reason':{count:1},[select('#stock-write-off-target')]:{count:1},
       '.stock-card-stack>.card>.record-form-field+.staff-fields':{count:1,css:{marginTop:'18px'}},
       '#stock-writeoff-unit-choices:empty+.record-form-field':{count:1,css:{marginTop:'18px'}}
     }),
@@ -100,12 +100,12 @@ async function checkStock({page, context, address}) {
       ...receiptFields,
       '.staff-fields':{count:2,css:{rowGap:'17px',columnGap:'16px'}},
       '#stock-computer-fields .stock-capacity-fields':{count:2},
-      [select('#stock-memoryUnit')]:{count:1,size:{height:42}},
-      [select('#stock-storageUnit')]:{count:1,size:{height:42}},
+      [select('#stock-memory-unit')]:{count:1,size:{height:42}},
+      [select('#stock-storage-unit')]:{count:1,size:{height:42}},
       '.record-form-field':{css:{rowGap:'7px'}},
       '.record-form-field > label':{css:{fontSize:'11px',fontWeight:'750',lineHeight:'16px'}},
-      ...Object.fromEntries([select('#stock-category'),select('#stock-trackingMode'),
-        '#stock-manufacturer','#stock-model','#stock-quantity','#stock-readyQuantity',
+      ...Object.fromEntries([select('#stock-category'),select('#stock-tracking-mode'),
+        '#stock-manufacturer','#stock-model','#stock-quantity','#stock-ready-quantity',
         '#stock-processor','#stock-memory','#stock-storage'].map(selector=>[selector,{count:1,size:{height:42}}])),
       '#stock-computer-fields':{count:1},'#stock-existing-fields':{count:0,present:1}
     }),
@@ -119,11 +119,11 @@ async function checkStock({page, context, address}) {
       '#stock-field-error':{count:1}
     }),
     'stock-issue':stockFixture('issue','Issue Equipment',{
-      [select('#stock-issueItem')]:{count:1},
-      [select('#stock-recipientId')]:{count:1},'#stock-issueQuantity':{count:1}
+      [select('#stock-issue-item')]:{count:1},
+      [select('#stock-recipient-id')]:{count:1},'#stock-issue-quantity':{count:1}
     }),
     'stock-return':stockFixture('return','Record Return',{
-      [select('#stock-returnSource')]:{count:1},'#stock-quantityReturned':{count:1}
+      [select('#stock-return-source')]:{count:1},'#stock-quantity-returned':{count:1}
     })
   });
   const session = await (await context.request.get(address + '/api/session')).json();
@@ -139,19 +139,19 @@ async function checkStock({page, context, address}) {
   assert.equal(await page.locator('#stock-category option[value="Desktop"]').innerText(), 'Workstation PC');
   assert.ok(await page.locator('#stock-computer-fields').isVisible());
   await layout.measure(page,'stock-receive-new');
-  await checkAlignedFields(page,[['#stock-memory','#stock-memoryUnit'],['#stock-storage','#stock-storageUnit']],{
+  await checkAlignedFields(page,[['#stock-memory','#stock-memory-unit'],['#stock-storage','#stock-storage-unit']],{
     boundary:[768,721,720]
   });
   assert.ok(await page.locator('#stock-computer-fields').evaluate(section=>
     [...section.querySelectorAll('.stock-capacity-fields')].every(row=>
       row.firstElementChild.getBoundingClientRect().width>row.lastElementChild.getBoundingClientRect().width)),
     'Each capacity is wider than its unit at desktop width');
-  await page.locator('#stock-trackingMode').selectOption('individual');
+  await page.locator('#stock-tracking-mode').selectOption('individual');
   await layout.measure(page,'individual');
-  await page.locator('#stock-trackingMode').selectOption('quantity');
+  await page.locator('#stock-tracking-mode').selectOption('quantity');
   assert.ok(await page.locator('#stock-individual-fields').isHidden());
   assert.ok(await form.evaluate(element=>{
-    const date=element.querySelector('#stock-receivedOn');
+    const date=element.querySelector('#stock-received-on');
     const shared=element.querySelector('#stock-computer-fields');
     return Boolean(date.compareDocumentPosition(shared)&Node.DOCUMENT_POSITION_FOLLOWING);
   }));
@@ -175,7 +175,7 @@ async function checkStock({page, context, address}) {
   assert.equal(await feedback.count(),0);
   await form.locator('[name="itemsChecked"]').check();
   await form.locator('[name="conditionChecked"]').check();
-  await page.locator('#stock-readyQuantity').fill('3');
+  await page.locator('#stock-ready-quantity').fill('3');
   const receiptRoute='**/api/it-assets/receive';
   await page.route(receiptRoute,route=>route.fulfill({
     status:400,json:{error:'Enter a valid Date Received'}
@@ -183,8 +183,8 @@ async function checkStock({page, context, address}) {
   await form.locator('[type="submit"]').click();
   await feedback.waitFor();
   assert.equal(await feedback.innerText(),'Enter a valid Date Received');
-  assert.equal(await page.evaluate(()=>document.activeElement.id),'caffoot-uk-stock-receivedOn');
-  assert.equal(await page.locator('#stock-readyQuantity').inputValue(),'3');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'caffoot-uk-stock-received-on');
+  assert.equal(await page.locator('#stock-ready-quantity').inputValue(),'3');
   await page.unroute(receiptRoute);
   assert.equal(await page.locator('[data-stock-summary="awaiting"]').innerText(), '2');
   assert.match(await page.locator('.staff-side-stack').innerText(), /Awaiting Checks\s+2/);
@@ -192,7 +192,7 @@ async function checkStock({page, context, address}) {
   await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
   await page.evaluate(() => switchTab('account'));
   await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
-  assert.equal(await page.locator('#stock-readyQuantity').inputValue(), '3');
+  assert.equal(await page.locator('#stock-ready-quantity').inputValue(), '3');
   await form.locator('button[type="submit"]').click();
   await page.waitForFunction(() => !document.getElementById('stock-receipt-form'));
   await page.locator('#stock-tab-overview').click();
@@ -224,13 +224,13 @@ async function checkStock({page, context, address}) {
   assert.equal(recipientResponse.status(), 200, await recipientResponse.text());
   const recipient = (await recipientResponse.json()).department;
   await page.locator('#stock-tab-issue').click();
-  await page.locator('#stock-issueItem').selectOption(String(item.id));
-  await page.locator('#stock-recipientKind').selectOption('department');
-  await page.locator('#stock-recipientId').selectOption(String(recipient.id));
+  await page.locator('#stock-issue-item').selectOption(String(item.id));
+  await page.locator('#stock-recipient-kind').selectOption('department');
+  await page.locator('#stock-recipient-id').selectOption(String(recipient.id));
   const issueForm = page.locator('#stock-issue-form');
-  await page.locator('#stock-issueQuantity').fill('4');
+  await page.locator('#stock-issue-quantity').fill('4');
   assert.ok(await issueForm.locator('[type="submit"]').isDisabled());
-  await page.locator('#stock-issueQuantity').fill('2');
+  await page.locator('#stock-issue-quantity').fill('2');
   await layout.measure(page,'stock-issue');
   const beforeIssue = await stock();
   await page.getByRole('button', {name: 'Issue Equipment', exact: true}).click();
@@ -240,7 +240,7 @@ async function checkStock({page, context, address}) {
   assert.match(await confirmation.innerText(), /Quantity\s+2/);
   assert.deepEqual(await stock(), beforeIssue);
   await confirmation.getByRole('button', {name: 'Back To Edit', exact: true}).click();
-  assert.equal(await page.locator('#stock-issueQuantity').inputValue(), '2');
+  assert.equal(await page.locator('#stock-issue-quantity').inputValue(), '2');
   await page.getByRole('button', {name: 'Issue Equipment', exact: true}).click();
   const issueSaved = page.waitForResponse(r => r.url() === address + '/api/it-assets/issue' && r.request().method() === 'POST');
   await confirmation.getByRole('button', {name: 'Confirm Issue', exact: true}).click();
@@ -252,8 +252,8 @@ async function checkStock({page, context, address}) {
   assert.equal(data.items.find(row => row.id === item.id).balances.readyToIssue, 1);
   // Return one unit to preparation, then confirm the actual working check.
   await page.locator('#stock-tab-return').click();
-  await page.locator('#stock-returnSource').selectOption('stock:' + issue.id);
-  await page.locator('#stock-quantityReturned').fill('1');
+  await page.locator('#stock-return-source').selectOption('stock:' + issue.id);
+  await page.locator('#stock-quantity-returned').fill('1');
   const returnForm = page.locator('#stock-return-form');
   assert.ok(await returnForm.locator('[data-stock-wipe]').isHidden());
   assert.match(await returnForm.locator('#stock-return-summary').innerText(), /1 Awaiting Preparation/);
@@ -263,8 +263,8 @@ async function checkStock({page, context, address}) {
   await page.getByRole('button', {name: 'Discard Changes', exact: true}).click();
   assert.deepEqual(await stock(), data);
   await page.locator('#stock-tab-return').click();
-  await page.locator('#stock-returnSource').selectOption('stock:' + issue.id);
-  await page.locator('#stock-quantityReturned').fill('1');
+  await page.locator('#stock-return-source').selectOption('stock:' + issue.id);
+  await page.locator('#stock-quantity-returned').fill('1');
   const returnSaved = page.waitForResponse(r => r.url() === address + '/api/it-assets/return' && r.request().method() === 'POST');
   await returnForm.locator('[type="submit"]').click();
   assert.equal((await returnSaved).status(), 200);
@@ -292,8 +292,8 @@ async function checkStock({page, context, address}) {
   assert.equal(data.items.find(row => row.id === item.id).balances.physicallyHeld, 4);
   // Write off the remaining issued unit without creating a false return.
   await page.locator('#stock-tab-writeoff').click();
-  await page.locator('#stock-writeOffTarget').selectOption('issue:' + issue.id);
-  await page.locator('#stock-writeOffReason').fill('Fictional damaged equipment');
+  await page.locator('#stock-write-off-target').selectOption('issue:' + issue.id);
+  await page.locator('#stock-write-off-reason').fill('Fictional damaged equipment');
   await layout.measure(page,'writeoff');
   const writtenOff = page.waitForResponse(r => r.url() === address + '/api/it-assets/write-off' && r.request().method() === 'POST');
   await page.locator('#stock-writeoff-form [type="submit"]').click();
@@ -312,14 +312,14 @@ async function checkStock({page, context, address}) {
   const submit = correction.locator('[type="submit"]');
   assert.ok(await submit.isDisabled());
   await page.locator('#stock-correction-reason').fill('Fictional allocation record checked');
-  await page.locator('#stock-correctedQuantity').fill('1');
+  await page.locator('#stock-corrected-quantity').fill('1');
   await page.waitForFunction(() => {
     const form = document.getElementById('stock-correction-form');
     return form?.dataset.previewCompleted && JSON.parse(form.dataset.previewCompleted).correctedQuantity === 1;
   });
   assert.ok(await submit.isDisabled());
   await layout.measure(page,'blocked');
-  await page.locator('#stock-correctedQuantity').fill('3');
+  await page.locator('#stock-corrected-quantity').fill('3');
   await page.waitForFunction(() => {
     const form = document.getElementById('stock-correction-form');
     return form?.dataset.previewCompleted && JSON.parse(form.dataset.previewCompleted).correctedQuantity === 3;
@@ -345,7 +345,7 @@ async function checkStock({page, context, address}) {
   await page.locator('#stock-model').fill('Fictional Workstation');
   await form.locator('[name="itemsChecked"]').check();
   await form.locator('[name="conditionChecked"]').check();
-  await page.locator('#stock-readyQuantity').fill('1');
+  await page.locator('#stock-ready-quantity').fill('1');
   await form.locator('[type="submit"]').click();
   await form.waitFor({state: 'detached'});
   const beforeRegistration = await stock();

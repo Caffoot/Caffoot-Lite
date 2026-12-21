@@ -49,13 +49,13 @@ If **+ Add Supplier** is missing but company choices are available, ask a collea
 
 ![Desktop light stock receiving form showing Dockland Equipment Ltd selected between Date Received and Receipt Notes](../../../development-handovers/evidence/stage-4-batch-43/images/receipt-details-light-1440.png)
 
-*Receipt Details for a second delivery of the same stock item. The receipt checks, summary and Record Receipt action remain in the receiving form.*
+*Receipt Details for a second delivery of the same stock item. The receipt checks, summary and Record Receipt action remain in the receiving form. The combined stock total is now labelled Awaiting Checks Or Preparation; individual stock states are separate.*
 
 With Suppliers switched off, **Supplier (Optional)** still accepts text on the receiving form. Existing confirmed associations and original receipt facts are retained. If a chosen company becomes unavailable before saving, review the error and select another available company or record text. **Issue Equipment** and **Get From Stock** continue to use their existing stock workflows without a Supplier selection. No receipt is inferred for the unit being issued or registered.
 
 ![Receipt History showing DEMO-104 two-laptop delivery, checks and Northlight association.](../v2.2/screenshots/batch-7c/receipt-history.png)
 
-*The original two-laptop receipt is saved with its checks, date, Sam and Supplier. Later associations and readiness history are separate records.*
+*The original two-laptop receipt is saved with its checks, date, Sam and Supplier. Later associations and readiness history are separate records. The combined stock total is now labelled Awaiting Checks Or Preparation; individual stock states are separate.*
 
 ## Assign A Supplier To Existing Devices
 

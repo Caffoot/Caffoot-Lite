@@ -115,7 +115,7 @@ a[aria-disabled="true"]{cursor:default;transform:none!important}
 a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #f47b20;outline-offset:4px}
 /* Light-content focus colour; retain inherited widths and offsets.
    Dark hero/header/footer rules and nested dark panels keep their own colours. */
-:is(.section:not(.dark),.feature-page,.body-content) :is(a,button,summary):focus-visible:not(:where(.feature-bottom *,.install-code *,.install-code-head *)),
+:is(.section:not(.dark),.feature-page,.body-content) :is(a,button,summary):focus-visible:not(:where(.feature-bottom *,.install-code *,.install-code-head *,.installation-copy-bar *)),
 .section:not(.dark) .btn.secondary:focus-visible{outline-color:#9a4410}
 @media(max-width:760px){.section,.section.v21-feature-section{padding:36px 0}}
 

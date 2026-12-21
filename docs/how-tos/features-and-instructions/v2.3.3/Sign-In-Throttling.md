@@ -16,7 +16,7 @@ You need your existing Caffoot Lite username, password and any required authenti
 
 ![Caffoot Lite sign-in in the desktop light theme, showing Sign-In Temporarily Restricted and a server-calculated wait of 15 minutes for a fictional username.](../v2.2.1/screenshots/sign-in-restricted-candidate.png)
 
-*The remaining wait appears in the existing sign-in feedback area after repeated unsuccessful attempts.*
+*The remaining wait appears in the existing sign-in feedback area after repeated unsuccessful attempts. Current sign-in feedback marks this restriction as an error; the wait remains the time shown by Caffoot Lite.*
 
 ## Understand The Wait
 

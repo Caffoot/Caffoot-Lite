@@ -155,7 +155,7 @@ def validate_email_wording(template, subject, body, *, complete):
 
 
 def email_colour_luminance(colour):
-    """Return the relative luminance of a six-digit sRGB colour."""
+    """Measure how light this colour appears so the email can keep text readable."""
     channels = [int(colour[start:start + 2], 16) / 255 for start in (1, 3, 5)]
     linear = [value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
               for value in channels]

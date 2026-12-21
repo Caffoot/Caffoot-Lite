@@ -6,7 +6,7 @@ This changes a recorded quantity, not what physically happened. Use [Return Equi
 
 ![Correct Stock Movement form showing original receipt details, corrected quantity and required reason beside a calculated Before and After stock-impact table, with Cancel and Save Correction actions at the bottom.](../../../development-handovers/evidence/stock-corrections/complete-correction-form-light-1440.png)
 
-*A fictional receipt correction from 20 to 18. The original record and preview remain visible together.*
+*A fictional receipt correction from 20 to 18. The original record and preview remain visible together. The current form describes the corrected stock movement and the supplier details that are kept.*
 
 ## Before You Start
 
@@ -43,7 +43,7 @@ A successful save appends the correction and updates calculated balances togethe
 
 ![A stock correction preview shows original receipt 20, proposed quantity 10, Before and After balances and Ready To Save.](../v2.3.2/screenshots/stock-correction-ready-to-save-desktop-light.png)
 
-*The original receipt remains twenty. This preview proposes effective quantity ten with a reason and before/after balances; Save Correction is still required.*
+*The original receipt remains twenty. This preview proposes effective quantity ten with a reason and before/after balances; Save Correction is still required. The current form describes the corrected stock movement and the supplier details that are kept.*
 
 [Full historical capture: 20-to-10 correction preview.](../v2.2/screenshots/batch-7d/correction-twenty-to-ten.png)
 

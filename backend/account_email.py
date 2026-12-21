@@ -250,7 +250,7 @@ _NOTICE_NEXT = {}
 
 
 def notify_security_change(path, recipients, *, database_path=None):
-    """Report queue admission only; delivery remains optional and untracked."""
+    """Report which notices were accepted for sending, not which arrived."""
     result = {"queued": 0, "coalesced": 0, "notQueued": 0}
     for address in recipients:
         with _NOTICE_LOCK:
@@ -267,7 +267,7 @@ def notify_security_change(path, recipients, *, database_path=None):
                                      database_path=database_path, template_id="account-security-notice")
             except Exception:
                 queued = False
-            # Only an admitted notice can cover subsequent changes for this address.
+            # Wait before sending another notice only if this one was accepted for sending.
             if queued:
                 _NOTICE_NEXT[address] = time.monotonic() + 60
         result["queued" if queued else "notQueued"] += 1

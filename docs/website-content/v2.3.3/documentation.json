@@ -279,9 +279,9 @@
       "id": "optional-features-and-link-to-ipam",
       "slug": "optional-features-and-link-to-ipam",
       "sourcePath": "docs/how-tos/features-and-instructions/v2.3.3/Optional-Features-and-Link-To-IPAM.md",
-      "title": "Optional Features, Basic IPv4 And Link To IPAM",
-      "seoTitle": "Optional Features, Basic IPv4 And Link To IPAM | Caffoot Lite",
-      "description": "Enable optional sections and explicitly link basic IPv4 addresses to IPAM.",
+      "title": "Optional Features, Basic IPv4 And IPv6, And Link To IPAM",
+      "seoTitle": "Optional Features, Basic IPv4 And IPv6, And Link To IPAM | Caffoot Lite",
+      "description": "Enable optional sections, record basic IPv4 or IPv6 addresses and link eligible addresses to IPAM.",
       "categoryId": "infrastructure"
     },
     {
