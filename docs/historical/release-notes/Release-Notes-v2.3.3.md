@@ -101,6 +101,10 @@ No new features have been introduced, and the database structure remains unchang
 - The temporary password form shows missing or mismatched entries beside the affected field and keeps the message visible until the entries are corrected.
 - After a Role change is saved, the message explains which email notices were queued. It does not imply they were delivered and points to Email Settings if you need to check delivery setup.
 
+## Sign In And Setup
+
+- During first-time setup, a reserved name is explained beside **Username**. The error stays visible if another reserved name is entered, and keyboard focus remains distinct from the red error border.
+
 ## Help And Guides
 
 - Improved sign-in and authenticator troubleshooting guidance.
