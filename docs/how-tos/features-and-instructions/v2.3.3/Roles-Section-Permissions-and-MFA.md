@@ -168,9 +168,9 @@ Staff Member cannot be removed. An additional role may be assigned before MFA en
 
 An Edit override may increase access above the roles, so it needs the same care as granting a role. A Read override can intentionally limit inherited Edit. Other sections keep their own permissions; changing Devices does not grant Staff Members, IPAM or IT Assets rights.
 
-![Review Access Change for dave.example showing before and after section access, one affected account, two sessions to end, Cancel and Confirm Change.](../v2.2/screenshots/batch-7b/access-change-review.png)
+![Review Access Change for a proposed Racks permission change affecting one account and one session.](screenshots/access-change-review-current.png)
 
-*Dave’s proposed Racks change replaces the Read override with Inherit, giving effective Edit. One account and two stored sessions would be affected. This preview was cancelled.*
+*Review the before-and-after access and the number of sessions affected. This fictional change was cancelled.*
 
 ## Create And Maintain Roles
 
@@ -278,9 +278,9 @@ Use an assisted reset when a non-administrator needs a temporary password. You n
 
 Caffoot Lite records the administrator, affected account and change in the audit trail. Passwords and authenticator values stay out of the audit record.
 
-![Reset Password dialogue showing empty password fields, a session and recovery warning, and both actions.](../v2.3.2/screenshots/staff-reset-password-desktop-light.png)
+![Reset Password with empty temporary password fields, Before Continuing and both actions.](screenshots/staff-reset-password-current.png)
 
-*Reset Password for Alex Morgan, before entering a temporary password.*
+*Read Before Continuing before entering a temporary password. No password has been reset.*
 
 ## Set Up And Use MFA
 
@@ -326,13 +326,13 @@ Removal is unavailable for Administrators, accounts with any enabled additional 
 
 *Jamie has the baseline Staff Member role and no wider grants. The password fields are empty and voluntary enrolment has not begun.*
 
-![My Account Security with MFA Enabled, expanded Remove MFA, empty Current Password and Current Authenticator Code fields and Confirm MFA Removal.](../v2.2/screenshots/batch-7b/account-mfa-removal-eligible.png)
+![My Account Security with MFA Enabled and an optional Remove MFA form showing empty password and code fields.](screenshots/account-mfa-removal-eligible-current.png)
 
-*Priya’s enrolled MFA is optional for her baseline-only access. The expanded removal form has empty password and authenticator fields; no removal has been submitted.*
+*An eligible account sees Remove MFA. The empty credentials show that removal has not been submitted.*
 
-![Administrator My Account Security showing Administrator account role and MFA Enabled, with no Remove MFA control.](../v2.2/screenshots/batch-7b/account-mfa-removal-protected.png)
+![Administrator My Account Security showing MFA Enabled without a Remove MFA action.](screenshots/account-mfa-removal-protected-current.png)
 
-*This administrator’s MFA is mandatory. Security shows MFA Enabled and provides no Remove MFA action.*
+*This administrator must retain MFA. The Security tab does not offer Remove MFA.*
 
 ## Change Your Password Safely
 

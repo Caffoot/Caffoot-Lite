@@ -175,9 +175,9 @@ On a narrow screen, scroll inside **Reassign Device** to reach the preparation c
 
 Devices-only handover needs Devices Edit. A Device with recorded stock history also requires IT Assets enabled and IT Assets Edit. Use [Associated Equipment And Direct Handover](Associated-Equipment.md#reassign-a-workstation-directly) for the full missing-accessory scenario and recovery guidance. [Correct Movement](IT-Assets-Correct-Movement.md) handles eligible stock-recording mistakes separately. A new holder can raise a separate ticket after a valid assignment. [Ticket privacy after handover](Service-Desk-Administration.md#what-happens-to-service-desk-tickets-when-equipment-changes-hands)
 
-![AST-LAP-015 showing current Sarah custody and retained ended Alex assignment after confirmed preparation and reassignment.](../v2.2/screenshots/batch-7d/direct-handover-saved.png)
+![Device Details showing current custody, an ended assignment and Movement History after direct handover.](screenshots/device-current-custody-and-movement-history.png)
 
-*This separate AST-LAP-015 demonstration records a checked direct handover from Alex to Sarah on 27/11. It has no storeroom return and does not replace the AST-LAP-014 return/reissue journey.*
+*This separate direct handover changes the holder without returning the Device to stock. The ended assignment remains visible in history.*
 
 ![AST-LAP-014 Assigned To showing current Sarah Lewis and closed Alex Morgan physical custody.](../v2.2/screenshots/batch-7c/same-device-sarah-history.png)
 
@@ -198,9 +198,9 @@ My Equipment is for a person signing in with a login linked to an active Staff M
 
 ### Find Equipment And Open Details
 
-![My Account Overview for a fictional Staff Member with the Open My Equipment shortcut.](../v2.3.2/screenshots/my-equipment-shortcut-desktop-light.png)
+![My Account Overview showing the Open My Equipment shortcut and Defaults to username guidance.](screenshots/my-equipment-shortcut-current.png)
 
-*Open My Equipment brings you to the personal and Department lists.*
+*Open My Equipment is a shortcut to the personal equipment view. It does not grant additional access.*
 
 1. In **Search Equipment**, enter part of a name, type, manufacturer, model or operating system. Use **Equipment Type** or **Equipment Kind** to narrow both tables. **Clear Filters** restores the full list your account can see.
 2. On a narrow screen, **Details** and, where available, **Report A Problem** appear beside or below the equipment name. Scroll each table horizontally to view the other equipment information, including **Assigned Date**.

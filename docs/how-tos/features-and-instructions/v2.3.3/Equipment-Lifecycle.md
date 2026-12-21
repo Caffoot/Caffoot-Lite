@@ -62,9 +62,9 @@ All four dates are optional. Enter a valid calendar date. Purchase Date and Orig
 
 For example, AST-LAP-014 retains its original first-service date of 05/11/2026 after reissue. With a three-year Laptop lifespan, its replacement falls in 2029 rather than restarting at Sarah’s issue. The fictional purchase date is 03/11/2026 and warranty date is 15/12/2026.
 
-![AST-LAP-016 Reissue Existing Device showing future first-service date rejection with Lifecycle disabled.](../v2.2/screenshots/batch-7d/first-service-future-rejected-while-off.png)
+![Reissue Existing Device showing a future first-service date rejected while Equipment Lifecycle is off.](screenshots/stock-first-service-future-rejected-lifecycle-off.png)
 
-*A qualifying first issue still rejects a future date with Lifecycle off. Correct Date Issued and try again. The rejection does not save custody or the first-service date.*
+*Turning off Equipment Lifecycle does not permit a future first-service date. Correct the date before saving the reissue.*
 
 For example, after a valid first issue of AST-LAP-016 to Priya on 27/11/2026 while Lifecycle is off, re-enable Lifecycle and check that **Original In Service Date** is 27/11/2026.
 

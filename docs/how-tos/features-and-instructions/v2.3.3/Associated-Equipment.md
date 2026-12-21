@@ -110,9 +110,9 @@ To reassign a Device directly, you need **Devices Edit**. If the Device has stoc
 
 *This separate direct-handover draft leaves Sarah as current holder until the complete save succeeds. Working and data-preparation checks are mandatory. It is cancelled, so no new handover is recorded.*
 
-![AST-LAP-015 showing current Sarah custody and retained ended Alex assignment after confirmed preparation and reassignment.](../v2.2/screenshots/batch-7d/direct-handover-saved.png)
+![Device Details showing current custody, an ended assignment and Movement History after direct handover.](screenshots/device-current-custody-and-movement-history.png)
 
-*This separate AST-LAP-015 demonstration records a checked direct handover from Alex to Sarah on 27/11. It has no storeroom return and does not replace the AST-LAP-014 return/reissue journey.*
+*This separate direct handover changes the holder without returning the Device to stock. The ended assignment remains visible in history.*
 
 ## Relationship And Cancellation Limits
 

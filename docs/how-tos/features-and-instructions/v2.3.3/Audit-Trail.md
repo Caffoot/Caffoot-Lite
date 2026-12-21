@@ -150,13 +150,13 @@ Public failures show **Unauthenticated**, without claiming an actor account. For
 
 To review these events, select **Security** under **Area** in **All Activity** and open **View Details**. Compare **Performed By**, **Result** and, for rejected normal sign-ins with a lookup result, **Target Account**.
 
-![Failed sign-in Activity Details showing Unauthenticated, Result Failed and the target account Morgan.Reed.](../../../development-handovers/evidence/audit-account-security/rejected-sign-in-details-light-1440.png)
+![Rejected sign-in Activity Details showing the attempt recorded as Failed and a target account.](screenshots/audit-rejected-sign-in-current.png)
 
-*The fictional account Morgan.Reed was targeted. The record does not identify who supplied the credentials.*
+*The audit entry identifies the account targeted by the attempt, not who entered the credentials.*
 
-![Completed sign-in Activity Details showing the recorded account and a Succeeded result.](../../../development-handovers/evidence/audit-account-security/completed-sign-in-details-light-1440.png)
+![Successful sign-in Activity Details showing the recorded account and a Succeeded result.](screenshots/audit-completed-sign-in-current.png)
 
-*A completed sign-in identifies the account that received a full session.*
+*A completed sign-in identifies the account that received a full session. It does not show credentials.*
 
 First-administrator creation shows **Initial setup**, setup MFA confirmation shows **Setup operation**, and host recovery shows **Local host operator**. These and **Unauthenticated** and **Application upgrade** remain available in the actor filter but are not counted as people when they describe an operation rather than an identified account. An absent historical action or result is **Not Recorded**; it is never assumed to have succeeded. Existing historical records are not rewritten.
 

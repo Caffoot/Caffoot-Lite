@@ -10,9 +10,9 @@
 
 Employees do not need general access to inventory, the staff directory or the Service Desk to use these personal views. An active linked Staff record lets the employee open **My Tickets**, even with Devices and IT Assets off. Current assignment determines equipment ticket access; General IT Requests follow the requester rules below. If the equipment picker is empty, correct a genuine assignment through the existing workflow where appropriate. [Employee instructions](Service-Desk-Tickets.md#raise-a-support-request)
 
-![Employee Department Tickets in Purchasing with its current shared-equipment support requests.](../../../development-handovers/evidence/employee-service-desk/department-tickets-desktop-light.png)
+![Employee Department Tickets showing Shared With My Department and the Created By column.](screenshots/department-tickets-with-creator.png)
 
-*Verify the view using an employee’s signed-in account. The Department name identifies the active shared audience.*
+*Department Tickets shows the current shared requests for the selected Department. Created By identifies who recorded the ticket.*
 
 ### General IT Requests And Requester Privacy
 

@@ -90,9 +90,9 @@ A physical return, reassignment, write-off or reissue ends the previous employee
 4. Use **Sort By** to choose the newest or oldest update first, or the highest ticket number first. Use **Previous** and **Next** when there are multiple pages. If the table is wider than your screen, scroll it sideways to reach **Actions**.
 5. Select a ticket number or **Open**. **Overview** shows the reported problem, equipment, requester, status, category, priority and technician. It also shows the affected software if recorded, the reason for an On Hold ticket and the resolution note for a Closed ticket. **Updates** shows the conversation and permitted files. **History** shows the people and dates behind the employee-visible changes. Select **Close Window** to return to the list.
 
-![Department Tickets in Purchasing showing the status cards and the seven-column ticket list.](../../../development-handovers/evidence/employee-service-desk/department-tickets-desktop-light.png)
+![Employee Department Tickets showing Shared With My Department and the Created By column.](screenshots/department-tickets-with-creator.png)
 
-*Department Tickets shows requests for Purchasing’s current shared equipment.*
+*Department Tickets shows the current shared requests for the selected Department. Created By identifies who recorded the ticket.*
 
 ![Alex’s Department Tickets with the shared printer request, unread badge, All Tickets filter and current technician.](../v2.2/screenshots/batch-7e/department-tickets-unread.png)
 
@@ -116,17 +116,17 @@ For example, Casey and Jordan are both current members of a Department with a sh
 
 If your Department membership or equipment custody changes, the same existing access rules determine which tickets and replies can appear. An unread badge cannot provide access to an earlier holder's conversation. See [Who Can See A Ticket?](#who-can-see-a-ticket) and [Unread Reply Administration](Service-Desk-Administration.md#understand-unread-indicators).
 
-![Department Tickets with an unread count beside My Tickets, the Department Tickets tab and the ticket number.](../../../development-handovers/evidence/stage-6-6-batch-2/screenshots/unread-department-tickets-desktop-light.png)
+![Department Tickets showing unread badges on My Tickets, the Department Tickets tab and the ticket itself.](screenshots/department-tickets-unread-current.png)
 
-*The sidebar and tab count tickets. The number beside the ticket reference counts replies on that ticket.*
+*The sidebar and tab count tickets with unread replies. The badge by the ticket tells you how many replies on that ticket are unread.*
 
-![Employee ticket Overview with Updates unread badge still present and the current shared-equipment request.](../v2.2/screenshots/batch-7e/overview-retains-unread.png)
+![Employee Ticket Details Overview with an unread badge still visible on Updates.](screenshots/employee-overview-retains-unread.png)
 
-*Opening Overview leaves Alex’s unread reply outstanding. The Updates badge is not an automatic acknowledgement.*
+*Opening Overview does not acknowledge an unread reply. The badge stays on Updates.*
 
-![Employee Updates showing the IT question and Reply To IT after Alex’s own unread acknowledgement.](../v2.2/screenshots/batch-7e/updates-acknowledges-own-read.png)
+![Employee Updates showing a technician’s question and the Reply To IT field.](screenshots/employee-updates-it-question.png)
 
-*Only the successfully loaded Updates conversation acknowledges Alex’s own unread messages. Other eligible accounts keep their independent state.*
+*Opening Updates marks this employee’s successfully loaded replies as read. Other eligible accounts keep their own unread state.*
 
 A later IT reply creates a new unread state for Alex even though he previously acknowledged Updates. Counts follow current eligible tickets and each account’s read receipts.
 
@@ -141,13 +141,13 @@ Switching between the ticket tabs keeps your unsent reply and selected attachmen
 
 For Department tickets, other authorised current members can read your replies and download their attachments. Employee replies are shared with the ticket’s audience. If **Send Reply** is rejected because the ticket has since closed, review its current details and reopen it before retrying. If a file is rejected, choose a valid file or send the reply without it.
 
-![Ticket Conversation with a shared technician reply and an employee Reply To IT field.](../../../development-handovers/evidence/employee-service-desk/ticket-updates-desktop-light.png)
+![Employee Updates showing a technician’s question and the Reply To IT field.](screenshots/employee-updates-it-question.png)
 
 *Updates shows the shared conversation and the reply form for an active ticket.*
 
-![Employee Updates with Alex’s sent reply, fictional-printer-steps.txt download and the Reply To IT form.](../v2.2/screenshots/batch-7e/employee-reply-and-safe-file.png)
+![Employee Updates showing the sent reply, a fictional text attachment and Reply To IT.](screenshots/employee-ticket-updates-current.png)
 
-*Alex’s employee reply and the fictional text attachment are saved in the permitted conversation. Reply To IT is available for another message; attachments share the same current Department audience.*
+*The reply and attachment are available to the current permitted Department audience. Reply To IT remains available on this active ticket.*
 
 ![Closed employee ticket with rejected stale reply message, no active reply form and Reopen Ticket.](../v2.2/screenshots/batch-7e/closed-ticket-reply-protection.png)
 
@@ -313,9 +313,9 @@ The ticket number and subject form the primary heading. **Device / Asset** appea
 
 If a colleague changes the ticket while a technician action is open, the application reloads the current details and shows a conflict message. Review the latest status or classification before trying again.
 
-![IT Ticket Details Overview with Device / Asset: Reception Laptop beneath the ticket number and subject, smaller requester/status/priority metadata, and the Equipment & Requester panel.](../../../development-handovers/evidence/milestone-01-final-native-corrections/tickets/service-desk-ticket-overview.png)
+![IT Ticket Details Overview showing a linked Device, creator and requester information, and the current footer actions.](screenshots/it-ticket-overview-linked-device.png)
 
-*Overview retains the three tabs, Equipment & Requester panel and footer actions. Priority and category are corrected within Ticket Information.*
+*Overview shows the linked equipment and distinguishes who created the ticket from who requested help.*
 
 ![IT Ticket Details History retaining the same Reception Laptop equipment header above the attributed ticket events.](../../../development-handovers/evidence/milestone-01-final-native-corrections/tickets/service-desk-ticket-history.png)
 

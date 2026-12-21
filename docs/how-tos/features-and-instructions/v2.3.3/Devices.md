@@ -278,9 +278,9 @@ Available tabs and fields depend on type, recorded information, enabled features
 
 *The saved switch Overview with Devices Read and Racks Read. No editing controls are available.*
 
-![Device Details Hardware tab for training-switch-01 with fictional manufacturer, model and serial number.](../v2.2/screenshots/batch-7a/devices-details-hardware.png)
+![Read-only Device Details Hardware tab for Workshop Switch showing Manufacturer, Model and Serial Number.](screenshots/device-details-hardware-read-current.png)
 
-*Hardware records describe the fictional switch; they do not discover its specification.*
+*Hardware Details shows the recorded values. Caffoot Lite does not discover the specification from the equipment.*
 
 ![Read-only Network tab for training-basic-printer showing primary IP 192.0.2.30 and subnet 192.0.2.0/24 after explicit linking.](../v2.2/screenshots/batch-7a/devices-details-network.png)
 
@@ -412,19 +412,19 @@ For a VM, choose its purpose, physical host and virtual allocations on **General
 
 You need Devices to be enabled, Devices Edit and any required MFA. Open **Add Device** or edit an existing physical or virtual Server, then select **Software & Firmware**. On wide desktop windows, **Operating System / Platform**, **Installed Software** and **Server Services** appear in three columns. Smaller windows use two columns or a single column without changing the fields. A physical hypervisor's ordinary OS card stays hidden; its software and services share the available row. Other Device tabs keep their usual width. The header, tabs and Save Device/Cancel controls remain available while the body scrolls.
 
-![Server Software & Firmware tab with Operating System / Platform, Installed Software and Server Services side by side.](../../../development-handovers/evidence/device-editor-storage-software/after-server-software-light-1440.png)
+![Server Software & Firmware showing Operating System / Platform, Installed Software and Server Services.](screenshots/device-server-software-and-firmware.png)
 
-*On a wide screen, all three panels are visible together. This example has no operating system or installed software selected.*
+*On a wide screen you can see the three panels together. Record the information available for the Device.*
 
 To record an existing title or service, search its picker and tick the applicable item. **Manage Installed Software** and **Manage Server Services** open the existing catalogue managers. Enter a **Software Name** or **Server Service Name**, then select **Add** to add a catalogue entry, or the labelled rename and remove controls on a row. **Done** returns to your Device draft. These controls do not change OS filtering, host eligibility or the safeguards on existing records. Use **Save Device** to keep selections made on the draft.
 
-![Manage Installed Software with Add, Rename, Remove and Done controls and a training entry.](../v2.3.1/screenshots/3aa6576-dhcp-catalogues/570-manage-installed-software-light-1440.png)
+![Manage Installed Software with a visible Software Name field and catalogue actions.](screenshots/device-manage-installed-software.png)
 
-*Manage Installed Software maintains the available software options.*
+*Use Manage Installed Software to maintain the catalogue. Done closes the manager.*
 
-![Manage Server Services with Add, Rename, Remove and Done controls and a training entry.](../v2.3.1/screenshots/3aa6576-dhcp-catalogues/570-manage-server-services-light-1440.png)
+![Manage Server Services with a visible Server Service Name field and catalogue actions.](screenshots/device-manage-server-services.png)
 
-*Manage Server Services maintains the available server roles; it does not start a service.*
+*This manager records the available Server Service names. It does not start a service on a Server.*
 
 1. Choose **+ Add Software** or **+ Add Server Service**. The existing inline editor opens across the full width above the cards, with focus on its name field. Only one quick-add editor can be open at a time. The other Add button is unavailable until you finish or cancel.
 2. Enter a unique name of at most 100 characters. Software also needs at least one applicable Device type; the current type is selected by default. Choose additional types only where appropriate. A Server Service has only a name field.
@@ -435,13 +435,13 @@ To record an existing title or service, search its picker and tick the applicabl
 
 For example, on a training Server, add **Fictional Baseline Monitor** with **Server** selected, then use **+ Add Server Service** to enter **Fictional Baseline Service**. Confirm each catalogue addition with **Add & Select** and choose **Save Device** when the Device is ready. This records inventory information; it neither installs software nor starts a service.
 
-![Add Software row above the three server panels, with a software name, Server selected, and Add & Select and Cancel buttons.](../../../development-handovers/evidence/device-editor-storage-software/after-add-software-light-1440.png)
+![Add Software with a visible Software Name field, Server selected and Add & Select and Cancel.](screenshots/device-add-software.png)
 
-*Choose the Device types that should offer this title. Here, Server is selected for the fictional software.*
+*Choose the Device Types that should offer the software, then use Add & Select to add it to this draft.*
 
-![Add Server Service row with a name field, Add & Select and Cancel; the previously added software remains ticked below.](../../../development-handovers/evidence/device-editor-storage-software/after-add-service-light-1440.png)
+![Add Server Service with Server Service Name, Add & Select and Cancel, with existing software still selected.](screenshots/device-add-server-service.png)
 
-*Adding a service asks only for its name. The earlier software selection is still in the Device draft.*
+*Enter the name of the service. The previous software selection remains in the Device draft.*
 
 ## Shelves And Recorded Software
 
@@ -535,9 +535,9 @@ For example, a physical branch Router with 24 total ports and 8 PoE ports shows 
 
 *Record the actual Ethernet port total and, when known, the number capable of supplying PoE.*
 
-![Saved Hardware Details for a physical Firewall showing 8 total ports, All Ports Support PoE, 8 PoE ports and 0 non-PoE ports.](../../../development-handovers/evidence/poe-physical-network/firewall-details-light-1440.png)
+![Firewall Hardware & Lifecycle showing eight ports, All Ports Support PoE and the calculated port counts.](screenshots/device-firewall-hardware-poe.png)
 
-*All ports supply power on this fictional Firewall. Hardware Details calculates the two counts from the saved total and capability.*
+*For the fictional Firewall, all eight ports support PoE. The two counts are calculated from the saved total and capability.*
 
 ## Record Additional Physical Hardware Specifications
 
@@ -597,9 +597,9 @@ These lists provide reusable classifications and location names. A Location is d
 
 Names must be non-empty, at most 100 characters and unique without case differences. **Unknown** is protected; **Racked** is not a valid new managed Location. A catalogue rename is a shared inventory change, so use it for a real correction rather than to move one Device. Ordinary Device identity protection remains in force for individual edits; do not assume a catalogue action is an authorised way to convert assigned equipment into a different kind of item.
 
-![Manage Device Types filtered to Server, showing Server and Virtual Machine entries and the warning that in-use deletion changes affected Devices to Unknown.](../v2.2/screenshots/batch-7a/devices-manage-types.png)
+![Manage Device Types filtered to Server, showing Server, Virtual Machine and a warning about in-use types.](screenshots/device-types-filtered-current.png)
 
-*Manage Device Types filtered to Server shows affected counts and shared catalogue actions. Unknown remains protected.*
+*The warning explains what deleting an in-use type would do to its Devices. Unknown remains protected.*
 
 ## Maintain Hardware, Software And Service Catalogues
 
@@ -614,13 +614,13 @@ Names must be non-empty, at most 100 characters and unique without case differen
 
 Record actual software and services by editing the Device and saving the relevant selections. Changing suggestions or type/OS filters never proves installation or removal. Selections in the **Previously recorded** section marked **review** remain saved until deliberately unticked. If a catalogue edit is rejected, your change is not saved. If the save succeeded but the list could not refresh, reload the catalogue to see the saved change. Check which outcome the message reports before retrying. If you are adding from the Device editor, use the [inline retry and save steps](#server-software-and-firmware) without reopening your draft. Use fictional *Training Tools* as a planning example, but record only real verified titles on your equipment.
 
-![Manufacturers catalogue filtered to Training Instruments, marked Recorded, with View Devices and Edit actions.](../v2.2/screenshots/batch-7a/devices-representative-catalogue.png)
+![Manufacturers catalogue filtered to a Recorded manufacturer, with View Devices and Edit.](screenshots/device-recorded-manufacturer-current.png)
 
-*The manufacturer catalogue is a representative example; software and service catalogues have their own written procedures.*
+*Recorded identifies a manufacturer already used on a Device, rather than a built-in suggestion.*
 
-![Remove Software confirmation naming Training Tools and training-host-01, explaining that the in-use software cannot be removed until its assignments are updated.](../v2.2/screenshots/batch-7a/devices-blocked-removal.png)
+![Remove Software warning explaining why an installed title cannot be removed while it is in use.](screenshots/device-software-removal-blocked.png)
 
-*Training Tools cannot be removed while training-host-01 records it as installed.*
+*Change the saved installation record first if the Device no longer uses the software; the catalogue cannot erase that record.*
 
 ## Record A DHCP-Assigned Device
 

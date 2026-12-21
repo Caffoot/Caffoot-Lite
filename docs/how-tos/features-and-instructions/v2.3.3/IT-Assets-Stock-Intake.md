@@ -96,9 +96,9 @@ A successful receipt adds every received unit to Physically Held. Only explicitl
 
 The existing item's common specifications remain unchanged. Earlier receipts, registered Devices and assignments keep their own identity and history. An identical **New Stock Entry** is rejected with a message directing you to **Receive More Of An Existing Item**. A genuinely different specification needs a new item instead.
 
-![Receive More Of An Existing Item for Aster Travel 14, with immutable item summary and unsaved extra quantity one.](../v2.2/screenshots/batch-7c/receive-existing.png)
+![Receive More Of An Existing Item showing the saved laptop identity and a draft quantity.](screenshots/stock-existing-laptop-receipt-1440.png)
 
-*Receive More retains the laptop’s matching identity and shared specifications. This extra delivery draft is cancelled; the saved journey remains two laptops.*
+*An additional receipt uses the existing item’s identity and shared specifications; it is not a new stock item. The draft does not change saved totals.*
 
 ## Understand Stock Inventory
 
@@ -146,9 +146,9 @@ For example, fictional Aster Services receives ten identical keyboards and check
 
 The quantity form cannot change the registered Ready portion of a computer item's balance. Use the relevant individual Device workflow for registered machines. It also cannot bypass preparation requirements for returned units. A rejected change leaves the saved readiness intact. **Cancel**, changing stock tabs or leaving the changed form may prompt you to **Keep Editing** or **Discard Changes**. Neither choice saves a readiness change; use **Save Readiness Change** to do that.
 
-![Keyboard Stock Item Details with held fifty, Ready eight, awaiting forty-two and minimum stock level ten.](../v2.2/screenshots/batch-7c/readiness-eight-of-fifty.png)
+![Stock Inventory showing the keyboard totals and the Stock Item Details section.](screenshots/stock-low-stock-details-1440.png)
 
-*Fifty keyboards are physically held; only eight are Ready against minimum ten. The minimum compares Ready units, rather than the full held quantity.*
+*The minimum stock level compares the Ready count with the threshold, not the total quantity physically held.*
 
 ## Move Ready Stock Back For Rechecking
 

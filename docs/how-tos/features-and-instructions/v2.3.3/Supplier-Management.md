@@ -56,9 +56,9 @@ Choose **Company-wide Contact** or select one or more locations, but not both. A
 
 *A company name is enough to save a Supplier. Choose Add Contact to enter any contacts you already have.*
 
-![Supplier Details Overview with company information and actions beside the heading.](../../../development-handovers/evidence/stage-6-6-batch-3/screenshots/supplier-details-light-1440.png)
+![Supplier Details Overview showing the saved description, status and related-record counts.](screenshots/supplier-overview-description.png)
 
-*Overview brings company information, status and permitted related records together.*
+*Read the saved description on Overview before using the available edit or related-record actions.*
 
 ## Manage Supplier Categories
 

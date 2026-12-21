@@ -41,9 +41,9 @@ If the entire rack fits on your screen, you can see it without scrolling inside 
 
 Focus the elevation and use the keyboard to reach lower units, including **U1**. Scroll cues reflect the actual rendered overflow and update after resizing. During a drag, keep the pointer near the visible top or bottom edge to scroll the elevation. If the page is partly scrolled, use the part of the elevation visible on screen. Re-rendering keeps the elevation's scroll position within its current limits. Existing placement validation still rejects collisions and out-of-range positions; an expanded view does not create more rack capacity or change saved placements.
 
-![Full-page front rack elevation of a fictional 18U cabinet showing U18 through U1 alongside capacity and available-position controls.](../../../development-handovers/evidence/history-racks-poe/after-rack-18u-light-1440.png)
+![Full front elevation for a fictional 18U rack, with capacity and available positions.](screenshots/rack-18u-front-current.png)
 
-*Full-page view of an 18U cabinet. On a shorter screen, scroll within the elevation to reach the lower units.*
+*The front elevation shows the recorded units. On a shorter screen, scroll within the elevation to reach the lower positions.*
 
 **Rack Inventory** utilisation counts each numbered U once across both faces. **Overview → Capacity** combined face utilisation counts front and rear separately. A 12U rack has 12 physical U and 24 face-U; 3U occupied at the same height on each face is 3 occupied numbered U in the inventory card and 6 occupied face-U in the combined figure. Vertical rails do not consume central U. These are inventory estimates using the records available to the view.
 
@@ -51,13 +51,13 @@ Focus the elevation and use the keyboard to reach lower units, including **U1**.
 
 *Rack Inventory records enclosure dimensions and occupied numbered U across both faces.*
 
-![Read-only Training Rack Front elevation showing training-switch-01 at U10, training-host-01 at U7–U8 and two shelves.](../v2.2/screenshots/batch-7a/racks-front-read-only.png)
+![Read-only Training Rack Front showing saved equipment and capacity without placement controls.](screenshots/rack-front-read-only-current.png)
 
-*Front elevation under Racks Read: inspect saved equipment and capacity without placement or drag controls.*
+*Racks Read lets you inspect saved placements and available capacity without moving equipment.*
 
-![Read-only Training Rack Rear elevation with Training Patch Panel at U10 and Training Rear PDU on the right 0U rail.](../v2.2/screenshots/batch-7a/racks-rear-read-only.png)
+![Read-only Training Rack Rear showing the patch panel and right-hand 0U PDU.](screenshots/rack-rear-read-only-current.png)
 
-*Rear elevation shows the patch panel and Right 0U PDU; left and right are viewed from the selected face.*
+*The rear view identifies the patch panel and the right-hand rail as seen from this face.*
 
 ## Choose How The Device Is Installed
 
@@ -103,9 +103,9 @@ For example, a 1U *training-switch-01* at Front U10 occupies U10 alone. A 2U *tr
 
 Caffoot Lite checks that you can still edit the Device and that its record has not changed. If someone else is editing it, the record has changed or the new position overlaps equipment (including equipment you cannot see), the original placement is kept. If the move saves but the view cannot refresh, reload and check the saved position before trying again.
 
-![Place Device / Horizontal Accessory at U11 with training-switch-01, Front, Start U11 and read-only height 1U.](../v2.2/screenshots/batch-7a/racks-device-placement.png)
+![Place Device / Horizontal Accessory with an existing Device, Front, Start U11 and the recorded 1U height.](screenshots/rack-device-placement-current.png)
 
-*Place an existing Device at a free Front position. Its recorded 1U height is read-only in this form; the proposed move is unsaved.*
+*Choose the position on the selected face. The height comes from the Device, and this draft has not been saved.*
 
 ![Place Device / Horizontal Accessory showing a 12U, 24-port Patch Panel on the Front face, with the red warning beneath Start U.](screenshots/rack-patch-panel-no-position.png)
 
@@ -149,9 +149,9 @@ If removal is rejected by type/mounting validation or a protected relationship, 
 6. Open an existing accessory to use **Edit Horizontal Accessory Placement**. Review its type, Name, Face, Start U, Height and any port count, then **Save Changes**. Use **Cancel**, the header close button or Escape to leave the editor. For changed fields, **Keep Editing** retains the draft; **Discard Changes** leaves the saved placement unchanged.
 7. Dragging a supported horizontal accessory to a valid new position saves immediately on drop, subject to the same collision checks. Devices resting on a shelf derive its current position; they do not acquire separate U slots when the shelf moves.
 
-![Horizontal Accessory placement for Training Additional Patch Panel at Front U1, height 1U and 24 patch-panel ports.](../v2.2/screenshots/batch-7a/racks-accessory-placement.png)
+![Horizontal Accessory draft showing a 24-port patch panel at Front U1 and a height of 1U.](screenshots/rack-accessory-placement-current.png)
 
-*A horizontal patch panel uses central U space on the selected face; this placement is an unsaved draft.*
+*A horizontal patch panel takes up central U space on its selected face. This proposed placement has not been saved.*
 
 <a id="read-and-use-the-vertical-rails"></a>
 
@@ -231,9 +231,9 @@ Before removing the shelf, Caffoot Lite checks the preview against the current s
 
 Correcting a measurement is different from recording a physically replaced enclosure or moving equipment. It does not transfer Devices automatically and does not override collision, type or relationship safeguards.
 
-![Confirm Rack Specification Correction dialog warning that mounted equipment will not be moved, above the Training Rack correction draft.](../v2.2/screenshots/batch-7a/racks-specification-correction.png)
+![Confirm Rack Specification Correction warning that mounted equipment will not be moved.](screenshots/rack-specification-correction-current.png)
 
-*Review a proposed width correction from 600 to 650 mm. Mounted equipment will not move; this correction has not been confirmed.*
+*Review the 600-to-650 mm width correction. Existing placements will not move, and this correction has not been confirmed.*
 
 <a id="remove-an-independent-accessory"></a>
 

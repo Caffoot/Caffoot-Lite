@@ -44,13 +44,13 @@ You need Suppliers Edit. First check the company's Issues list for an existing r
 5. Under **Associated Contacts**, tick any of the company's active contacts who are handling the issue. You can select none, one or several.
 6. Choose **Add Issue**. The saved record starts **Open**. If validation rejects a field, fix the reported problem and save again. The footer **Cancel**, header close button and **Escape** use the standard discard confirmation when there are unsaved changes. Choose **Keep Editing** to continue or **Discard Changes** to leave without saving the Issue.
 
-![Desktop light Add Supplier Issue dialog with Issue Title, Issue Category, Main Description and Associated Contacts](../../../development-handovers/evidence/stage-4-batch-42/images/add-issue-light-1440.png)
+![Empty Add Supplier Issue dialogue showing Issue Title, Issue Category, Description and Associated Contacts.](screenshots/supplier-issue-add-blank.png)
 
-The creation form sets Open automatically. It lets you link active contacts and leave the category blank.
+*You can link active contacts and leave Issue Category blank. The saved issue starts Open.*
 
-![Add Supplier Issue with title, description, Jo Patel and Delivery Documentation category.](../v2.2/screenshots/batch-7c/supplier-issue-add.png)
+![Add Supplier Issue showing a completed draft with a selected category and contact.](screenshots/supplier-issue-add-populated.png)
 
-*The Issue is still a draft; its inline Delivery Documentation category has already been saved separately. No stock or employee ticket changes result.*
+*The Issue has not been submitted. Its category is managed separately, and the draft does not alter stock or Service Desk tickets.*
 
 ## Find And Update An Existing Issue
 
@@ -116,9 +116,9 @@ Issue Title is required and allows up to 160 characters. Description and each da
 
 **No Issues Match These Filters** is different from **No Active Supplier Issues** on the recent Dashboard. Clear both status/category filters to inspect completed records. **No Contacts Available.** does not prevent an otherwise valid Issue with no contact links. **No Updates Yet.** is valid before a dated update is added. Cancelling an unsaved Issue or update leaves saved records unchanged, while an inline category already saved remains in its separate catalogue. Reopen after a stale-save rejection and review the current version before reapplying text; do not create another Issue to bypass it.
 
-![Supplier Issue form showing a changed-record rejection while the unsaved update remains visible.](../v2.2/screenshots/batch-7c/supplier-issue-stale-rejected.png)
+![Supplier Issue Details showing a red changed-record error and the retained unsaved description.](screenshots/supplier-issue-stale-save.png)
 
-*A separately saved company note makes this Issue form stale. Its attempted update is rejected; refresh and review current information before trying again.*
+*A newer save makes this draft out of date. The application rejects the save and retains the draft so you can compare it with the latest record.*
 
 ## Review Retention And Audit
 

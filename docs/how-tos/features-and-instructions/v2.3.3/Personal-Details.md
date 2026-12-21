@@ -35,9 +35,9 @@ Select **Close** (the window close control) or press Escape. When personal detai
 
 Escape in a nested role or password dialogue acts on that dialogue first. Mandatory session termination still takes precedence; a personal draft cannot keep an ended session open. Unsaved drafts are held in the open dialogue, not a recovery store; do not rely on them surviving page reload or session termination.
 
-![Unsaved Personal Details confirmation over Manage alex.morgan, offering Keep Editing and Discard Changes and warning that continuing will lose the personal edits.](../v2.2.1/screenshots/unsaved-personal-details.png)
+![Unsaved Personal Details offering Keep Editing and Discard Changes.](screenshots/unsaved-personal-details-current.png)
 
-*Keep Editing retains the draft; Discard Changes closes without saving those personal edits. Saved role, permission and account changes remain in effect.*
+*Keep Editing returns to the draft, where you can save it. Discard Changes closes without saving the personal edits; separately saved account changes are unaffected.*
 
 ## Choose A Display Name
 

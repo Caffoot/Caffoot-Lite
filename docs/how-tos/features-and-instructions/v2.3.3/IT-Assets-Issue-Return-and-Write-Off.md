@@ -76,13 +76,13 @@ The Department holds one shared allocation of eight. Its ten Staff Members do no
 
 **Cancel** leaves an unsaved form without issuing equipment. Where a discard prompt appears, choose **Keep Editing** to retain your entries or confirm discarding them. In the final confirmation, **Back To Edit** restores the same form values; it is the route to check dates, notes or selections before saving.
 
-![Issue Equipment draft with eight keyboards, Alex Morgan and the original issue date.](../v2.2/screenshots/batch-7d/quantity-issue-draft.png)
+![Issue Equipment draft for eight keyboards to a fictional Department.](screenshots/stock-eight-keyboard-issue-draft-1440.png)
 
-*Eight of ten Ready units are proposed for Alex from a separate twenty-keyboard demonstration receipt. Nothing is issued until the confirmation succeeds.*
+*This is a separate keyboard example. The draft shows the selected quantity and Department; nothing has been issued.*
 
-![Confirm Issue Equipment summary for eight Correction Training Keyboards to Alex, with Back To Edit and Confirm Issue.](../v2.2/screenshots/batch-7d/quantity-issue-confirmation.png)
+![Confirm Issue Equipment showing eight keyboards, the Department and Back To Edit and Confirm Issue.](screenshots/stock-eight-keyboard-issue-confirmation-1440.png)
 
-*Confirm Issue Equipment retains the exact equipment, quantity and recipient. Back To Edit returns to the draft; Cancel records no issue.*
+*Check the item, quantity and Department before confirming. Back To Edit returns to the unchanged draft.*
 
 ![Issue Equipment with one serialised mouse selected for Morgan Reed and unobstructed Cancel and Issue Equipment actions.](../v2.3.2/screenshots/issue-individually-tracked-mouse-desktop-light.png)
 
@@ -149,17 +149,17 @@ Operational Status, IP, Rack, Location and existing history remain unchanged.
 Disabling IT Assets retains the existing Devices-only controls and denies stock
 returns without changing saved stock or Device records.
 
-![Return form for AST-LAP-014 from Alex, one returned and zero Ready or damaged.](../v2.2/screenshots/batch-7d/canonical-device-return.png)
+![Return Equipment draft showing a registered laptop entering Awaiting Preparation, with no Ready or damaged units.](screenshots/registered-laptop-return-before-preparation.png)
 
-*The laptop’s real physical return closes Alex’s original custody and enters Awaiting Preparation with Ready zero. It is not a mere unassignment.*
+*This separate example shows a physical return before preparation. It is not an unassignment and does not by itself make the laptop Ready.*
 
-![Unsaved Return Equipment form with five of eight outstanding keyboards entered as returned, three Ready, two damaged and a write-off reason.](../v2.2/screenshots/batch-7d/partial-return-five-three-two.png)
+![Return Equipment draft showing five returned keyboards: three Ready and two damaged.](screenshots/stock-partial-return-five-three-two-1440.png)
 
-*Before selecting Record Return, enter five returned, three checked Ready and two damaged for write-off. If the return is saved successfully, three of the eight originally outstanding keyboards remain with Alex. The preview is not a saved return.*
+*Five of the eight outstanding keyboards are proposed for return. If saved, three stay outstanding; two of the five returned units are written off as damaged.*
 
-![Fixed unassigned Device return with physical-return statement and Date Returned cannot be in the future rejection.](../v2.2/screenshots/batch-7d/unassigned-return-physical-protection.png)
+![Return Equipment showing a future Date Returned error next to the date and confirmation of physical return.](screenshots/stock-unassigned-device-future-return-rejected.png)
 
-*This existing unassigned Device has no recorded issue to close. Its fixed one-unit physical return would enter Awaiting Preparation; a future return is rejected and records nothing.*
+*An unassigned Device has no recorded issue to close. A future date is rejected; nothing has been returned or recorded in this example.*
 
 ## Prepare Returned Equipment
 
@@ -182,9 +182,9 @@ If the applicable preparation has not been completed and confirmed, leave the eq
 
 The original receipt-readiness controls cannot bypass returned-equipment checks. Receipt guidance remains in [Receive Stock And Stock Inventory](IT-Assets-Stock-Intake.md).
 
-![Prepare Returned Equipment for AST-LAP-014 with working and data-preparation checks confirmed.](../v2.2/screenshots/batch-7d/returned-device-preparation.png)
+![Prepare Returned Equipment draft showing the working and data preparation checks selected for the laptop.](screenshots/registered-laptop-preparation-confirmed-checks-draft.png)
 
-*The original laptop is checked working and its data wiped/reset before becoming Ready. Preparation changes readiness without adding another held unit or new Device.*
+*After the checks are complete, confirming preparation can make the existing unit Ready without adding another unit or creating a Device.*
 
 ![Laptop stock readiness editor showing one unregistered Ready unit, one returned registered unit and the registered-Device readiness safeguard.](../v2.2/screenshots/batch-7c/returned-device-readiness-protection.png)
 
@@ -215,9 +215,9 @@ Write-off history is permanent. A genuine write-off has no general reactivation 
 
 For one missing mouse from an outstanding quantity of three, the result is two still outstanding and one written off. Physically Held and Ready do not increase: the missing mouse never came back. A physically returned broken mouse follows the return-and-damage procedure instead. See [Associated Equipment](Associated-Equipment.md) for a complete leaving-day handover example.
 
-![AST-LAP-014 return from Sarah with one damaged/write-off unit, zero Ready and a factual fictional reason.](../v2.2/screenshots/batch-7d/damaged-canonical-return.png)
+![Return Equipment draft showing one registered laptop marked damaged and a reason for its write-off.](screenshots/registered-laptop-damaged-return-draft.png)
 
-*AST-LAP-014 physically returns damaged: returned one, Ready zero and damaged/write-off one. This actual return/disposition closes Sarah’s custody and adds no usable held laptop; a genuinely missing Device would use the separate Write Off route.*
+*This draft records a physically returned, damaged laptop: one returned, none Ready. Use the separate Write Off route for equipment that never came back.*
 
 ![Retired AST-LAP-014 Assigned To with closed Alex and Sarah assignments and retained return/preparation/write-off movements.](../v2.2/screenshots/batch-7d/final-canonical-custody-history.png)
 

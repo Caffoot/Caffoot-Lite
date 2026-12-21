@@ -4,9 +4,9 @@ The IT Assets **Overview** brings together the organisation's current equipment 
 
 The dashboard reports the existing stock records; opening it does not receive, issue, prepare or write off equipment. Use its links to reach the established stock workflows when you need to act.
 
-![IT Assets Overview in the light theme, with current stock cards, category distribution, readiness, held-stock classification, minimum-stock attention items and movement history reporting.](../../../development-handovers/evidence/stock-dashboard/dashboard-light-1440.png)
+![IT Assets Overview showing mixed stock, readiness, low-stock information and the 90-day movement report.](screenshots/stock-mixed-dashboard-90-days-current.png)
 
-*Overview shows a viewer with IT Assets and Devices access. Classification and available actions depend on permissions; figures describe fictional stock.*
+*Overview summarises current stock and movements. What you can see or do depends on your permissions.*
 
 ## Before You Start
 
@@ -41,13 +41,13 @@ If the cards show 25 Physically Held, 15 Ready and ten Awaiting Checks Or Prepar
 
 *Before the first receipt, this example has no stock. Check filters and history before repeating a delivery.*
 
-![Keyboard Stock Item Details with held fifty, Ready eight, awaiting forty-two and minimum stock level ten.](../v2.2/screenshots/batch-7c/readiness-eight-of-fifty.png)
+![Stock Inventory showing the keyboard totals and the Stock Item Details section.](screenshots/stock-low-stock-details-1440.png)
 
-*Fifty keyboards are physically held; only eight are Ready against minimum ten. The minimum compares Ready units, rather than the full held quantity.*
+*The minimum stock level compares the Ready count with the threshold, not the total quantity physically held.*
 
-![IT Assets Overview with mixed stock, classifications, reporting controls and low-stock attention.](../v2.2/screenshots/batch-7c/stock-mixed-overview.png)
+![IT Assets Overview showing mixed stock, readiness, low-stock information and the 90-day movement report.](screenshots/stock-mixed-dashboard-90-days-current.png)
 
-*Mixed quantity and individually tracked stock use complete held totals. The 90-day reporting control affects movement reporting, not current stock arithmetic.*
+*Overview summarises current stock and movements. What you can see or do depends on your permissions.*
 
 ## Choose A Category And Reporting Period
 
@@ -104,9 +104,9 @@ A blank minimum means no warning. Zero is a configured minimum; a valid non-nega
 
 A warning offers **View / Update** for an editor or **View Details** for a read-only viewer. Use the existing receipt or preparation workflow for the actual stock situation. The warning does not place an order, reserve stock, send equipment to a recipient or automatically confirm checks.
 
-![Filtered Stock Inventory with USB Keyboards Low Stock and Clear Dashboard Filters.](../v2.2/screenshots/batch-7c/low-stock-drill.png)
+![Stock Inventory filtered to the low-stock keyboard and showing Clear Dashboard Filters.](screenshots/stock-filtered-stock-list-1440.png)
 
-*The Low Stock list shows eight keyboards ready to issue against a minimum of ten. Clear Dashboard Filters returns to the full stock list.*
+*The filtered list shows the low-stock result. Clear Dashboard Filters takes you back to the full list.*
 
 ## Permissions, Complete Totals And Privacy
 

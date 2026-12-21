@@ -67,9 +67,9 @@ An administrator needs Devices Edit with Devices and Suppliers enabled. An ordin
 4. Select **Confirm Assignment** to apply the same Supplier to the selected Devices. Open Device Details to check a result. This action preserves their other fields and records who made the changes.
 5. Select **Cancel** or close the dialogue to leave the saved Devices unchanged. If any selected Device was removed, changed or is reserved for editing, the assignment is rejected for the entire selection. Refresh Device Inventory, wait for the other edit to finish if needed, and select the records again.
 
-![Desktop light Device Inventory with two selected Devices and Assign Supplier beside Sort by](../../../development-handovers/evidence/stage-4-batch-43/images/device-inventory-light-1440.png)
+![Device Inventory showing two selected rows and Assign Supplier beside the sort control.](screenshots/device-inventory-bulk-assign-supplier.png)
 
-*Select rows in the existing inventory, then open Assign Supplier to review the change.*
+*Select the Devices, then choose Assign Supplier to review the assignment before saving.*
 
 **Example.** You find a purchase order listing three independently purchased laptops from Northlight Technology Ltd. Search for the three Device Names, select the matching records and confirm the same Supplier. If you change the search before choosing **Assign Supplier**, check the selection again.
 

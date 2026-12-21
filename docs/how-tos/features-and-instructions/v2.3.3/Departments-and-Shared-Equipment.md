@@ -97,9 +97,9 @@ If a panel could not load, reopen Details to retry. Check your access before int
 
 *Staff Members Read lets you see the Department’s current members. Personally held equipment is not the Department’s shared stock.*
 
-![Accounts Equipment tab showing shared AST-PRN-01 and its original assignment history.](../v2.2/screenshots/batch-7d/department-current-equipment.png)
+![Department Details showing Shared Equipment and Assignment History.](screenshots/department-shared-equipment.png)
 
-*Accounts shared equipment contains the original AST-PRN-01 assignment. A member’s personally held laptop is not copied into this Department table.*
+*Shared Equipment shows the Department’s current holdings; Assignment History shows past activity. A personally held Device does not become Department equipment.*
 
 ## Change Which Departments Share A Device
 

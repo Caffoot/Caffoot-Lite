@@ -271,13 +271,13 @@ This works inside one subnet; it does not create networks or assign Device ident
 
 For example, reserving fictional `192.0.2.40`–`192.0.2.45` with Hostname *training-spare* adds the subnet host offsets (such as *training-spare-40*). Read the preview rather than assuming every address is free. The server rechecks current permissions, conflicts and validity and rolls back the submitted set on rejection. Refresh and preview again after a conflict; the old preview is not a permanent reservation.
 
-![Bulk reservation preview with ten eligible changes, two protected addresses, Back To Editing and Apply 10 Changes.](../v2.3.2/screenshots/ipam-bulk-reservation-preview-desktop-light.png)
+![Confirm Bulk Reservation showing ten eligible changes, two protected addresses and Back To Editing.](screenshots/ipam-bulk-reservation-preview-current.png)
 
-*The reservation preview skips the gateway (10.0.10.1) and a Device-owned address (10.0.10.2). No changes have been applied.*
+*The preview excludes the gateway and a Device-owned address. No reservations have been applied.*
 
-![Bulk release preview with ten eligible unowned reservations and two protected addresses.](../v2.3.2/screenshots/ipam-bulk-release-preview-desktop-light.png)
+![Confirm Bulk Release showing ten eligible releases and two protected addresses.](screenshots/ipam-bulk-release-preview-current.png)
 
-*The release preview affects eligible unowned reservations, while Device primary IPs and the gateway remain protected.*
+*Only eligible unowned reservations can be released. The gateway and Device-owned address remain protected.*
 
 ## What Unassigned Networks Means
 
