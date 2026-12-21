@@ -161,7 +161,7 @@ been exercised.
 
 ## Inventory Reconstruction And Replacement
 
-[`inventory.reconstruct_inventory`](../../backend/inventory.py) returns the five
+[`inventory.reconstruct_inventory`](../../backend/inventory.py) returns the six
 ordered infrastructure collections, IP allocations and saved top-level settings.
 It does not make a second database. Domain records, accounts and security state
 remain in their own tables.

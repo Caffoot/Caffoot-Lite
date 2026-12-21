@@ -62,7 +62,7 @@ An active Staff Member with a linked active login can show their current profile
 | Location | Optional directory location. It does not move assigned Devices or change their Location field. |
 | Staff Status | Active or Left Company. Left Company disables a linked login; reactivation leaves it disabled. |
 
-Names allow up to 100 characters each; Job Title 120, Telephone Number 100, Location 200 and Email Address 254. Use printable text without control characters. If you enter an email address, use a valid address such as `alex.morgan@example.org`; `alex@` is invalid. Existing migrated blank names may remain blank until the true name is known.
+Names allow up to 100 characters each; Job Title 120, Telephone Number 100, Location 200 and Email Address 254. Enter ordinary text on one line; do not paste tabs or line breaks. If you enter an email address, use a valid address such as `alex.morgan@example.org`; `alex@` is invalid. Existing migrated blank names may remain blank until the true name is known.
 
 **Cancel** or **Back To Staff Members** leaves without saving. If you have changed the form, choose **Keep Editing** or **Discard Changes** before leaving. If validation rejects a save, correct the identified field and try again. Record-wide problems appear once for the form. A failed save does not leave a partial Staff record.
 

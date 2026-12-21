@@ -273,7 +273,13 @@ Stop if extraction or comparison fails. The database must be directly inside the
 
 If this restore is a rollback, [revoke sessions on the stopped restored copy before starting it](../../../technical-details/Authentication-and-Permissions.md#application-release-changes--v230-candidate). Use the matching image’s runtime and leave the original archive unchanged.
 
-Deploy the saved stack with the exact matching image, restored mount, correct `TZ` and saved settings. For an isolated rehearsal, use a separate host or non-conflicting container/stack name, ports and endpoint, and prevent unintended outgoing email. Never reuse a live endpoint or data mount. Keep HTTPS identity and trust consistent with the intended endpoint; check the certificate fingerprint against your trusted record before signing in. If safe isolation and trusted HTTPS cannot both be established, stop.
+Use the exact matching image, the restored mount, the correct `TZ` and your saved settings. Use the same method as the saved installation:
+
+- **Portainer:** deploy the saved stack with the restored mount from Option A or B.
+- **Docker Compose:** use a copy of the saved Compose file. For Option A, map `caffoot_data:/data` to the restored external volume as shown above. For Option B, map the restored directory to `/data`. Start the saved file with an unused project name for an isolated rehearsal.
+- **Docker CLI:** use the saved container options with the exact matching image. Replace the former data mount with `--mount type=volume,src=caffoot-restored,dst=/data` for Option A or `--mount type=bind,src=/srv/caffoot-restored/data,dst=/data` for Option B. Use your actual restored volume or directory.
+
+The examples assume the database and TLS files are inside the verified data mount. If you changed those paths, also restore the complete protected files and mappings described in the [installation storage guidance](Installation.md#choose-persistent-storage) before starting the container. For an isolated rehearsal, use a separate host or non-conflicting container/stack name, ports and endpoint, and prevent unintended outgoing email. Never reuse a live endpoint or data mount. Keep HTTPS identity and trust consistent with the intended endpoint; check the certificate fingerprint against your trusted record before signing in. If safe isolation and trusted HTTPS cannot both be established, stop.
 
 Check that the container becomes healthy, sign in with your existing account and MFA, and verify representative inventory, rack positions, permissions, staff, tickets, attachments and settings. Restart with the same data mount and check that your records are still there. If setup appears instead of your existing accounts, stop and check the mount; do not initialise a new database. If the image or schema is wrong, stop and use the exact matching image. Keep the original archive and data until recovery is verified.
 

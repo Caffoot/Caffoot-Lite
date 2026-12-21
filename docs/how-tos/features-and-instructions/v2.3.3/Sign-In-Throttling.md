@@ -10,7 +10,7 @@ You need your existing Caffoot Lite username, password and any required authenti
 2. If **Verify Your Identity** appears, enter your current six-digit **Authenticator Code**. If **Secure Your Account** appears, follow the [required enrolment instructions](Roles-Section-Permissions-and-MFA.md#required-enrolment-at-sign-in) instead. The same temporary restriction feedback applies during enrolment.
 3. Below the limit, incorrect credentials retain the existing generic error. At normal sign-in this is **Unable to sign in. Please check your credentials or contact your administrator.** Check your details privately. The message does not tell you whether a username exists or an account is available.
 4. When sign-in is restricted, the existing feedback area shows **Sign-In Temporarily Restricted**, followed by a message such as **Too many unsuccessful sign-in attempts. Please try again in 12 minutes.** Wait for the indicated period before trying again. The message also appears on the failure that reaches the limit.
-5. Try again with the correct password and a fresh authenticator code when required. Expiry permits another attempt; all normal account and MFA checks still apply. Successful sign-in clears the counted failures for that peer and username.
+5. Try again with the correct password and a fresh authenticator code when required. Expiry permits another attempt; all normal account and MFA checks still apply. Successful sign-in clears the counted failures for that IP address and username.
 
 **Back To Sign In** leaves an authenticator challenge or required enrolment and clears its local fields. It does not remove a server restriction. Closing the tab or switching browsers also does not clear it. Never share a password, authenticator code or setup key in a support ticket.
 
@@ -20,7 +20,7 @@ You need your existing Caffoot Lite username, password and any required authenti
 
 ## Understand The Wait
 
-Caffoot Lite restricts sign-in after five failures in the past 15 minutes for the same username and the same network address as seen by the server. Adding spaces around the username or changing its capitalisation does not give you more attempts. Another browser using the same network address and username shares the restriction, even if you enter the correct details there.
+Caffoot Lite restricts sign-in after five failures in the past 15 minutes for the same username and the same IP address as seen by the server. Adding spaces around the username or changing its capitalisation does not give you more attempts. Another browser using the same IP address and username shares the restriction, even if you enter the correct details there.
 
 The server calculates when enough counted failures will expire to bring the total below five. It rounds the remaining time up to a whole minute: 11 minutes and 1 second is displayed as **12 minutes**; 60 seconds or less is displayed as **1 minute**. For example, fictional user Jamie's failures spread over several minutes can leave less than 15 minutes to wait when the fifth failure occurs.
 

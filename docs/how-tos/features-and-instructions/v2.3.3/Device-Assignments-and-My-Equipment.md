@@ -209,7 +209,7 @@ My Equipment is for a person signing in with a login linked to an active Staff M
 
 ![My Equipment with the Studio Laptop in Assigned to Me and a printer and its associated cable in Shared with My Department.](../../../development-handovers/evidence/stage-6-6-batch-2/screenshots/my-equipment-desktop-light.png)
 
-*The two sections show current custody. The cable quantity is the outstanding quantity.*
+*The Assigned To Me and Shared With My Department lists show current custody. The cable quantity is the outstanding quantity.*
 
 The employee Details view excludes network configuration, licence keys, credentials, private notes, stock totals and former holders.
 

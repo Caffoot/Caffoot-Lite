@@ -64,7 +64,7 @@ For example, AST-LAP-014 retains its original first-service date of 05/11/2026 a
 
 ![AST-LAP-016 Reissue Existing Device showing future first-service date rejection with Lifecycle disabled.](../v2.2/screenshots/batch-7d/first-service-future-rejected-while-off.png)
 
-*With Lifecycle disabled, the qualifying first issue still rejects a future first-service date. No custody or first-service save occurred from this rejected proposal.*
+*A qualifying first issue still rejects a future date with Lifecycle off. Correct Date Issued and try again. The rejection does not save custody or the first-service date.*
 
 For example, after a valid first issue of AST-LAP-016 to Priya on 27/11/2026 while Lifecycle is off, re-enable Lifecycle and check that **Original In Service Date** is 27/11/2026.
 

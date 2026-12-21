@@ -8,7 +8,7 @@ Sign in using an active account and complete any required MFA. An administrator 
 
 ## Find An Event
 
-1. Open **All Activity**. The list shows authorised saved changes, newest first, with UTC timestamps, recorded actors, actions and affected records. **Recorded Events**, **Inventory Activity**, **Accounts & Security** and **Recorded Users** summarise the visible history. Recorded Users counts identified recorded actor accounts, not anonymous or system activity or accounts merely targeted by an event.
+1. Open **All Activity**. The list shows authorised saved changes, newest first, with UTC timestamps, recorded actors, actions and affected records. **Recorded Events**, **Inventory Activity**, **Accounts & Security** and **Recorded Users** summarise the visible history. **Recorded Users** counts the identified accounts that performed recorded actions. It does not count anonymous or system activity or accounts that were only affected by an action. These are account names actually recorded in the visible history.
 2. Enter a name, original reference, actor or event wording in **Search actor, record or event**.
 3. Select **Area**, **Action** or **Performed By** to narrow the results. The Area choices reflect visible saved history. Staff Member and Department changes appear under Staff; role changes under Users. The Service Desk area covers the existing Clean Start ticket-data summary if visible to you, not ticket conversations.
 4. Select **Clear Filters** to return to the unfiltered list. If no events match, revise or clear the filters.
@@ -123,7 +123,7 @@ Open **View Details**, then expand **Technical Details** to inspect **Original R
 
 ## Check Recording Coverage
 
-1. Open **Recording Coverage**. Read its retention and permission explanation. History has no automatic expiry and the Audit Trail offers no delete/purge control.
+1. Open **Audit Recording Coverage**. Read its retention and permission explanation. History has no automatic expiry and the Audit Trail offers no delete/purge control.
 2. Use the following recording limits. **User and permission changes** and **Sign-in & MFA** are labelled **Recorded**. New events record the actor and outcome where known. Older records retain the information originally recorded.
 
    | Recorded Area | Scope And Limits |

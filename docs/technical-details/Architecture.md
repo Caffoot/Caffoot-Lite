@@ -64,7 +64,7 @@ Caffoot Lite shares account access and MFA decisions through `backend/role_polic
 
 1. The browser loads `/setup` for initial account setup or sign-in, then `/inventory` for inventory.
 2. `server.py` serves the browser files and checks the session on API requests.
-3. A modifying API request must satisfy the authenticated session, configured origin, CSRF proof and relevant section permissions.
+3. A protected modifying API request must satisfy the authenticated session, configured origin, CSRF proof and relevant permissions. Public setup, sign-in and account recovery use their own entry-point checks rather than requiring an existing authenticated session.
 4. The handler calls the appropriate domain module. Inventory save modules validate the record, its dependencies and edit reservation where applicable.
 5. The SQLite transaction either commits the affected records or rolls back. The interface refreshes its view of the shared data.
 

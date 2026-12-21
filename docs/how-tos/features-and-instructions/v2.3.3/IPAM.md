@@ -47,6 +47,8 @@ Use IPAM to check recorded addresses before assigning a new one. IPAM does not s
 
 A configured gateway is protected and shown separately. **No Gateway** means its absence has been confirmed; **Not Yet Known** means the documentation is incomplete. Neither state fabricates a reserved address. For an unknown gateway, recorded availability and pool counts are not proof that an address is safe: verify the real gateway and DHCP configuration before use. Usable capacity excludes the network and broadcast addresses. The configured pool size includes the full documented range, while the **DHCP Pool** count excludes individually recorded addresses. A basic Device IP is not a managed allocation, but can be excluded from **Next Available**. Review any flagged historical records rather than treating them as free.
 
+The IPAM overview counts all recorded networks, including IPv6 records. Usable and available address totals cover supported IPv4 subnets only; they do not estimate IPv6 capacity.
+
 On the Dashboard, **Network Allocation Overview** and **IP Address Utilisation** use the same recorded states as IPAM: **Static Address**, **Reserved**, **DHCP Pool**, **DHCP Reservation** and **Available**. Utilisation counts static addresses, ordinary reservations and fixed DHCP reservations. The documented dynamic range is not a live lease count. Historical addresses that need review are shown separately when present and are not counted as available or used.
 
 ## Read The Active Subnet And Address Status

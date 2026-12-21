@@ -144,6 +144,8 @@ Use this workflow when your organisation deliberately records Device IPs without
 5. Reopen **Device Details → Network** and check the saved **Primary IP**. The subnet is **Not Linked**.
 6. If an administrator later re-enables IPAM, reopen the Device and confirm that the address remains recorded. It stays basic until an authorised user deliberately links it.
 
+To record more than one address, use [Add IP Address on Networking](Devices.md#add-multiple-ip-addresses). Basic IPv4 entries do not create allocations, and IPv6 entries are record-only.
+
 An existing managed address does not become basic when IPAM is disabled. Its address field remains read-only. Re-enable IPAM and use the authorised managed-address workflow if it needs changing.
 
 A previously basic address remains editable after IPAM is enabled. You may change it to another valid unused address or clear it; its basic mode is retained until explicit linking. Saving Device notes, restarting the application or using an inventory check does not create a subnet or silently allocate the address.
@@ -199,7 +201,7 @@ When Rack information is unavailable, related views may show **Rack information 
 
 *With Network Racks off, the saved Rack relationship protects Location during unrelated Device editing. Hidden controls do not mean the Device has been detached.*
 
-*Related views: [the matching saved shelf Location](../v2.2/screenshots/batch-7a/devices-details-shelf-location.png) and [Training Rack Front elevation](../v2.2/screenshots/batch-7a/racks-front-read-only.png) show the relationship retained while Racks is disabled. A Device linked to a rack shelf displays **On A Shelf**.*
+*Related views: [the matching saved shelf Location](../v2.2/screenshots/batch-7a/devices-details-shelf-location.png) and [Training Rack Front elevation](../v2.2/screenshots/batch-7a/racks-front-read-only.png) show the saved shelf relationship. To see the elevation, re-enable Network Racks and use an account with access to that rack. A Device linked to a rack shelf displays **On A Shelf**.*
 
 ## Troubleshooting And Safe Recovery
 
