@@ -8217,7 +8217,21 @@ function openIpModal(ip) {
             const origin=document.querySelector('#modal-content form[data-device-form="true"] [data-action="device-inline-quick-open"][data-kind="'+kind+'"]');
             if(serverQuickAdd)focusDeviceQuickAddControl(origin);else origin?.focus();
         }
-                async function saveInlineDeviceQuickAdd(kind) {
+        function isCurrentCatalogueQuickAdd(panel) {
+            return panel.isConnected && !panel.closest('[hidden], #modal-container.hidden');
+        }
+        function applySavedCatalogueSelection(panel, result, label, select) {
+            let selected = false;
+            if (isCurrentCatalogueQuickAdd(panel)) {
+                try { selected = select(); }
+                catch (_) { /* The catalogue is already saved; leave the Device draft available. */ }
+            }
+            if (result.refreshed) {
+                showToast(selected ? label+' added and selected for this device.'
+                    : 'Catalogue item saved. Check the Device form before continuing.');
+            }
+        }
+        async function saveInlineDeviceQuickAdd(kind) {
             if(kind==='manufacturer'||kind==='model')return saveInlineHardwareQuickAdd(kind);
             if(!['software','services'].includes(kind))return;
             const panel=document.querySelector('#modal-content form[data-device-form="true"] [data-review-create="'+kind+'"]');
@@ -8266,28 +8280,33 @@ function openIpModal(ip) {
             const next=[...(Array.isArray(previous)?previous:[])];
             next.push(software?{key,label,deviceTypes:types}:{key,label});
             appState[field]=next;
-            try{
-              if(!await settingsPersistenceBridge.save(field,{reportError:message=>fail(message,null),successMessage:label+' added and selected for this device.'})){
-                appState[field]=previous;
-                return;
-              }
-              const serverQuickAdd=panel.parentElement?.classList.contains('device-software-quick-row');
-              const searches=serverQuickAdd?[...document.querySelectorAll('#device-editor-form [data-review-search]')].map(control=>[control.dataset.reviewSearch,control.value]):[];
-              deviceDetailFormValues[key]=true;
-              if(serverQuickAdd)panel.hidden=true;
-              refreshDeviceDetailFields();
-              if(serverQuickAdd){
-                for(const [kind,query] of searches){
-                    const search=document.querySelector('#device-editor-form [data-review-search="'+kind+'"]');
-                    if(search){search.value=query;search.dispatchEvent(new Event('input',{bubbles:true}));}
+            try {
+                const result = await settingsPersistenceBridge.save(field,{reportError:message=>{
+                    if (isCurrentCatalogueQuickAdd(panel)) fail(message,null);
+                    else showNotification(message,'error');
+                }});
+                if (!result) {
+                    appState[field]=previous;
+                    return;
                 }
-                const selected=document.querySelector('#device-editor-form input[data-device-detail-field="'+key+'"]');
-                const visible=selected&&selected.getClientRects().length>0&&!selected.closest('[hidden]');
-                focusDeviceQuickAddControl(visible?selected:document.querySelector('#device-editor-form [data-action="device-inline-quick-open"][data-kind="'+kind+'"]'));
-              }
-            }catch(err){
-              appState[field]=previous;
-              return fail('Could not save this catalogue item. Please try again.',null);
+                applySavedCatalogueSelection(panel,result,label,()=>{
+                    const form=panel.closest('form');
+                    const serverQuickAdd=panel.parentElement?.classList.contains('device-software-quick-row');
+                    const searches=serverQuickAdd?[...form.querySelectorAll('[data-review-search]')].map(control=>[control.dataset.reviewSearch,control.value]):[];
+                    deviceDetailFormValues[key]=true;
+                    if(serverQuickAdd)panel.hidden=true;
+                    refreshDeviceDetailFields();
+                    const selected=form.querySelector('input[data-device-detail-field="'+key+'"]');
+                    if(serverQuickAdd){
+                        for(const [kind,query] of searches){
+                            const search=form.querySelector('[data-review-search="'+kind+'"]');
+                            if(search){search.value=query;search.dispatchEvent(new Event('input',{bubbles:true}));}
+                        }
+                        const visible=selected&&selected.getClientRects().length>0&&!selected.closest('[hidden]');
+                        focusDeviceQuickAddControl(visible?selected:form.querySelector('[data-action="device-inline-quick-open"][data-kind="'+kind+'"]'));
+                    }
+                    return selected?.checked === true;
+                });
             }finally{
               if(button?.isConnected)button.disabled=false;
             }
@@ -8361,9 +8380,9 @@ function openIpModal(ip) {
             if(button)button.disabled=true;
             const previous=appState.hardwareCatalogue;
             appState.hardwareCatalogue=[...items,...rows];
-            try{
-                if(!await settingsPersistenceBridge.save('hardwareCatalogue',{reportError:message=>{
-                    if (error) {
+            try {
+                const result = await settingsPersistenceBridge.save('hardwareCatalogue',{reportError:message=>{
+                    if (error && isCurrentCatalogueQuickAdd(panel)) {
                         error.clearCatalogueFieldFeedback?.();
                         error.textContent = message;
                         error.setAttribute('data-validation-message','');
@@ -8371,20 +8390,25 @@ function openIpModal(ip) {
                         error.tabIndex = -1;
                         focusDeviceQuickAddControl(error);
                     } else showNotification(message, 'error');
-                },successMessage:label+' added and selected for this device.'})){
+                }});
+                if (!result) {
                     appState.hardwareCatalogue=previous;
                     return;
                 }
-                if(kind==='manufacturer'){
-                    document.getElementById('dev-manufacturer').value=label;
-                    document.getElementById('dev-model').value='';
-                }else document.getElementById('dev-model').value=label;
-                refreshHardwareSuggestions();
-                panel.hidden=true;
-                if(input)input.value='';
-              }catch(err){
-                appState.hardwareCatalogue=previous;
-                return fail('Could not save this catalogue item. Please try again.');
+                applySavedCatalogueSelection(panel,result,label,()=>{
+                    const form=panel.closest('form');
+                    const manufacturer=form.querySelector('#dev-manufacturer');
+                    const model=form.querySelector('#dev-model');
+                    if (!manufacturer || !model) return false;
+                    if(kind==='manufacturer'){
+                        manufacturer.value=label;
+                        model.value='';
+                    }else model.value=label;
+                    refreshHardwareSuggestions();
+                    panel.hidden=true;
+                    if(input)input.value='';
+                    return (kind==='manufacturer'?manufacturer:model).value===label;
+                });
             }finally{if(button?.isConnected)button.disabled=false;}
         }
 
@@ -14944,16 +14968,22 @@ void (async () => {
       }
       pendingSave=true;
       try {
-        const value = structuredClone(appState[key]);
-        await postInventory('/api/inventory/settings/save',{key,value,expected:reviewedInventorySettings[key]??null});
+        let value;
+        try {
+          value = structuredClone(appState[key]);
+          await postInventory('/api/inventory/settings/save',{key,value,expected:reviewedInventorySettings[key]??null});
+        } catch(error) {
+          reportError(error.message,'error');
+          return false;
+        }
         reviewedInventorySettings[key] = value;
         try { await refreshCentralInventory(false); }
-        catch(error) { showToast('Catalogue changes saved. Reload to see the latest entries.','error'); return true; }
+        catch(error) {
+          showToast('Catalogue changes saved. Reload to see the latest entries.','error');
+          return {refreshed:false};
+        }
         if (successMessage) showToast(successMessage);
-        return true;
-      } catch(error) {
-        reportError(error.message,'error');
-        return false;
+        return {refreshed:true};
       } finally { pendingSave=false; }
     }
   };
