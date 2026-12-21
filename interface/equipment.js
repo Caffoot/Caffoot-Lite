@@ -266,8 +266,8 @@
     if(!config.canEdit())return;
     dialogContext=context;selectedDevices=new Map();
     if(context.deviceId)selectedDevices.set(context.deviceId,{id:context.deviceId,revision:context.revision});
-    const recipientField=context.staffId||context.manage?'':`<div class="assignment-field"><label for="equipment-recipient-kind">Assign To</label><select class="input" id="equipment-recipient-kind"><option value="staff">Staff Member</option><option value="department">Department</option></select></div><div class="assignment-field"><label for="equipment-recipient-search">Find A Recipient</label><input class="input" type="search" id="equipment-recipient-search" maxlength="100"></div><div class="assignment-field"><label for="equipment-recipient">Recipient</label><select class="input" id="equipment-recipient" required><option value="">Select An Active Recipient</option></select></div>`;
-    const deviceField=context.deviceId?'':`<div class="assignment-field"><label for="equipment-device-search">Find Existing Devices</label><input class="input" type="search" id="equipment-device-search" maxlength="100"></div><fieldset class="assignment-field"><legend>Devices</legend><div id="equipment-device-choices" role="status">Loading eligible Devices…</div><p class="sub" id="equipment-selection-count">0 Devices Selected</p></fieldset>`;
+    const recipientField=context.staffId||context.manage?'':`<div class="assignment-field"><label for="equipment-recipient-kind">Assign To</label><select class="input" id="equipment-recipient-kind"><option value="staff">Staff Member</option><option value="department">Department</option></select></div><div class="assignment-field"><label for="equipment-recipient-search">Find A Recipient</label><input class="input" type="search" id="equipment-recipient-search" maxlength="100" aria-describedby="equipment-recipient-search-error"><p id="equipment-recipient-search-error" data-equipment-search-error="recipients" role="alert" data-validation-message hidden></p></div><div class="assignment-field"><label for="equipment-recipient">Recipient</label><select class="input" id="equipment-recipient" required><option value="">Select An Active Recipient</option></select></div>`;
+    const deviceField=context.deviceId?'':`<div class="assignment-field"><label for="equipment-device-search">Find Existing Devices</label><input class="input" type="search" id="equipment-device-search" maxlength="100" aria-describedby="equipment-device-search-error"><p id="equipment-device-search-error" data-equipment-search-error="devices" role="alert" data-validation-message hidden></p></div><fieldset class="assignment-field"><legend>Devices</legend><div id="equipment-device-choices" role="status">Loading eligible Devices…</div><p class="sub" id="equipment-selection-count">0 Devices Selected</p></fieldset>`;
     const subtitle=context.manage?'Add or remove Departments that share this Device. The current assignment continues.'
       :'Assign devices that are already in your inventory but are not assigned to anyone. This does not add them to stock on hand or mark them Ready.';
     config.openModal(`<div class="equipment-dialog"><div class="assignment-modal-head"><h2>${context.manage?'Manage Departments':'Assign Equipment'}</h2><p>${subtitle}</p></div><form id="equipment-assignment-form" novalidate><div class="assignment-modal-body">${recipientField}${context.staffId?'':departmentPickerMarkup()}${deviceField}<input type="hidden" data-equipment-selection><p class="sub">${context.manage?'At least one Department must remain. Use the existing equipment workflow to end this custody period.':'Use Return Equipment to record a physical return. This form records initial Device allocation only.'}</p><p role="alert" data-validation-message id="equipment-assignment-feedback"></p></div><div class="assignment-modal-actions">${button('Cancel','cancel-assignment')}<button type="submit" class="btn btn-primary">${context.manage?'Save Changes':'Confirm Assignment'}</button></div></form></div>`);
@@ -281,15 +281,10 @@
     if(!context.deviceId)void searchDevices(form);
   }
   function equipmentPickerError(form,key,message){
-    const feedback=form.querySelector('#equipment-assignment-feedback');
+    const feedback=form.querySelector('[data-equipment-search-error="'+key+'"]');
     if(!form.isConnected||!feedback)return;
-    if(message){
-      feedback.dataset.pickerError=key;
-      feedback.textContent=message;
-    }else if(feedback.dataset.pickerError===key){
-      delete feedback.dataset.pickerError;
-      feedback.textContent='';
-    }
+    feedback.hidden=!message;
+    if(feedback.textContent!==message)feedback.textContent=message;
   }
   const equipmentSearchRequests=new WeakMap();
   function nextEquipmentSearch(host){
@@ -375,10 +370,14 @@
     const recipientKind=context.manage?'department':context.staffId?'staff':document.getElementById('equipment-recipient-kind').value;
     const recipientId=context.staffId||document.getElementById('equipment-recipient')?.value;
     const departmentIds=recipientKind==='department'?departmentPicker(form.querySelector('[data-department-picker]')).values():null;
+    const recipientLookup=!departmentIds&&!recipientId&&form.querySelector('#equipment-recipient-search-error:not([hidden])');
+    const deviceLookup=!selectedDevices.size&&form.querySelector('#equipment-device-search-error:not([hidden])');
     const recipientError=departmentIds
       ?assignmentChoiceFeedback(form,'[data-department-search]',departmentIds.length?'':'Select at least one Department.')
-      :assignmentChoiceFeedback(form,'#equipment-recipient',recipientId?'':'Select a recipient.');
-    const deviceError=assignmentChoiceFeedback(form,'#equipment-device-search',selectedDevices.size?'':'Select at least one Device.');
+      :assignmentChoiceFeedback(form,'#equipment-recipient',recipientId||recipientLookup?'':'Select a recipient.')||
+        (recipientLookup&&form.querySelector('#equipment-recipient-search'));
+    const deviceError=assignmentChoiceFeedback(form,'#equipment-device-search',selectedDevices.size||deviceLookup?'':'Select at least one Device.')||
+      (deviceLookup&&form.querySelector('#equipment-device-search'));
     if(recipientError||deviceError){
       form.querySelector('#equipment-assignment-feedback').textContent='';
       (recipientError||deviceError).focus();
@@ -445,11 +444,16 @@
       void searchRecipients(control.form);
     }
   });
-  let searchTimer;
+  const equipmentSearchTimers=new WeakMap();
   document.addEventListener('input',event=>{
-    const id=event.target.id;if(!['equipment-recipient-search','equipment-device-search'].includes(id))return;
-    const form=event.target.form;
-    clearTimeout(searchTimer);searchTimer=setTimeout(()=>void (id==='equipment-device-search'?searchDevices(form):searchRecipients(form)),180);
+    const search=event.target,id=search.id;
+    if(!['equipment-recipient-search','equipment-device-search'].includes(id))return;
+    const form=search.form;
+    clearTimeout(equipmentSearchTimers.get(search));
+    equipmentSearchTimers.set(search,setTimeout(()=>{
+      if(!form.isConnected)return;
+      void (id==='equipment-device-search'?searchDevices(form):searchRecipients(form));
+    },180));
   });
   document.addEventListener('submit',event=>{
     if(event.target.id!=='equipment-assignment-form')return;
@@ -458,7 +462,7 @@
     const form=event.target;
     void saveAssignment(form).catch(error=>{
       const feedback=form.querySelector('#equipment-assignment-feedback');
-      if(form.isConnected&&feedback){delete feedback.dataset.pickerError;feedback.textContent=error.message;}
+      if(form.isConnected&&feedback)feedback.textContent=error.message;
     });
   });
   window.caffootEquipment={configure(settings){config=settings;},staffPlaceholder,hydrate,loadDeviceEquipment,loadAssociatedEquipment,canReadAssociations,renderMyEquipment,departmentPickerMarkup,departmentPicker,closed:closeAssignmentDialog};

@@ -339,7 +339,6 @@ window.caffootServiceDesk = (() => {
             section.setAttribute('aria-busy', 'true');
             showSupportFeedback('');
             confirmError.hidden = true;
-            if (form && payload.action === 'working-hours') config.clearSettingsFeedback(form);
             try {
                 const {serviceDesk} = await withPendingFormControls(form, () => requestServiceDesk('/api/settings/service-desk', payload));
                 if (!section.isConnected) return false;
@@ -355,9 +354,8 @@ window.caffootServiceDesk = (() => {
                 if (!section.isConnected) return false;
                 const fields = supportValidationFields(form, error).filter(field => field && !field.disabled && field.getClientRects().length);
                 if (fields.length) {
-                    // Duplicate dates and category names need the server to confirm the correction.
-                    config.showSettingsFeedback(form, error.message, fields, null, true,
-                        payload.action === 'working-hours' ? null : () => false);
+                    // Keep server feedback until the submitted change is revalidated.
+                    config.showSettingsFeedback(form, error.message, fields, null, true, () => false);
                 } else if (dialog.open) {
                     confirmError.textContent = error.message;
                     confirmError.hidden = false;
@@ -414,8 +412,9 @@ window.caffootServiceDesk = (() => {
         hoursForm.addEventListener('input', event => {
             readSupportWeek(hoursForm, summary);
             const row = event.target.closest('[data-support-day]');
-            const invalid = hoursForm.accountFormFeedback?.controls || [];
-            if (row && invalid.length && invalid.every(field=>row.contains(field)&&(!field.willValidate||field.validity.valid)))
+            const error = hoursForm.accountFormFeedback;
+            const invalid = error?.controls || [];
+            if (row && !error?.canClear && invalid.length && invalid.every(field=>row.contains(field)&&(!field.willValidate||field.validity.valid)))
                 config.clearSettingsFeedback(hoursForm);
         });
         hoursForm.addEventListener('reset', event => {

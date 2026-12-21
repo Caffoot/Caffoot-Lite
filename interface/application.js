@@ -6221,7 +6221,7 @@ function openIpModal(ip) {
             if (!rackPersistenceBridge || !await rackPersistenceBridge.save(rackId,null,{expectedRecord:rack})) {
                 appState=JSON.parse(before);
                 selectedRackId=previousSelection;
-                showToast('Rack was not deleted because the changes could not be saved.','error');
+                if(!rackPersistenceBridge)showToast('Rack editing is unavailable. Reload the page to try again.','error');
             }
             renderContent();
         }
@@ -6496,7 +6496,7 @@ function openIpModal(ip) {
                 device.mountType = portable?'Not Applicable':isVerticalPduDevice(device)||restricted?'Unknown':'Desktop';
                 if (!rackPersistenceBridge || !await rackPersistenceBridge.savePlacement(deviceId)) {
                     appState = JSON.parse(before);
-                    showToast('Rack unassignment was not saved; original placement restored.', 'error');
+                    if(!rackPersistenceBridge)showToast('Rack editing is unavailable. Reload the page to try again.','error');
                     renderContent();
                     return false;
                 }
@@ -12661,7 +12661,7 @@ function openIpModal(ip) {
                 appState.rackAccessories=appState.rackAccessories.filter(a=>a.id!==id);
                 if (!rackPersistenceBridge || !await rackPersistenceBridge.saveAccessory(id,null,undefined,accessory)) {
                     appState=JSON.parse(before);
-                    showToast('Accessory could not be removed. Your previous inventory is unchanged.','error');
+                    if(!rackPersistenceBridge)showToast('Rack editing is unavailable. Reload the page to try again.','error');
                     if(previousFocus?.isConnected) previousFocus.focus();
                     return;
                 }
@@ -12682,7 +12682,7 @@ function openIpModal(ip) {
             const before=JSON.stringify(appState), reviewedAccessory=structuredClone(a);Object.assign(a,candidate);
             if (!rackPersistenceBridge || !await rackPersistenceBridge.saveAccessory(id,candidate,undefined,reviewedAccessory)) {
                 appState=JSON.parse(before);
-                showToast('Accessory move could not be saved. Original placement restored.','error');
+                if(!rackPersistenceBridge)showToast('Rack editing is unavailable. Reload the page to try again.','error');
                 return false;
             }
             renderRackViewPreservingScrollPosition();return true;
@@ -12708,7 +12708,7 @@ function openIpModal(ip) {
             // Drag-and-drop rack placement must preserve the physical location.
             if (!rackPersistenceBridge || !await rackPersistenceBridge.savePlacement(deviceId)) {
                 appState = JSON.parse(before);
-                showToast('Move could not be saved; original placement restored.', 'error');
+                if(!rackPersistenceBridge)showToast('Rack editing is unavailable. Reload the page to try again.','error');
                 return false;
             }
             draggedRackDeviceId = null;
@@ -12864,7 +12864,7 @@ function openIpModal(ip) {
             Object.assign(a,placement.candidate);
             if (!rackPersistenceBridge || !await rackPersistenceBridge.saveAccessory(a.id,a,undefined,reviewedAccessory)) {
                 appState=JSON.parse(before);
-                showToast('Accessory move could not be saved. Original placement restored.','error');
+                if(!rackPersistenceBridge)showToast('Rack editing is unavailable. Reload the page to try again.','error');
                 return;
             }
             renderRackViewPreservingScrollPosition();
@@ -16493,7 +16493,11 @@ void (async () => {
       try{
         await withPendingFormControls(form,()=>postInventory('/api/settings/lifecycle',payload));
         close();
-        void refreshCentralInventory(false).catch(error=>showToast(error.message,'error'));
+        try { await refreshCentralInventory(false); }
+        catch (_) {
+          showToast('Lifecycle Settings saved. Reload the page to see the latest settings.','error');
+          return;
+        }
         showToast('Lifecycle Settings saved.');
       }catch(error){
         const field=error.message.startsWith('Warranty Expiry Warning Period')?form.elements.warrantyDays:

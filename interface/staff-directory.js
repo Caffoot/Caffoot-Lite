@@ -174,6 +174,7 @@ function renderDepartments() {
   async function loadDepartmentDetails(id){
     const requestId=++departmentRequest;
     departmentDetails={loading:true};redraw();
+    let refreshed=false;
     try{
       // Every source checks its own current permissions on the server.
       // Missing access never becomes a zero total or a copied relationship.
@@ -193,8 +194,10 @@ function renderDepartments() {
         equipmentError:equipment.status==='rejected'?'Device assignments could not be loaded. Check your access or reopen Details.':null,
         historyError:history.status==='rejected'};
       if(people.status==='fulfilled'&&people.value)staff=people.value;
+      refreshed=[people,equipment,history].every(result=>result.status==='fulfilled');
     }catch(error){if(requestId===departmentRequest)departmentDetails={error:'Department Details could not be loaded. Check your access or return to the directory.'};}
     if(requestId===departmentRequest&&activeSection==='departments'&&config.isActive())redraw();
+    return refreshed;
   }
 
   async function request(path,data){
@@ -237,6 +240,22 @@ function renderDepartments() {
       }
     }
     finally{loading=false;}
+  }
+  async function refreshAfterDirectorySave({reloadAccounts=false,departmentId=null}={}){
+    let refreshed=await refresh(false,false);
+    if(reloadAccounts){
+      try{await config.reloadAccounts();}
+      catch(_){refreshed=false;}
+    }
+    if(departmentId&&currentDepartmentId===departmentId){
+      const detailsRefreshed=await loadDepartmentDetails(departmentId);
+      if(currentDepartmentId===departmentId&&!detailsRefreshed)refreshed=false;
+    }else if(!document.querySelector('[data-staff-account-modal]'))redraw();
+    return refreshed;
+  }
+  function notifyDirectorySave(message,refreshed){
+    if(refreshed)config.notify(message);
+    else config.notify(message+' The directory could not be fully refreshed. Reload before making another change.','error');
   }
   function render(section){
     if(!loaded&&directoryLoadFailed)return '<div class="card cardpad"><p role="alert" data-validation-message>The directory could not be loaded.</p>'+button('Retry','directory-retry')+'</div>';
@@ -425,9 +444,8 @@ function renderDepartments() {
     form.remove();
     staff=id?staff.map(record=>record.id===id?saved:record):[...staff,saved];
     currentStaffId=saved.id;mode='details';createLoginIntent=false;
-    if(saved.accountId&&isAdministrator())await config.reloadAccounts().catch(error=>config.notify(error.message,'error'));
-    if(!await refresh())redraw();
-    config.notify('Staff Member saved.');
+    const refreshed=await refreshAfterDirectorySave({reloadAccounts:!!saved.accountId&&isAdministrator()});
+    notifyDirectorySave('Staff Member saved.',refreshed);
   }
   function openDepartmentDialog(item,opener){
     if(!canEditDepartments())return;
@@ -460,9 +478,10 @@ function renderDepartments() {
     const name=String(new FormData(form).get('name')||'').trim();
     const id=form.dataset.id;
     const result=await withPendingFormControls(form,()=>request('/api/departments'+(id?'/'+encodeURIComponent(id):''),{name}));
-    const opener=closeDepartmentDialog();await refresh();if(currentDepartmentId===id)await loadDepartmentDetails(id);
+    const opener=closeDepartmentDialog();
+    const refreshed=await refreshAfterDirectorySave({departmentId:id});
     if(opener)focusDepartmentOpener(opener);
-    config.notify('Department saved.');
+    notifyDirectorySave('Department saved.',refreshed);
     return result;
   }
   function configure(settings){
@@ -521,13 +540,8 @@ function renderDepartments() {
       const next=!record.active;
       if(!confirm((next?'Reactivate':'Mark As Left Company')+' '+displayName(record)+'? '+(next?'The login stays disabled until an administrator explicitly enables it.':'Any linked login will be disabled and active sessions ended. Equipment, tickets and history are retained.')))return;
       void request('/api/staff-members/'+encodeURIComponent(id),{active:next,revision:record.revision}).then(async()=>{
-        config.notify('Staff status saved.');
-        try{
-          const updated=await refresh(false,false);
-          if(isAdministrator())await config.reloadAccounts();
-          if(!updated)throw Error('Staff directory was not refreshed.');
-          if(!document.querySelector('[data-staff-account-modal]'))redraw();
-        }catch(error){config.notify('Staff status was saved, but the directory could not be refreshed. Reload before making another change.','error');}
+        const refreshed=await refreshAfterDirectorySave({reloadAccounts:isAdministrator()});
+        notifyDirectorySave('Staff status saved.',refreshed);
       }).catch(error=>{
         if(error.code==='stale_staff_edit'&&control.isConnected){
           const feedback=document.createElement('p');feedback.className='formhint';feedback.setAttribute('role','alert');feedback.setAttribute('data-validation-message','');
@@ -570,18 +584,19 @@ function renderDepartments() {
       const archived=!department.archived;
       if(!confirm((archived?'Archive':'Reactivate')+' '+department.name+'? Existing associations will be preserved.'))return;
       void request('/api/departments/'+encodeURIComponent(id),{archived}).then(async()=>{
-       const opener=closeDepartmentDialog();await refresh();if(currentDepartmentId===id)await loadDepartmentDetails(id);
+       const opener=closeDepartmentDialog();
+       const refreshed=await refreshAfterDirectorySave({departmentId:id});
        if(opener)focusDepartmentOpener(opener);
-       config.notify('Department status saved.');
+       notifyDirectorySave('Department status saved.',refreshed);
      }).catch(e=>config.notify(e.message,'error'));return;
     }
     if(action==='department-delete'&&department?.canDelete&&canEditDepartments()){
       if(!confirm('Permanently delete the unused Department '+department.name+'? This cannot be undone.'))return;
       void request('/api/departments/'+encodeURIComponent(id)+'/delete',{}).then(async()=>{
        const opener=closeDepartmentDialog();if(currentDepartmentId===id){currentDepartmentId=null;departmentDetails=null;departmentRequest++;}
-       await refresh();
+       const refreshed=await refreshAfterDirectorySave();
        if(opener)focusDepartmentOpener(opener);
-       config.notify('Unused Department deleted.');
+       notifyDirectorySave('Unused Department deleted.',refreshed);
      }).catch(e=>config.notify(e.message,'error'));
     }
   },true);
