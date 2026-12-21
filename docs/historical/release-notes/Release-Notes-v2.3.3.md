@@ -39,6 +39,7 @@ No new features have been introduced, and the database structure remains unchang
 - Corrected the Switch configuration example in the user guide.
 - Updated the software management instructions to reflect the options available within Device Details.
 - When you make a single copy of a Device, the editor now makes clear that adding an IP address is optional.
+- **Add & Select** now confirms selection only after the item is selected in the Device form. If the catalogue item was saved but the form could not update, the message tells you to check the form rather than add the item again.
 - Field errors in the Device editor use shared red highlighting without hiding keyboard focus. Entering spaces alone does not clear a missing Device Name error. If a name is taken while you are editing, the form uses a plain error message instead of showing a database error.
 - Device Details now shows the same public device type as Device Inventory, including **Virtual Machine**.
 - Restored spacing between the optional network card panel and the next Hardware fields.
