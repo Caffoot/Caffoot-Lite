@@ -34,6 +34,50 @@ window.fetch = async (...args) => {
     if (await applicationSessionProbe) returnToExistingSignIn();
     return response;
 };
+// Handle unreadable responses without exposing parser errors or implying a write was rejected.
+async function readApplicationJson(response, fallback, unknownWriteMessage = '') {
+    const result = await response.json().catch(() => null);
+    const valid = !!result && typeof result === 'object' && !Array.isArray(result);
+    if (response.ok && valid) return result;
+    const detail = valid && typeof result.error === 'string' && result.error.trim();
+    const outcomeUnknown = !!unknownWriteMessage && (response.ok || (response.status >= 500 && !detail));
+    const error = new Error(outcomeUnknown ? unknownWriteMessage : detail || fallback);
+    error.status = response.status;
+    if (outcomeUnknown) error.outcomeUnknown = true;
+    else if (valid) {
+        if (typeof result.code === 'string') error.code = result.code;
+        if (Number.isInteger(result.row)) error.row = result.row;
+        if (typeof result.field === 'string') error.field = result.field;
+    }
+    throw error;
+}
+
+// A lost response does not establish that the server rejected a submitted change.
+async function fetchApplicationResponse(path, options, fallback, unknownWriteMessage = '') {
+    try { return await fetch(path, options); }
+    catch (error) {
+        if (options?.signal?.aborted) throw options.signal.reason ?? error;
+        const failure=new Error(unknownWriteMessage || fallback);
+        if (unknownWriteMessage) failure.outcomeUnknown=true;
+        throw failure;
+    }
+}
+
+// Freeze the submitted controls until a save can safely update the form.
+async function withPendingFormControls(form, action) {
+    const controls = [...(form?.elements || [])].filter(control =>
+        /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(control.tagName) && !control.disabled);
+    const focus = document.activeElement;
+    controls.forEach(control => { control.disabled = true; });
+    try { return await action(); }
+    finally {
+        controls.forEach(control => { control.disabled = false; });
+        if (controls.includes(focus) && focus.isConnected && document.activeElement === document.body) {
+            focus.focus({preventScroll: true});
+        }
+    }
+}
+
 // Keep field descriptions and invalid state independent of the visible focus ring.
 function associateValidationError(control, message, styleError = true) {
     const invalid = control.getAttribute('aria-invalid');
@@ -205,14 +249,16 @@ async function initialiseInterface() {
 function showInterfaceLoadError() {
     if (window.caffootSessionRedirectPending) return;
     const root = document.getElementById('interface-root') || document.getElementById('main-content');
-    if (!root) return;
-    root.replaceChildren();
+    const app = document.getElementById('app');
+    if (!root || document.getElementById('interface-load-error')) return;
+    if (app) app.inert = true;
     const message = document.createElement('p');
+    message.id = 'interface-load-error';
     message.textContent = 'Caffoot Lite could not open. Reload the page or sign in again.';
     message.className = 'interface-load-error';
     message.setAttribute('role', 'alert');
     message.tabIndex = -1;
-    root.append(message);
+    document.body.prepend(message);
     root.setAttribute('aria-busy', 'false');
     message.focus();
 }

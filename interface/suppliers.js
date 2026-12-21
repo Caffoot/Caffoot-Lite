@@ -348,16 +348,14 @@
   }
 
   async function request(path, payload) {
-    const response = await fetch(path, payload ? {
-      method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': config.csrf},
-      body: JSON.stringify(payload), cache: 'no-store'
-    } : {cache: 'no-store'});
-    const body = await response.json().catch(() => null);
-    if (!response.ok && response.status === 403) throw Error('Suppliers access is unavailable. Check Optional Features and your permissions.');
-    const unavailable = 'Suppliers could not be loaded or saved. Please try again.';
-    if (!body || typeof body !== 'object' || Array.isArray(body)) throw Error(unavailable);
-    if (!response.ok) throw Error(typeof body.error === 'string' ? body.error : unavailable);
-    return body;
+    const fallback='Suppliers could not be loaded or saved.';
+    const unknown=payload?'Supplier changes could not be confirmed. Reload and check the saved record before trying again.':'';
+    const response=await fetchApplicationResponse(path,payload?{
+      method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':config.csrf},
+      body:JSON.stringify(payload),cache:'no-store'
+    }:{cache:'no-store'},fallback,unknown);
+    if(response.status===403)throw Error('Suppliers access is unavailable. Check Optional Features and your permissions.');
+    return readApplicationJson(response,fallback,unknown);
   }
   function readRoute(section) {
     if (section === 'purchasing') return [null, location.hash === '#purchasing/issues' ? 'all-issues' : 'dashboard'];
@@ -907,7 +905,8 @@
     pending = true;
     form.dataset.saving = 'true';
     try {
-      const result = await request(api, command('issue-category.save', {name: entry.value}));
+      const payload = command('issue-category.save', {name: entry.value});
+      const result = await withPendingFormControls(form, () => request(api, payload));
       const select = form.querySelector('#supplier-issue-category');
       select.innerHTML = options(issueCategoryOptions(result, shownIssue?.issue.categoryId), result.categoryId);
       select.dispatchEvent(new Event('device-dropdown-refresh'));
@@ -916,7 +915,7 @@
       if(form.clearSupplierFeedback)form.clearSupplierFeedback();else feedback.textContent='';
       config.notify('Issue Category added.');
     } catch (failure) {
-      showSupplierFormFeedback(form,failure.message,/permission|unavailable|changed/i.test(failure.message)?null:entry,true);
+      showSupplierFormFeedback(form,failure.message,failure.outcomeUnknown||/permission|unavailable|changed/i.test(failure.message)?null:entry,true);
     } finally {
       pending = false;
       delete form.dataset.saving;
@@ -1161,7 +1160,8 @@
     form.dataset.saving = 'true';
     void (async () => {
       try {
-        const data = await request(path, build(form));
+        const payload = build(form);
+        const data = await withPendingFormControls(form, () => request(path, payload));
         delete form.dataset.saving;
         config.closeModal(true);
         success(data);

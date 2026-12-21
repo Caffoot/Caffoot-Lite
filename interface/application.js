@@ -2932,10 +2932,10 @@ function hierarchyValidateTypes(subnets) {
                 if(['assigned','unassigned'].includes(filters.assignment)&&!inventoryViewBridge.canRead('IPAM')&&!inventoryViews.unavailable.includes('assignment'))inventoryViews.unavailable.push('assignment');
             }
         }
-        async function loadInventoryViews(request=null,reconcile=false) {
-            const response=await fetch('/api/devices/views',{cache:'no-store'}),result=await response.json();
-            if(!response.ok){const error=new Error(result.error||'Could not load your saved views.');error.status=response.status;throw error;}
-            if(request!==null&&request!==inventoryViews.entryRequest)return null;
+        async function loadInventoryViews(request=null,reconcile=false,ownsRefresh=()=>true) {
+            const response=await fetch('/api/devices/views',{cache:'no-store'});
+            const result=await readApplicationJson(response,'Could not load your saved views. Reload Views to try again.');
+            if(!ownsRefresh()||(request!==null&&request!==inventoryViews.entryRequest))return null;
             inventoryViews.document=result;
             if(reconcile){
                 if(inventoryViews.requiresReload){inventoryViews.activeId=result.selectedViewId;inventoryViews.savedApplied=!!result.selectedViewId;}
@@ -2958,10 +2958,13 @@ function hierarchyValidateTypes(subnets) {
             }catch(error){if(request===inventoryViews.entryRequest){inventoryViews.error=error.message;if(selectedInventoryView())inventoryViews.unavailable=['preferences'];}}
             finally{if(request===inventoryViews.entryRequest){inventoryViews.loading=false;if(currentTab==='devices'&&activeDeviceDetailsTab==='inventory')renderContent();}}
         }
-        async function refreshInventoryViewAvailability() {
+        async function refreshInventoryViewAvailability(ownsInventory) {
             if(!inventoryViews.visit||inventoryViews.loading||inventoryViews.busy||inventoryViews.requiresReload||!inventoryViews.document)return;
-            try{await loadInventoryViews();inventoryViews.error='';}
-            catch(error){inventoryViews.error=error.message;if(selectedInventoryView())inventoryViews.unavailable=['preferences'];}
+            const request=inventoryViews.entryRequest, visit=inventoryViews.visit;
+            const ownsRefresh=()=>ownsInventory()&&inventoryViews.visit===visit&&
+                inventoryViews.entryRequest===request&&!inventoryViews.busy&&!inventoryViews.requiresReload;
+            try{if(await loadInventoryViews(request,false,ownsRefresh))inventoryViews.error='';}
+            catch(error){if(ownsRefresh()){inventoryViews.error=error.message;if(selectedInventoryView())inventoryViews.unavailable=['preferences'];}}
         }
         async function changeInventoryView(operation,values) {
             if(inventoryViews.busy)throw new Error('Wait for the current view change to finish.');
@@ -2972,7 +2975,7 @@ function hierarchyValidateTypes(subnets) {
                 const result=await inventoryViewBridge.post('/api/devices/views',{operation,expectedRevision:inventoryViews.document.revision,...values});
                 inventoryViews.document=result;inventoryViews.error='';return result;
             }catch(error){
-                if(error.status===409||!error.status)inventoryViews.requiresReload=true;
+                if(error.status===409||!error.status||error.outcomeUnknown)inventoryViews.requiresReload=true;
                 inventoryViews.error=error.message;throw error;
             }finally{inventoryViews.busy=false;}
         }
@@ -6888,12 +6891,17 @@ function openIpModal(ip) {
             const previousLegacy=device[key];
             device.typeDetails={...(device.typeDetails||{}),[key]:false};
             if(Object.prototype.hasOwnProperty.call(device,key))device[key]=false;
-            if (!devicePersistenceBridge || !await devicePersistenceBridge.saveArchivedInstallation(deviceId)) {
+            const outcome=await devicePersistenceBridge?.saveArchivedInstallation(deviceId);
+            if (!outcome) {
                 device.typeDetails=previousDetails;
                 if(Object.prototype.hasOwnProperty.call(device,key))device[key]=previousLegacy;
-                return showToast('Could not update the installation record.','error');
+                return;
             }
             closeModal(true);
+            if(!outcome.refreshed){
+                showToast('Software marked as uninstalled. Reload the page to see the latest inventory.','error');
+                return;
+            }
             renderContent();
             openDeviceDetailView(deviceId);
             selectDeviceDetailsTab('software');
@@ -11111,7 +11119,7 @@ function openIpModal(ip) {
                 if (!await deviceCatalogueBridge.change('location','add','',newVal,false)) {
                     opt.remove();
                     select.value = '__caffoot_create_location__';
-                    showToast('Location was not saved. Please try again.', 'error');
+
                     input.focus();
                     return;
                 }
@@ -13502,12 +13510,20 @@ void (async () => {
       }).catch(error => showToast(error.message, 'error')); }
     });
   });
+  const permissionReloadMessage='Unable to verify current permissions. Reload the page to try again.';
+  async function readCurrentPermissions(path, ownsRequest) {
+    try {
+      return await readApplicationJson(await fetch(path,{cache:'no-store'}),permissionReloadMessage);
+    } catch (_) {
+      if (!ownsRequest()) return null;
+      throw new Error(permissionReloadMessage);
+    }
+  }
   async function refreshStockAccess(){
     const request = ++sessionPermissionsRequest;
     sidebar.setAttribute('data-session-permissions-pending','');
-    const response=await fetch('/api/session',{cache:'no-store'});
-    if (!response.ok) throw new Error('Unable to load current permissions.');
-    const session=await response.json();
+    const session=await readCurrentPermissions('/api/session',()=>request===sessionPermissionsRequest);
+    if (!session) return;
     if (request !== sessionPermissionsRequest) return;
     sessionStockPermissions=session.stock_permissions||{read:false,edit:false};
     sessionSupplierPermissions=session.supplier_permissions||{read:false,edit:false};
@@ -13525,10 +13541,9 @@ void (async () => {
   async function refreshCentralInventory(render = true) {
     const request = ++inventoryPermissionsRequest;
     sidebar.setAttribute('data-inventory-permissions-pending','');
-    const response = await fetch('/api/inventory/state', {cache:'no-store'});
-    if (!response.ok) throw new Error(response.status === 401 ? 'Please sign in first.' : 'Unable to load central inventory.');
-    const state = await response.json();
-    if (request !== inventoryPermissionsRequest) return;
+    const ownsRequest=()=>request===inventoryPermissionsRequest;
+    const state=await readCurrentPermissions('/api/inventory/state',ownsRequest);
+    if (!state||!ownsRequest()) return;
     permissions = state.sections || {};
     editPermissions = state.editPermissions || {};
     addDirectoryAccess();
@@ -13564,7 +13579,8 @@ void (async () => {
     }
     auditHistory = Array.isArray(state.changeHistory) ? state.changeHistory : [];
     auditBaseline = JSON.stringify(appState);
-    await refreshInventoryViewAvailability();
+    await refreshInventoryViewAvailability(ownsRequest);
+    if (!ownsRequest()) return;
     if (render) renderContent();
     applyNavigationVisibility();
     sidebar.removeAttribute('data-inventory-permissions-pending');
@@ -13573,21 +13589,14 @@ void (async () => {
   async function postInventory(path, data) {
     // A closed editor's cancellation must finish before a new reservation starts.
     if (path === '/api/devices/edit/start' && closingDeviceEdit) await closingDeviceEdit;
-    const response = await fetch(path, {
+    const unknownOutcome='The result could not be confirmed. Check the saved record or history before trying again.';
+    const fallback='The request could not be completed.';
+    const response=await fetchApplicationResponse(path, {
       method:'POST',
       headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},
       body:JSON.stringify(data)
-    });
-    const result = await response.json();
-    if (!response.ok) {
-      const error = new Error(result.error || 'Unable to save inventory.');
-      error.code = result.code;
-      error.status = response.status;
-      error.row = result.row;
-      error.field = result.field;
-      throw error;
-    }
-    return result;
+    },fallback,unknownOutcome);
+    return readApplicationJson(response,fallback,unknownOutcome);
   }
   deviceDuplicationBridge = {post:postInventory,refresh:refreshCentralInventory};
   inventoryViewBridge = {post:postInventory,refresh:refreshCentralInventory,canRead:section=>!!permissions[section]};
@@ -14264,6 +14273,13 @@ void (async () => {
     form.originalSupplier = current;
     rememberModalForm();
   }
+  function setActionFeedback(feedback,message,isError=false,focus=false) {
+    feedback.toggleAttribute('data-validation-message',isError);
+    const role=isError?'alert':'status';
+    if(feedback.getAttribute('role')!==role)feedback.setAttribute('role',role);
+    feedback.textContent=message;
+    if(focus){feedback.tabIndex=-1;feedback.focus();}
+  }
   function installDeviceStockControls(selection=null) {
     const form=document.querySelector('[data-device-form="true"]');
     if(!form||form.dataset.deviceId||!editPermissions.Devices||!editPermissions['IT Assets'])return;
@@ -14277,26 +14293,61 @@ void (async () => {
     const feedback=controls.querySelector('#device-stock-feedback');
     if(selection){form.querySelector('.equipment-supplier-field')?.setAttribute('hidden', '');feedback.textContent='From Stock: '+selection.name+'. One registered Device remains held and Ready To Issue after saving.';controls.querySelector('#device-clear-stock').hidden=false;}
     controls.querySelector('#device-get-from-stock').onclick=()=>loadDeviceStockSources();
-    controls.querySelector('#device-clear-stock').onclick=()=>{form.stockRegistration=null;form.querySelector('.equipment-supplier-field')?.removeAttribute('hidden');feedback.textContent='Direct Device Add selected.';controls.querySelector('#device-clear-stock').hidden=true;controls.querySelector('#device-stock-selection').hidden=true;};
+    controls.querySelector('#device-clear-stock').onclick=()=>{
+      form.stockSourceRequest=(form.stockSourceRequest||0)+1;
+      form.stockRegistration=null;form.stockSelectionRequiresReview=false;
+      form.querySelector('.equipment-supplier-field')?.removeAttribute('hidden');
+      setActionFeedback(feedback,'Direct Device Add selected.');
+      controls.querySelector('#device-clear-stock').hidden=true;controls.querySelector('#device-stock-selection').hidden=true;
+    };
   }
   async function loadDeviceStockSources(preselectedId='') {
     const form=document.querySelector('[data-device-form="true"]'),feedback=document.getElementById('device-stock-feedback');
     if(!form||!feedback)return;
-    feedback.textContent='Loading compatible Ready stock…';
+    const request=form.stockSourceRequest=(form.stockSourceRequest||0)+1;
+    const ownsRequest=()=>form.isConnected&&form.stockSourceRequest===request;
+    const select=form.querySelector('#device-stock-source');
+    select.disabled=true;
+    setActionFeedback(feedback,form.stockRegistration
+      ? 'From Stock: '+form.stockRegistration.name+'. Checking available stock…'
+      : 'Loading compatible Ready stock…');
     try{
       const response=await fetch('/api/it-assets/device-sources',{cache:'no-store'});
-      const result=await response.json();
-      if(!response.ok)throw Error(result.error||'Get From Stock is unavailable.');
-      if(!form.isConnected)return;
-      const select=document.getElementById('device-stock-source');
+      const result=await readApplicationJson(response,'Get From Stock is unavailable. Try loading compatible stock again.');
+      if(!ownsRequest())return;
       select.innerHTML='<option value="">Select Stock…</option>'+result.sources.map(source=>'<option value="'+escapeHtml(source.id)+'">'+escapeHtml(source.name)+' · '+source.ready+' Unregistered Ready</option>').join('');
       document.getElementById('device-stock-selection').hidden=false;
-      feedback.textContent=result.sources.length?'Select one compatible batch. Stock changes only after the Device is saved.':'No compatible unregistered Ready computer stock is available.';
-      select.onchange=()=>{
+      const retained=form.stockRegistration;
+      const savedChoice=result.sources.find(source=>source.id===retained?.stockItemId&&source.version===retained.version);
+      form.stockSelectionRequiresReview=!!retained&&!savedChoice;
+      const giveSelectionFeedback=()=>{
+        if(form.stockSelectionRequiresReview){
+          setActionFeedback(feedback,'The previous stock batch has changed or is unavailable. Select a batch again or choose Use Direct Device Add.',true);
+        }else if(form.stockRegistration){
+          setActionFeedback(feedback,'From Stock: '+form.stockRegistration.name+'. Verify the Device details. No stock has changed.');
+        }else{
+          setActionFeedback(feedback,result.sources.length?'Select one compatible batch. Stock changes only after the Device is saved.':'No compatible unregistered Ready computer stock is available.');
+        }
+      };
+      if(savedChoice)select.value=savedChoice.id;
+      giveSelectionFeedback();
+      select.onchange=function changeStockSelection(){
+        if(!form.isConnected||select.onchange!==changeStockSelection)return;
         const source=result.sources.find(source=>source.id===select.value);
-        if(!source)return;
-        const type=document.getElementById('dev-type');
-        if(!Array.from(type.options).some(option=>option.value===source.prefill.type)){feedback.textContent='This Device Type is unavailable in the existing editor. Select a compatible stock item or restore the Device Type before continuing.';select.value='';return;}
+        if(!source){
+          if(form.stockRegistration&&!form.stockSelectionRequiresReview)select.value=form.stockRegistration.stockItemId;
+          return;
+        }
+        const type=form.querySelector('#dev-type');
+        if(!Array.from(type.options).some(option=>option.value===source.prefill.type)){
+          select.value=form.stockSelectionRequiresReview?'':(form.stockRegistration?.stockItemId||'');
+          setActionFeedback(feedback,'This Device Type is unavailable in the existing editor. Select a compatible stock item or restore the Device Type before continuing.',true);
+          return;
+        }
+        if(form.stockRegistration?.stockItemId===source.id&&form.stockRegistration.version===source.version&&!form.stockSelectionRequiresReview){
+          giveSelectionFeedback();
+          return;
+        }
         document.getElementById('dev-deployment').value='physical';
         type.value=source.prefill.type;
         type.dispatchEvent(new Event('change',{bubbles:true}));
@@ -14310,13 +14361,20 @@ void (async () => {
         form.stockRegistration={stockItemId:source.id,version:source.version,name:source.name,operationId:crypto.randomUUID(),deviceId:crypto.randomUUID()};
         form.querySelector('.equipment-supplier-field')?.setAttribute('hidden', '');
         document.getElementById('device-clear-stock').hidden=false;
-        feedback.textContent='From Stock: '+source.name+'. Verify the individual Device Name, optional Serial Number and other details. No stock has changed.';
+        form.stockSelectionRequiresReview=false;
+        setActionFeedback(feedback,'From Stock: '+source.name+'. Verify the individual Device Name, optional Serial Number and other details. No stock has changed.');
       };
+      select.disabled=false;
       if(preselectedId){
         if(!result.sources.some(source=>source.id===preselectedId))throw Error('The selected stock is no longer available. Select compatible unregistered Ready stock.');
         select.value=preselectedId;select.onchange();
       }else select.focus();
-    }catch(error){if(form.isConnected)feedback.textContent=error.message;}
+    }catch(error){
+      if(ownsRequest())setActionFeedback(feedback,form.stockRegistration
+        ? 'From Stock: '+form.stockRegistration.name+'. '+error.message : error.message,true);
+    }finally{
+      if(ownsRequest())select.disabled=false;
+    }
   }
   openDeviceModal = function(deviceId = null) {
     if (!editPermissions.Devices) {
@@ -14486,6 +14544,10 @@ void (async () => {
           payload.supplier=choice.id ? {id:choice.id} : {text:choice.name};
       }
       if(stockRegistration){
+        if(form.stockSelectionRequiresReview){
+          setActionFeedback(form.querySelector('#device-stock-feedback'),'Review the stock batch again or choose Use Direct Device Add before saving.',true,true);
+          return false;
+        }
         if(!editPermissions.Devices||!editPermissions['IT Assets'])throw Error('Devices Edit and IT Assets Edit are required. Reopen Get From Stock after access is restored.');
         payload.record.id=stockRegistration.deviceId;
         await postInventory('/api/it-assets/register-device',{record:payload.record,stockItemId:stockRegistration.stockItemId,version:stockRegistration.version,operationId:stockRegistration.operationId,...(payload.addressReview?{addressReview:payload.addressReview}:{}),...(payload.networking?{networking:payload.networking}:{}),...(payload.virtualDrives?{virtualDrives:payload.virtualDrives}:{})});
@@ -14604,7 +14666,8 @@ void (async () => {
         return true;
       } catch(error) {
         // Refresh the inventory for a new review, but keep the failed review open.
-        try { await refreshCentralInventory(false); } catch {}
+        try { await refreshCentralInventory(false); }
+        catch (_) { showToast(error.message+' Reload the page before reviewing the subnet again.','error'); return false; }
         showToast(error.message + ' Please review the subnet again.', 'error');
         return false;
       } finally { pendingSave=false; }
@@ -14673,8 +14736,7 @@ void (async () => {
   let onboardingSaving=false;
   async function loadOnboardingChoices(){
     const response=await fetch('/api/settings/onboarding',{cache:'no-store'});
-    const result=await response.json();
-    if(!response.ok)throw Error(result.error||'Unable to load feature choices.');
+    const result=await readApplicationJson(response,'Unable to load feature choices.');
     onboardingPending=!result.onboarding.complete;
     onboardingChoices=result.onboarding.features;
   }
@@ -14697,21 +14759,23 @@ void (async () => {
     const features=Object.fromEntries(optionalFeatureDescriptions.map(([key])=>[key,form.elements[key].checked]));
     const expectedFeatures=onboardingChoices;
     onboardingSaving=true;
-    form.querySelector('button[type="submit"]').disabled=true;
     void(async()=>{
       try{
-        await postInventory('/api/settings/onboarding',{expectedFeatures,features});
+        await withPendingFormControls(form,()=>postInventory('/api/settings/onboarding',{expectedFeatures,features}));
         onboardingDraft=null;
-        await loadOnboardingChoices();
-        await refreshStockAccess();
-        await refreshCentralInventory(false);
+        onboardingPending=false;
+        try{
+          await loadOnboardingChoices();
+          await refreshStockAccess();
+          await refreshCentralInventory(false);
+        }catch(_){showToast('Feature choices saved. Reload the page to see your workspace.','error');return;}
         onboardingError='';
       }catch(error){
         onboardingError=error.message;
         onboardingDraft=null;
         try{
           await loadOnboardingChoices();
-          if(error.status && error.status !== 409 && onboardingPending &&
+          if(error.status && !error.outcomeUnknown && error.status !== 409 && onboardingPending &&
              optionalFeatureDescriptions.every(([key])=>expectedFeatures[key]===onboardingChoices[key])) onboardingDraft=features;
         }catch(reloadError){onboardingChoices=null;onboardingError=reloadError.message;}
       }finally{onboardingSaving=false;if(currentTab==='dashboard')renderContent();}
@@ -14729,8 +14793,7 @@ void (async () => {
     const feedback=root.querySelector('#optional-feature-feedback');
     try{
       const response=await fetch('/api/settings/features',{cache:'no-store'});
-      const result=await response.json();
-      if(!response.ok)throw Error(result.error||'Unable to load feature settings.');
+      const result=await readApplicationJson(response,'Unable to load feature settings. Reload the page to try again.');
       if(!root.isConnected)return;
       const cards=optionalFeatureDescriptions.map(([key,label,icon,description,colour])=>{
         const enabled=result.features[key]===true;
@@ -14738,8 +14801,8 @@ void (async () => {
       });
       root.querySelector('#optional-feature-infrastructure').innerHTML=cards.slice(0,3).join('');
       root.querySelector('#optional-feature-additional').innerHTML=cards.slice(3).join('');
-      feedback.textContent='Only administrators can change these organisation-wide settings.';
-    }catch(error){if(root.isConnected)feedback.textContent=error.message;}
+      setActionFeedback(feedback,'Only administrators can change these organisation-wide settings.');
+    }catch(error){if(root.isConnected)setActionFeedback(feedback,error.message,true);}
     finally{delete root.dataset.featuresLoading;}
   }
   optionalFeatureSettingsBridge={hydrate:hydrateOptionalFeatureSettings};
@@ -14756,22 +14819,25 @@ void (async () => {
     void(async()=>{
       try{
         await postInventory('/api/settings/features',{feature:input.dataset.optionalFeature,enabled,confirmDisable:!enabled});
-        await refreshStockAccess();
-        await refreshCentralInventory(false);
-        await loadCentralUsers();
+        try{
+          await refreshStockAccess();
+          await refreshCentralInventory(false);
+          await loadCentralUsers();
+        }catch(_){
+          if(root.isConnected)setActionFeedback(root.querySelector('#optional-feature-feedback'),'Optional feature setting saved. Reload the page to see the latest settings.',true,true);
+          else showToast('Optional feature setting saved. Reload the page to see the latest settings.','error');
+          return;
+        }
         if(currentTab==='settings')renderContent();
         showToast('Optional feature setting saved.');
       }catch(error){
         if(root.isConnected){
-          input.checked=previous;
-          input.setAttribute('aria-checked',String(previous));
-          await hydrateOptionalFeatureSettings(root);
-          if(root.isConnected){
-            const feedback=root.querySelector('#optional-feature-feedback');
-            feedback.textContent=error.message;
-            feedback.tabIndex=-1;
-            feedback.focus();
+          if(error.status&&error.status<500&&!error.outcomeUnknown){
+            input.checked=previous;
+            input.setAttribute('aria-checked',String(previous));
           }
+          await hydrateOptionalFeatureSettings(root);
+          if(root.isConnected)setActionFeedback(root.querySelector('#optional-feature-feedback'),error.message,true,true);
         }
       }finally{featureSettingsPending=false;}
     })();
@@ -14834,10 +14900,13 @@ void (async () => {
     event.preventDefault();event.stopImmediatePropagation();
     if(!deviceLinkDraft||pendingSave)return;
     const form=event.target,feedback=form.querySelector('#device-ipam-link-feedback');
-    const subnetId=form.querySelector('#device-ipam-link-subnet').value;
+    const subnet=form.querySelector('#device-ipam-link-subnet');
+    const subnetId=subnet.value;
     if(!subnetId){
-      showAccountFormFeedback(form,'Choose an existing subnet before linking.',[form.querySelector('#device-ipam-link-subnet')],feedback);
-      form.accountFormFeedback.message.classList.add('device-editor-field-error');
+      const control=subnet.classList.contains('caffoot-search-native')
+        ? (subnet.nextElementSibling?.querySelector('.caffoot-search-trigger')||subnet) : subnet;
+      showAccountFormFeedback(form,'Choose an existing subnet before linking.',[control],feedback,true,()=>!!subnet.value);
+      form.accountFormFeedback?.message.classList.add('device-editor-field-error');
       return;
     }
     const payload={...deviceLinkDraft,subnetId};
@@ -14846,16 +14915,25 @@ void (async () => {
       payload.confirmation = {expected:appState.ipAllocations[payload.primaryIp] || null,staticAcknowledged:true};
     }
     pendingSave=true;
-    document.querySelectorAll('#modal-content button').forEach(button=>button.disabled=true);
+    const controls=[...document.querySelectorAll('#modal-content button,#device-ipam-link-subnet')].filter(control=>!control.disabled);
+    controls.forEach(control=>control.disabled=true);
+    let mustReload=false;
     void(async()=>{
       try{
         await postInventory('/api/devices/ipam/link',payload);
         deviceLinkDraft=null;
-        await refreshCentralInventory(false);
+        try{await refreshCentralInventory(false);}
+        catch(_){
+          mustReload=true;
+          const message='Device address linked to IPAM. Reload the page to see the latest address details.';
+          if(form.isConnected)setActionFeedback(feedback,message,true,true);
+          else showToast(message,'error');
+          return;
+        }
         openDeviceDetailView(payload.deviceId);selectDeviceDetailsTab('network');
         showToast('Device address linked to IPAM.');
-      }catch(error){if(form.isConnected){feedback.textContent=error.message;feedback.tabIndex=-1;feedback.focus();}}
-      finally{pendingSave=false;if(form.isConnected)document.querySelectorAll('#modal-content button').forEach(button=>button.disabled=false);}
+      }catch(error){if(form.isConnected)setActionFeedback(feedback,error.message,true,true);}
+      finally{pendingSave=false;if(form.isConnected&&!mustReload)controls.forEach(control=>control.disabled=false);}
     })();
   },true);
 
@@ -14914,14 +14992,19 @@ void (async () => {
           expectedFixes:preview.plan.fixes.map(fix=>({ip:fix.ip,deviceId:fix.deviceId}))
         });
         inventoryIntegrityRepairPreview=null;
-        await refreshCentralInventory(false);
+        try{await refreshCentralInventory(false);}
+        catch(_){
+          renderContent();
+          showToast(formatInventoryCount(result.count,'IPAM repair')+' saved. Reload the page to see the latest inventory.','error');
+          return true;
+        }
         renderContent();
         showToast(formatInventoryCount(result.count, 'IPAM repair')+' saved.','success');
         return true;
       } catch(error) {
         inventoryIntegrityRepairPreview=null;
         renderContent();
-        showToast('Repair cancelled: '+error.message,'error');
+        showToast(error.message,'error');
         return false;
       } finally {pendingSave=false;}
     }
@@ -14968,7 +15051,8 @@ void (async () => {
           kind,operation,oldName,newName,expectedDevices,
           ...(kind==='location'?{expectedRacks:operation==='add'?[]:appState.racks.filter(r=>r.location===oldName).map(r=>r.id)}:{})
         });
-        await refreshCentralInventory(false);
+        try{await refreshCentralInventory(false);}
+        catch(_){showToast('Catalogue change saved. Reload the page to see the latest Devices catalogue.','error');return true;}
         showToast(operation==='delete'
           ? (kind==='location'?'Location deleted.':formatInventoryCount(result.affectedDevices, 'device')+' set to Unknown; '+kind+' deleted.')
           : (kind==='type'?'Type':'Location')+' '+({add:'added',rename:'renamed',archive:'archived',unarchive:'unarchived'}[operation])+' successfully.','success');
@@ -15137,8 +15221,9 @@ void (async () => {
         deviceId,revision:edit.revision,record
       });
       reserved=false;
-      await refreshCentralInventory(false);
-      return true;
+      try{await refreshCentralInventory(false);}
+      catch(_){return {refreshed:false};}
+      return {refreshed:true};
     } catch(error) {
       showToast(error.message,'error');
       return false;
@@ -15399,7 +15484,8 @@ void (async () => {
   }
   removeAccountPhoto=async function removeAccountPhoto(){
     await postInventory('/api/account/photo/remove',{remove:true});
-    await loadAccountProfile();
+    try{await loadAccountProfile();}
+    catch(_){showToast('Profile photo removed. Reload the page to refresh your profile.','error');return;}
     if(currentTab==='account')renderContent();
     showToast('Profile photo removed.');
   };
@@ -15990,15 +16076,17 @@ void (async () => {
   let signedInUsername = '';
   async function loadCentralUsers(preserveProfile=true) {
     const response=await fetch('/api/users',{cache:'no-store'});
-    if (!response.ok) throw new Error('Unable to load users.');
-    const data=await response.json();users=data.users;roleCatalogue=data.roles;
+    const data=await readApplicationJson(response,'Unable to load users. Reload the page to try again.');
+    users=data.users;roleCatalogue=data.roles;
     if (currentTab === 'users') renderContent();
     updateUserWorkspace(preserveProfile);
   }
   async function changeCentralUser(path,payload) {
     await postInventory(path,payload);
-    if(['/api/users/profile','/api/users/delete'].includes(path))await window.caffootStaffDirectory.refresh(false);
-    await loadCentralUsers(path!=='/api/users/profile');
+    try{
+      if(['/api/users/profile','/api/users/delete'].includes(path))await window.caffootStaffDirectory.refresh(false);
+      await loadCentralUsers(path!=='/api/users/profile');
+    }catch(_){showToast('Account updated. Reload the page to see the latest account details.','error');return;}
     showToast('Account updated.');
   }
 
@@ -16070,15 +16158,13 @@ void (async () => {
       const response=await fetch('/api/import/preview',{
         method:'POST',headers:{'Content-Type':'application/octet-stream','X-CSRF-Token':csrfToken},body:file
       });
-      const payload=await response.json();
-      if (payload.code==='protected_devices') {
-        showBackupImportError(payload.error, protectedImportGuidance);
-        return;
-      }
-      if (!response.ok) throw new Error(payload.error||'Unable to review import.');
+      const payload=await readApplicationJson(response,'Unable to review the import. Check the selected file and try again.');
       importDraft={id:payload.draftId};
       showImportReview(payload.review);
-    } catch(error) { showToast(error.message,'error'); }
+    } catch(error) {
+      if(error.code==='protected_devices')showBackupImportError(error.message,protectedImportGuidance);
+      else showToast(error.message,'error');
+    }
     finally { importWorking=false; }
   }
   function importFieldError(field,message,index=0) {
@@ -16138,7 +16224,8 @@ void (async () => {
       else {
         importDraft=null;
         closeModal(true);
-        await refreshCentralInventory();
+        try{await refreshCentralInventory();}
+        catch(_){showToast('Inventory imported. Reload the page to see the imported inventory.','error');return;}
         showToast('Inventory imported.');
       }
     } catch(error) {
@@ -16326,8 +16413,7 @@ void (async () => {
   }
   async function openLifecycleSettings(trigger) {
     const response=await fetch('/api/settings/lifecycle',{cache:'no-store'});
-    const result=await response.json();
-    if(!response.ok)throw Error(result.error||'Unable to open Lifecycle Settings.');
+    const result=await readApplicationJson(response,'Unable to open Lifecycle Settings. Try again.');
     if(!trigger.isConnected||!sessionIsAdmin||leaveLifecycleSettings)return;
     const config=result.lifecycle;
     const panel=trigger.closest('[data-section="features"]');
@@ -16404,10 +16490,8 @@ void (async () => {
       };
       saving=true;
       // Keep the previous message visible until the server checks this save.
-      const button=form.querySelector('[type="submit"]');
-      button.disabled=true;
       try{
-        await postInventory('/api/settings/lifecycle',payload);
+        await withPendingFormControls(form,()=>postInventory('/api/settings/lifecycle',payload));
         close();
         void refreshCentralInventory(false).catch(error=>showToast(error.message,'error'));
         showToast('Lifecycle Settings saved.');
@@ -16417,7 +16501,7 @@ void (async () => {
           [...form.querySelectorAll('[data-type-name]')].find(input=>config.types.some(type=>
             type.name===input.dataset.typeName&&error.message.startsWith(type.label+' lifespan must be')));
         showFeedback(error.message,field||null,true);
-      }finally{saving=false;button.disabled=false;}
+      }finally{saving=false;}
     });
     settings.querySelector('[data-action="close-lifecycle-settings"]').focus();
     settings.scrollIntoView({block:'start'});
@@ -16514,7 +16598,7 @@ void (async () => {
       if(form.id==='smtp-settings-form'){
         form.dataset.saving='true';
         const data=new FormData(form);
-        const result=await postInventory('/api/settings/email',{
+        const payload={
           host:String(data.get('host')||''),
           port:Number(data.get('port')),
           security:String(data.get('security')||''),
@@ -16525,7 +16609,8 @@ void (async () => {
           fromEmail:String(data.get('fromEmail')||''),
           itSupportEmail:String(data.get('itSupportEmail')||''),
           insecureConfirmed:form.elements.namedItem('insecureConfirmed').checked
-        });
+        };
+        const result=await withPendingFormControls(form,()=>postInventory('/api/settings/email',payload));
         smtpSettings=result;
         smtpLoaded=true;
         if(currentTab==='settings')renderContent(true);

@@ -5,7 +5,7 @@ import time
 from datetime import datetime, timezone
 
 from .application_integrity import validate_live_application_state as validate_detached_application_state
-from .inventory import COLLECTIONS, reconstruct_inventory, shared_location_names, retain_location_names
+from .inventory import ReviewedInventoryConflict, COLLECTIONS, reconstruct_inventory, shared_location_names, retain_location_names
 from .device_saves import require_host_guests_resolved
 from .ipam_validation import live_ip_belongs_to_subnet as ip_belongs_to_subnet
 from .advanced_inventory_storage import active_records, preserve_fields, write_advanced_inventory
@@ -80,7 +80,7 @@ def change_inventory_record(connection, account_id, collection, record_id, recor
         records = state[collection]
         existing = next((item for item in records if item["id"] == record_id), None)
         if reviewed and collection in ("racks", "rackAccessories") and existing != expected_record:
-            raise FileExistsError("This record has changed. Review the latest details before saving.")
+            raise ReviewedInventoryConflict("This record has changed. Review the latest details before saving.")
         if collection in ("subnets", "vlans"):
             require_ipam_record_match(existing, expected_record)
             if collection == "subnets":

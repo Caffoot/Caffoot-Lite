@@ -33,6 +33,10 @@ class ProtectedDeviceConflict(ImportRejected):
     """An inventory replacement would remove or change protected Devices."""
 
 
+class ReviewedInventoryConflict(FileExistsError):
+    """A reviewed inventory write no longer matches the saved records."""
+
+
 def _json(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 

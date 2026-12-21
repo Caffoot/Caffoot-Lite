@@ -7,10 +7,10 @@
   const button=(label,action,id='')=>`<button type="button" class="btn btn-outline" data-equipment-action="${action}" data-id="${escapeHtml(id)}">${label}</button>`;
   function canReadAssociations(){return !!config?.canReadAssociations();}
   async function request(path,payload){
-    const response=await fetch(path,{cache:'no-store',...(payload?{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':config.csrf},body:JSON.stringify(payload)}:{})});
-    const data=await response.json();
-    if(!response.ok)throw Error(data.error||'Unable to load equipment.');
-    return data;
+    const fallback='Unable to complete the equipment request.';
+    const unknown=payload?'Equipment change could not be confirmed. Reload and check the saved record before trying again.':'';
+    const response=await fetchApplicationResponse(path,{cache:'no-store',...(payload?{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':config.csrf},body:JSON.stringify(payload)}:{})},fallback,unknown);
+    return readApplicationJson(response,fallback,unknown);
   }
   function departmentPickerMarkup() {
     return `<fieldset class="equipment-department-picker assignment-field" data-department-picker hidden>
@@ -277,30 +277,61 @@
     form.querySelector('[data-equipment-selection]').value=JSON.stringify([...selectedDevices.keys()]);
     config.remember(form);
     document.querySelector(context.manage?'[data-department-search]':'#equipment-recipient-kind,#equipment-device-search')?.focus();
-    try{if(!context.staffId&&!context.manage)await searchRecipients();if(!context.deviceId)await searchDevices();}
-    catch(error){const feedback=document.getElementById('equipment-assignment-feedback');if(feedback)feedback.textContent=error.message;}
+    if(!context.staffId&&!context.manage)void searchRecipients(form);
+    if(!context.deviceId)void searchDevices(form);
   }
-  async function searchRecipients(){
-    const host=document.getElementById('equipment-recipient'),search=document.getElementById('equipment-recipient-search'),kind=document.getElementById('equipment-recipient-kind');
-    if(!host)return;
-    const picker=host.closest('form').querySelector('[data-department-picker]');
+  function equipmentPickerError(form,key,message){
+    const feedback=form.querySelector('#equipment-assignment-feedback');
+    if(!form.isConnected||!feedback)return;
+    if(message){
+      feedback.dataset.pickerError=key;
+      feedback.textContent=message;
+    }else if(feedback.dataset.pickerError===key){
+      delete feedback.dataset.pickerError;
+      feedback.textContent='';
+    }
+  }
+  const equipmentSearchRequests=new WeakMap();
+  function nextEquipmentSearch(host){
+    const request=(equipmentSearchRequests.get(host)||0)+1;
+    equipmentSearchRequests.set(host,request);
+    return ()=>host.isConnected&&equipmentSearchRequests.get(host)===request;
+  }
+  async function searchRecipients(form){
+    const host=form.querySelector('#equipment-recipient'),search=form.querySelector('#equipment-recipient-search'),kind=form.querySelector('#equipment-recipient-kind');
+    if(!host||!form.isConnected)return;
+    const picker=form.querySelector('[data-department-picker]');
     const department=kind.value==='department';
     picker.hidden=!department;
     host.closest('.assignment-field').hidden=search.closest('.assignment-field').hidden=department;
     host.disabled=department;
-    if(department){departmentPicker(picker,{onChange:()=>clearValidDepartmentChoice(host.form,picker)});return;}
-    const query=search.value,selectedKind=kind.value;
-    const result=await request('/api/equipment/recipients?kind='+selectedKind+'&query='+encodeURIComponent(query));
-    if(!host.isConnected||search.value!==query||kind.value!==selectedKind)return;
-    host.innerHTML='<option value="">Select An Active Recipient</option>'+result.recipients.map(item=>`<option value="${escapeHtml(item.id)}">${escapeHtml(item.label)}</option>`).join('');
+    const ownsRequest=nextEquipmentSearch(host);
+    if(department){equipmentPickerError(form,'recipients','');departmentPicker(picker,{onChange:()=>clearValidDepartmentChoice(form,picker)});return;}
+    const query=search.value,selectedKind=kind.value,selected=host.value;
+    try{
+      const result=await request('/api/equipment/recipients?kind='+selectedKind+'&query='+encodeURIComponent(query));
+      if(!ownsRequest()||search.value!==query||kind.value!==selectedKind)return;
+      host.innerHTML='<option value="">Select An Active Recipient</option>'+result.recipients.map(item=>`<option value="${escapeHtml(item.id)}">${escapeHtml(item.label)}</option>`).join('');
+      if(result.recipients.some(item=>String(item.id)===selected))host.value=selected;
+      equipmentPickerError(form,'recipients','');
+    }catch(error){
+      if(ownsRequest()&&search.value===query&&kind.value===selectedKind)equipmentPickerError(form,'recipients','Recipients could not be loaded. Change the search to try again.');
+    }
   }
-  async function searchDevices(){
-    const host=document.getElementById('equipment-device-choices'),search=document.getElementById('equipment-device-search');
-    if(!host)return;
-    const query=search.value;
-    const result=await request('/api/equipment/available-devices?query='+encodeURIComponent(query));
-    if(!host.isConnected||search.value!==query)return;
-    host.innerHTML=result.devices.map(item=>`<label class="device-review-check-item"><input type="checkbox" data-equipment-device="${escapeHtml(item.id)}" data-revision="${item.revision}" ${selectedDevices.has(item.id)?'checked':''}><span>${escapeHtml(item.name)} · ${escapeHtml(displayDeviceType(item.type))}</span></label>`).join('')||'<p>No eligible, unassigned Devices found.</p>';
+  async function searchDevices(form){
+    const host=form.querySelector('#equipment-device-choices'),search=form.querySelector('#equipment-device-search');
+    if(!host||!form.isConnected)return;
+    const query=search.value,ownsRequest=nextEquipmentSearch(host);
+    try{
+      const result=await request('/api/equipment/available-devices?query='+encodeURIComponent(query));
+      if(!ownsRequest()||search.value!==query)return;
+      host.innerHTML=result.devices.map(item=>`<label class="device-review-check-item"><input type="checkbox" data-equipment-device="${escapeHtml(item.id)}" data-revision="${item.revision}" ${selectedDevices.has(item.id)?'checked':''}><span>${escapeHtml(item.name)} · ${escapeHtml(displayDeviceType(item.type))}</span></label>`).join('')||'<p>No eligible, unassigned Devices found.</p>';
+      equipmentPickerError(form,'devices','');
+    }catch(error){
+      if(!ownsRequest()||search.value!==query)return;
+      host.replaceChildren();
+      equipmentPickerError(form,'devices','Devices could not be loaded. Change the search to try again.');
+    }
   }
   function closeAssignmentDialog(restore){
     const previous=dialogContext;dialogContext=null;
@@ -411,13 +442,14 @@
     if(control.id==='equipment-recipient'&&control.value)assignmentChoiceFeedback(control.form,'#equipment-recipient');
     if(control.id==='equipment-recipient-kind'){
       assignmentChoiceFeedback(control.form,control.value==='department'?'#equipment-recipient':'[data-department-search]');
-      void searchRecipients().catch(error=>config.notify(error.message,'error'));
+      void searchRecipients(control.form);
     }
   });
   let searchTimer;
   document.addEventListener('input',event=>{
     const id=event.target.id;if(!['equipment-recipient-search','equipment-device-search'].includes(id))return;
-    clearTimeout(searchTimer);searchTimer=setTimeout(()=>void (id==='equipment-device-search'?searchDevices():searchRecipients()).catch(error=>config.notify(error.message,'error')),180);
+    const form=event.target.form;
+    clearTimeout(searchTimer);searchTimer=setTimeout(()=>void (id==='equipment-device-search'?searchDevices(form):searchRecipients(form)),180);
   });
   document.addEventListener('submit',event=>{
     if(event.target.id!=='equipment-assignment-form')return;
@@ -426,7 +458,7 @@
     const form=event.target;
     void saveAssignment(form).catch(error=>{
       const feedback=form.querySelector('#equipment-assignment-feedback');
-      if(form.isConnected&&feedback)feedback.textContent=error.message;
+      if(form.isConnected&&feedback){delete feedback.dataset.pickerError;feedback.textContent=error.message;}
     });
   });
   window.caffootEquipment={configure(settings){config=settings;},staffPlaceholder,hydrate,loadDeviceEquipment,loadAssociatedEquipment,canReadAssociations,renderMyEquipment,departmentPickerMarkup,departmentPicker,closed:closeAssignmentDialog};

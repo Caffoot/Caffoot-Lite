@@ -17,22 +17,22 @@ window.caffootServiceDesk = (() => {
     let unreadRequest, unreadTimer, unreadStopped = true;
 
     async function requestServiceDesk(path, payload, signal) {
-        const response = await fetch(path, {
+        const fallback='Unable to complete the Service Desk request.';
+        const unknown=payload===undefined?'':'The result could not be confirmed. Reload the ticket or settings and check before repeating the action.';
+        const response = await fetchApplicationResponse(path, {
             cache:'no-store', signal,
             ...(payload === undefined ? (path.endsWith('/unread') ? {headers:{'X-CSRF-Token':config.csrf}} : {}) : {method:'POST', headers:{
                 'Content-Type':'application/json', 'X-CSRF-Token':config.csrf
             }, body:JSON.stringify(payload)})
-        });
-        if (!response.ok) {
-            const result = await response.json().catch(() => ({}));
-            const message = response.status === 403 ? 'You no longer have permission for this Service Desk action.'
-                : response.status === 401 ? 'Sign in again to use Service Desk.'
-                : result.error || 'Unable to complete the Service Desk request.';
-            const error = new Error(message);
-            error.status = response.status;
+        },fallback,unknown);
+        try {
+            return await readApplicationJson(response,fallback,unknown);
+        } catch (error) {
+            if (signal?.aborted) throw signal.reason;
+            if (error.status === 403) error.message = 'You no longer have permission for this Service Desk action.';
+            if (error.status === 401) error.message = 'Sign in again to use Service Desk.';
             throw error;
         }
-        return response.json();
     }
 
     function requestTickets(path, payload, signal, scope = 'it') {
@@ -341,7 +341,7 @@ window.caffootServiceDesk = (() => {
             confirmError.hidden = true;
             if (form && payload.action === 'working-hours') config.clearSettingsFeedback(form);
             try {
-                const {serviceDesk} = await requestServiceDesk('/api/settings/service-desk', payload);
+                const {serviceDesk} = await withPendingFormControls(form, () => requestServiceDesk('/api/settings/service-desk', payload));
                 if (!section.isConnected) return false;
                 if (form) config.clearSettingsFeedback(form);
                 const hoursUnchanged = JSON.stringify(settings.workingHours) === JSON.stringify(serviceDesk.workingHours);

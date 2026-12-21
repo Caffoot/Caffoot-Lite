@@ -163,7 +163,7 @@ function renderDepartments() {
     if(!record)return header('Department Details','',button('Back To Departments','department-back'))+departmentNotice(detail?.loading?'Loading Department Details…':'Department Details Not Available',detail?.error||'');
     const tabs=[['overview','Overview'],['staff','Staff Members'],['equipment','Equipment'],['history','History']];
     const panels=[renderDepartmentOverview(record),renderDepartmentStaff(),renderDepartmentEquipment(),renderDepartmentHistory()];
-    return `<div class="department-details">${header(record.name,'Department Details · Current Staff and shared equipment',button('Back To Departments','department-back')+(canEditDepartments()?button('Manage Department','department-edit',record.id):''))}<div class="department-status">${badge(record.archived?'Archived':'Active',record.archived?'amber':'green')}<p class="sub">${record.archived?'Existing relationships are retained. New membership and assignments are unavailable.':'Joining a department does not change what a person can access.'}</p></div><nav class="tabs" role="tablist" aria-label="Department Details">${tabs.map(([key,label])=>`<button class="tab${departmentTab===key?' active':''}" type="button" id="department-tab-${key}" role="tab" aria-selected="${departmentTab===key}" aria-controls="department-panel-${key}" tabindex="${departmentTab===key?'0':'-1'}" data-staff-action="department-tab" data-tab="${key}">${label}</button>`).join('')}</nav>${tabs.map(([key],index)=>`<section class="department-tab-panel" id="department-panel-${key}" role="tabpanel" aria-labelledby="department-tab-${key}" tabindex="0" ${departmentTab===key?'':'hidden'}>${panels[index]}</section>`).join('')}</div>`;
+    return `<div class="department-details">${header(record.name,'Department Details · Current Staff and shared equipment',button('Back To Departments','department-back')+(canEditDepartments()?button('Manage Department','department-edit',record.id):''))}<div class="department-status">${badge(record.archived?'Archived':'Active',record.archived?'amber':'green')}<p class="sub">${record.archived?'Existing relationships are retained. New membership and assignments are unavailable.':'Department membership does not grant section permissions. It can change access to shared equipment and related tickets.'}</p></div><nav class="tabs" role="tablist" aria-label="Department Details">${tabs.map(([key,label])=>`<button class="tab${departmentTab===key?' active':''}" type="button" id="department-tab-${key}" role="tab" aria-selected="${departmentTab===key}" aria-controls="department-panel-${key}" tabindex="${departmentTab===key?'0':'-1'}" data-staff-action="department-tab" data-tab="${key}">${label}</button>`).join('')}</nav>${tabs.map(([key],index)=>`<section class="department-tab-panel" id="department-panel-${key}" role="tabpanel" aria-labelledby="department-tab-${key}" tabindex="0" ${departmentTab===key?'':'hidden'}>${panels[index]}</section>`).join('')}</div>`;
   }
   function selectDepartmentTab(tab){
     if(!['overview','staff','equipment','history'].includes(tab)||!currentDepartmentId)return;
@@ -199,15 +199,10 @@ function renderDepartments() {
 
   async function request(path,data){
     const headers=data===undefined?{}:{'Content-Type':'application/json','X-CSRF-Token':config.csrf};
-    const response=await fetch(path,{method:data===undefined?'GET':'POST',cache:'no-store',headers,...(data===undefined?{}:{body:JSON.stringify(data)})});
-    const payload=await response.json();
-    if(!response.ok){
-      const error=Error(payload.error||'Unable to complete the Staff operation.');
-      error.code=payload.code;
-      error.status=response.status;
-      throw error;
-    }
-    return payload;
+    const fallback='Unable to complete the Staff operation.';
+    const unknown=data!==undefined?'Staff change could not be confirmed. Reload and check the saved record before trying again.':'';
+    const response=await fetchApplicationResponse(path,{method:data===undefined?'GET':'POST',cache:'no-store',headers,...(data===undefined?{}:{body:JSON.stringify(data)})},fallback,unknown);
+    return readApplicationJson(response,fallback,unknown);
   }
   async function readAll(path,key){
     const list=[];
@@ -219,7 +214,7 @@ function renderDepartments() {
     }
     throw Error('There are too many directory records to load.');
   }
-  async function refresh(draw=true){
+  async function refresh(draw=true, showError=true){
     if(!config||loading)return;
     loading=true;
     try{
@@ -235,7 +230,7 @@ function renderDepartments() {
       if(draw&&(activeSection==='staff'||activeSection==='departments'))config.redraw();
       return true;
     }catch(error){
-      if(loaded)config.notify(error.message,'error');
+      if(loaded){if(showError)config.notify(error.message,'error');}
       else{
         directoryLoadFailed=true;
         if(draw&&(activeSection==='staff'||activeSection==='departments'))config.redraw();
@@ -425,7 +420,7 @@ function renderDepartments() {
     }
     const id=form.dataset.id;
     if(id)payload.revision=form.dataset.revision;
-    const result=await request('/api/staff-members'+(id?'/'+encodeURIComponent(id):''),payload);
+    const result=await withPendingFormControls(form,()=>request('/api/staff-members'+(id?'/'+encodeURIComponent(id):''),payload));
     const saved=result.staffMember;
     form.remove();
     staff=id?staff.map(record=>record.id===id?saved:record):[...staff,saved];
@@ -464,7 +459,7 @@ function renderDepartments() {
   async function saveDepartment(form){
     const name=String(new FormData(form).get('name')||'').trim();
     const id=form.dataset.id;
-    const result=await request('/api/departments'+(id?'/'+encodeURIComponent(id):''),{name});
+    const result=await withPendingFormControls(form,()=>request('/api/departments'+(id?'/'+encodeURIComponent(id):''),{name}));
     const opener=closeDepartmentDialog();await refresh();if(currentDepartmentId===id)await loadDepartmentDetails(id);
     if(opener)focusDepartmentOpener(opener);
     config.notify('Department saved.');
@@ -525,7 +520,15 @@ function renderDepartments() {
     if(action==='staff-status'&&record&&canEditStaff()&&record.canChangeEmploymentStatus!==false){
       const next=!record.active;
       if(!confirm((next?'Reactivate':'Mark As Left Company')+' '+displayName(record)+'? '+(next?'The login stays disabled until an administrator explicitly enables it.':'Any linked login will be disabled and active sessions ended. Equipment, tickets and history are retained.')))return;
-      void request('/api/staff-members/'+encodeURIComponent(id),{active:next,revision:record.revision}).then(async()=>{await refresh(false);if(isAdministrator())await config.reloadAccounts();if(!document.querySelector('[data-staff-account-modal]'))redraw();config.notify('Staff status saved.');}).catch(error=>{
+      void request('/api/staff-members/'+encodeURIComponent(id),{active:next,revision:record.revision}).then(async()=>{
+        config.notify('Staff status saved.');
+        try{
+          const updated=await refresh(false,false);
+          if(isAdministrator())await config.reloadAccounts();
+          if(!updated)throw Error('Staff directory was not refreshed.');
+          if(!document.querySelector('[data-staff-account-modal]'))redraw();
+        }catch(error){config.notify('Staff status was saved, but the directory could not be refreshed. Reload before making another change.','error');}
+      }).catch(error=>{
         if(error.code==='stale_staff_edit'&&control.isConnected){
           const feedback=document.createElement('p');feedback.className='formhint';feedback.setAttribute('role','alert');feedback.setAttribute('data-validation-message','');
           control.parentElement.querySelector('[data-validation-message][role="alert"]')?.remove();

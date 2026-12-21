@@ -4,7 +4,7 @@ from .audit_events import attribute_event, safe_inventory_differences, audit_sub
 from datetime import datetime, timezone
 
 from .application_integrity import validate_live_application_state as validate_detached_application_state
-from .inventory import reconstruct_inventory
+from .inventory import ReviewedInventoryConflict, reconstruct_inventory
 from .dhcp_claims import pool_networks, STATIC_CONFIRMATION, RESERVATION
 from .ipam_validation import IP_ALLOCATION_STATUSES
 from .permissions import can_access
@@ -47,7 +47,7 @@ def change_independent_allocation(connection, account_id, ip, record, *, expecte
         if reviewed and designation is None:
             visible_before = visible_allocation(before, can_access(connection, account_id, 'Devices'))
             if expected != visible_before:
-                raise FileExistsError('This IP address has changed. Review the latest details before saving.')
+                raise ReviewedInventoryConflict('This IP address has changed. Review the latest details before saving.')
             if record is not None and visible_before is not before and 'hostname' in before:
                 record = {**record, 'hostname': before['hostname']}
         if record is not None:
@@ -182,10 +182,10 @@ def change_bulk_allocations(connection, account_id, changes, *, reviewed=False):
                     if (previous is None or expected is None or
                             {key: value for key, value in expected.items() if key not in ('notes', 'hostname')} !=
                             {key: value for key, value in visible_previous.items() if key not in ('notes', 'hostname')}):
-                        raise FileExistsError('An IP address has changed. Review the bulk changes again.')
+                        raise ReviewedInventoryConflict('An IP address has changed. Review the bulk changes again.')
                     record = {**previous, 'status': 'Available', 'deviceId': '', 'reservedForDeviceId': ''}
                 elif expected != visible_previous:
-                    raise FileExistsError('An IP address has changed. Review the bulk changes again.')
+                    raise ReviewedInventoryConflict('An IP address has changed. Review the bulk changes again.')
                 elif visible_previous is not previous and 'hostname' in previous:
                     record = {**record, 'hostname': previous['hostname']}
             record = preserve_fields(dict(record), previous or {}, ('addressId', 'honeypot'))

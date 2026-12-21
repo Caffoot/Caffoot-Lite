@@ -81,7 +81,10 @@
       else feedback.textContent='';
     };
     const correct=event=>{
-      if((candidates.includes(event.target)||targets.includes(event.target))&&event.target.validity?.valid!==false)clear();
+      const control=event.target;
+      if(!(candidates.includes(control)||targets.includes(control))||control.validity?.valid===false)return;
+      if(!nativeField&&['model','reason'].includes(control.name)&&!control.value.trim())return;
+      clear();
     };
     form.clearStockFeedback=clear;
     // The server checks readiness against the whole form and the saved stock balance.
@@ -103,7 +106,7 @@
       String(today.getDate()).padStart(2,'0');
   }
   function stockLabel(item){return [item.manufacturer,item.model].filter(Boolean).join(' ')||item.name;}
-  function stockNotice(title,message){return `<div class="card card-padded"><h3>${safe(title)}</h3><p class="sub" role="status">${safe(message)}</p></div>`;}
+  function stockNotice(title,message,failed=false){return `<div class="card card-padded"><h3>${safe(title)}</h3><p class="sub" ${failed?'role="alert" data-validation-message':'role="status"'}>${safe(message)}</p></div>`;}
   function stockButton(label,action,id='',primary=false){return `<button type="button" class="btn${primary?' primary':''}" data-stock-action="${action}" data-id="${safe(id)}">${label}</button>`;}
   function stockDetailsButton(id,registered=false){
     const editable=registered?canEditRegisteredStock():canEdit();
@@ -208,7 +211,7 @@
   function renderStockOverview(){
     if(!report)return stockNotice('Loading Overview','Retrieving complete stock figures…');
     const counts=report.totals,held=BigInt(counts.physicallyHeld),ready=BigInt(counts.readyToIssue);
-    const categoryControl=stockSelect('Equipment Category','report-category', [['','All Categories'],...report.categories.map(name=>[name,name])], '',reportCategory);
+    const categoryControl=stockSelect('Equipment Category','report-category', [['','All Categories'],...report.categories.map(name=>[name,displayStockType(name)])], '',reportCategory);
     const periodControl=stockSelect('Reporting Period','report-days', [['30','Last 30 Days'],['90','Last 90 Days']], '',String(reportDays));
     const controls=`<div class="card card-padded stock-report-controls">${categoryControl}${periodControl}<div class="sub">${stockDate(report.start)} – ${stockDate(report.end)}<br>Reporting dates affect movements and Written Off. Other figures show current stock.</div></div>`;
     const metrics=`<div class="stock-report-metrics">${stockReportMetric('Physically Held','physicallyHeld','Ready stock plus stock awaiting checks or preparation.','held')}${stockReportMetric('Ready To Issue','readyToIssue','Checked, available equipment.','ready')}${stockReportMetric('Awaiting Checks Or Preparation','awaitingChecks','Held but unavailable to issue.','awaiting')}${stockReportMetric('Currently Issued','currentlyIssued','Equipment currently with a recipient.','issued')}${stockReportMetric('Written Off','writtenOff',`During the last ${reportDays} days; excluded from held stock.`,'written_off')}${stockReportMetric('Stock Categories','categories','Categories represented in current stock records.','all')}${stockReportMetric('Items Below Minimum','itemsBelowMinimum','Quantity items with Ready To Issue strictly below their own minimum.','low')}</div>`;
@@ -319,18 +322,29 @@
       <div class="card${config.suppliersEnabled() ? ' stock-supplier-receipts' : ''}">${stockTable([...(editable ? ['Select'] : []),'Date / Actor','Stock Item','Supplier','Received','Ready','Awaiting','Checks / Notes'],receiptRows,'No Recorded Receipts')}</div><h2>Readiness Changes</h2><p class="sub">Later checks are separate movements. Original receipts are retained.</p><div class="card">${stockTable(['Date / Actor','Stock Item','Ready Before → After','Reason / Checks'],changed,'No Recorded Readiness Changes')}</div></div>`;
   }
   function clearStock(){
-    issueDraft=null;report=null;inventoryFilter=null;movementFilter=null;
+    error='';issueDraft=null;report=null;inventoryFilter=null;movementFilter=null;
     correction=null;returnCorrection=null;correctionRequest++;clearTimeout(correctionTimer);
     generation++;detailRequest++;items=[];receipts=[];changes=[];issues=[];deviceAssignments=[];registeredDevices=[];deviceChoices=[];reissueDevices=[];movements=[];stockContext={};selectedRegisteredId=null;detail=null;loaded=false;loading=false;
   }
   async function stockRequest(path,payload){
-    const response=await fetch(path.startsWith('/api/')?path:'/api/it-assets/'+path,{cache:'no-store',...(payload?{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':config.csrf},body:JSON.stringify(payload)}:{})});
-    const result=await response.json();
-    if(!response.ok){
-      if([401,403].includes(response.status)){clearStock();await config.refreshAccess();config.redraw();}
-      const failure=Error(result.error||'Unable to complete the stock operation.');failure.status=response.status;throw failure;
+    const writes=payload&&path!=='corrections/preview';
+    const unknownOutcome='The service did not confirm the stock operation. Check the saved stock and movement history before trying again.';
+    const unavailable=path==='corrections/preview'?'The proposed correction could not be checked. Try again.':'Stock information could not be loaded. Try again.';
+    const response=await fetchApplicationResponse(path.startsWith('/api/')?path:'/api/it-assets/'+path,
+      {cache:'no-store',...(payload?{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':config.csrf},body:JSON.stringify(payload)}:{})},
+      unavailable,writes?unknownOutcome:'');
+    try{
+      const fallback=[401,403].includes(response.status)?'Stock access is no longer available. Reload and check your access.':
+        'Unable to complete the stock operation.';
+      return await readApplicationJson(response,fallback,writes?unknownOutcome:'');
+    }catch(failure){
+      if([401,403].includes(response.status)){
+        clearStock();
+        try{await config.refreshAccess();}catch(_){/* Keep access closed when the refresh fails. */}
+        config.redraw();
+      }
+      throw failure;
     }
-    return result;
   }
   async function refreshStock(){
     if(!canRead()){clearStock();return;}
@@ -340,7 +354,18 @@
       if(request!==generation||!canRead())return;
       report=reportResult;reissueDevices=result.reissueDevices||[];items=result.items;receipts=result.receipts;changes=result.readinessChanges;issues=result.issues||[];deviceAssignments=result.deviceAssignments||[];registeredDevices=result.registeredDevices||[];deviceChoices=result.deviceChoices||[];movements=result.movements||[];loaded=true;error='';
       if(returnCorrection){returnCorrection.refreshRequired=false;returnCorrection.form.querySelector('[data-stock-feedback]').textContent='';}
-      if(detail)detail=await stockRequest('stock/'+detail.item.id);
+      if(detail){
+        const selected=detail, selection=detailRequest;
+        try{
+          const result=await stockRequest('stock/'+encodeURIComponent(selected.item.id));
+          if(request!==generation||selection!==detailRequest||detail!==selected||!canRead())return;
+          detail=result;
+        }catch(failure){
+          if(request!==generation||selection!==detailRequest||detail!==selected||!canRead())return;
+          throw failure;
+        }
+      }
+      return true;
     }catch(failure){if(request===generation)error=failure.message;}
     finally{if(request===generation){loading=false;config.redraw();}}
   }
@@ -358,7 +383,7 @@
     const tabs=[['overview','Overview'],...(canEdit()?[['receive','Receive Stock']]:[]),['inventory','Stock Inventory'],...(canEdit()&&config.canEditDevices()?[["reissue","Reissue Existing Device"]]:[]),['history','Receipt History'],...(canEdit()?[['issue',stockContext.association?'Add Equipment':'Issue Equipment'],['return','Return Equipment'],['writeoff','Write Off']]:[]),['movements','Movement History']];
     return `<div class="users-live stock-live"><div class="section-page-header"><div class="header"><div><h1>${title}</h1><p>Receive, issue and return equipment, record checks and retain its history.</p></div></div></div>
       <nav class="tabs" role="tablist" aria-label="IT Assets">${tabs.map(([key,label])=>`<button class="tab${tab===key?' active':''}" type="button" id="stock-tab-${key}" role="tab" aria-selected="${tab===key}" aria-controls="stock-panel" tabindex="${tab===key?'0':'-1'}" data-stock-action="tab" data-tab="${key}">${label}</button>`).join('')}</nav>
-      <section class="stock-panel" id="stock-panel" role="tabpanel" aria-labelledby="stock-tab-${tab}">${error?stockNotice('Stock Could Not Be Loaded',error)+stockButton('Reload Stock','reload'):''}${!loaded?stockNotice('Loading Stock','Retrieving permitted stock records…'):(tab==='overview'?renderStockOverview():stockMetrics(total)+(tab==='receive'?renderStockReceipt():tab==='inventory'?renderStockInventory():tab==='history'?renderStockHistory():tab==='reissue'?renderDeviceReissue():tab==='issue'?renderStockIssue():tab==='return'?renderStockReturn():tab==='writeoff'?renderStockWriteOff():renderStockMovements()))}</section></div>`;
+      <section class="stock-panel" id="stock-panel" role="tabpanel" aria-labelledby="stock-tab-${tab}">${error&&!loading?stockNotice('Stock Could Not Be Loaded',error,true)+stockButton('Reload Stock','reload'):''}${!loaded?(error&&!loading?'':stockNotice('Loading Stock','Retrieving permitted stock records…')):(tab==='overview'?renderStockOverview():stockMetrics(total)+(tab==='receive'?renderStockReceipt():tab==='inventory'?renderStockInventory():tab==='history'?renderStockHistory():tab==='reissue'?renderDeviceReissue():tab==='issue'?renderStockIssue():tab==='return'?renderStockReturn():tab==='writeoff'?renderStockWriteOff():renderStockMovements()))}</section></div>`;
   }
   function receiptTracking(form){
     return receiptMode==='new'?form.elements.trackingMode.value:items.find(item=>item.id===form.elements.existing.value)?.trackingMode||'quantity';
@@ -448,13 +473,16 @@
       }
       if(receiptTracking(form)==='individual'){payload.serialNumber=String(data.get('serialNumber')||'');payload.assetTag=String(data.get('assetTag')||'');}
     }
-    pending=true;const button=form.querySelector('[type="submit"]');button.disabled=true;
+    pending=true;
     try{
-      const response=await stockRequest(readiness?'readiness':'receive',payload);
-      await refreshStock();
-      if(!readiness){detail=null;tab='history';config.redraw();}
-      config.notify(readiness?'Stock readiness saved.':'Stock receipt recorded.');
-    }finally{pending=false;if(button.isConnected)button.disabled=false;}
+      await withPendingFormControls(form,async()=>{
+        await stockRequest(readiness?'readiness':'receive',payload);
+        const refreshed=await refreshStock();
+        if(!readiness&&canRead()){detail=null;detailRequest++;tab='history';config.redraw();}
+        const saved=readiness?'Stock readiness saved.':'Stock receipt recorded.';
+        config.notify(refreshed?saved:saved+' Reload Stock to see the latest records.');
+      });
+    }finally{pending=false;}
   }
   document.addEventListener('click',event=>{
     const button=event.target.closest('[data-stock-action]');if(!button||!config)return;
@@ -846,18 +874,26 @@
     const controls=[...form.elements].map(control=>[control,control.disabled]);controls.forEach(([control])=>control.disabled=true);
     try{
       await stockRequest('corrections',{operationId:form.dataset.operationId,...body});
-      const entry=correction.entryId;
+      const entry=body.entryId;
+      if(!canEdit()||!correction){config.notify('Correction saved.');return;}
       if(returnCorrection){
         returnCorrection.refreshRequired=true;returnCorrection.message='Correction saved. Quantities and versions have been refreshed. Review the return details before saving.';
         correction=null;correctionRequest++;tab='return';await refreshStock();
         document.getElementById('stock-return-refresh')?.scrollIntoView({block:'center'});
-        config.notify('Correction saved. Review the refreshed Return Equipment form.');return;
+          if(canEdit())config.notify(returnCorrection?.refreshRequired
+          ?'Correction saved. Reload Stock before recording a return.'
+          :'Correction saved. Review the refreshed Return Equipment form.');
+        return;
       }
       correction=null;correctionRequest++;await refreshStock();
-      await openStockCorrection(entry);
-      config.notify('Correction saved. The original movement and subsequent history are retained.');
+      try{
+        await openStockCorrection(entry);
+        config.notify('Correction saved. The original movement and subsequent history are retained.');
+      }catch(_){
+        config.notify('Correction saved, but the movement could not be reopened. Reload Stock and open the movement from Movement History.');
+      }
     }catch(failure){
-      if(form.isConnected&&[400,409].includes(failure.status)){
+      if(form.isConnected&&correction&&[400,409].includes(failure.status)){
         correction.preview=null;correction.previewPayload='';form.dataset.validatedPayload='';
         form.querySelector('#stock-correction-validation').textContent='';
         form.querySelector('#stock-correction-validation').dataset.allowed='false';
