@@ -778,7 +778,7 @@ async function checkServerSoftwareQuickAdd(session) {
   await editor('software').locator('input[value="Server - Virtual"]').check();
   await page.route('**/api/inventory/settings/save',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Fictional unavailable catalogue'})}));
   await save.click();
-  await editor('software').locator('[data-review-create-error]').filter({hasText:/Could not save/}).waitFor();
+  await editor('software').locator('[data-review-create-error]').filter({hasText:/^Fictional unavailable catalogue$/}).waitFor();
   assert.equal(await name.inputValue(),'Fictional Coordinated Monitor');
   assert.ok(await editor('software').locator('input[value="Server - Virtual"]').isChecked());
   assert.ok(await open('services').isDisabled());

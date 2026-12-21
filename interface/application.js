@@ -470,9 +470,9 @@ function hierarchyValidateTypes(subnets) {
                 ' uniquely matched legacy VLAN records? Unassigned records will stay unchanged.')) return;
             const before = JSON.stringify(appState);
             appState.vlans = proposed;
-            if (!ipamPersistenceBridge || !await ipamPersistenceBridge.saveSubnet(before, 'VLAN ownership updated.')) {
+            if (!ipamPersistenceBridge || !await ipamPersistenceBridge.saveSubnet(before, 'VLAN ownership updated.', undefined, {reportInForm:false})) {
                 appState = JSON.parse(before);
-                showToast('VLAN ownership was not updated. The inventory is unchanged.', 'error');
+                if (!ipamPersistenceBridge) showToast('VLAN editing is unavailable. Reload the page to try again.', 'error');
                 return;
             }
             renderContent();
@@ -3263,10 +3263,10 @@ function hierarchyValidateTypes(subnets) {
             }
             const previous=appState.hardwareCatalogue;
             appState.hardwareCatalogue=keep;
-            if(!await settingsPersistenceBridge.save('hardwareCatalogue')){if(previous===undefined)delete appState.hardwareCatalogue;else appState.hardwareCatalogue=previous;showToast('Could not save the catalogue.','error');return;}
+            if(!await settingsPersistenceBridge.save('hardwareCatalogue', {successMessage:remove?'Manufacturer suggestions removed.':'Manufacturer saved.'})){if(previous===undefined)delete appState.hardwareCatalogue;else appState.hardwareCatalogue=previous;return;}
             closeModal(true);
             renderContent();
-            showToast(remove?'Manufacturer suggestions removed.':'Manufacturer saved.');
+
         }
         function openBuiltInManufacturerEditor(original) {
             const defaults=['Dell','HP','HPE','Lenovo','ASUS','Apple','Cisco','Samsung','Microsoft','Toshiba'];
@@ -3295,8 +3295,8 @@ function hierarchyValidateTypes(subnets) {
             if(duplicates.some(n=>String(prefs['maker:'+n.toLowerCase()]?.label||n).toLowerCase()===label.toLowerCase())){showHardwareCatalogueFieldFeedback(error,field,'Another manufacturer suggestion already uses that name.',null,false);return;}
             const previous=appState.hardwareSeedPreferences;
             appState.hardwareSeedPreferences={...prefs,['maker:'+original.toLowerCase()]:{label,hidden}};
-            if(!await settingsPersistenceBridge.save('hardwareSeedPreferences')){if(previous===undefined)delete appState.hardwareSeedPreferences;else appState.hardwareSeedPreferences=previous;showToast('Could not save manufacturer preference.','error');return;}
-            closeModal(true);renderContent();showToast('Built-in manufacturer preference saved.');
+            if(!await settingsPersistenceBridge.save('hardwareSeedPreferences', {successMessage:'Built-in manufacturer preference saved.'})){if(previous===undefined)delete appState.hardwareSeedPreferences;else appState.hardwareSeedPreferences=previous;return;}
+            closeModal(true);renderContent();
         }
         // Approved catalogue markup with existing protected actions and saved data.
         function renderCatalogueButton(label, action, attributes='') {
@@ -3442,8 +3442,8 @@ function hierarchyValidateTypes(subnets) {
             else items.push({id:'hardware_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8),model,manufacturer,type});
             const previous=appState.hardwareCatalogue;
             appState.hardwareCatalogue=items;
-            if(!await settingsPersistenceBridge.save('hardwareCatalogue')){if(previous===undefined)delete appState.hardwareCatalogue;else appState.hardwareCatalogue=previous;showToast('Could not save the model.','error');return;}
-            closeModal(true);renderContent();showToast(remove?'Model suggestion removed.':'Model suggestion saved.');
+            if(!await settingsPersistenceBridge.save('hardwareCatalogue', {successMessage:remove?'Model suggestion removed.':'Model suggestion saved.'})){if(previous===undefined)delete appState.hardwareCatalogue;else appState.hardwareCatalogue=previous;return;}
+            closeModal(true);renderContent();
         }
         function openBuiltInHardwareModelEditor(key) {
             let identity;
@@ -3480,8 +3480,8 @@ function hierarchyValidateTypes(subnets) {
             if(other.some(x=>String(x||'').toLowerCase()===label.toLowerCase())){showHardwareCatalogueFieldFeedback(error,field,'This model suggestion already exists.',null,false);return;}
             const previous=appState.hardwareSeedPreferences;
             appState.hardwareSeedPreferences=next;
-            if(!await settingsPersistenceBridge.save('hardwareSeedPreferences')){if(previous===undefined)delete appState.hardwareSeedPreferences;else appState.hardwareSeedPreferences=previous;showToast('Could not save model preference.','error');return;}
-            closeModal(true);renderContent();showToast('Built-in model preference saved.');
+            if(!await settingsPersistenceBridge.save('hardwareSeedPreferences', {successMessage:'Built-in model preference saved.'})){if(previous===undefined)delete appState.hardwareSeedPreferences;else appState.hardwareSeedPreferences=previous;return;}
+            closeModal(true);renderContent();
         }
         function renderHardwareModelsHtml(){
             const map=new Map();
@@ -3569,8 +3569,8 @@ function hierarchyValidateTypes(subnets) {
             else if(key){const builtin=builtInSoftwareSuggestions.find(x=>createBuiltInSoftwareCatalogueKey(x.name)===key);if(!builtin)return;entries.push({key,label:name,deviceTypes:types});}
             else entries.push({key:'customSoftware_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8),label:name,deviceTypes:types});
             const previous=appState.installedSoftware;appState.installedSoftware=entries;
-            if(!await settingsPersistenceBridge.save('installedSoftware')){appState.installedSoftware=previous;showToast('Could not save software.','error');return;}
-            closeModal(true);renderContent();showToast('Custom software saved.');
+            if(!await settingsPersistenceBridge.save('installedSoftware', {successMessage:'Custom software saved.'})){appState.installedSoftware=previous;return;}
+            closeModal(true);renderContent();
         }
         function confirmSoftwareCatalogueRemoval(key){
             const entry=getConfiguredSoftwareCatalogueEntries().find(x=>x.key===key&&!x.archived)||builtInSoftwareSuggestions.filter(x=>createBuiltInSoftwareCatalogueKey(x.name)===key).map(x=>({key,label:x.name,deviceTypes:x.types}))[0];
@@ -3588,8 +3588,8 @@ function hierarchyValidateTypes(subnets) {
             if(assigned.length){showToast('Software is assigned to '+assigned.slice(0,3).map(d=>d.name||d.hostname||d.id||'unnamed device').join(', ')+(assigned.length>3?' and others':'')+' and cannot be removed.','error');return;}
             const saved=getConfiguredSoftwareCatalogueEntries();
             appState.installedSoftware=saved.some(x=>x.key===key)?saved.map(x=>x.key===key?{...x,archived:true}:x):[...saved,{...entry,archived:true}];
-            if(!await settingsPersistenceBridge.save('installedSoftware')){appState.installedSoftware=previous;showToast('Could not remove software.','error');return;}
-            closeModal(true);renderContent();showToast('Software removed from available choices. Existing records preserved.');
+            if(!await settingsPersistenceBridge.save('installedSoftware', {successMessage:'Software removed from available choices. Existing records preserved.'})){appState.installedSoftware=previous;return;}
+            closeModal(true);renderContent();
         }
         async function restoreArchivedSoftwareEntry(key){
             const previous=appState.installedSoftware;
@@ -3597,8 +3597,8 @@ function hierarchyValidateTypes(subnets) {
             if(!entry)return;
             if(getAvailableSoftwareCatalogueEntries().some(x=>x.key!==key&&String(x.label||'').trim().toLowerCase()===String(entry.label||'').trim().toLowerCase())){showToast('Another available software entry already uses that name. Rename it before restoring this one.','error');return;}
             appState.installedSoftware=getConfiguredSoftwareCatalogueEntries().map(x=>x.key===key?{...x,archived:false}:x);
-            if(!await settingsPersistenceBridge.save('installedSoftware')){appState.installedSoftware=previous;showToast('Could not restore software.','error');return;}
-            renderContent();showToast('Software restored to available choices.');
+            if(!await settingsPersistenceBridge.save('installedSoftware', {successMessage:'Software restored to available choices.'})){appState.installedSoftware=previous;return;}
+            renderContent();
         }
         function renderSoftwareCatalogueHtml(){
             const configured=getConfiguredSoftwareCatalogueEntries();
@@ -3629,9 +3629,8 @@ function hierarchyValidateTypes(subnets) {
             const snapshot=JSON.stringify(appState);
             const key='customSoftware_'+Date.now().toString(36);
             appState.installedSoftware=[...getConfiguredSoftwareCatalogueEntries(),{key,label:suggestion.name,deviceTypes:suggestion.types}];
-            if(!await settingsPersistenceBridge.save('installedSoftware')){const previous=JSON.parse(snapshot);Object.keys(appState).forEach(k=>delete appState[k]);Object.assign(appState,previous);showToast('Could not save software option.','error');return;}
+            if(!await settingsPersistenceBridge.save('installedSoftware', {successMessage:suggestion.name+' is now available on compatible device forms.'})){const previous=JSON.parse(snapshot);Object.keys(appState).forEach(k=>delete appState[k]);Object.assign(appState,previous);return;}
             switchTab('devices');
-            showToast(suggestion.name+' is now available on compatible device forms.');
         }
         function filterSoftwareCatalogue(){
             const query=(document.getElementById('software-search')?.value||'').trim().toLowerCase();
@@ -3669,8 +3668,8 @@ function hierarchyValidateTypes(subnets) {
                 else {const builtin=builtInServerServiceSuggestions.find(x=>x.key===key);if(!builtin)return;items.push({...builtin,label});}}
             else items.push({key:'customServerFunction_'+Date.now().toString(36),label});
             appState.serverFunctions=items;
-            if(!await settingsPersistenceBridge.save('serverFunctions')){appState.serverFunctions=old;return showToast('Could not save server service.','error');}
-            closeModal(true);renderContent();showToast('Server service saved.');
+            if(!await settingsPersistenceBridge.save('serverFunctions', {successMessage:'Server service saved.'})){appState.serverFunctions=old;return;}
+            closeModal(true);renderContent();
         }
         async function restoreArchivedServerService(key){
             const entry=getConfiguredServerServiceCatalogueEntries().find(x=>x.key===key&&x.archived);
@@ -3678,8 +3677,8 @@ function hierarchyValidateTypes(subnets) {
             if(getAvailableServerServiceCatalogueEntries().some(x=>x.key!==key&&String(x.label||'').trim().toLowerCase()===String(entry.label||'').trim().toLowerCase())){showToast('Another available server service already uses that name. Rename it before restoring this one.','error');return;}
             const previous=appState.serverFunctions;
             appState.serverFunctions=previous.map(x=>x.key===key?{...x,archived:false}:x);
-            if(!await settingsPersistenceBridge.save('serverFunctions')){appState.serverFunctions=previous;return showToast('Could not restore server service.','error');}
-            renderContent();showToast('Server service restored. Existing device assignments preserved.');
+            if(!await settingsPersistenceBridge.save('serverFunctions', {successMessage:'Server service restored. Existing device assignments preserved.'})){appState.serverFunctions=previous;return;}
+            renderContent();
         }
         function renderServerServicesCatalogueHtml(){
             const saved=getConfiguredServerServiceCatalogueEntries();
@@ -4776,7 +4775,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 if (!ipamPersistenceBridge || !await ipamPersistenceBridge.saveSubnet(previous, undefined, formReview)) {
                     appState = JSON.parse(previous);
                     selectedSubnetId = previousSelection;
-                    if(!document.querySelector('#modal-content [data-form-error]')?.textContent)showSubnetFormError('IP Address Block was not saved. Previous inventory restored.');
+                    if (!ipamPersistenceBridge) showSubnetFormError('Subnet editing is unavailable. Reload the page to try again.');
                     return;
                 }
                 closeModal(true);
@@ -4988,7 +4987,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 appState = JSON.parse(beforeSubnetSave);
                 selectedSubnetId = previousSubnetSelection;
                 if (deviceFormDraft) deviceFormDraft.subnetId = previousDeviceDraftSubnet;
-                if(!document.querySelector('#modal-content [data-form-error]')?.textContent)showSubnetFormError('Subnet changes were not saved. Previous inventory restored.');
+                if (!ipamPersistenceBridge) showSubnetFormError('Subnet editing is unavailable. Reload the page to try again.');
                 return;
             }
             const returnToDevice = !!deviceFormDraft;
@@ -5277,7 +5276,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 delete form.dataset.saving;
                 if(!saved){
                     appState=JSON.parse(before);controls.forEach((control,index)=>control.disabled=disabled[index]);form.querySelector('[aria-invalid=true]')?.focus();
-                    const error=form.querySelector('[data-form-error]');if(!error.textContent&&!form.querySelector('.ipam-field-error'))error.textContent='No subnets were saved. Review the entries and try again.';error.classList.toggle('is-visible',!!error.textContent);
+                    if (!ipamPersistenceBridge) showSubnetFormError('Subnet editing is unavailable. Reload the page to try again.', null, false, form);
                     return;
                 }
                 subnetBatchDraft=null;closeModal(true);renderContent();
@@ -7481,7 +7480,7 @@ function openIpModal(ip) {
             }else if(action==='rename')old.label=label;
             else return;
             appState.serverFunctions=items;
-            if(!await settingsPersistenceBridge.save('serverFunctions')){const prior=JSON.parse(snapshot);Object.keys(appState).forEach(k=>delete appState[k]);Object.assign(appState,prior);showToast('Could not save the change.','error');return;}
+            if(!await settingsPersistenceBridge.save('serverFunctions')){const prior=JSON.parse(snapshot);Object.keys(appState).forEach(k=>delete appState[k]);Object.assign(appState,prior);return;}
             openServerServiceManager();
         }
         function confirmServerServiceArchive(key){
@@ -7500,8 +7499,8 @@ function openIpModal(ip) {
             const previous=appState.serverFunctions;
             const saved=getConfiguredServerServiceCatalogueEntries();
             appState.serverFunctions=saved.some(x=>x.key===key)?saved.map(x=>x.key===key?{...x,archived:true}:x):[...saved,{...entry,archived:true}];
-            if(!await settingsPersistenceBridge.save('serverFunctions')){appState.serverFunctions=previous;return showToast('Could not archive server service.','error');}
-            closeModal(true);renderContent();showToast('Server service archived. Existing records preserved.');
+            if(!await settingsPersistenceBridge.save('serverFunctions', {successMessage:'Server service archived. Existing records preserved.'})){appState.serverFunctions=previous;return;}
+            closeModal(true);renderContent();
         }
         // Hardware suggestions are advisory: typed values remain authoritative.
         const builtInHardwareSuggestions = {
@@ -7579,7 +7578,7 @@ function openIpModal(ip) {
             else items.splice(items.findIndex(x=>x.id===id),1);
             const previous=appState.hardwareCatalogue;
             appState.hardwareCatalogue=items;
-            if(!await settingsPersistenceBridge.save('hardwareCatalogue')){if(previous===undefined)delete appState.hardwareCatalogue;else appState.hardwareCatalogue=previous;showToast('Could not save the catalogue.','error');return;}
+            if(!await settingsPersistenceBridge.save('hardwareCatalogue')){if(previous===undefined)delete appState.hardwareCatalogue;else appState.hardwareCatalogue=previous;return;}
             openHardwareCatalogueManager();
         }
         function isRecordedVirtualMachine(device) {
@@ -7770,7 +7769,7 @@ function openIpModal(ip) {
             else if(action==='rename')old.label=label;
             else items.splice(items.findIndex(x=>x.key===key),1);
             appState.installedSoftware=items;
-            if(!await settingsPersistenceBridge.save('installedSoftware')){const prior=JSON.parse(snapshot);Object.keys(appState).forEach(k=>delete appState[k]);Object.assign(appState,prior);showToast('Could not save the change.','error');return;}
+            if(!await settingsPersistenceBridge.save('installedSoftware')){const prior=JSON.parse(snapshot);Object.keys(appState).forEach(k=>delete appState[k]);Object.assign(appState,prior);return;}
             openConfiguredSoftwareCatalogueManager();
         }
         const deviceDetailFieldLabels = {vmVcpu:'vCPU Count',poeSupport:'PoE Support',poePortCount:'Number Of PoE Ports (Optional)',"portCount":"Number Of Ports","networkCard":"Network Card","networkConnection":"Network Connection Method","printerColour":"Printer Colour Type","printerDesign":"Printer Design Type","windowsLicence":"Windows Licence","os":"Operating System","processor":"Processor","graphics":"Graphics Card","memory":"Memory Size","memoryUnit":"Memory Unit","storage":"Storage Size","storageUnit":"Storage Unit","storageType":"Storage Type (Optional)","raid":"RAID Type","driveCount":"Number Of Hard Drives","handsetCount":"Number Of Handsets","powerOutlets":"UPS Power Outlets","serialPort":"UPS Serial Port","usbPort":"UPS USB Port","Swan":"Swan","MicrosoftOffice":"Microsoft Office","Planet":"Planet","SpindleSoftware":"Spindle Software","Preactor":"Preactor","RedLionApp":"Red Lion App","SalesBase":"Sales Base","HelpDesk":"Help Desk","ProductionITHelpDeskDashboards":"Production I T Help Desk Dashboards","PDA":"P D A","TMS":"T M S","PhoneBook":"Phone Book","EasyLabel":"Easy Label","SwanServer":"Swan Server","SQLServer":"S Q L Server","TMSServer":"T M S Server","printserver":"printserver","keriserver":"keriserver","ActiveDirectory":"Active Directory","AntivirusSoftware":"Antivirus Software","DNS":"D N S","DHCP":"D H C P","ExchangeServer":"Exchange Server","BackupSoftware":"Backup Software","PlanetDB":"Planet D B","SystemsDatabaseBackEndTables":"Systems Database Back End Tables","PDASystem":"P D A System"};
@@ -7842,7 +7841,7 @@ function openIpModal(ip) {
             if(set.has(type))set.delete(type);else set.add(type);
             if(set.size)next[name]=[...set];else delete next[name];
             appState.softwareTypeExclusions=next;
-            if(!await settingsPersistenceBridge.save('softwareTypeExclusions')){appState.softwareTypeExclusions=previous;showToast('Unable to save software preference.','error');return;}
+            if(!await settingsPersistenceBridge.save('softwareTypeExclusions')){appState.softwareTypeExclusions=previous;return;}
             renderContent();
             document.querySelectorAll('#modal-container [data-action="software-toggle"]').forEach(button=>{
                 if(button.dataset.name===name&&button.dataset.type===type)
@@ -8268,9 +8267,9 @@ function openIpModal(ip) {
             next.push(software?{key,label,deviceTypes:types}:{key,label});
             appState[field]=next;
             try{
-              if(!await settingsPersistenceBridge.save(field,false)){
+              if(!await settingsPersistenceBridge.save(field,{reportError:message=>fail(message,null),successMessage:label+' added and selected for this device.'})){
                 appState[field]=previous;
-                return fail('Could not save this catalogue item. Review the entry and try again.',null);
+                return;
               }
               const serverQuickAdd=panel.parentElement?.classList.contains('device-software-quick-row');
               const searches=serverQuickAdd?[...document.querySelectorAll('#device-editor-form [data-review-search]')].map(control=>[control.dataset.reviewSearch,control.value]):[];
@@ -8286,7 +8285,6 @@ function openIpModal(ip) {
                 const visible=selected&&selected.getClientRects().length>0&&!selected.closest('[hidden]');
                 focusDeviceQuickAddControl(visible?selected:document.querySelector('#device-editor-form [data-action="device-inline-quick-open"][data-kind="'+kind+'"]'));
               }
-              showToast(label+' added and selected for this device.');
             }catch(err){
               appState[field]=previous;
               return fail('Could not save this catalogue item. Please try again.',null);
@@ -8364,16 +8362,17 @@ function openIpModal(ip) {
             const previous=appState.hardwareCatalogue;
             appState.hardwareCatalogue=[...items,...rows];
             try{
-                if(!await settingsPersistenceBridge.save('hardwareCatalogue')){
-                    appState.hardwareCatalogue=previous;
+                if(!await settingsPersistenceBridge.save('hardwareCatalogue',{reportError:message=>{
                     if (error) {
                         error.clearCatalogueFieldFeedback?.();
-                        error.textContent = 'Could not save this catalogue item. The device form is unchanged.';
+                        error.textContent = message;
                         error.setAttribute('data-validation-message','');
                         error.hidden = false;
                         error.tabIndex = -1;
                         focusDeviceQuickAddControl(error);
-                    } else showNotification('Could not save this catalogue item. The device form is unchanged.', 'error');
+                    } else showNotification(message, 'error');
+                },successMessage:label+' added and selected for this device.'})){
+                    appState.hardwareCatalogue=previous;
                     return;
                 }
                 if(kind==='manufacturer'){
@@ -8383,8 +8382,7 @@ function openIpModal(ip) {
                 refreshHardwareSuggestions();
                 panel.hidden=true;
                 if(input)input.value='';
-                showToast(label+' added and selected for this device.');
-            }catch(err){
+              }catch(err){
                 appState.hardwareCatalogue=previous;
                 return fail('Could not save this catalogue item. Please try again.');
             }finally{if(button?.isConnected)button.disabled=false;}
@@ -14714,9 +14712,9 @@ void (async () => {
         if (!reportInForm) { showToast(error.message, 'error'); return false; }
         const preview=document.getElementById('subnet-batch-preview');
         if(preview&&subnetBatchDraft){
-          const message=formatSubnetValidationMessage(error.message,subnetBatchDraft.rows),index=subnetBatchDraft.rows.findIndex(row=>message.toLowerCase().includes(row.name.trim().toLowerCase())&&row.name.trim()||message.includes(row.cidr));
+          const message=formatSubnetValidationMessage(error.message,subnetBatchDraft.rows),index=error.outcomeUnknown?-1:subnetBatchDraft.rows.findIndex(row=>message.toLowerCase().includes(row.name.trim().toLowerCase())&&row.name.trim()||message.includes(row.cidr));
           if(index>=0)showSubnetBatchIssues([{index,field:/name/i.test(message)?'name':/gateway/i.test(message)?'gateway':/purpose/i.test(message)?'purpose':/VLAN/i.test(message)?'vlan':'cidr',message}]);
-          if(index<0){const summary=preview.querySelector('[data-form-error]');summary.textContent=message+' No subnets have been saved.';summary.classList.add('is-visible');summary.setAttribute('tabindex','-1');summary.focus();}
+          if(index<0)showSubnetFormError(message,null,false,preview);
         }else showSubnetFormError(error.message);
         return false;
       } finally { pendingSave=false; }
@@ -14939,9 +14937,9 @@ void (async () => {
   },true);
 
   settingsPersistenceBridge = {
-    async save(key, showError = true) {
+    async save(key, {reportError = showToast, successMessage = ''} = {}) {
       if (!editPermissions.Devices || pendingSave) {
-        if(showError)showToast('Devices edit permission required or another save is in progress.','error');
+        reportError('Devices edit permission required or another save is in progress.','error');
         return false;
       }
       pendingSave=true;
@@ -14950,10 +14948,11 @@ void (async () => {
         await postInventory('/api/inventory/settings/save',{key,value,expected:reviewedInventorySettings[key]??null});
         reviewedInventorySettings[key] = value;
         try { await refreshCentralInventory(false); }
-        catch(error) { showToast('Catalogue changes saved. Reload to see the latest entries.','error'); }
+        catch(error) { showToast('Catalogue changes saved. Reload to see the latest entries.','error'); return true; }
+        if (successMessage) showToast(successMessage);
         return true;
       } catch(error) {
-        if(showError)showToast(error.message,'error');
+        reportError(error.message,'error');
         return false;
       } finally { pendingSave=false; }
     }
