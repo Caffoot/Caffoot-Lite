@@ -81,9 +81,9 @@ A successful receipt adds every received unit to Physically Held. Only explicitl
 
 **Cancel** abandons the unsaved form and returns to Stock Inventory after any unsaved-change confirmation. The same protection applies when leaving a changed receipt for another stock view or section. It cannot reverse a saved receipt. If validation rejects the form, read the message and correct the relevant value; the receipt is saved as a complete operation or not saved at all. If the outcome is uncertain after a connection interruption, inspect Receipt History before starting a new receipt for the same delivery.
 
-![Receive Stock laptop draft with quantity two, checked Ready two and Northlight selected.](../v2.2/screenshots/batch-7c/receive-laptops.png)
+![Receive Stock draft showing two Aster Travel 14 laptops checked Ready, with Northlight selected and delivery reference DEMO-104.](screenshots/journey-laptop-receipt-northlight.png)
 
-*The unsaved receipt records two checked, Ready laptops with an explicitly selected Northlight link. The summary is a proposal, not saved stock.*
+*The linked supplier and receipt checks are visible before saving. This draft has not yet added the two laptops to stock.*
 
 ## Receive More Of An Existing Item
 
@@ -123,13 +123,13 @@ The receiving form requires Model / Description (up to 120 characters), a recogn
 
 You cannot edit shared specifications or change how this stock is tracked from this screen. Correct a supported movement quantity through its specialised workflow and a Supplier association through Receipt History; ask your administrator to review other mistakes and give them the receipt reference.
 
-![Read-only USB Keyboard stock details with held fifty and Ready eight, without a readiness editor.](../v2.2/screenshots/batch-7c/read-only-stock-details.png)
+![Read-only Stock Inventory showing USB Keyboard details, 50 physically held and eight Ready, and View Details for the registered Device.](screenshots/stock-reader-details-current.png)
 
-*IT Assets Read can inspect stock details and recorded checks, but cannot change readiness or receive or issue stock.*
+*Read-only viewers can inspect the balances and the registered Device without seeing updates or preparation controls.*
 
-![Stock Inventory with two-laptop total and separate registered AST-LAP-014 row.](../v2.2/screenshots/batch-7c/registered-stock-accounting.png)
+![Stock Inventory showing two held laptops and AST-LAP-014 listed separately under Registered Devices In Stock History.](screenshots/journey-registered-laptop-two-held.png)
 
-*The laptop item still represents two held units: one unregistered Ready unit plus AST-LAP-014 as a registered Ready Device. Never add the Device row to the item total again.*
+*Registration gives one of the two laptops its own Device identity. It does not increase the quantity held.*
 
 ## Complete Receipt Checks Later
 

@@ -163,9 +163,9 @@ For reporting periods, how work is credited and examples of the reports, see [Re
 
 Up to 10 MB is allowed per file and 100 MB retained per ticket. If two technicians upload at the same time and their combined files would exceed the limit, only the first update that fits is saved. The rejected technician can retry after reducing the selection or after an authorised removal. [Technician instructions](Service-Desk-Tickets.md#add-a-note-share-an-update-or-manage-files)
 
-![Service Desk Ticket History showing attributed lifecycle and attachment changes.](../../../development-handovers/evidence/it-service-desk/history-desktop-light.png)
+![Ticket History for Reception-PC showing attributed ticket events and a recorded attachment removal.](screenshots/it-ticket-history-lifecycle-and-file-removal.png)
 
-*The integrated Ticket History records the author, time and action. Internal history remains within authorised IT access.*
+*History records who changed the ticket and removed an attachment. Removing a file does not erase the earlier ticket activity.*
 
 ## What Happens To Service Desk Tickets When Equipment Changes Hands
 

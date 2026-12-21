@@ -227,7 +227,7 @@ Use [the complete Link to IPAM procedure](Optional-Features-and-Link-To-IPAM.md#
 
 *Basic IPs Outside Subnets is 1: the fictional offsite printer has a basic address outside all three managed networks. A count does not prove linking.*
 
-*This [saved managed-address example](../v2.2/screenshots/batch-7a/devices-details-network.png) shows the result after linking.*
+*This [saved managed-address example](screenshots/device-network-managed-current.png) shows the result after linking.*
 
 ## Record Individual IPv6 Addresses
 

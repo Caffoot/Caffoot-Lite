@@ -166,7 +166,7 @@ Use [Read The Audit Trail](Audit-Trail.md) to find the names and original refere
 
 ## Screenshot Sources
 
-The 52 approved guide pictures added on 21 December use the [recorded capture sources and original locations](../../../development-handovers/v2.3.3-Tests.md#further-illustration-proposals-for-approval). The historical examples below remain available at their original revisions.
+The guide replacements approved on 21 December have recorded [capture sources and earlier locations](../../../development-handovers/v2.3.3-Tests.md#further-illustration-proposals-for-approval), as do the [corrected email status figure](../../../development-handovers/v2.3.3-Tests.md#approved-light-mode-image-7-installed) and the [24 follow-on illustrations](../../../development-handovers/v2.3.3-Tests.md#approved-24-follow-on-illustrations-installed). The historical examples below remain available at their original revisions.
 
 The current v2.3.3 guide replacements and their approval records are listed in the [existing release test record](../../../development-handovers/v2.3.3-Tests.md) under the screenshot recheck and the fourteen application corrections. The four updated Settings captures show Working Hours, Excluded Dates, a missing time zone and System Maintenance. Earlier illustrations and their recorded source revisions remain available.
 

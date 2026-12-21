@@ -135,13 +135,13 @@ Devices with assignment history are protected against ordinary deletion and inve
 
 *Devices/IT Assets Read can review AST-LAP-014’s current Sarah custody and earlier Alex history, without assignment, return, write-off or editing controls.*
 
-![Retired AST-LAP-014 Assigned To with closed Alex and Sarah assignments and retained return/preparation/write-off movements.](../v2.2/screenshots/batch-7d/final-canonical-custody-history.png)
+![Retired and Unassigned AST-LAP-014 showing Sarah and Alex’s closed assignments and a separate write-off entry.](screenshots/journey-retired-laptop-final-custody.png)
 
-*The final Retired Device keeps the same record and Alex/Sarah history. Physical return, damaged write-off and operational Retired are distinct recorded facts; nothing was deleted or generally reactivated.*
+*The damaged return and later retirement preserve both former assignments. Retirement does not erase the physical return or write-off.*
 
-![AST-LAP-014 Assigned To showing Alex Morgan and its assignment history.](../v2.2/screenshots/batch-7c/alex-saved-custody.png)
+![AST-LAP-014 Assigned To showing Alex Morgan as the current holder and the separate movement history.](screenshots/journey-alex-current-custody.png)
 
-*Saved current custody belongs to Alex. The original Device and assignment history remain the authoritative identity; registration was a different event.*
+*Alex now holds the same registered laptop. Assignment History and Equipment Movement History remain separate.*
 
 ## Physical Return, Reissue And Direct Handover
 
@@ -179,9 +179,9 @@ Devices-only handover needs Devices Edit. A Device with recorded stock history a
 
 *This separate direct handover changes the holder without returning the Device to stock. The ended assignment remains visible in history.*
 
-![AST-LAP-014 Assigned To showing current Sarah Lewis and closed Alex Morgan physical custody.](../v2.2/screenshots/batch-7c/same-device-sarah-history.png)
+![AST-LAP-014 Assigned To showing Sarah Lewis as the current holder and Alex Morgan’s closed assignment.](screenshots/journey-sarah-current-custody.png)
 
-*Sarah now holds the same AST-LAP-014. Alex’s ended custody and actual return remain in its history; preparation and reissue did not create a replacement identity or restart first service.*
+*After the physical return and preparation, Sarah holds the same laptop. Alex’s assignment remains in history.*
 
 ## My Equipment
 
@@ -198,9 +198,9 @@ My Equipment is for a person signing in with a login linked to an active Staff M
 
 ### Find Equipment And Open Details
 
-![My Account Overview showing the Open My Equipment shortcut and Defaults to username guidance.](screenshots/my-equipment-shortcut-current.png)
+![My Account Overview showing Open My Equipment, an empty Email Address field and an amber Not Verified badge.](screenshots/my-equipment-shortcut-amber-desktop-light.png)
 
-*Open My Equipment is a shortcut to the personal equipment view. It does not grant additional access.*
+*The Open My Equipment shortcut takes you to the personal and Department equipment lists. It does not grant additional access.*
 
 1. In **Search Equipment**, enter part of a name, type, manufacturer, model or operating system. Use **Equipment Type** or **Equipment Kind** to narrow both tables. **Clear Filters** restores the full list your account can see.
 2. On a narrow screen, **Details** and, where available, **Report A Problem** appear beside or below the equipment name. Scroll each table horizontally to view the other equipment information, including **Assigned Date**.

@@ -282,9 +282,9 @@ Available tabs and fields depend on type, recorded information, enabled features
 
 *Hardware Details shows the recorded values. Caffoot Lite does not discover the specification from the equipment.*
 
-![Read-only Network tab for training-basic-printer showing primary IP 192.0.2.30 and subnet 192.0.2.0/24 after explicit linking.](../v2.2/screenshots/batch-7a/devices-details-network.png)
+![Read-only Network tab for Basic Inside showing primary IP 10.0.0.20 and its managed subnet 10.0.0.0/24.](screenshots/device-network-managed-current.png)
 
-*After deliberate linking, training-basic-printer retains 192.0.2.30 and now shows its managed subnet. Compare the earlier chooser for the same saved address.*
+*After linking, the Device keeps its original address. The Network tab shows the managed subnet range and no longer offers Link To IPAM for that address. See the [Link To IPAM example](Optional-Features-and-Link-To-IPAM.md#deliberately-link-a-saved-basic-address).*
 
 ## Edit, Save And Cancel
 
@@ -370,9 +370,9 @@ You need **Devices Edit**. First record a physical **Server** and, on **General*
 
 Use **Add Virtual Drive** for each drive. For example, name the system drive and enter **1.5 TB**; add a second drive of **64 GB**. The known total uses decimal units (1 TB = 1,000 GB). Leave capacity blank if you do not know it; those drives are counted separately. If present, **Historical Virtual Disk Capacity** appears below the resource row. The recorded value may represent GB, a drive count or have an unknown meaning. It is not converted to a new drive. VMs do not have a physical **Hardware** tab. In **Device Details → Overview**, check **Allocated Virtual Hardware** for the recorded drives and resources.
 
-![Virtual Machine General tab showing three allocated resource fields and two compact Virtual Drive rows.](../v2.3.2/screenshots/virtual-machine-resources-desktop-light.png)
+![Virtual Machine General tab showing vCPU Count, Allocated RAM, Virtual Network Adapters and two Virtual Drive rows.](screenshots/virtual-machine-vcpu-count-desktop-light.png)
 
-*Record virtual drives alongside allocated CPU and RAM on General.*
+*Use vCPU Count to record the allocated processors. The same term appears in read-only Details and in the validation message.*
 
 ## Update A VM's Power Status Or Host
 

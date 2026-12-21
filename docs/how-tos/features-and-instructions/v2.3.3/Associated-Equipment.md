@@ -35,13 +35,13 @@ Use this route when the accessory is physically available and has not yet been i
 
 The issue and association save together. For example, issue a keyboard for an Accounts and Sales workstation through **Issue And Associate**. One stock issue and one explicit association are recorded. If Sales later stops sharing that workstation, the issue and associated quantity stay with the same custody period. For two newly issued keyboards, held and Ready stock each reduce by two, and their original issue is explicitly associated with this Device's holder. If validation fails, neither the issue nor its link is saved. The separate ordinary **Issue Equipment** confirmation is described in [Issue, Return And Write Off](IT-Assets-Issue-Return-and-Write-Off.md); this combined action retains its **Add Equipment** submission.
 
-![Add Equipment form selecting one Office Mouse for Alex’s AST-LAP-014.](../v2.2/screenshots/batch-7d/associate-mouse-draft.png)
+![Add Equipment draft showing one Optical Mouse to associate with Alex Morgan’s issued laptop.](screenshots/journey-associate-mouse-alex-draft.png)
 
-*Issue And Associate will give one Ready mouse to the laptop’s existing Alex custody. The holder is derived from that custody and cannot be freely changed here.*
+*With Issue And Associate selected, choose the Ready item and check the recipient. This example is still a draft; no equipment has been issued or associated.*
 
-![AST-LAP-014 Associated Equipment showing the saved current Office Mouse issue.](../v2.2/screenshots/batch-7d/associated-mouse-saved.png)
+![Associated Equipment for AST-LAP-014 showing one saved Optical Mouse association and the retained history.](screenshots/journey-associated-mouse-alex-saved.png)
 
-*The mouse issue is now explicitly linked to this Device custody. It is not inferred from the same holder, name or purchase.*
+*The saved association links Alex’s issued mouse to the laptop. Its original issue remains a separate record.*
 
 ## Associate Already Issued Equipment
 

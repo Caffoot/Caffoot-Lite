@@ -168,18 +168,18 @@ Linking connects one existing basic address to an existing managed subnet. It pr
 4. Review **Existing Subnet**. Only existing managed subnets containing that address are offered. An IP Address Block alone is not an addressable subnet.
 5. If the dialogue says **No suitable existing subnet**, submission is disabled. Select **Cancel**. An authorised IPAM editor must create the correct subnet separately using IPAM's existing subnet controls, then reopen this workflow. Nothing is created automatically.
 6. Before confirming, recheck the exact address under **IPAM → IP Addresses**. Investigate any assignment, reservation, gateway restriction or other conflict. Do not release another allocation to force this Device into it.
-7. Choose the matching **Existing Subnet**, for example fictional **Training Network** with address range **192.0.2.0/24** for basic `192.0.2.10`. Check the complete selected name and CIDR in the wrapping text beneath the selector, then select **Link To IPAM**.
+7. Choose the matching **Existing Subnet**, for example **Office LAN** with address range `10.0.0.0/24` for the fictional Device Basic Inside at `10.0.0.20`. Check the complete selected name and CIDR in the wrapping text beneath the selector, then select **Link To IPAM**.
 8. After **Device address linked to IPAM.**, check **Device Details → Network** for the managed subnet. Check **IPAM → IP Addresses**: the address shows **Static Address** for the correct Device.
 
 The Device association and IPAM allocation save together. Before saving, **Cancel** or Escape returns to **Network** and the action for that exact address. Neither changes any records. If another person changes the Device or allocation before you confirm, or the Device has an active edit, the server rejects the request without a partial link. Cancel, refresh the relevant records, resolve the stated problem and begin again. Retrying the same dialogue will not pick up the latest changes. Reopen it from the current Device record.
 
 After successful linking, the existing managed-IP permissions apply. Disabling IPAM later preserves the managed relationship and makes its address read-only; it does not unlink it or turn it back into basic mode.
 
-![Link To IPAM dialog with a saved basic address, the existing Office LAN subnet selected, and Cancel and Link To IPAM buttons.](../v2.3.2/screenshots/link-basic-address-to-ipam.png)
+![Link To IPAM showing Basic Inside, address 10.0.0.20, and Office LAN, 10.0.0.0/24, selected.](screenshots/device-link-basic-address-current.png)
 
-*The existing subnet is selected, but the basic address has not been linked.*
+*Check the full name and range beneath Existing Subnet before choosing Link To IPAM. Nothing has been linked yet.*
 
-*A [saved managed-address example](../v2.2/screenshots/batch-7a/devices-details-network.png) shows how the result differs from the chooser.*
+*A [saved managed-address example](screenshots/device-network-managed-current.png) shows how the result differs from the chooser.*
 
 ## Preserve Devices When Network Racks Is Off
 

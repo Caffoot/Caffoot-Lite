@@ -219,9 +219,9 @@ For one missing mouse from an outstanding quantity of three, the result is two s
 
 *This draft records a physically returned, damaged laptop: one returned, none Ready. Use the separate Write Off route for equipment that never came back.*
 
-![Retired AST-LAP-014 Assigned To with closed Alex and Sarah assignments and retained return/preparation/write-off movements.](../v2.2/screenshots/batch-7d/final-canonical-custody-history.png)
+![Retired and Unassigned AST-LAP-014 showing Sarah and Alex’s closed assignments and a separate write-off entry.](screenshots/journey-retired-laptop-final-custody.png)
 
-*The final Retired Device keeps the same record and Alex/Sarah history. Physical return, damaged write-off and operational Retired are distinct recorded facts; nothing was deleted or generally reactivated.*
+*The damaged return and later retirement preserve both former assignments. Retirement does not erase the physical return or write-off.*
 
 ## Read Stock And Equipment History
 

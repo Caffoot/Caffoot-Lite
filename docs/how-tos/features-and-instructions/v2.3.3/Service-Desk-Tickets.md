@@ -94,9 +94,9 @@ A physical return, reassignment, write-off or reissue ends the previous employee
 
 *Department Tickets shows the current shared requests for the selected Department. Created By identifies who recorded the ticket.*
 
-![Alex’s Department Tickets with the shared printer request, unread badge, All Tickets filter and current technician.](../v2.2/screenshots/batch-7e/department-tickets-unread.png)
+![Department Tickets with All Tickets selected, a named technician, an unread badge and the Created By column.](screenshots/department-ticket-assigned-unread.png)
 
-*Department Tickets follows the current shared printer custody. All Tickets exposes its In Progress request, with a per-ticket unread reply badge and separate navigation ticket counts.*
+*An In Progress ticket can show both its assigned technician and unread replies. Created By identifies who recorded it.*
 
 In a ticket list or **Overview**, **Created By** is the person who opened the ticket. **Requester** is separate and may name someone else. A photograph, when available, belongs to the person beside it. Names remain visible; initials are used when no eligible photograph is available.
 
@@ -149,13 +149,13 @@ For Department tickets, other authorised current members can read your replies a
 
 *The reply and attachment are available to the current permitted Department audience. Reply To IT remains available on this active ticket.*
 
-![Closed employee ticket with rejected stale reply message, no active reply form and Reopen Ticket.](../v2.2/screenshots/batch-7e/closed-ticket-reply-protection.png)
+![Closed ticket Updates showing a rejected reply in red and Reopen Ticket in place of the reply form.](screenshots/employee-closed-ticket-stale-reply.png)
 
-*IT closed this ticket while the reply draft was open. The stale send is rejected; the refreshed Closed conversation requires Reopen Ticket before another employee reply or file.*
+*The technician closed the ticket while the employee was writing. The attempted reply was rejected; choose Reopen Ticket to continue the conversation.*
 
-![Reopened shared printer ticket History retaining its original creation, technician assignment, messages, closure and reopen.](../v2.2/screenshots/batch-7e/reopened-ticket-retained-history.png)
+![Reopened ticket History showing its earlier assignment, update and closure, followed by the reopen.](screenshots/employee-reopened-ticket-retained-history.png)
 
-*Reopen keeps the original ticket reference, Sam’s technician assignment and earlier request, reply and closure history. It starts another attempt on the same ticket rather than creating a replacement.*
+*Reopening preserves the earlier events and the assigned technician. It does not create another ticket.*
 
 ## Follow Service Desk Emails
 
@@ -236,13 +236,13 @@ Authorised technicians use **IT → Service Desk** with effective **Service Desk
 4. Select **Updates**. The conversation begins with **Original Request**, identifying the recorded author, creation time and description, followed by replies, notes and permitted files. Once that conversation successfully loads and displays, its original request and eligible displayed replies are marked as read for your account. This also works when the ticket has no replies. You do not need editing permission to acknowledge a conversation you can read.
 5. Select **Close Window** when finished. Reading does not send a reply, change ticket status or acknowledge another account's unread items. To add an update, use the existing **Add Ticket Update** form and review its employee-visibility choice separately.
 
-![Desktop light-mode Ticket Queue showing fictional tickets SD-0005 and SD-0006 with one unread item each, and six unread tickets beside Service Desk in the sidebar.](../../../development-handovers/evidence/milestone-01-final-native-corrections/tickets/service-desk-original-unread.png)
+![Service Desk Ticket Queue showing two new fictional tickets with one unread original request each and a Created By column.](screenshots/it-queue-unread-original-requests-current.png)
 
-*SD-0005 and SD-0006 each show 1 unread item; the latter includes an original attachment. The sidebar shows 6 distinct unread tickets in this example, including tickets outside the Open filter. The example installation time zone is Europe/London.*
+*Each new request adds one unread item to its ticket. An attachment to that request does not count as a separate unread item.*
 
-![IT Updates with the prominent Device / Asset: Reception Laptop header, the original request, an employee-visible reply and file, and an internal IT note.](../../../development-handovers/evidence/milestone-01-final-native-corrections/tickets/service-desk-original-updates.png)
+![IT Ticket Updates for Reception-PC showing the original request, a staff-visible update with a text file, and a separate internal IT note.](screenshots/it-ticket-updates-original-visible-file-internal-note.png)
 
-*Original Request appears first in Updates. The Device / Asset line remains beneath the ticket heading; requester, status and priority appear below it. Read status belongs to the signed-in account.*
+*Updates keeps employee-visible replies and attachments separate from internal notes. The original request remains in the conversation.*
 
 For example, Alex raises a laptop ticket. Sam and Dave can both read that equipment's tickets. Each sees one unread item. When Sam reads Updates, Sam's original-request indicator clears; Dave's remains until Dave reads it. If Dave raises a separate ticket, it creates an original-request unread item for Sam, but none for Dave. Internal IT notes are eligible only in authorised IT views; employee indicators retain their existing reply-only behaviour described in [Recognise And Read New Replies](#recognise-and-read-new-replies).
 
@@ -317,9 +317,9 @@ If a colleague changes the ticket while a technician action is open, the applica
 
 *Overview shows the linked equipment and distinguishes who created the ticket from who requested help.*
 
-![IT Ticket Details History retaining the same Reception Laptop equipment header above the attributed ticket events.](../../../development-handovers/evidence/milestone-01-final-native-corrections/tickets/service-desk-ticket-history.png)
+![Ticket History for Reception-PC showing attributed ticket events and a recorded attachment removal.](screenshots/it-ticket-history-lifecycle-and-file-removal.png)
 
-*History keeps the same ticket, equipment and metadata header while showing attributed events.*
+*History records who changed the ticket and removed an attachment. Removing a file does not erase the earlier ticket activity.*
 
 ## Assign, Pause, Resolve Or Reopen A Ticket
 

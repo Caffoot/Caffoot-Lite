@@ -78,9 +78,9 @@ With the required Devices access:
 
 **No stock categories recorded.**, **No equipment is physically held.** and **No Data For This Selection** describe different parts of the report. **No items below minimum or awaiting checks in this selection.** means no attention rows for that selection; it does not certify that every physical item has been inspected. Use All Categories and both permitted reporting periods when investigating missing activity. The category/period selectors refresh reporting; there is no reporting Save or Cancel and they make no stock changes. A failed load is not a zero-stock result.
 
-![Read-only USB Keyboard stock details with held fifty and Ready eight, without a readiness editor.](../v2.2/screenshots/batch-7c/read-only-stock-details.png)
+![Read-only Stock Inventory showing USB Keyboard details, 50 physically held and eight Ready, and View Details for the registered Device.](screenshots/stock-reader-details-current.png)
 
-*IT Assets Read can inspect stock details and recorded checks, but cannot change readiness or receive or issue stock.*
+*Read-only viewers can inspect the balances and the registered Device without seeing updates or preparation controls.*
 
 ## Configure An Optional Minimum Stock Level
 

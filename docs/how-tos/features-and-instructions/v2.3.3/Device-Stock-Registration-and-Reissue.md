@@ -68,9 +68,9 @@ If a connection interruption leaves the outcome uncertain, look for the Device a
 
 In the worked laptop example below, the draft selects one Ready laptop from the two-unit receipt. Saving keeps one permanent AST-LAP-014 identity without assigning it. [Original worked-example illustration](../v2.2/screenshots/batch-7c/register-ast-lap-014.png).
 
-![Stock Inventory with two-laptop total and separate registered AST-LAP-014 row.](../v2.2/screenshots/batch-7c/registered-stock-accounting.png)
+![Stock Inventory showing two held laptops and AST-LAP-014 listed separately under Registered Devices In Stock History.](screenshots/journey-registered-laptop-two-held.png)
 
-*The laptop item still represents two held units: one unregistered Ready unit plus AST-LAP-014 as a registered Ready Device. Never add the Device row to the item total again.*
+*Registration gives one of the two laptops its own Device identity. It does not increase the quantity held.*
 
 ## Worked Example: Receive, Register, Issue, Return And Reissue
 
@@ -105,13 +105,13 @@ For an eligible Workstation PC, Laptop or Printer, select **Department** to sear
 
 A qualifying first issue of a Device registered from stock also records its **Original In Service Date** when the qualifying history is available. This happens even if Equipment Lifecycle is switched off. See [Record First Service From Stock](Equipment-Lifecycle.md#record-first-service-from-stock) for the date rules and what happens on later reissues.
 
-![Reissue Existing Device form selecting AST-LAP-014, Alex Morgan and 05/11/2026.](../v2.2/screenshots/batch-7c/reissue-to-alex.png)
+![Reissue Existing Device showing AST-LAP-014, Alex Morgan and the proposed issue date of 5 November 2026.](screenshots/journey-reissue-alex.png)
 
-*This is the unsaved first issue of the already registered Ready Device to Alex. The explicit issue will reduce held/Ready by one and preserve Device identity.*
+*Check the existing Device and intended recipient before saving. This draft is for the first issue to Alex.*
 
-![AST-LAP-014 Assigned To showing Alex Morgan and its assignment history.](../v2.2/screenshots/batch-7c/alex-saved-custody.png)
+![AST-LAP-014 Assigned To showing Alex Morgan as the current holder and the separate movement history.](screenshots/journey-alex-current-custody.png)
 
-*Saved current custody belongs to Alex. The Device keeps its original record and earlier assignments. Registering it in stock did not assign it to Alex.*
+*Alex now holds the same registered laptop. Assignment History and Equipment Movement History remain separate.*
 
 ![Reissue Existing Device with no Ready registered Devices while AST-LAP-014 awaits preparation.](../v2.2/screenshots/batch-7c/awaiting-device-not-reissuable.png)
 
@@ -143,9 +143,9 @@ Preparation preserves Physically Held and the original return. If checks are out
 
 *The returned registered Device cannot be made Ready by increasing the stock item’s receipt-readiness total. Its own Prepare Returned Equipment checks are required; this out-of-range draft is discarded.*
 
-![AST-LAP-014 Assigned To showing current Sarah Lewis and closed Alex Morgan physical custody.](../v2.2/screenshots/batch-7c/same-device-sarah-history.png)
+![AST-LAP-014 Assigned To showing Sarah Lewis as the current holder and Alex Morgan’s closed assignment.](screenshots/journey-sarah-current-custody.png)
 
-*Sarah now holds the same AST-LAP-014. Alex’s ended custody and actual return remain in its history; preparation and reissue did not create a replacement identity or restart first service.*
+*After the physical return and preparation, Sarah holds the same laptop. Alex’s assignment remains in history.*
 
 ## Supplier And Lifecycle Data Are Separate
 
