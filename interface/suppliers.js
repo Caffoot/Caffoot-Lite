@@ -644,7 +644,6 @@
       if(group?.id==='supplier-contact-entries')group.before(feedback);
       else if(!group&&anchor.matches('.record-form-field'))anchor.append(feedback);else anchor.after(feedback);
       feedback.id='supplier-field-error';
-      feedback.setAttribute('data-validation-message','');
       for(const entry of attributes){
         entry.release=associateValidationError(entry.control,feedback);
       }
@@ -652,6 +651,7 @@
       form.querySelector('.stock-form-actions').before(feedback);
       feedback.tabIndex=-1;
     }
+    feedback.setAttribute('data-validation-message','');
     feedback.textContent=message;
     (target||feedback).focus();
     const clear=()=>{
