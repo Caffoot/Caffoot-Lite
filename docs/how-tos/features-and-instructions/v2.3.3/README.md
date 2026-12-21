@@ -166,6 +166,8 @@ Use [Read The Audit Trail](Audit-Trail.md) to find the names and original refere
 
 ## Screenshot Sources
 
+The 52 approved guide pictures added on 21 December use the [recorded capture sources and original locations](../../../development-handovers/v2.3.3-Tests.md#further-illustration-proposals-for-approval). The historical examples below remain available at their original revisions.
+
 The current v2.3.3 guide replacements and their approval records are listed in the [existing release test record](../../../development-handovers/v2.3.3-Tests.md) under the screenshot recheck and the fourteen application corrections. The four updated Settings captures show Working Hours, Excluded Dates, a missing time zone and System Maintenance. Earlier illustrations and their recorded source revisions remain available.
 
 [Steve approved eight current guide illustrations](https://github.com/Caffoot/Caffoot-Lite/pull/612#issuecomment-7903042328). The [release record](../../../development-handovers/v2.3.3-Tests.md#approved-illustration-replacements-and-dashboard-csv) identifies the exact application revisions and retained original references. The captures show fictional records in an isolated desktop Light browser.
@@ -206,7 +208,7 @@ The **Department Ticket** screenshot at [`4197e79`](https://github.com/Caffoot/C
 
 The current **Add Contact Note** and **Receipt History** illustrations use isolated fictional records, loaded Inter and a 1440 × 950 Light Mode Chromium viewport. The note draft was cancelled in [`103a1df`](https://github.com/Caffoot/Caffoot-Lite/commit/103a1df20be70facf96c5c67c07a4ffb414cf4e5). At [`9eeded1`](https://github.com/Caffoot/Caffoot-Lite/commit/9eeded16e6a9fb577c95b5f251ec291b4398cba0) a two-laptop receipt retained its original Supplier name and quantity after a link was created and removed. The [earlier note](../v2.2/screenshots/batch-7c/contact-note.png) and [earlier receipt](../v2.2/screenshots/batch-7c/receipt-supplier-unlinked.png) remain available.
 
-The current **Reset Password** illustration shows the running application at [`5237dff`](https://github.com/Caffoot/Caffoot-Lite/commit/5237dff62c21ff42008021944b670fdd5ec8ca9d) with a fictional Staff Member, loaded Inter and a 1440 × 950 Light Mode Chromium viewport. Both password fields are empty; no reset or email was sent. The [earlier screenshot](../v2.2/screenshots/batch-7b/account-reset-password.png) remains with the historical guide.
+An earlier **Reset Password** illustration shows the running application at [`5237dff`](https://github.com/Caffoot/Caffoot-Lite/commit/5237dff62c21ff42008021944b670fdd5ec8ca9d) with a fictional Staff Member, loaded Inter and a 1440 × 950 Light Mode Chromium viewport. Both password fields are empty; no reset or email was sent. The [earlier screenshot](../v2.2/screenshots/batch-7b/account-reset-password.png) remains with the historical guide.
 
 The previous **DHCP And DNS Servers** illustration uses [application revision `fef3537`](https://github.com/Caffoot/Caffoot-Lite/commit/fef35377b20a37a87e7b65794fb7ae4364896383). It shows fictional external servers at 1440 × 950 in Light Mode Chromium with Inter loaded on an isolated local instance. The [previous compact-layout capture](https://github.com/Caffoot/Caffoot-Lite/blob/bd44d83a807021f3a1b1326900fdb7e3da5c0928/docs/how-tos/features-and-instructions/v2.3.2/screenshots/subnet-dhcp-and-dns-servers-desktop-light.png) is retained in Git history.
 

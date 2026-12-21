@@ -88,7 +88,7 @@ No new features have been introduced, and the database structure remains unchang
 
 ## My Account
 
-- The email status clearly distinguishes **Not Verified** (amber) from **Verified** (green) in both themes. Both labels remain visible.
+- The email status clearly distinguishes **Not Verified** (amber) from **Verified** (green) in both themes. The badge always states the status in words.
 - Wrong or missing confirmation details are shown in the relevant verification form. A saved email verification or profile photo update is not reported as an unsuccessful save if the page cannot refresh.
 
 - Improved Personal Details and password error messages, making it clearer what needs correcting.
