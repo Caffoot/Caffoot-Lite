@@ -4085,16 +4085,19 @@ function hierarchyValidateTypes(subnets) {
             openIpamModal(renderInterfaceTemplate('ipam/network-group-editor',[previous?'Edit Network Group':'Create Network Group',escapeHtml(previous?.name||''),escapeHtml(previous?.description||''),previous?'<button type="button" id="network-group-delete" class="btn btn-outline danger-action">Delete Group</button>':'']));
             const form=document.getElementById('network-group-form'),name=document.getElementById('network-group-name'),description=document.getElementById('network-group-description');
             const nameExists=value=>(appState.networkGroups||[]).some(group=>group.id!==id&&group.name.toLowerCase()===value.toLowerCase());
-            let duplicateName=false,duplicateOnServer=false;
+            let duplicateName=false;
+            const rejectedNames=new Set();
             for(const field of [name,description])field.addEventListener('input',()=>{
-                if(field===name&&(duplicateOnServer||duplicateName&&(!name.value.trim()||nameExists(name.value.trim()))))return;
-                duplicateName=false;
+                if(field===name){
+                    const value=name.value.trim();
+                    if(duplicateName&&(!value||nameExists(value)||rejectedNames.has(value.toLowerCase())))return;
+                    duplicateName=false;
+                }
                 if(field.hasAttribute('aria-invalid'))clearSubnetFormErrors(form);
             });
             const save=async record=>{
                 clearSubnetFormErrors(form);
                 if(record&&!record.name){showSubnetFormError('Enter a Network Group name.','network-group-name');return;}
-                duplicateOnServer=false;
                 duplicateName=!!record&&nameExists(record.name);
                 if(duplicateName){showSubnetFormError('A Network Group with this name already exists. Choose a unique name.','network-group-name');return;}
                 const controls=[...form.querySelectorAll('button:not(:disabled),input:not(:disabled)')];
@@ -4108,7 +4111,8 @@ function hierarchyValidateTypes(subnets) {
                     if(!form.isConnected)return;
                     let message=error.message,fieldId=null;
                     if(record&&message==='A Network Group with this name or reference already exists. Choose a unique name.'){
-                        duplicateOnServer=true;
+                        duplicateName=true;
+                        rejectedNames.add(record.name.toLowerCase());
                         fieldId=name.id;
                     }else if(record&&message==='Enter a Network Group name of up to 120 characters and an optional description of up to 500 characters.'){
                         if(!record.name||[...record.name].length>120||/[\x00-\x1f\x7f]/.test(record.name)){

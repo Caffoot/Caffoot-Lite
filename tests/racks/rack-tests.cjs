@@ -779,11 +779,31 @@ async function checkWrappedRackTabs(page){
       if(width!==1440)assert.ok(geometry.tabs.every(tab=>tab.height>=44),JSON.stringify(geometry));
       if(width===390){
         const tabs=strip.getByRole('tab');
-        await tabs.first().focus();
+        const expectSelectedAndFocused=async(index)=>{
+          const tab=tabs.nth(index);
+          await page.waitForFunction(position=>{
+            const buttons=[...document.querySelectorAll('.rack-subtabs [role="tab"]')];
+            return buttons[position]===document.activeElement &&
+              buttons.every((button,i)=>button.tabIndex===(i===position?0:-1) &&
+                button.getAttribute('aria-selected')===String(i===position));
+          }, index);
+          assert.ok(await tab.evaluate(el=>el===document.activeElement));
+        };
+        const equipment=tabs.nth(1);
+        await equipment.focus();
+        await expectSelectedAndFocused(1);
         await page.keyboard.press('Tab');
-        assert.ok(await tabs.nth(1).evaluate(el=>el===document.activeElement));
-        await page.keyboard.press('Tab');
-        assert.ok(await tabs.nth(2).evaluate(el=>el===document.activeElement));
+        assert.equal(await strip.evaluate(element=>element.contains(document.activeElement)),false);
+        await page.keyboard.press('Shift+Tab');
+        await expectSelectedAndFocused(1);
+        await page.keyboard.press('ArrowRight');
+        await expectSelectedAndFocused(2);
+        await page.keyboard.press('Home');
+        await expectSelectedAndFocused(0);
+        await page.keyboard.press('End');
+        await expectSelectedAndFocused(2);
+        await page.keyboard.press('ArrowLeft');
+        await expectSelectedAndFocused(1);
       }
     }
   }
