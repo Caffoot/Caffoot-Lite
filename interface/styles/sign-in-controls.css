@@ -19,7 +19,8 @@ html.dark body,html.dark .canvas {background:var(--canvas);color:var(--ink);}
 html.dark .auth-shell {background:#223448;border-color:var(--line);}
 html.dark :is(.screen h1,.field,.welcome-item h3,.qr-copy b,.key summary,.inline-note strong,#auth-live-screen .panel h2) {color:var(--ink);}
 html.dark :is(.form-upper,.secure,.app-version,.subtitle,.inline-note,.form-foot,.form-foot a,.steps-head,.welcome-item p,.qr-copy p,.small,.resume-hint,.key,.show-password,.success-list li) {color:var(--muted);}
-html.dark :is(.field input,.secondary,#auth-live-screen .panel input,.welcome-item,.preview-note,.resume-hint,.key) {background:#1b2c3e;color:var(--ink);border-color:#72869a;}
+html.dark :is(.field input,.secondary,#auth-live-screen .panel input,.welcome-item,.preview-note,.resume-hint,.key) {background:#1b2c3e;color:var(--ink);}
+html.dark :is(.field input,.secondary,#auth-live-screen .panel input,.welcome-item,.preview-note,.resume-hint,.key):where(:not([aria-invalid=true])) {border-color:#72869a;}
 html.dark :is(.field input)::placeholder {color:var(--muted);}
 html.dark :is(.form-foot,.divider,#auth-live-screen .panel) {border-color:var(--line);}
 html.dark :is(.welcome-number,.steps-track span:not(.complete)) {background:#34485c;color:var(--muted);}

@@ -60,24 +60,25 @@ async function request(path,data){
  if(!r.ok)throw Object.assign(Error(typeof payload.error==='string'?payload.error:serviceUnavailable),{code:payload.code});
  return payload;
 }
-function passwordMatchFeedback(field, hint, mismatch){
+function showAuthFieldFeedback(field, hint, message=''){
+ const invalid=Boolean(message);
  const inSetup=hint===$('message');
  if(inSetup){
-  if(mismatch)field.closest('.field').after(hint);
+  if(invalid)field.closest('.field').after(hint);
   else $('submit').before(hint);
-  hint.classList.toggle('auth-field-error',mismatch);
-  hint.classList.toggle('error',mismatch);
+  hint.classList.toggle('auth-field-error',invalid);
+  hint.classList.toggle('error',invalid);
  }
  const descriptions=new Set((field.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean));
- if(mismatch) {
+ if(invalid) {
   field.setAttribute('aria-invalid','true');descriptions.add(hint.id);
  }else{
   field.removeAttribute('aria-invalid');descriptions.delete(hint.id);
  }
  if(descriptions.size)field.setAttribute('aria-describedby',[...descriptions].join(' '));
  else field.removeAttribute('aria-describedby');
- if(!inSetup)hint.hidden=!mismatch;
- hint.textContent=mismatch?'The passwords do not match.':'';
+ if(!inSetup)hint.hidden=!invalid;
+ hint.textContent=message;
 }
 const setupPassword=$('password'), setupConfirmation=$('confirm-password'), setupMatchError=$('message');
 const recoveryPassword=$('recovery-confirm-form').elements.password,
@@ -85,10 +86,16 @@ const recoveryPassword=$('recovery-confirm-form').elements.password,
  recoveryMatchError=$('recovery-confirm-password-error');
 for(const [password,confirmation,hint] of [[setupPassword,setupConfirmation,setupMatchError],[recoveryPassword,recoveryConfirmation,recoveryMatchError]])
  for(const field of [password,confirmation])field.addEventListener('input',()=>{
-  if(confirmation.getAttribute('aria-invalid')==='true'&&password.value===confirmation.value)passwordMatchFeedback(confirmation,hint,false);
+  if(confirmation.getAttribute('aria-invalid')==='true'&&password.value===confirmation.value)showAuthFieldFeedback(confirmation,hint);
  });
+$('username').addEventListener('input',()=>{
+ const field=$('username');
+ if(mode==='setup'&&field.getAttribute('aria-invalid')==='true'&&!isReservedAccountName(field.value)&&field.value.trim())
+  showAuthFieldFeedback(field,setupMatchError);
+});
 function display(){
- passwordMatchFeedback(setupConfirmation,setupMatchError,false);
+ showAuthFieldFeedback($('username'),setupMatchError);
+ showAuthFieldFeedback(setupConfirmation,setupMatchError);
  $('password-recovery').hidden=!['login','login-mfa'].includes(mode);
  if($('password-recovery').hidden){resetRecoveryFlow();$('password-recovery').open=false;}
  const welcomeIsVisible=mode==='setup'&&!setupWelcomeAcknowledged;
@@ -169,16 +176,16 @@ $('code').addEventListener('input',()=>{
 $('form').addEventListener('submit',async e=>{
  e.preventDefault();
  if($('submit').disabled)return;
- if(mode==='setup')passwordMatchFeedback(setupConfirmation,setupMatchError,false);
+ if(mode==='setup'){showAuthFieldFeedback($('username'),setupMatchError);showAuthFieldFeedback(setupConfirmation,setupMatchError);}
  $('submit').disabled=$('back-to-login').disabled=true;$('message').textContent='';$('message').classList.remove('good','error');
  const data=pendingCredentials||{username:$('username').value,password:$('password').value};
  try{
  if(mode==='setup'){
-   if(isReservedAccountName(data.username)){$('username').focus();throw Error(RESERVED_ACCOUNT_NAME_MESSAGE);}
+   if(isReservedAccountName(data.username)){showAuthFieldFeedback($('username'),setupMatchError,RESERVED_ACCOUNT_NAME_MESSAGE);$('username').focus();return;}
    if(setupPassword.value!==setupConfirmation.value){
-    passwordMatchFeedback(setupConfirmation,setupMatchError,true);setupConfirmation.focus();return;
+    showAuthFieldFeedback(setupConfirmation,setupMatchError,'The passwords do not match.');setupConfirmation.focus();return;
    }
-   passwordMatchFeedback(setupConfirmation,setupMatchError,false);
+   showAuthFieldFeedback(setupConfirmation,setupMatchError);
    const r=await request('/api/setup',data);$('secret').textContent=r.mfaSecret;mode='enrol';display();showMfaQr('setup-qr',r.mfaUri);
  }else if(mode==='resume'){
    const r=await request('/api/setup/mfa-secret',data);$('secret').textContent=r.mfaSecret;mode='enrol';display();showMfaQr('setup-qr',r.mfaUri);
@@ -260,7 +267,7 @@ function showRecoveryFeedback(message,focusNext,rejected=false){
 }
 function resetRecoveryFlow(){
  recoveryRequestVersion++;recoveryChallengeId='';
- passwordMatchFeedback(recoveryConfirmation,recoveryMatchError,false);
+ showAuthFieldFeedback(recoveryConfirmation,recoveryMatchError);
  for(const id of ['recovery-request-form','recovery-confirm-form']){
   $(id).reset();$(id).removeAttribute('aria-busy');$(id).querySelector('button[type="submit"]').disabled=false;
  }
@@ -299,11 +306,11 @@ for(const id of ['recovery-request-form','recovery-confirm-form']){
     return;
    }
    if(password.value!==confirmPassword.value){
-    passwordMatchFeedback(recoveryConfirmation,recoveryMatchError,true);recoveryConfirmation.focus();
+    showAuthFieldFeedback(recoveryConfirmation,recoveryMatchError,'The passwords do not match.');recoveryConfirmation.focus();
     return;
    }
   }
-  if(!requesting)passwordMatchFeedback(recoveryConfirmation,recoveryMatchError,false);
+  if(!requesting)showAuthFieldFeedback(recoveryConfirmation,recoveryMatchError);
   const version=++recoveryRequestVersion;
   button.disabled=true;form.setAttribute('aria-busy','true');$('recovery-resend').disabled=true;
   if(!$('recovery-message').classList.contains('status'))
