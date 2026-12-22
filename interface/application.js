@@ -1791,7 +1791,7 @@ function hierarchyValidateTypes(subnets) {
             const accountFocus=accountLayer?.contains(document.activeElement)?document.activeElement:null;
             container.innerHTML = html;
             mountInventoryViewControls();
-            container.querySelector('[data-inventory-view-retry]')?.addEventListener('click',()=>{void enterInventoryViews();renderContent();});
+            container.querySelector('[data-inventory-view-retry]')?.addEventListener('click',()=>{void enterInventoryViews(true);renderContent();});
             if (departmentLayer) {
                 container.append(departmentLayer);
                 departmentLayer.querySelector('input')?.focus({preventScroll:true});
@@ -2543,7 +2543,7 @@ function hierarchyValidateTypes(subnets) {
             }
         },true);
         let inventoryViewBridge=null;
-        const inventoryViews={document:null,visit:false,loading:false,error:'',context:false,contextPending:false,busy:false,requiresReload:false,savedApplied:false,activeId:undefined,entryRequest:0,allSort:'name-asc',unavailable:[]};
+        const inventoryViews={document:null,visit:false,loading:false,error:'',context:false,contextPending:false,busy:false,requiresReload:false,savedApplied:false,activeId:undefined,entryRequest:0,writeGeneration:0,allSort:'name-asc',unavailable:[]};
         function currentInventoryFilters() {
             return {version:1,search:deviceSearchTerm.trim(),type:deviceTypeFilter,status:deviceStatusFilter,location:deviceLocationFilter,
                 assignment:deviceAssignmentFilter,mounting:deviceMountFilter,os:deviceOsFilter,service:deviceServiceFilter,
@@ -2576,19 +2576,21 @@ function hierarchyValidateTypes(subnets) {
         }
         async function loadInventoryViews(request=null,reconcile=false,ownsRefresh=()=>true) {
             const fallback='Could not load your saved views. Reload Views to try again.';
+            const generation=inventoryViews.writeGeneration;
             const result=await readApplicationJson(await fetchApplicationResponse('/api/devices/views',{cache:'no-store'},fallback),fallback);
             if(!ownsRefresh()||(request!==null&&request!==inventoryViews.entryRequest))return null;
+            if(inventoryViews.document&&result.revision<inventoryViews.document.revision)return null;
             inventoryViews.document=result;
-            if(reconcile){
+            if(reconcile&&generation===inventoryViews.writeGeneration){
                 if(inventoryViews.requiresReload){inventoryViews.activeId=result.selectedViewId;inventoryViews.savedApplied=!!result.selectedViewId;}
-                inventoryViews.requiresReload=false;
+                inventoryViews.requiresReload=false;inventoryViews.error='';
             }
             resolveInventoryViewAvailability();return result;
         }
-        async function enterInventoryViews() {
+        async function enterInventoryViews(retry=false) {
             const request=++inventoryViews.entryRequest;
             const context=inventoryViews.contextPending;inventoryViews.contextPending=false;inventoryViews.context=context;
-            inventoryViews.loading=true;inventoryViews.error='';
+            inventoryViews.loading=true;if(!inventoryViews.requiresReload)inventoryViews.error='';
             try{
                 await inventoryViewBridge.refresh(false);
                 if(request!==inventoryViews.entryRequest)return;
@@ -2598,36 +2600,68 @@ function hierarchyValidateTypes(subnets) {
                 if(!context){const selected=selectedInventoryView();inventoryViews.savedApplied=!!selected;applyInventoryFilters(selected?selected.filters:emptyInventoryFilters());if(!selected)inventoryViews.allSort=deviceSort;}
                 resolveInventoryViewAvailability();
             }catch(error){if(request===inventoryViews.entryRequest){inventoryViews.error=error.message;if(selectedInventoryView())inventoryViews.unavailable=['preferences'];}}
-            finally{if(request===inventoryViews.entryRequest){inventoryViews.loading=false;if(currentTab==='devices'&&activeDeviceDetailsTab==='inventory')renderContent();}}
+            finally{if(request===inventoryViews.entryRequest){
+                inventoryViews.loading=false;
+                if(currentTab==='devices'&&activeDeviceDetailsTab==='inventory'){
+                    const restoreFocus=retry&&(document.activeElement===document.body||document.activeElement?.matches('[data-inventory-view-retry]'));
+                    renderContent();
+                    if(restoreFocus)focusInventoryViewSelector();
+                }
+            }}
         }
         async function refreshInventoryViewAvailability(ownsInventory) {
             if(!inventoryViews.visit||inventoryViews.loading||inventoryViews.busy||inventoryViews.requiresReload||!inventoryViews.document)return;
             const request=inventoryViews.entryRequest, visit=inventoryViews.visit;
             const ownsRefresh=()=>ownsInventory()&&inventoryViews.visit===visit&&
                 inventoryViews.entryRequest===request&&!inventoryViews.busy&&!inventoryViews.requiresReload;
-            try{if(await loadInventoryViews(request,false,ownsRefresh))inventoryViews.error='';}
+            try{if(await loadInventoryViews(request,false,ownsRefresh)&&ownsRefresh())inventoryViews.error='';}
             catch(error){if(ownsRefresh()){inventoryViews.error=error.message;if(selectedInventoryView())inventoryViews.unavailable=['preferences'];}}
         }
-        async function changeInventoryView(operation,values) {
+        async function changeInventoryView(operation,values,ownsAction) {
             if(inventoryViews.busy)throw new Error('Wait for the current view change to finish.');
             if(inventoryViews.requiresReload){const error=new Error('Reload Views and check the current list before applying another change.');error.status=409;throw error;}
+            const request=inventoryViews.entryRequest,expectedRevision=inventoryViews.document.revision;
+            const ownsWrite=()=>inventoryViews.visit&&inventoryViews.entryRequest===request&&ownsAction();
+            const needsReload=message=>{
+                inventoryViews.requiresReload=true;inventoryViews.error=message;
+                if(inventoryViews.visit&&!inventoryViews.loading)mountInventoryViewControls();
+            };
             inventoryViews.busy=true;
+            let sent=false;
             try{
                 await inventoryViewBridge.refresh(false);
-                const result=await inventoryViewBridge.post('/api/devices/views',{operation,expectedRevision:inventoryViews.document.revision,...values});
+                if(!ownsWrite())return null;
+                if(inventoryViews.document.revision!==expectedRevision){
+                    const error=new Error('Saved views changed. Reload the current list before applying this action again.');
+                    error.status=409;throw error;
+                }
+                sent=true;inventoryViews.writeGeneration++;
+                const result=await inventoryViewBridge.post('/api/devices/views',{operation,expectedRevision,...values});
+                if(!ownsWrite()||inventoryViews.document.revision>result.revision){
+                    if(inventoryViews.document.revision<result.revision)
+                        needsReload('Your view change was saved. Reload Views to see the current list before applying another change.');
+                    return null;
+                }
                 inventoryViews.document=result;inventoryViews.error='';return result;
             }catch(error){
-                if(error.status===409||!error.status||error.outcomeUnknown)inventoryViews.requiresReload=true;
+                const uncertain=error.status===409||!error.status||error.outcomeUnknown;
+                if(!ownsWrite()){
+                    if(sent&&uncertain)needsReload('Check the current saved views. Reload Views before applying another change.');
+                    return null;
+                }
+                if(uncertain)inventoryViews.requiresReload=true;
                 inventoryViews.error=error.message;throw error;
-            }finally{inventoryViews.busy=false;}
+            }finally{if(sent)inventoryViews.writeGeneration++;inventoryViews.busy=false;}
         }
         function focusInventoryViewSelector(clear=false) {
-            const request=inventoryViews.entryRequest,root=document.querySelector('[data-personal-inventory-views]');
+            const request=inventoryViews.entryRequest,root=document.querySelector('[data-personal-inventory-views]'),
+                retry=document.querySelector('[data-inventory-view-retry]'),focused=document.activeElement;
             requestAnimationFrame(()=>{
-                if(request!==inventoryViews.entryRequest||!root?.isConnected||!inventoryViews.visit)return;
+                if(document.activeElement!==focused)return;
+                if(request!==inventoryViews.entryRequest||!(root?.isConnected||retry?.isConnected)||!inventoryViews.visit)return;
                 if(currentTab!=='devices'||activeDeviceDetailsTab!=='inventory'||!document.getElementById('modal-container').classList.contains('hidden'))return;
                 const select=document.getElementById('inventory-view-selector');
-                const target=inventoryViews.requiresReload||inventoryViews.error?document.querySelector('[data-personal-inventory-views] [data-view-reload]'):clear?document.querySelector('.device-toolbar-head [data-action="clear-device-filters"]'):
+                const target=inventoryViews.requiresReload||inventoryViews.error?retry||document.querySelector('[data-personal-inventory-views] [data-view-reload]'):clear?document.querySelector('.device-toolbar-head [data-action="clear-device-filters"]'):
                     select?.nextElementSibling?.querySelector('.caffoot-search-trigger')||select;
                 target?.focus({preventScroll:true});
             });
@@ -2643,19 +2677,19 @@ function hierarchyValidateTypes(subnets) {
             const toolbar=document.querySelector('[data-device-panel="inventory"] .device-toolbar');
             const controls=[...(toolbar?.querySelectorAll('input,select,button')||[])].map(control=>[control,control.disabled]);
             toolbar?.setAttribute('aria-busy','true');controls.forEach(([control])=>control.disabled=true);
-            let completed=false;
+            let completed=false,redrawn=false;
             try{
-                await changeInventoryView('select',{viewId:identity||null});completed=true;
+                if(!await changeInventoryView('select',{viewId:identity||null},()=>toolbar?.isConnected))return;completed=true;
                 if(request!==inventoryViews.entryRequest)return;
                 inventoryViews.context=false;inventoryViews.activeId=inventoryViews.document.selectedViewId;inventoryViews.savedApplied=!!identity;if(!identity)inventoryViews.allSort=deviceSort;
                 applyInventoryFilters(selectedInventoryView()?.filters||emptyInventoryFilters());resolveInventoryViewAvailability();renderContent();
             }catch(error){
                 if(request!==inventoryViews.entryRequest)return;
                 if(completed)inventoryViewDisplayFailure();
-                else{inventoryViews.error=error.message;resolveInventoryViewAvailability();renderContent();}
+                else{inventoryViews.error=error.message;resolveInventoryViewAvailability();renderContent();redrawn=true;}
             }finally{
                 controls.forEach(([control,disabled])=>{if(control.isConnected)control.disabled=disabled;});toolbar?.removeAttribute('aria-busy');
-                if(request===inventoryViews.entryRequest){
+                if(request===inventoryViews.entryRequest&&(toolbar?.isConnected||completed||redrawn)){
                     const select=document.getElementById('inventory-view-selector');if(select&&inventoryViews.error&&!completed){select.value=previous||'';select.dispatchEvent(new Event('device-dropdown-refresh'));}
                     focusInventoryViewSelector(fromClear);
                 }
@@ -2673,15 +2707,17 @@ function hierarchyValidateTypes(subnets) {
                 const button=document.createElement('button');button.type='button';button.className='btn btn-outline';button.textContent='Reload Views';button.dataset.viewReload='';
                 button.onclick=async()=>{
                     if(button.disabled)return;button.disabled=true;
+                    const request=inventoryViews.entryRequest;
+                    const ownsReload=()=>form.isConnected&&inventoryViews.visit&&inventoryViews.entryRequest===request;
                     try{
-                        await loadInventoryViews(null,true,()=>form.isConnected);
-                        if(!form.isConnected)return;inventoryViews.error='';
+                        if(!await loadInventoryViews(request,true,ownsReload)||!ownsReload()||inventoryViews.requiresReload){if(ownsReload())button.disabled=false;return;}
+                        inventoryViews.error='';
                         if(form.dataset.viewManagement){renderContent();openManageInventoryViews();focusRedrawnControl('#inventory-view-form [data-view-rename]','#inventory-view-form [data-action="close-modal"]');return;}
                         form.querySelector('button[type="submit"]')?.removeAttribute('disabled');button.remove();
                         feedback.textContent='The current list is reloaded. Check whether your change is already saved before applying it again.';
                         mountInventoryViewControls();
                         focusRedrawnControl('#inventory-view-name','#inventory-view-form button[type="submit"]');
-                    }catch(error){if(form.isConnected){feedback.textContent=error.message;button.disabled=false;button.focus();}}
+                    }catch(error){if(ownsReload()){feedback.textContent=error.message;button.disabled=false;button.focus();}}
                 };
                 form.querySelector('.catalog-modal-actions').append(button);
             }
@@ -2702,7 +2738,7 @@ function hierarchyValidateTypes(subnets) {
                 form.dataset.saving='true';
                 let completed=false;
                 try{
-                    await withPendingFormControls(form,()=>changeInventoryView(operation,values));completed=true;
+                    if(!await withPendingFormControls(form,()=>changeInventoryView(operation,values,()=>form.isConnected))){delete form.dataset.saving;return;}completed=true;
                     if(operation!=='rename'){inventoryViews.context=false;if(operation==='create')inventoryViews.activeId=inventoryViews.document.selectedViewId;inventoryViews.savedApplied=true;resolveInventoryViewAvailability();}
                     delete form.dataset.saving;
                     const ownsForm=form.isConnected; if(ownsForm)closeModal(true);
@@ -2731,7 +2767,7 @@ function hierarchyValidateTypes(subnets) {
                 if(!confirm('Delete the personal view “'+view.name+'”? Devices will stay unchanged.'))return;
                 const selected=inventoryViews.activeId;form.dataset.saving='true';
                 let completed=false;
-                try{await withPendingFormControls(form,()=>changeInventoryView('delete',{viewId:view.id}));completed=true;
+                try{if(!await withPendingFormControls(form,()=>changeInventoryView('delete',{viewId:view.id},()=>form.isConnected))){delete form.dataset.saving;return;}completed=true;
                     if(selected===view.id){inventoryViews.context=false;inventoryViews.activeId=null;inventoryViews.savedApplied=false;inventoryViews.allSort=deviceSort;applyInventoryFilters(emptyInventoryFilters());inventoryViews.unavailable=[];}
                     delete form.dataset.saving;
                     const ownsForm=form.isConnected;
@@ -2776,7 +2812,7 @@ function hierarchyValidateTypes(subnets) {
                 const ownsReload=()=>root.isConnected&&inventoryViews.visit&&request===inventoryViews.entryRequest;
                 try{
                     if(!await loadInventoryViews(request,true,ownsReload)||!ownsReload())return;
-                    inventoryViews.error='';resolveInventoryViewAvailability();renderContent();
+                    if(!inventoryViews.requiresReload)inventoryViews.error='';resolveInventoryViewAvailability();renderContent();
                 }catch(error){
                     if(!ownsReload())return;
                     inventoryViews.error=error.message;mountInventoryViewControls();

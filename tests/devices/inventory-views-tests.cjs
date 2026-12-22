@@ -268,8 +268,19 @@ async function checkSelectedDeletionReconciliation({page,context,address}){
 module.exports.checkSelectedDeletionReconciliation=checkSelectedDeletionReconciliation;
 
 async function checkPendingOwnershipAndRedraw({page,context,address}){
+  let initialReads=0,initialWrites=0;
+  await page.route('**/api/devices/views',async route=>{
+    if(route.request().method()==='POST'){initialWrites++;await route.continue();}
+    else if(++initialReads<=2)await route.abort('failed');else await route.continue();
+  });
   await page.evaluate(()=>{activeDeviceDetailsTab='inventory';switchTab('devices');});
-  await page.locator('#inventory-view-selector').waitFor();
+  const initialRetry=page.locator('[data-inventory-view-retry]');
+  await initialRetry.waitFor();await initialRetry.focus();await page.keyboard.press('Enter');
+  await page.waitForFunction(()=>document.activeElement?.matches('[data-inventory-view-retry]')&&!inventoryViews.loading);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(()=>document.activeElement?.id==='inventory-view-selector'&&!inventoryViews.loading);
+  assert.equal(initialReads,3);assert.equal(initialWrites,0);
+  await page.unroute('**/api/devices/views');
   const save=async name=>{
     await page.getByRole('button',{name:'Save View',exact:true}).click();
     await page.locator('#inventory-view-name').fill(name);
@@ -369,6 +380,106 @@ async function checkPendingOwnershipAndRedraw({page,context,address}){
     assert.deepEqual(await page.evaluate(()=>inventoryViews.document),authoritative);
     assert.equal(writes,1);
   }
+  await page.unroute('**/api/devices/views');
+
+  const session=await(await context.request.get(address+'/api/session')).json(),headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  const identity=authoritative.views[0].id;
+  for(const operation of ['select','rename','update','create','delete']){
+    // Keep one test account's writes real, intercept only the returning reply.
+    for(const lost of (operation==='select'?[false,true]:[false])){
+      let finish,start,posts=0;
+      const held=new Promise(resolve=>finish=resolve),started=new Promise(resolve=>start=resolve);
+      await page.route('**/api/devices/views',async route=>{
+        if(route.request().method()!=='POST'){await route.continue();return;}
+        posts++;const response=await route.fetch();assert.equal(response.status(),200);start();await held;
+        if(lost)await route.abort('failed');else await route.fulfill({response});
+      });
+      if(operation==='select')await page.locator('#inventory-view-selector').selectOption(identity);
+      else if(operation==='rename'||operation==='delete'){
+        await page.getByRole('button',{name:'Manage Views',exact:true}).click();
+        if(operation==='rename'){
+          await page.locator('[data-view-rename="'+identity+'"]').click();
+          await page.locator('#inventory-view-name').fill('Renamed Before Return');
+          await page.locator('#inventory-view-form button[type="submit"]').click();
+        }else{
+          page.once('dialog',dialog=>dialog.accept());await page.locator('[data-view-delete="'+identity+'"]').click();
+        }
+      }else if(operation==='create'){
+        await page.getByRole('button',{name:'Save View',exact:true}).click();
+        await page.locator('#inventory-view-name').fill('Created Before Return');
+        await page.locator('#inventory-view-form button[type="submit"]').click();
+      }else{
+        await page.locator('#device-search').fill('Updated Before Return');
+        await page.getByRole('button',{name:'Update View',exact:true}).click();
+        await page.locator('#inventory-view-form button[type="submit"]').click();
+      }
+      await started;
+      // The original request committed; for one response establish an even newer revision.
+      const committed=await(await context.request.get(address+'/api/devices/views')).json();
+      if(operation==='select'&&!lost){
+        const response=await context.request.post(address+'/api/devices/views',{headers,data:{operation:'rename',expectedRevision:committed.revision,viewId:identity,name:'Newer Authoritative Name'}});
+        assert.equal(response.status(),200,await response.text());
+      }
+      await page.evaluate(()=>{
+        const form=document.querySelector('#inventory-view-form');
+        if(form){
+          closeModal(true);
+          if(!form.isConnected)throw Error('Pending form lost its dismissal guard');
+          // Simulate teardown of an otherwise locked form to exercise the detached owner.
+          delete form.dataset.saving;closeModal(true);
+        }
+        switchTab('dashboard');switchTab('devices');
+      });
+      await page.waitForFunction(()=>!inventoryViews.loading&&inventoryViews.visit);
+      const latest=await(await context.request.get(address+'/api/devices/views')).json();
+      assert.deepEqual(await page.evaluate(()=>inventoryViews.document),latest);
+      await page.locator('#device-search').fill('New Visit Temporary Filters');
+      await page.locator('#device-search').focus();
+      finish();await page.waitForFunction(()=>!inventoryViews.busy);
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      assert.deepEqual(await page.evaluate(()=>inventoryViews.document),latest);
+      assert.equal(await page.locator('#device-search').inputValue(),'New Visit Temporary Filters');
+      assert.equal(await page.evaluate(()=>document.activeElement?.id),'device-search');
+      if(lost){
+        await reload.waitFor();assert.equal(await page.evaluate(()=>inventoryViews.requiresReload),true);
+        await reload.click();await page.waitForFunction(()=>!inventoryViews.requiresReload);
+        assert.deepEqual(await page.evaluate(()=>inventoryViews.document),latest);
+      }else assert.equal(await page.evaluate(()=>inventoryViews.requiresReload),false);
+      assert.equal(posts,1);await page.unroute('**/api/devices/views');
+      // Reset the temporary context with an ordinary re-entry; no write.
+      await page.evaluate(()=>{switchTab('dashboard');switchTab('devices');});
+      await page.waitForFunction(()=>!inventoryViews.loading);
+    }
+  }
+  // A retry without a cached document may also finish after a new visit.
+  let reads=0,retryWrites=0,releaseRetry,startedRetry;
+  const heldRetry=new Promise(resolve=>releaseRetry=resolve),seenRetry=new Promise(resolve=>startedRetry=resolve);
+  await page.route('**/api/devices/views',async route=>{
+    if(route.request().method()==='POST'){retryWrites++;await route.continue();return;}
+    if(++reads===1){await route.abort('failed');return;}
+    if(reads===2){
+      const response=await route.fetch();assert.equal(response.status(),200);startedRetry();await heldRetry;await route.fulfill({response});return;
+    }
+    await route.continue();
+  });
+  // Reset only the cached client document, not the saved server preferences.
+  await page.evaluate(()=>{switchTab('dashboard');inventoryViews.document=null;switchTab('devices');});
+  await initialRetry.waitFor();await initialRetry.focus();
+  await page.evaluate(()=>{
+    const read=loadInventoryViews;
+    window.detachedInitialRead=new Promise(resolve=>{
+      loadInventoryViews=async function(...args){loadInventoryViews=read;try{return await read(...args);}finally{resolve();}};
+    });
+  });
+  await page.keyboard.press('Enter');await seenRetry;
+  await page.evaluate(()=>{switchTab('dashboard');switchTab('devices');});
+  await page.waitForFunction(()=>!inventoryViews.loading&&inventoryViews.document);
+  await page.locator('#device-search').focus();releaseRetry();
+  await page.evaluate(async()=>{await window.detachedInitialRead;delete window.detachedInitialRead;});
+  await page.waitForFunction(()=>!inventoryViews.loading);
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  assert.equal(await page.evaluate(()=>document.activeElement?.id),'device-search');
+  assert.equal(reads,3);assert.equal(retryWrites,0);
   await page.unroute('**/api/devices/views');
   console.log('Pending deletion locks competing name actions; confirmed save survives injected redraw failure; failed/successful reload preserves guard and focus with uninterrupted POST observation; detached successful and failed reloads leave the newer visit untouched.');
 }
