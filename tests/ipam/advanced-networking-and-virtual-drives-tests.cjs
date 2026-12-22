@@ -73,7 +73,17 @@ async function checkSavedDesignationRefresh({page,context,address,tmp,python}) {
     await page.route('**/api/inventory/state',route=>route.fulfill({status:503,json:{error:'Fictional refresh failure'}}));
     const write=page.waitForResponse(response=>response.url().endsWith('/api/ipam/allocation/save')&&response.request().method()==='POST');
     await action.click();assert.equal((await write).status(),200);
-    await page.locator('#modal-content').getByText('Honeypot designation saved. Unable to refresh the latest inventory. Reload the page to see the saved change.',{exact:true}).waitFor();
+    const notice = 'Honeypot designation saved. Unable to refresh the latest inventory. Reload the page to see the saved change.';
+    const notification = page.locator('#toast[role="status"]');
+    await notification.getByText(notice,{exact:true}).waitFor();
+    await page.waitForFunction(()=> {
+      const toast=document.getElementById('toast');
+      return !toast.classList.contains('opacity-0') && Number(getComputedStyle(toast).opacity)>0;
+    });
+    assert.equal(await notification.getAttribute('data-notification-type'),'error');
+    assert.equal(await page.getByText(notice,{exact:true}).count(),1,'One independent saved-change notification');
+    assert.equal(await page.locator('#modal-content').getByText(notice,{exact:true}).count(),0,'No duplicate form message');
+    assert.equal(await page.locator('#modal-content [data-form-error].is-visible, #modal-content [aria-invalid="true"]').count(),0,'A confirmed save does not mark form controls invalid');
     assert.ok(await action.isDisabled());
     await page.evaluate(ip=>{closeModal(true);openIpModal(ip);},ip);
     assert.ok(await page.getByRole('button',{name:caption,exact:true}).isDisabled());
