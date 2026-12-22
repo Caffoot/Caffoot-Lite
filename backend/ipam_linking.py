@@ -8,6 +8,7 @@ from .audit_events import record_actor_event
 from .http_security import unique_request_fields
 from .device_addresses import is_basic_address, basic_address_errors
 from .device_saves import _check_primary_ip_claim
+from .device_edit_reservations import active_device_reservation
 from .inventory import reconstruct_inventory
 from .ipam_validation import live_ip_belongs_to_subnet
 from .advanced_inventory_storage import active_records, write_advanced_inventory
@@ -44,8 +45,7 @@ def link_device_to_ipam(connection, account_id, session_token, payload):
         row = connection.execute('SELECT revision FROM inventory_devices WHERE id=?', (payload['deviceId'],)).fetchone()
         if not device or row[0] != payload['revision']:
             raise ValueError('Device address or revision changed; refresh before linking')
-        if connection.execute('SELECT 1 FROM device_edit_reservations WHERE device_id=? AND expires_at>?',
-                              (device['id'],int(time.time()))).fetchone():
+        if active_device_reservation(connection, device['id'], int(time.time())):
             raise ValueError('Finish or cancel the Device edit before linking')
         active = copy.deepcopy(active_records(state, 'devices').get(device['id'], {}))
         advanced = 'networkInterfaces' in active

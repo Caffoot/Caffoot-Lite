@@ -99,13 +99,20 @@ def seed_review():
             'operation': 'issue.save', 'supplierId': company['id'], 'revision': company['revision'],
             'data': {'title': 'Example delivery issue', 'description': 'Fictional packing damage'},
         })
-        with db:
-            db.execute("INSERT INTO device_edit_reservations VALUES('restore-device',1,?,?)",
-                       (int(time.time()) + 120, revision))
-        save_reserved_device(
-            db, 1, 'restore-device', revision, json.loads(record),
-            lifecycle={'purchaseDate': '2024-03-12'}, supplier={'id': company['id']},
-        )
+        # Historical helper runs inside its matching image; the current rehearsal
+        # substitutes a schema-38 precondition and uses the actual grant contract.
+        if db.execute('SELECT max(version) FROM schema_migrations').fetchone() == (38,):
+            from backend.device_edit_reservations import start_device_reservation
+            grant=start_device_reservation(db,1,token,'restore-device')
+            save_reserved_device(db,1,'restore-device',revision,json.loads(record),
+                session_token=token,reservation_id=grant['reservationId'],
+                lifecycle={'purchaseDate':'2024-03-12'},supplier={'id':company['id']})
+        else:
+            with db:
+                db.execute("INSERT INTO device_edit_reservations VALUES('restore-device',1,?,?)",
+                           (int(time.time()) + 120, revision))
+            save_reserved_device(db,1,'restore-device',revision,json.loads(record),
+                lifecycle={'purchaseDate':'2024-03-12'},supplier={'id':company['id']})
         revision, = db.execute(
             "SELECT revision FROM inventory_devices WHERE id='restore-device'"
         ).fetchone()

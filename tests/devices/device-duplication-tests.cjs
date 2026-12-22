@@ -132,9 +132,9 @@ async function checkVmAndRetry({page,context,address}){
   await page.evaluate(()=>openDeviceDetailView('batch-host'));await page.locator('summary[data-action="duplicate-device-from-details"]').click();await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();
   await page.getByRole('button',{name:'Review Devices',exact:true}).click();await page.locator('#duplicate-0-name').fill('Fictional Reloaded Copy');
   await page.getByRole('button',{name:'Review Devices',exact:true}).click();
-  let r=await context.request.post(address+'/api/devices/edit/start',{headers,data:{deviceId:'batch-host'}});assert.equal(r.status(),200,await r.text());const reservation=await r.json();
+  let r=await context.request.post(address+'/api/devices/edit/start',{headers,data:{deviceId:'batch-host',reservationVersion:1}});assert.equal(r.status(),200,await r.text());const reservation=await r.json();
   const source=saved.devices.find(row=>row.id==='batch-host');
-  r=await context.request.post(address+'/api/devices/edit/save',{headers,data:{deviceId:'batch-host',revision:reservation.revision,record:{...source,notes:'Changed after review'}}});assert.equal(r.status(),200,await r.text());
+  r=await context.request.post(address+'/api/devices/edit/save',{headers,data:{deviceId:'batch-host',revision:reservation.revision,reservationId:reservation.reservationId,record:{...source,notes:'Changed after review'}}});assert.equal(r.status(),200,await r.text());
   await page.getByRole('button',{name:'Create Devices',exact:true}).click();await page.getByRole('button',{name:'Reload Source',exact:true}).waitFor();
   assert.ok(await page.getByRole('button',{name:'Create Devices',exact:true}).isDisabled());
   await page.getByRole('button',{name:'Reload Source',exact:true}).click();assert.equal(await page.locator('#duplicate-0-name').inputValue(),'Fictional Reloaded Copy');
@@ -150,9 +150,9 @@ async function checkVmAndRetry({page,context,address}){
     await page.locator('#duplicate-0-name').fill('Fictional Discarded Copy');
     await page.getByRole('button',{name:'Review Devices',exact:true}).click();
     const current=(await state(page)).devices.find(row=>row.id==='batch-host');
-    let response=await context.request.post(address+'/api/devices/edit/start',{headers,data:{deviceId:'batch-host'}});
+    let response=await context.request.post(address+'/api/devices/edit/start',{headers,data:{deviceId:'batch-host',reservationVersion:1}});
     assert.equal(response.status(),200);const edit=await response.json();
-    response=await context.request.post(address+'/api/devices/edit/save',{headers,data:{deviceId:'batch-host',revision:edit.revision,record:{...current,notes:'Changed '+fail}}});
+    response=await context.request.post(address+'/api/devices/edit/save',{headers,data:{deviceId:'batch-host',revision:edit.revision,reservationId:edit.reservationId,record:{...current,notes:'Changed '+fail}}});
     assert.equal(response.status(),200,await response.text());
     let release,started,finished,posts=0,previews=0;
     const hold=new Promise(r=>release=r),seen=new Promise(r=>started=r),done=new Promise(r=>finished=r);
@@ -242,10 +242,10 @@ async function checkStaleNetworkDrafts({page,context,address}){
   }
   const drafts=await page.evaluate(()=>duplicationRequestRows());
   const changeSource=async change=>{
-    let r=await context.request.post(address+'/api/devices/edit/start',{headers,data:{deviceId:sourceId}});assert.equal(r.status(),200,await r.text());const reservation=await r.json();
+    let r=await context.request.post(address+'/api/devices/edit/start',{headers,data:{deviceId:sourceId,reservationVersion:1}});assert.equal(r.status(),200,await r.text());const reservation=await r.json();
     const current=await state(page),source=current.devices.find(row=>row.id===sourceId),network=structuredClone(current.batch1.devices[sourceId]);
     if(change)network.networkInterfaces[0].maxSpeed='10 Gbps';
-    r=await context.request.post(address+'/api/devices/edit/save',{headers,data:{deviceId:sourceId,revision:reservation.revision,record:{...source,notes:change?'Specifications changed':'Notes changed'},networking:{details:network,reviews:{}}}});assert.equal(r.status(),200,await r.text());
+    r=await context.request.post(address+'/api/devices/edit/save',{headers,data:{deviceId:sourceId,revision:reservation.revision,reservationId:reservation.reservationId,record:{...source,notes:change?'Specifications changed':'Notes changed'},networking:{details:network,reviews:{}}}});assert.equal(r.status(),200,await r.text());
   };
   await page.getByRole('button',{name:'Review Devices',exact:true}).click();await changeSource(false);
   await page.getByRole('button',{name:'Create Devices',exact:true}).click();await page.getByRole('button',{name:'Reload Source',exact:true}).click();await page.locator('#duplicate-0-name').waitFor();

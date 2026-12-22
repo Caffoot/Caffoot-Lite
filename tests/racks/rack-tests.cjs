@@ -1126,18 +1126,18 @@ async function checkAccessAndReservations(session, rackId) {
     assert.ok(!JSON.stringify(visible).includes('rack-test-fixed'));
     // A second user cannot start editing the same device or overwrite its placement.
     const route = '/api/devices/edit/start', deviceId = 'rack-test-fixed';
-    await post(context, address, route, {deviceId, section: 'Racks'});
+    const ownerGrant=await post(context, address, route, {deviceId, section: 'Racks',reservationVersion:1});
     try {
       const reserved = await state(page);
-      const rejected = await post(editor, address, route, {deviceId, section: 'Devices'}, false);
+      const rejected = await post(editor, address, route, {deviceId, section: 'Devices',reservationVersion:1}, false);
       // The Devices-only editor must not receive details of restricted inventory conflicts.
       assert.deepEqual(rejected, {error: 'Inventory operation could not be completed. Check your access and submitted values.'});
       const after = await state(page);
       assert.deepEqual(after.deviceEditors, reserved.deviceEditors);
       assert.deepEqual(savedRecords(after), savedRecords(reserved));
-    } finally { await post(context, address, '/api/devices/edit/cancel', {deviceId, section: 'Racks'}); }
-    await post(editor, address, route, {deviceId, section: 'Devices'});
-    await post(editor, address, '/api/devices/edit/cancel', {deviceId, section: 'Devices'});
+    } finally { await post(context, address, '/api/devices/edit/cancel', {deviceId, section: 'Racks',reservationId:ownerGrant.reservationId}); }
+    const editorGrant=await post(editor, address, route, {deviceId, section: 'Devices',reservationVersion:1});
+    await post(editor, address, '/api/devices/edit/cancel', {deviceId, section: 'Devices',reservationId:editorGrant.reservationId});
   } finally { await reader.close(); await editor.close(); }
   await openRack(page, rackId);
 }

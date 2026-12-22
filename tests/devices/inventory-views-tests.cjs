@@ -160,8 +160,8 @@ async function checkAttentionView({page,context,address}){
   const expected=Object.entries((await state(page)).deviceDocumentationReasons).filter(([,reasons])=>reasons.length).map(([id])=>id).sort();
   assert.deepEqual(await page.evaluate(()=>getVisibleDevices().map(device=>device.id).sort()),expected);
   await page.getByRole('button',{name:'Save View',exact:true}).click();await page.locator('#inventory-view-name').fill('Needs Attention');await page.locator('#inventory-view-form button[type="submit"]').click();await page.locator('#modal-container').waitFor({state:'hidden'});
-  response=await context.request.post(address+'/api/devices/edit/start',{headers,data:{deviceId:record.id}});assert.equal(response.status(),200);const reservation=await response.json();
-  response=await context.request.post(address+'/api/devices/edit/save',{headers,data:{deviceId:record.id,revision:reservation.revision,record:{...record,location:'Office',dhcpAssigned:true}}});assert.equal(response.status(),200,await response.text());
+  response=await context.request.post(address+'/api/devices/edit/start',{headers,data:{deviceId:record.id,reservationVersion:1}});assert.equal(response.status(),200);const reservation=await response.json();
+  response=await context.request.post(address+'/api/devices/edit/save',{headers,data:{deviceId:record.id,revision:reservation.revision,reservationId:reservation.reservationId,record:{...record,location:'Office',dhcpAssigned:true}}});assert.equal(response.status(),200,await response.text());
   await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();await page.evaluate(()=>{activeDeviceDetailsTab='inventory';switchTab('devices');});await page.locator('#inventory-view-selector').waitFor();
   assert.equal(await page.evaluate(()=>deviceMissingFilter),'needs-attention');assert.equal(await page.evaluate(()=>getVisibleDevices().length),0);
   assert.equal((await(await context.request.get(address+'/api/devices/views')).json()).views[0].filters.missing,'needs-attention');

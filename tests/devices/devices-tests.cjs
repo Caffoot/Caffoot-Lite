@@ -348,17 +348,26 @@ async function checkLateDeviceOpening({page}){
   const before=await state(page);
   const open=async()=>{await page.evaluate(()=>{switchTab('devices');openDeviceDetailView('visual-device-4');});};
   const edit=page.locator('[data-action="edit-device-from-details"]');
+  const waitCount=async(actions,count)=>{
+    for(let attempt=0;actions.length<count&&attempt<100;attempt++)await page.waitForTimeout(50);
+    assert.equal(actions.length,count);
+  };
   for(const mode of ['unrelated','same','failure']){
     await open();
     let release,started,settled;const held=new Promise(r=>release=r),seen=new Promise(r=>started=r),done=new Promise(r=>settled=r);
-    const actions=[];
+    const actions=[],issued=[],cancelled=[];
     await page.route('**/api/devices/edit/*',async route=>{
       const action=route.request().url().split('/').pop();actions.push(action);
-      if(action==='start'&&actions.length===1){
-        if(mode==='failure'){started();await held;await route.abort('failed');}
-        else{const response=await route.fetch();assert.equal(response.status(),200);started();await held;await route.fulfill({response});}
-        settled();
-      }else await route.continue();
+      if(action==='start'){
+        const response=mode==='failure'&&actions.length===1?null:await route.fetch();
+        if(response){assert.equal(response.status(),200);issued.push((await response.json()).reservationId);}
+        if(actions.length===1){started();await held;}
+        if(response)await route.fulfill({response});else await route.abort('failed');
+        if(actions.length===1)settled();
+      }else{
+        if(action==='cancel')cancelled.push(route.request().postDataJSON().reservationId);
+        await route.continue();
+      }
     });
     await edit.click();await seen;
     await page.keyboard.press('Escape');await page.locator('#modal-container').waitFor({state:'hidden'});
@@ -369,26 +378,344 @@ async function checkLateDeviceOpening({page}){
       await page.locator('#dev-name').focus();
     }
     release();await done;
-    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
     if(mode==='same'){
       await page.locator('#device-editor-form').waitFor();
       assert.equal(await page.locator('#dev-name').inputValue(),'Reception-PC');
-      assert.deepEqual(actions,['start','start']);
+      await waitCount(actions,3);
+      assert.deepEqual(actions,['start','cancel','start']);
+      assert.notEqual(issued[0],issued[1]);
+      assert.deepEqual(cancelled,[issued[0]]);
     }else{
-
-      await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+      await waitCount(actions,mode==='failure'?1:2);
       assert.equal(await page.locator('#dev-name').inputValue(),'Fictional New Editor');
       assert.equal(await page.evaluate(()=>document.activeElement.id),'dev-name');
-      assert.deepEqual(actions,['start']);
+      assert.deepEqual(actions,mode==='failure'?['start']:['start','cancel']);
+      assert.deepEqual(cancelled,issued);
     }
     await page.evaluate(()=>closeModal(true));
     await page.locator('#modal-container').waitFor({state:'hidden'});
-    if(mode==='same')for(let attempt=0;actions.length<3&&attempt<60;attempt++)await page.waitForTimeout(50);
-    if(mode==='same')assert.deepEqual(actions,['start','start','cancel']);
+    if(mode==='same'){
+      await waitCount(actions,4);
+      assert.deepEqual(actions,['start','cancel','start','cancel']);
+      assert.deepEqual(cancelled,issued);
+    }
     await page.unroute('**/api/devices/edit/*');
     assert.deepEqual((await state(page)).devices,before.devices);
   }
 }
+
+async function checkReservationOwnership(session){
+  const {page,context,browser,address,credentials,mfaCode,python,tmp}=session;
+  const second=await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:390,height:844}});
+  try{
+    const signed=await second.request.post(address+'/api/login',{headers:{Origin:address},data:{
+      username:credentials.username,password:credentials.password,mfa_code:mfaCode(credentials.secret)}});
+    assert.equal(signed.status(),200,await signed.text());
+    const other=await second.newPage();await other.goto(address+'/inventory');await other.locator('#app[aria-busy="false"]').waitFor();
+    await other.evaluate(()=>caffootSetTheme('dark'));
+    const id='visual-device-4',original=(await state(page)).devices.find(d=>d.id===id);
+    const request=async(ctx,route,data,status=200)=>{
+      const auth=await (await ctx.request.get(address+'/api/session')).json();
+      const r=await ctx.request.post(address+route,{headers:{Origin:address,'X-CSRF-Token':auth.csrf_token},data});
+      assert.equal(r.status(),status,await r.text());return r.json();
+    };
+    const start='/api/devices/edit/start',cancel='/api/devices/edit/cancel',save='/api/devices/edit/save',remove='/api/devices/delete';
+    const rows=()=>JSON.parse(python("import sqlite3,json,sys; db=sqlite3.connect(sys.argv[1]); print(json.dumps(db.execute('SELECT * FROM device_edit_reservations ORDER BY device_id').fetchall()))",[require('node:path').join(tmp,'inventory.sqlite3')]));
+    const a=await request(context,start,{deviceId:id,reservationVersion:1});
+    const b=await request(second,start,{deviceId:id,reservationVersion:1});
+    assert.notEqual(a.reservationId,b.reservationId);assert.equal(a.revision,b.revision);
+    const held=rows(),persistedBefore=(await state(page)).devices;
+    assert.ok(!JSON.stringify(held).includes(b.reservationId));
+    for(const legacy of [{deviceId:id},{deviceId:id,reservationVersion:true},{deviceId:id,reservationVersion:2}])
+      await request(context,start,legacy,400);
+    await request(context,cancel,{deviceId:id},400);
+    await request(context,save,{deviceId:id,revision:a.revision,record:original},400);
+    await request(context,remove,{deviceId:id,revision:a.revision},400);
+    const firstAuth=await (await context.request.get(address+'/api/session')).json();
+    const firstHeaders={Origin:address,'X-CSRF-Token':firstAuth.csrf_token,'Content-Type':'application/json'};
+    for(const [route,data] of [[start,JSON.stringify({deviceId:id,reservationVersion:1}).replace('}',',"reservationVersion":1}')],
+      [cancel,JSON.stringify({deviceId:id,reservationId:a.reservationId}).replace('}',',"reservationId":"0"}')]]){
+      const rejected=await context.request.post(address+route,{headers:firstHeaders,data});assert.equal(rejected.status(),400);
+    }
+    for(const [route,data] of [[start,{deviceId:id,reservationVersion:1}],[cancel,{deviceId:id,reservationId:a.reservationId}],
+        [save,{deviceId:id,revision:a.revision,reservationId:a.reservationId,record:original}],
+        [remove,{deviceId:id,revision:a.revision,reservationId:a.reservationId}]]){
+      for(const bad of [{...firstHeaders,Origin:'https://invalid.example'},{...firstHeaders,'X-CSRF-Token':'invalid'}]){
+        const rejected=await context.request.post(address+route,{headers:bad,data});assert.equal(rejected.status(),403);
+      }
+    }
+    assert.deepEqual(rows(),held);
+    for(const [ctx,grant] of [[context,a],[context,b],[second,a]]){
+      assert.deepEqual(await request(ctx,cancel,{deviceId:id,reservationId:grant.reservationId}),{status:'not_current'});
+      const stale=await request(ctx,save,{deviceId:id,revision:grant.revision,reservationId:grant.reservationId,record:{...original,name:'Stale write'}},409);
+      assert.equal(stale.code,'stale_device_reservation');
+      assert.equal((await request(ctx,remove,{deviceId:id,revision:grant.revision,reservationId:grant.reservationId},409)).code,'stale_device_reservation');
+      assert.deepEqual(rows(),held);
+      assert.deepEqual((await state(page)).devices,persistedBefore);
+    }
+    assert.deepEqual(await request(second,cancel,{deviceId:id,reservationId:b.reservationId}),{status:'released'});
+    const open=async(p)=>{
+      const response=p.waitForResponse(r=>r.url().endsWith(start)&&r.request().method()==='POST');
+      await p.evaluate(id=>{switchTab('devices');openDeviceModal(id);},id);
+      const result=await response;assert.equal(result.status(),200);const grant=await result.json();
+      await p.locator('#device-editor-form').waitFor();
+      return grant;
+    };
+    // Both cross-browser commit orders are real: response order cannot confer ownership.
+    for(const mode of ['commit-first','commit-last']){
+      await page.evaluate(id=>{switchTab('devices');openDeviceDetailView(id);},id);
+      let release,seen,settled,firstGrant;
+      const hold=new Promise(r=>release=r),started=new Promise(r=>seen=r),done=new Promise(r=>settled=r);
+      const handler=async route=>{
+        let response;
+        if(mode==='commit-first'){response=await route.fetch();firstGrant=await response.json();assert.equal(response.status(),200);}
+        seen();await hold;
+        if(!response){response=await route.fetch();firstGrant=await response.json();assert.equal(response.status(),200);}
+        await route.fulfill({response});settled();
+      };
+      await page.route('**/api/devices/edit/start',handler);
+      await page.locator('[data-action="edit-device-from-details"]').click();await started;
+      if(mode==='commit-first'){
+        await page.evaluate(()=>closeModal(true));
+        await page.locator('#modal-container').waitFor({state:'hidden'});
+      }
+      const otherGrant=await open(other),otherRow=rows();
+      if(mode==='commit-first'){
+        const late=page.waitForResponse(r=>r.url().endsWith(cancel)&&r.request().method()==='POST');
+        release();await done;
+        const released=await late;
+        assert.equal(released.request().postDataJSON().reservationId,firstGrant.reservationId);
+        assert.deepEqual(await released.json(),{status:'not_current'});
+        assert.deepEqual(rows(),otherRow);
+      }else{
+        release();await done;
+        await page.locator('#device-editor-form').waitFor();
+        assert.equal(await page.locator('#device-editor-form').evaluate(f=>f.editReservation.reservationId),firstGrant.reservationId);
+        const latest=rows();assert.notDeepEqual(latest,otherRow);
+        assert.deepEqual(await request(second,cancel,{deviceId:id,reservationId:otherGrant.reservationId}),{status:'not_current'});
+        assert.deepEqual(rows(),latest);
+        const latestCancel=page.waitForResponse(r=>r.url().endsWith(cancel)&&r.request().method()==='POST');
+        await page.evaluate(()=>closeModal(true));assert.deepEqual(await (await latestCancel).json(),{status:'released'});
+        assert.equal(rows().filter(r=>r[0]===id).length,0);
+      }
+      await page.unroute('**/api/devices/edit/start',handler);
+      const otherCancel=other.waitForResponse(r=>r.url().endsWith(cancel)&&r.request().method()==='POST');
+      await other.evaluate(()=>closeModal(true));
+      assert.deepEqual(await (await otherCancel).json(),{status:mode==='commit-first'?'released':'not_current'});
+    }
+    const old=await open(page),current=await open(other);assert.notEqual(old.reservationId,current.reservationId);
+    for(const [p,grant] of [[page,old],[other,current]]){
+      assert.ok(!JSON.stringify(await state(p)).includes(grant.reservationId));
+      assert.equal(await p.evaluate(value=>[localStorage,sessionStorage].some(storage=>JSON.stringify(storage).includes(value)),grant.reservationId),false);
+    }
+    await page.locator('#dev-name').fill('Obsolete draft');
+    await other.locator('#dev-name').fill('Current draft');
+    await other.locator('#dev-name').focus();
+    const rowBefore=rows();
+    const rejected=page.waitForResponse(r=>r.url().endsWith(save)&&r.request().method()==='POST');
+    await page.locator('#device-editor-form').evaluate(f=>f.requestSubmit());
+    assert.equal((await rejected).status(),409);
+    await page.waitForFunction(()=>document.body.textContent.includes('This Device edit is no longer current.'));
+    assert.equal(await page.locator('#dev-name').inputValue(),'Obsolete draft');
+    assert.deepEqual(rows(),rowBefore);
+    assert.equal(await other.locator('#dev-name').inputValue(),'Current draft');
+    assert.equal(await other.evaluate(()=>document.activeElement.id),'dev-name');
+    const oldCancel=page.waitForResponse(r=>r.url().endsWith(cancel)&&r.request().method()==='POST');
+    await page.evaluate(()=>closeModal(true));
+    assert.deepEqual(await (await oldCancel).json(),{status:'not_current'});
+    assert.deepEqual(rows(),rowBefore);
+    const saved=other.waitForResponse(r=>r.url().endsWith(save)&&r.request().method()==='POST');
+    await other.locator('#device-editor-form').evaluate(f=>f.requestSubmit());
+    const success=await saved;assert.equal(success.status(),200,await success.text());
+    assert.equal(success.request().postDataJSON().reservationId,current.reservationId);
+    await other.locator('#modal-container').waitFor({state:'hidden'});
+    assert.equal((await state(page)).devices.find(d=>d.id===id).name,'Current draft');
+    assert.equal(rows().filter(r=>r[0]===id).length,0);
+    const restore=await request(second,start,{deviceId:id,reservationVersion:1});
+    await request(second,save,{deviceId:id,revision:restore.revision,reservationId:restore.reservationId,record:original});
+    assert.deepEqual((await state(page)).devices,persistedBefore);
+    // The same parent grant survives an intentional Subnet editor detour.
+    const parent=await open(page);
+    await page.locator('#dev-name').fill('Retained parent draft');
+    await page.evaluate(()=>createSubnetFromDevice());
+    await page.locator('form[data-form-action="subnet"]').waitFor();
+    assert.equal(rows().filter(r=>r[0]===id).length,1);
+    const superseding=await request(second,start,{deviceId:id,reservationVersion:1});
+    const latest=rows();
+    await page.getByRole('button',{name:'Cancel',exact:true}).click();
+    await page.locator('#device-editor-form').waitFor();
+    assert.equal(await page.locator('#dev-name').inputValue(),'Retained parent draft');
+    assert.equal(await page.locator('#device-editor-form').evaluate(f=>f.editReservation.reservationId),parent.reservationId);
+    assert.deepEqual(rows(),latest);
+    const oldSave=page.waitForResponse(r=>r.url().endsWith(save)&&r.request().method()==='POST');
+    await page.locator('#device-editor-form').evaluate(f=>f.requestSubmit());
+    assert.equal((await oldSave).status(),409);
+    const detach=page.waitForResponse(r=>r.url().endsWith(cancel)&&r.request().method()==='POST');
+    await page.evaluate(()=>closeModal(true));
+    assert.deepEqual(await (await detach).json(),{status:'not_current'});
+    assert.deepEqual(rows(),latest);
+    assert.deepEqual(await request(second,cancel,{deviceId:id,reservationId:superseding.reservationId}),{status:'released'});
+  }finally{await second.close();}
+}
+
+async function checkReservationRecovery({page,context,address,python,tmp}){
+  const id='visual-device-4',original=(await state(page)).devices.find(d=>d.id===id);
+  const start='/api/devices/edit/start',save='/api/devices/edit/save',cancel='/api/devices/edit/cancel';
+  const rows=()=>JSON.parse(python("import sqlite3,json,sys; db=sqlite3.connect(sys.argv[1]); print(json.dumps(db.execute('SELECT * FROM device_edit_reservations ORDER BY device_id').fetchall()))",[require('node:path').join(tmp,'inventory.sqlite3')]));
+  const open=async(deviceId=id)=>{
+    const response=page.waitForResponse(r=>r.url().endsWith(start)&&r.request().method()==='POST');
+    await page.evaluate(id=>{switchTab('devices');openDeviceModal(id);},deviceId);
+    const result=await response;assert.equal(result.status(),200);const grant=await result.json();
+    await page.locator('#device-editor-form').waitFor();return grant;
+  };
+  // A real committed acquisition with a lost reply is not an authority to cancel by account.
+  let lost,settled;const acquired=new Promise(r=>settled=r);
+  let starts=0,cancels=0;
+  await page.route('**/api/devices/edit/*',async route=>{
+    const action=route.request().url().split('/').pop();
+    if(action==='start'&&++starts===1){
+      const response=await route.fetch();assert.equal(response.status(),200);
+      lost=await response.json();await route.abort('failed');settled();
+    }else{if(action==='cancel')cancels++;await route.continue();}
+  });
+  await page.evaluate(id=>{switchTab('devices');openDeviceDetailView(id);},id);
+  await page.locator('[data-action="edit-device-from-details"]').click();
+  await acquired;
+  await page.waitForFunction(()=>document.body.textContent.includes('Unable to confirm the edit reservation.'));
+  assert.equal(starts,1);assert.equal(cancels,0);assert.equal(rows().filter(r=>r[0]===id).length,1);
+  await page.locator('[data-action="edit-device-from-details"]').click();
+  await page.locator('#device-editor-form').waitFor();
+  const current=await page.locator('#device-editor-form').evaluate(f=>f.editReservation);
+  assert.notEqual(current.reservationId,lost.reservationId);assert.equal(starts,2);
+  await page.unroute('**/api/devices/edit/*');
+  const auth=await (await context.request.get(address+'/api/session')).json();
+  const headers={Origin:address,'X-CSRF-Token':auth.csrf_token};
+  const active=rows();
+  const oldCancel=await context.request.post(address+cancel,{headers,data:{deviceId:id,reservationId:lost.reservationId}});
+  assert.deepEqual(await oldCancel.json(),{status:'not_current'});assert.deepEqual(rows(),active);
+
+  // A successful write whose response is lost is never repeated or silently reacquired.
+  let writes=0,done;const committed=new Promise(r=>done=r);
+  await page.route('**/api/devices/edit/save',async route=>{
+    writes++;const actual=await route.fetch();assert.equal(actual.status(),200,await actual.text());
+    await route.abort('failed');done();
+  });
+  await page.locator('#dev-name').fill('Saved but reply lost');
+  await page.locator('#device-editor-form').evaluate(f=>f.requestSubmit());
+  await committed;
+  await page.waitForFunction(()=>document.body.textContent.includes('The result could not be confirmed'));
+  assert.equal(await page.locator('#dev-name').inputValue(),'Saved but reply lost');
+  assert.equal((await state(page)).devices.find(d=>d.id===id).name,'Saved but reply lost');
+  await page.locator('#device-editor-form').evaluate(f=>f.requestSubmit());
+  await page.waitForFunction(()=>document.body.textContent.includes('This Device edit is no longer current.'));
+  assert.equal(writes,1);
+  await page.unroute('**/api/devices/edit/save');
+  const close=page.waitForResponse(r=>r.url().endsWith(cancel)&&r.request().method()==='POST');
+  await page.evaluate(()=>closeModal(true));assert.deepEqual(await (await close).json(),{status:'not_current'});
+  await open();assert.equal(await page.locator('#dev-name').inputValue(),'Saved but reply lost');
+  await page.locator('#dev-name').fill(original.name);
+  const saved=page.waitForResponse(r=>r.url().endsWith(save)&&r.request().method()==='POST');
+  await page.locator('#device-editor-form').evaluate(f=>f.requestSubmit());
+  assert.equal((await saved).status(),200);await page.locator('#modal-container').waitFor({state:'hidden'});
+
+  // Actual nested Rack creation and cancellation retain the exact original parent grant and draft.
+  const rackDevice='visual-device-2',parent=await open(rackDevice),parentRow=rows();
+  await page.locator('#dev-name').fill('Unsaved switch parent');
+  await page.locator('[data-action="create-rack-from-device"]').click();
+  await page.locator('#rack-name').fill('Fictional child rack');
+  await page.locator('form[data-form-action="rack"]').evaluate(f=>f.requestSubmit());
+  await page.locator('#device-editor-form').waitFor();
+  assert.equal(await page.locator('#dev-name').inputValue(),'Unsaved switch parent');
+  assert.equal(await page.locator('#device-editor-form').evaluate(f=>f.editReservation.reservationId),parent.reservationId);
+  assert.deepEqual(rows(),parentRow);
+  assert.ok((await state(page)).racks.some(r=>r.name==='Fictional child rack'));
+  assert.equal((await state(page)).devices.find(d=>d.id===rackDevice).name,'Core-Switch-01');
+  await page.locator('[data-action="create-rack-from-device"]').click();
+  await page.locator('form[data-form-action="rack"] [data-action="cancel-rack-from-device"]').click();
+  await page.locator('#device-editor-form').waitFor();
+  assert.equal(await page.locator('#device-editor-form').evaluate(f=>f.editReservation.reservationId),parent.reservationId);
+  assert.deepEqual(rows(),parentRow);
+  await page.locator('[data-action="create-rack-from-device"]').click();
+  await page.evaluate(()=>switchTab('dashboard'));
+  await page.getByRole('button',{name:'Keep Editing',exact:true}).click();
+  assert.ok(await page.locator('form[data-form-action="rack"]').isVisible());
+  assert.deepEqual(rows(),parentRow);
+  await page.evaluate(()=>switchTab('dashboard'));
+  const parentCancel=page.waitForResponse(r=>r.url().endsWith(cancel)&&r.request().method()==='POST');
+  await page.getByRole('button',{name:'Discard Changes',exact:true}).click();
+  assert.deepEqual(await (await parentCancel).json(),{status:'released'});
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+
+  // A separately saved child subnet is retained, even if the parent grant naturally expires.
+  const subnetParent=await open();
+  await page.locator('#dev-name').fill('Unsaved subnet parent');
+  await page.evaluate(()=>createSubnetFromDevice());
+  await page.locator('#sub-name').fill('Fictional child network');
+  await page.locator('#sub-cidr').fill('192.0.2.0/24');
+  await page.locator('#sub-purpose').selectOption('LAN');
+  await page.locator('#sub-gateway-state').selectOption('none');
+  python("import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); db.execute('UPDATE device_edit_reservations SET expires_at=0 WHERE device_id=?',(sys.argv[2],)); db.commit()",[require('node:path').join(tmp,'inventory.sqlite3'),id]);
+  await page.getByRole('button',{name:'Save Subnet',exact:true}).click();
+  await page.locator('#device-editor-form').waitFor();
+  assert.equal(await page.locator('#dev-name').inputValue(),'Unsaved subnet parent');
+  assert.equal(await page.locator('#device-editor-form').evaluate(f=>f.editReservation.reservationId),subnetParent.reservationId);
+  assert.ok((await state(page)).subnets.some(n=>n.name==='Fictional child network'));
+  // The child selected its new subnet; return to the original valid network so the
+  // request reaches the reservation guard rather than unrelated address validation.
+  await page.locator('#device-form-tab-networking').click();
+  await page.locator('#dev-subnet').selectOption('net-1');
+  const stale=page.waitForResponse(r=>r.url().endsWith(save)&&r.request().method()==='POST');
+  await page.locator('#device-editor-form').evaluate(f=>f.requestSubmit());
+  assert.equal((await stale).status(),409);
+  assert.equal((await state(page)).devices.find(d=>d.id===id).name,original.name);
+  await page.evaluate(()=>closeModal(true));
+  // The archived-installation quick edit acquires and consumes its own reservation.
+  await page.evaluate(()=>{switchTab('devices');openSoftwareCatalogueEditor();});
+  await page.locator('#software-custom-name').fill('Fictional archived installation');
+  await page.locator('input[name="software-custom-type"][value="Desktop"]').check();
+  await page.evaluate(()=>saveCustomSoftwareEntry());
+  const software=(await persisted(page,v=>v.settings.installedSoftware?.some(x=>x.label==='Fictional archived installation'),'software fixture')).settings.installedSoftware.find(x=>x.label==='Fictional archived installation');
+  // Archiving an in-use catalogue entry is rightly rejected. Model an earlier
+  // installation surviving an archived catalogue entry, using only the disposable fixture.
+  await page.evaluate(key=>archiveSoftwareCatalogueEntry(key),software.key);
+  await persisted(page,v=>v.settings.installedSoftware.find(x=>x.key===software.key)?.archived,'archived installation');
+  python("import sqlite3,json,sys; db=sqlite3.connect(sys.argv[1]); record=json.loads(db.execute('SELECT record_json FROM inventory_devices WHERE id=?',(sys.argv[2],)).fetchone()[0]); record.setdefault('typeDetails',{})[sys.argv[3]]=True; db.execute('UPDATE inventory_devices SET record_json=?,revision=revision+1 WHERE id=?',(json.dumps(record),sys.argv[2])); db.commit()",[require('node:path').join(tmp,'inventory.sqlite3'),id,software.key]);
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(({id,key})=>confirmUninstallOfArchivedSoftware(id,key),{id,key:software.key});
+  let releaseQuick,seenQuick;const quickHold=new Promise(r=>releaseQuick=r),quickStarted=new Promise(r=>seenQuick=r);
+  let abandonedGrant,quickWrites=0;
+  const startHandler=async route=>{
+    const actual=await route.fetch();assert.equal(actual.status(),200);abandonedGrant=await actual.json();
+    seenQuick();await quickHold;await route.fulfill({response:actual});
+  };
+  const saveHandler=async route=>{quickWrites++;await route.continue();};
+  await page.route('**/api/devices/edit/start',startHandler);
+  await page.route('**/api/devices/edit/save',saveHandler);
+  await page.getByRole('button',{name:'Mark As Uninstalled',exact:true}).click();await quickStarted;
+  await page.evaluate(()=>closeModal(true));await page.evaluate(()=>openDeviceModal());
+  await page.locator('#dev-name').fill('Unrelated quick-edit draft');
+  await page.locator('#dev-name').focus();
+  const quickCancel=page.waitForResponse(r=>r.url().endsWith(cancel)&&r.request().method()==='POST');
+  releaseQuick();const cancelled=await quickCancel;
+  assert.equal(cancelled.request().postDataJSON().reservationId,abandonedGrant.reservationId);
+  assert.deepEqual(await cancelled.json(),{status:'released'});assert.equal(quickWrites,0);
+  assert.equal(await page.locator('#dev-name').inputValue(),'Unrelated quick-edit draft');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'dev-name');
+  assert.equal((await state(page)).devices.find(d=>d.id===id).typeDetails[software.key],true);
+  await page.unroute('**/api/devices/edit/start',startHandler);
+  await page.unroute('**/api/devices/edit/save',saveHandler);
+  await page.evaluate(()=>closeModal(true));
+  await page.evaluate(({id,key})=>confirmUninstallOfArchivedSoftware(id,key),{id,key:software.key});
+  const quickStart=page.waitForResponse(r=>r.url().endsWith(start)&&r.request().method()==='POST');
+  const quickSave=page.waitForResponse(r=>r.url().endsWith(save)&&r.request().method()==='POST');
+  await page.getByRole('button',{name:'Mark As Uninstalled',exact:true}).click();
+  const quickGrant=await (await quickStart).json();
+  const quickResult=await quickSave;assert.equal(quickResult.status(),200,await quickResult.text());
+  assert.equal(quickResult.request().postDataJSON().reservationId,quickGrant.reservationId);
+  await persisted(page,v=>v.devices.find(d=>d.id===id).typeDetails[software.key]===false,'quick uninstallation');
+  console.log('Owned cancellation, lost start/save, exact child Rack/Subnet parent grant, expiry recovery and archived quick-edit passed.');
+}
+
 async function checkInventoryAndDuplication({page,context,address}) {
   await checkLateDeviceOpening({page});
   // Exercise the real optional supplier controls with their required feature enabled.
@@ -1629,6 +1956,7 @@ async function checkDevices(session) {
   await checkTabletHardware(session);
   await checkDeviceChartCounts(session);
   await checkInventoryAndDuplication(session);
+  await checkReservationOwnership(session);
   await checkStorageControls(session);
   await checkServerSoftwareQuickAdd(session);
   await checkServerQuickAddContrast(session);
@@ -2009,7 +2337,7 @@ async function prepareSwitchMovements(session) {
 }
 
 module.exports.runNative = () => run(checkNativeDevices).then(()=>run(checkDeviceTypeFilterOrdering,{prepare:prepareDeviceTypeFilter}));
-if (require.main === module) run(checkDeviceTypeFilterOrdering,{prepare:prepareDeviceTypeFilter}).then(()=>run(checkDevices)).then(()=>run(checkSimpleStorage)).then(()=>run(checkSwitchPoe,{prepare:prepareSwitchMovements})).then(()=>run(checkPersistedTabletHardware)).catch(error => {console.error(error); process.exitCode = 1;});
+if (require.main === module) run(checkDeviceTypeFilterOrdering,{prepare:prepareDeviceTypeFilter}).then(()=>run(checkDevices)).then(()=>run(checkReservationRecovery)).then(()=>run(checkSimpleStorage)).then(()=>run(checkSwitchPoe,{prepare:prepareSwitchMovements})).then(()=>run(checkPersistedTabletHardware)).catch(error => {console.error(error); process.exitCode = 1;});
 
 module.exports.checkDevices=checkDevices;
 module.exports.checkRequiredDeviceName=checkRequiredDeviceName;
@@ -2037,3 +2365,7 @@ module.exports.prepareDeviceTypeFilter=prepareDeviceTypeFilter;
 module.exports.checkDeviceChartCounts=checkDeviceChartCounts;
 
 module.exports.checkVirtualMachines=checkVirtualMachines;
+
+module.exports.checkReservationOwnership=checkReservationOwnership;
+
+module.exports.checkReservationRecovery=checkReservationRecovery;

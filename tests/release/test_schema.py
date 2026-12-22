@@ -32,6 +32,47 @@ class SchemaTests(unittest.TestCase):
         from backend.inventory import read_shared_location_names
         self.assertEqual(read_shared_location_names(self.connection), ['Unknown', 'Mobile Working'])
 
+    def test_reservation_schema_38_copy_repeat_cascade_and_rollback(self):
+        db = self.connection
+        with patch.object(schema, 'SCHEMA_VERSION', 37):
+            initialise_database(db)
+        db.executemany("INSERT INTO inventory_devices(id,name,record_json,ordinal) VALUES(?,?,?,?)",
+                       [('a','A','{"id":"a","name":"A"}',0),('b','B','{"id":"b","name":"B"}',1)])
+        db.execute("INSERT INTO accounts(id,username,password_hash) VALUES(5,'reader','unused')")
+        db.executemany("INSERT INTO device_edit_reservations VALUES(?,?,?,?)",
+                       [('a',5,2000000000,2),('b',5,0,3)])
+        db.commit()
+        before=list(db.iterdump())
+        with patch('backend.device_edit_reservations.secrets.token_hex',return_value='a'*64), self.assertRaises(sqlite3.IntegrityError):
+            initialise_database(db)
+        self.assertEqual(list(db.iterdump()),before)
+        initialise_database(db)
+        rows=db.execute("SELECT * FROM device_edit_reservations ORDER BY device_id").fetchall()
+        self.assertEqual([row[:4] for row in rows],[('a',5,2000000000,2),('b',5,0,3)])
+        self.assertEqual(len({row[4] for row in rows}),2)
+        for row in rows:self.assertRegex(row[4],r'^[0-9a-f]{64}$')
+        self.assertEqual(db.execute('SELECT max(version) FROM schema_migrations').fetchone(),(38,))
+        initialise_database(db)
+        self.assertEqual(db.execute("SELECT * FROM device_edit_reservations ORDER BY device_id").fetchall(),rows)
+        for invalid in (None,'short','F'*64,'g'*64,rows[1][4]):
+            with self.assertRaises(sqlite3.IntegrityError):
+                db.execute("UPDATE device_edit_reservations SET reservation_hash=? WHERE device_id='a'",(invalid,))
+            db.rollback()
+        with patch.object(schema,'SCHEMA_VERSION',37),self.assertRaisesRegex(RuntimeError,'newer'):
+            initialise_database(db)
+        self.assertEqual(db.execute("PRAGMA foreign_key_check").fetchall(),[])
+        db.execute("DELETE FROM inventory_devices WHERE id='a'");db.commit()
+        self.assertEqual(db.execute("SELECT device_id FROM device_edit_reservations").fetchall(),[('b',)])
+        db.execute("DELETE FROM accounts WHERE id=5");db.commit()
+        self.assertEqual(db.execute("SELECT * FROM device_edit_reservations").fetchall(),[])
+
+    def test_schema38_marker_requires_constrained_grant_table(self):
+        db=self.connection
+        initialise_database(db)
+        db.execute("DROP TABLE device_edit_reservations");db.commit()
+        with self.assertRaisesRegex(RuntimeError,'reservation storage'):
+            initialise_database(db)
+
     def test_mobile_working_is_seeded_once_without_reassigning_equipment(self):
         from backend.inventory import read_shared_location_names
         db = self.connection

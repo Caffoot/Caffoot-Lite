@@ -14,6 +14,8 @@ from urllib.parse import urlsplit, parse_qs, quote
 
 from .device_saves import UNCHANGED_SUPPLIER, DeviceIdentityConflict, create_device, delete_reserved_device, save_reserved_device
 from .ipam_linking import link_device_to_ipam, unique_link_fields
+from .device_edit_reservations import (RESERVATION_VERSION, StaleDeviceReservation, valid_reservation_id,
+                                       start_device_reservation, cancel_device_reservation)
 from .dhcp_claims import reviewed_pool_rows
 from .network_groups import change_network_group
 from .ipam_saves import change_independent_allocation, change_bulk_allocations
@@ -1557,6 +1559,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             duplicate_check = {"/api/devices/ipam/link": unique_link_fields,
                                "/api/devices/edit/save": unique_feature_fields,
+                               "/api/devices/edit/start": unique_feature_fields,
+                               "/api/devices/edit/cancel": unique_feature_fields,
                                "/api/devices/create": unique_feature_fields,
                                "/api/devices/duplicate/preview": unique_feature_fields,
                                "/api/devices/duplicate": unique_feature_fields,
@@ -1707,11 +1711,13 @@ class Handler(BaseHTTPRequestHandler):
                     change_bulk_allocations(connection, actor, payload["changes"], reviewed=True)
                     result = {"status": "saved"}
                 elif self.path == "/api/devices/delete":
-                    if set(payload) - {"addressReview", "addressReviews"} not in ({"deviceId", "revision"},
-                                            {"deviceId", "revision", "relatedDevices"}):
+                    if set(payload) - {"addressReview", "addressReviews"} not in ({"deviceId", "revision", "reservationId"},
+                                            {"deviceId", "revision", "reservationId", "relatedDevices"}):
                         raise ValueError("Invalid device delete request")
                     delete_reserved_device(connection, actor, payload["deviceId"],
-                                           payload["revision"], payload.get("relatedDevices"), address_review=payload.get("addressReview"),
+                                           payload["revision"], payload.get("relatedDevices"),
+                                           session_token=read_session_cookie(self.headers.get("Cookie")), reservation_id=payload["reservationId"],
+                                           address_review=payload.get("addressReview"),
                                            address_reviews=payload.get("addressReviews"))
                     result = {"status": "deleted"}
                 elif self.path == "/api/devices/ipam/link":
@@ -1731,7 +1737,7 @@ class Handler(BaseHTTPRequestHandler):
                                                         supplier=payload.get("supplier", UNCHANGED_SUPPLIER), address_review=payload.get("addressReview"), networking=payload.get("networking"),
                                                         virtual_drives=payload.get("virtualDrives"))}
                 elif self.path == "/api/devices/edit/save":
-                    required = {"deviceId", "revision", "record"}
+                    required = {"deviceId", "revision", "record", "reservationId"}
                     if not required <= set(payload) <= required | {"section", "relatedDevices", "supplier", "lifecycle", "addressReview", "networking", "virtualDrives", "honeypotEdits"}:
                         raise ValueError("Invalid device save request")
                     if 'virtualDrives' in payload and not isinstance(payload['virtualDrives'], list):
@@ -1739,62 +1745,24 @@ class Handler(BaseHTTPRequestHandler):
                     result = {"revision": save_reserved_device(
                         connection, actor, payload["deviceId"], payload["revision"],
                         payload["record"], payload.get("section", "Devices"),
-                        payload.get("relatedDevices"), supplier=payload.get("supplier", UNCHANGED_SUPPLIER),
+                        payload.get("relatedDevices"), session_token=read_session_cookie(self.headers.get("Cookie")),
+                        reservation_id=payload["reservationId"], supplier=payload.get("supplier", UNCHANGED_SUPPLIER),
                         lifecycle=payload.get("lifecycle", UNCHANGED_LIFECYCLE), address_review=payload.get("addressReview"), networking=payload.get("networking"),
                         virtual_drives=payload.get("virtualDrives"), honeypot_edits=payload.get("honeypotEdits"))}
-                elif self.path in ("/api/devices/edit/start", "/api/devices/edit/cancel"):
-                    if set(payload) not in ({"deviceId"}, {"deviceId", "section"}) or not isinstance(payload["deviceId"], str):
-                        raise ValueError("Device identifier required")
-                    section = payload.get("section", "Devices")
-                    if section not in ("Devices", "IPAM", "Racks"):
-                        raise ValueError("Invalid inventory section")
-                    if not can_access(connection, actor, section, edit=True):
-                        raise PermissionError("Section edit permission required")
-                    device_id = payload["deviceId"]
-                    now = int(time.time())
-                    connection.execute("BEGIN IMMEDIATE")
-                    try:
-                        if not can_access(connection, actor, section, edit=True):
-                            raise PermissionError("Section edit permission was revoked")
-                        if not feature_enabled(connection, "Devices"):
-                            raise PermissionError("Devices feature is disabled")
-                        connection.execute("DELETE FROM device_edit_reservations WHERE expires_at<=?", (now,))
-                        if self.path.endswith("/start"):
-                            device = connection.execute("SELECT revision FROM inventory_devices WHERE id=?", (device_id,)).fetchone()
-                            if device is None:
-                                raise ValueError("Device not found")
-                            existing = connection.execute(
-                                "SELECT reservation.account_id, account.username "
-                                "FROM device_edit_reservations AS reservation "
-                                "JOIN accounts AS account ON account.id=reservation.account_id "
-                                "WHERE reservation.device_id=?", (device_id,)
-                            ).fetchone()
-                            if existing and existing[0] != actor:
-                                raise ValueError("Device is being edited by " + existing[1])
-                            if existing:
-                                reservation_revision = connection.execute(
-                                    "SELECT base_revision FROM device_edit_reservations WHERE device_id=?",
-                                    (device_id,),
-                                ).fetchone()[0]
-                            else:
-                                reservation_revision = device[0]
-                            connection.execute(
-                                "INSERT INTO device_edit_reservations(device_id,account_id,expires_at,base_revision) VALUES(?,?,?,?) "
-                                "ON CONFLICT(device_id) DO UPDATE SET expires_at=excluded.expires_at",
-                                (device_id, actor, now + 300, reservation_revision),
-                            )
-                            result = {"status": "reserved", "expiresAt": now + 300,
-                                      "revision": reservation_revision}
-                        else:
-                            connection.execute(
-                                "DELETE FROM device_edit_reservations WHERE device_id=? AND account_id=?",
-                                (device_id, actor),
-                            )
-                            result = {"status": "released"}
-                        connection.commit()
-                    except BaseException:
-                        connection.rollback()
-                        raise
+                elif self.path == "/api/devices/edit/start":
+                    required = {"deviceId", "reservationVersion"}
+                    if (set(payload) not in (required, required | {"section"})
+                            or type(payload["reservationVersion"]) is not int
+                            or payload["reservationVersion"] != RESERVATION_VERSION):
+                        raise ValueError("Reload the page and reopen the Device to use the current editing reservation.")
+                    result = start_device_reservation(connection, actor, read_session_cookie(self.headers.get("Cookie")),
+                                                      payload["deviceId"], payload.get("section", "Devices"))
+                elif self.path == "/api/devices/edit/cancel":
+                    required = {"deviceId", "reservationId"}
+                    if set(payload) not in (required, required | {"section"}) or not valid_reservation_id(payload["reservationId"]):
+                        raise ValueError("Invalid Device edit reservation identity. Reload and reopen the Device.")
+                    result = cancel_device_reservation(connection, actor, read_session_cookie(self.headers.get("Cookie")),
+                                                       payload["deviceId"], payload["reservationId"], payload.get("section", "Devices"))
                 elif self.path == "/api/account/mfa/remove":
                     if set(payload) != {"password", "code"}:
                         raise ValueError("Current password and authenticator code required")
@@ -1969,6 +1937,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         except DuplicationRowError as exc:
             self.respond(400, {"error": str(exc), "row": exc.row, "field": exc.field})
+            return
+        except StaleDeviceReservation as exc:
+            self.respond(409, {"error": str(exc), "code": "stale_device_reservation"})
             return
         except (StaleIpamReview, ReviewedInventoryConflict) as exc:
             self.respond(409, {"error": str(exc)})

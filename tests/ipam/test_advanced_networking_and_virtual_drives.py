@@ -12,11 +12,11 @@ from backend import schema
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
 from backend.advanced_inventory_storage import active_records
 from backend.collection_saves import change_inventory_record
-from backend.device_saves import create_device, save_reserved_device
+from backend.device_saves import create_device
 from backend.inventory import ImportRejected, reconstruct_inventory, stage_inventory
 from backend.ipam_saves import change_independent_allocation
 from backend.mfa import code_at
-from enabled_inventory import enable_inventory_features
+from enabled_inventory import DeviceReservationFixtures, enable_inventory_features
 
 
 def new_id():
@@ -49,13 +49,10 @@ class Batch1NetworkingTests(unittest.TestCase):
             'id':'v6', 'name':'IPv6', 'cidr':'fd42::/64', 'gateway':'fd42::1',
             'gatewayState':'configured', 'purpose':'LAN',
         }, expected_vlans=[])
+        self.reservations = DeviceReservationFixtures(self.db, None)
 
     def reserve(self, device_id='router'):
-        revision = self.db.execute('SELECT revision FROM inventory_devices WHERE id=?', (device_id,)).fetchone()[0]
-        self.db.execute('INSERT OR REPLACE INTO device_edit_reservations VALUES(?,?,?,?)',
-                        (device_id, self.actor, int(time.time()) + 120, revision))
-        self.db.commit()
-        return revision
+        return self.reservations.reserve(device_id, self.actor)
 
     def configure(self):
         v4, v6 = new_id(), new_id()
@@ -69,14 +66,14 @@ class Batch1NetworkingTests(unittest.TestCase):
                        dict(id=wan, name='Upstream', dhcpAssigned=True, addresses=[]),
                    ], 'wanConnections': [dict(id=new_id(), interfaceId=wan, provider='Example', assignment='dynamic')]}
         rev = self.reserve()
-        save_reserved_device(self.db, self.actor, 'router', rev, self.simple,
+        self.reservations.save(self.db, self.actor, 'router', rev, self.simple,
                              networking={'details':details, 'reviews':{}})
         return reconstruct_inventory(self.db)
 
     def test_port_groups_do_not_convert_simple_networking(self):
         original = reconstruct_inventory(self.db)
         request = {'details':{'portGroups':[dict(id=new_id(), portType='RJ45', count=8)]}, 'reviews':{}}
-        save_reserved_device(self.db, self.actor, 'router', self.reserve(), self.simple, networking=request)
+        self.reservations.save(self.db, self.actor, 'router', self.reserve(), self.simple, networking=request)
         saved = reconstruct_inventory(self.db)
         hardware = active_records(saved, 'devices')['router']
         self.assertEqual(hardware['portGroups'][0]['count'], 8)
@@ -84,7 +81,7 @@ class Batch1NetworkingTests(unittest.TestCase):
         self.assertEqual(saved['devices'][0]['primaryIp'], self.simple['primaryIp'])
         self.assertEqual(saved['ipAllocations'], original['ipAllocations'])
         cleared = {'details':{'portGroups':[]}, 'reviews':{}}
-        save_reserved_device(self.db, self.actor, 'router', self.reserve(), self.simple, networking=cleared)
+        self.reservations.save(self.db, self.actor, 'router', self.reserve(), self.simple, networking=cleared)
         saved = reconstruct_inventory(self.db)
         self.assertNotIn('router', active_records(saved, 'devices'))
         self.assertEqual(saved['ipAllocations'], original['ipAllocations'])
@@ -103,12 +100,12 @@ class Batch1NetworkingTests(unittest.TestCase):
         ]}
         original = reconstruct_inventory(self.db)
         with self.assertRaisesRegex(ValueError, 'Review and confirm release'):
-            save_reserved_device(self.db, self.actor, 'router', self.reserve(), self.simple,
+            self.reservations.save(self.db, self.actor, 'router', self.reserve(), self.simple,
                                  networking={'details':details, 'reviews':{}})
         self.assertEqual(reconstruct_inventory(self.db), original)
         review = {'oldIp':'192.0.2.20', 'newIp':'', 'expectedOld':original['ipAllocations']['192.0.2.20'],
                   'expectedNew':None, 'confirmed':True}
-        save_reserved_device(self.db, self.actor, 'router', self.reserve(), self.simple,
+        self.reservations.save(self.db, self.actor, 'router', self.reserve(), self.simple,
                              networking={'details':details, 'reviews':{'192.0.2.20':review}})
         saved = reconstruct_inventory(self.db)
         self.assertEqual(saved['devices'][0]['primaryIp'], '192.0.2.21')
@@ -144,7 +141,7 @@ class Batch1NetworkingTests(unittest.TestCase):
         updated['networkInterfaces'].append(dict(id=new_id(), name='Virtual Adapter 2',
                                                 adapterNumber=2, addresses=[moved_address]))
         vm = next(row for row in before['devices'] if row['id']=='guest')
-        save_reserved_device(self.db, self.actor, 'guest', self.reserve('guest'), vm,
+        self.reservations.save(self.db, self.actor, 'guest', self.reserve('guest'), vm,
                              networking={'details':updated, 'reviews':{}})
         after = reconstruct_inventory(self.db)
         current = active_records(after, 'devices')['guest']
@@ -157,11 +154,11 @@ class Batch1NetworkingTests(unittest.TestCase):
 
         invalid = dict(vm, typeDetails={'vmNicCount':'1'})
         with self.assertRaisesRegex(ValueError, 'cannot be fewer'):
-            save_reserved_device(self.db, self.actor, 'guest', self.reserve('guest'), invalid)
+            self.reservations.save(self.db, self.actor, 'guest', self.reserve('guest'), invalid)
         forged = copy.deepcopy(current)
         forged['networkInterfaces'][0]['adapterNumber'] = 2
         with self.assertRaisesRegex(ValueError, 'cannot be renumbered'):
-            save_reserved_device(self.db, self.actor, 'guest', self.reserve('guest'), vm,
+            self.reservations.save(self.db, self.actor, 'guest', self.reserve('guest'), vm,
                                  networking={'details':forged, 'reviews':{}})
         self.assertEqual(reconstruct_inventory(self.db), after)
         restored = sqlite3.connect(':memory:')
@@ -182,7 +179,7 @@ class Batch1NetworkingTests(unittest.TestCase):
                 dict(id=secondary, family=4, address='192.0.2.21', mode='managed', subnetId='v4'),
             ]),
         ]}
-        save_reserved_device(self.db, self.actor, 'router', self.reserve(), self.simple,
+        self.reservations.save(self.db, self.actor, 'router', self.reserve(), self.simple,
                              networking={'details':details, 'reviews':{}})
         saved = reconstruct_inventory(self.db)
         active = active_records(saved, 'devices')['router']
@@ -199,7 +196,7 @@ class Batch1NetworkingTests(unittest.TestCase):
             else:
                 proposed['wanConnections'] = [dict(id=new_id(), interfaceId=proposed['networkInterfaces'][0]['id'])]
             with self.assertRaises(ValueError):
-                save_reserved_device(self.db, self.actor, 'router', self.reserve(), saved['devices'][0],
+                self.reservations.save(self.db, self.actor, 'router', self.reserve(), saved['devices'][0],
                                      networking={'details':proposed, 'reviews':{}})
             self.assertEqual(reconstruct_inventory(self.db).batch1, saved.batch1)
 
@@ -242,11 +239,11 @@ class Batch1NetworkingTests(unittest.TestCase):
         proposed = copy.deepcopy(active)
         proposed['networkInterfaces'][0]['addresses'].pop()
         with self.assertRaisesRegex(ValueError, 'Review and confirm release'):
-            save_reserved_device(self.db, self.actor, 'router', rev, {**device, 'notes':'Unsaved'},
+            self.reservations.save(self.db, self.actor, 'router', rev, {**device, 'notes':'Unsaved'},
                                  networking={'details':proposed, 'reviews':{}})
         self.assertEqual(reconstruct_inventory(self.db), state)
         self.assertEqual(reconstruct_inventory(self.db).batch1, state.batch1)
-        save_reserved_device(self.db, self.actor, 'router', rev, {**device, 'notes':'Saved'})
+        self.reservations.save(self.db, self.actor, 'router', rev, {**device, 'notes':'Saved'})
         self.assertEqual(reconstruct_inventory(self.db).batch1, state.batch1)
 
     def test_secondary_address_ownership_and_strict_families(self):
@@ -257,7 +254,7 @@ class Batch1NetworkingTests(unittest.TestCase):
         proposed['networkInterfaces'][0]['addresses'].append(
             dict(id=new_id(), family=6, address='fd42::0020', mode='managed', subnetId='v6'))
         with self.assertRaisesRegex(ValueError, 'Duplicate Device address'):
-            save_reserved_device(self.db, self.actor, 'router', rev, state['devices'][0],
+            self.reservations.save(self.db, self.actor, 'router', rev, state['devices'][0],
                                  networking={'details':proposed, 'reviews':{}})
         change = dict(status='Assigned', deviceId='', notes='Forged ownership')
         with self.assertRaisesRegex(ValueError, 'through the device'):

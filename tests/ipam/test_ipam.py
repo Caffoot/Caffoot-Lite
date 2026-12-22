@@ -17,7 +17,7 @@ from backend.mfa import code_at, new_secret
 from backend.schema import initialise_database
 from backend.sessions import login_session
 from backend.subnet_validation import validate_subnet_hierarchy, validate_subnet_types
-from enabled_inventory import enable_inventory_features
+from enabled_inventory import DeviceReservationFixtures, enable_inventory_features
 
 
 class IpamTests(unittest.TestCase):
@@ -46,6 +46,7 @@ class IpamTests(unittest.TestCase):
         self.network = dict(id='network', name='Office LAN', kind='network', purpose='LAN',
                             cidr='10.64.0.0/24', gateway='10.64.0.1', gatewayState='configured')
         self.save_subnets(self.network)
+        self.reservations = DeviceReservationFixtures(self.database, {self.owner: self.token})
 
     def save_subnets(self, *records):
         state = reconstruct_inventory(self.database)
@@ -155,6 +156,26 @@ class IpamTests(unittest.TestCase):
         self.assertEqual(reconstruct_inventory(self.database)['ipAllocations']['10.64.0.1']['deviceId'],
                          'router')
 
+    def test_subnet_deletion_respects_same_account_edit(self):
+        from backend.device_edit_reservations import start_device_reservation, cancel_device_reservation
+        record=dict(id='locked-printer',name='Locked Printer',type='Printer',mountType='Desktop',
+                    location='Office',primaryIp='10.64.0.40')
+        create_device(self.database,self.owner,record)
+        current=reconstruct_inventory(self.database)
+        subnet=current['subnets'][0]
+        devices=[dict(id=record['id'],ip=record['primaryIp'])]
+        allocations={record['primaryIp']:current['ipAllocations'][record['primaryIp']]}
+        grant=start_device_reservation(self.database,self.owner,self.token,record['id'])
+        self.reject_unchanged(ValueError,delete_subnet_with_dependencies,self.database,self.owner,subnet['id'],
+                              devices,list(allocations),expected_subnet=subnet,expected_vlans=[],expected_allocations=allocations)
+        self.assertEqual(cancel_device_reservation(self.database,self.owner,self.token,record['id'],grant['reservationId']),
+                         {'status':'released'})
+        delete_subnet_with_dependencies(self.database,self.owner,subnet['id'],devices,list(allocations),
+                                        expected_subnet=subnet,expected_vlans=[],expected_allocations=allocations)
+        detached=next(d for d in reconstruct_inventory(self.database)['devices'] if d['id']==record['id'])
+        self.assertEqual(detached['primaryIp'],'')
+        self.assertEqual(detached['previousPrimaryIp'],record['primaryIp'])
+
     def test_subnet_and_vlan_reviews_reject_intervening_writes(self):
         original = dict(self.network, vlan=7)
         vlan = dict(id='office-vlan', vlanId=7, name='Office LAN')
@@ -222,7 +243,7 @@ class IpamTests(unittest.TestCase):
 
     def test_reviewed_pool_mixed_claims_staleness_and_reversal(self):
         from backend.dhcp_claims import reviewed_pool_rows
-        from backend.device_saves import save_reserved_device
+
         from unittest.mock import patch
         device=dict(id='fixed',name='Fictional printer',type='Printer',location='Office',mountType='Desktop',primaryIp='10.64.0.100')
         create_device(self.database,self.owner,device)
@@ -253,7 +274,7 @@ class IpamTests(unittest.TestCase):
         self.reject_unchanged(ValueError,self.delete_subnet,'network',[],[])
         review=dict(rows=reviewed_pool_rows(self.database,self.owner,saved,proposed,previous))
         review['actions']=[dict(ip=r['ip'],status='Reserved' if r['status']=='DHCP Reservation' else r['status'],staticAcknowledged=False) for r in review['rows']]
-        self.database.execute('INSERT INTO device_edit_reservations VALUES(?,?,?,?)',('fixed',self.owner,int(time.time())+300,1));self.database.commit()
+        self.reservations.reserve('fixed',self.owner, base_revision=1)
         reverse=[dict(collection='subnets',id='network',record=previous,expected=proposed)]
         self.reject_unchanged(ValueError,change_ipam_subnet_and_vlan_records,self.database,self.owner,reverse,expected_vlans=[],pool_reviews={'network':review})
         self.database.execute('DELETE FROM device_edit_reservations');self.database.commit()
@@ -266,7 +287,7 @@ class IpamTests(unittest.TestCase):
         self.assertEqual(saved['ipAllocations']['10.64.0.101']['status'],'Assigned')
 
     def test_fixed_device_review_claim_release_and_sqlite_recovery(self):
-        from backend.device_saves import save_reserved_device, delete_reserved_device
+
         from backend.dhcp_claims import STATIC_CONFIRMATION
         pool=dict(self.network,dhcpPool=dict(mode='custom',**{'from':'10.64.0.100','to':'10.64.0.110'}))
         self.save_subnets(pool)
@@ -281,19 +302,19 @@ class IpamTests(unittest.TestCase):
         state=reconstruct_inventory(self.database)
         self.assertEqual(state['ipAllocations'][ip]['notes'],'Retain')
         self.reject_unchanged(ValueError,change_bulk_allocations,self.database,self.owner,[dict(ip=ip,record={'status':'Available'})])
-        self.database.execute('INSERT INTO device_edit_reservations VALUES(?,?,?,?)',('new-fixed',self.owner,int(time.time())+300,0));self.database.commit()
-        self.reject_unchanged(ValueError,save_reserved_device,self.database,self.owner,'new-fixed',0,dict(device,dhcpReservation=None))
+        self.reservations.reserve('new-fixed',self.owner, base_revision=0)
+        self.reject_unchanged(ValueError,self.reservations.save,self.database,self.owner,'new-fixed',0,dict(device,dhcpReservation=None))
         static=dict(device);static.pop('dhcpReservation')
         review=dict(oldIp=ip,newIp=ip,expectedOld=state['ipAllocations'][ip],expectedNew=state['ipAllocations'][ip],confirmed=True,staticAcknowledged=True)
-        save_reserved_device(self.database,self.owner,'new-fixed',0,static,address_review=review)
+        self.reservations.save(self.database,self.owner,'new-fixed',0,static,address_review=review)
         state=reconstruct_inventory(self.database)
         self.assertTrue(state['ipAllocations'][ip][STATIC_CONFIRMATION])
         restored=sqlite3.connect(':memory:');self.addCleanup(restored.close);self.database.backup(restored);initialise_database(restored)
         self.assertEqual(reconstruct_inventory(restored),state)
-        self.database.execute('INSERT INTO device_edit_reservations VALUES(?,?,?,?)',('new-fixed',self.owner,int(time.time())+300,1));self.database.commit()
-        self.reject_unchanged(ValueError,delete_reserved_device,self.database,self.owner,'new-fixed',1)
+        self.reservations.reserve('new-fixed',self.owner, base_revision=1)
+        self.reject_unchanged(ValueError,self.reservations.delete,self.database,self.owner,'new-fixed',1)
         review=dict(oldIp=ip,newIp='',expectedOld=state['ipAllocations'][ip],expectedNew=None,confirmed=True)
-        delete_reserved_device(self.database,self.owner,'new-fixed',1,address_review=review)
+        self.reservations.delete(self.database,self.owner,'new-fixed',1,address_review=review)
         saved=reconstruct_inventory(self.database)['ipAllocations'][ip]
         self.assertEqual(saved['status'],'Available');self.assertEqual(saved['notes'],'Retain');self.assertEqual(saved['hostname'],'')
         self.assertNotIn(STATIC_CONFIRMATION,saved)
@@ -344,7 +365,7 @@ class IpamTests(unittest.TestCase):
         self.assertEqual(reconstruct_inventory(self.database)['ipAllocations'][static_ip],release)
 
     def test_fixed_reservation_move_and_conflicting_standalone_owner(self):
-        from backend.device_saves import save_reserved_device, delete_reserved_device
+
         pool=dict(self.network,dhcpPool={'mode':'custom','from':'10.64.0.100','to':'10.64.0.110'})
         self.save_subnets(pool)
         device=dict(id='fixed-move',name='Fictional Fixed Device',type='Printer',mountType='Desktop',location='Office',
@@ -360,14 +381,13 @@ class IpamTests(unittest.TestCase):
         old=reconstruct_inventory(self.database)['ipAllocations'][old_ip]
         change_independent_allocation(self.database,self.owner,old_ip,dict(old,notes='Keep released note'))
         old=reconstruct_inventory(self.database)['ipAllocations'][old_ip]
-        self.database.execute('INSERT INTO device_edit_reservations VALUES(?,?,?,?)',
-                              (device['id'],self.owner,int(time.time())+300,0));self.database.commit()
-        self.reject_unchanged(ValueError,save_reserved_device,self.database,self.owner,device['id'],0,
+        self.reservations.reserve(device['id'],self.owner, base_revision=0)
+        self.reject_unchanged(ValueError,self.reservations.save,self.database,self.owner,device['id'],0,
             dict(device,primaryIp=blocked),address_review=dict(oldIp=old_ip,newIp=blocked,expectedOld=old,
                 expectedNew=claim,confirmed=True,claimReservation=True))
         moved=dict(device,primaryIp=new_ip)
-        self.reject_unchanged(ValueError,save_reserved_device,self.database,self.owner,device['id'],0,moved)
-        save_reserved_device(self.database,self.owner,device['id'],0,moved,
+        self.reject_unchanged(ValueError,self.reservations.save,self.database,self.owner,device['id'],0,moved)
+        self.reservations.save(self.database,self.owner,device['id'],0,moved,
             address_review=dict(oldIp=old_ip,newIp=new_ip,expectedOld=old,expectedNew=None,confirmed=True))
         state=reconstruct_inventory(self.database)
         self.assertEqual(state['ipAllocations'][old_ip]['status'],'Available')
@@ -380,26 +400,24 @@ class IpamTests(unittest.TestCase):
         self.database.execute("UPDATE accounts SET mfa_secret=?,mfa_confirmed=1 WHERE id=?",(new_secret(),actor))
         self.database.execute("INSERT INTO account_permission_overrides VALUES(?,'Devices','edit')",(actor,))
         self.database.execute("INSERT INTO account_permission_overrides VALUES(?,'IPAM','read')",(actor,))
-        self.database.execute('INSERT INTO device_edit_reservations VALUES(?,?,?,?)',
-                              (device['id'],actor,int(time.time())+300,1));self.database.commit()
+        self.reservations.reserve(device['id'],actor, base_revision=1)
         self.assertTrue(can_access(self.database,actor,'Devices',edit=True))
         self.assertTrue(can_access(self.database,actor,'IPAM'))
         self.assertFalse(can_access(self.database,actor,'IPAM',edit=True))
-        self.reject_unchanged(PermissionError,delete_reserved_device,self.database,actor,device['id'],1,
+        self.reject_unchanged(PermissionError,self.reservations.delete,self.database,actor,device['id'],1,
             address_review=dict(oldIp=new_ip,newIp='',expectedOld=state['ipAllocations'][new_ip],expectedNew=None,confirmed=True))
         self.database.execute('DELETE FROM device_edit_reservations WHERE device_id=?',(device['id'],))
-        self.database.execute('INSERT INTO device_edit_reservations VALUES(?,?,?,?)',
-                              (device['id'],self.owner,int(time.time())+300,1));self.database.commit()
-        self.reject_unchanged(ValueError,delete_reserved_device,self.database,self.owner,device['id'],1,
+        self.reservations.reserve(device['id'],self.owner, base_revision=1)
+        self.reject_unchanged(ValueError,self.reservations.delete,self.database,self.owner,device['id'],1,
             address_review=dict(oldIp=new_ip,newIp='',expectedOld=None,expectedNew=None,confirmed=True))
-        delete_reserved_device(self.database,self.owner,device['id'],1,
+        self.reservations.delete(self.database,self.owner,device['id'],1,
             address_review=dict(oldIp=new_ip,newIp='',expectedOld=state['ipAllocations'][new_ip],expectedNew=None,confirmed=True))
         self.assertEqual(reconstruct_inventory(self.database)['ipAllocations'][new_ip]['status'],'Available')
         self.assertEqual(reconstruct_inventory(self.database)['ipAllocations'][blocked],claim)
 
     def test_historical_pool_records_never_infer_confirmation(self):
         from backend.dhcp_claims import reviewed_pool_rows
-        from backend.device_saves import save_reserved_device
+
         # A basic Device without an allocation must be a blocked review row, not a crash.
         self.database.execute("UPDATE organisation_features SET enabled=0 WHERE feature='ipam'")
         self.database.commit()
@@ -437,10 +455,9 @@ class IpamTests(unittest.TestCase):
         invalid=dict(state['ipAllocations'][ip],status='Historical status')
         self.database.execute('UPDATE inventory_ip_allocations SET record_json=? WHERE ip=?',
                               (json.dumps(invalid),ip));self.database.commit()
-        self.database.execute('INSERT INTO device_edit_reservations VALUES(?,?,?,?)',
-                              (device['id'],self.owner,int(time.time())+300,0));self.database.commit()
+        self.reservations.reserve(device['id'],self.owner, base_revision=0)
         current=next(d for d in state['devices'] if d['id']==device['id'])
-        self.reject_unchanged(ValueError,save_reserved_device,self.database,self.owner,device['id'],0,
+        self.reject_unchanged(ValueError,self.reservations.save,self.database,self.owner,device['id'],0,
                               dict(current,name='Unrelated name edit'))
 
     def test_documented_dhcp_pool_and_device_association(self):
