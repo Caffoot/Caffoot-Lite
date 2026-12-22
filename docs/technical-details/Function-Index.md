@@ -1137,7 +1137,7 @@ The [correction source](https://github.com/Caffoot/Caffoot-Lite/tree/837a62945ce
 
 ## Scope And How To Read This Reference
 
-This static index describes the **v2.3.3** correction source at [`e858219`](https://github.com/Caffoot/Caffoot-Lite/tree/0762f84caaadc40f922b8d2245862f5a963486ef) in [PR #612](https://github.com/Caffoot/Caffoot-Lite/pull/612). Source links are pinned to that checkpoint; they do not establish release or runtime acceptance.
+This static index describes the **v2.3.3** correction source at [`0762f84`](https://github.com/Caffoot/Caffoot-Lite/tree/0762f84caaadc40f922b8d2245862f5a963486ef) in [PR #612](https://github.com/Caffoot/Caffoot-Lite/pull/612). Source links are pinned to that checkpoint; they do not establish release or runtime acceptance.
 
 The snapshot contains **738 Python and 3,891 JavaScript definitions in 115 runtime files**, including nested functions, methods and callbacks. It covers first-party files in `backend/` and `interface/`. Third-party scripts, tests, generated CSS, website/build tooling and historical applications are excluded.
 
