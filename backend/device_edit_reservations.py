@@ -12,14 +12,18 @@ from .sessions import session_account
 RESERVATION_SECONDS = 300
 RESERVATION_VERSION = 1
 RESERVATION_KEY = secrets.token_bytes(32)
-RESERVATION_TABLE_SQL = """CREATE TABLE device_edit_reservations_new (
+# SQLite's text length and pattern checks stop at an embedded NUL.
+# Use the same complete-value rule at insertion and on every startup.
+RESERVATION_HASH_VALID_SQL = """typeof(reservation_hash)='text'
+        AND length(reservation_hash)=64
+        AND reservation_hash NOT GLOB '*[^0-9a-f]*'
+        AND instr(reservation_hash,char(0))=0"""
+RESERVATION_TABLE_SQL = f"""CREATE TABLE device_edit_reservations_new (
     device_id TEXT PRIMARY KEY REFERENCES inventory_devices(id) ON DELETE CASCADE,
     account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
     expires_at INTEGER NOT NULL,
     base_revision INTEGER NOT NULL DEFAULT 0,
-    reservation_hash TEXT NOT NULL UNIQUE CHECK(
-        typeof(reservation_hash)='text' AND length(reservation_hash)=64
-        AND reservation_hash NOT GLOB '*[^0-9a-f]*')
+    reservation_hash TEXT NOT NULL UNIQUE CHECK(({RESERVATION_HASH_VALID_SQL}) IS TRUE)
 )"""
 
 
@@ -171,7 +175,6 @@ def validate_device_edit_reservation_storage(connection):
         raise RuntimeError("Device edit reservation storage is unavailable or invalid")
     if connection.execute("PRAGMA foreign_key_check(device_edit_reservations)").fetchone():
         raise RuntimeError("Device edit reservation relationships are invalid")
-    if connection.execute("SELECT 1 FROM device_edit_reservations WHERE "
-                          "typeof(reservation_hash)!='text' OR length(reservation_hash)!=64 "
-                          "OR reservation_hash GLOB '*[^0-9a-f]*' LIMIT 1").fetchone():
+    if connection.execute(
+            f"SELECT 1 FROM device_edit_reservations WHERE ({RESERVATION_HASH_VALID_SQL}) IS NOT TRUE LIMIT 1").fetchone():
         raise RuntimeError("Device edit reservation identity is invalid")

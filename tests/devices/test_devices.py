@@ -257,8 +257,14 @@ class DeviceTests(unittest.TestCase):
             self.reject_unchanged(StaleDeviceReservation,delete_reserved_device,self.database,self.owner,
                 'ownership',0,session_token=token,reservation_id=grant['reservationId'])
             self.assertEqual(row(),current)
-        self.reject_unchanged(ValueError,save_reserved_device,self.database,self.owner,'ownership',0,
-                              record,session_token=second,reservation_id='short')
+        for malformed in ('short',newer['reservationId']+'\x00',newer['reservationId']+'\x00suffix'):
+            self.reject_unchanged(ValueError,save_reserved_device,self.database,self.owner,'ownership',0,
+                                  record,session_token=second,reservation_id=malformed)
+            self.reject_unchanged(ValueError,delete_reserved_device,self.database,self.owner,'ownership',0,
+                                  session_token=second,reservation_id=malformed)
+            self.reject_unchanged(ValueError,cancel_device_reservation,self.database,self.owner,second,
+                                  'ownership',malformed)
+            self.assertEqual(row(),current)
         self.assertEqual(save_reserved_device(self.database,self.owner,'ownership',0,dict(record,name='Current'),
                          session_token=second,reservation_id=newer['reservationId']),1)
         self.assertIsNone(row())
@@ -280,6 +286,45 @@ class DeviceTests(unittest.TestCase):
         self.assertTrue(delete_reserved_device(self.database,self.owner,'ownership',1,
                         session_token=self.token,reservation_id=fourth['reservationId']))
         self.assertIsNone(row())
+
+    def test_migrated_reservation_has_no_issued_proof_and_keeps_expiry(self):
+        from backend import schema
+        from backend.device_edit_reservations import (start_device_reservation,cancel_device_reservation,
+                                                       StaleDeviceReservation)
+        from backend.device_saves import save_reserved_device,delete_reserved_device
+        db=sqlite3.connect(':memory:')
+        self.addCleanup(db.close)
+        db.execute('PRAGMA foreign_keys=ON')
+        with patch.object(schema,'SCHEMA_VERSION',37):
+            initialise_database(db)
+        enable_inventory_features(db)
+        owner,secret=bootstrap_first_admin(db,'migration-owner','Fictional password')
+        confirm_admin_mfa(db,owner,code_at(secret,time.time()))
+        token=login_session(db,'migration-owner','Fictional password',mfa_code=code_at(secret,time.time()))
+        record=dict(id='migrated-device',name='Fictional migrated Device',type='Desktop',status='Active',
+                    mountType='On A Desk',location='Office',primaryIp='',typeDetails={})
+        create_device(db,owner,record)
+        expiry=int(time.time())+240
+        db.execute("INSERT INTO device_edit_reservations VALUES(?,?,?,?)",(record['id'],owner,expiry,0))
+        db.commit()
+        initialise_database(db)
+        row=db.execute('SELECT * FROM device_edit_reservations').fetchone()
+        self.assertEqual(row[:4],(record['id'],owner,expiry,0))
+        before=list(db.iterdump())
+        # Even revealing the stored verifier would not make it an issued raw proof.
+        self.assertEqual(cancel_device_reservation(db,owner,token,record['id'],row[4]),{'status':'not_current'})
+        for write,args in ((save_reserved_device,(record,)),(delete_reserved_device,())):
+            with self.assertRaises(StaleDeviceReservation):
+                write(db,owner,record['id'],0,*args,session_token=token,reservation_id=row[4])
+            self.assertEqual(list(db.iterdump()),before)
+        initialise_database(db)
+        self.assertEqual(db.execute('SELECT * FROM device_edit_reservations').fetchone(),row)
+        grant=start_device_reservation(db,owner,token,record['id'])
+        self.assertNotEqual(grant['reservationId'],row[4])
+        self.assertEqual(grant['revision'],0)
+        self.assertEqual(cancel_device_reservation(db,owner,token,record['id'],row[4]),{'status':'not_current'})
+        self.assertEqual(cancel_device_reservation(db,owner,token,record['id'],grant['reservationId']),{'status':'released'})
+        self.assertIsNone(db.execute('SELECT 1 FROM device_edit_reservations').fetchone())
 
     def test_same_account_acquisition_does_not_rebase_stale_review(self):
         from backend.device_edit_reservations import start_device_reservation, cancel_device_reservation

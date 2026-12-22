@@ -46,12 +46,37 @@ class SchemaTests(unittest.TestCase):
         with patch('backend.device_edit_reservations.secrets.token_hex',return_value='a'*64), self.assertRaises(sqlite3.IntegrityError):
             initialise_database(db)
         self.assertEqual(list(db.iterdump()),before)
+        # The marker belongs to the same transaction as the rebuilt table.
+        db.execute("""CREATE TRIGGER reject_reservation_marker BEFORE INSERT ON schema_migrations
+                      WHEN NEW.version=38 BEGIN SELECT RAISE(ABORT,'Fictional marker failure'); END""")
+        db.commit()
+        before_marker=list(db.iterdump())
+        with self.assertRaisesRegex(sqlite3.IntegrityError,'Fictional marker failure'):
+            initialise_database(db)
+        self.assertEqual(list(db.iterdump()),before_marker)
+        db.execute('DROP TRIGGER reject_reservation_marker');db.commit()
+        def other_tables():
+            return {name:(sql,db.execute('SELECT * FROM "'+name+'"').fetchall())
+                    for name,sql in db.execute("SELECT name,sql FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'")
+                    if name not in ('schema_migrations','device_edit_reservations')}
+        other_before=other_tables()
+        markers=db.execute('SELECT * FROM schema_migrations ORDER BY version').fetchall()
         initialise_database(db)
+        self.assertEqual(other_tables(),other_before)
+        self.assertEqual(db.execute('SELECT * FROM schema_migrations WHERE version<38 ORDER BY version').fetchall(),markers)
         rows=db.execute("SELECT * FROM device_edit_reservations ORDER BY device_id").fetchall()
         self.assertEqual([row[:4] for row in rows],[('a',5,2000000000,2),('b',5,0,3)])
         self.assertEqual(len({row[4] for row in rows}),2)
         for row in rows:self.assertRegex(row[4],r'^[0-9a-f]{64}$')
         self.assertEqual(db.execute('SELECT max(version) FROM schema_migrations').fetchone(),(38,))
+        fresh=sqlite3.connect(':memory:')
+        self.addCleanup(fresh.close)
+        initialise_database(fresh)
+        for pragma in ('table_info','foreign_key_list','index_list'):
+            self.assertEqual(db.execute('PRAGMA '+pragma+'(device_edit_reservations)').fetchall(),
+                             fresh.execute('PRAGMA '+pragma+'(device_edit_reservations)').fetchall())
+        self.assertEqual(db.execute("SELECT sql FROM sqlite_schema WHERE name='device_edit_reservations'").fetchone(),
+                         fresh.execute("SELECT sql FROM sqlite_schema WHERE name='device_edit_reservations'").fetchone())
         initialise_database(db)
         self.assertEqual(db.execute("SELECT * FROM device_edit_reservations ORDER BY device_id").fetchall(),rows)
         for invalid in (None,'short','F'*64,'g'*64,rows[1][4]):
@@ -65,6 +90,91 @@ class SchemaTests(unittest.TestCase):
         self.assertEqual(db.execute("SELECT device_id FROM device_edit_reservations").fetchall(),[('b',)])
         db.execute("DELETE FROM accounts WHERE id=5");db.commit()
         self.assertEqual(db.execute("SELECT * FROM device_edit_reservations").fetchall(),[])
+
+    def test_reservation_hash_constraint_and_startup_check_full_stored_value(self):
+        malformed=(None,'a'*63,'a'*65,'A'*64,'g'*64,'ａ'*64,b'a'*64,'a'*63+' ',123,
+                   'a'*64+'\x00','a'*64+'\x00z','a'*32+'\x00'+'b'*31)
+        for encoding in ('UTF-8','UTF-16le'):
+            with self.subTest(encoding=encoding):
+                db=sqlite3.connect(':memory:')
+                self.addCleanup(db.close)
+                db.execute("PRAGMA encoding='"+encoding+"'")
+                db.execute('PRAGMA foreign_keys=ON')
+                initialise_database(db)
+                db.execute("INSERT INTO inventory_devices(id,name,record_json,ordinal) VALUES('a','A',?,0)", ('{"id":"a","name":"A"}',))
+                db.execute("INSERT INTO accounts(id,username,password_hash) VALUES(5,'fictional','unused')")
+                db.execute("INSERT INTO device_edit_reservations VALUES('a',5,300,2,?)",('a'*64,))
+                db.commit()
+                facts=db.execute('SELECT * FROM device_edit_reservations').fetchall()
+                for value in malformed:
+                    with self.assertRaises(sqlite3.IntegrityError):
+                        db.execute("UPDATE device_edit_reservations SET reservation_hash=? WHERE device_id='a'",(value,))
+                    db.rollback()
+                initialise_database(db)
+                self.assertEqual(db.execute('SELECT * FROM device_edit_reservations').fetchall(),facts)
+                # Deliberately bypass CHECK only in this disposable database.
+                # Startup must independently refuse the complete malformed stored value.
+                for value in ('a'*64+'\x00','a'*64+'\x00z','A'*64,b'a'*64):
+                    db.execute('PRAGMA ignore_check_constraints=ON')
+                    db.execute("UPDATE device_edit_reservations SET reservation_hash=? WHERE device_id='a'",(value,))
+                    db.commit()
+                    db.execute('PRAGMA ignore_check_constraints=OFF')
+                    before=list(db.iterdump())
+                    rows=db.execute('SELECT * FROM device_edit_reservations').fetchall()
+                    with self.assertRaisesRegex(RuntimeError,'reservation identity is invalid'):
+                        initialise_database(db)
+                    self.assertEqual(list(db.iterdump()),before)
+                    self.assertEqual(db.execute('SELECT * FROM device_edit_reservations').fetchall(),rows)
+                db.execute("UPDATE device_edit_reservations SET reservation_hash=? WHERE device_id='a'",('a'*64,))
+                db.commit()
+                initialise_database(db)
+                self.assertEqual(db.execute('SELECT * FROM device_edit_reservations').fetchall(),facts)
+
+    def test_reservation_schema38_refuses_both_earlier_draft_layouts(self):
+        # Exact previous unreleased five-column constraint and the abandoned
+        # Connected Infrastructure draft's four-column reservation shape.
+        old_five_columns="""CREATE TABLE device_edit_reservations (
+            device_id TEXT PRIMARY KEY REFERENCES inventory_devices(id) ON DELETE CASCADE,
+            account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+            expires_at INTEGER NOT NULL,
+            base_revision INTEGER NOT NULL DEFAULT 0,
+            reservation_hash TEXT NOT NULL UNIQUE CHECK(
+                typeof(reservation_hash)='text' AND length(reservation_hash)=64
+                AND reservation_hash NOT GLOB '*[^0-9a-f]*')
+        )"""
+        for five_columns in (False,True):
+            for populated in (False,True):
+                with self.subTest(five_columns=five_columns,populated=populated):
+                    db=sqlite3.connect(':memory:')
+                    self.addCleanup(db.close)
+                    db.execute('PRAGMA foreign_keys=ON')
+                    with patch.object(schema,'SCHEMA_VERSION',37):
+                        initialise_database(db)
+                    db.execute('INSERT INTO schema_migrations(version) VALUES(38)')
+                    if five_columns:
+                        db.execute('DROP TABLE device_edit_reservations')
+                        db.execute(old_five_columns)
+                    if populated:
+                        db.execute("INSERT INTO inventory_devices(id,name,record_json,ordinal) VALUES('a','A',?,0)",('{"id":"a","name":"A"}',))
+                        db.execute("INSERT INTO accounts(id,username,password_hash) VALUES(5,'fictional','unused')")
+                        if five_columns:
+                            db.execute("INSERT INTO device_edit_reservations VALUES('a',5,300,2,?)",('a'*64,))
+                        else:
+                            db.execute("INSERT INTO device_edit_reservations VALUES('a',5,300,2)")
+                    db.commit()
+                    before=list(db.iterdump())
+                    with self.assertRaisesRegex(RuntimeError,'reservation storage'):
+                        initialise_database(db)
+                    self.assertEqual(list(db.iterdump()),before)
+                    self.assertEqual(db.execute('PRAGMA foreign_keys').fetchone(),(1,))
+                    self.assertFalse(db.in_transaction)
+        initialise_database(self.connection)
+        self.connection.execute('INSERT INTO schema_migrations(version) VALUES(39)')
+        self.connection.commit()
+        before=list(self.connection.iterdump())
+        with self.assertRaisesRegex(RuntimeError,'newer'):
+            initialise_database(self.connection)
+        self.assertEqual(list(self.connection.iterdump()),before)
 
     def test_schema38_marker_requires_constrained_grant_table(self):
         db=self.connection
