@@ -725,6 +725,54 @@ async function checkReservationRecovery({page,context,address,python,tmp}){
   console.log('Owned cancellation, lost start/save, exact child Rack/Subnet parent grant, expiry recovery and archived quick-edit passed.');
 }
 
+// A reservation acquired after an intervening save cannot authorise an
+// earlier deletion review. The unchanged positive route still deletes.
+async function checkDeletionReviewedRevision({page,context,address,python,tmp}){
+  const session=await (await context.request.get(address+'/api/session')).json();
+  const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  const post=async(path,data)=>{
+    const response=await context.request.post(address+path,{headers,data});
+    assert.equal(response.status(),200,await response.text());return response.json();
+  };
+  const start='/api/devices/edit/start',cancel='/api/devices/edit/cancel',remove='/api/devices/delete';
+  for(const changed of [true,false]){
+    const id='deletion-reviewed-'+changed,original='Fictional Reviewed Device '+changed;
+    await post('/api/devices/create',{record:{id,name:original,type:'Desktop',status:'Active',mountType:'On A Desk',location:'Office',primaryIp:'',typeDetails:{}}});
+    await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+    await page.evaluate(id=>{switchTab('devices');openDeviceDetailView(id);},id);
+    await page.waitForFunction(()=>!document.querySelector('[data-action="delete-device-from-details"]').disabled);
+    let starts=0,writes=0,cancels=0,proof,dialogs=0;
+    const handler=async route=>{
+      starts++;
+      if(changed){
+        const record=(await state(page)).devices.find(d=>d.id===id);
+        const acquired=await post(start,{deviceId:id,reservationVersion:1});
+        await post('/api/devices/edit/save',{deviceId:id,reservationId:acquired.reservationId,revision:acquired.revision,record:{...record,name:'Renamed after review'}});
+      }
+      const response=await route.fetch();assert.equal(response.status(),200,await response.text());
+      proof=(await response.json()).reservationId;await route.fulfill({response});
+    };
+    const deleteHandler=async route=>{writes++;assert.equal(route.request().postDataJSON().reservationId,proof);await route.continue();};
+    const cancelHandler=async route=>{cancels++;assert.equal(route.request().postDataJSON().reservationId,proof);await route.continue();};
+    const dialogHandler=async dialog=>{dialogs++;assert.match(dialog.message(),new RegExp(original));await dialog.accept();};
+    page.on('dialog',dialogHandler);
+    await page.route('**'+start,handler);await page.route('**'+remove,deleteHandler);await page.route('**'+cancel,cancelHandler);
+    await page.evaluate(id=>deleteDevice(id,document.querySelector('[data-action="delete-device-from-details"]')),id);
+    const record=(await state(page)).devices.find(d=>d.id===id);
+    assert.equal(starts,1);
+    assert.equal(writes,changed?0:1);assert.equal(dialogs,changed?0:1);assert.equal(cancels,changed?1:0);
+    if(changed){
+      assert.equal(record.name,'Renamed after review');
+      assert.match(await page.locator('#toast-message').textContent(),/review the Device again/);
+    }else assert.equal(record,undefined);
+    const count=python("import sqlite3,sys; db=sqlite3.connect(sys.argv[1]); print(db.execute('SELECT count(*) FROM device_edit_reservations WHERE device_id=?',(sys.argv[2],)).fetchone()[0])",[path.join(tmp,'inventory.sqlite3'),id]);
+    assert.equal(Number(count),0);
+    page.off('dialog',dialogHandler);await page.unroute('**'+start,handler);await page.unroute('**'+remove,deleteHandler);await page.unroute('**'+cancel,cancelHandler);
+    await page.evaluate(()=>closeModal(true));
+  }
+  console.log('Deletion reviewed revision: intervening saved rename blocks confirmation and write; exact cleanup and unchanged deletion passed.');
+}
+
 // Hold the deletion reply after the server has decided the outcome. A later
 // editor and independent inventory read must not belong to the old deletion.
 async function checkDeletionCompletion({page,context,address,python,tmp},only=null){
@@ -2556,7 +2604,7 @@ async function prepareSwitchMovements(session) {
 }
 
 module.exports.runNative = () => run(checkNativeDevices).then(()=>run(checkDeviceTypeFilterOrdering,{prepare:prepareDeviceTypeFilter}));
-if (require.main === module) run(checkDeviceTypeFilterOrdering,{prepare:prepareDeviceTypeFilter}).then(()=>run(checkDevices)).then(()=>run(checkReservationRecovery)).then(()=>run(checkDeletionCompletion)).then(()=>run(checkRelatedDeviceCompletion)).then(()=>run(checkSimpleStorage)).then(()=>run(checkSwitchPoe,{prepare:prepareSwitchMovements})).then(()=>run(checkPersistedTabletHardware)).catch(error => {console.error(error); process.exitCode = 1;});
+if (require.main === module) run(checkDeviceTypeFilterOrdering,{prepare:prepareDeviceTypeFilter}).then(()=>run(checkDevices)).then(()=>run(checkReservationRecovery)).then(()=>run(checkDeletionReviewedRevision)).then(()=>run(checkDeletionCompletion)).then(()=>run(checkRelatedDeviceCompletion)).then(()=>run(checkSimpleStorage)).then(()=>run(checkSwitchPoe,{prepare:prepareSwitchMovements})).then(()=>run(checkPersistedTabletHardware)).catch(error => {console.error(error); process.exitCode = 1;});
 
 module.exports.checkDevices=checkDevices;
 module.exports.checkRequiredDeviceName=checkRequiredDeviceName;
@@ -2592,3 +2640,5 @@ module.exports.checkReservationRecovery=checkReservationRecovery;
 module.exports.checkDeletionCompletion=checkDeletionCompletion;
 
 module.exports.checkRelatedDeviceCompletion=checkRelatedDeviceCompletion;
+
+module.exports.checkDeletionReviewedRevision=checkDeletionReviewedRevision;

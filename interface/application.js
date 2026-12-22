@@ -14778,7 +14778,7 @@ void (async () => {
       try {
         grant=await acquireDeviceReservation(deviceId,'Racks');
         if(!ownsPlacement())return false;
-        if (reviewedRevision !== undefined && reviewedRevision !== grant.revision)
+        if (reviewedRevision !== grant.revision)
           throw new Error('Device has changed since editing began. Refresh the inventory.');
         writeStarted=true;
         await postInventory('/api/devices/edit/save',{
@@ -14841,11 +14841,21 @@ void (async () => {
     if (!editPermissions.Devices) throw new Error('Devices edit permission required.');
     await refreshCentralInventory(false);
     if(!ownsReview())return null;
-    if (!appState.devices.some(device => device.id === deviceId))
-      throw new Error('Device no longer exists.');
+    const reviewedState=appState, reviewedRevision=deviceRevisions[deviceId];
+    if (!getDeviceById(deviceId)) throw new Error('Device no longer exists.');
+    if (!Number.isSafeInteger(reviewedRevision))
+      throw new Error('Unable to check the saved Device revision. Refresh the inventory and review the Device again.');
     const grant=await acquireDeviceReservation(deviceId);
     if(!ownsReview()){
-      await releaseDeviceReservation(grant).catch(()=>{});
+      await releaseDeviceReservation(grant).catch(error=>showNotification(error.message,'error'));
+      return null;
+    }
+    // Deletion consent must describe the revision that was actually read.
+    // Never substitute the newly acquired revision for the earlier review.
+    if(grant.revision!==reviewedRevision||appState!==reviewedState){
+      const message='Device or inventory changed before deletion. Refresh the inventory and review the Device again.';
+      showNotification(message,'error');
+      await cancelDelete(grant,message);
       return null;
     }
     activeDelete=grant;
@@ -14915,7 +14925,7 @@ void (async () => {
     try {
       grant=await acquireDeviceReservation(deviceId);
       if(!ownsEdit())return false;
-      if (reviewedRevision !== undefined && reviewedRevision !== grant.revision)
+      if (reviewedRevision !== grant.revision)
         throw new Error('Device has changed since editing began. Refresh the inventory.');
       writeStarted=true;
       await postInventory('/api/devices/edit/save',{
