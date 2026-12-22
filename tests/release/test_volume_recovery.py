@@ -367,10 +367,20 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
                                    payload={'deviceId': device_id, 'reservationId': newer['reservationId']})
         self.assertEqual(released, {'status': 'released'})
         final_state, _ = self.request('/api/inventory/state', session=owner)
-        for key in ('devices', 'ipAllocations', 'racks', 'deviceRevisions'):
-            self.assertEqual(final_state[key],state[key],key)
+        # Racks is deliberately disabled in this fixture: the API must hide it.
+        # Check the stored rack rows separately after the final container stop.
+        for inventory in (state, final_state):
+            self.assertIs(inventory['sections']['Racks'], False)
+            self.assertIs(inventory['racksEnabled'], False)
+            self.assertNotIn('racks', inventory)
+            self.assertNotIn('rackAccessories', inventory)
+        for key in ('devices', 'ipAllocations', 'deviceRevisions'):
+            self.assertEqual(final_state[key], state[key], key)
         self.request('/api/logout', session=owner, payload={})
         self.stop(clone, container)
+        final_snapshot = self.snapshot(self.review, grant_volume)
+        for table in ('inventory_racks', 'inventory_rack_accessories'):
+            self.assertEqual(final_snapshot['tables'][table], held['tables'][table], table)
         print('RESERVATION RESTORE PASS: matched stopped archive; live old proof rejected, exact row retained, fresh acquisition released without data changes', flush=True)
 
     def test_complete_named_volume_recovery_and_matching_rollback(self):
@@ -490,8 +500,15 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
         assert t.request("/api/devices/edit/cancel", session=owner, payload=proof)[0] == {"status":"not_current"}
         assert t.request("/api/devices/edit/cancel", session=owner, payload={"deviceId":"restore-device","reservationId":fresh["reservationId"]})[0] == {"status":"released"}
         final, _ = t.request("/api/inventory/state", session=owner)
-        for key in ("devices","ipAllocations","racks","deviceRevisions"):
-            assert final[key] == state[key], key
+        # Racks is disabled; the stopped snapshot comparison below still
+        # checks every stored rack and accessory row without exposing them.
+        for inventory in (state, final):
+            t.assertIs(inventory["sections"]["Racks"], False)
+            t.assertIs(inventory["racksEnabled"], False)
+            t.assertNotIn("racks", inventory)
+            t.assertNotIn("rackAccessories", inventory)
+        for key in ("devices", "ipAllocations", "deviceRevisions"):
+            t.assertEqual(final[key], state[key], key)
         t.request("/api/logout", session=owner, payload={})
         functional(new, up)
         t.stop(stack38, c)
