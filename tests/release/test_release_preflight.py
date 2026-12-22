@@ -870,6 +870,16 @@ def _guide_image_findings(root, guides, screenshots):
 class RepositoryStandardsTests(unittest.TestCase):
     """Check objective parts of the existing standards, not writing quality."""
 
+    def test_docker_effective_ignore_file_triggers_existing_checks(self):
+        root = Path(__file__).resolve().parents[2]
+        self.assertTrue((root / 'Dockerfile.dockerignore').is_file())
+        workflow = (root / '.github/workflows/compose-lifecycle.yml').read_text()
+        for trigger in ('push', 'pull_request'):
+            with self.subTest(trigger=trigger):
+                section = workflow.split('\n  ' + trigger + ':\n', 1)[1]
+                paths = re.search(r'\n    paths:\n((?:      - [^\n]+\n)+)', section).group(1)
+                self.assertIn('      - "Dockerfile.dockerignore"', paths.splitlines())
+
     def test_documentation_standards(self):
         root = Path(__file__).resolve().parents[2]
         documents = [root / name for name in ('README.md', 'CONTRIBUTING.md', 'AGENTS.md')]

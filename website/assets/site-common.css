@@ -1,5 +1,5 @@
-/* Accepted Batch 3 preview spacing and heading alignment. */
-/* Proposed ninth-card span remains subject to owner visual acceptance. */
+/* Shared feature spacing and heading alignment. */
+/* Span the final feature card across the grid. */
 .v21-combined-card:last-child{grid-column:1/-1}
 /* Let the existing contain rule fit loaded originals inside the fixed thumbnail. */
 .v21-combined-image img{min-height:0}

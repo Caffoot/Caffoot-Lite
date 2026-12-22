@@ -94,8 +94,8 @@ header .menu{display:none;background:transparent;color:#fff;border:1px solid #ff
 .screenshot-viewport img{width:100%;height:auto;object-fit:contain;clip-path:none;margin:0}
 @media(max-width:760px){.body-content{padding-top:36px;padding-bottom:36px}}
 
-/* Accepted Batch 3 preview spacing and heading alignment. */
-/* Proposed ninth-card span remains subject to owner visual acceptance. */
+/* Shared feature spacing and heading alignment. */
+/* Span the final feature card across the grid. */
 .v21-combined-card:last-child{grid-column:1/-1}
 /* Let the existing contain rule fit loaded originals inside the fixed thumbnail. */
 .v21-combined-image img{min-height:0}

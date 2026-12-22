@@ -58,7 +58,7 @@
 
 
 
-/* Settings & Data Draft 02 — adapts the original 04.1 content to the approved My Account 06 design system. */
+/* Settings & Data uses the shared My Account design; original design references remain in the design source manifest. */
 
 
 .settings-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(285px,.92fr);gap:17px}

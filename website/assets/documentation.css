@@ -1,5 +1,5 @@
 
-/* Batch 5 reading and navigation, using the accepted feature-page grid. */
+/* Reading and navigation use the shared feature-page grid. */
 .documentation-page .hero{padding:40px 0 42px}
 @media(min-width:701px){
  /* Keep the desktop guide columns while putting navigation first in the document. */
