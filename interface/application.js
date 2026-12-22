@@ -541,6 +541,20 @@ function hierarchyValidateTypes(subnets) {
         let appState = loadStoredState();
         // The server supplies the authoritative state after authentication.
         let currentTab = 'dashboard';
+        let modalOpeningRequest = 0;
+
+        // A delayed opening belongs to the initiating screen and modal, not its replacement.
+        function captureModalOpening() {
+            const request=++modalOpeningRequest;
+            const modal=document.getElementById('modal-container');
+            const content=document.getElementById('modal-content').firstElementChild;
+            const page=document.getElementById('main-content').firstElementChild;
+            const hidden=modal.classList.contains('hidden'),tab=currentTab;
+            return ()=>request===modalOpeningRequest&&tab===currentTab&&
+                hidden===modal.classList.contains('hidden')&&
+                (hidden?document.getElementById('main-content').firstElementChild===page:
+                    document.getElementById('modal-content').firstElementChild===content);
+        }
         let selectedSubnetId = appState.subnets[0]?.id || '';
         let selectedRackId = appState.racks[0]?.id || '';
         let activeRackFace = 'front';
@@ -1623,6 +1637,7 @@ function hierarchyValidateTypes(subnets) {
 
         function switchTab(tabId) {
             document.getElementById('rack-print-frame')?.remove();
+            modalOpeningRequest++;
             currentTab = tabId;
             document.querySelectorAll('#sidebar .nav-item[data-tab]').forEach(button => {
                 const selected = button.dataset.tab === tabId;
@@ -5608,6 +5623,7 @@ function openIpModal(ip) {
             }
             const dismissedHandover=!!document.querySelector('#modal-content #stock-reissue-form[data-direct-handover="true"]');
             const container = document.getElementById('modal-container');
+            modalOpeningRequest++;
             container.classList.add('hidden');
             container.classList.remove('flex');
             if (dismissedHandover) {
@@ -5639,6 +5655,7 @@ function openIpModal(ip) {
         }
 
         function openModal(htmlContent) {
+            modalOpeningRequest++;
             if (subnetDeletionReview) subnetDeletionReview = pendingSubnetDeletion = null;
             const container = document.getElementById('modal-container');
             const content = document.getElementById('modal-content');
@@ -15476,20 +15493,25 @@ void (async () => {
   // Published v1.3.3 import decisions stay explicit. Original JSON is held by
   // the server draft; no inventory data is written to browser storage.
   let importDraft=null;
-  let importWorking=false;
+  let importConfirmationPending=false;
   const protectedImportGuidance='Keep the original backup. Check that you selected the intended file and review any mounting choices. The import can continue only with a backup that leaves every listed Device unchanged.';
   const accessPointMounts=getSuggestedMountTypes('Access Point');
   function importPanel(body) {
     openModal('<div class="p-6 sm:p-7 space-y-4 text-slate-900 dark:text-white">' +
       '<h2 class="text-xl font-bold">Import Inventory From v1.3.3</h2>' + body + '</div>');
   }
-  async function cancelImport() {
-    if (!importDraft || importWorking) return;
-    const id=importDraft.id;
-    importDraft=null;
-    await postInventory('/api/import/cancel',{draftId:id}).catch(error=>showToast(error.message,'error'));
+  async function cancelImport(draft=importDraft, reportError=false) {
+    if (!draft || draft.cancelled || draft.confirming) return;
+    draft.cancelled=true;
+    if(importDraft===draft)importDraft=null;
+    try{await postInventory('/api/import/cancel',{draftId:draft.id});}
+    catch(error){if(reportError)showNotification(error.message,'error');}
   }
-  onLegacyImportModalClosed=function(){ void cancelImport(); };
+  onLegacyImportModalClosed=function(){
+    const draft=importDraft;
+    importDraft=null;
+    void cancelImport(draft);
+  };
   function showImportReview(review) {
     if (!importDraft) return;
     if (review.requiresAccessPointMountReview) {
@@ -15505,6 +15527,7 @@ void (async () => {
       }
       importPanel(rows + renderInterfaceTemplate("migration/show-import-review-1",[]) +
         '<button type="button" data-legacy-import-action="choices" class="px-4 py-2 rounded-xl bg-indigo-700 text-white">Continue</button></div>');
+      importDraft.ownsReview=captureModalOpening();
       return;
     }
     const counts=review.counts||{};
@@ -15529,27 +15552,34 @@ void (async () => {
       renderInterfaceTemplate("migration/review-actions",[]) +
       '<button type="button" data-legacy-import-action="confirm" class="px-4 py-2 rounded-xl bg-indigo-700 text-white">Confirm Import</button></div>';
     importPanel(body);
+    importDraft.ownsReview=captureModalOpening();
   }
   async function chooseImportFile(file) {
     if (!file) return;
     if (!canImportLegacyInventory) { showToast('Edit permission is required for Devices, IPAM and Racks.', 'error'); return; }
-    if (importDraft) await cancelImport();
+    if(importConfirmationPending)return;
+    const previous=importDraft;
+    if(previous?.ownsReview?.())closeModal(true);
+    const ownsSelection=captureModalOpening();
+    await cancelImport(previous);
+    if(!ownsSelection())return;
     if (file.size === 0) { showToast('This inventory export is empty. Choose a backup file with your saved inventory.', 'error'); return; }
     if (file.size > 10*1024*1024) { showToast('Choose an inventory export of 10 MiB or less.', 'error'); return; }
-    importWorking=true;
     try {
       const fallback='Unable to review the import. Check the selected file and try again.';
       const response=await fetchApplicationResponse('/api/import/preview',{
         method:'POST',headers:{'Content-Type':'application/octet-stream','X-CSRF-Token':csrfToken},body:file
       },fallback);
       const payload=await readApplicationJson(response,fallback);
-      importDraft={id:payload.draftId};
+      const draft={id:payload.draftId};
+      if(!ownsSelection()){await cancelImport(draft);return;}
+      importDraft=draft;
       showImportReview(payload.review);
     } catch(error) {
+      if(!ownsSelection())return;
       if(error.code==='protected_devices')showBackupImportError(error.message,protectedImportGuidance);
       else showToast(error.message,'error');
     }
-    finally { importWorking=false; }
   }
   function importFieldError(field,message,index=0) {
     const id='legacy-import-error-'+index;
@@ -15572,8 +15602,13 @@ void (async () => {
   }
 
   async function actOnImport(action) {
-    if (action==='cancel') { await cancelImport(); closeModal(true); return; }
-    if (!importDraft || importWorking) return;
+    const draft=importDraft;
+    if(action==='cancel'){
+      if(draft?.ownsReview?.()){void cancelImport(draft,true);closeModal(true);}
+      else if(!draft&&document.querySelector('#modal-container:not(.hidden) [data-legacy-import-action="cancel"]'))closeModal(true);
+      return;
+    }
+    if(!draft?.ownsReview?.()||draft.working||importConfirmationPending)return;
     let url,payload;
     if (action==='choices') {
       const selectors=[...document.querySelectorAll('#modal-content [data-legacy-import-access-point-mount]')];
@@ -15586,7 +15621,7 @@ void (async () => {
       });
       if(firstMissing){firstMissing.focus();return;}
       url='/api/import/access-point-choices';
-      payload={draftId:importDraft.id,choices};
+      payload={draftId:draft.id,choices};
     } else if (action==='confirm') {
       const replacement=document.getElementById('legacy-import-replacement-confirmation');
       const mounting=document.getElementById('legacy-import-mounting-confirmation');
@@ -15598,25 +15633,41 @@ void (async () => {
         return;
       }
       url='/api/import/confirm';
-      payload={draftId:importDraft.id,replacementConfirmed:true,
+      payload={draftId:draft.id,replacementConfirmed:true,
                legacyMountApproved:!!document.getElementById('legacy-import-mounting-confirmation')?.checked};
     } else return;
-    importWorking=true;
+    const ownsReview=()=>importDraft===draft&&draft.ownsReview();
+    draft.working=true;
+    draft.confirming=action==='confirm';
+    if(draft.confirming)importConfirmationPending=true;
     try {
       const result=await postInventory(url,payload);
-      if (action==='choices') showImportReview(result.review);
-      else {
-        importDraft=null;
-        closeModal(true);
-        try{await refreshCentralInventory();}
-        catch(_){showToast('Inventory imported. Reload the page to see the imported inventory.','error');return;}
+      if(action==='choices'){
+        if(ownsReview())showImportReview(result.review);
+        else await cancelImport(draft);
+      }else{
+        const current=ownsReview();
+        if(importDraft===draft)importDraft=null;
+        if(current)closeModal(true);
+        // A confirmed replacement remains confirmed even if the initiating review was dismissed.
+        const ownsRefresh=current?captureModalOpening():()=>false;
+        try{
+          await refreshCentralInventory(false);
+          if(current&&ownsRefresh())renderContent();
+          else{showNotification('Inventory imported. Reload the page to see the imported inventory.','error');return;}
+        }catch(_){showNotification('Inventory imported. Reload the page to see the imported inventory.','error');return;}
         showToast('Inventory imported.');
       }
     } catch(error) {
-      if (action==='confirm' || error.code==='protected_devices') importDraft=null;
-      if (error.code==='protected_devices') showBackupImportError(error.message, protectedImportGuidance);
-      else showToast(error.message,'error');
-    } finally { importWorking=false; }
+      const current=ownsReview();
+      if((action==='confirm'||error.code==='protected_devices')&&importDraft===draft)importDraft=null;
+      if(current&&error.code==='protected_devices')showBackupImportError(error.message, protectedImportGuidance);
+      else if(current)showToast(error.message,'error');
+      else if(action==='confirm')showNotification(error.message,'error');
+    } finally {
+      draft.working=false;
+      if(draft.confirming)importConfirmationPending=false;
+    }
   }
   // Send the selected legacy file only through the reviewed server preview.
   document.getElementById('import-file').addEventListener('change',event=>{
