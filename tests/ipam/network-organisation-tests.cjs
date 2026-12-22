@@ -149,6 +149,9 @@ async function checkOrganisation({page, context, address}) {
   assert.equal(collisionResult.status(),200,await collisionResult.text());
   const rejected=page.waitForResponse(response=>response.url()===address+'/api/ipam/subnets/save'&&response.status()===400);
   await page.locator('#subnet-batch-preview').evaluate(form=>form.requestSubmit());await rejected;
+  // Failure reconciliation also reads the current inventory before presenting
+  // the server's mapped row feedback. Observe the completed save, not a transient row hint.
+  await page.waitForFunction(()=>document.querySelector('#subnet-batch-preview')?.dataset.saving!== 'true');
   await page.locator('#subnet-row-0-cidr[aria-invalid="true"]').waitFor();
   assert.equal(await page.locator('#subnet-batch-preview [data-form-error]').textContent(),'');
   assert.equal((await state(page)).subnets.filter(network=>network.name.startsWith('Fictional gateway batch')).length,0);
@@ -214,12 +217,22 @@ async function checkGroupCorrections({page, context, address, tmp, python}) {
   assert.equal(await description.inputValue(),'Keep this fictional draft');
   await description.fill('Keep this corrected draft');
   assert.equal(await name.getAttribute('aria-invalid'),'true');
+  await name.fill('   ');assert.equal(await form.locator('#network-group-name-error').textContent(),'Enter a Network Group name.');
+  await name.fill('Fictional STRASSE');assert.match(await form.locator('#network-group-name-error').textContent(),/already exists/);
   await name.fill('Fictional Workshop');
   assert.equal(await name.getAttribute('aria-invalid'),null);
   await form.evaluate(element=>element.requestSubmit());
   await page.locator('#modal-container').waitFor({state:'hidden'});
   const saved=await state(page);
   assert.equal(saved.networkGroups.find(group=>group.name==='Fictional Workshop').description,'Keep this corrected draft');
+  await page.evaluate(()=>openNetworkGroupModal());
+  await form.evaluate(element=>element.requestSubmit());
+  assert.equal(await form.locator('#network-group-name-error').textContent(),'Enter a Network Group name.');
+  await name.fill('fictional workshop');assert.match(await form.locator('#network-group-name-error').textContent(),/already exists/);
+  await name.fill('   ');assert.equal(await form.locator('#network-group-name-error').textContent(),'Enter a Network Group name.');
+  await name.fill('Fictional new group');assert.equal(await form.locator('#network-group-name-error').count(),0);
+  assert.deepEqual((await state(page)).networkGroups,saved.networkGroups);
+  await page.evaluate(()=>closeModal(true));
   await page.evaluate(id=>openNetworkGroupModal(id),record.id);
   const newer={...record,description:'Changed by another administrator'};
   const updated=await context.request.post(address+'/api/ipam/network-groups/save',{

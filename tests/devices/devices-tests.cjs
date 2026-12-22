@@ -2388,7 +2388,7 @@ with sqlite3.connect(sys.argv[1]) as db:
   assert.equal(await mount.inputValue(), 'Rack Mounted');
   assert.equal(await page.locator('#dev-rack-id').inputValue(), '');
 }
-async function checkRequiredDeviceName({page}) {
+async function checkRequiredDeviceName({page,context,address}) {
   const errorState=()=>({root:'.device-editor-dialog',required:'#device-editor-field-error',
     role:'Device editor validation',source:'interface/application.js',cap:1320,
     rules:()=>({
@@ -2416,7 +2416,11 @@ async function checkRequiredDeviceName({page}) {
   await form.locator('#dev-location').selectOption('Unknown');
   assert.equal(await fieldError.innerText(),'Enter a device name.');
   await name.fill('Hypervisor-01');
-  assert.equal(await fieldError.count(),0);
+  assert.equal(await fieldError.innerText(),'A device with this name already exists. Choose a different name.');
+  await name.fill('   ');assert.equal(await fieldError.innerText(),'Enter a device name.');
+  await name.fill('HYPERVISOR-01');assert.equal(await fieldError.innerText(),'A device with this name already exists. Choose a different name.');
+  await name.fill('Fictional unique name');assert.equal(await fieldError.count(),0);
+  await name.fill('Hypervisor-01');
   await form.locator('#dev-type').selectOption('Switch');
   await form.locator('#dev-mount-type').selectOption('On A Desk');
   await form.evaluate(element=>element.requestSubmit());
@@ -2426,6 +2430,31 @@ async function checkRequiredDeviceName({page}) {
   assert.equal(await form.locator('#dev-location').inputValue(),'Unknown');
   assert.deepEqual((await state(page)).devices,before.devices);
   await page.evaluate(()=>closeModal(true));
+  // The server also remains authoritative when a name is saved independently
+  // after this editor opened, without an inventory refresh.
+  await page.evaluate(()=>openDeviceModal());
+  await name.fill('Fictional concurrent Device');await form.locator('#dev-type').selectOption('Switch');
+  await form.locator('#dev-mount-type').selectOption('On A Desk');
+  await form.locator('#dev-location').selectOption('Unknown');
+  const session=await(await context.request.get(address+'/api/session')).json();
+  const concurrent=await context.request.post(address+'/api/devices/create',{
+    headers:{Origin:address,'X-CSRF-Token':session.csrf_token},
+    data:{record:{id:'concurrent-name',name:'Fictional concurrent Device',type:'Switch',status:'Active',location:'Unknown',mountType:'On A Desk',primaryIp:''}}
+  });
+  assert.equal(concurrent.status(),200,await concurrent.text());
+  const rejected=page.waitForResponse(r=>r.url().endsWith('/api/devices/create')&&r.request().method()==='POST');
+  await form.evaluate(element=>element.requestSubmit());
+  assert.equal((await rejected).status(),400);
+  await fieldError.waitFor();
+  assert.equal(await fieldError.innerText(),'A device with this name already exists. Choose a different name.');
+  await name.fill(' ');assert.equal(await fieldError.innerText(),'Enter a device name.');
+  await name.fill('FICTIONAL CONCURRENT DEVICE');assert.match(await fieldError.innerText(),/already exists/);
+  await name.fill('Fictional corrected Device');assert.equal(await fieldError.count(),0);
+  const accepted=page.waitForResponse(r=>r.url().endsWith('/api/devices/create')&&r.request().method()==='POST');
+  await form.evaluate(element=>element.requestSubmit());
+  assert.equal((await accepted).status(),200);await page.locator('#modal-container').waitFor({state:'hidden'});
+  const final=await state(page);assert.equal(final.devices.filter(d=>d.name==='Fictional concurrent Device').length,1);
+  assert.equal(final.devices.filter(d=>d.name==='Fictional corrected Device').length,1);
 }
 
 async function checkSwitchPoe({page,context,address,python,tmp}) {

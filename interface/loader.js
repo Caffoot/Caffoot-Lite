@@ -146,7 +146,7 @@ function showIndependentFieldErrors(form,errors,options) {
         if(options.place)options.place(hint,field,target,error);else (target.closest('label')||target).after(hint);
         const releases=[...new Set([field,target])].map(control=>associateValidationError(control,hint));
         for(const control of error.extraControls||[])releases.push(associateValidationError(control,hint,false));
-        entries.push({field,hint,retained,corrected:error.corrected||(()=>!field.willValidate||field.validity.valid),releases,onClear:error.onClear});
+        entries.push({field,hint,retained,corrected:error.corrected||(()=>!field.willValidate||field.validity.valid),currentMessage:error.currentMessage,releases,onClear:error.onClear});
     }
     const clear=(resolved=()=>true)=>{
         for(let i=entries.length-1;i>=0;i--){
@@ -159,7 +159,16 @@ function showIndependentFieldErrors(form,errors,options) {
             form.removeEventListener('reset',reset);delete form.clearLocalFieldFeedback;
         }
     };
-    const correct=()=>clear(entry=>!entry.field.isConnected||entry.field.disabled||entry.corrected());
+    const correct=()=>clear(entry=>{
+        if(!entry.field.isConnected||entry.field.disabled)return true;
+        if(entry.currentMessage){
+            const message=entry.currentMessage();
+            if(!message)return true;
+            if(entry.hint.textContent!==message)entry.hint.textContent=message;
+            return false;
+        }
+        return entry.corrected();
+    });
     const reset=()=>clear();
     if(entries.length){
         form.clearLocalFieldFeedback=clear;

@@ -1430,6 +1430,15 @@ async function checkRackFieldFeedback(page) {
   assert.equal(await error.innerText(),'Enter a rack name.');
   await form.locator('#rack-name').fill('Fictional rack draft');
   assert.equal(await error.count(),0);
+  await form.locator('#rack-location').selectOption('__caffoot_create_location__');
+  const newLocation=form.locator('#rack-new-location');
+  await form.evaluate(element=>element.requestSubmit());
+  assert.match(await error.innerText(),/Enter a location name/);
+  await newLocation.fill('Office');assert.match(await error.innerText(),/location already exists/);
+  await newLocation.fill('   ');assert.match(await error.innerText(),/Enter a location name/);
+  await newLocation.fill('OFFICE');assert.match(await error.innerText(),/location already exists/);
+  await newLocation.fill('Fictional new location');assert.equal(await error.count(),0);
+  await form.locator('#rack-location').selectOption('Unknown');
   await form.locator('#rack-height').selectOption('custom');
   await form.locator('#rack-height-custom').fill('101');
   await form.evaluate(element=>element.requestSubmit());

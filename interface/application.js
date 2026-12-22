@@ -1577,9 +1577,27 @@ function hierarchyValidateTypes(subnets) {
             return field.hasAttribute('data-shelf-device-choice')?'Choose what to do with this device.':
                 labels[field.id]||messages[field.name]||position||(field.labels?.[0]?.textContent.replace('*','').trim()||field.getAttribute('aria-label')||'This field')+': '+field.validationMessage;
         }
+        function rackNewLocationMessage(form){
+            if(form.querySelector('#rack-location')?.value!=='__caffoot_create_location__')return '';
+            const value=form.querySelector('#rack-new-location')?.value.trim()||'';
+            if(!value)return 'Enter a location name.';
+            if(value.length>100||['blank','racked','unknown','__caffoot_create_location__'].includes(value.toLowerCase()))
+                return 'Enter a valid location name (up to 100 characters).';
+            return getUniqueDeviceLocations().some(name=>name.toLowerCase()===value.toLowerCase())?
+                'That location already exists. Select it from the list.':'';
+        }
         function rackLocalErrors(form){
             const trim=field=>field.required&&['rack-name','rack-new-location'].includes(field.id);
-            return localFieldErrors(form,field=>rackValidationMessage(field,form),trim);
+            const errors=localFieldErrors(form,field=>rackValidationMessage(field,form),trim);
+            const field=form.querySelector('#rack-new-location'),currentMessage=()=>rackNewLocationMessage(form);
+            const message=currentMessage();
+            if(field&&!field.disabled&&message){
+                const index=errors.findIndex(entry=>entry.field===field);
+                if(index>=0)errors.splice(index,1);
+                errors.push({field,message,currentMessage,corrected:()=>!currentMessage()});
+                const fields=[...form.elements];errors.sort((a,b)=>fields.indexOf(a.field)-fields.indexOf(b.field));
+            }
+            return errors;
         }
         function showRackLocalErrors(form,errors){
             form.clearLocalFieldFeedback?.();
@@ -3876,21 +3894,22 @@ function hierarchyValidateTypes(subnets) {
             openIpamModal(renderInterfaceTemplate('ipam/network-group-editor',[previous?'Edit Network Group':'Create Network Group',escapeHtml(previous?.name||''),escapeHtml(previous?.description||''),previous?'<button type="button" id="network-group-delete" class="btn btn-outline danger-action">Delete Group</button>':'']));
             const form=document.getElementById('network-group-form'),name=document.getElementById('network-group-name'),description=document.getElementById('network-group-description');
             const nameExists=value=>(appState.networkGroups||[]).some(group=>group.id!==id&&group.name.toLowerCase()===value.toLowerCase());
-            let duplicateName=false;
             const rejectedNames=new Set();
+            const nameMessage=(value,includeRejected=false)=>!value?'Enter a Network Group name.':
+                nameExists(value)||includeRejected&&rejectedNames.has(value.toLowerCase())?'A Network Group with this name already exists. Choose a unique name.':
+                [...value].length>120||/[\x00-\x1f\x7f]/.test(value)?'Enter a Network Group name of up to 120 characters without control characters.':'';
             for(const field of [name,description])field.addEventListener('input',()=>{
-                if(field===name){
-                    const value=name.value.trim();
-                    if(duplicateName&&(!value||nameExists(value)||rejectedNames.has(value.toLowerCase())))return;
-                    duplicateName=false;
-                }
-                if(field.hasAttribute('aria-invalid')&&field.value.trim())clearSubnetFormErrors(form);
+                const hint=form.querySelector('#'+field.id+'-error');
+                if(!hint)return;
+                const message=field===name?nameMessage(name.value.trim(),true):
+                    [...description.value.trim()].length>500?'Enter a description of up to 500 characters.':'';
+                if(message)hint.textContent=message;
+                else{hint.releaseValidationError?.();hint.remove();}
             });
             const save=async record=>{
                 clearSubnetFormErrors(form);
-                if(record&&!record.name){showSubnetFormError('Enter a Network Group name.','network-group-name');return;}
-                duplicateName=!!record&&nameExists(record.name);
-                if(duplicateName){showSubnetFormError('A Network Group with this name already exists. Choose a unique name.','network-group-name');return;}
+                const message=record?nameMessage(record.name):'';
+                if(message){showSubnetFormError(message,name.id);return;}
                 const controls=[...form.querySelectorAll('button:not(:disabled),input:not(:disabled)')];
                 controls.forEach(control=>control.disabled=true);
                 try {
@@ -3902,7 +3921,6 @@ function hierarchyValidateTypes(subnets) {
                     if(!form.isConnected)return;
                     let message=error.message,fieldId=null;
                     if(record&&message==='A Network Group with this name or reference already exists. Choose a unique name.'){
-                        duplicateName=true;
                         rejectedNames.add(record.name.toLowerCase());
                         fieldId=name.id;
                     }else if(record&&message==='Enter a Network Group name of up to 120 characters and an optional description of up to 500 characters.'){
@@ -4292,17 +4310,21 @@ function hierarchyValidateTypes(subnets) {
             if (!form || !hint) return;
             const network = document.getElementById('sub-kind')?.value === 'network';
             const feedback = network ? subnetCidrFeedback(cidrInput.value) : {message:'',invalid:false};
-            if (feedback.invalid) {
+            // Once a submitted error uses the specific CIDR hint, keep that
+            // single owner even when invalid text is replaced with a blank.
+            const blankRequired=network&&form.cidrValidationPending&&hint.releaseValidationError&&!cidrInput.value.trim();
+            const invalid=feedback.invalid||blankRequired;
+            if (invalid) {
                 form.clearLocalFieldFeedback?.(entry=>entry.field===cidrInput);
                 if (!hint.releaseValidationError) hint.releaseValidationError = associateValidationError(cidrInput,hint);
-            } else if (hint.releaseValidationError) {
-                hint.releaseValidationError();
-                hint.releaseValidationError = null;
+            } else {
+                if(hint.releaseValidationError){hint.releaseValidationError();hint.releaseValidationError=null;}
+                if(!network||cidrInput.value.trim())form.cidrValidationPending=false;
             }
-            const errorMessage = feedback.invalid ? feedback.message : '';
+            const errorMessage = invalid ? (blankRequired?'Enter an aligned IPv4 /23–/30 or an IPv6 global or unique-local CIDR.':feedback.message) : '';
             hint.hidden = !errorMessage;
             if (hint.textContent !== errorMessage) hint.textContent = errorMessage;
-            if (gatewayHint&&!form.dataset.subnetId) gatewayHint.textContent = feedback.invalid ? '' : feedback.message;
+            if (gatewayHint&&!form.dataset.subnetId) gatewayHint.textContent = invalid ? '' : feedback.message;
         }
 
 function readSubnetDhcpPool() {
@@ -4502,6 +4524,12 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
     };
     form.addEventListener('input',invalidatePoolReview);
     form.addEventListener('change',invalidatePoolReview);
+    const revalidateNetwork=event=>{
+        if(form.ipamValidationAttempted&&['sub-name','sub-kind','sub-cidr','sub-gw','sub-gateway-state'].includes(event.target.id))
+            queueMicrotask(()=>{if(form.isConnected&&form.ipamValidationAttempted)showIpamLocalErrors(form,ipamLocalErrors(form),false);});
+    };
+    form.addEventListener('input',revalidateNetwork);
+    form.addEventListener('change',revalidateNetwork);
     const subnetTypeSelect = document.getElementById('sub-kind');
     const updateSubnetTypePreview = () => {
         const optional=document.getElementById('sub-optional-details');
@@ -4877,14 +4905,16 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                     if(!original||original.purpose)add('sub-purpose','Select LAN, Management or VPN.',()=>!!value('sub-purpose'));
                     add('sub-gateway-state','Select Gateway Configured, No Gateway or Not Yet Known.',()=>['configured','none','unknown'].includes(value('sub-gateway-state')));
                     add('sub-vlan','Enter a whole VLAN ID from 1 to 4094.',()=>!value('sub-vlan')||Number.isInteger(Number(value('sub-vlan')))&&Number(value('sub-vlan'))>=1&&Number(value('sub-vlan'))<=4094);
-                    const gatewayFamily=()=>{
-                        if(value('sub-gateway-state')!=='configured')return true;
+                    const gatewayMessage=()=>{
+                        if(value('sub-gateway-state')!=='configured')return '';
                         const ipv4=isValidIpv4(value('sub-gw')),ipv6=parseIpv6Address(value('sub-gw'))!==null;
-                        return !validCidr()?ipv4||ipv6:value('sub-cidr').includes(':')?ipv6:ipv4;
+                        const valid=validCidr(),familyMatches=!valid?ipv4||ipv6:value('sub-cidr').includes(':')?ipv6:ipv4;
+                        if(!familyMatches)return 'Enter a gateway address for this subnet’s IP family.';
+                        return valid&&!ipBelongsToSubnet(value('sub-gw'),value('sub-cidr'))?
+                            'Enter a usable IP address within '+value('sub-cidr')+'.':'';
                     };
-                    if(!gatewayFamily())add('sub-gw','Enter a gateway address for this subnet’s IP family.',gatewayFamily);
-                    else if(validCidr())add('sub-gw','Enter a usable IP address within '+value('sub-cidr')+'.',
-                        ()=>value('sub-gateway-state')!=='configured'||validCidr()&&gatewayFamily()&&ipBelongsToSubnet(value('sub-gw'),value('sub-cidr')));
+                    const gatewayError=gatewayMessage();
+                    if(gatewayError)add('sub-gw',gatewayError,()=>!gatewayMessage());
                     for(const field of form.querySelectorAll('[data-service-row] [data-field="address"]')){
                         field.id ||= 'service-address-'+field.closest('[data-service-row]').dataset.serviceRow;
                         const message=subnetServiceAddressError(field);
@@ -4894,10 +4924,14 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             }
             return errors.sort((a,b)=>fieldOrder.indexOf(a.field)-fieldOrder.indexOf(b.field));
         }
-        function showIpamLocalErrors(form,errors){
+        function showIpamLocalErrors(form,errors,focus=true){
             form.clearLocalFieldFeedback?.();
-            if(form.dataset.formAction==='subnet')suggestSubnetGateway();
-            showIndependentFieldErrors(form,errors,{id:field=>field.id+'-error',className:'ipam-field-error',
+            if(form.dataset.formAction==='subnet'){
+                form.ipamValidationAttempted=true;
+                if(errors.some(entry=>entry.field.id==='sub-cidr'))form.cidrValidationPending=true;
+                suggestSubnetGateway();
+            }
+            showIndependentFieldErrors(form,errors,{id:field=>field.id+'-error',className:'ipam-field-error',focus,
                 place:(hint,field,target)=>{
                     const labelText=field.closest('label')?.querySelector(':scope > span');
                     if(labelText&&!field.hasAttribute('aria-labelledby')&&!field.hasAttribute('aria-label')){
@@ -4909,6 +4943,8 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 }});
         }
         function clearSubnetFormErrors(form) {
+            form.ipamValidationAttempted=false;
+            form.cidrValidationPending=false;
             form.clearLocalFieldFeedback?.();
             form.querySelectorAll('.ipam-field-error').forEach(hint=>{hint.releaseValidationError?.();hint.remove();});
             form.querySelectorAll('[aria-invalid]:not([data-validation-invalid])').forEach(field=>{field.removeAttribute('aria-invalid');const ids=(field.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&id!==field.id+'-error');if(ids.length)field.setAttribute('aria-describedby',ids.join(' '));else field.removeAttribute('aria-describedby');});
@@ -5125,9 +5161,9 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 if(!hint){hint=document.createElement('small');hint.id=field.id+'-error';hint.className='ipam-field-error';field.after(hint);}
                 hint.textContent+=(hint.textContent?' ':'')+issue.message;field.setAttribute('aria-describedby',hint.id);
             }
-            const summary=form.querySelector('[data-form-error]');
-            summary.textContent=unique.length>1?'Correct the highlighted rows. No subnets have been saved.':'';summary.classList.toggle('is-visible',unique.length>1);
-            if(unique.length===1)form.querySelector('.ipam-field-error')?.setAttribute('role','alert');
+            const summary=form.querySelector('[data-form-error]'),fieldCount=form.querySelectorAll('.ipam-field-error').length;
+            summary.textContent=fieldCount>1?'Correct the highlighted rows. No subnets have been saved.':'';summary.classList.toggle('is-visible',fieldCount>1);
+            if(fieldCount===1)form.querySelector('.ipam-field-error')?.setAttribute('role','alert');
         }
         function renderSubnetBatchPreview() {
             const draft=subnetBatchDraft,rows=draft.rows;
@@ -5153,6 +5189,9 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             };
             rows.forEach((_,index)=>updateGateway(index));
             const capture=event=>{
+                // Disabled controls can blur as a submitted optimistic batch is
+                // awaiting its reply; do not validate that batch against itself.
+                if(form.dataset.saving==='true')return;
                 const key=event.target.dataset.subnetField,index=Number(event.target.closest('[data-subnet-row]')?.dataset.subnetRow);
                 if(!key||!rows[index])return;
                 rows[index][key]=event.target.value;if(key==='gateway')rows[index].gatewayEdited=true;
@@ -6041,16 +6080,9 @@ function openIpModal(ip) {
             const selectedLocation=document.getElementById('rack-location').value;
             const newLocation=selectedLocation==='__caffoot_create_location__';
             const location=newLocation?document.getElementById('rack-new-location').value.trim():selectedLocation;
-            if(newLocation && (!location||location.length>100||['blank','racked','unknown','__caffoot_create_location__'].includes(location.toLowerCase()))){
-                return showRackFormFeedback(rackForm,'Enter a valid location name (up to 100 characters).',document.getElementById('rack-new-location'));
-            }
-            if(newLocation&&getUniqueDeviceLocations().some(name=>name.toLowerCase()===location.toLowerCase())){
-                return showRackFormFeedback(rackForm,'That location already exists. Select it from the list.',document.getElementById('rack-new-location'),[document.getElementById('rack-location')],()=>{
-                    if(document.getElementById('rack-location').value!=='__caffoot_create_location__')return true;
-                    const value=document.getElementById('rack-new-location').value.trim().toLowerCase();
-                    return !!value&&!getUniqueDeviceLocations().some(name=>name.toLowerCase()===value);
-                });
-            }
+            const locationMessage=rackNewLocationMessage(rackForm);
+            if(locationMessage)return showRackFormFeedback(rackForm,locationMessage,document.getElementById('rack-new-location'),
+                [document.getElementById('rack-location')],()=>!rackNewLocationMessage(rackForm));
             const before = JSON.stringify(appState);
             let physical = null;
             if (!rack || correction) {
@@ -8066,6 +8098,7 @@ function openIpModal(ip) {
                     const recordedName = control.id==='dev-name' ? control.value : null;
                     // A duplicate name needs revalidation, not just another edit.
                     form.deviceEditorErrorName = recordedName === null ? null : message==='A device with this name already exists. Choose a different name.' ? false : recordedName.trim().toLowerCase();
+                    if(form.deviceEditorErrorName===false)form.rejectedDeviceName=recordedName.trim().toLowerCase();
 
                     form.clearDeviceEditorFeedback = () => {
                         error.remove();
@@ -8095,6 +8128,12 @@ function openIpModal(ip) {
                 feedback.textContent='';
             };
             return true;
+        }
+        function deviceNameMessage(value,id){
+            const name=value.trim();
+            if(!name)return 'Enter a device name.';
+            return appState.devices.some(device=>String(device.id)!==String(id||'')&&String(device.name||'').trim().toLowerCase()===name.toLowerCase())?
+                'A device with this name already exists. Choose a different name.':'';
         }
         function deviceVmNumericErrors(form){
             if(!isVirtualDeviceForm())return [];
@@ -8176,6 +8215,8 @@ function openIpModal(ip) {
                     return messages[field.id]||(field.labels?.[0]?.textContent.replace('*','').trim()||field.getAttribute('aria-label')||'This field')+': '+field.validationMessage;
                 },trim);
                 const custom=deviceVmNumericErrors(form).concat(deviceRepeatedFieldErrors(form));
+                const name=form.querySelector('#dev-name'),currentMessage=()=>deviceNameMessage(name.value,form.dataset.deviceId);
+                if(name&&!name.disabled&&currentMessage())custom.push({field:name,message:currentMessage(),currentMessage,corrected:()=>!currentMessage()});
                 return native.filter(entry=>!custom.some(error=>error.field===entry.field)).concat(custom);
             };
             let pendingKeys=new Set(),restorationPending=false;
@@ -8213,6 +8254,14 @@ function openIpModal(ip) {
             for (const eventName of ['input','change']) form.addEventListener(eventName, event => {
                 if (!event.target.matches('input,select,textarea') || !form.deviceEditorErrorScope || (event.target.id==='dev-custom-location' && !event.target.value.trim()) ||
                     !(form.deviceEditorErrorScope.contains(event.target) || form.deviceEditorErrorRelated.includes(event.target.id))) return;
+                if(event.target.id==='dev-name'&&form.deviceEditorErrorName===false){
+                    const current=event.target.value.trim();
+                    const message=deviceNameMessage(current,form.dataset.deviceId)||
+                        (current.toLowerCase()===form.rejectedDeviceName?'A device with this name already exists. Choose a different name.':'');
+                    if(message)form.deviceEditorErrorScope.querySelector('.device-editor-field-error').textContent=message;
+                    else form.clearDeviceEditorFeedback?.();
+                    return;
+                }
                 if (event.target.validity?.valid !== false && form.deviceEditorErrorName !== false && (form.deviceEditorErrorName === null || (event.target.value.trim() && event.target.value.trim().toLowerCase()!==form.deviceEditorErrorName))) form.clearDeviceEditorFeedback?.();
             });
             form.addEventListener('click',event=>{
@@ -11481,8 +11530,8 @@ function openIpModal(ip) {
                                 getDeviceById(deviceId)?.serverService_Hypervisor === true))) {
                 return showDeviceEditorFeedback('Select or enter a Hypervisor product to enable hosting.','host-platform-select');
             }
-            if (!name) return showDeviceEditorFeedback('Enter a device name.','dev-name');
-            if (appState.devices.some(d => String(d.id) !== String(deviceId || '') && String(d.name || '').trim().toLowerCase() === name.toLowerCase())) return showDeviceEditorFeedback('A device with this name already exists. Choose a different name.','dev-name');
+            const nameMessage=deviceNameMessage(name,deviceId);
+            if(nameMessage)return showDeviceEditorFeedback(nameMessage,'dev-name');
             if (!type) return showDeviceEditorFeedback('Select a device type.','dev-type');
             if (!mountType || (!isVirtualServer && !getRecognisedDeviceMountTypes(type).includes(mountType))) return showDeviceEditorFeedback('Select a valid mounting option for this device type.','dev-mount-type');
             if(isPrinterOrScanner(type)&&mountType==='Rack Mounted'&&(!originalDevice||!canUseDirectRackPlacement(originalDevice)))

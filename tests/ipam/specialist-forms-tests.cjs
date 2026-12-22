@@ -119,5 +119,58 @@ async function checkSpecialistForms({page}){
  assert.equal(await page.locator('#subnet-batch-start').inputValue(),'10.120.1.0');await cancel();assert.deepEqual(await state(page),before);
  layout.finish();console.log('IPAM specialist forms: all 15 states passed.');
 }
-if(require.main===module)run(checkSpecialistForms).catch(error=>{console.error(error);process.exitCode=1});
-module.exports={checkSpecialistForms};
+// Current cause and range wording follow both sides of a submitted gateway
+// validation, including the temporarily inapplicable range during CIDR repair.
+async function checkNetworkErrorTransitions({page,context,address}){
+ const session=await(await context.request.get(address+'/api/session')).json();
+ const ipv6={id:'validation-v6',kind:'network',name:'Fictional IPv6 network',cidr:'fd42::/64',purpose:'LAN',gatewayState:'none'};
+ const create=await context.request.post(address+'/api/ipam/subnets/save',{headers:{Origin:address,'X-CSRF-Token':session.csrf_token},data:{changes:[{collection:'subnets',id:ipv6.id,record:ipv6,expected:null}],expectedVlans:[]}});
+ assert.equal(create.status(),200,await create.text());
+ await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+ const saved=await state(page);
+ let writes=0;const count=r=>{if(r.method()==='POST'&&r.url().endsWith('/api/ipam/subnets/save'))writes++;};
+ page.on('request',count);
+ const form=page.locator('form[data-form-action="subnet"]'),name=page.locator('#sub-name'),cidr=page.locator('#sub-cidr'),gateway=page.locator('#sub-gw'),status=page.locator('#sub-gateway-state');
+ const submit=()=>form.evaluate(f=>f.requestSubmit());
+ const message=async(field,expected)=>{
+  assert.equal(await field.getAttribute('aria-invalid'),'true');
+  const messages=await field.evaluate(control=>(control.getAttribute('aria-describedby')||'').split(/\s+/).map(id=>document.getElementById(id)).filter(h=>h&&!h.hidden&&h.hasAttribute('data-validation-message')).map(h=>h.textContent));
+  assert.equal(messages.length,1,JSON.stringify(messages));assert.match(messages[0],expected);
+ };
+ for(const edit of [false,true])for(const family of [4,6]){
+  await page.setViewportSize({width:family===4?1440:390,height:900});
+  await page.evaluate(({edit,family})=>{caffootSetTheme(family===4?'light':'dark');switchTab('ipam');openSubnetModal(edit?(family===4?'net-0':'validation-v6'):null,'network');},{edit,family});
+  const first=family===4?'10.80.0.0/24':'fd42::/64',second=family===4?'10.81.0.0/24':'fd43::/64';
+  const malformed=family===4?'10.81.0.3/24':'fd43::3/64';
+  const outside=family===4?'10.90.0.2':'fd44::1',inside=family===4?'10.81.0.2':'fd43::1';
+  await name.fill('');await cidr.fill(first);await page.locator('#sub-purpose').selectOption('LAN');
+  await status.selectOption('configured');await gateway.fill('bad');
+  await submit();await message(name,/Enter a subnet name/);await message(gateway,/gateway address for this subnet/);
+  await gateway.fill(outside);await message(gateway,new RegExp('within '+first.replaceAll('.','\\.')));
+  await cidr.fill(second);await message(gateway,new RegExp('within '+second.replaceAll('.','\\.')));
+  await cidr.press('Tab');await message(gateway,new RegExp('within '+second.replaceAll('.','\\.')));
+  await cidr.fill(malformed);await submit();await message(cidr,/aligned|boundary/);
+  await cidr.fill('');await message(cidr,/aligned IPv4/);
+  assert.equal(await form.locator('#sub-cidr-error').count(),0,'Specific CIDR hint is the sole owner');
+  await cidr.fill(second);assert.equal(await cidr.getAttribute('aria-invalid'),null);
+  await message(gateway,new RegExp('within '+second.replaceAll('.','\\.')));
+  await gateway.fill(inside);assert.equal(await gateway.getAttribute('aria-invalid'),null);
+  // The applicable configured gateway returns after other gateway states.
+  await gateway.fill(outside);await message(gateway,/within/);
+  for(const other of ['none','unknown']){
+   await status.selectOption(other);assert.equal(await gateway.getAttribute('aria-invalid'),null);
+   await status.selectOption('configured');await message(gateway,/within/);
+  }
+  await message(name,/Enter a subnet name/);
+  const existing=saved.subnets.find(n=>n.kind!=='container'&&n.id!==(edit?(family===4?'net-0':'validation-v6'):null));
+  await name.fill(existing.name);await message(name,/name already exists/);
+  await name.fill(' ');await message(name,/Enter a subnet name/);
+  await name.fill('Fictional valid network');assert.equal(await name.getAttribute('aria-invalid'),null);
+  assert.equal(writes,0);await page.evaluate(()=>closeModal(true));
+ }
+ assert.deepEqual((await state(page)).subnets,saved.subnets);page.off('request',count);
+ console.log('IPv4/IPv6 Add/Edit gateway, CIDR, name transitions and zero writes passed.');
+}
+
+if(require.main===module)run(checkSpecialistForms).then(()=>run(checkNetworkErrorTransitions)).catch(error=>{console.error(error);process.exitCode=1});
+module.exports={checkSpecialistForms,checkNetworkErrorTransitions};
