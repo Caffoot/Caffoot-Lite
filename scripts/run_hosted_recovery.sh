@@ -31,10 +31,10 @@ export DOCKER_HOST=unix:///var/run/docker.sock
 docker_local=(docker --host=unix:///var/run/docker.sock)
 export PYTHONDONTWRITEBYTECODE=1
 
-# Keep preparation details private. Report ordinary isolation errors and the
-# fictional recovery test output to Actions before deleting the temporary data.
+# Keep ordinary preparation, rehearsal and cleanup output in Actions.
+# Structured receipts and registry credentials are not printed.
 exec 3>&1
-exec >>"$work/$phase.log" 2>&1
+trap 'rc=$?; printf "Recovery %s: launcher line %s failed (exit %d).\n" "$phase" "$LINENO" "$rc" >&2' ERR
 trap 'rc=$?; if ((rc)); then
     if [[ "$phase" == cleanup ]]; then
         if [[ -e "$work" || -L "$work" ]]; then
@@ -56,11 +56,12 @@ select_candidate() {
     # Version-specific approval is maintained in trusted main, not in an
     # editable comment or in values supplied by the candidate branch.
     python3 -I - <<'PY_SELECTION'
-import ast, base64, hashlib, json, os, pathlib, re, urllib.parse, urllib.request
+import ast, base64, hashlib, json, os, pathlib, re, sys, urllib.parse, urllib.request
 
 base = "https://api.github.com/repos/Caffoot/Caffoot-Lite"
 
 def get(path):
+    print(f"Checking GitHub {path}", file=sys.stderr, flush=True)
     request = urllib.request.Request(base + path, headers={
         "Accept": "application/vnd.github+json", "User-Agent": "Caffoot-Recovery",
         "Cache-Control": "no-cache, max-age=0", "Pragma": "no-cache"
@@ -154,11 +155,13 @@ contract = f"{source_schema}-to-{target_schema}"
 # content, the current tag, native manifest and config without pulling layers.
 registry = "https://ghcr.io"
 package = "caffoot/caffoot-lite"
+print("Checking anonymous registry access", file=sys.stderr, flush=True)
 with urllib.request.urlopen(registry + "/token?" + urllib.parse.urlencode(
         {"scope": "repository:" + package + ":pull", "service": "ghcr.io"}), timeout=15) as response:
     token = json.load(response)["token"]
 assert isinstance(token, str) and token
 def registry_get(path, expected=None, manifest=False):
+    print(f"Checking registry {path}", file=sys.stderr, flush=True)
     request = urllib.request.Request(registry + "/v2/" + package + "/" + path, headers={
         "Authorization": "Bearer " + token,
         "Accept": "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json",
@@ -406,7 +409,7 @@ preflight() {
         amd64:X64:x86_64|arm64:ARM64:aarch64|arm64:ARM64:arm64) ;;
         *) return 1 ;;
     esac
-    for tool in git docker python3 tar ip systemctl runuser sudo ss curl findmnt; do
+    for tool in git docker python3 tar ip systemctl runuser sudo ss curl findmnt tee; do
         command -v "$tool" >/dev/null
     done
     python3 -I -c 'import sys; assert sys.version_info >= (3,12)'
@@ -856,11 +859,9 @@ rehearse() {
     [[ "$(run_inside docker --host=unix:///var/run/docker.sock info --format '{{.ID}}')" == "$engine" ]]
     touch "$work/release-pair-started"
     local rc
-    if run_inside python3 -m unittest -v test_volume_recovery >"$work/release-pair.log" 2>&1; then rc=0; else rc=$?; fi
+    # Stream the fictional test output to Actions while retaining the receipt log.
+    if run_inside python3 -m unittest -v test_volume_recovery 2>&1 | tee "$work/release-pair.log"; then rc=0; else rc=$?; fi
     printf '%s\n' "$rc" >"$work/release-pair-exit"
-    # The driver runs with a cleared environment and fictional records only.
-    # Keep its actual test output in Actions after the temporary VM is removed.
-    cat -- "$work/release-pair.log" >&3
     ((rc == 0)) || return "$rc"
     validate_receipt 2>&3
     touch "$work/release-pair-passed"
