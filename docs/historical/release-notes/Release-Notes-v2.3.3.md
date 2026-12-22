@@ -31,12 +31,13 @@ No new features have been introduced, and the database structure remains unchang
 ## Dashboard
 
 - Corrected singular and plural wording for Department totals and Device charts.
-- IP Address Blocks no longer add to subnet totals, available addresses or the IPAM report. Recorded IPv6 subnets no longer show a misleading utilisation percentage. The CSV column names are unchanged.
+- IP Address Blocks no longer add to subnet totals, available addresses or the IPAM report. Recorded IPv6 subnets no longer show a misleading utilisation percentage. The CSV column names are unchanged. Existing Device Inventory CSV type values are also unchanged.
+- Reports & Exports is hidden when your permissions leave no available report or export actions.
 
 ## Departments
 
 - Clearer error messages when a Department name is already in use. In Assign Equipment, a recipient or Device search error stays visible until that search is checked again.
-- Improved keyboard navigation when saving, archiving, reactivating or deleting Departments.
+- Improved keyboard navigation when saving, archiving, reactivating or deleting Departments. Department History now explains when some authorised activity could not be loaded, instead of treating that as no history.
 
 ## Devices
 
@@ -101,6 +102,8 @@ No new features have been introduced, and the database structure remains unchang
 - Supplier lookup errors stay visible until a new check succeeds. Failed lookups and failed attempts to open Add Supplier no longer appear as ordinary hints.
 - Service Desk explains that changing the installation time zone requires applying the updated settings and recreating the container, not restarting the existing one.
 - Email previews and messages use readable text on custom branding colours. The template editor explains how the equipment name field is used for general requests.
+- If linked tickets cannot be loaded in Device or Stock Details, you can retry loading the list instead of seeing an empty result.
+- Service Desk reporting explains how to check the saved reporting period when a change cannot be confirmed.
 
 ## Audit Trail
 
@@ -115,10 +118,11 @@ No new features have been introduced, and the database structure remains unchang
 - Corrected the display of the default Display Name guidance.
 - Improved error messages and accessibility when configuring multi-factor authentication (MFA).
 - Error messages remain visible whilst corrections are checked.
+- My Equipment now announces an unavailable equipment detail and explains how to try loading it again.
 
 ## Users And Permissions
 
-- Clearer error messages when creating or renaming a Role using a name that already exists.
+- Clearer error messages when creating or renaming a Role using a name that already exists. Department and Role duplicate-name checks now also recognise differences in the capitalisation of accented letters; saved names and relationships are unchanged.
 - The temporary password form shows missing or mismatched entries beside the affected field and keeps the message visible until the entries are corrected.
 - After a Role change is saved, the message explains which email notices were queued. It does not imply they were delivered and points to Email Settings if you need to check delivery setup.
 
@@ -126,7 +130,7 @@ No new features have been introduced, and the database structure remains unchang
 
 - During first-time setup, a reserved name is explained beside **Username**. The error stays visible if another reserved name is entered, and keyboard focus remains distinct from the red error border.
 
-- If Sign In loses its connection, it gives a plain-language message rather than a browser error.
+- If Sign In loses its connection, it gives a plain-language message rather than a browser error. Missing required entries during Sign In, setup and password recovery show persistent feedback beside the relevant field.
 
 ## Help And Guides
 

@@ -163,7 +163,7 @@ The held total does not change. For individually tracked equipment, the saved re
 
 ![Laptop stock readiness editor showing one unregistered Ready unit, one returned registered unit and the registered-Device readiness safeguard.](../v2.2/screenshots/batch-7c/returned-device-readiness-protection.png)
 
-*The returned registered Device cannot be made Ready by increasing the stock item’s receipt-readiness total. Its own Prepare Returned Equipment checks are required; this out-of-range draft is discarded.*
+*The returned registered Device cannot be made Ready by increasing the stock item’s receipt-readiness total. Its own Prepare Returned Equipment checks are required; this out-of-range draft is discarded. The combined stock total is now labelled Awaiting Checks Or Preparation; individual stock states are separate.*
 
 ## Set A Minimum Stock Level
 
@@ -197,9 +197,9 @@ Use [Movement History and Correct Movement](IT-Assets-Correct-Movement.md) to in
 
 Keep notes factual and relevant to equipment handling. Supplier names, serials, asset tags and staff-related movement information may be sensitive; avoid passwords or unrelated personal information. The server checks permission and stock state again when saving, so an open form does not preserve rights that have since been removed.
 
-![Receipt History showing DEMO-104 two-laptop delivery, checks and Northlight association.](../v2.2/screenshots/batch-7c/receipt-history.png)
+![Receipt History showing the receipt of two Northlight Aster Travel 14 laptops, its date, recorded actor, Supplier and readiness changes.](../v2.2/screenshots/batch-7c/receipt-history.png)
 
-*The original two-laptop receipt is saved with its checks, date, Sam and Supplier. Later associations and readiness history are separate records.*
+*The original two-laptop receipt is saved with its checks, date, Sam and Supplier. Later associations and readiness history are separate records. The combined stock total is now labelled Awaiting Checks Or Preparation; individual stock states are separate.*
 
 ## Related Guidance
 

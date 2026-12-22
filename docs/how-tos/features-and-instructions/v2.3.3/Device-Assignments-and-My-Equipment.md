@@ -223,7 +223,7 @@ Devices and IT Assets obey independent feature switches. Disabling one hides its
 
 **No Matching Equipment** means the filters excluded the records already available to you: select **Clear Filters**. **No Equipment Available** means no current records were returned for that personal or Department section. Missing manufacturer/model/serial fields show **Not Recorded**; a Laptop or Workstation PC with no eligible recorded software shows **No installed software is recorded for this Device.** These are recorded inventory facts, not live detection results.
 
-Details reloads authorised equipment before displaying it. A changed assignment or Department membership can produce **Equipment details could not be loaded or are no longer available.** Close it, reopen My Equipment and check with IT. A row in an older page does not give you continued access. Caffoot Lite cannot take back information someone has already seen or captured.
+Details reloads authorised equipment before displaying it. A failed read or changed assignment or Department membership can produce **Equipment details could not be loaded or are no longer available. Close and reopen Details to try again.** If the equipment is still unavailable, check your current My Equipment list and ask IT to review access. A row in an older page does not give you continued access. Caffoot Lite cannot take back information someone has already seen or captured.
 
 Removing general Devices/IT Assets Read does not, by itself, remove an active linked person's personal My Equipment access. It removes the corresponding general inventory permission; self-service still follows current custody, membership, feature switches and valid sign-in. Role/permission changes can revoke sessions, requiring a fresh sign-in. Disabling the account ends its sessions and blocks all authenticated access. Disabling Devices hides Device records and Device-linked accessories; independently issued IT Assets remain subject to IT Assets being enabled. Disabling IT Assets hides its issues while enabled Devices can remain visible.
 
@@ -269,7 +269,7 @@ Marking Priya **Left Company** disables her linked login, revokes its sessions/p
 
 *In this alternative handover example, AST-LAP-014 moves from Alex to Accounts. Alex remains an Accounts member, so the refreshed list shows it under Shared With My Department rather than Assigned To Me. The illustrated equipment view is historical. Current controls and brief labels use the capitalisation shown in the steps above.*
 
-![Equipment Details displaying Equipment details could not be loaded or are no longer available after Priya lost Accounts membership.](../v2.2/screenshots/batch-7e/r2-equipment-details-denied.png)
+![Earlier Equipment Details showing an unavailable equipment message after Priya lost Accounts membership.](../v2.2/screenshots/batch-7e/r2-equipment-details-denied.png)
 
 *After Priya moves from Accounts to Sales, the Accounts printer is no longer available to her. Opening Details from an older list checks current access and displays the unavailable message; refresh the list to see current equipment.*
 

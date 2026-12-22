@@ -30,7 +30,7 @@ A successful test means SMTP accepted that test message for sending. It does not
 
 ![Email Settings showing SMTP server, connection security, sender identity, IT Support Email Address and the test-email controls.](../../../development-handovers/evidence/service-desk-notifications/email-settings-desktop-light.png)
 
-*Configure the outgoing server and sender, save the settings, then send a test to a mailbox you control.*
+*Configure the outgoing server and sender, save the settings, then send a test to a mailbox you control. The earlier figure uses Service Desk Notifications and Configured SMTP Required; the current labels are Service Desk Email Notifications and Configuration Of SMTP Is Required.*
 
 ## Open Email Templates
 

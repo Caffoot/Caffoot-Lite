@@ -94,7 +94,7 @@ Document pools through individual subnet editing. An IP Address Block has no DHC
 Consider this fictional documentation example; substitute your approved real network plan: CIDR **192.0.2.0/24**, name **Lab Network**, purpose **LAN**, optional VLAN **50**, gateway **192.0.2.1**.
 
 1. Open **IT → IPAM** and select **Add Subnet** in the header. The form opens directly for a network.
-2. Under **Subnet Details**, enter **Subnet Name**, for example *Lab Network*, and **Network Range (CIDR)**, for example `192.0.2.0/24`. Addressable prefixes are /23–/30. Names must be unique ignoring case and outer spaces; historical duplicates remain usable until deliberately renamed.
+2. Under **Subnet Details**, enter **Subnet Name**, for example *Lab Network*, and **Network Range (CIDR)**, for example `192.0.2.0/24`. Addressable IPv4 prefixes are /23–/30. For IPv6, use [Record Individual IPv6 Addresses](#record-individual-ipv6-addresses). Names must be unique ignoring case and outer spaces; historical duplicates remain usable until deliberately renamed.
 3. Explicitly select **LAN**, **Management** or **VPN** in **Subnet Purpose**.
 4. In **Default Gateway**, choose **Gateway Configured** for this example and enter `192.0.2.1` in **Gateway IP**. A suggestion is guidance, not a saved address: enter and check the actual usable host address. For an isolated network choose **No Gateway**; if you have not established its gateway, choose **Not Yet Known** and read the uncertainty guidance.
 5. Open **Optional Details** only when needed. Leave **VLAN ID** blank or enter 1–4094; 0 does not mean unassigned. Optionally select a **Network Group**, a containing **Parent IP Address Block**, or enter a **Description**. Open **DHCP And DNS Servers** underneath to document services or a pool. **No Network Group** and **No IP Address Block** are valid independent choices.
@@ -108,7 +108,7 @@ Consider this fictional documentation example; substitute your approved real net
 ### Create An IP Address Block
 
 1. With IPAM Edit, open **Organise Networks → Create IP Address Block**.
-2. Enter **IP Address Block Name**, for example *Training Networks*, and an aligned **IP Address Block CIDR**, for example `192.0.2.0/24`. A block can be broader than the addressable /23–/30 sizes.
+2. Enter **IP Address Block Name**, for example *Training Networks*, and an aligned **IP Address Block CIDR**, for example `192.0.2.0/24`. An IPv4 block can be broader than the addressable IPv4 /23–/30 sizes.
 3. Under **Optional Details**, leave **Parent IP Address Block** at **No IP Address Block**, or choose a strictly larger containing block. Optionally enter a Description. Blocks have no gateway, VLAN or Network Group membership.
 4. Choose **Save IP Address Block**, then select the **IP Address Blocks** view. The new block starts with no linked subnets or smaller blocks. Existing networks within its address range are not linked automatically. **Cancel** leaves inventory unchanged.
 
@@ -146,10 +146,10 @@ Choose a containing block or set **Parent IP Address Block** to **No IP Address 
 
 ## Add Multiple Subnets
 
-1. Select **Add Multiple Subnets**. Under **Create Your Subnets**, enter **Starting Network Address**, **Subnet Size (/Prefix)** (/23–/30) and **Number Of Subnets** (1–50). For **Suggested Gateway**, choose **First Usable IP**, **Last Usable IP** or **No Suggestion**.
+1. To add IPv4 subnets in bulk, select **Add Multiple Subnets**. Under **Create Your Subnets**, enter **Starting Network Address**, **Subnet Size (/Prefix)** (/23–/30) and **Number Of Subnets** (1–50). For **Suggested Gateway**, choose **First Usable IP**, **Last Usable IP** or **No Suggestion**.
 2. Under **Subnet Spacing**, leave **Consecutive** for adjacent ranges, choose **Every 10th Subnet** for ten subnet-sized steps (for /24: .10, .20, .30), or choose **Custom CIDRs** to edit each range in the preview. Guidance accounts for the Every 10th span. Custom ranges are checked individually.
 3. If needed, open **Address Block & Private Range Planning (Optional)** below the main fields. Choose an existing or a new block, use **Private Range Quick-Fill (Optional)**, or select one **Network Group (Optional)**. A group is independent of the block. The planner starts collapsed and nothing is created until Save. Capacity guidance shows how many equal-sized ranges fit a parent and can suggest a prefix without changing it. A broader /16 block is different from an addressable child prefix. Theoretical capacity does not mean those ranges are free: check the starting address, containment and existing inventory.
-4. Select **Preview Subnets**. Give every row a unique name, explicitly selected purpose and **Default Gateway** state. VLAN and Description are optional. Gateway IP is shown only for **Gateway Configured**; an optional convention suggests a value after that explicit choice. Check or override it for each row. **No Gateway** and **Not Yet Known** apply to every purpose. Custom CIDRs must be aligned /23–/30 ranges without overlaps.
+4. Select **Preview Subnets**. Give every row a unique name, explicitly selected purpose and **Default Gateway** state. VLAN and Description are optional. Gateway IP is shown only for **Gateway Configured**; an optional convention suggests a value after that explicit choice. Check or override it for each row. **No Gateway** and **Not Yet Known** apply to every purpose. Custom IPv4 CIDRs must be aligned /23–/30 ranges without overlaps.
 5. Correct the visible field/row errors. Back lets you revise generation settings; manual gateways remain and are rechecked. Custom CIDRs survive Back with the same start/prefix/mode; changing those generation settings explicitly recalculates ranges.
 6. Review the entire set and select **Save [number] Subnets** (or the singular equivalent). The optional new parent and all subnets save together, or none save. A failed row is never skipped silently. **Cancel** discards the unsaved batch. If the save is rejected, read the reason and correct the preview. If Caffoot Lite cannot confirm the result, check the saved subnets or their history before trying again. The preview stays open in either case.
 

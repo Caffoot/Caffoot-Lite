@@ -111,12 +111,12 @@ For a lifecycle review, enable Equipment Lifecycle and use **Lifecycle Settings*
 
 ## Understand Basic And Managed IP Addresses
 
-An IPv4 address is a four-part number such as the fictional `192.0.2.10`. A **subnet** is a managed network range, such as `192.0.2.0/24`; `/24` describes the size of that range. A **basic address** records a Device's IP without creating an IPAM allocation. A **managed address** has the normal IPAM relationship and allocation safeguards.
+An IPv4 address is a four-part number such as the fictional `192.0.2.10`. An IPv6 address can look like `2001:db8:20::43`. A **subnet** is a managed network range, such as `192.0.2.0/24` or `2001:db8:20::/64`; the prefix describes the size of that range. A **basic address** records a Device's IP without creating an IPAM allocation. A **managed address** has the normal IPAM relationship and allocation safeguards.
 
 | Device Address State | What You Can Do |
 | --- | --- |
 | No primary IP | Save the Device without an address, with IPAM on or off. |
-| Basic, with IPAM off | Enter or change an optional valid IPv4 address using Devices Edit, without configuring a subnet. |
+| Basic, with IPAM off | Enter or change an optional valid IPv4 or IPv6 address using Devices Edit, without configuring a subnet. Use the address-family choice in Networking for IPv6. |
 | Basic, with IPAM on | Continue editing the same basic address using Devices Edit. A normal Save does not link it, even if a matching subnet now exists. |
 | Managed, with IPAM off | Read the existing address on the Device. It is protected from editing and its allocation is retained. |
 | Managed, with IPAM on | Use the established managed-IP controls and required IPAM Edit permission for address changes. |

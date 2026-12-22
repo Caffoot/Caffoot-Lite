@@ -1,6 +1,6 @@
 # IT Assets: Correct Stock Movement
 
-Correct Movement in Caffoot Lite v2.2.1 preserves quantity and permanent-history safeguards. Use the [user guide](../how-tos/features-and-instructions/v2.2/IT-Assets-Correct-Movement.md) for procedures and the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md) for verification limits. The implementation is in [stock_corrections.py](../../backend/stock_corrections.py).
+Correct Movement preserves quantity and permanent-history safeguards in Caffoot Lite v2.3.3. Use the [current user guide](../how-tos/features-and-instructions/v2.3.3/IT-Assets-Correct-Movement.md) for procedures and the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md) for the earlier verification limits. The implementation is in [stock_corrections.py](../../backend/stock_corrections.py).
 
 ## Presentation And Shared Controls
 

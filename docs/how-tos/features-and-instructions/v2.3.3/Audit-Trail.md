@@ -19,7 +19,7 @@ For example, a Staff Member named Casey Reed may later be renamed Casey Morgan. 
 
 ![All Activity with search and filter controls and saved Staff events for Alex Reed and Alex Morgan.](../../../development-handovers/evidence/stage-6-6-batch-2/screenshots/audit-all-activity-desktop-light.png)
 
-*Search and filter saved events, then choose View Details on the relevant row. The current labels are Performed By and Clear Filters.*
+*Search and filter saved events, then choose View Details on the relevant row. The current labels are Performed By and Clear Filters. In this older figure, People Represented is now labelled Recorded Users.*
 
 ## Understand The Affected Record
 
@@ -113,7 +113,7 @@ If your access does not permit the original values, the existing **No paired bef
 
 ![Audit Trail History By Record showing a selected fictional record and the View Event Details action.](../v2.3.1/screenshots/0c8d85d-wording/474-history-by-record-light-1440.png)
 
-*Select a record on the left to inspect its events and open their details. The current event label is Account Disabled.*
+*Select a record on the left to inspect its events and open their details. The current event label is Account Disabled; the People Represented card in this older figure is now labelled Recorded Users.*
 
 Each event shows its heading, actor, time in UTC and recorded label. Use **View Event Details** to inspect the saved entry. On a wide screen the button sits to the right; on a narrow screen it appears below the event text. Search, event counts and historical grouping are unchanged.
 

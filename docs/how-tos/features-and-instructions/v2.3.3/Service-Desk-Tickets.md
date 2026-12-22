@@ -175,7 +175,7 @@ For Department tickets, other authorised current members can read your replies a
 | --- | --- |
 | General IT Request | The original requester can see it using the same active account linked to the original Staff record. Authorised IT staff can see it in the IT queue. It is not shared with the Department. |
 | Assigned directly to you | You can see eligible employee-visible tickets from your current personal assignment in **My Tickets**. |
-| Assigned to your current Department | Verified current members of that Department can see eligible employee-visible content for the current assignment in **Department Tickets**. A ticket you raise for shared equipment appears in the Department view. |
+| Assigned to your current Department | Current members of that Department with an active linked Staff record, a valid sign-in and required MFA can see eligible employee-visible content for the current assignment in **Department Tickets**. Email verification is not required to read an authorised ticket. A ticket you raise for shared equipment appears in the Department view. |
 | Unassigned or assigned to someone else | An authorised IT technician can handle the ticket within their equipment permissions. |
 
 A new Department member can see eligible conversations from the same ongoing Department assignment. If you leave that Department, access through its membership ends, including access to tickets you raised there. IT keeps the ticket history. Internal notes, internal hold explanations and attachments to internal messages are restricted to authorised technicians.
@@ -268,7 +268,7 @@ With **Service Desk Read** or **Edit**, open **IT → Service Desk**. The report
 
 1. Use **Current Workload** for live **Open**, **In Progress** and **On Hold** totals. Select a card to filter the **Ticket Queue**. Changing the reporting period leaves these workload totals at their current live values.
 2. Under **Service Desk Activity**, choose **Today**, **Last 7 Days**, **Last 30 Days**, **This Month**, **This Year** or **Custom Date Range** in **Reporting Period**. The first visit uses **This Month**. The app remembers each technician’s selection and last valid custom dates, including both visible **From** and **To** values after signing out and back in. The rolling periods include today and the preceding 6 or 29 calendar days.
-3. For **Custom Date Range**, enter both **From** and **To**. Both dates are included, and **To** must be on or after **From**. The figures update when both dates are valid. Reporting dates follow the installation time zone.
+3. For **Custom Date Range**, enter both **From** and **To**. Both dates are included, and **To** must be on or after **From**. The figures update when both dates are valid. Reporting dates follow the installation time zone. If Caffoot Lite cannot confirm a reporting-period change, reload the report and check its saved period before trying again.
 4. Read **Tickets Created**, **Closure Events**, **Tickets Reopened** and **Average Resolution Time**. Then read **Technician Activity** for **Work Started** and **Tickets Closed** in the same period.
 
 ![Service Desk showing Current Workload, a Custom Date Range, activity totals and Technician Activity.](../../../development-handovers/evidence/milestone-01-service-desk-corrections/restored-populated-dates.png)
@@ -364,7 +364,7 @@ Historical capture provenance: supplied and approved by Steve, 4 December 2026; 
 
 - In **IT → Devices → Device Inventory**, open the Device and select the **Tickets** tab. Select a linked ticket to open its details. Closing the ticket returns you to the same page of the Device’s **Tickets** tab.
 - In **IT → IT Assets → Stock Inventory**, open the stock item and find **Linked Tickets** in **Stock Item Details**. Individually tracked stock can show tickets for its non-Device units. For equipment registered as a Device, use the Device’s own details.
-- The Device **Tickets** tab and stock item **Linked Tickets** section require Service Desk Read as well as access to the equipment. If the list is empty, check the equipment record before asking an administrator to review access.
+- The Device **Tickets** tab and stock item **Linked Tickets** section require Service Desk Read as well as access to the equipment. If the list is empty, check the equipment record before asking an administrator to review access. If the message says Linked tickets could not be loaded, choose **Retry**. A failed load is not evidence that no tickets exist; unavailable or unauthorised tickets remain hidden.
 
 ![Printer-015 Device Details with the Tickets tab selected and ticket-reference buttons and Open status badges.](../../../development-handovers/evidence/it-service-desk/device-linked-tickets-desktop-light.png)
 

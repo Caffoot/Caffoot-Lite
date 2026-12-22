@@ -81,7 +81,7 @@ Moving someone from Accounts to Sales changes which shared Department equipment 
 | Overview | Department Name, Status and New Membership availability. Staff, Shared Devices and IT Assets summaries require independent access. **Not Available** is not a zero count. |
 | Staff Members | Current members, including Left Company Staff whose membership is retained. Change membership through the Staff form. |
 | Equipment | Devices shared with the Department and outstanding IT Assets issued to it, followed by recorded equipment history. A Device shared with Sales and Accounts appears in both Departments and opens the same inventory record. Its outstanding explicitly associated accessories appear with the same current Departments when you have Devices and IT Assets access. Personally assigned Staff equipment is excluded. |
-| History | Available recorded Department changes and authorised equipment activity, with dates and responsible accounts. Visibility depends on access to the existing history/equipment services. An empty state does not prove no changes have occurred. |
+| History | Available recorded Department changes and authorised equipment activity, with dates and responsible accounts. Visibility depends on access to the existing history/equipment services. An empty state does not prove no changes have occurred. If some authorised activity could not be loaded, reopen Details to retry. |
 
 The IT Assets summary counts outstanding issued quantities; it is not stock physically held by IT. Equipment dates and history remain on their original records, rather than being copied into a separate Department inventory.
 
@@ -113,7 +113,7 @@ A saved addition gives eligible Finance members access to employee-visible Devic
 
 ![Manage Departments with no selected Department and Select at least one Department rejection.](../v2.2/screenshots/batch-7d/department-selection-protection.png)
 
-*Manage Departments rejects an empty selection. This is a selection change within the same physical custody, not a return/reissue or transfer of the printer.*
+*Manage Departments rejects an empty selection. This older figure illustrates the custody safeguard, not the current feedback: the current form shows one error beside the Department choice without a duplicate notification. This is not a return, reissue or transfer of the printer.*
 
 ## Assign Shared Equipment
 

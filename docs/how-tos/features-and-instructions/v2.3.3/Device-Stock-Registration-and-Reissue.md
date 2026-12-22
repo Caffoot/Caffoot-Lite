@@ -46,7 +46,7 @@ See the [full stock-intake guide](IT-Assets-Stock-Intake.md) for partial checks,
 
 1. Open **IT → Devices → Add Device**. On the **General** tab, choose the **Brand New** button marked **Get From Stock**.
 2. Under **Ready Unregistered Computer Stock**, select the correct batch. The list shows its actual unregistered Ready quantity. It excludes already registered Devices, awaiting equipment, issued stock and written-off stock.
-3. Verify the prefilled physical Device Type, Manufacturer and Model. In **Hardware**, check compatible common details such as Processor, memory, storage capacity and Storage Type.
+3. Verify the prefilled physical Device Type, Manufacturer and Model. In **Hardware**, check the prefilled processor, memory and recorded storage capacity, unit and drive type. The stock receipt calls the drive information Storage Type; the Device editor uses its storage controls.
 4. Enter an individual, unique **Device Name**. If you know the genuine **Serial Number**, enter it; otherwise leave it blank. Distinct Devices can have blank serials. Do not use a dummy serial or another machine's serial.
 5. Select the real **Location** on **General** and complete applicable ordinary Device fields. Shared stock does not supply an individual hostname, serial, networking, location, rack placement or recipient. An IP address remains optional.
 6. Review all relevant Device tabs and select **Save Device**.
@@ -155,31 +155,11 @@ Reissue is not a way to reactivate genuinely written-off equipment. A written-of
 
 ## Optional Hardware Details
 
-**Workstation PC, Laptop and physical Server:** Storage Type is optional and separate
-from Storage Size/Unit. Suggested media are HDD, SATA SSD, NVMe SSD and Other.
-Blank means unrecorded; recorded custom/legacy values remain selectable.
+The common **Storage Type**, storage capacity and unit on a stock receipt describe the recorded specification of the batch. When registering a computer, review those values in the Device's **Hardware** tab. On ordinary Workstation PCs and Laptops, the storage controls are **Drive Type**, **Storage Capacity** and **Unit**. Leave unknown details unrecorded.
 
-**Physical Server → Hardware:** select **Record Boot Storage** to document ordinary
-boot drives without requiring ZFS. Under **Boot Storage Source**, choose
-**Independent Boot Drives (ZFS Not Required)**, then record
-Boot Drive Type, Number Of Boot Drives, Capacity Per Drive/Unit and Boot Configuration
-(Single, Mirror or Other). Boot Pool Name is optional. A mirror needs at least two drives.
+On a physical Server, or in Advanced Storage Configuration on a supported Workstation PC or Laptop, choose **Record Boot Storage** if needed and select the actual **Configuration Method**. To add a ZFS pool on a Server or Workstation PC, choose ZFS under **New Storage Configuration**, then **Add Storage**. Use **Add VDEV** to record its groups of drives. Laptop advanced storage supports Boot Storage only. Follow [Record Boot And Additional Storage](Devices.md#record-boot-and-additional-storage) for the exact options, applicable drive-count and layout rules, and pool selection and removal safeguards.
 
-Use **Add Pool** for named ZFS Pools, and **Add VDEV** for each constituent VDEV.
-Record a unique Pool Name, layout, drive count, capacity per drive/unit and Drive Type.
-The accepted layout minimums are Single: one, Mirror: two, RAIDZ1: three, RAIDZ2:
-four and RAIDZ3: five drives. Every Pool needs at least one recorded VDEV.
-
-If the boot drives are already represented by a recorded Pool, choose **Use An
-Existing ZFS Pool** and select that Pool under **Existing ZFS Boot Pool**. This stores
-one reference and does not add another set of boot drives. Verify the choice after
-changing or removing a Pool.
-
-Existing **RAID Type**, **Number Of Hard Drives**, **Storage Size** and **Storage Unit**
-remain independently recorded. Detailed Boot/ZFS information does not calculate,
-overwrite or define those older values. Device Details displays the recorded
-descriptions. These controls document inventory only; they do not manage disks,
-operating systems or real ZFS resources. Workstation PCs can record Boot and Additional Storage; Laptops offer Boot Storage only. See [Devices storage](Devices.md#record-boot-and-additional-storage).
+Previously recorded RAID, drive-count and capacity information is kept with its original meaning. Existing values are not converted simply by opening the editor or saving an unrelated change. Review the saved Device after editing storage. These controls document inventory; they do not manage disks, operating systems or real ZFS resources.
 
 UPS/PDU Manufacturer suggestions include Ubiquiti and the other approved manufacturers.
 They are suggestions, with no added model lists. Existing user-managed entries,

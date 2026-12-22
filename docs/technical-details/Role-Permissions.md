@@ -86,7 +86,7 @@ does not permit use of the section before the MFA check succeeds.
 Cross-section writers retain their own rules. Device properties require Devices
 Edit; managed address changes require IPAM Edit; placement requires Racks Edit.
 Stock registration/association and custody operations check the relevant combined
-rights. Import and Clean Start require enabled Devices, IPAM and Racks and Edit access to each. Clean Start additionally requires an Administrator and deliberate reset confirmation. Employee
+rights. Live legacy import and Clean Start require an Administrator and enabled Devices, IPAM and Racks with Edit access to each. The underlying full-inventory import permission predicate checks those three sections; the HTTP import route separately checks Administrator status. Import requires reviewed replacement confirmation; Clean Start requires deliberate reset confirmation. Employee
 views use current authorised Staff/custody relationships rather than general
 inventory grants. See [Authentication](Authentication-and-Permissions.md) and the
 [code reference](Function-and-Code-Reference.md).

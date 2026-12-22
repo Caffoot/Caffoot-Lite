@@ -70,28 +70,30 @@ The **Ticket Created** email alerts IT when an employee raises a General IT Requ
 
 1. Sign in as an administrator with your authenticator. Open **Settings & Data → Email Settings**. If the settings could not be loaded, select **Retry Loading Email Settings** before editing.
 2. Under **Outgoing Email Settings**, enter the **Server Address**, **Port**, **Connection Security**, SMTP authentication details and **Sender Identity** supplied by your mail administrator. Keep credentials private. If you are editing an existing installation and the SMTP username stays the same, leave **Password** blank to keep the saved password. Select the TLS option your provider requires. [Outgoing email fields and security](Email-Templates-and-Company-Branding.md#configure-outgoing-email-smtp)
-3. Under **Service Desk Notifications**, enter one mailbox in **IT Support Email Address**. For example, use `it-support@example.invalid` for a shared mailbox, or enter the address of the administrator who checks new requests. Give the people who monitor a shared mailbox their own authorised Caffoot Lite accounts. Enter the address alone, without a display name or a list of mailboxes.
+3. Under **Service Desk Email Notifications**, enter one mailbox in **IT Support Email Address**. For example, use `it-support@example.invalid` for a shared mailbox, or enter the address of the administrator who checks new requests. Give the people who monitor a shared mailbox their own authorised Caffoot Lite accounts. Enter the address alone, without a display name or a list of mailboxes.
 4. Select **Save Email Settings**. If the address is rejected, correct it and save again. **Discard Changes** reloads the last saved settings. To stop **Ticket Created** mail, clear the address and save. The other approved events use their own eligible recipients.
 5. Under **Send A Test Email**, enter your IT mailbox in **Recipient Email Address** and select **Send Test Email**. Check the mailbox and its junk folder. A successful connection test means your mail server accepted the test for sending. It can still take time to reach the mailbox. Wait at least 30 seconds between tests.
 6. Use the [Ticket Created template instructions](Email-Templates-and-Company-Branding.md#edit-and-publish-ticket-created) to review or publish the wording. In a test installation with a mailbox you control, have a Staff Member create one ticket for a personal item and one for a shared Department item. Check the references in the IT mailbox and open each link with an authorised technician account. Creating a ticket from **IT → Service Desk** creates a queue entry without that alert.
 
 ![Email Settings with an example IT Support Email Address beneath Sender Identity.](../../../development-handovers/evidence/service-desk-notifications/email-settings-desktop-light.png)
 
-*The mailbox field uses the existing outgoing email configuration and Save Email Settings button.*
+*The mailbox field uses the existing outgoing email configuration and Save Email Settings button. This earlier figure uses Service Desk Notifications; the current heading is Service Desk Email Notifications and its capability status reads Configuration Of SMTP Is Required.*
 
 ## Check Which Service Desk Emails Are Sent
 
-| Event | Recipient And Content |
-| --- | --- |
-| Staff Member creates a General IT Request or a personal or Department equipment ticket | The configured IT support mailbox receives the reference, initial Open status and the secure IT link. |
-| A technician assigns or reassigns to a colleague | The receiving technician gets the reference, equipment and secure link. Self-assignment and the move to In Progress generate no separate email. |
-| An employee adds a reply | The currently assigned technician receives the reply and secure link. For an unassigned ticket, the reply stays in the shared IT queue. |
-| IT adds an employee-visible update | The currently authorised employee audience receives the update and secure link. An internal note or edit of an existing message generates no email. |
-| IT places a ticket On Hold | The currently authorised employee audience receives the selected reason and any deliberately employee-visible explanation. Resume generates no email. |
-| IT closes a ticket | The currently authorised employee audience receives the required resolution note and secure link. |
-| An employee or technician reopens a ticket | The retained technician receives the reopening alert if still eligible. The ticket returns to Open and remains in the shared queue even if that technician is unavailable. |
+The table identifies the intended recipient and content of each eligible email, not a guarantee that the mail is queued, accepted or delivered.
 
-Employee and technician recipients need an active account, a verified email address and current ticket access. Employee access also requires an active linked Staff record. Equipment tickets follow current assignment; General IT Requests follow the original requester account and Staff link. For Department equipment, Caffoot Lite sends a separate email to each eligible current member. Previous equipment assignments and former Department memberships give no access. The mail contains a ticket link, and readers must complete sign-in and any required MFA. Ticket files remain inside the protected ticket.
+| Event | Intended Recipient And Content |
+| --- | --- |
+| Staff Member creates a General IT Request or a personal or Department equipment ticket | The configured IT support mailbox: reference, initial Open status and secure IT link. |
+| A technician assigns or reassigns to a colleague | The receiving technician: reference, equipment and secure link. Self-assignment and the move to In Progress generate no separate email. |
+| An employee adds a reply | The currently assigned technician: reply and secure link. For an unassigned ticket, the reply stays in the shared IT queue. |
+| IT adds an employee-visible update | The currently authorised employee audience: update and secure link. An internal note or edit of an existing message generates no email. |
+| IT places a ticket On Hold | The currently authorised employee audience: selected reason and any deliberately employee-visible explanation. Resume generates no email. |
+| IT closes a ticket | The currently authorised employee audience: required resolution note and secure link. |
+| An employee or technician reopens a ticket | The retained technician: reopening alert, if still eligible. The ticket returns to Open and remains in the shared queue even if that technician is unavailable. |
+
+Employee and technician recipients need an active account, a verified email address and current ticket access. Employee access also requires an active linked Staff record. Equipment tickets follow current assignment; General IT Requests follow the original requester account and Staff link. For Department equipment, eligible current members may receive separate emails. Duplicate addresses are suppressed within the same event. Verification of an email address is required for account-based notifications, not for authorised access to the ticket inside Caffoot Lite. Previous equipment assignments and former Department memberships give no access. The mail contains a ticket link, and readers must complete sign-in and any required MFA. Ticket files remain inside the protected ticket.
 
 ## Troubleshoot Missing Ticket Email
 
