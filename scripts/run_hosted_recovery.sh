@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run only from the exact, independently verified protected-main workflow.
-# See #619, comments 7959408017 and 7959714680, for the approved design.
+# See #619, comments 7959408017, 7959714680 and 7962649252.
 set -euo pipefail
 umask 077
 
@@ -14,9 +14,7 @@ case "$phase" in prepare|rehearse|cleanup) ;; *) exit 1 ;; esac
    "$TRIGGERING_ACTOR" == sdelnevo && "$GITHUB_RUN_ATTEMPT" == 1 &&
    "$GITHUB_WORKFLOW_SHA" =~ ^[a-f0-9]{40}$ && "$GITHUB_WORKFLOW_SHA" == "$GITHUB_SHA" &&
    "$RUNNER_ENVIRONMENT" == github-hosted && "$RUNNER_OS" == Linux ]]
-[[ "$ISSUE" =~ ^[1-9][0-9]*$ && "$APPROVAL" =~ ^[1-9][0-9]*$ &&
-   "$BRANCH" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ && "$REV" =~ ^[a-f0-9]{40}$ &&
-   "$PLATFORM" =~ ^(amd64|arm64)$ &&
+[[ "$RELEASE_VERSION" == v2.3.3 && "$PLATFORM" =~ ^(amd64|arm64)$ &&
    "$GITHUB_RUN_ID" =~ ^[1-9][0-9]*$ ]]
 root=$(realpath -e -- "$RUNNER_TEMP")
 work=$RECOVERY_WORK
@@ -28,7 +26,6 @@ registry=ghcr.io/caffoot/caffoot-lite
 ns="caffoot-recovery-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
 probe_net="$ns-probe-net"
 probe="$ns-probe"
-private_image="caffoot-lite:private-${REV:0:12}"
 unset DOCKER_CONTEXT DOCKER_TLS_VERIFY DOCKER_CERT_PATH DOCKER_API_VERSION BUILDX_BUILDER
 export DOCKER_HOST=unix:///var/run/docker.sock
 docker_local=(docker --host=unix:///var/run/docker.sock)
@@ -54,75 +51,113 @@ stage() {
     printf 'Recovery stage: %s\n' "$1" >&3
 }
 
-approve() {
-    # Read and validate Steve's exact public approval. Never evaluate comment content.
-    python3 -I - <<'PY_APPROVAL'
-import json, os, re, urllib.request
+select_candidate() {
+    # Version-specific approval is maintained in trusted main, not in an
+    # editable comment or in values supplied by the candidate branch.
+    python3 -I - <<'PY_SELECTION'
+import json, os, re, urllib.parse, urllib.request
+
 base = "https://api.github.com/repos/Caffoot/Caffoot-Lite"
+
 def get(path):
-    req = urllib.request.Request(base+path, headers={"Accept":"application/vnd.github+json","User-Agent":"Caffoot-Recovery"})
-    with urllib.request.urlopen(req, timeout=15) as res:
-        return json.load(res)
-issue = int(os.environ["ISSUE"]); cid = int(os.environ["APPROVAL"])
-repo = get("")
-assert repo["full_name"] == "Caffoot/Caffoot-Lite" and repo["visibility"] == "public" and repo["default_branch"] == "main" and repo["fork"] is False
-assert get(f"/issues/{issue}")["state"] == "open"
-c = get(f"/issues/comments/{cid}")
-assert c["issue_url"] == base+f"/issues/{issue}"
-assert c["user"]["id"] == 23073374 and c["user"]["login"] == "sdelnevo"
-assert c["created_at"] == c["updated_at"]
-marker, raw = c["body"].split("\n", 1)
-assert marker == "CAFFOOT_RECOVERY_EXECUTION_APPROVED_V1"
-def unique_fields(pairs):
-    result = {}
-    for key, value in pairs:
-        assert key not in result, "Ambiguous approval field"
-        result[key] = value
-    return result
-a = json.loads(raw, object_pairs_hook=unique_fields)
-assert set(a) == {"repository","branch","candidate","tree","pull_request","platform","contract","source_revision","source_tag","source_manifest","historical_revision","historical_tag","historical_manifest"}
-assert a["repository"] == repo["full_name"]
-assert (a["branch"],a["candidate"],a["platform"]) == (os.environ["BRANCH"],os.environ["REV"],os.environ["PLATFORM"])
-assert re.fullmatch(r"[a-f0-9]{40}", a["tree"])
-assert type(a["pull_request"]) is int and a["pull_request"] > 0
-p = get(f'/pulls/{a["pull_request"]}')
-assert p["state"] == "open" and p["draft"] and not p["merged"]
-assert p["head"]["repo"]["full_name"] == repo["full_name"] and p["base"]["repo"]["full_name"] == repo["full_name"]
-assert p["head"]["ref"] == a["branch"] and p["head"]["sha"] == a["candidate"] and p["base"]["ref"] == "main"
-assert a["contract"] == "37-to-38-historical10"
-assert (a["source_tag"],a["source_revision"]) == ("v2.3.2","a5d5db34b6451a40c68344d48e0662c042280677")
-assert (a["historical_tag"],a["historical_revision"]) == ("v2.1","c3237114108cad9f7d4e57657b6aed5e0091a5ef")
+    request = urllib.request.Request(base + path, headers={
+        "Accept": "application/vnd.github+json", "User-Agent": "Caffoot-Recovery"
+    })
+    with urllib.request.urlopen(request, timeout=15) as response:
+        # A paginated PR result cannot establish uniqueness.
+        assert not response.headers.get("Link")
+        return json.load(response)
+
+version = os.environ["RELEASE_VERSION"]
+platform = os.environ["PLATFORM"]
+# Only the approved release and audit contract are supported. Future releases
+# need their own reviewed mapping and matching published image identities.
+assert version == "v2.3.3"
+issue, expected_pr, contract = 619, 612, "37-to-38-historical10"
+source_tag, source_revision = "v2.3.2", "a5d5db34b6451a40c68344d48e0662c042280677"
+historical_tag, historical_revision = "v2.1", "c3237114108cad9f7d4e57657b6aed5e0091a5ef"
 manifests = {
- "amd64": ("00610e3491266760a2d218316f16c685ffd066e901fef345a0c2bafd4a13cd72","1623a9d1823446e14ae00ceae9be8fa9870a798de1efd1048196d64c1a1eb00b"),
- "arm64": ("7f84861b183c9f464280cd3fbf5fdc402d1b8318d69097f72f72b76c5e363507","c78caaac108eb45e443215e68c071ae31c7da0d89b01d85e01ce3515b62d119e")
+    "amd64": ("00610e3491266760a2d218316f16c685ffd066e901fef345a0c2bafd4a13cd72", "1623a9d1823446e14ae00ceae9be8fa9870a798de1efd1048196d64c1a1eb00b"),
+    "arm64": ("7f84861b183c9f464280cd3fbf5fdc402d1b8318d69097f72f72b76c5e363507", "c78caaac108eb45e443215e68c071ae31c7da0d89b01d85e01ce3515b62d119e"),
 }
-assert (a["source_manifest"],a["historical_manifest"]) == tuple("sha256:"+d for d in manifests[a["platform"]])
-for tag in (a["source_tag"],a["historical_tag"]):
-    rel = get("/releases/tags/"+tag)
-    assert rel["tag_name"] == tag and not rel["draft"] and not rel["prerelease"]
-# Emit separately validated data values, never shell code.
-for k in ("tree","source_revision","source_tag","source_manifest","historical_revision","historical_tag","historical_manifest"):
-    print(a[k])
-PY_APPROVAL
+source_manifest, historical_manifest = ("sha256:" + digest for digest in manifests[platform])
+repository = get("")
+name = "Caffoot/Caffoot-Lite"
+assert repository["full_name"] == name and repository["visibility"] == "public"
+assert repository["default_branch"] == "main" and repository["fork"] is False
+audit = get(f"/issues/{issue}")
+assert audit["number"] == issue and audit["state"] == "open" and "pull_request" not in audit
+
+def validate_pr(pull):
+    assert pull["number"] == expected_pr and pull["state"] == "open" and pull["draft"] is True
+    assert pull["head"]["repo"]["full_name"] == name and pull["base"]["repo"]["full_name"] == name
+    assert pull["head"]["ref"] == version and pull["base"]["ref"] == "main"
+    assert re.fullmatch(r"[a-f0-9]{40}", pull["head"]["sha"])
+    return pull["head"]["sha"]
+
+query = urllib.parse.urlencode({"state": "open", "head": f"Caffoot:{version}", "base": "main", "per_page": 100})
+pulls = get("/pulls?" + query)
+assert isinstance(pulls, list) and len(pulls) == 1
+candidate = validate_pr(pulls[0])
+pull = get(f"/pulls/{expected_pr}")
+assert pull["merged"] is False and validate_pr(pull) == candidate
+branch = get("/git/ref/heads/" + version)
+assert branch["ref"] == "refs/heads/" + version
+assert branch["object"]["type"] == "commit" and branch["object"]["sha"] == candidate
+commit = get("/git/commits/" + candidate)
+assert commit["sha"] == candidate
+tree = commit["tree"]["sha"]
+assert re.fullmatch(r"[a-f0-9]{40}", tree)
+for tag in (source_tag, historical_tag):
+    release = get("/releases/tags/" + tag)
+    assert release["tag_name"] == tag and release["draft"] is False and release["prerelease"] is False
+# Fixed field order and typed values; never write shell code or raw API text.
+for value in (version, issue, expected_pr, candidate, tree, platform, contract,
+              source_revision, source_tag, source_manifest,
+              historical_revision, historical_tag, historical_manifest):
+    print(value)
+PY_SELECTION
 }
 
-load_approval() {
+load_binding() {
     local -a values
-    mapfile -t values <"$work/approved-values"
-    [[ "${#values[@]}" == 7 ]]
-    approved_tree=${values[0]}
-    source_rev=${values[1]}
-    source_tag=${values[2]}
-    source_manifest=${values[3]}
-    historical_rev=${values[4]}
-    historical_tag=${values[5]}
-    historical_manifest=${values[6]}
-    [[ "$approved_tree" =~ ^[a-f0-9]{40}$ &&
+    local digest kind
+    kind=$(path_kind "$work/candidate-binding") || return 1
+    [[ "$kind" == file && "${RECOVERY_CANDIDATE_RECEIPT:-}" =~ ^[a-f0-9]{64}$ ]] || return 1
+    digest=$(sha256sum -- "$work/candidate-binding" | cut -d ' ' -f1) || return 1
+    [[ "$digest" == "$RECOVERY_CANDIDATE_RECEIPT" ]] || return 1
+    mapfile -t values <"$work/candidate-binding" || return 1
+    [[ "${#values[@]}" == 13 ]] || return 1
+    BRANCH=${values[0]}
+    ISSUE=${values[1]}
+    PULL_REQUEST=${values[2]}
+    REV=${values[3]}
+    approved_tree=${values[4]}
+    source_rev=${values[7]}
+    source_tag=${values[8]}
+    source_manifest=${values[9]}
+    historical_rev=${values[10]}
+    historical_tag=${values[11]}
+    historical_manifest=${values[12]}
+    [[ "$BRANCH" == "$RELEASE_VERSION" && "${values[5]}" == "$PLATFORM" &&
+       "${values[6]}" == 37-to-38-historical10 &&
+       "$ISSUE" =~ ^[1-9][0-9]*$ && "$PULL_REQUEST" =~ ^[1-9][0-9]*$ &&
+       "$REV" =~ ^[a-f0-9]{40}$ && "$approved_tree" =~ ^[a-f0-9]{40}$ &&
        "$source_rev" =~ ^[a-f0-9]{40}$ && "$historical_rev" =~ ^[a-f0-9]{40}$ &&
        "$source_tag" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?$ && "$historical_tag" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?$ &&
-       "$source_manifest" =~ ^sha256:[a-f0-9]{64}$ && "$historical_manifest" =~ ^sha256:[a-f0-9]{64}$ ]]
+       "$source_manifest" =~ ^sha256:[a-f0-9]{64}$ && "$historical_manifest" =~ ^sha256:[a-f0-9]{64}$ ]] || return 1
     published37="$registry@$source_manifest"
     published10="$registry@$historical_manifest"
+    private_image="caffoot-lite:private-${REV:0:12}"
+}
+
+recheck_binding() {
+    # Never replace the original receipt with a newer branch or PR head.
+    load_binding || return 1
+    select_candidate >"$work/candidate-recheck" || return 1
+    cmp --silent "$work/candidate-binding" "$work/candidate-recheck" || return 1
+    load_binding || return 1
+    check_candidate
 }
 
 tag_commit() {
@@ -131,12 +166,14 @@ tag_commit() {
         awk '$2 ~ /\^\{\}$/ {peeled=$1} $2 !~ /\^\{\}$/ {plain=$1} END {print (peeled ? peeled : plain)}'
 }
 check_candidate() {
-    [[ "$(git ls-remote "$repo" "refs/heads/$BRANCH" | cut -f1)" == "$REV" ]]
-    cd "$work/repo"
-    [[ "$(git rev-parse HEAD)" == "$REV" &&
-       "$(git rev-parse HEAD^{tree})" == "$approved_tree" &&
-       "$(git branch --show-current)" == "$BRANCH" ]]
-    local status
+    local remote head tree branch status
+    remote=$(git ls-remote "$repo" "refs/heads/$BRANCH") || return 1
+    [[ "$remote" == "$REV"$'\t'"refs/heads/$BRANCH" ]] || return 1
+    cd "$work/repo" || return 1
+    head=$(git rev-parse HEAD) || return 1
+    tree=$(git rev-parse HEAD^{tree}) || return 1
+    branch=$(git branch --show-current) || return 1
+    [[ "$head" == "$REV" && "$tree" == "$approved_tree" && "$branch" == "$BRANCH" ]] || return 1
     status=$(git status --porcelain) || return 1
     [[ -z "$status" ]]
 }
@@ -324,15 +361,23 @@ preflight() {
 }
 
 prepare() {
+    local source_commit historical_commit remote binding_kind
     stage authorisation
-    approve >"$work/approved-values"
-    load_approval
-    [[ "$(tag_commit "$source_tag")" == "$source_rev" &&
-       "$(tag_commit "$historical_tag")" == "$historical_rev" ]]
+    binding_kind=$(path_kind "$work/candidate-binding")
+    [[ -z "${RECOVERY_CANDIDATE_RECEIPT:-}" && "$binding_kind" == absent ]]
+    select_candidate >"$work/candidate-binding"
+    RECOVERY_CANDIDATE_RECEIPT=$(sha256sum -- "$work/candidate-binding" | cut -d ' ' -f1)
+    export RECOVERY_CANDIDATE_RECEIPT
+    load_binding
+    printf 'RECOVERY_CANDIDATE_RECEIPT=%s\n' "$RECOVERY_CANDIDATE_RECEIPT" >>"$GITHUB_ENV"
+    source_commit=$(tag_commit "$source_tag")
+    historical_commit=$(tag_commit "$historical_tag")
+    [[ "$source_commit" == "$source_rev" && "$historical_commit" == "$historical_rev" ]]
     stage candidate
-    [[ "$(git ls-remote "$repo" "refs/heads/$BRANCH" | cut -f1)" == "$REV" ]]
+    remote=$(git ls-remote "$repo" "refs/heads/$BRANCH")
+    [[ "$remote" == "$REV"$'\t'"refs/heads/$BRANCH" ]]
     git clone --quiet --branch "$BRANCH" --single-branch "$repo" "$work/repo"
-    check_candidate
+    recheck_binding
     git cat-file -e "$source_rev^{commit}" || git fetch origin "$source_rev"
     stage preflight
     preflight
@@ -359,8 +404,8 @@ prepare() {
 
 load_daemon() {
     local -a values
-    mapfile -t values <"$work/daemon"
-    [[ "${#values[@]}" == 2 ]]
+    mapfile -t values <"$work/daemon" || return 1
+    [[ "${#values[@]}" == 2 ]] || return 1
     engine=${values[0]}
     docker_root=${values[1]}
     [[ -n "$engine" && "$docker_root" == /* ]]
@@ -760,10 +805,7 @@ PY_RECEIPT
 rehearse() {
     stage revalidate-authorisation
     [[ -f "$work/prepared" && -f "$work/engine-approved" ]]
-    approve >"$work/approval-recheck"
-    cmp --silent "$work/approved-values" "$work/approval-recheck"
-    load_approval
-    check_candidate
+    recheck_binding
     load_daemon
     load_images
     verify_engine_images
@@ -772,9 +814,7 @@ rehearse() {
     isolate
     probe_isolation
     stage direct37
-    check_candidate
-    approve >"$work/approval-recheck"
-    cmp --silent "$work/approved-values" "$work/approval-recheck"
+    recheck_binding
     verify_namespace
     evidence="$work/direct37"
     mkdir -m 700 "$evidence"
@@ -789,9 +829,7 @@ rehearse() {
     touch "$work/direct37-passed"
     stage historical10
     # Outside the namespace, recheck remote candidate before the second route.
-    check_candidate
-    approve >"$work/approval-recheck"
-    cmp --silent "$work/approved-values" "$work/approval-recheck"
+    recheck_binding
     verify_namespace
     verify_engine_images
     evidence="$work/historical10"
@@ -1036,23 +1074,35 @@ import json, os, pathlib, re, sys
 root = pathlib.Path(sys.argv[1])
 print("## Recovery Rehearsal")
 for label, key, pattern in (
-    ("Candidate", "REV", r"[a-f0-9]{40}"),
+    ("Release version", "RELEASE_VERSION", r"v[0-9]+\.[0-9]+\.[0-9]+"),
     ("Trusted workflow", "GITHUB_WORKFLOW_SHA", r"[a-f0-9]{40}"),
     ("Native platform requested", "PLATFORM", r"amd64|arm64"),
-    ("Steve's approval comment", "APPROVAL", r"[1-9][0-9]*"),
+    ("Steve's authorised dispatch", "GITHUB_ACTOR_ID", r"23073374"),
     ("Run", "GITHUB_RUN_ID", r"[1-9][0-9]*"),
 ):
     v = os.environ[key]
     assert re.fullmatch(pattern,v)
     print(f"- {label}: {v}")
-path = root / "approved-values"
-if path.is_file():
-    values = path.read_text().splitlines()
-    if len(values)==7 and re.fullmatch(r"[a-f0-9]{40}",values[0]):
-        print(f"- Approved tree: {values[0]}")
-    for i, label, fmt in ((1,"Source revision",r"[a-f0-9]{40}"),(3,"Source manifest",r"sha256:[a-f0-9]{64}"),(4,"Historical revision",r"[a-f0-9]{40}"),(6,"Historical manifest",r"sha256:[a-f0-9]{64}")):
-        if len(values)==7 and re.fullmatch(fmt,values[i]):
-            print(f"- {label}: {values[i]}")
+receipt = os.environ.get("RECOVERY_CANDIDATE_RECEIPT")
+if receipt:
+    import hashlib, stat
+    path = root / "candidate-binding"
+    assert stat.S_ISREG(path.lstat().st_mode)
+    raw = path.read_bytes()
+    assert re.fullmatch(r"[a-f0-9]{64}", receipt) and hashlib.sha256(raw).hexdigest() == receipt
+    values = raw.decode().splitlines()
+    assert len(values) == 13
+    for index, label, pattern in (
+        (1, "Audit issue", r"[1-9][0-9]*"), (2, "Release PR", r"[1-9][0-9]*"),
+        (3, "Candidate", r"[a-f0-9]{40}"), (4, "Candidate tree", r"[a-f0-9]{40}"),
+        (6, "Recovery contract", r"37-to-38-historical10"),
+        (7, "Source revision", r"[a-f0-9]{40}"), (9, "Source manifest", r"sha256:[a-f0-9]{64}"),
+        (10, "Historical revision", r"[a-f0-9]{40}"), (12, "Historical manifest", r"sha256:[a-f0-9]{64}"),
+    ):
+        assert re.fullmatch(pattern, values[index])
+        print(f"- {label}: {values[index]}")
+else:
+    print("- Candidate: not bound")
 if (root/"prepared").is_file():
     ids = (root/"images").read_text().splitlines()
     assert len(ids)==3 and all(re.fullmatch(r"sha256:[a-f0-9]{64}",i) for i in ids)
@@ -1117,9 +1167,7 @@ cleanup() {
     fi
     if [[ "$engine_kind" == file ]]; then
         # Reconfirm the exact originally empty daemon before touching resources.
-        load_approval
-        load_daemon
-        if engine_identity_matches; then
+        if load_binding && load_daemon && engine_identity_matches; then
             if session_names >"$work/sessions"; then
                 mapfile -t sessions <"$work/sessions"
                 remove_fixture_resources "${sessions[@]}" || rc=1
