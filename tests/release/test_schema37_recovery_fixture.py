@@ -98,6 +98,91 @@ class Schema37RecoveryFixtureTests(unittest.TestCase):
                 with self.assertRaises(AssertionError):
                     driver.verify_upgrade_table_facts(legacy, changed_digests, projection, current_projection, current_rows)
 
+    def test_current_source_bootstrap_creates_real_onboarding_and_role_state(self):
+        from test_volume_recovery import assemble_recovery_fixture
+        from backend.role_policy import evaluate_role_policy
+        from backend.schema import SCHEMA_VERSION
+        from backend.smtp_settings import public_settings
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            database = root / 'caffoot.sqlite3'
+            def connect():
+                db = sqlite3.connect(database)
+                db.execute('PRAGMA foreign_keys=ON')
+                return db
+            with closing(connect()) as db:
+                initialise_database(db)
+            fixture = {'__name__': 'fixture'}
+            exec(compile(assemble_recovery_fixture(), 'assembled recovery helper', 'exec'), fixture)
+            fixture['connect'] = connect
+            fixture['DATA'] = root
+            fixture['seed_installation']()
+            with closing(connect()) as db:
+                self.assertEqual(db.execute('SELECT max(version) FROM schema_migrations').fetchone(),
+                                 (SCHEMA_VERSION,))
+                self.assertEqual(db.execute('SELECT complete FROM organisation_onboarding').fetchone(), (1,))
+                self.assertEqual(db.execute('SELECT count(*) FROM organisation_features WHERE enabled=1').fetchone(), (6,))
+                self.assertEqual(db.execute('SELECT count(*) FROM accounts').fetchone(), (8,))
+                self.assertEqual(db.execute('SELECT count(*) FROM staff_members WHERE account_id IS NOT NULL').fetchone(), (8,))
+                self.assertEqual(db.execute('SELECT count(*) FROM account_sessions').fetchone(), (0,))
+                self.assertEqual(db.execute('SELECT count(*) FROM account_email_proofs').fetchone(), (1,))
+                for account, level in ((2, 'read'), (3, 'read'), (4, 'read'), (5, 'edit')):
+                    policy = evaluate_role_policy(db, account)
+                    self.assertTrue(policy.mfa_mandatory)
+                    self.assertEqual(policy.mfa_enrolled, account in (4, 5))
+                    self.assertEqual(policy.permissions, {name: level for name in ('Devices', 'IPAM', 'Racks')})
+                self.assertFalse(evaluate_role_policy(db, 6).active)
+                self.assertEqual(evaluate_role_policy(db, 7).permissions, {})
+                self.assertTrue(evaluate_role_policy(db, 8).mfa_enrolled)
+                self.assertEqual(db.execute('PRAGMA integrity_check').fetchall(), [('ok',)])
+                self.assertEqual(db.execute('PRAGMA foreign_key_check').fetchall(), [])
+            self.assertTrue((root / 'account-email-secret.key').is_file())
+            self.assertEqual((root / 'account-email-secret.key').stat().st_mode & 0o777, 0o600)
+            self.assertEqual(public_settings(root / 'smtp-settings.json')['host'], '127.0.0.1')
+
+            # Real login probes append history. Preserve every original event
+            # and reject unexpected new events or sequence changes.
+            from fixtures.volume_recovery import VolumeRecoveryChecks
+            from test_volume_recovery import FUNCTIONAL_AUDIT
+            driver = VolumeRecoveryChecks()
+            def facts():
+                with closing(connect()) as db:
+                    return {
+                        'history': [list(row) for row in db.execute('SELECT id,record_json FROM inventory_change_history ORDER BY id')],
+                        'sequences': [list(row) for row in db.execute('SELECT name,seq FROM sqlite_sequence ORDER BY rowid')],
+                        'features': [list(row) for row in db.execute('SELECT feature,enabled FROM organisation_features ORDER BY feature')],
+                    }
+            before = facts()
+            with closing(connect()) as db:
+                self.assertIsNone(login_session(db, 'disabled', fixture['PASSWORD'],
+                                               mfa_code=code_at(fixture['SECRET'], time.time())))
+                for name, mfa in (('restore-owner', True), ('reader-enrolled', True), ('editor', True),
+                                  ('staff', False), ('staff-voluntary', True)):
+                    token = login_session(db, name, fixture['PASSWORD'],
+                                          mfa_code=code_at(fixture['SECRET'], time.time()) if mfa else None)
+                    self.assertTrue(token)
+                    logout_session(db, token)
+            after = facts()
+            driver.verify_probe_audit(before, after, FUNCTIONAL_AUDIT)
+            from copy import deepcopy
+            for defect in ('prefix', 'unexpected-event', 'target', 'sequence'):
+                with self.subTest(defect=defect):
+                    changed = deepcopy(after)
+                    if defect == 'prefix':
+                        changed['history'][0][1] = '{}'
+                    elif defect == 'unexpected-event':
+                        changed['history'].append(changed['history'][-1][:])
+                    elif defect == 'target':
+                        index = len(before['history'])
+                        event = json.loads(changed['history'][index][1])
+                        event['changes'][0]['targetAccount']['username'] = 'other'
+                        changed['history'][index][1] = json.dumps(event)
+                    else:
+                        changed['sequences'][0][1] += 1
+                    with self.assertRaises(AssertionError):
+                        driver.verify_probe_audit(before, changed, FUNCTIONAL_AUDIT)
+
     def test_populated_views_and_receipts_survive_sqlite_backup_and_exact_replay(self):
         with TemporaryDirectory() as folder:
             original = Path(folder) / 'original.sqlite3'

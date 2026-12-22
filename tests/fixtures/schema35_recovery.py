@@ -20,6 +20,17 @@ def upgrade_facts():
     return facts
 
 
+def audit_facts():
+    """Keep exact original history and sequence rows for private comparisons."""
+    with closing(sqlite3.connect('file:/data/caffoot.sqlite3?mode=ro', uri=True)) as db:
+        db.execute('BEGIN')
+        return {
+            'history': [list(row) for row in db.execute('SELECT id,record_json FROM inventory_change_history ORDER BY id')],
+            'sequences': [list(row) for row in db.execute('SELECT name,seq FROM sqlite_sequence ORDER BY rowid')],
+            'features': [list(row) for row in db.execute('SELECT feature,enabled FROM organisation_features ORDER BY feature')],
+        }
+
+
 def reservation_facts(db, complete=False):
     """Read the preserved four facts, or the exact current reservation row."""
     columns = 'device_id,account_id,expires_at,base_revision'
@@ -74,6 +85,8 @@ if __name__ == '__main__':
         with closing(sqlite3.connect('file:/data/caffoot.sqlite3?mode=ro', uri=True)) as db:
             db.execute('BEGIN')
             print(json.dumps(batch2_replay_facts(db)))
+    elif action == 'audit-facts':
+        print(json.dumps(audit_facts()))
     elif action == 'upgrade-facts':
         print(json.dumps(upgrade_facts()))
     elif action in ('reservation-projection', 'reservation-rows'):
@@ -81,8 +94,6 @@ if __name__ == '__main__':
             print(json.dumps(reservation_facts(db, complete=action == 'reservation-rows')))
     elif action == 'upgrade-locations':
         print(json.dumps(upgrade_locations()))
-    elif action == 'verify-upgrade-security':
-        verify_upgrade_security()
     elif action == 'verify-final-security':
         verify_final_security()
     elif action == 'snapshot':

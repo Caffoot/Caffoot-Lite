@@ -104,25 +104,6 @@ def seed_final():
         print(json.dumps(result))
 
 
-def verify_upgrade_security():
-    from backend.role_policy import evaluate_role_policy
-    from backend.permissions import can_access
-    with closing(connect()) as db:
-        for account in (2, 3):
-            policy = evaluate_role_policy(db, account)
-            assert policy.mfa_mandatory and not policy.mfa_enrolled
-            assert not any(can_access(db, account, section) for section in ('Devices', 'IPAM', 'Racks'))
-        assert evaluate_role_policy(db, 7).permissions == {}
-        for account, level in ((4, 'read'), (5, 'edit')):
-            policy = evaluate_role_policy(db, account)
-            for section in ('Devices', 'IPAM', 'Racks'):
-                assert policy.permissions[section] == level
-                assert can_access(db, account, section)
-        assert db.execute('SELECT count(*) FROM account_password_change_proofs').fetchone() == (0,)
-        assert db.execute('SELECT sum(must_change_password) FROM accounts').fetchone() == (0,)
-    print('Migrated effective permissions, MFA enrolment requirements and security defaults passed')
-
-
 def verify_final_security():
     with closing(connect()) as db:
         assert db.execute('SELECT must_change_password,mfa_confirmed FROM accounts WHERE id=3').fetchone() == (1, 1)
@@ -189,8 +170,6 @@ if __name__ == '__main__':
         seed_final()
     elif action == 'upgrade-facts':
         print(json.dumps(upgrade_facts()))
-    elif action == 'verify-upgrade-security':
-        verify_upgrade_security()
     elif action == 'verify-final-security':
         verify_final_security()
     elif action == 'snapshot':

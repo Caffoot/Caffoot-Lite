@@ -69,7 +69,7 @@ def seed_review():
     from backend.suppliers import save_supplier_operation
 
     with closing(connect()) as db:
-        assert db.execute('SELECT max(version) FROM schema_migrations').fetchone() == (28,)
+        assert db.execute('SELECT max(version) FROM schema_migrations').fetchone() == (RECOVERY_SCHEMA,)
         token = login_session(db, 'restore-owner', PASSWORD, mfa_code=code_at(SECRET, time.time()))
         assert token
         for name in FEATURES:
@@ -99,8 +99,7 @@ def seed_review():
             'operation': 'issue.save', 'supplierId': company['id'], 'revision': company['revision'],
             'data': {'title': 'Example delivery issue', 'description': 'Fictional packing damage'},
         })
-        # Historical helper runs inside its matching image; the current rehearsal
-        # substitutes a schema-38 precondition and uses the actual grant contract.
+        # Match the save contract to the image's database schema.
         if db.execute('SELECT max(version) FROM schema_migrations').fetchone() == (38,):
             from backend.device_edit_reservations import start_device_reservation
             grant=start_device_reservation(db,1,token,'restore-device')
