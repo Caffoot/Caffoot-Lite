@@ -10,6 +10,8 @@ The browser application uses HTML templates, plain JavaScript and local styleshe
 
 `renderInterfaceTemplate` expands explicit `interface-include` markers and numbered `{{slot:n}}` values as strings. It does not escape values or evaluate JavaScript. Callers must use the appropriate escaping before inserting untrusted text into markup. Plain-text DOM updates use `textContent`. HTML escaping and JavaScript-argument serialisation are different operations.
 
+The current My Account template owns the reachable password, MFA, Help and About panels. The older Settings Help/About renderer and its templates remain because the existing release verifier checks its version presentation and immutable guide links; removing that release-tooling dependency requires a separate decision. Obsolete account-first, catalogue and browser-only import markup has been retired; the server's reviewed import and permission checks remain authoritative.
+
 The shell retains the universal modal container and live-region toast. Section navigation replaces the page content and selected page stylesheet rather than loading a second application shell. [application.js](../../interface/application.js) retains inventory calculations, delegated actions, validation, reservations, rights display and central API bridges. Its startup loads session policy and authorised inventory before enabling the corresponding live actions.
 
 ## Module Loading And Shared Callbacks

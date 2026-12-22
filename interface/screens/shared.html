@@ -1,17 +1,3 @@
-<!-- interface-template:shared/browser-storage-warning-1 --><button type="button" data-action="export-backup" class="rounded-lg bg-amber-900 px-4 py-2.5 text-sm font-bold text-white hover:bg-amber-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800 dark:bg-amber-200 dark:text-amber-950 dark:hover:bg-amber-100"><i class="fa-solid fa-download mr-2" aria-hidden="true"></i>Download JSON Backup</button><!-- /interface-template -->
-
-<!-- interface-template:shared/browser-storage-warning-2 --><button type="button" data-action="acknowledge-browser-storage" class="rounded-lg border-2 border-amber-800 px-4 py-2.5 text-sm font-bold hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-800 dark:border-amber-200 dark:hover:bg-amber-900">I Understand — Continue</button><!-- /interface-template -->
-
-<!-- interface-template:shared/browser-storage-warning-3 --><section role="region" aria-label="Important browser storage warning" class="rounded-2xl border-2 border-amber-500 bg-amber-50 p-4 sm:p-5 text-amber-950 dark:border-amber-400 dark:bg-amber-950 dark:text-amber-50 space-y-3">
-                <h3 class="text-lg font-extrabold"><i class="fa-solid fa-triangle-exclamation mr-2" aria-hidden="true"></i>Important: Your Inventory Is Stored In This Browser</h3>
-                <p class="text-sm leading-relaxed"><strong>Your inventory is NOT saved inside Caffoot-Lite.html.</strong> It is stored only in this browser, without automatic cloud backup. Clearing browser data can erase it; changing browser, profile or HTML file location may make it inaccessible.</p>
-                <p class="text-sm font-bold">Keep regular JSON backups outside the browser. Always back up before upgrading, moving, renaming, restoring or resetting Caffoot Lite.</p>
-                <div class="flex flex-wrap gap-3">
-                    {{slot:0}}
-                    {{slot:1}}
-                </div>
-            </section><!-- /interface-template -->
-
 <!-- interface-template:shared/render-section-header-1 --><div class="section-page-header">
                     <div class="header"><div><h1>Devices</h1><p>{{slot:1}}</p></div>
                     <div class="device-header-actions"><button type="button" class="btn btn-primary" data-action="open-device-modal"><svg aria-hidden="true" fill="none" height="17" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="17"><use href="#i-box"></use></svg> Add Device</button></div></div>
@@ -39,32 +25,6 @@
                     <nav class="tabs" role="tablist" aria-label="User management sections">
                     {{slot:0}}
                     </nav></div><!-- /interface-template -->
-
-<!-- interface-template:shared/render-integrity-repair-preview-html-1 --><li class="text-sm text-slate-800 dark:text-slate-200 border-l-4 border-blue-600 pl-3">{{slot:0}} · {{slot:1}} — {{slot:2}}</li><!-- /interface-template -->
-
-<!-- interface-template:shared/render-integrity-repair-preview-html-2 --><ul class="space-y-2">{{slot:0}}</ul><!-- /interface-template -->
-
-<!-- interface-template:shared/render-integrity-repair-preview-html-3 --><li class="text-sm text-slate-800 dark:text-slate-200">{{slot:0}}</li><!-- /interface-template -->
-
-<!-- interface-template:shared/render-integrity-repair-preview-html-4 --><div class="rounded-xl border border-amber-400 p-3 space-y-2"><strong class="text-amber-900 dark:text-amber-200">Manual review required</strong><ul class="space-y-1">{{slot:0}}</ul></div><!-- /interface-template -->
-
-<!-- interface-template:shared/render-integrity-repair-preview-html-5 --><button type="button" data-action="apply-inventory-integrity-repairs" class="px-4 py-2.5 rounded-xl bg-emerald-800 text-white font-semibold">Confirm And Apply Safe Repairs</button><!-- /interface-template -->
-
-<!-- interface-template:shared/render-integrity-repair-preview-html-6 --><div class="space-y-3"><p class="font-semibold text-slate-900 dark:text-white">{{slot:0}} · {{slot:1}} requiring review</p>
-                    {{slot:2}}
-                    {{slot:3}}
-                    {{slot:4}}
-                </div><!-- /interface-template -->
-
-<!-- interface-template:shared/render-integrity-repair-preview-html-7 --><section class="bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-2xl p-5 space-y-4">
-                <h3 class="text-base font-bold text-slate-900 dark:text-white">Integrity Repair Preview</h3>
-                <p class="text-sm text-slate-700 dark:text-slate-200">Preview safe IPAM synchronisation changes before applying them. Conflicting owners, duplicate IPs, orphaned records and rack problems require manual review. No devices or racks are deleted.</p>
-                <div class="flex flex-wrap gap-2">
-                    <button type="button" data-action="preview-inventory-integrity-repairs" class="px-4 py-2.5 rounded-xl bg-blue-800 text-white font-semibold">Preview Repairs</button>
-                </div>
-                {{slot:0}}
-                <p class="text-xs text-slate-600 dark:text-slate-300">Repair previews do not change central inventory. Confirmed changes are saved in SQLite.</p>
-            </section><!-- /interface-template -->
 
 <!-- interface-template:shared/render-inventory-reports-html-1 --><button type="button" data-action="export-selected-inventory-csv" data-report="{{slot:0}}" class="px-3 py-2.5 rounded-xl bg-blue-800 hover:bg-blue-900 text-white font-semibold text-xs"><i class="fa-solid fa-download mr-1"></i>{{slot:1}}</button><!-- /interface-template -->
 
@@ -157,14 +117,3 @@
 <!-- interface-template:shared/render-inline-hardware-quick-add-1 --><div class="device-review-catalogue-actions"><button type="button" class="device-review-smallbtn primary" data-action="device-inline-quick-save" data-kind="<!-- /interface-template -->
 
 <!-- interface-template:shared/caffoot-show-licences-1 --><div class="p-6 space-y-4"><div class="flex items-start justify-between gap-4"><h3 class="text-lg font-bold">Software Licences</h3><button type="button" data-action="close-modal" aria-label="Close software licences" class="settings-action">✕</button></div><div class="text-sm whitespace-pre-wrap break-words">{{slot:0}}</div><div class="flex justify-end"><button type="button" data-action="close-modal" class="settings-action">Close</button></div></div><!-- /interface-template -->
-
-<!-- interface-template:shared/caffoot-update-guide-1 --><div class="p-6 space-y-4"><div class="flex items-start justify-between gap-4"><h3 class="text-lg font-bold text-slate-900 dark:text-white">Safely Update Caffoot Lite</h3><button type="button" data-action="close-modal" aria-label="Close safe update guide" class="settings-action app-modal-close">Close ×</button></div>
-                <ol class="list-decimal pl-6 space-y-3 text-slate-700 dark:text-slate-200">
-                    <li>Download a JSON backup from the current version and keep it outside your browser.</li>
-                    <li>Keep your current HTML file. Download the new <strong>Caffoot-Lite.html</strong> from the official release page into a separate folder.</li>
-                    <li>Open the new file in your usual browser. Moving a file can change which saved inventory the browser can access. Some browsers share storage across local HTML files, so restoring in the new copy may also change inventory visible in the old copy.</li>
-                    <li>Use Settings &amp; Data → Choose backup file if your inventory is missing or out of date. Review the import summary carefully: restoring replaces the inventory visible in that file.</li>
-                    <li>Check your devices, IPAM, subnets and racks before continuing. Keep the old HTML and backup until you are satisfied.</li>
-                </ol><p class="text-sm text-slate-700 dark:text-slate-200">Updates are manual. The application works offline; only checking for releases and downloading a newer file need internet access. A backup from a newer schema may require a newer application.</p>
-                <div class="flex flex-wrap gap-3"><button type="button" data-action="close-modal" class="settings-action" aria-label="Close safe update guide">Close</button><button type="button" data-action="export-backup" class="settings-action">Download JSON Backup</button>
-                <a href="https://github.com/caffoot/Caffoot-Lite/releases" target="_blank" rel="noopener noreferrer" class="settings-action">Official releases</a></div></div><!-- /interface-template -->

@@ -179,3 +179,4 @@ An inventory export alone is not a complete backup.
 - Clarified how to check Stock balances and movement history after an interrupted save, and when pooled and individually tracked equipment return to preparation.
 - Corrected guidance on Department membership and shared equipment access, managed IPv4 and IPv6 address links, Docker CLI time-zone changes, and the limits of the default backup procedure.
 - Updated the technical Function Index to match the corrected application source.
+- Removed unused older interface and browser-only import code and consolidated repeated catalogue and validation rules. Current controls and the server-reviewed import remain unchanged.

@@ -21,6 +21,20 @@ from enabled_inventory import enable_inventory_features
 
 
 class IpamTests(unittest.TestCase):
+    def test_published_rack_and_vlan_numeric_conversion(self):
+        import math
+        from backend.rack_validation import _number
+        from backend.subnet_validation import _js_number
+        from backend.normalisation_validation import _number as normalisation_number
+        self.assertIs(_number, _js_number)
+        for value, expected in ((None,0.0),(True,1.0),(False,0.0),("",0.0),("   ",0.0),(" 3.5 ",3.5),(4,4.0)):
+            self.assertEqual(_number(value), expected)
+        for value in ("invalid", [], {}):
+            self.assertTrue(math.isnan(_number(value)))
+        with self.assertRaises(OverflowError):
+            _number(10**10000)
+        self.assertTrue(math.isnan(normalisation_number(10**10000)))
+
     def setUp(self):
         self.database = sqlite3.connect(':memory:')
         self.addCleanup(self.database.close)

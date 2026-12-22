@@ -2,7 +2,6 @@
    This module holds presentation state only; the server owns identity and access. */
 'use strict';
 (function(){
-  const staffTemplate = {};
   let staff=[],departments=[],managedDepartments=[];
   let currentStaffId=null,searchText='',statusFilter='all',createLoginIntent=false;
   let mode='list',config=null,loaded=false,loading=false,directoryLoadFailed=false,activeSection='staff';

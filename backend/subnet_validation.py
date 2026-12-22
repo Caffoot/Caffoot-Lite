@@ -4,6 +4,7 @@ Mirrors hierarchyParseCidr and hierarchyValidate. Does not replace
 hierarchyValidateTypes, normaliseState, or the complete import review.
 """
 import re
+from .normalisation import published_number as _js_number
 
 
 def parse_hierarchy_cidr(value, min_prefix=0, max_prefix=32, *, allow_ipv6=False):
@@ -149,25 +150,6 @@ def validate_subnet_hierarchy(subnets, *, allow_ipv6=False):
                 errors.append("Overlapping unrelated subnets: " + str(left.get("cidr")) +
                               " and " + str(right.get("cidr")))
     return errors
-
-
-def _js_number(value):
-    """Number() coercion for published VLAN validation."""
-    import math
-    if value is None:
-        return 0.0
-    if isinstance(value, bool):
-        return float(value)
-    if isinstance(value, (int, float)):
-        return float(value)
-    if isinstance(value, str):
-        if not value.strip():
-            return 0.0
-        try:
-            return float(value)
-        except ValueError:
-            return math.nan
-    return math.nan
 
 
 def _js_string(value):

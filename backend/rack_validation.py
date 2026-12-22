@@ -4,6 +4,7 @@ Mirrors findRackImportConflicts. Does not approve or persist imports.
 Run only after published normalisation and integrity validation are complete.
 """
 import math
+from .normalisation import published_number as _number
 from .device_placement import placement_kind, validate_device_placement
 from .shelf_associations import validate_device_shelf_association
 
@@ -13,24 +14,6 @@ ACCESSORY_TYPES = frozenset((
     "pdu_vertical", "cable_vertical",
 ))
 VERTICAL_TYPES = frozenset(("pdu_vertical", "cable_vertical"))
-
-
-def _number(value):
-    """Approximate JavaScript Number() for rack-position fields."""
-    if value is None:
-        return 0.0
-    if isinstance(value, bool):
-        return float(value)
-    if isinstance(value, (int, float)):
-        return float(value)
-    if isinstance(value, str):
-        if not value.strip():
-            return 0.0
-        try:
-            return float(value)
-        except ValueError:
-            return math.nan
-    return math.nan
 
 
 def _integer(value):

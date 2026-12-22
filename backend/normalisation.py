@@ -5,10 +5,29 @@ It does not replace normaliseState's validation, IPAM reconciliation,
 legacy mounting review or the final import confirmation.
 """
 import copy
+import math
 
 LEGACY_ACCESSORY_TYPES = {
     "fan": "fan_tray", "pdu": "pdu_horizontal", "vent": "ventilation",
 }
+
+
+def published_number(value):
+    """Apply the numeric rules used by published rack and VLAN diagnostics."""
+    if value is None:
+        return 0.0
+    if isinstance(value, bool):
+        return float(value)
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        if not value.strip():
+            return 0.0
+        try:
+            return float(value)
+        except ValueError:
+            return math.nan
+    return math.nan
 
 
 def _unique(values):

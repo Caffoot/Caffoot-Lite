@@ -31,7 +31,6 @@ const defaultData = {
                 'Shelf Mounted':'On A Shelf','Tower / Floor Standing':'Floor Standing'})[name] || name;
         }
 
-        const STATE_VERSION = 3;
         const SOFTWARE_SERVICE_NAME_MAX_LENGTH = 100;
 
         function cloneDefaultData() {
@@ -269,9 +268,6 @@ const defaultData = {
         function isDhcpOnlyDevice(device) {
             return !String(device.primaryIp || '').trim() && recordedDhcpInterfaces(device).length > 0;
         }
-        function isMissingDevicePrimaryIp(device) {
-            return !String(device.primaryIp || '').trim() && !isDhcpOnlyDevice(device);
-        }
         function recordedPrimaryIp(device, fallback='') {
             return isDhcpOnlyDevice(device) ? 'DHCP Assigned' :
                 device.dhcpReservation === true ? device.primaryIp + ' · DHCP Reservation' : device.primaryIp || fallback;
@@ -478,199 +474,6 @@ function hierarchyValidateTypes(subnets) {
             renderContent();
         }
 
-        // v1.2.0 migration primitive: operate on a copy, never mutate a supplied backup.
-        // Called by state normalisation before rack-placement validation.
-        function migrateLegacyRackLocation(devices) {
-            if (!Array.isArray(devices)) throw new Error('Devices must be an array.');
-            return devices.map(device => {
-                if (!isPlainObject(device)) throw new Error('Invalid device in migration.');
-                const copy = {...device};
-                if (copy.location === 'Racked' && (copy.mountType === 'Rack Mounted' || copy.rackId)) {
-                    copy.location = 'Unknown';
-                }
-                return copy;
-            });
-        }
-
-        // Canonicalise known historical rack accessory identifiers on detached data.
-        // Shared by startup loading and backup import; unknown types remain invalid.
-        function normaliseLegacyRackAccessoryTypes(accessories) {
-            const legacy={fan:'fan_tray',pdu:'pdu_horizontal',vent:'ventilation'};
-            return accessories.map(a=>{
-                if (!a || typeof a!=='object' || !Object.prototype.hasOwnProperty.call(legacy,a.type)) return a;
-                return {...a,type:legacy[a.type]};
-            });
-        }
-        function normaliseState(raw) {
-            if (!isPlainObject(raw)) throw new Error('Imported data must be a JSON object.');
-
-            const requiredArrays = ['subnets', 'vlans', 'racks', 'devices'];
-            for (const key of requiredArrays) {
-                if (!Array.isArray(raw[key])) {
-                    throw new Error(`Imported data is missing a valid ${key} array.`);
-                }
-            }
-            if (!isPlainObject(raw.ipAllocations)) {
-                throw new Error('Imported data is missing a valid ipAllocations object.');
-            }
-
-            const state = {
-                ...cloneDefaultData(),
-                ...raw,
-                stateVersion: STATE_VERSION,
-                subnets: raw.subnets,
-                vlans: raw.vlans,
-                racks: raw.racks,
-                devices: migrateLegacyRackLocation(raw.devices),
-                rackAccessories: Array.isArray(raw.rackAccessories) ? normaliseLegacyRackAccessoryTypes(raw.rackAccessories) : [],
-                deviceTypes: Array.isArray(raw.deviceTypes) ? raw.deviceTypes : cloneDefaultData().deviceTypes,
-                deviceTypeGraphics: isPlainObject(raw.deviceTypeGraphics) ? raw.deviceTypeGraphics : {},
-                deviceLocations: Array.isArray(raw.deviceLocations) ? raw.deviceLocations : cloneDefaultData().deviceLocations,
-                ipAllocations: raw.ipAllocations
-            };
-
-            // Migrate older saves which did not have managed type/location lists.
-            const discoveredTypes = state.devices.map(d => String(d.type || '').trim()).filter(Boolean);
-            const discoveredLocations = state.devices.map(d => String(d.location || '').trim()).filter(Boolean);
-            state.deviceTypes = [...new Set([...state.deviceTypes, ...discoveredTypes, 'Layer 3 Switch', 'Wireless LAN Controller'])];
-            state.deviceLocations = [...new Set([...state.deviceLocations, ...discoveredLocations, 'Unknown'])].filter(location => location !== 'Blank' && location !== 'Racked');
-
-            // Blank is no longer a valid managed location.
-            state.devices.forEach(device => {
-                if (device.location === 'Blank' || !device.location) device.location = 'Unknown';
-            });
-
-            for (const subnet of state.subnets) {
-                // Hierarchical address blocks are validated by the shared hierarchy validators below.
-                // Do not apply legacy /23–/30, VLAN and gateway requirements to them.
-                if (isPlainObject(subnet) && subnet.kind && subnet.kind !== 'network') continue;
-                if (!isPlainObject(subnet) || !subnet.id || !subnet.name || !isValidSupportedIpv4Subnet(subnet.cidr)) {
-                    throw new Error('Every subnet must have an id, name and valid /23–/30 CIDR.');
-                }
-                if (subnet.vlan!=null&&subnet.vlan!==''&&(!Number.isInteger(Number(subnet.vlan)) || Number(subnet.vlan) < 1 || Number(subnet.vlan) > 4094)) {
-                    throw new Error(`Invalid VLAN ID on subnet ${subnet.name}.`);
-                }
-                if((subnet.purpose==='VPN'||['none','unknown'].includes(subnet.gatewayState))&&!subnet.gateway)continue;
-                if (!isValidIpv4(subnet.gateway)) {
-                    throw new Error(`Invalid gateway on subnet ${subnet.name}.`);
-                }
-                if (!isUsableHostAddressInSubnet(subnet.gateway, subnet.cidr)) {
-                    throw new Error(`Gateway ${subnet.gateway} does not belong to subnet ${subnet.cidr}.`);
-                }
-            }
-
-            // Shared hierarchy rules also preserve the old flat-subnet overlap checks.
-            const hierarchyErrors = hierarchyValidate(state.subnets);
-            if (hierarchyErrors.length) throw new Error(hierarchyErrors[0]);
-            const typeErrors = hierarchyValidateTypes(state.subnets);
-            if (typeErrors.length) throw new Error(typeErrors[0]);
-
-            const vlanIds = new Set();
-            const vlanNumbers = new Set();
-            for (const vlan of state.vlans) {
-                if (!isPlainObject(vlan) || !vlan.id || !vlan.name) throw new Error('Every VLAN must have an id and name.');
-                const vlanNumber = Number(vlan.vlanId);
-                if (!Number.isInteger(vlanNumber) || vlanNumber < 1 || vlanNumber > 4094) throw new Error(`Invalid VLAN ID: ${vlan.vlanId}.`);
-                if (vlanIds.has(vlan.id)) throw new Error(`Duplicate VLAN ID: ${vlan.id}.`);
-                const vlanDomain = vlan.parentId || '__unassigned__';
-                const vlanKey = JSON.stringify([vlanDomain, vlanNumber]);
-                if (vlanNumbers.has(vlanKey)) throw new Error(`Duplicate VLAN number ${vlanNumber} within the same IP Address Block.`);
-                vlanIds.add(vlan.id);
-                vlanNumbers.add(vlanKey);
-            }
-
-            const deviceIds = new Set();
-            for (const device of state.devices) {
-                if (!isPlainObject(device) || !device.id || !device.name) throw new Error('Every device must have an id and name.');
-                if (deviceIds.has(device.id)) throw new Error(`Duplicate device ID: ${device.id}.`);
-                deviceIds.add(device.id);
-                if (!getRecognisedDeviceMountTypes(device.type).includes(device.mountType || (device.rackId ? 'Rack Mounted' : 'Desktop'))) throw new Error(`Device ${device.name} has an incompatible mounting type for ${publicDeviceTypeName(device.type)}.`);
-                if (device.primaryIp && !isValidIpv4(device.primaryIp)) throw new Error(`Invalid primary IP on device ${device.name}.`);
-                const shelfError=getDeviceShelfAssociationError(device,state);
-                if(shelfError)throw new Error(shelfError);
-                if(device.rackShelfAccessoryId)continue;
-                if (device.mountType === 'Rack Mounted' || device.rackId) {
-                    if (device.mountType !== 'Rack Mounted') throw new Error(`Device ${device.name} has a rack assignment but is not Rack Mounted.`);
-                    if (!device.location || device.location === 'Racked') throw new Error(`Rack Mounted device ${device.name} needs a physical location or Unknown.`);
-                    if (!device.rackId || !state.racks.some(r => r.id === device.rackId)) throw new Error(`Device ${device.name} references a missing rack.`);
-                    if (!['front','rear'].includes(device.face || 'front')) throw new Error(`Invalid rack face on device ${device.name}.`);
-                    if (!Number.isInteger(Number(device.rackUStart)) || !Number.isInteger(Number(device.rackUHeight)) || Number(device.rackUStart) < 1 || Number(device.rackUHeight) < 1) throw new Error(`Invalid rack position on device ${device.name}.`);
-                    const expectedEnd = Number(device.rackUStart) + Number(device.rackUHeight) - 1;
-                    if (Number(device.rackUEnd) !== expectedEnd) throw new Error(`Rack end U is inconsistent for device ${device.name}.`);
-                    const rack = state.racks.find(r => r.id === device.rackId);
-                    if (expectedEnd > Number(rack.heightU)) throw new Error(`Device ${device.name} exceeds rack capacity.`);
-                } else if (device.location === 'Racked') {
-                    throw new Error(`Racked device ${device.name} is missing a rack assignment.`);
-                }
-            }
-
-            const primaryIps = new Set();
-            for (const device of state.devices) {
-                if (device.primaryIp) {
-                    if (primaryIps.has(device.primaryIp)) throw new Error(`Duplicate primary IP: ${device.primaryIp}.`);
-                    primaryIps.add(device.primaryIp);
-                    if(device.primaryIpMode==='basic')continue;
-                    const owningSubnet = state.subnets.find(subnet => ipBelongsToSubnet(device.primaryIp, subnet.cidr));
-                    if (!owningSubnet) throw new Error(`Primary IP ${device.primaryIp} on device ${device.name} does not belong to an existing subnet.`);
-                }
-            }
-
-            for (const [ip, allocation] of Object.entries(state.ipAllocations)) {
-                if (!isValidIpv4(ip) || !isPlainObject(allocation)) {
-                    throw new Error(`Invalid IP allocation record: ${ip}.`);
-                }
-                if (!state.subnets.some(subnet => ipBelongsToSubnet(ip, subnet.cidr))) {
-                    throw new Error(`IP allocation ${ip} does not belong to any configured subnet.`);
-                }
-                if (allocation.deviceId && !deviceIds.has(allocation.deviceId)) {
-                    throw new Error(`IP ${ip} references missing device ${allocation.deviceId}.`);
-                }
-            }
-
-            // Repair recoverable device/IPAM drift instead of rejecting an otherwise usable state.
-            // The device record is the source of truth for its primary IP and hostname. IPAM notes belong to the address.
-            for (const device of state.devices) {
-                if (!device.primaryIp||device.primaryIpMode==='basic') continue;
-
-                const existing = state.ipAllocations[device.primaryIp];
-                if(device.dhcpReservation||existing?.status==='DHCP Reservation'||existing?.staticInDhcpPoolConfirmed)continue;
-                if (!existing || !isPlainObject(existing)) {
-                    state.ipAllocations[device.primaryIp] = {
-                        status: 'Assigned',
-                        deviceId: device.id,
-                        hostname: device.name || '',
-                        notes: ''
-                    };
-                    continue;
-                }
-
-                // Repair a stale/missing device link while preserving allocation-specific fields.
-                if (existing.deviceId !== device.id || existing.status !== recordedAllocationStatus(device)) {
-                    existing.deviceId = device.id;
-                    existing.status = recordedAllocationStatus(device);
-                }
-                existing.hostname = device.name || '';
-                // Preserve existing address-specific IPAM notes during normalisation.
-            }
-
-            // A device primary IP cannot be simultaneously assigned to another device.
-            for (const [ip, allocation] of Object.entries(state.ipAllocations)) {
-                if (allocation.deviceId) {
-                    const owner = state.devices.find(d => d.id === allocation.deviceId);
-                    if (!owner) {
-                        allocation.deviceId = '';
-                        if (allocation.status === 'Assigned') allocation.status = 'Available';
-                    }
-                    if (owner && owner.primaryIp !== ip) {
-                        allocation.deviceId = '';
-                        if (allocation.status === 'Assigned') allocation.status = 'Available';
-                    }
-                }
-            }
-
-            return state;
-        }
-
         function validateApplicationState(readSections = {Devices:true, IPAM:true, Racks:true}) {
             const errors = [];
             // Apply the same hierarchy rules during live integrity checks as on import.
@@ -733,56 +536,10 @@ function hierarchyValidateTypes(subnets) {
             return errors;
         }
 
-        // Caffoot Lite v1 uses its own browser storage namespace.
-        const STORAGE_KEY = 'caffoot_state';
-
-        // preserve unreadable stored data. Never overwrite it on startup.
-        let storageRecoveryFailure = null;
         function loadStoredState() { return cloneDefaultData(); }
 
         let appState = loadStoredState();
         // The server supplies the authoritative state after authentication.
-        // Browser recovery of old inventory is not applicable in the server application.
-        // Do not write on startup: it could overwrite unreadable data or mask an integrity problem.
-        function showStorageRecoveryBanner() {
-            if (!storageRecoveryFailure) return;
-            const banner = document.createElement('section');
-            banner.id = 'storage-recovery-banner';
-            banner.setAttribute('role','alert');
-            banner.style.cssText = 'position:fixed;z-index:99999;left:16px;right:16px;top:16px;max-width:900px;margin:auto;padding:18px;background:#7f1d1d;color:white;border:2px solid #fecaca;border-radius:14px;box-shadow:0 12px 35px #0006;font:14px system-ui';
-            const heading = document.createElement('strong');
-            heading.textContent = 'Caffoot Lite Recovery Mode — Saved Inventory Was Not Loaded';
-            const message = document.createElement('p');
-            message.style.margin = '8px 0';
-            message.textContent = 'Your existing browser data has NOT been overwritten. Changes are disabled until you recover or explicitly reset it. ' + storageRecoveryFailure.reason;
-            const download = document.createElement('button');
-            download.textContent = 'Download Original Stored Data';
-            download.disabled = storageRecoveryFailure.raw === null;
-            download.style.cssText = 'background:white;color:#7f1d1d;padding:9px 12px;border-radius:8px;margin-right:8px;font-weight:700';
-            download.onclick = () => {
-                const blob = new Blob([storageRecoveryFailure.raw], {type:'text/plain'});
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a'); a.href=url; a.download='caffoot_lite_unreadable_recovery.txt'; a.click();
-                setTimeout(()=>URL.revokeObjectURL(url),1000);
-            };
-            const reset = document.createElement('button');
-            reset.textContent = 'Reset To Empty Inventory';
-            reset.style.cssText = 'background:#fecaca;color:#450a0a;padding:9px 12px;border-radius:8px;font-weight:700';
-            reset.onclick = () => {
-                if (!confirm('This replaces the unreadable stored inventory with an empty Caffoot Lite inventory. Download the original data first. Continue?')) return;
-                if (!confirm('Final confirmation: overwrite the existing saved inventory?')) return;
-                try {
-                    const emptySnapshot = JSON.stringify(cloneDefaultData());
-                    localStorage.setItem(STORAGE_KEY, emptySnapshot);
-                    if (localStorage.getItem(STORAGE_KEY) !== emptySnapshot) {
-                        throw new Error('Browser storage did not retain the empty inventory. Your existing data has not been confirmed as replaced.');
-                    }
-                    location.reload();
-                } catch (error) { alert('Reset failed: '+String(error.message||error)); }
-            };
-            banner.append(heading,message,download,reset);
-            document.body.appendChild(banner);
-        }
         let currentTab = 'dashboard';
         let selectedSubnetId = appState.subnets[0]?.id || '';
         let selectedRackId = appState.racks[0]?.id || '';
@@ -855,71 +612,9 @@ function hierarchyValidateTypes(subnets) {
             caffootSetTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
         }
 
-        // a compact, local, best-effort audit trail.
-        // Audit records are metadata only; backup JSON still contains the complete inventory.
-        const AUDIT_KEY = 'caffoot_audit_v1';
+        // The authenticated server supplies the current audit history.
         function readAuditHistory() { return []; }
         let auditHistory = readAuditHistory();
-        let auditBaseline = JSON.stringify(appState);
-        let nextAuditReason = '';
-        function auditChanges(before, after) {
-            const changes = [];
-            const categories = [
-                ['devices','Device','name'],
-                ['subnets','Subnet','cidr'],
-                ['racks','Rack','name'],
-                ['vlans','VLAN','name']
-            ];
-            for (const [key,kind,labelKey] of categories) {
-                const left = new Map((Array.isArray(before[key]) ? before[key] : []).map(x=>[String(x.id),x]));
-                const right = new Map((Array.isArray(after[key]) ? after[key] : []).map(x=>[String(x.id),x]));
-                for (const [id,item] of right) {
-                    const old=left.get(id), label=String(item[labelKey] || id).slice(0,100);
-                    if (!old) changes.push({action:'Created',kind,label,fields:[]});
-                    else if (JSON.stringify(old)!==JSON.stringify(item)) {
-                        const fields=[...new Set([...Object.keys(old),...Object.keys(item)])]
-                            .filter(k=>k!=='id' && JSON.stringify(old[k])!==JSON.stringify(item[k]));
-                        changes.push({action:'Updated',kind,label,fields:fields.slice(0,16)});
-                    }
-                }
-                for (const [id,item] of left) if (!right.has(id))
-                    changes.push({action:'Deleted',kind,label:String(item[labelKey] || id).slice(0,100),fields:[]});
-            }
-            const oldIp=before.ipAllocations || {}, newIp=after.ipAllocations || {};
-            for (const ip of new Set([...Object.keys(oldIp),...Object.keys(newIp)])) {
-                if (JSON.stringify(oldIp[ip]) === JSON.stringify(newIp[ip])) continue;
-                const action = !(ip in oldIp) ? 'Created' : !(ip in newIp) ? 'Deleted' : 'Updated';
-                changes.push({action,kind:'IPAM',label:ip,fields:action==='Updated'
-                    ? [...new Set([...Object.keys(oldIp[ip] || {}),...Object.keys(newIp[ip] || {})])]
-                        .filter(k=>JSON.stringify(oldIp[ip]?.[k])!==JSON.stringify(newIp[ip]?.[k])).slice(0,16) : []});
-            }
-            for (const key of ['deviceTypes','deviceLocations']) {
-                if (JSON.stringify(before[key])!==JSON.stringify(after[key]))
-                    changes.push({action:'Updated',kind:key==='deviceTypes'?'Device types':'Locations',label:'Managed list',fields:[]});
-            }
-            return changes;
-        }
-        function recordAudit(before,after,reason) {
-            const changes = auditChanges(before,after);
-            if (!changes.length && !reason) return;
-            const event = {at:new Date().toISOString(), reason:reason || 'Inventory saved',
-                changes:changes.slice(0,60), omitted:Math.max(0,changes.length-60)};
-            auditHistory.push(event);
-            try { localStorage.setItem(AUDIT_KEY,JSON.stringify(auditHistory)); }
-            catch (error) { console.warn('Audit history could not be persisted:',error); showToast('Inventory saved, but audit history could not be stored. Export a backup.', 'error'); }
-        }
-        function restoreAuditAfterRolledBackOperation(previousHistory, previousStoredHistory) {
-            auditHistory = previousHistory;
-            try {
-                if (previousStoredHistory === null) localStorage.removeItem(AUDIT_KEY);
-                else localStorage.setItem(AUDIT_KEY, previousStoredHistory);
-                if (localStorage.getItem(AUDIT_KEY) !== previousStoredHistory)
-                    throw new Error('History rollback verification failed.');
-            } catch (error) {
-                console.warn('Rolled-back operation history could not be restored:', error);
-                showToast('Inventory restored, but local change history may contain an incorrect entry.', 'error');
-            }
-        }
         function exportAuditHistory() {
             const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),events:auditHistory},null,2)],{type:'application/json'});
             const url=URL.createObjectURL(blob);
@@ -1473,8 +1168,6 @@ function hierarchyValidateTypes(subnets) {
         let removeAccountPhoto = () => Promise.resolve();
         let activeAccountSection = 'overview';
         let canImportLegacyInventory = false;
-        function saveState() { showToast('This inventory operation is unavailable. Your change has not been saved.', 'error'); return false; }
-
         // Inventory data-integrity helpers
         function getDeviceById(deviceId) {
             return appState.devices.find(d => d.id === deviceId);
@@ -1963,23 +1656,7 @@ function hierarchyValidateTypes(subnets) {
         }
 
         // Serialise a JavaScript string argument before escaping its HTML attribute.
-        function inlineJsArg(value) {
-            return escapeHtml(JSON.stringify(String(value ?? '')));
-        }
 
-        const BROWSER_STORAGE_NOTICE_KEY = 'caffoot_browser_storage_notice_v1';
-        let browserStorageNoticeAcknowledged = true;
-        try { browserStorageNoticeAcknowledged = typeof localStorage !== 'undefined' && localStorage.getItem(BROWSER_STORAGE_NOTICE_KEY) === 'acknowledged'; }
-        catch (error) { console.warn('Browser storage notice preference unavailable:', error); }
-        function browserStorageWarning(firstRun = false, showBackupAction = true) {
-            return '<p class="ipam-notice">These instructions apply only to the standalone HTML application. For a Docker installation, follow Help &amp; Guides → Database Backup And Recovery and keep a complete stopped-volume backup with the matching image before upgrading. A JSON inventory export is not a Docker backup.</p>'+renderInterfaceTemplate("shared/browser-storage-warning-3",[showBackupAction ? renderInterfaceTemplate("shared/browser-storage-warning-1",[]) : '',firstRun ? renderInterfaceTemplate("shared/browser-storage-warning-2",[]) : '']);
-        }
-        function acknowledgeBrowserStorageNotice() {
-            browserStorageNoticeAcknowledged = true;
-            try { localStorage.setItem(BROWSER_STORAGE_NOTICE_KEY, 'acknowledged'); }
-            catch (error) { console.warn('Could not remember browser storage notice:', error); }
-            renderContent();
-        }
         function renderSectionTabIcon(iconId) {
             return `<svg class="section-tab-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" focusable="false"><use href="#${iconId}"/></svg>`;
         }
@@ -2222,11 +1899,6 @@ function hierarchyValidateTypes(subnets) {
             if (!inventoryIntegrityRepairBridge) return;
             void inventoryIntegrityRepairBridge.apply();
         }
-        function renderIntegrityRepairPreviewHtml() {
-            const preview=inventoryIntegrityRepairPreview;
-            return renderInterfaceTemplate("shared/render-integrity-repair-preview-html-7",[preview?renderInterfaceTemplate("shared/render-integrity-repair-preview-html-6",[formatInventoryCount(preview.plan.fixes.length, 'proposed safe repair'),formatInventoryCount(preview.plan.blocked.length, 'item'),preview.plan.fixes.length?renderInterfaceTemplate("shared/render-integrity-repair-preview-html-2",[preview.plan.fixes.map(f=>renderInterfaceTemplate("shared/render-integrity-repair-preview-html-1",[escapeHtml(f.ip),escapeHtml(f.name),escapeHtml(f.reason)])).join('')]):'<p class="text-sm text-slate-700 dark:text-slate-200">No safe automatic repairs are needed.</p>',preview.plan.blocked.length?renderInterfaceTemplate("shared/render-integrity-repair-preview-html-4",[preview.plan.blocked.map(x=>renderInterfaceTemplate("shared/render-integrity-repair-preview-html-3",[escapeHtml(x)])).join('')]):'',preview.plan.fixes.length?renderInterfaceTemplate("shared/render-integrity-repair-preview-html-5",[]):'']):'']);
-        }
-
         // read-only, generated from the current inventory.
         function buildInventoryReportData() {
             const devices=Array.isArray(appState.devices)?appState.devices:[];
@@ -2346,8 +2018,6 @@ function hierarchyValidateTypes(subnets) {
             const totalTrackedIps = Object.keys(allocations).length;
             const rackIds = new Set(racks.map(r => r.id));
             const rackedDevices = devices.filter(d => isRackMountedDevice(d)&&d.rackId&&rackIds.has(d.rackId)).length;
-            const unmountedDevices = devices.length - rackedDevices;
-
             const typeCounts = devices.reduce((map, d) => {
                 const type = d.type || 'Other';
                 map[type] = (map[type] || 0) + 1;
@@ -2385,7 +2055,6 @@ function hierarchyValidateTypes(subnets) {
                 ['ipam-available', 'Available', subnetAvailable]
             ].map(entry => renderInterfaceTemplate("dashboard/network-insights-1",entry)).join('');
             const historicalAddressNote = subnetUnknown ? '<p class="db-muted">Addresses Requiring Review: '+subnetUnknown+'. These addresses are not counted as available or used.</p>' : '';
-            const reservedDeviceCount = devices.filter(d => d.primaryIp && d.ipReserved).length;
             const alerts = [];
             const deviceIds = new Set(devices.map(d => d.id));
             const seenPrimaryIps = new Set();
@@ -2455,27 +2124,17 @@ function hierarchyValidateTypes(subnets) {
             const integrityPreview = integrityErrors.slice(0, 5);
 
             const networkSnapshot = renderInterfaceTemplate("dashboard/network-snapshot-1",[allocationLegend,historicalAddressNote]);
-            const statusPill = (label, count, classes) => renderInterfaceTemplate("dashboard/status-pill-1",[classes,escapeHtml(label),count]);
-
             const quickActions = renderInterfaceTemplate("dashboard/quick-actions-1",[]);
 
             const recentDevices = devices.slice().reverse().slice(0, 6);
             const recentDeviceRows = recentDevices.slice(0,3).map(d=>renderInterfaceTemplate("devices/recent-device-rows-1",[escapeHtml(d.name),escapeHtml(publicDeviceTypeName(d.type||'Device')),escapeHtml(d.primaryIp||'No primary IP'),['Active','Powered On'].includes(recordedDeviceStatus(d))?'db-good':'',escapeHtml(deviceStatusLabel(recordedDeviceStatus(d)))])).join('')||'<p class="db-muted">No devices are recorded.</p>';
             const deviceRows = recentDevices.length ? recentDevices.map(device => renderInterfaceTemplate("devices/device-rows-1",[getCategoryIcon(device.type),escapeHtml(device.name),escapeHtml(publicDeviceTypeName(device.type || 'Device')),escapeHtml(device.primaryIp || 'No primary IP'),['Active','Powered On'].includes(recordedDeviceStatus(device)) ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300',escapeHtml(deviceStatusLabel(recordedDeviceStatus(device)))])).join('') : renderInterfaceTemplate("devices/device-rows-2",[]);
 
-            const typeRows = topTypes.length ? topTypes.map(([type, count]) => renderInterfaceTemplate("dashboard/type-rows-1",[escapeHtml(publicDeviceTypeName(type)),escapeHtml(publicDeviceTypeName(type)),Math.round((count / maxTypeCount) * 100),count])).join('') : renderInterfaceTemplate("dashboard/type-rows-2",[]);
-
             const subnetRows = subnetStats.length ? subnetStats.map(subnet => renderInterfaceTemplate("ipam/subnet-rows-1",[escapeHtml(subnet.name),escapeHtml(subnet.cidr),escapeHtml(subnet.vlan),subnet.used,subnet.capacity || 0,subnet.percentage >= 85 ? 'bg-amber-500' : 'bg-emerald-500',Math.max(subnet.percentage, subnet.used ? 1 : 0)])).join('') : renderInterfaceTemplate("ipam/subnet-rows-2",[]);
 
             // Visual insights are computed from current application state.
-            const insightSegment = (label, value, total, colour) => renderInterfaceTemplate("dashboard/insight-segment-1",[colour,escapeHtml(label),value,total ? Math.round(value / total * 100) : 0]);
             const statusCounts = devices.reduce((map, d) => { const key = recordedDeviceStatus(d); map[key] = (map[key] || 0) + 1; return map; }, {});
             const statusEntries = Object.entries(statusCounts).sort((a,b) => b[1] - a[1]);
-            const statusColours = ['#059669','#3b82f6','#f59e0b','#64748b','#a855f7','#e11d48'];
-            const statusGradient = statusEntries.length && devices.length ? `conic-gradient(${statusEntries.map(([name,count],i) => {
-                const before = statusEntries.slice(0,i).reduce((n,[,c])=>n+c,0) / devices.length * 100;
-                return `${statusColours[i % statusColours.length]} ${before}% ${((before+count)/devices.length*100)}%`;
-            }).join(',')})` : 'conic-gradient(#cbd5e1 0% 100%)';
             const rackInsights = racks.map(rack => {
                 const height = Number(rack.heightU) || 0;
                 const rackDevices = devices.filter(d => isRackMountedDevice(d)&&d.rackId === rack.id);
@@ -2555,15 +2214,6 @@ function hierarchyValidateTypes(subnets) {
 
         // lightweight, offline rack fascias configured per managed device type.
         const deviceFasciaGraphicPresets = {automatic:'Automatic',switch24:'24-port switch',switch48:'48-port switch',server:'Server',router:'Router / firewall',storage:'Storage / NAS',ups:'UPS / PDU',plain:'Plain front panel'};
-        function getDefaultDeviceFasciaGraphic(type) {
-            const t=String(type||'').toLowerCase();
-            if(t.includes('switch'))return 'switch24';
-            if(t.includes('server'))return 'server';
-            if(t.includes('router')||t.includes('firewall'))return 'router';
-            if(t.includes('nas')||t.includes('storage'))return 'storage';
-            if(t.includes('ups')||t.includes('pdu'))return 'ups';
-            return 'plain';
-        }
         function openDeviceTypeRackFasciaSettings(type) {
             if(!getUniqueDeviceTypes().includes(type))return;
             const current=appState.deviceTypeGraphics?.[type]||'automatic';
@@ -2794,13 +2444,6 @@ function hierarchyValidateTypes(subnets) {
             const faceAccessories=rackAccessories.filter(a=>a.face===activeRackFace && !rackAccessoryTypeDefinitions[a.type]?.vertical);
             const verticalAccessories=rackAccessories.filter(a=>a.face===activeRackFace && rackAccessoryTypeDefinitions[a.type]?.vertical);
 
-            const faceUUsed = faceDevices.filter(d=>!isVerticalPduDevice(d)).reduce((acc, d) => {
-                const height = (parseInt(d.rackUEnd || d.rackUStart) - parseInt(d.rackUStart) + 1) || 1;
-                return acc + height;
-            }, 0);
-            const accessoryUUsed=faceAccessories.reduce((sum,a)=>sum+a.heightU,0);
-            const totalCapacityPercent = Math.min(100, Math.round(((faceUUsed+accessoryUUsed) / currentRack.heightU) * 100));
-
             const uMap = {};
             faceDevices.filter(d=>!isVerticalPduDevice(d)).forEach(d => {
                 const start = parseInt(d.rackUStart);
@@ -2832,11 +2475,6 @@ function hierarchyValidateTypes(subnets) {
                         const end = parseInt(dev.rackUEnd || dev.rackUStart);
                         const span = Math.abs(end - start) + 1;
                         const isRear = dev.face === 'rear';
-                        const badgeBg = isRear ? 'bg-purple-600 text-white' : 'bg-emerald-600 text-white';
-                        const borderCol = isRear
-                            ? 'border-purple-300 dark:border-purple-800 bg-purple-50/90 dark:bg-purple-950/40'
-                            : 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/90 dark:bg-emerald-950/40';
-
                         rackSlotsHtml += renderInterfaceTemplate("racks/rack-slots-html-2",[escapeHtml(dev.id),isRear?'rear':'front',u,escapeHtml(currentRack.id),span*40,escapeHtml(dev.name),escapeHtml(publicDeviceTypeName(dev.type)),escapeHtml(dev.primaryIp||'No IP'),span,dev.face||'front',isRear?'rear':'front',span===1?`U${start}`:`U${start}–${end}`,escapeHtml(dev.name),escapeHtml(publicDeviceTypeName(dev.type||'Device')),escapeHtml(dev.primaryIp||'No IP recorded'),escapeHtml(dev.id),escapeHtml(currentRack.id),start,escapeHtml(dev.name),escapeHtml(dev.id),escapeHtml(dev.name)]);
                     }
                     continue;
@@ -2846,11 +2484,6 @@ function hierarchyValidateTypes(subnets) {
             }
 
             return renderInterfaceTemplate("racks/render-racks-html-11",[escapeHtml(currentRack.name),escapeHtml(currentRack.location||'Not Recorded'),escapeHtml(currentRack.heightU),escapeHtml(currentRack.type||'Not Recorded'),escapeHtml(formatRackDimension(currentRack.widthMm ?? currentRack.width)),escapeHtml(formatRackDimension(currentRack.depthMm ?? currentRack.depth)),appState.racks.map(r=>`<option value="${escapeHtml(r.id)}" ${r.id===currentRack.id?'selected':''}>${escapeHtml(r.name)}</option>`).join(''),escapeHtml(currentRack.id),[['view','Rack View','i-rack'],['equipment','Equipment','i-box'],['settings','Rack Settings','i-settings']].map(([key,label,icon])=>`<button type="button" role="tab" data-action="select-rack-tab" data-tab="${key}" aria-selected="${activeRackTab===key}" tabindex="${activeRackTab===key?0:-1}" class="section-tab-control ${activeRackTab===key?'active':''}">${renderSectionTabIcon(icon)}${label}</button>`).join(''),activeRackTab==='view'?'':'hidden',activeRackFace==='rear'?'rear':'',escapeHtml(currentRack.name),activeRackFace==='front'?'Front':'Rear',faceDevices.length,faceAccessories.length,getOccupiedRackUnits(currentRack,activeRackFace).percent,activeRackFace==='front',activeRackFace==='front'?'active':'',activeRackFace==='rear',activeRackFace==='rear'?'active':'','false',activeRackFace.toUpperCase(),renderRackVerticalAccessoryRail(currentRack,verticalAccessories,"left"),rackSlotsHtml,renderRackVerticalAccessoryRail(currentRack,verticalAccessories,"right"),activeRackFace,activeRackFace,escapeHtml(currentRack.location || 'Not Recorded'),escapeHtml(currentRack.heightU),['front','rear'].map(face=>{const used=getOccupiedRackUnits(currentRack,face);return renderInterfaceTemplate("racks/render-racks-html-2",[face==='front'?'Front':'Rear',used.occupied,used.available,face==='rear'?'rear':'',used.percent]);}).join(''),[['Location',currentRack.location||'Not Recorded'],['Physical Rack Height',currentRack.heightU+'U'],['Front Mounted Devices',rackDevices.filter(d=>(d.face||'front')==='front').length],['Rear Mounted Devices',rackDevices.filter(d=>(d.face||'front')==='rear').length],['Selected Face Occupancy',getOccupiedRackUnits(currentRack,activeRackFace).occupied+'U / '+currentRack.heightU+'U']].map(([k,v])=>renderInterfaceTemplate("racks/render-racks-html-3",[escapeHtml(k),escapeHtml(String(v))])).join(''),escapeHtml(currentRack.id),activeRackFace,[1,2,3,4].map(n=>`<button type="button" class="${rackAccessoryPlacementHeightU===n?'active':''}" data-action="select-rack-accessory-height" data-height="${n}">${n}U</button>`).join(''),(()=>{const positions=findAvailableRackUnitRanges(currentRack,activeRackFace,rackAccessoryPlacementHeightU);return renderInterfaceTemplate("racks/render-racks-html-5",[positions.length?renderInterfaceTemplate("racks/render-racks-html-4",[formatInventoryCount(positions.length, 'possible position'),positions[0],rackAccessoryPlacementHeightU>1?'–U'+(positions[0]+rackAccessoryPlacementHeightU-1):'']):'No contiguous space for this height on the selected face.',positions[0]??'',positions.length?'':'disabled']);})(),activeRackFace==='front'?'Rear':'Front',rackDevices.filter(d=>(d.face||'front')!==activeRackFace).map(d=>renderInterfaceTemplate("racks/render-racks-html-6",[escapeHtml(d.name),escapeHtml(String(d.rackUStart)),escapeHtml(d.primaryIp||'No IP'),escapeHtml(d.face||'front'),escapeHtml(String(d.rackUStart))])).join('')||'<p class="rack-note">No devices mounted on the opposite face.</p>',activeRackTab==='equipment'?'':'hidden',(()=>{const ds=[...faceDevices].sort((a,b)=>Number(b.rackUStart)-Number(a.rackUStart));const acc=[...faceAccessories,...verticalAccessories];return renderInterfaceTemplate("racks/render-racks-html-9",[activeRackFace==='front'?'Front':'Rear',formatInventoryCount(ds.length, 'device'),rackDevices.length,activeRackFace==='front',activeRackFace==='front'?'active':'',activeRackFace==='rear',activeRackFace==='rear'?'active':'',acc.length,acc.map(a=>renderInterfaceTemplate("racks/render-racks-html-7",[escapeHtml(a.name||rackAccessoryTypeDefinitions[a.type]?.label||'Accessory'),rackAccessoryTypeDefinitions[a.type]?.vertical?(activeRackFace==='front'?'Front':'Rear')+' '+(a.side==='right'?'Right':'Left')+' 0U rail':(activeRackFace==='front'?'Front':'Rear')+' · U'+a.startU+'–'+(Number(a.startU)+Number(a.heightU)-1),escapeHtml(rackAccessoryTypeDefinitions[a.type]?.label||a.type),escapeHtml(a.id)])).join('')||'<tr><td colspan="4">No accessories on this face.</td></tr>',ds.map(d=>renderInterfaceTemplate("racks/render-racks-html-8",[escapeHtml(d.name+(isVerticalPduDevice(d)?' · Vertical PDU Device (0U)':'')),activeRackFace==='front'?'Front':'Rear',escapeHtml(String(d.rackUStart)),Number(d.rackUEnd)>Number(d.rackUStart)?'–U'+escapeHtml(String(d.rackUEnd)):'',escapeHtml(d.primaryIp||'—'),activeRackFace,escapeHtml(String(d.rackUStart))])).join('')||'<tr><td colspan="5">No devices mounted on this face.</td></tr>']);})(),activeRackTab==='settings'?'':'hidden',[['Rack Name',currentRack.name],['Location',currentRack.location||'Not Recorded'],['Rack Type',currentRack.type||'Not Recorded'],['Height',currentRack.heightU+'U'],['Width',formatRackDimension(currentRack.widthMm ?? currentRack.width)],['Depth',formatRackDimension(currentRack.depthMm ?? currentRack.depth)],['Mounted Devices',rackDevices.length],['Accessories',rackAccessories.length]].map(([name,value])=>renderInterfaceTemplate("racks/render-racks-html-10",[escapeHtml(name),escapeHtml(String(value))])).join(''),escapeHtml(currentRack.id),escapeHtml(currentRack.id),escapeHtml(currentRack.id)]);
-        }
-
-        function changeRack(id) {
-            selectedRackId = id;
-            renderContent();
         }
 
         // --- DEVICES VIEW (With Manage Type & Location Buttons) ---
@@ -3204,6 +2837,12 @@ function hierarchyValidateTypes(subnets) {
         // Read-only catalogue overview. Suggestions and device records remain untouched.
 
 
+        const defaultHardwareManufacturers=Object.freeze(['Dell','HP','HPE','Lenovo','ASUS','Apple','Cisco','Samsung','Microsoft','Toshiba']);
+        function hardwareManufacturerSeed(makerName) {
+            const originalMaker=[...new Set([...Object.values(builtInHardwareSuggestions).flatMap(m=>Object.keys(m)),...defaultHardwareManufacturers])].find(n=>[n,String(getHardwareSeedPreferences()['maker:'+n.toLowerCase()]?.label||n)].some(label=>label.toLowerCase()===String(makerName||'').toLowerCase()))||makerName;
+            const seedTypes=Object.entries(builtInHardwareSuggestions).filter(([type,m])=>Object.keys(m).some(n=>n.toLowerCase()===String(originalMaker||'').toLowerCase())).map(([type])=>type);
+            return {seedTypes,builtIn:seedTypes.length>0||defaultHardwareManufacturers.some(n=>n.toLowerCase()===String(originalMaker||'').toLowerCase())};
+        }
         // One manufacturer identity can have many device-type associations.
         // Persist each association as a legacy-compatible manufacturer-only catalogue row.
         function openCatalogueModal(title, subtitle, fields, actions, note, formAttrs='') {
@@ -3219,10 +2858,7 @@ function hierarchyValidateTypes(subnets) {
             const entry=getConfiguredHardwareCatalogueEntries().find(x=>x.id===id&&!x.model);
             const builtInName=typeof id==='string'&&id.startsWith('builtin:')?id.slice(8):'';
             const makerName=entry?.manufacturer||builtInName;
-            const originalMaker=[...new Set([...Object.values(builtInHardwareSuggestions).flatMap(m=>Object.keys(m)),'Dell','HP','HPE','Lenovo','ASUS','Apple','Cisco','Samsung','Microsoft','Toshiba'])].find(n=>[n,String(getHardwareSeedPreferences()['maker:'+n.toLowerCase()]?.label||n)].some(label=>label.toLowerCase()===String(makerName||'').toLowerCase()))||makerName;
-            const seedTypes=Object.entries(builtInHardwareSuggestions).filter(([type,m])=>Object.keys(m).some(n=>n.toLowerCase()===String(originalMaker||'').toLowerCase())).map(([type])=>type);
-            const globalDefaults=['Dell','HP','HPE','Lenovo','ASUS','Apple','Cisco','Samsung','Microsoft','Toshiba'];
-            const isBuiltIn=seedTypes.length>0||globalDefaults.some(n=>n.toLowerCase()===String(originalMaker||'').toLowerCase());
+            const {seedTypes,builtIn:isBuiltIn}=hardwareManufacturerSeed(makerName);
             if(id&&!entry&&!builtInName)return;
             const matches=makerName?getConfiguredHardwareCatalogueEntries().filter(x=>!x.model&&x.manufacturer.toLowerCase()===makerName.toLowerCase()):[];
             const selected=new Set([...matches.map(x=>x.type),...seedTypes]);
@@ -3274,9 +2910,7 @@ function hierarchyValidateTypes(subnets) {
             const entry=items.find(x=>x.id===id&&!x.model);
             const builtInName=typeof id==='string'&&id.startsWith('builtin:')?id.slice(8):'';
             const makerName=entry?.manufacturer||builtInName;
-            const originalMaker=[...new Set([...Object.values(builtInHardwareSuggestions).flatMap(m=>Object.keys(m)),'Dell','HP','HPE','Lenovo','ASUS','Apple','Cisco','Samsung','Microsoft','Toshiba'])].find(n=>[n,String(getHardwareSeedPreferences()['maker:'+n.toLowerCase()]?.label||n)].some(label=>label.toLowerCase()===String(makerName||'').toLowerCase()))||makerName;
-            const seedTypes=Object.entries(builtInHardwareSuggestions).filter(([type,m])=>Object.keys(m).some(n=>n.toLowerCase()===String(originalMaker||'').toLowerCase())).map(([type])=>type);
-            const builtIn=seedTypes.length>0||['Dell','HP','HPE','Lenovo','ASUS','Apple','Cisco','Samsung','Microsoft','Toshiba'].some(n=>n.toLowerCase()===String(originalMaker||'').toLowerCase());
+            const {seedTypes,builtIn}=hardwareManufacturerSeed(makerName);
             if(id&&!entry&&!builtInName)return;
             if(remove&&builtIn){showToast('Built-in manufacturers cannot be removed.','error');return;}
             const previousName=makerName?.toLowerCase();
@@ -3314,7 +2948,7 @@ function hierarchyValidateTypes(subnets) {
 
         }
         function openBuiltInManufacturerEditor(original) {
-            const defaults=['Dell','HP','HPE','Lenovo','ASUS','Apple','Cisco','Samsung','Microsoft','Toshiba'];
+            const defaults=defaultHardwareManufacturers;
             const known=defaults.includes(original)||Object.values(builtInHardwareSuggestions).some(m=>Object.keys(m).includes(original));
             if(!known)return;
             const pref=getHardwareSeedPreferences()['maker:'+original.toLowerCase()]||{};
@@ -3326,7 +2960,7 @@ function hierarchyValidateTypes(subnets) {
               fields,actions,'Built-in manufacturer suggestions have editable display and visibility preferences. Original identities and saved devices are retained.');
         }
         async function saveBuiltInManufacturerOverride(original){
-            const defaults=['Dell','HP','HPE','Lenovo','ASUS','Apple','Cisco','Samsung','Microsoft','Toshiba'];
+            const defaults=defaultHardwareManufacturers;
             if(!defaults.includes(original)&&!Object.values(builtInHardwareSuggestions).some(m=>Object.keys(m).includes(original)))return;
             const field = document.getElementById('built-in-manufacturer-name');
             const visibility = document.getElementById('built-in-manufacturer-hidden');
@@ -3385,7 +3019,7 @@ function hierarchyValidateTypes(subnets) {
                 if(model)item.models.add(model);
             }
             Object.entries(getVisibleBuiltInHardwareSuggestions()).forEach(([type,m])=>Object.keys(m).forEach(name=>add(name,'Built-in',type)));
-            const defaultMakers=['Dell','HP','HPE','Lenovo','ASUS','Apple','Cisco','Samsung','Microsoft','Toshiba'];
+            const defaultMakers=defaultHardwareManufacturers;
             defaultMakers.forEach(original=>{
                 const pref=getHardwareSeedPreferences()['maker:'+original.toLowerCase()]||{};
                 if(!pref.hidden)add(String(pref.label||original).trim()||original,'Built-in');
@@ -3490,6 +3124,9 @@ function hierarchyValidateTypes(subnets) {
             if(!await settingsPersistenceBridge.save('hardwareCatalogue', {successMessage:remove?'Model suggestion removed.':'Model suggestion saved.'})){if(previous===undefined)delete appState.hardwareCatalogue;else appState.hardwareCatalogue=previous;return;}
             closeModal(true);renderContent();
         }
+        function devicesAssignedToBuiltInModel(type,maker,model,key) {
+            return appState.devices.filter(d=>d.type===type&&[maker,String(getHardwareSeedPreferences()['maker:'+maker.toLowerCase()]?.label||maker)].some(name=>String(d.manufacturer||'').trim().toLowerCase()===name.trim().toLowerCase())&&[model,String(getHardwareSeedPreferences()['model:'+key]?.label||model)].some(name=>String(d.model||'').trim().toLowerCase()===name.trim().toLowerCase()));
+        }
         function openBuiltInHardwareModelEditor(key) {
             let identity;
             try{identity=JSON.parse(key);}catch{return;}
@@ -3497,7 +3134,7 @@ function hierarchyValidateTypes(subnets) {
             const [type,maker,model]=identity;
             if(!(builtInHardwareSuggestions[type]?.[maker]||[]).includes(model))return;
             const prefKey='model:'+key,pref=getHardwareSeedPreferences()[prefKey]||{};
-            const users=appState.devices.filter(d=>d.type===type&&[maker,String(getHardwareSeedPreferences()['maker:'+maker.toLowerCase()]?.label||maker)].some(name=>String(d.manufacturer||'').trim().toLowerCase()===name.trim().toLowerCase())&&[model,String(getHardwareSeedPreferences()['model:'+key]?.label||model)].some(name=>String(d.model||'').trim().toLowerCase()===name.trim().toLowerCase()));
+            const users=devicesAssignedToBuiltInModel(type,maker,model,key);
             const fields=renderInterfaceTemplate("device-management/fields-8",[escapeHtml(pref.label||model),pref.hidden?'checked':'',users.length?'disabled':'',users.length?renderInterfaceTemplate("device-management/fields-7",[users.slice(0,5).map(d=>escapeHtml(d.name||d.hostname||d.id||'Unnamed device')).join(', ')]):'']);
             const actions=renderInterfaceTemplate("device-management/actions-4",[escapeHtml(key)]);
             openCatalogueModal('Manage Built-In Model',
@@ -3516,7 +3153,7 @@ function hierarchyValidateTypes(subnets) {
             const hidden = !!visibility?.checked;
             const error=document.getElementById('built-in-model-error');
             if(!label||label.length>120){showHardwareCatalogueFieldFeedback(error,field,'Enter a model name of up to 120 characters.');return;}
-            const users=appState.devices.filter(d=>d.type===type&&[maker,String(getHardwareSeedPreferences()['maker:'+maker.toLowerCase()]?.label||maker)].some(name=>String(d.manufacturer||'').trim().toLowerCase()===name.trim().toLowerCase())&&[model,String(getHardwareSeedPreferences()['model:'+key]?.label||model)].some(name=>String(d.model||'').trim().toLowerCase()===name.trim().toLowerCase()));
+            const users=devicesAssignedToBuiltInModel(type,maker,model,key);
             if(hidden&&users.length){showHardwareCatalogueFieldFeedback(error,visibility,'This model is assigned to devices and cannot be hidden.');return;}
             const prefs=getHardwareSeedPreferences(),next={...prefs,['model:'+key]:{label,hidden}};
             const displayMaker=String(prefs['maker:'+maker.toLowerCase()]?.label||maker).trim()||maker;
@@ -4323,8 +3960,6 @@ function hierarchyValidateTypes(subnets) {
                     const ip = isIpAddressGridPaginated ? formatIpv4Address(i) : `${basePrefix}.${i}`;
                     const alloc = appState.ipAllocations[ip];
                     const gatewayProtected = ip === subnet.gateway;
-                    const hasOwner = appState.devices.some(d => d.primaryIpMode !== 'basic' && d.primaryIp === ip);
-                    const recordedStatus = alloc?.status;
                     const status = effectiveIpStatus(subnet,ip);
                     const displayStatus = gatewayProtected ? `Gateway · ${publicIpStatus(status)}` : publicIpStatus(status);
                     const reservedDevice = alloc?.reservedForDeviceId ? getDeviceById(alloc.reservedForDeviceId) : null;
@@ -5370,32 +5005,6 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             const devices=state.devices.filter(d=>deviceAddressRows(d).some(row=>row.mode==='managed'&&ipBelongsToSubnet(row.address,subnet.cidr)));
             const allocations=Object.keys(state.ipAllocations).filter(ip=>ipBelongsToSubnet(ip,subnet.cidr));
             return {devices,allocations};
-        }
-        function findInventoryIntegrityIssues(state=appState) {
-            const issues=[];
-            const seen=new Map();
-            const rackIds=new Set(state.racks.map(r=>r.id));
-            for(const d of state.devices) {
-                for(const row of deviceAddressRows(d)) {
-                    if (!['managed','basic'].includes(row.mode)) continue;
-                    const ip = row.address, numeric = hierarchyIpNumber(ip);
-                    const canonical = numeric===null?ip:hierarchyIpString(numeric);
-                    if(seen.has(canonical)) issues.push(`Duplicate IP ${canonical}: ${seen.get(canonical)} and ${d.name}`);
-                    else seen.set(canonical,d.name);
-                    const a=state.ipAllocations[ip];
-                    const expected = row.reservation==='dhcp'?'DHCP Reservation':row.reservation==='reserved'?'Reserved':'Assigned';
-                    if(row.mode==='managed' && (!a || a.deviceId!==d.id || a.status!==expected ||
-                            row.id!==advancedInventory.ipAllocations?.[ip]?.addressId))
-                        issues.push(`IPAM mismatch for ${d.name} (${ip})`);
-                }
-                if(d.rackId && !rackIds.has(d.rackId)) issues.push(`Missing rack for ${d.name}`);
-            }
-            const deviceIds=new Set(state.devices.map(d=>d.id));
-            for(const [ip,a] of Object.entries(state.ipAllocations)) {
-                if(a?.deviceId && !deviceIds.has(a.deviceId)) issues.push(`Orphaned IPAM device link at ${ip}`);
-                if(a?.reservedForDeviceId && !deviceIds.has(a.reservedForDeviceId)) issues.push(`Orphaned IPAM reservation at ${ip}`);
-            }
-            return issues;
         }
         let subnetDeletionReview = null;
         function openSubnetDeletionReview(markup) {
@@ -7810,7 +7419,7 @@ function openIpModal(ip) {
             const related=appState.devices.filter(d=>d.type===type);
             const catalog=getConfiguredHardwareCatalogueEntries().filter(x=>x.type===type);
             const makers=new Set([...Object.keys(seeds),...related.map(d=>String(d.manufacturer||'').trim()).filter(Boolean),...catalog.map(x=>x.manufacturer)]);
-            ['Dell','HP','HPE','Lenovo','ASUS','Apple','Cisco','Samsung','Microsoft','Toshiba'].forEach(m=>{const pref=getHardwareSeedPreferences()['maker:'+m.toLowerCase()]||{};if(!pref.hidden)makers.add(String(pref.label||m).trim()||m);});
+            defaultHardwareManufacturers.forEach(m=>{const pref=getHardwareSeedPreferences()['maker:'+m.toLowerCase()]||{};if(!pref.hidden)makers.add(String(pref.label||m).trim()||m);});
             const currentMaker=maker.value.trim();
             const makerValues=[...makers].sort((a,b)=>a.localeCompare(b));
             makerSelect.replaceChildren(new Option('Select Manufacturer...',''),...makerValues.map(v=>new Option(v,v)),new Option('Other / Custom Manufacturer','__custom__'));
@@ -8476,7 +8085,7 @@ function openIpModal(ip) {
                 const types=[...panel.querySelectorAll('[data-review-associated-types="manufacturer"] input:checked')].map(x=>x.value).filter(t=>knownTypes.has(t)&&t!=='Server - Virtual');
                 if (!types.length) return fail('Select at least one device type.',
                     panel.querySelector('[data-review-associated-types="manufacturer"]'));
-                const defaults=['Dell','HP','HPE','Lenovo','ASUS','Apple','Cisco','Samsung','Microsoft','Toshiba'];
+                const defaults=defaultHardwareManufacturers;
                 const known=[...Object.values(getVisibleBuiltInHardwareSuggestions()).flatMap(x=>Object.keys(x)),...defaults.map(n=>getHardwareSeedPreferences()['maker:'+n.toLowerCase()]?.label||n),...items.map(x=>x.manufacturer),...appState.devices.map(x=>x.manufacturer)];
                 if(known.some(n=>String(n||'').trim().toLowerCase()===label.toLowerCase()))return fail('That manufacturer already exists. Select it from the list.',null,false);
                 rows=types.map(t=>({id:'hardware_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9),type:t,manufacturer:label,model:''}));
@@ -9332,7 +8941,6 @@ function openIpModal(ip) {
         }
         function renderSoftwarePlatformFields(type, values = {}) {
             const group = getPlatformGroupForDeviceType(type);
-            const isComputer = group === 'server' || group === 'computer';
             const name = values.softwarePlatform ?? '';
             const version = values.softwareVersion ?? '';
             const retained = isDeviceEditorHypervisorProduct(name);
@@ -11676,21 +11284,6 @@ function openIpModal(ip) {
         // one purpose per settings section; existing handlers remain unchanged.
         // A browser may block localStorage (including for file:// pages).
         // Reading optional recovery indicators must not prevent Settings from rendering.
-        function personalSafeStorageGet(key) {
-            try { return localStorage.getItem(key); }
-            catch (error) { console.warn('Optional browser storage unavailable:', error); return null; }
-        }
-
-        function openBackupExplanationDialog() {
-            openModal('<div class="p-6 text-slate-800 dark:text-slate-100 space-y-4">' +
-                '<h2 class="text-xl font-bold">Understanding Your Backups</h2>' + '<p>These instructions apply only to the standalone HTML application. For a Docker installation, follow Help &amp; Guides → Database Backup And Recovery and keep a complete stopped-volume backup with the matching image before upgrading. A JSON inventory export is not a Docker backup.</p>' +
-                renderInterfaceTemplate("migration/open-backup-explanation-dialog-1",[]) +
-                renderInterfaceTemplate("migration/open-backup-explanation-dialog-2",[]) +
-                renderInterfaceTemplate("migration/open-backup-explanation-dialog-3",[]) +
-                renderInterfaceTemplate("migration/open-backup-explanation-dialog-4",[]) +
-                '<div class="flex justify-end"><button type="button" data-action="backup-help-close" class="settings-action">Close</button></div></div>');
-        }
-
         function renderPersonalSettingsBody(section) {
             const button = (action,label,icon,extra='') => `<button type="button" data-action="${action}" ${extra} class="settings-action"><i class="fa-solid ${icon}" aria-hidden="true"></i>${label}</button>`;
             let body = '';
@@ -11864,68 +11457,9 @@ function openIpModal(ip) {
           if(!settingsFormSaving())leaveDraftForms(settingsDraftForms(),next);
         }
         // Manual release checks never read or send inventory, or change browser storage.
-        function caffootCompareVersions(left, right) {
-            const parse = value => {
-                const match = /^(?:[vV])?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:\.(0|[1-9]\d*))?(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/.exec(value);
-                if (!match) throw new Error('Release version is not recognised.');
-                const pre = match[5] ? match[5].split('.') : [];
-                if (pre.some(part => !part || (/^\d+$/.test(part) && part.length > 1 && part[0] === '0'))) throw new Error('Release version is not recognised.');
-                return {numbers:[...match.slice(1,4),match[4] || '0'].map(BigInt), pre};
-            };
-            const a = parse(left), b = parse(right);
-            for (let i=0;i<4;i++) if (a.numbers[i] !== b.numbers[i]) return a.numbers[i] > b.numbers[i] ? 1 : -1;
-            if (!a.pre.length || !b.pre.length) return a.pre.length === b.pre.length ? 0 : a.pre.length ? -1 : 1;
-            for (let i=0;i<Math.max(a.pre.length,b.pre.length);i++) {
-                if (a.pre[i] === undefined) return -1;
-                if (b.pre[i] === undefined) return 1;
-                if (a.pre[i] === b.pre[i]) continue;
-                const an = /^\d+$/.test(a.pre[i]), bn = /^\d+$/.test(b.pre[i]);
-                if (an && bn) return BigInt(a.pre[i]) > BigInt(b.pre[i]) ? 1 : -1;
-                if (an !== bn) return an ? -1 : 1;
-                return a.pre[i] > b.pre[i] ? 1 : -1;
-            }
-            return 0;
-        }
-
         function caffootShowLicences() {
             const template = document.getElementById('caffoot-license-notices');
             openModal(renderInterfaceTemplate("shared/caffoot-show-licences-1",[template ? template.innerHTML : 'See LICENSE and THIRD-PARTY-NOTICES.md beside the developer source.']));
-        }
-
-        function caffootUpdateGuide() {
-            openModal('<p class="ipam-notice">These instructions apply only to the standalone HTML application. For a Docker installation, follow Help &amp; Guides → Database Backup And Recovery and keep a complete stopped-volume backup with the matching image before upgrading. A JSON inventory export is not a Docker backup.</p>'+renderInterfaceTemplate("shared/caffoot-update-guide-1",[]));
-        }
-
-        let caffootUpdateChecking = false;
-        async function caffootCheckUpdates() {
-            if (caffootUpdateChecking) return;
-            const status = document.getElementById('caffoot-update-status');
-            if (!status) return;
-            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-                status.textContent = 'Offline — update check unavailable. You can continue using Caffoot Lite and open the Safe Update Guide.';
-                return;
-            }
-            caffootUpdateChecking = true;
-            status.textContent = 'Checking official stable releases…';
-            const controller = new AbortController();
-            const timeout = setTimeout(() => controller.abort(), 10000);
-            try {
-                const response = await fetch('https://api.github.com/repos/caffoot/Caffoot-Lite/releases/latest', {signal:controller.signal, credentials:'omit', referrerPolicy:'no-referrer', headers:{Accept:'application/vnd.github+json'}});
-                if (response.status === 404) {
-                    status.textContent = 'No public release is available yet, or the repository is private. Your current version is ' + CAFFOOT_LITE_VERSION + '.';
-                    return;
-                }
-                if (!response.ok) throw new Error('Release check unavailable');
-                const release = await response.json();
-                if (!release || release.draft !== false || release.prerelease !== false || typeof release.tag_name !== 'string') throw new Error('Invalid release');
-                const newer = caffootCompareVersions(release.tag_name, CAFFOOT_LITE_VERSION) > 0;
-                status.textContent = newer ? 'A newer release (' + release.tag_name + ') is available. Follow the upgrade guide for your installation and make the required backup before updating.' : 'Up to date — no newer stable release found. Installed version: ' + CAFFOOT_LITE_VERSION + '.';
-            } catch (error) {
-                status.textContent = 'Could not check releases. Check your connection or visit Official releases in the safe update guide. Your inventory has not changed.';
-            } finally {
-                clearTimeout(timeout);
-                caffootUpdateChecking = false;
-            }
         }
 
         let inventorySafetyResult = {status:'Ready To Check', message:'', findings:[]};
@@ -12060,409 +11594,12 @@ function openIpModal(ip) {
             void cleanStartBridge.reset();
         }
 
-        const CAFFOOT_BACKUP_FORMAT = 'caffoot-inventory';
-        const CAFFOOT_BACKUP_SCHEMA_VERSION = 1;
-        const CAFFOOT_LITE_VERSION = '1.3.3';
-        function createInventoryBackup(state = appState) {
-            return {
-                ...JSON.parse(JSON.stringify(state)),
-                caffootBackup: {
-                    format: CAFFOOT_BACKUP_FORMAT,
-                    schemaVersion: CAFFOOT_BACKUP_SCHEMA_VERSION,
-                    app: 'Caffoot Lite',
-                    appVersion: CAFFOOT_LITE_VERSION,
-                    exportedAt: new Date().toISOString()
-                }
-            };
-        }
-        function validateBackupVersion(raw) {
-            if (!Object.prototype.hasOwnProperty.call(raw, 'caffootBackup')) return 0; // legacy inventory export
-            const meta = raw.caffootBackup;
-            if (!meta || typeof meta !== 'object' || Array.isArray(meta) ||
-                meta.format !== CAFFOOT_BACKUP_FORMAT ||
-                !Number.isSafeInteger(meta.schemaVersion) || meta.schemaVersion < 1 ||
-                typeof meta.app !== 'string' || !['Caffoot Lite','Caffoot Pro'].includes(meta.app) ||
-                typeof meta.appVersion !== 'string' || !/^[0-9]+\.[0-9]+\.[0-9]+(?:\.[0-9]+)?(?:-[a-zA-Z0-9.-]+)?$/.test(meta.appVersion) ||
-                typeof meta.exportedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T/.test(meta.exportedAt) || !Number.isFinite(Date.parse(meta.exportedAt)))
-                throw new Error('Backup version metadata is invalid or unsupported.');
-            if (meta.schemaVersion > CAFFOOT_BACKUP_SCHEMA_VERSION)
-                throw new Error('This backup uses a newer inventory schema. Update Caffoot Lite before importing it.');
-            return meta.schemaVersion;
-        }
-        // Work on a detached copy: legacy normalisation must never mutate the input backup.
-        function normaliseImportedBackupAndPlanLegacyMountRepairs(raw) {
-            validateBackupVersion(raw);
-            const detached = JSON.parse(JSON.stringify(raw));
-            const repairs = planLegacyComputerMountingCorrections(detached);
-            const candidate = normaliseState(detached);
-            if (repairs.length) Object.defineProperty(candidate, '_legacyMountRepairs', { value: repairs, enumerable: false });
-            return candidate;
-        }
-        function exportData() {
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(createInventoryBackup(), null, 2));
-            const dlAnchor = document.createElement('a');
-            dlAnchor.setAttribute("href", dataStr);
-            dlAnchor.setAttribute("download", `caffoot_lite_backup_${new Date().toISOString().slice(0,10)}.json`);
-            document.body.appendChild(dlAnchor);
-            dlAnchor.click();
-            dlAnchor.remove();
-        }
-
-        // safety snapshots are kept separately from active inventory.
-        const SAFETY_SNAPSHOT_KEY = 'caffoot_phase11_pre_restore';
-        // Reject dangerous object keys before migration, merging or rendering imported JSON.
-        function rejectUnsafeBackupKeys(root) {
-            const blocked = new Set(['__proto__', 'prototype', 'constructor']);
-            const pending = [root];
-            const visited = new WeakSet();
-            while (pending.length) {
-                const value = pending.pop();
-                if (!value || typeof value !== 'object' || visited.has(value)) continue;
-                visited.add(value);
-                for (const key of Object.keys(value)) {
-                    if (blocked.has(key)) throw new Error('Backup contains a prohibited object property.');
-                    const child = value[key];
-                    if (child && typeof child === 'object') pending.push(child);
-                }
-            }
-        }
-        function validateBackupStructure(raw) {
-            if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Backup must be a JSON object.');
-            const required = ['devices', 'subnets', 'racks'];
-            for (const key of required) {
-                if (!Array.isArray(raw[key])) throw new Error(`Backup is missing a valid ${key} array.`);
-                if (raw[key].length > 50000) throw new Error(`Backup contains too many ${key} records.`);
-            }
-            if (!raw.ipAllocations || typeof raw.ipAllocations !== 'object' || Array.isArray(raw.ipAllocations))
-                throw new Error('Backup is missing a valid IP allocation table.');
-            if (Object.keys(raw.ipAllocations).length > 100000)
-                throw new Error('Backup contains too many IP allocations.');
-            for (const key of required) {
-                if (raw[key].some(item => !item || typeof item !== 'object' || Array.isArray(item)))
-                    throw new Error(`Backup has invalid entries in ${key}.`);
-            }
-            return true;
-        }
-        function downloadPreRestoreSafetySnapshot() {
-            const raw = localStorage.getItem(SAFETY_SNAPSHOT_KEY);
-            if (!raw) return showToast('No pre-restore safety snapshot is available.', 'error');
-            const url = URL.createObjectURL(new Blob([raw], {type:'application/json'}));
-            const a = document.createElement('a');
-            a.href=url; a.download='caffoot_lite_pre_restore_safety_snapshot.json';
-            document.body.appendChild(a); a.click(); a.remove();
-            setTimeout(()=>URL.revokeObjectURL(url),1000);
-        }
-        // inspect an imported file without changing the saved inventory.
-        // Compatibility repair is intentionally limited to device-type/mounting mismatches.
-        // Never mutate the original backup; all other integrity failures still block restore.
-        function planLegacyComputerMountingCorrections(candidate) {
-            const changes = [];
-            for (const device of candidate.devices) {
-                if(device.rackShelfAccessoryId!==undefined&&device.rackShelfAccessoryId!==null&&device.rackShelfAccessoryId!=='')continue;
-                const allowed = getRecognisedDeviceMountTypes(device.type);
-                const mount = device.mountType || (device.rackId ? 'Rack Mounted' : 'Desktop');
-                const legacyComputer = ['desktop', 'laptop', 'tablet'].includes(String(device.type || '').trim().toLowerCase());
-                const noRackPosition = !device.rackId && device.rackUStart == null &&
-                    device.rackUEnd == null && device.rackUHeight == null;
-                // Old backups sometimes mark a desktop as "Racked" even though
-                // its mounting type is Desktop and it has no rack assignment.
-                const legacyLocation = legacyComputer && noRackPosition &&
-                    device.location === 'Racked' && mount !== 'Rack Mounted' && allowed.includes(mount);
-                const orphanedMount = legacyComputer && noRackPosition && mount === 'Rack Mounted';
-                const incompatibleRackMount = legacyComputer && (mount === 'Rack Mounted' || Boolean(device.rackId));
-                if (!legacyLocation && !orphanedMount && !incompatibleRackMount) continue;
-                // Only offer safe, unambiguous corrections. Unknown mount values
-                // and dangling rack references remain validation failures.
-                if (!legacyLocation && !orphanedMount && !(
-                    incompatibleRackMount && (mount === 'Rack Mounted' || device.rackId)
-                )) continue;
-                const proposedMount = legacyLocation ? mount : 'Desktop';
-                changes.push({
-                    id: device.id, name: device.name, type: device.type,
-                    mountType: mount, location: device.location,
-                    proposedMountType: proposedMount,
-                    rack: candidate.racks.find(r => r.id === device.rackId)?.name || device.rackId || '(none)',
-                    startU: device.rackUStart, endU: device.rackUEnd
-                });
-                device.mountType = proposedMount;
-                device.location = 'Unknown';
-                device.rackId = '';
-                device.face = 'front';
-                device.rackUStart = null;
-                device.rackUEnd = null;
-                device.rackUHeight = null;
-            }
-            return changes;
-        }
-                function findInvalidDeviceMounts(state) {
-            return state.devices.filter(d => !getRecognisedDeviceMountTypes(d.type).includes(d.mountType || (d.rackId ? 'Rack Mounted' : 'Desktop')));
-        }
         // Validate rack occupancy only on the detached import candidate. Never alter positions.
-        function findRackImportConflicts(candidate) {
-            const issues = [];
-            const occupied = new Map();
-            const ids = new Set();
-            const validAccessoryTypes = new Set(['blank', 'patch', 'brush', 'cable', 'shelf', 'pdu_horizontal', 'ventilation', 'fan_tray', 'environmental_sensor', 'pdu_vertical', 'cable_vertical']);
-            const racks = new Map(candidate.racks.map(r => [r.id, r]));
-            const place = (record, label, rackId, face, start, height, rail) => {
-                const rack = racks.get(rackId);
-                if (!rack) { issues.push(label + ' references a missing rack.'); return; }
-                const limit = Number(rack.heightU);
-                if (!Number.isInteger(limit) || limit < 1 || !Number.isInteger(start) ||
-                    !Number.isInteger(height) || height < 1 || start < 1 || start + height - 1 > limit) {
-                    issues.push(label + ' has an invalid rack U position.'); return;
-                }
-                if (!['front', 'rear'].includes(face)) { issues.push(label + ' has an invalid rack face.'); return; }
-                const key = JSON.stringify([rackId, face, rail]);
-                const positions = occupied.get(key) || [];
-                const end = start + height - 1;
-                const collision = positions.find(p => start <= p.end && end >= p.start);
-                if (collision) issues.push(label + ' overlaps ' + collision.label + '.');
-                positions.push({start, end, label});
-                occupied.set(key, positions);
-            };
-            for (const device of candidate.devices) {
-                const shelfError=getDeviceShelfAssociationError(device,candidate);
-                if(shelfError){issues.push(shelfError);continue;}
-                if(device.rackShelfAccessoryId)continue;
-                if (!device.rackId) continue;
-                const start = Number(device.rackUStart), height = Number(device.rackUHeight);
-                place(device, 'Device ' + String(device.name || device.id || '(unnamed)'),
-                    device.rackId, device.face || 'front', start, height, 'horizontal');
-            }
-            for (const accessory of (Array.isArray(candidate.rackAccessories) ? candidate.rackAccessories : [])) {
-                if (!accessory || typeof accessory !== 'object' || Array.isArray(accessory)) {
-                    issues.push('Backup contains an invalid rack accessory record.'); continue;
-                }
-                const label = 'Accessory ' + String(accessory.name || accessory.id || '(unnamed)');
-                if (!accessory.id || ids.has(accessory.id)) issues.push(label + ' has a missing or duplicate ID.');
-                ids.add(accessory.id);
-                if (!validAccessoryTypes.has(accessory.type)) {
-                    issues.push(label + ' has an unsupported accessory type.'); continue;
-                }
-                const count=accessory.pduOutletCount;
-                if(count!=null&&(accessory.type!=='pdu_vertical'||!Number.isSafeInteger(count)||count<1)){
-                    issues.push(label + ' has an invalid number of power outlets.');continue;
-                }
-                const vertical = accessory.type === 'pdu_vertical' || accessory.type === 'cable_vertical';
-                if (vertical && !['left', 'right'].includes(accessory.side)) {
-                    issues.push(label + ' has an invalid side rail.'); continue;
-                }
-                place(accessory, label, accessory.rackId, accessory.face,
-                    Number(accessory.startU), Number(accessory.heightU),
-                    vertical ? 'rail-' + accessory.side : 'horizontal');
-            }
-            return issues;
-        }
-        function validateAndNormaliseBackupForImport(raw) {
-            rejectUnsafeBackupKeys(raw);
-            validateBackupStructure(raw);
-            if (Object.prototype.hasOwnProperty.call(raw, 'rackAccessories') && !Array.isArray(raw.rackAccessories))
-                throw new Error('Backup has an invalid rackAccessories collection.');
-            validateBackupVersion(raw);
-            const candidate = normaliseImportedBackupAndPlanLegacyMountRepairs(raw);
-            const invalidMounts = findInvalidDeviceMounts(candidate);
-            if (invalidMounts.length) throw new Error('Backup contains unsupported device mounting types: ' + invalidMounts.slice(0, 4).map(d => String(d.name)).join(', '));
-            const original = appState;
-            let issues;
-            try {
-                appState = candidate;
-                issues = validateApplicationState();
-            } finally {
-                appState = original;
-            }
-            issues.push(...findRackImportConflicts(candidate));
-            if (issues.length) throw new Error(`Inventory integrity check found ${formatInventoryCount(issues.length, 'issue')}: ${issues.slice(0, 4).join('; ')}${issues.length > 4 ? '; and more' : ''}`);
-            return candidate;
-        }
-        function parseBackupJsonWithHelpfulError(contents) {
-            try { return JSON.parse(contents); }
-            catch (error) { throw new Error('This file is not valid JSON. Select a Caffoot Lite or older compatible JSON backup (not a CSV export). ' + error.message); }
-        }
         // Import failures must remain visible until explicitly dismissed.
         function showBackupImportError(message, guidance = 'Check that this is a supported Caffoot Lite JSON backup. If the problem continues, keep the original backup unchanged and report the error details. Do not manually bypass inventory validation.') {
             openModal(renderInterfaceTemplate("migration/show-backup-import-error-1",[escapeHtml(String(message)), escapeHtml(guidance)]));
         }
-        // Review detached legacy corrections before restore. Closing the dialog always cancels.
-        function reviewLegacyDeviceMountingRepairs(repairs) {
-            return new Promise(resolve => {
-                const container = document.getElementById('modal-container');
-                const rows = repairs.map(change => renderInterfaceTemplate("device-details/rows-1",[escapeHtml(String(change.name || '(unnamed device)')),escapeHtml(String(change.type || 'Unknown')),escapeHtml(String(change.mountType)),escapeHtml(String(change.location || "Unknown")),escapeHtml(String(change.rack)),change.startU != null ? ', U' + escapeHtml(String(change.startU)) : '',escapeHtml(String(change.proposedMountType || "Desktop"))])).join('');
-                openModal(renderInterfaceTemplate("device-details/review-legacy-device-mounting-repairs-1",[repairs.length,repairs.length === 1 ? '' : 's',repairs.length,rows]));
-                document.getElementById('modal-content').classList.add('settings-legacy-review');
-                let finished = false;
-                const observer = new MutationObserver(() => {
-                    if (container.classList.contains('hidden')) finish(false);
-                });
-                const finish = approved => {
-                    if (finished) return;
-                    finished = true;
-                    observer.disconnect();
-                    document.getElementById('modal-content').classList.remove('settings-legacy-review');
-                    container.removeEventListener('click', onClick);
-                    if (!container.classList.contains('hidden')) closeModal(true);
-                    resolve(approved);
-                };
-                const onClick = event => {
-                    const button = event.target.closest('[data-legacy-review]');
-                    if (!button) return;
-                    finish(button.dataset.legacyReview === 'approve');
-                };
-                container.addEventListener('click', onClick);
-                observer.observe(container, {attributes:true,attributeFilter:['class']});
-            });
-        }
         // AP conflicts require an explicit choice, never an inferred mounting position.
-        function findAccessPointMountConflictsInBackup(raw) {
-            // Inspect the validated raw backup before migration: normaliseState
-            // rejects incompatible AP mounts, so migration cannot run first.
-            return raw.devices.filter(device => isWirelessAccessPointDeviceType(device.type) && !device.rackShelfAccessoryId &&
-                (!getRecognisedDeviceMountTypes(device.type).includes(device.mountType || (device.rackId ? 'Rack Mounted' : 'Desktop')) ||
-                Boolean(device.rackId))).map(device => ({
-                    id: device.id, name: device.name, type: device.type,
-                    mountType: device.mountType || (device.rackId ? 'Rack Mounted' : 'Desktop'),
-                    rack: raw.racks.find(r => r.id === device.rackId)?.name || device.rackId || '(none)'
-                }));
-        }
-        function chooseAccessPointMountingCorrections(conflicts) {
-            return new Promise(resolve => {
-                const container = document.getElementById('modal-container');
-                const options = getSuggestedMountTypes('Access Point');
-                const rows = conflicts.map((device, index) => renderInterfaceTemplate("device-details/rows-2",[escapeHtml(String(device.name || '(unnamed device)')),escapeHtml(String(device.mountType)),escapeHtml(String(device.rack)),index,index,index,options.map(option => `<option value="${escapeHtml(option)}">${escapeHtml(publicDeviceMountName(option))}</option>`).join('')])).join('');
-                openModal(renderInterfaceTemplate("device-details/choose-access-point-mounting-corrections-1",[conflicts.length,conflicts.length === 1 ? '' : 's',rows]));
-                document.getElementById('modal-content').classList.add('settings-access-point-review');
-                let finished = false;
-                const observer = new MutationObserver(() => {
-                    if (container.classList.contains('hidden')) finish(null);
-                });
-                const finish = choices => {
-                    if (finished) return;
-                    finished = true;
-                    observer.disconnect();
-                    document.getElementById('modal-content').classList.remove('settings-access-point-review');
-                    container.removeEventListener('click', onClick);
-                    if (!container.classList.contains('hidden')) closeModal(true);
-                    resolve(choices);
-                };
-                const onClick = event => {
-                    const button = event.target.closest('[data-ap-action]');
-                    if (!button) return;
-                    if (button.dataset.apAction === 'cancel') return finish(null);
-                    const selections = [...container.querySelectorAll('[data-ap-choice]')].map(select => select.value);
-                    if (selections.length !== conflicts.length || selections.some(choice => !options.includes(choice))) {
-                        container.querySelector('[data-ap-error]').textContent = 'Select a valid mounting type for every Access Point.';
-                        return;
-                    }
-                    finish(selections);
-                };
-                container.addEventListener('click', onClick);
-                observer.observe(container, {attributes:true,attributeFilter:['class']});
-            });
-        }
-        function applyAccessPointMountingCorrectionsToBackup(raw, conflicts, choices) {
-            const copy = JSON.parse(JSON.stringify(raw));
-            for (let index = 0; index < conflicts.length; index++) {
-                const device = copy.devices.find(item => item.id === conflicts[index].id);
-                if (!device || !isWirelessAccessPointDeviceType(device.type) || !getRecognisedDeviceMountTypes(device.type).includes(choices[index]))
-                    throw new Error('Invalid Access Point mounting selection.');
-                device.mountType = choices[index];
-                device.rackId = '';
-                device.face = 'front';
-                device.rackUStart = null;
-                device.rackUEnd = null;
-                device.rackUHeight = null;
-                if (String(device.location || '').toLowerCase() === 'racked') device.location = 'Unknown';
-            }
-            return copy;
-        }
-        function importData(event) {
-            const input = event.target;
-            const file = input.files?.[0];
-            if (!file) return;
-            if (file.size > 10 * 1024 * 1024) {
-                showBackupImportError('Backup exceeds the 10 MB safety limit.');
-                input.value = '';
-                return;
-            }
-            const reader = new FileReader();
-            reader.onload = async () => {
-                try {
-                    const raw = parseBackupJsonWithHelpfulError(reader.result);
-                    rejectUnsafeBackupKeys(raw);
-                    validateBackupStructure(raw);
-                    validateBackupVersion(raw);
-                    const apConflicts = findAccessPointMountConflictsInBackup(raw);
-                    let reviewedRaw = raw;
-                    if (apConflicts.length) {
-                        const choices = await chooseAccessPointMountingCorrections(apConflicts);
-                        if (!choices) return;
-                        reviewedRaw = applyAccessPointMountingCorrectionsToBackup(raw, apConflicts, choices);
-                    }
-                    const candidate = validateAndNormaliseBackupForImport(reviewedRaw);
-                    const repairs = candidate._legacyMountRepairs || [];
-                    if (repairs.length && !(await reviewLegacyDeviceMountingRepairs(repairs))) return;
-                    const summary = `${candidate.devices.length} devices, ${candidate.racks.length} racks, ${candidate.subnets.length} subnets, ${Object.keys(candidate.ipAllocations).length} IPAM records`;
-                    const currentSummary = `${appState.devices.length} devices, ${appState.racks.length} racks, ${appState.subnets.length} subnets`;
-                    if (!confirm(`Backup validation passed.\n\nFile: ${file.name}\nBackup: ${summary}\nCurrent inventory: ${currentSummary}\n\nRestore will REPLACE your current inventory. A verified safety snapshot will be created first.\n\nContinue?`)) return;
-                    // Capture the current inventory before any restore or rollback operation.
-                    const original = appState;
-                    // A failed safety-snapshot write blocks replacement. Existing data stays untouched.
-                    const currentSnapshot = localStorage.getItem(STORAGE_KEY) || JSON.stringify(original);
-                    const previousSafetySnapshot = localStorage.getItem(SAFETY_SNAPSHOT_KEY);
-                    try {
-                        localStorage.setItem(SAFETY_SNAPSHOT_KEY, currentSnapshot);
-                        if (localStorage.getItem(SAFETY_SNAPSHOT_KEY) !== currentSnapshot)
-                            throw new Error('Safety snapshot verification failed.');
-                    } catch (snapshotError) {
-                        throw new Error('Unable to create the pre-restore safety snapshot. Restore cancelled: ' + snapshotError.message);
-                    }
-                    // Persist before changing the active in-memory inventory.
-                    const key = typeof STORAGE_KEY !== 'undefined' ? STORAGE_KEY : 'caffoot_state';
-                    // saveState handles storage errors; do not replace active state on a failed save.
-                    appState = candidate;
-                    const previousHistory = auditHistory.slice();
-                    const previousStoredHistory = localStorage.getItem(AUDIT_KEY);
-                    nextAuditReason = 'Backup restored';
-                    try {
-                        if (!saveState()) throw new Error('Browser storage rejected the backup.');
-                        const stored = localStorage.getItem(key);
-                        if (!stored || JSON.stringify(normaliseState(JSON.parse(stored))) !== JSON.stringify(candidate))
-                            throw new Error('Saved backup verification failed.');
-                    } catch (error) {
-                        appState = original;
-                        nextAuditReason = '';
-                        // Roll back the active saved state if persistence/verification failed.
-                        try {
-                            localStorage.setItem(key, currentSnapshot);
-                            if (localStorage.getItem(key) !== currentSnapshot) throw new Error('Rollback verification failed');
-                            if (previousSafetySnapshot === null) localStorage.removeItem(SAFETY_SNAPSHOT_KEY);
-                            else localStorage.setItem(SAFETY_SNAPSHOT_KEY, previousSafetySnapshot);
-                            if (localStorage.getItem(SAFETY_SNAPSHOT_KEY) !== previousSafetySnapshot)
-                                throw new Error('Previous safety snapshot restoration could not be verified.');
-                        } catch (rollbackError) {
-                            storageRecoveryFailure = { reason: 'Backup restore rollback could not be verified. Further saves are blocked.', raw: currentSnapshot };
-                            showStorageRecoveryBanner();
-                            throw new Error('Restore failed and automatic storage rollback could not be verified. Further saves are blocked. Download the original stored data from the recovery banner. ' + rollbackError.message);
-                        }
-                        restoreAuditAfterRolledBackOperation(previousHistory, previousStoredHistory);
-                        auditBaseline = currentSnapshot;
-                        throw new Error('Restore cancelled; original inventory retained. ' + error.message);
-                    }
-                    selectedSubnetId = appState.subnets[0]?.id || '';
-                    selectedRackId = appState.racks[0]?.id || '';
-                    renderContent();
-                    showToast('Validated backup restored successfully.');
-                } catch (error) {
-                    console.error('Backup restore failed', error);
-                    showBackupImportError(`Restore failed: ${error.message}`);
-                } finally {
-                    input.value = '';
-                }
-            };
-            reader.onerror = () => { showBackupImportError('Unable to read backup file.'); input.value = ''; };
-            reader.readAsText(file, 'UTF-8');
-        }
-
         document.addEventListener('submit', function(event) {
             const form = event.target.closest('form');
             if (!form) return;
@@ -12568,9 +11705,6 @@ function openIpModal(ip) {
             if (!target) return;
 
             switch (target.dataset.action) {
-                case 'import-file':
-                    importData({ target });
-                    break;
                 case 'device-location-change':
                     handleDeviceLocationSelectionChange(target);
                     break;
@@ -13431,14 +12565,7 @@ function openIpModal(ip) {
                 case 'export-audit': exportAuditHistory(); break;
                 case 'check-inventory-safety': void checkInventorySafety(); break;
                 case 'caffoot-licences': caffootShowLicences(); break;
-                case 'caffoot-check-updates': caffootCheckUpdates(); break;
-                case 'caffoot-update-guide': caffootUpdateGuide(); break;
-                case 'export-backup': exportData(); break;
-                case 'acknowledge-browser-storage': acknowledgeBrowserStorageNotice(); break;
                 case 'clear-inventory-data': requestInventoryReset(); break;
-                case 'download-snapshot': downloadPreRestoreSafetySnapshot(); break;
-                case 'backup-help': openBackupExplanationDialog(); break;
-                case 'backup-help-close': closeModal(true); break;
                 case 'open-network-reports': openModal(renderInterfaceTemplate("dashboard/source-network-reports",[renderInventoryReportsHtml(false)])); break;
                 case 'export-selected-inventory-csv': downloadInventoryReportCsv(target.dataset.report); break;
 
@@ -13463,7 +12590,6 @@ function openIpModal(ip) {
                         });
                     }
                     break;
-                case 'choose-backup-import': document.getElementById('import-file')?.click(); break;
                 case 'toggle-settings-theme': toggleDarkMode(); renderContent(); break;
                 case 'change-appearance-theme': caffootSetTheme(target.dataset.theme); break;
                 case 'toggle-account-help':
@@ -13750,7 +12876,6 @@ void (async () => {
       }
     }
     auditHistory = Array.isArray(state.changeHistory) ? state.changeHistory : [];
-    auditBaseline = JSON.stringify(appState);
     await refreshInventoryViewAvailability(ownsRequest);
     if (!ownsRequest()) return;
     if (render) renderContent();
@@ -15454,30 +14579,6 @@ void (async () => {
   let sessionMfaEnrolled=false;
   let sessionAssignedRoles=[];
   let sessionMfaRemovalEligible=false;
-  function renderAccountSections(){
-    const card='rounded-2xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 p-5 space-y-3';
-    const field='block w-full max-w-sm border rounded-lg p-2 mt-1 text-slate-900';
-    const button='px-4 py-2 rounded-xl bg-indigo-700 text-white font-semibold';
-    let html='<section class="'+card+'"><h3 class="font-bold">Change Password</h3>' +
-      '<form id="my-account-password-change-form" class="space-y-3">' +
-      renderInterfaceTemplate("my-account/current-password-field",[])+field+'"></label>' +
-      renderInterfaceTemplate("my-account/new-password-field",[])+field+'"></label>' +
-      '<button type="submit" class="'+button+'">Change Password</button></form></section>';
-    if(sessionMfaEnrolled) {
-      html+='<section class="'+card+'"><h3 class="font-bold">Authenticator</h3><p class="text-sm">MFA Enrolled</p></section>';
-    } else {
-      html+='<section class="'+card+'"><h3 class="font-bold">Authenticator Setup</h3>' +
-        '<p class="text-sm">Enrol an authenticator before receiving edit or administrator access.</p>' +
-        renderInterfaceTemplate("my-account/mfa-enrolment-request",[])+field+'"></label>' +
-        '<button type="submit" class="'+button+'">Start MFA Enrolment</button></form>' +
-        '<div id="my-account-mfa-setup-details" hidden><p class="text-sm">Scan this QR code with your authenticator.</p>' +
-        '<div id="my-account-mfa-setup-qr" class="w-fit mx-auto bg-white p-3" role="img" aria-label="Authenticator setup QR code"></div>' +
-        renderInterfaceTemplate("my-account/mfa-setup-key",[]) +
-        renderInterfaceTemplate("my-account/mfa-enrolment-confirmation",[])+field+'"></label>' +
-        '<button type="submit" class="'+button+'">Confirm MFA</button></form></div></section>';
-    }
-    return html+'<button type="button" id="my-account-sign-out" class="px-4 py-2 rounded-xl bg-slate-700 text-white text-sm font-semibold">Sign Out</button>';
-  }
   // Load the shared My Account screen template.
   const accountMarkup=renderInterfaceTemplate("my-account/account-markup-1",[]);
   let accountProfile=null;
@@ -16457,7 +15558,7 @@ void (async () => {
       else showToast(error.message,'error');
     } finally { importWorking=false; }
   }
-  // Capture import-file change before the published browser-only import handler.
+  // Send the selected legacy file only through the reviewed server preview.
   document.getElementById('import-file').addEventListener('change',event=>{
     event.stopImmediatePropagation();
     const file=event.target.files?.[0];
@@ -17014,8 +16115,6 @@ void (async () => {
     if(sessionCanEnterInventory)await refreshCentralInventory(false);
     if(sessionDirectoryPermissions.staffMembers?.read||sessionDirectoryPermissions.departments?.read)
       await window.caffootStaffDirectory.refresh();
-    // Hide only the browser-backup actions excluded from the server application by issue #215.
-    document.querySelectorAll('[data-action="settings-backup"],[data-action="export-data"],[data-action="export-backup"]').forEach(el=>el.hidden=true);
     document.getElementById('app').inert=false;
     if (!openEmailTicket()) switchTab(workspaceHashTab() || landingTab(),true);
     applyNavigationVisibility();
