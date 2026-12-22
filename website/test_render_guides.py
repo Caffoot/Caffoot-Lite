@@ -45,6 +45,28 @@ class PublicReleaseBoundaryTests(unittest.TestCase):
                 render_guides.check_public_release_boundary(self.repo)
 
 
+class SharedWebsiteSourceTests(unittest.TestCase):
+    def test_shared_analytics_panel_and_feature_styles_have_one_owner(self):
+        website = Path(__file__).resolve().parent
+        sources = [website / name for name in ('index.html', 'guide.html', 'about/index.html',
+                   'documentation/index.html', 'faq/index.html', 'install/index.html', 'privacy/index.html')]
+        sources.extend(sorted((website / 'features').glob('*/index.html')))
+        self.assertEqual(len(sources), 16)
+        for path in sources:
+            with self.subTest(path=path.name):
+                text = path.read_text()
+                self.assertEqual(text.count('<!-- shared-analytics-panel -->'), 1)
+                self.assertNotIn('id="analytics-panel"', text)
+                self.assertEqual(text.count('assets/privacy.js" defer></script>'), 1)
+        panel = (website / 'site-analytics.html').read_text()
+        self.assertEqual(panel.count('id="analytics-panel"'), 1)
+        for control in ('analytics-heading', 'analytics-allow', 'analytics-decline', 'analytics-close'):
+            self.assertEqual(panel.count('id="' + control + '"'), 1)
+        common = (website / 'assets/site-common.css').read_text()
+        self.assertNotIn(common, (website / 'assets/features.css').read_text())
+        self.assertIn('site-common.css', (website / 'guide.html').read_text())
+
+
 class DescriptionLengthReportTests(unittest.TestCase):
     def test_reports_decoded_canonical_length_for_editorial_review(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -361,6 +361,7 @@ def render(repo, output, *, private_preview=False):
     template = (Path(__file__).parent / 'guide.html').read_text(encoding='utf-8')
     header = source_file('website/site-header.html').read_text(encoding='utf-8').strip()
     footer = source_file('website/site-footer.html').read_text(encoding='utf-8').strip()
+    analytics = source_file('website/site-analytics.html').read_text(encoding='utf-8').strip()
     version = read_website_version(source_file('website/website-version.txt').parent)
 
     def application_facts(text):
@@ -384,12 +385,12 @@ def render(repo, output, *, private_preview=False):
             raise ValueError('Missing or duplicate shared website header')
         # Settle the in-flow mobile invitation and header before the main
         # content can paint. Keep a marker for the desktop panel's footer order.
-        panel = re.compile(r'(<section id="analytics-panel"\s[^>]*>.*?</section>)\s*'
-                           r'<script src="[^"]*assets/privacy\.js" defer></script>', re.S)
+        panel = re.compile(r'<!-- shared-analytics-panel -->\s*'
+                           r'<script src="((?:/|(?:\.\./)*))assets/privacy\.js" defer></script>')
         matches = list(panel.finditer(page))
-        if len(matches) != 1:
-            raise ValueError('Missing or duplicate website privacy panel')
-        invitation = matches[0].group(1)
+        if len(matches) != 1 or '<section id="analytics-panel"' in page:
+            raise ValueError('Missing or duplicate shared website privacy panel')
+        invitation = analytics.replace('@@ROOT@@', matches[0].group(1))
         page = panel.sub(lambda _: '<template id="privacy-panel-position"></template>', page, count=1)
         early = (header + invitation + '<script src="/assets/site-header.js"></script>'
                  '<script src="/assets/privacy.js"></script>')
