@@ -298,28 +298,78 @@ async function checkPendingOwnershipAndRedraw({page,context,address}){
 
   await page.getByRole('button',{name:'Save View',exact:true}).click();
   await page.locator('#inventory-view-name').fill('Fictional Confirmed Redraw');
-  let writes=0;
+  let writes=0,failReload=false,delayReload=null;
   await page.route('**/api/devices/views',async route=>{
     if(route.request().method()==='POST'){
       writes++;
       const response=await route.fetch();assert.equal(response.status(),200);
       await page.evaluate(()=>{const render=renderContent;renderContent=function(...args){renderContent=render;throw Error('Controlled redraw failure');};});
       await route.fulfill({response});
+    }else if(failReload){await route.abort('failed');}
+    else if(delayReload){
+      const pending=delayReload;delayReload=null;
+      const response=await route.fetch();assert.equal(response.status(),200);
+      pending.started();await pending.hold;
+      if(pending.fail)await route.abort('failed');else await route.fulfill({response});
+      pending.finished();
     }else await route.continue();
   });
   await page.locator('#inventory-view-form button[type="submit"]').click();
   await page.getByText('Your view change was saved. Reload Views to see the current list before applying another change.',{exact:false}).first().waitFor();
   assert.equal((await(await context.request.get(address+'/api/devices/views')).json()).views.filter(v=>v.name==='Fictional Confirmed Redraw').length,1);
   assert.equal(writes,1);
-  await page.unroute('**/api/devices/views');
-  await page.route('**/api/devices/views',route=>route.request().method()==='GET'?route.abort('failed'):route.continue());
+  failReload=true;
   const reload=page.locator('[data-personal-inventory-views] [data-view-reload]');
   await reload.click();await page.getByText('Could not load your saved views. Reload Views to try again.',{exact:false}).first().waitFor();
   assert.ok(await reload.evaluate(el=>el===document.activeElement));
   assert.equal(await page.evaluate(()=>inventoryViews.requiresReload),true);
-  await page.unroute('**/api/devices/views');
+  failReload=false;
   await reload.click();await page.waitForFunction(()=>!inventoryViews.requiresReload&&document.activeElement?.id==='inventory-view-selector');
   assert.equal(writes,1);
-  console.log('Pending deletion locks competing name actions; confirmed save survives injected redraw failure; interrupted reload retains guard and focus.');
+  const authoritative=await(await context.request.get(address+'/api/devices/views')).json();
+  assert.deepEqual(await page.evaluate(()=>inventoryViews.document),authoritative);
+
+  // A detached toolbar must not change the document, redraw or steal focus on a later visit.
+  for(const fail of [false,true]){
+    failReload=true;
+    await page.evaluate(()=>switchTab('dashboard'));
+    await page.evaluate(()=>switchTab('devices'));
+    await reload.waitFor();await page.waitForFunction(()=>!inventoryViews.loading);
+    failReload=false;
+    let release,started,finished;
+    const hold=new Promise(resolve=>release=resolve),seen=new Promise(resolve=>started=resolve),done=new Promise(resolve=>finished=resolve);
+    delayReload={hold,started,finished,fail};
+    // Observe the actual old read settling, rather than guessing network timing.
+    await page.evaluate(()=>{
+      const read=loadInventoryViews;
+      window.detachedViewRead=new Promise(resolve=>{
+        loadInventoryViews=async function(...args){
+          loadInventoryViews=read;
+          try{return await read(...args);}finally{resolve();}
+        };
+      });
+    });
+    await reload.click();await seen;
+    const oldRequest=await page.evaluate(()=>inventoryViews.entryRequest);
+    await page.evaluate(()=>switchTab('dashboard'));
+    await page.evaluate(()=>switchTab('devices'));
+    await page.waitForFunction(old=>inventoryViews.entryRequest!==old&&!inventoryViews.loading&&!inventoryViews.error,oldRequest);
+    await page.locator('#device-search').focus();
+    const owner=await page.locator('[data-personal-inventory-views]').elementHandle();
+    release();await done;
+    // Let the intercepted response settle and any scheduled focus callback run.
+    await page.evaluate(async()=>{
+      await window.detachedViewRead;
+      delete window.detachedViewRead;
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    });
+    assert.ok(await owner.evaluate(el=>el.isConnected));
+    assert.equal(await page.evaluate(()=>document.activeElement?.id),'device-search');
+    assert.equal(await page.evaluate(()=>inventoryViews.error),'');
+    assert.deepEqual(await page.evaluate(()=>inventoryViews.document),authoritative);
+    assert.equal(writes,1);
+  }
+  await page.unroute('**/api/devices/views');
+  console.log('Pending deletion locks competing name actions; confirmed save survives injected redraw failure; failed/successful reload preserves guard and focus with uninterrupted POST observation; detached successful and failed reloads leave the newer visit untouched.');
 }
 module.exports.checkPendingOwnershipAndRedraw=checkPendingOwnershipAndRedraw;

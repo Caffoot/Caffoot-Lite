@@ -2622,7 +2622,9 @@ function hierarchyValidateTypes(subnets) {
             }finally{inventoryViews.busy=false;}
         }
         function focusInventoryViewSelector(clear=false) {
+            const request=inventoryViews.entryRequest,root=document.querySelector('[data-personal-inventory-views]');
             requestAnimationFrame(()=>{
+                if(request!==inventoryViews.entryRequest||!root?.isConnected||!inventoryViews.visit)return;
                 if(currentTab!=='devices'||activeDeviceDetailsTab!=='inventory'||!document.getElementById('modal-container').classList.contains('hidden'))return;
                 const select=document.getElementById('inventory-view-selector');
                 const target=inventoryViews.requiresReload||inventoryViews.error?document.querySelector('[data-personal-inventory-views] [data-view-reload]'):clear?document.querySelector('.device-toolbar-head [data-action="clear-device-filters"]'):
@@ -2653,8 +2655,10 @@ function hierarchyValidateTypes(subnets) {
                 else{inventoryViews.error=error.message;resolveInventoryViewAvailability();renderContent();}
             }finally{
                 controls.forEach(([control,disabled])=>{if(control.isConnected)control.disabled=disabled;});toolbar?.removeAttribute('aria-busy');
-                const select=document.getElementById('inventory-view-selector');if(select&&inventoryViews.error&&!completed){select.value=previous||'';select.dispatchEvent(new Event('device-dropdown-refresh'));}
-                if(request===inventoryViews.entryRequest)focusInventoryViewSelector(fromClear);
+                if(request===inventoryViews.entryRequest){
+                    const select=document.getElementById('inventory-view-selector');if(select&&inventoryViews.error&&!completed){select.value=previous||'';select.dispatchEvent(new Event('device-dropdown-refresh'));}
+                    focusInventoryViewSelector(fromClear);
+                }
             }
         }
         function inventoryViewFormError(form,message,name=false,reload=false) {
@@ -2768,9 +2772,16 @@ function hierarchyValidateTypes(subnets) {
             root.querySelector('[data-view-manage]').onclick=openManageInventoryViews;
             root.querySelector('[data-view-reload]')?.addEventListener('click',async event=>{
                 const button=event.currentTarget;if(button.disabled)return;button.disabled=true;
-                try{await loadInventoryViews(null,true,()=>root.isConnected);if(!root.isConnected)return;inventoryViews.error='';resolveInventoryViewAvailability();renderContent();}
-                catch(error){if(root.isConnected){inventoryViews.error=error.message;mountInventoryViewControls();}}
-                finally{focusInventoryViewSelector();}
+                const request=inventoryViews.entryRequest;
+                const ownsReload=()=>root.isConnected&&inventoryViews.visit&&request===inventoryViews.entryRequest;
+                try{
+                    if(!await loadInventoryViews(request,true,ownsReload)||!ownsReload())return;
+                    inventoryViews.error='';resolveInventoryViewAvailability();renderContent();
+                }catch(error){
+                    if(!ownsReload())return;
+                    inventoryViews.error=error.message;mountInventoryViewControls();
+                }
+                focusInventoryViewSelector();
             });
         }
 
