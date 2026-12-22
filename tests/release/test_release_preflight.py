@@ -267,6 +267,15 @@ class CandidatePreflightTests(unittest.TestCase):
                     with self.assertRaises(ReleasePreflightError):
                         check_repository_files(self.root)
 
+    def test_single_owner_candidate_requires_its_about_notice(self):
+        self.prepare_candidate()
+        self.retarget_release("v3.1.4")
+        self.write("backend/sessions.py", 'APPLICATION_RELEASE = "v3.1.4"\n')
+        self.assertEqual(check_repository_files(self.root), self.version)
+        self.change("interface/screens/my-account.html", "unreleased review candidate", "published release")
+        with self.assertRaisesRegex(ReleasePreflightError, "My Account About needs its unreleased candidate notice"):
+            check_repository_files(self.root)
+
     def test_candidate_requires_private_image_required_zone_and_stack_notice(self):
         for before, after in (("${CAFFOOT_V22_PREVIEW_IMAGE:?Set CAFFOOT_V22_PREVIEW_IMAGE to your private review image}",
                                "ghcr.io/caffoot/caffoot-lite:v2.2"),
@@ -579,6 +588,19 @@ class CandidatePreflightTests(unittest.TestCase):
                        .replace("CAFFOOT_V22_PREVIEW_IMAGE", variable)
                        .replace("a" * 40, guide_revision))
         self.version = version
+        if tuple(map(int, version[1:].split("."))) >= (2, 3, 3):
+            # My Account owns Help/About; Settings retains its live storage guidance.
+            guide = ("https://github.com/Caffoot/Caffoot-Lite/blob/" + guide_revision
+                     + f"/docs/how-tos/features-and-instructions/{version}/")
+            self.write("interface/application.js", "// Shared application code.\n")
+            self.write("interface/screens/settings.html",
+                       f'<a href="{guide}Installation.md#choose-persistent-storage">Storage guidance</a>')
+            self.write(f"docs/how-tos/features-and-instructions/{version}/Installation.md",
+                       (self.root / f"docs/how-tos/features-and-instructions/{version}/README.md").read_text()
+                       + "\n## Choose Persistent Storage\n")
+            name = "interface/screens/my-account.html"
+            self.write(name, (self.root / name).read_text()
+                       + f'<a href="{guide}Installation.md">Installation guide</a>')
 
     def write_public_methods(self, version):
         stack = (self.root / f"portainer-{version}.yaml").read_text()
@@ -685,6 +707,7 @@ class PreparedDevelopmentTests(unittest.TestCase):
 
     def test_development_and_finalised_states_across_versions_and_pins(self):
         for version, baseline, pin in (('v2.3.1', 'v2.3.0', 'b' * 40),
+                                      ('v2.3.2', 'v2.3.1', 'c' * 40),
                                       ('v4.5.6', 'v4.5.5', 'd' * 40)):
             with self.subTest(version=version, pin=pin):
                 self.prepare_development(version, baseline, pin)
@@ -733,11 +756,42 @@ class PreparedDevelopmentTests(unittest.TestCase):
         with self.assertRaisesRegex(ReleasePreflightError, 'source-build'):
             check_repository_files(self.root)
 
+    def test_single_owner_release_keeps_about_help_and_storage_guards(self):
+        self.prepare_development("v2.3.3", "v2.3.2")
+        self.finalise_release()
+        self.assertEqual(check_release_files(self.root, self.version), self.version)
+        account = "interface/screens/my-account.html"
+        settings = "interface/screens/settings.html"
+        for name, before, after in (
+            (account, f"{self.version}</b>", f"{self.baseline}</b>"),
+            (account, "/blob/" + self.guide_revision + "/", "/blob/main/"),
+            (account, "/blob/" + self.guide_revision + f"/docs/how-tos/features-and-instructions/{self.version}/Installation.md",
+             "/blob/" + "e" * 40 + f"/docs/how-tos/features-and-instructions/{self.version}/Installation.md"),
+            (settings, self.guide_revision, "e" * 40),
+            (settings, "Installation.md", "Missing.md"),
+            (account, "Installed Version", "Release Version"),
+        ):
+            with self.subTest(name=name, before=before):
+                original = (self.root / name).read_text()
+                self.change(name, before, after)
+                with self.assertRaises(ReleasePreflightError):
+                    check_release_files(self.root, self.version)
+                self.write(name, original)
+        # Do not allow an older standalone layout to bypass the modern check.
+        self.write("inventory.html", f"Installed Version</span><strong>Caffoot Lite {self.version}</strong>")
+        with self.assertRaisesRegex(ReleasePreflightError, "Missing modular My Account About"):
+            check_release_files(self.root, self.version)
+
     def test_development_keeps_versions_pins_links_stacks_and_acceptance(self):
         self.prepare_development()
         faults = (('backend/sessions.py', f'APPLICATION_RELEASE = "{self.version}"', f'APPLICATION_RELEASE = "{self.baseline}"'),
-                  ('interface/application.js', self.guide_revision, 'main'),
-                  ('interface/application.js', f'Caffoot Lite {self.version}</strong>', f'Caffoot Lite {self.baseline}</strong>'),
+                  ('interface/screens/my-account.html', self.guide_revision, 'main'),
+                  ('interface/screens/settings.html', self.guide_revision, 'main'),
+                  ('interface/screens/settings.html', self.guide_revision, 'd' * 40),
+                  ('interface/screens/my-account.html', f'{self.version}</b>', f'{self.baseline}</b>'),
+                  ('interface/screens/my-account.html', 'Installation.md', 'Missing.md'),
+                  ('interface/screens/settings.html', 'Installation.md', 'Missing.md'),
+                  ('inventory.html', '/interface/loader.js', '/obsolete.js'),
                   (f'portainer-{self.version}.yaml', '8443:8080', '9999:8080'),
                   (f'docs/historical/development-handovers/{self.baseline}.md', 'Release acceptance: complete', 'Release acceptance: pending'),
                   ('README.md', '](INSTALLATION.md)', '](missing.md)'))

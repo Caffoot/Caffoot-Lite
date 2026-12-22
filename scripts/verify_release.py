@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 
 AGENTS_RELEASE_HEADING = "Current Release And Next Work"
+SINGLE_HELP_OWNER_FROM = (2, 3, 3)
 
 GUIDE_NAMES = {
     "README.md", "Devices.md", "Getting-Started.md", "IPAM.md",
@@ -353,17 +354,23 @@ def _check_publication_links(root, name, text):
 
 
 def _check_installed_about(root, version, *, candidate=False):
-    """Check both modular About presentations, retaining older published layouts."""
+    """Check the installed About version, retaining earlier published layouts."""
     inventory = _read_required(root, "inventory.html")
-    if "/interface/loader.js" in inventory:
+    single_owner = tuple(map(int, version[1:].split("."))) >= SINGLE_HELP_OWNER_FROM
+    if "/interface/loader.js" in inventory or single_owner:
+        if "/interface/loader.js" not in inventory:
+            raise ReleasePreflightError("Missing modular My Account About page")
         account = _read_required(root, "interface/screens/my-account.html")
-        application = _read_required(root, "interface/application.js")
         if f"Installed Version</label><b>{version}</b>" not in account:
             raise ReleasePreflightError("Release version does not match My Account About page")
-        if f"Installed Version</span><strong>Caffoot Lite {version}</strong>" not in application:
-            raise ReleasePreflightError("Release version does not match Settings About page")
+        presentations = [("My Account", account)]
+        if not single_owner:
+            application = _read_required(root, "interface/application.js")
+            if f"Installed Version</span><strong>Caffoot Lite {version}</strong>" not in application:
+                raise ReleasePreflightError("Release version does not match Settings About page")
+            presentations.append(("Settings", application))
         if candidate:
-            for name, text in (("My Account", account), ("Settings", application)):
+            for name, text in presentations:
                 if not re.search(re.escape(version) + r" is an unreleased review candidate", text):
                     raise ReleasePreflightError(f"{name} About needs its unreleased candidate notice")
     elif f"Installed Version</span><strong>Caffoot Lite {version}</strong>" not in inventory:
@@ -379,9 +386,13 @@ def _check_guide_links(root, version):
     suffix = f"/docs/how-tos/features-and-instructions/{version}/"
     pattern = re.escape(prefix) + r"([0-9a-f]{40})" + re.escape(suffix)
     pins = set()
-    for name, text in (("My Account", account), ("Settings", settings), ("Help", application)):
+    single_owner = tuple(map(int, version[1:].split("."))) >= SINGLE_HELP_OWNER_FROM
+    # Settings still links to the installation storage section. Only the old
+    # JavaScript Help renderer no longer needs a pin of its own.
+    for name, text, required in (("My Account", account, True), ("Settings", settings, True),
+                                 ("Help", application, not single_owner)):
         roots = re.findall(pattern, text)
-        if not roots:
+        if required and not roots:
             raise ReleasePreflightError(f"{name} needs permanent commit-pinned guide links")
         pins.update(roots)
         for target in re.findall(re.escape(prefix) + r"[^\s\"'<>]+", text):
