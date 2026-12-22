@@ -16,7 +16,7 @@ No new features have been introduced, and the database structure remains unchang
 
 - Caffoot Lite checks for changes made by someone else before saving or deleting reviewed catalogue, IPAM, Rack and Service Desk records. When a review is out of date, check the latest details before you try again.
 - Staff Member, Department and Lifecycle Settings saves now tell you when the change was saved but the view needs reloading.
-- More validation messages point to the affected field or choice. This includes Network Range, reporting dates, Device storage entries and equipment return quantities. Working Hours keeps its error visible until the server checks the save again.
+- More validation messages point to the affected field or choice. This includes Network Range, reporting dates, Device storage entries and equipment return quantities. Working Hours shows an error beside each invalid day. Correcting or closing a day clears only its own local error; errors from a rejected server save remain until the details are checked again. Account and outgoing email forms also show each missing or invalid field separately.
 - Improved keyboard focus in Audit Trail details, searchable choices and Device storage controls.
 
 - Out-of-date Catalogue, Rack and IP address reviews now tell you to check the latest record before trying again, rather than displaying an unrelated server error.
@@ -53,8 +53,8 @@ No new features have been introduced, and the database structure remains unchang
 - Equipment assignment shows one error beside the missing choice and takes keyboard focus there.
 - If you try to add a location without a name, the message appears beside New Location Name and puts keyboard focus there.
 
-- Dependent Device copy and network address choices stay in sync with the available options, including their searchable controls and keyboard feedback.
-- Personal Views retain the current form during a pending change. Reload Views returns focus to a usable control and distinguishes a saved change from a failed display refresh. Interrupted reads explain how to retry.
+- Dependent Device copy and network address choices stay in sync with available options, including their searchable controls and keyboard feedback. Each invalid copy field retains its own message while you correct other rows.
+- Personal Views retain the current form during a pending change. Reload Views restores keyboard focus to the retry button or selector, including when the first load fails. Late results cannot replace newer saved-view information or repeat a write; if the result is uncertain, reload and check the current list before trying again.
 
 - Reopening **Get From Stock** keeps the current batch visible. If that batch has changed or is no longer available, review the choice before saving. Choosing **Use Direct Device Add** continues without consuming stock.
 
