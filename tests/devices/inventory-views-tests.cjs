@@ -332,6 +332,7 @@ async function checkPendingOwnershipAndRedraw({page,context,address}){
   failReload=true;
   const reload=page.locator('[data-personal-inventory-views] [data-view-reload]');
   await reload.click();await page.getByText('Could not load your saved views. Reload Views to try again.',{exact:false}).first().waitFor();
+  await page.waitForFunction(()=>document.activeElement?.matches('[data-personal-inventory-views] [data-view-reload]'));
   assert.ok(await reload.evaluate(el=>el===document.activeElement));
   assert.equal(await page.evaluate(()=>inventoryViews.requiresReload),true);
   failReload=false;
@@ -451,6 +452,44 @@ async function checkPendingOwnershipAndRedraw({page,context,address}){
       await page.waitForFunction(()=>!inventoryViews.loading);
     }
   }
+  // A rejected stale selection after the new visit has already loaded the newer revision needs no reload.
+  const beforeConflict=await(await context.request.get(address+'/api/devices/views')).json();
+  const remaining=beforeConflict.views[0].id;
+  const renamed=await context.request.post(address+'/api/devices/views',{headers,data:{operation:'rename',expectedRevision:beforeConflict.revision,viewId:remaining,name:'Newer Conflict Name'}});
+  assert.equal(renamed.status(),200,await renamed.text());
+  let releaseConflict,startedConflict,conflictPosts=0;
+  const heldConflict=new Promise(resolve=>releaseConflict=resolve),seenConflict=new Promise(resolve=>startedConflict=resolve);
+  await page.route('**/api/devices/views',async route=>{
+    if(route.request().method()!=='POST'){await route.continue();return;}
+    conflictPosts++;const response=await route.fetch();assert.equal(response.status(),409);startedConflict();await heldConflict;await route.fulfill({response});
+  });
+  await page.locator('#inventory-view-selector').selectOption(remaining);await seenConflict;
+  await page.evaluate(()=>{switchTab('dashboard');switchTab('devices');});await page.waitForFunction(()=>!inventoryViews.loading);
+  const newConflictDocument=await(await context.request.get(address+'/api/devices/views')).json();
+  await page.locator('#device-search').focus();releaseConflict();await page.waitForFunction(()=>!inventoryViews.busy);
+  assert.deepEqual(await page.evaluate(()=>inventoryViews.document),newConflictDocument);
+  assert.equal(await page.evaluate(()=>inventoryViews.requiresReload),false);
+  assert.equal(await page.evaluate(()=>document.activeElement?.id),'device-search');assert.equal(conflictPosts,1);
+  await page.unroute('**/api/devices/views');
+
+  // Navigation during the pre-write permission refresh cancels the detached action before any POST.
+  let releaseRefresh,startedRefresh,refreshPosts=0;
+  const heldRefresh=new Promise(resolve=>releaseRefresh=resolve),seenRefresh=new Promise(resolve=>startedRefresh=resolve);
+  let delayRefresh=true;
+  await page.route('**/api/inventory/state',async route=>{
+    if(!delayRefresh){await route.continue();return;}
+    delayRefresh=false;const response=await route.fetch();startedRefresh();await heldRefresh;await route.fulfill({response});
+  });
+  await page.route('**/api/devices/views',async route=>{if(route.request().method()==='POST')refreshPosts++;await route.continue();});
+  await page.locator('#inventory-view-selector').selectOption('');
+  await seenRefresh;
+  await page.evaluate(()=>{switchTab('dashboard');switchTab('devices');});await page.waitForFunction(()=>!inventoryViews.loading);
+  await page.locator('#device-search').focus();releaseRefresh();await page.waitForFunction(()=>!inventoryViews.busy);
+  assert.equal(refreshPosts,0);
+  assert.deepEqual(await page.evaluate(()=>inventoryViews.document),newConflictDocument);
+  assert.equal(await page.evaluate(()=>document.activeElement?.id),'device-search');
+  await page.unroute('**/api/inventory/state');await page.unroute('**/api/devices/views');
+
   // A retry without a cached document may also finish after a new visit.
   let reads=0,retryWrites=0,releaseRetry,startedRetry;
   const heldRetry=new Promise(resolve=>releaseRetry=resolve),seenRetry=new Promise(resolve=>startedRetry=resolve);

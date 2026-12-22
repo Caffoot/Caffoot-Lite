@@ -2646,7 +2646,9 @@ function hierarchyValidateTypes(subnets) {
             }catch(error){
                 const uncertain=error.status===409||!error.status||error.outcomeUnknown;
                 if(!ownsWrite()){
-                    if(sent&&uncertain)needsReload('Check the current saved views. Reload Views before applying another change.');
+                    // A definite conflict needs recovery only if the current list has not caught up.
+                    const unreconciled=error.status!==409||inventoryViews.document.revision<=expectedRevision;
+                    if(sent&&uncertain&&unreconciled)needsReload('Check the current saved views. Reload Views before applying another change.');
                     return null;
                 }
                 if(uncertain)inventoryViews.requiresReload=true;
