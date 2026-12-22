@@ -31,7 +31,8 @@ export DOCKER_HOST=unix:///var/run/docker.sock
 docker_local=(docker --host=unix:///var/run/docker.sock)
 export PYTHONDONTWRITEBYTECODE=1
 
-# Only the original stdout is available for fixed, sanitised status receipts.
+# Keep preparation details private. Report ordinary isolation errors and the
+# fictional recovery test output to Actions before deleting the temporary data.
 exec 3>&1
 exec >>"$work/$phase.log" 2>&1
 trap 'rc=$?; if ((rc)); then
@@ -40,7 +41,7 @@ trap 'rc=$?; if ((rc)); then
             printf "Cleanup incomplete (exit %d); disposable VM disposal is the backstop.\n" "$rc" >&3
         fi
     else
-        printf "Recovery %s failed (exit %d); raw diagnostics not retained publicly.\n" "$phase" "$rc" >&3
+        printf "Recovery %s failed (exit %d). See the preceding operation and test output.\n" "$phase" "$rc" >&3
     fi
 fi' EXIT
 trap 'exit 130' INT
@@ -530,53 +531,80 @@ verify_engine_images() {
        "$id_candidate" == "$CAFFOOT_FINAL_TEST_IMAGE" ]]
 }
 
+# Report the operation and its ordinary error output to Actions. These local
+# checks use the disposable host and prepared images, not registry credentials.
+isolation_failure() {
+    local operation=$1 status=$2
+    printf 'Isolation operation failed: %s (exit %d).\n' "$operation" "$status" >&3
+    return "$status"
+}
+
+isolation_step() {
+    local operation=$1
+    shift
+    printf 'Isolation operation: %s\n' "$operation" >&3
+    if "$@" 2>&3; then
+        return 0
+    else
+        isolation_failure "$operation" "$?"
+    fi
+}
+
 # iproute2 returns 2 for a kernel error; accept only the explicit unreachable
 # route diagnostic, not permission, namespace, command or parsing failures.
 require_no_route() {
     local result rc
     if result=$(LC_ALL=C sudo -n ip -n "$ns" "$@" 2>&1); then
+        printf 'Unexpected reachable route: %s\n' "$result" >&2
         return 1
     else
         rc=$?
     fi
-    [[ "$rc" == 2 && "$result" == 'RTNETLINK answers: Network is unreachable' ]]
+    if [[ "$rc" == 2 && "$result" == 'RTNETLINK answers: Network is unreachable' ]]; then
+        return 0
+    fi
+    printf 'Unexpected route error: %s\n' "$result" >&2
+    return "$rc"
 }
 
 verify_namespace() {
-    local mode=${1:-initial} inside outside pid unit service_ns route4 route6 listeners
+    local mode=${1:-initial} inside outside pid unit service_ns route4 route6 listeners links
     local networks default_bridge probe_info probe_id probe_label probe_driver expected_bridge=
-    inside=$(sudo -n ip netns exec "$ns" readlink /proc/self/ns/net) || return 1
-    outside=$(readlink /proc/self/ns/net) || return 1
+    inside=$(isolation_step namespace-inside sudo -n ip netns exec "$ns" readlink /proc/self/ns/net) || return "$?"
+    outside=$(isolation_step namespace-outside readlink /proc/self/ns/net) || return "$?"
     [[ "$inside" =~ ^net:\[[0-9]+\]$ && "$outside" =~ ^net:\[[0-9]+\]$ &&
-       "$inside" != "$outside" ]] || return 1
+       "$inside" != "$outside" ]] || { isolation_failure namespace-identity 1; return 1; }
     for unit in docker.service containerd.service; do
-        pid=$(systemctl show "$unit" --property=MainPID --value) || return 1
-        [[ "$pid" =~ ^[1-9][0-9]*$ ]] || return 1
-        service_ns=$(sudo -n readlink "/proc/$pid/ns/net") || return 1
-        [[ "$service_ns" == "$inside" ]] || return 1
+        pid=$(isolation_step "${unit%.service}-pid" systemctl show "$unit" --property=MainPID --value) || return "$?"
+        [[ "$pid" =~ ^[1-9][0-9]*$ ]] || { isolation_failure "${unit%.service}-pid-check" 1; return 1; }
+        service_ns=$(isolation_step "${unit%.service}-namespace" sudo -n readlink "/proc/$pid/ns/net") || return "$?"
+        [[ "$service_ns" == "$inside" ]] || { isolation_failure "${unit%.service}-namespace-check" 1; return 1; }
     done
-    route4=$(sudo -n ip -n "$ns" route show default) || return 1
-    route6=$(sudo -n ip -n "$ns" -6 route show default) || return 1
-    [[ -z "$route4" && -z "$route6" ]] || return 1
-    require_no_route route get 192.0.2.53 || return 1
-    require_no_route -6 route get 2001:db8::53 || return 1
-    networks=$("${docker_local[@]}" network ls --format '{{.Name}}' | sort) || return 1
-    default_bridge=$("${docker_local[@]}" network inspect bridge --format '{{.Driver}} {{index .Options "com.docker.network.bridge.name"}}') || return 1
-    [[ "$default_bridge" == 'bridge docker0' ]] || return 1
+    route4=$(isolation_step namespace-ipv4-default sudo -n ip -n "$ns" route show default) || return "$?"
+    route6=$(isolation_step namespace-ipv6-default sudo -n ip -n "$ns" -6 route show default) || return "$?"
+    [[ -z "$route4" && -z "$route6" ]] || { isolation_failure namespace-default-route-check 1; return 1; }
+    isolation_step namespace-ipv4-unreachable require_no_route route get 192.0.2.53 || return "$?"
+    isolation_step namespace-ipv6-unreachable require_no_route -6 route get 2001:db8::53 || return "$?"
+    networks=$(isolation_step namespace-network-list "${docker_local[@]}" network ls --format '{{.Name}}') || return "$?"
+    networks=$(isolation_step namespace-network-sort sort <<<"$networks") || return "$?"
+    default_bridge=$(isolation_step namespace-default-bridge "${docker_local[@]}" network inspect bridge --format '{{.Driver}} {{index .Options "com.docker.network.bridge.name"}}') || return "$?"
+    [[ "$default_bridge" == 'bridge docker0' ]] || { isolation_failure namespace-default-bridge-check 1; return 1; }
     case "$mode" in
-        initial) [[ "$networks" == $'bridge\nhost\nnone' ]] || return 1 ;;
+        initial) [[ "$networks" == $'bridge\nhost\nnone' ]] || { isolation_failure namespace-network-check 1; return 1; } ;;
         probe)
-            [[ "$networks" == $'bridge\n'"$probe_net"$'\nhost\nnone' ]] || return 1
-            probe_info=$("${docker_local[@]}" network inspect "$probe_net" --format '{{.Id}} {{.Driver}} {{index .Labels "caffoot.hosted.run"}}') || return 1
-            read -r probe_id probe_driver probe_label <<<"$probe_info"
-            [[ "$probe_id" =~ ^[a-f0-9]{64}$ && "$probe_driver" == bridge && "$probe_label" == "$GITHUB_RUN_ID" ]] || return 1
+            [[ "$networks" == $'bridge\n'"$probe_net"$'\nhost\nnone' ]] || { isolation_failure probe-network-check 1; return 1; }
+            probe_info=$(isolation_step probe-network-inspect "${docker_local[@]}" network inspect "$probe_net" --format '{{.Id}} {{.Driver}} {{index .Labels "caffoot.hosted.run"}}') || return "$?"
+            isolation_step probe-network-read read -r probe_id probe_driver probe_label <<<"$probe_info" || return "$?"
+            [[ "$probe_id" =~ ^[a-f0-9]{64}$ && "$probe_driver" == bridge && "$probe_label" == "$GITHUB_RUN_ID" ]] ||
+                { isolation_failure probe-network-identity 1; return 1; }
             expected_bridge="br-${probe_id:0:12}"
             ;;
-        *) return 1 ;;
+        *) isolation_failure namespace-mode 1; return 1 ;;
     esac
     # Only the intended daemon/probe bridges and their enslaved veths,
     # never a physical or peer uplink.
-    sudo -n ip -n "$ns" -j -d link show | python3 -I -c '
+    links=$(isolation_step namespace-link-list sudo -n ip -n "$ns" -j -d link show) || return "$?"
+    isolation_step namespace-link-check python3 -I -c '
 import json, sys
 links=json.load(sys.stdin)
 bridges={x["ifname"] for x in links if x.get("linkinfo",{}).get("info_kind")=="bridge"}
@@ -587,58 +615,65 @@ for x in links:
     if x["ifname"]=="lo" or x["ifname"] in bridges:
         continue
     assert sys.argv[1] and x.get("linkinfo",{}).get("info_kind")=="veth" and x.get("master")==sys.argv[1]
-' "$expected_bridge" || return 1
-    listeners=$(sudo -n ip netns exec "$ns" ss -H -ltnp) || return 1
-    [[ "$listeners" != *dockerd* && "$listeners" != *containerd* ]]
+' "$expected_bridge" <<<"$links" || return "$?"
+    listeners=$(isolation_step namespace-listeners sudo -n ip netns exec "$ns" ss -H -ltnp) || return "$?"
+    [[ "$listeners" != *dockerd* && "$listeners" != *containerd* ]] || { isolation_failure namespace-daemon-listener-check 1; return 1; }
 }
 
 isolate() {
     local state unit drop kind
-    engine_empty || return 1
-    state=$(namespace_state) || return 1
-    [[ "$state" == absent ]] || return 1
+    isolation_step isolation-empty-engine engine_empty || return "$?"
+    state=$(isolation_step isolation-namespace-state namespace_state) || return "$?"
+    [[ "$state" == absent ]] || { isolation_failure isolation-namespace-absent 1; return 1; }
     for unit in docker.service containerd.service; do
         drop="/run/systemd/system/$unit.d/90-caffoot-recovery.conf"
-        kind=$(path_kind "$drop" sudo -n) || return 1
-        [[ "$kind" == absent ]] || return 1
+        kind=$(isolation_step "${unit%.service}-dropin-state" path_kind "$drop" sudo -n) || return "$?"
+        [[ "$kind" == absent ]] || { isolation_failure "${unit%.service}-dropin-absent" 1; return 1; }
     done
-    touch "$work/isolation-owned"
-    sudo -n ip netns add "$ns" || return 1
-    sudo -n ip -n "$ns" link set lo up || return 1
-    touch "$work/isolation-service-attempted"
-    sudo -n systemctl stop docker.service docker.socket containerd.service || return 1
+    isolation_step isolation-record-ownership touch "$work/isolation-owned" || return "$?"
+    isolation_step isolation-namespace-create sudo -n ip netns add "$ns" || return "$?"
+    isolation_step isolation-loopback-up sudo -n ip -n "$ns" link set lo up || return "$?"
+    isolation_step isolation-record-service-attempt touch "$work/isolation-service-attempted" || return "$?"
+    isolation_step isolation-services-stop sudo -n systemctl stop docker.service docker.socket containerd.service || return "$?"
     for unit in docker.service containerd.service; do
-        sudo -n mkdir -p "/run/systemd/system/$unit.d" || return 1
-        printf '[Service]\nNetworkNamespacePath=/run/netns/%s\n' "$ns" |
-            sudo -n tee "/run/systemd/system/$unit.d/90-caffoot-recovery.conf" >/dev/null || return 1
+        isolation_step "${unit%.service}-dropin-directory" sudo -n mkdir -p "/run/systemd/system/$unit.d" || return "$?"
+        isolation_step "${unit%.service}-dropin-content" printf '[Service]\nNetworkNamespacePath=/run/netns/%s\n' "$ns" |
+            isolation_step "${unit%.service}-dropin-write" sudo -n tee "/run/systemd/system/$unit.d/90-caffoot-recovery.conf" >/dev/null || return "$?"
     done
-    sudo -n systemctl daemon-reload || return 1
-    sudo -n systemctl start containerd.service docker.socket docker.service || return 1
-    verify_namespace || return 1
-    verify_engine_images
+    isolation_step isolation-daemon-reload sudo -n systemctl daemon-reload || return "$?"
+    isolation_step isolation-services-start sudo -n systemctl start containerd.service docker.socket docker.service || return "$?"
+    verify_namespace || return "$?"
+    isolation_step isolation-image-identity verify_engine_images
 }
 
 probe_isolation() {
-    local bound port listeners ready=0
-    engine_empty || return 1
-    verify_namespace || return 1
-    touch "$work/probe-owned"
-    "${docker_local[@]}" network create --driver bridge --label "caffoot.hosted.run=$GITHUB_RUN_ID" "$probe_net"
-    "${docker_local[@]}" run -d --name "$probe" --label "caffoot.hosted.run=$GITHUB_RUN_ID" \
+    local bound port listeners ready=0 curl_status=1 i
+    isolation_step probe-empty-engine engine_empty || return "$?"
+    verify_namespace || return "$?"
+    isolation_step probe-record-ownership touch "$work/probe-owned" || return "$?"
+    isolation_step probe-network-create "${docker_local[@]}" network create --driver bridge --label "caffoot.hosted.run=$GITHUB_RUN_ID" "$probe_net" || return "$?"
+    isolation_step probe-container-start "${docker_local[@]}" run -d --name "$probe" --label "caffoot.hosted.run=$GITHUB_RUN_ID" \
         --pull=never --network "$probe_net" -p 127.0.0.1::8080 \
         --read-only --tmpfs /tmp --entrypoint python "$CAFFOOT_FINAL_TEST_IMAGE" \
-        -m http.server 8080 --bind 0.0.0.0 --directory /tmp
-    bound=$("${docker_local[@]}" port "$probe" 8080/tcp)
-    [[ "$bound" =~ ^127\.0\.0\.1:([0-9]+)$ ]]
+        -m http.server 8080 --bind 0.0.0.0 --directory /tmp || return "$?"
+    bound=$(isolation_step probe-port-inspect "${docker_local[@]}" port "$probe" 8080/tcp) || return "$?"
+    [[ "$bound" =~ ^127\.0\.0\.1:([0-9]+)$ ]] || { isolation_failure probe-loopback-binding 1; return 1; }
     port=${BASH_REMATCH[1]}
+    printf 'Isolation operation: probe-http-ready\n' >&3
     for i in {1..15}; do
-        if sudo -n ip netns exec "$ns" curl --noproxy '*' --fail --silent --max-time 2 "http://127.0.0.1:$port/" >/dev/null; then ready=1; break; fi
-        sleep 1
+        if sudo -n ip netns exec "$ns" curl --noproxy '*' --fail --silent --show-error --max-time 2 "http://127.0.0.1:$port/" >/dev/null 2>&3; then
+            ready=1
+            break
+        else
+            curl_status=$?
+        fi
+        isolation_step probe-readiness-wait sleep 1 || return "$?"
     done
-    listeners=$(ss -H -ltn "sport = :$port")
-    [[ "$ready" == 1 && -z "$listeners" ]]
-    verify_namespace probe
-    "${docker_local[@]}" exec "$probe" python -c '
+    listeners=$(isolation_step probe-host-listeners ss -H -ltn "sport = :$port") || return "$?"
+    [[ "$ready" == 1 ]] || { isolation_failure probe-http-ready "$curl_status"; return "$?"; }
+    [[ -z "$listeners" ]] || { isolation_failure probe-host-listener-check 1; return 1; }
+    verify_namespace probe || return "$?"
+    isolation_step probe-outbound-and-dns "${docker_local[@]}" exec "$probe" python -c '
 import socket
 for host in ("192.0.2.53","2001:db8::53"):
     try:
@@ -648,12 +683,12 @@ for host in ("192.0.2.53","2001:db8::53"):
 try: socket.getaddrinfo("caffoot-recovery-probe.invalid",80)
 except OSError: pass
 else: raise SystemExit("Unexpected DNS result")
-'
-    "${docker_local[@]}" rm -f "$probe"
-    "${docker_local[@]}" network rm "$probe_net"
-    engine_empty || return 1
-    verify_namespace || return 1
-    touch "$work/isolation-verified"
+' || return "$?"
+    isolation_step probe-container-remove "${docker_local[@]}" rm -f "$probe" || return "$?"
+    isolation_step probe-network-remove "${docker_local[@]}" network rm "$probe_net" || return "$?"
+    isolation_step probe-final-empty-engine engine_empty || return "$?"
+    verify_namespace || return "$?"
+    isolation_step isolation-record-verified touch "$work/isolation-verified"
 }
 
 # Runner-loopback HTTPS and the driver use the same disconnected namespace.
@@ -812,8 +847,11 @@ rehearse() {
     local rc
     if run_inside python3 -m unittest -v test_volume_recovery >"$work/release-pair.log" 2>&1; then rc=0; else rc=$?; fi
     printf '%s\n' "$rc" >"$work/release-pair-exit"
+    # The driver runs with a cleared environment and fictional records only.
+    # Keep its actual test output in Actions after the temporary VM is removed.
+    cat -- "$work/release-pair.log" >&3
     ((rc == 0)) || return "$rc"
-    validate_receipt
+    validate_receipt 2>&3
     touch "$work/release-pair-passed"
     stage rehearsal-complete
 }
@@ -1181,7 +1219,7 @@ cleanup() {
     export RECOVERY_RECEIPT_VERIFIED=0
     if ! route_kind=$(path_kind "$work/release-pair-passed"); then rc=1; route_kind=unknown; fi
     if [[ "$route_kind" == file ]]; then
-        if [[ "$engine_kind" == file ]] && load_binding && validate_receipt; then
+        if [[ "$engine_kind" == file ]] && load_binding && validate_receipt 2>&3; then
             result="Previous-release recovery passed."
             export RECOVERY_RECEIPT_VERIFIED=1
         else
