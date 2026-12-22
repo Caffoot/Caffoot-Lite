@@ -128,6 +128,26 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
         self.assertTrue(legacy_projection == projection, 'Original reservation facts changed')
         self.assertTrue([row[:4] for row in rows] == projection, 'Complete reservation row projection changed')
 
+    def verify_populated_fixture(self, image, mount, snapshot, data):
+        """Retain the populated-data assertions on both release images."""
+        expected_counts = {
+            'device_inventory_view_preferences': 2,
+            'device_duplication_operations': 2,
+            'service_desk_attachments': 4,
+            'service_desk_ticket_reads': 1,
+            'inventory_batch1_devices': 2,
+            'inventory_batch1_subnets': 1,
+            'inventory_batch1_allocations': 2,
+        }
+        for table, count in expected_counts.items():
+            self.assertEqual(snapshot['tables'][table][0], count, table)
+        self.assertGreater(snapshot['tables']['service_desk_message_reads'][0], 0)
+        self.assertGreater(snapshot['tables']['device_equipment_associations'][0], 0)
+        facts = json.loads(self.helper(image, mount, 'batch2-facts'))
+        self.assertEqual(facts['rows'], data['batch2']['rows'])
+        self.assertTrue(all(len(account['result']['deviceIds']) == 2
+                            for account in data['batch2']['accounts'].values()))
+
     def functional_final(self, data):
         self.active_sessions = []
         self.request('/health')
@@ -374,9 +394,9 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
         finally:
             t.fixture = current_fixture
         print(t.helper(old, source, "verify-final-security"), flush=True)
-        self.assertEqual(t.snapshot(old, source)["version"], t.source_schema)
-        self.assertEqual(len(data["batch2"]["rows"]["preferences"]), 2)
-        self.assertEqual(len(data["batch2"]["rows"]["operations"]), 2)
+        populated_source = t.snapshot(old, source)
+        self.assertEqual(populated_source["version"], t.source_schema)
+        t.verify_populated_fixture(old, source, populated_source, data)
 
         def functional(image, mount):
             t.review, t.restored = image, mount
@@ -480,6 +500,7 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
             changed_tables=('device_edit_reservations',))
         self.assertEqual(saved38["tables"]["device_edit_reservations"][0], 0)
         self.assertEqual(saved38["tables"]["account_sessions"][0], 0)
+        t.verify_populated_fixture(new, up, saved38, data)
         print("RECOVERY OPERATION candidate-backup", flush=True)
         t.record_json("candidate-stopped", saved38)
         t.retain_archive(new, up, "candidate", evidence)
