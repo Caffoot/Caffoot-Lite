@@ -2884,11 +2884,11 @@ function hierarchyValidateTypes(subnets) {
         // Read-only catalogue overview. Suggestions and device records remain untouched.
 
 
-        const defaultHardwareManufacturers=Object.freeze(['Dell','HP','HPE','Lenovo','ASUS','Apple','Cisco','Samsung','Microsoft','Toshiba']);
+        const DEFAULT_HARDWARE_MANUFACTURERS=Object.freeze(['Dell','HP','HPE','Lenovo','ASUS','Apple','Cisco','Samsung','Microsoft','Toshiba']);
         function hardwareManufacturerSeed(makerName) {
-            const originalMaker=[...new Set([...Object.values(builtInHardwareSuggestions).flatMap(m=>Object.keys(m)),...defaultHardwareManufacturers])].find(n=>[n,String(getHardwareSeedPreferences()['maker:'+n.toLowerCase()]?.label||n)].some(label=>label.toLowerCase()===String(makerName||'').toLowerCase()))||makerName;
+            const originalMaker=[...new Set([...Object.values(builtInHardwareSuggestions).flatMap(m=>Object.keys(m)),...DEFAULT_HARDWARE_MANUFACTURERS])].find(n=>[n,String(getHardwareSeedPreferences()['maker:'+n.toLowerCase()]?.label||n)].some(label=>label.toLowerCase()===String(makerName||'').toLowerCase()))||makerName;
             const seedTypes=Object.entries(builtInHardwareSuggestions).filter(([type,m])=>Object.keys(m).some(n=>n.toLowerCase()===String(originalMaker||'').toLowerCase())).map(([type])=>type);
-            return {seedTypes,builtIn:seedTypes.length>0||defaultHardwareManufacturers.some(n=>n.toLowerCase()===String(originalMaker||'').toLowerCase())};
+            return {seedTypes,builtIn:seedTypes.length>0||DEFAULT_HARDWARE_MANUFACTURERS.some(n=>n.toLowerCase()===String(originalMaker||'').toLowerCase())};
         }
         // One manufacturer identity can have many device-type associations.
         // Persist each association as a legacy-compatible manufacturer-only catalogue row.
@@ -2995,7 +2995,7 @@ function hierarchyValidateTypes(subnets) {
 
         }
         function openBuiltInManufacturerEditor(original) {
-            const defaults=defaultHardwareManufacturers;
+            const defaults=DEFAULT_HARDWARE_MANUFACTURERS;
             const known=defaults.includes(original)||Object.values(builtInHardwareSuggestions).some(m=>Object.keys(m).includes(original));
             if(!known)return;
             const pref=getHardwareSeedPreferences()['maker:'+original.toLowerCase()]||{};
@@ -3007,7 +3007,7 @@ function hierarchyValidateTypes(subnets) {
               fields,actions,'Built-in manufacturer suggestions have editable display and visibility preferences. Original identities and saved devices are retained.');
         }
         async function saveBuiltInManufacturerOverride(original){
-            const defaults=defaultHardwareManufacturers;
+            const defaults=DEFAULT_HARDWARE_MANUFACTURERS;
             if(!defaults.includes(original)&&!Object.values(builtInHardwareSuggestions).some(m=>Object.keys(m).includes(original)))return;
             const field = document.getElementById('built-in-manufacturer-name');
             const visibility = document.getElementById('built-in-manufacturer-hidden');
@@ -3066,7 +3066,7 @@ function hierarchyValidateTypes(subnets) {
                 if(model)item.models.add(model);
             }
             Object.entries(getVisibleBuiltInHardwareSuggestions()).forEach(([type,m])=>Object.keys(m).forEach(name=>add(name,'Built-in',type)));
-            const defaultMakers=defaultHardwareManufacturers;
+            const defaultMakers=DEFAULT_HARDWARE_MANUFACTURERS;
             defaultMakers.forEach(original=>{
                 const pref=getHardwareSeedPreferences()['maker:'+original.toLowerCase()]||{};
                 if(!pref.hidden)add(String(pref.label||original).trim()||original,'Built-in');
@@ -7519,7 +7519,7 @@ function openIpModal(ip) {
             const related=appState.devices.filter(d=>d.type===type);
             const catalog=getConfiguredHardwareCatalogueEntries().filter(x=>x.type===type);
             const makers=new Set([...Object.keys(seeds),...related.map(d=>String(d.manufacturer||'').trim()).filter(Boolean),...catalog.map(x=>x.manufacturer)]);
-            defaultHardwareManufacturers.forEach(m=>{const pref=getHardwareSeedPreferences()['maker:'+m.toLowerCase()]||{};if(!pref.hidden)makers.add(String(pref.label||m).trim()||m);});
+            DEFAULT_HARDWARE_MANUFACTURERS.forEach(m=>{const pref=getHardwareSeedPreferences()['maker:'+m.toLowerCase()]||{};if(!pref.hidden)makers.add(String(pref.label||m).trim()||m);});
             const currentMaker=maker.value.trim();
             const makerValues=[...makers].sort((a,b)=>a.localeCompare(b));
             makerSelect.replaceChildren(new Option('Select Manufacturer...',''),...makerValues.map(v=>new Option(v,v)),new Option('Other / Custom Manufacturer','__custom__'));
@@ -8185,7 +8185,7 @@ function openIpModal(ip) {
                 const types=[...panel.querySelectorAll('[data-review-associated-types="manufacturer"] input:checked')].map(x=>x.value).filter(t=>knownTypes.has(t)&&t!=='Server - Virtual');
                 if (!types.length) return fail('Select at least one device type.',
                     panel.querySelector('[data-review-associated-types="manufacturer"]'));
-                const defaults=defaultHardwareManufacturers;
+                const defaults=DEFAULT_HARDWARE_MANUFACTURERS;
                 const known=[...Object.values(getVisibleBuiltInHardwareSuggestions()).flatMap(x=>Object.keys(x)),...defaults.map(n=>getHardwareSeedPreferences()['maker:'+n.toLowerCase()]?.label||n),...items.map(x=>x.manufacturer),...appState.devices.map(x=>x.manufacturer)];
                 if(known.some(n=>String(n||'').trim().toLowerCase()===label.toLowerCase()))return fail('That manufacturer already exists. Select it from the list.',null,false);
                 rows=types.map(t=>({id:'hardware_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9),type:t,manufacturer:label,model:''}));
