@@ -1141,9 +1141,12 @@ async function checkCatalogues({page}) {
   assert.equal(await invalidManufacturer.innerText(), 'Enter a manufacturer name.');
   assert.equal(await manufacturerName.getAttribute('aria-describedby'),'manufacturer-error');
   assert.equal(await manufacturerName.getAttribute('aria-invalid'),'true');
+  const typesGroup=page.locator('[data-multi-device-types="manufacturers"]');
+  assert.ok(await typesGroup.evaluate(el=>el.getAttribute('aria-describedby')?.includes('manufacturer-error-2')));
   assert.equal(await page.evaluate(()=>document.activeElement.id),'manufacturer-name');
   assert.equal(await page.locator('#toast-message').textContent(),originalToast);
   await page.locator('input[name="catalogue-manufacturer-device-type"][value="Desktop"]').check();
+  assert.equal(await typesGroup.getAttribute('aria-describedby'),null);
   assert.ok(await invalidManufacturer.isVisible());
   await manufacturerName.fill('Fictional Manufacturer');
   assert.ok(await invalidManufacturer.isHidden());
@@ -1155,7 +1158,13 @@ async function checkCatalogues({page}) {
   const type = page.locator('#model-device-type');
   assert.ok(await type.isDisabled());
   await layout.measure(page,'model-disabled');
+  await page.evaluate(()=>saveHardwareModel());
+  assert.equal(await page.locator('#model-name').getAttribute('aria-invalid'),'true');
+  assert.equal(await page.locator('#hardware-model-manufacturer-select').getAttribute('aria-invalid'),'true');
+  assert.equal(await type.getAttribute('aria-invalid'),null);
   await page.locator('#hardware-model-manufacturer-select').selectOption('Fictional Manufacturer');
+  assert.equal(await page.locator('#hardware-model-manufacturer-select').getAttribute('aria-invalid'),null);
+  assert.equal(await page.locator('#model-name').getAttribute('aria-invalid'),'true');
   assert.deepEqual(await type.locator('option').evaluateAll(options => options.map(option => option.value)), ['', 'Desktop']);
   await type.selectOption('Desktop');
   await page.locator('#model-name').fill('Fictional Desktop Model');
@@ -1165,8 +1174,15 @@ async function checkCatalogues({page}) {
 
   // Archiving an unused suggestion retains its identity for restoration.
   await page.evaluate(() => openSoftwareCatalogueEditor());
+  await page.evaluate(()=>saveCustomSoftwareEntry());
+  assert.equal(await page.locator('#software-custom-name').getAttribute('aria-invalid'),'true');
+  assert.ok(await page.locator('[data-multi-device-types="software"]').getAttribute('aria-describedby'));
   await page.locator('#software-custom-name').fill('Fictional Software');
+  assert.equal(await page.locator('#software-custom-name').getAttribute('aria-invalid'),null);
+  assert.ok(await page.locator('[data-multi-device-types="software"]').getAttribute('aria-describedby'));
+  await page.locator('input[name="software-custom-type"][value="Desktop"]').check();
   await layout.measure(page,'software');
+  await page.locator('input[name="software-custom-type"][value="Desktop"]').uncheck();
   await page.evaluate(() => saveCustomSoftwareEntry());
   assert.equal(await page.locator('#software-custom-error').innerText(), 'Choose at least one device type for this software.');
   assert.equal(await page.evaluate(()=>document.activeElement.name),'software-custom-type');
@@ -1266,6 +1282,15 @@ async function checkVirtualMachines({page, context, address}) {
   assert.ok(await page.locator('#dev-virtual-host').isHidden());
   assert.equal(await page.locator('#dev-virtual-host option').count(), 1);
   await page.locator('#dev-status').selectOption('Powered Off');
+  const cpu=page.locator('#dev-vm-vcpu'),ram=page.locator('#dev-vm-ram-gb');
+  const originalCpu=await cpu.inputValue(),originalRam=await ram.inputValue(),beforeInvalid=await state(page);
+  await cpu.fill('-1');await ram.fill('0');
+  await page.locator('#device-editor-form').evaluate(form=>form.requestSubmit());
+  assert.equal(await cpu.getAttribute('aria-invalid'),'true');assert.equal(await ram.getAttribute('aria-invalid'),'true');
+  assert.ok(await cpu.evaluate(el=>el===document.activeElement));
+  await cpu.fill('2');assert.equal(await cpu.getAttribute('aria-invalid'),null);assert.equal(await ram.getAttribute('aria-invalid'),'true');
+  await cpu.fill(originalCpu);await ram.fill(originalRam);
+  assert.deepEqual((await state(page)).devices,beforeInvalid.devices);
   await page.locator('#device-editor-form').evaluate(form => form.requestSubmit());
   const saved = await persisted(page, inventory => inventory.devices.some(item =>
     item.id === 'visual-device-1' && item.status === 'Powered Off'), 'VM power status');
@@ -1707,7 +1732,9 @@ async function checkRequiredDeviceName({page}) {
   assert.equal(await page.evaluate(()=>document.activeElement.id),'dev-name');
   assert.equal(await page.locator('[data-device-editor-feedback]').isHidden(),true);
   assert.equal(await page.locator('#toast-message').textContent(),toast);
+  for(const id of ['dev-type','dev-location'])assert.equal(await form.locator('#'+id).getAttribute('aria-invalid'),'true');
   await layout.measure(page,'missing');
+  await name.fill('   ');assert.ok(await fieldError.isVisible());
   await form.locator('#dev-location').selectOption('Unknown');
   assert.equal(await fieldError.innerText(),'Enter a device name.');
   await name.fill('Hypervisor-01');
@@ -2008,3 +2035,5 @@ module.exports.checkDeviceTypeFilterOrdering=checkDeviceTypeFilterOrdering;
 module.exports.prepareDeviceTypeFilter=prepareDeviceTypeFilter;
 
 module.exports.checkDeviceChartCounts=checkDeviceChartCounts;
+
+module.exports.checkVirtualMachines=checkVirtualMachines;

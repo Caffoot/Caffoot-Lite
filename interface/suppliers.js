@@ -618,6 +618,7 @@
 
   function showSupplierFormFeedback(form,message,field=null,fromServer=false){
     if(!form.isConnected)return;
+    form.clearLocalFieldFeedback?.();
     form.clearSupplierFeedback?.();
     const feedback=form.querySelector('[data-supplier-feedback]');
     const formWide=/record changed|refresh|reopen|permission|access is unavailable|reserved for editing/i.test(message);
@@ -678,6 +679,7 @@
         entry.release=null;
       }
       feedback.textContent='';
+      feedback.removeAttribute('id');
       form.querySelector('.stock-form-actions').before(feedback);
     };
     const correct=event=>{
@@ -1149,8 +1151,10 @@
             break;
           }
           case 'remove-entry': {
-            target.closest('form').clearSupplierFeedback?.();
+            const form=target.closest('form');
+            form.clearSupplierFeedback?.();
             target.closest('[data-supplier-contact-entry]').remove();
+            form.clearLocalFieldFeedback?.(entry=>!entry.field.isConnected);
             [...document.getElementById('supplier-contact-entries').children].forEach((entry, index) => {
               entry.querySelector('h3').textContent = 'Contact ' + (index + 1);
             });
@@ -1165,25 +1169,33 @@
         }
     }
   });
+  function supplierLocalErrors(form){
+    const trim=field=>field.required&&['text','textarea'].includes(field.type)&&
+      /^(name|description|note|issue-title|issue-description|issue-correction|new-issue-category)$|^contact-.*-name$/.test(field.name);
+    return localFieldErrors(form,field=>(field.labels?.[0]?.textContent.replace('*','').trim()||'This field')+': '+
+      (field.validationMessage||'Enter a value for this field.'),trim);
+  }
+  function showSupplierLocalErrors(form,errors){
+    showIndependentFieldErrors(form,errors,{id:'supplier-field-error',className:'supplier-feedback formhint',tag:'p',
+      place:(hint,field,target)=>{const anchor=target.closest('.record-form-field,label')||target;
+        if(anchor.matches('.record-form-field'))anchor.append(hint);else anchor.after(hint);}});
+  }
   document.addEventListener('invalid',event=>{
     const form=event.target.form;
     if(!form?.matches('[data-supplier-form]'))return;
     event.preventDefault();
     if(form.dataset.supplierValidationPending)return;
     form.dataset.supplierValidationPending='true';
-    queueMicrotask(()=>{
-      delete form.dataset.supplierValidationPending;
-      const field=[...form.elements].find(control=>control.willValidate&&!control.validity.valid);
-      if(!field)return;
-      const label=field.labels?.[0]?.textContent.replace('*','').trim()||'This field';
-      showSupplierFormFeedback(form,label+': '+field.validationMessage,field);
-    });
+    queueMicrotask(()=>{delete form.dataset.supplierValidationPending;if(form.isConnected)showSupplierLocalErrors(form,supplierLocalErrors(form));});
   },true);
   document.addEventListener('submit', event => {
     const form = event.target;
     if (!form.matches('form[data-supplier-form]')) return;
     event.preventDefault();
     if (pending || form.querySelector('button[type="submit"]')?.disabled || !submitDialog) return;
+    const invalid=supplierLocalErrors(form);
+    if(invalid.length){showSupplierLocalErrors(form,invalid);return;}
+    form.clearLocalFieldFeedback?.();
     const {build, success, path, equipmentSection} = submitDialog;
     if (equipmentSection ? !config.canAssignEquipmentSupplier(equipmentSection) : !editable()) return;
     // Keep the previous message visible until the server checks this save.

@@ -609,6 +609,9 @@ function hierarchyValidateTypes(subnets) {
                 localStorage.setItem('caffoot_dark', String(preference === 'dark' || (preference === 'system' && !!caffootThemeMedia?.matches)));
             } catch (error) { console.warn('Theme preference could not be saved:', error); }
             caffootApplyTheme();
+            // Theme-only changes do not require replacing an open Stock or Lifecycle form.
+            if((currentTab==='it-assets'&&document.querySelector('#stock-panel form'))||
+                (currentTab==='settings'&&document.getElementById('lifecycle-settings-form')))return;
             renderContent();
         }
         caffootApplyTheme();
@@ -1554,43 +1557,57 @@ function hierarchyValidateTypes(subnets) {
             showNotification(message,type);
         }
 
-        // Accessibility: browser-native required-field errors must also be
-        // visible in the form and announced, even when submit is prevented.
+        // The owning editor may have specialist rules; otherwise report each native field separately.
+        function rackValidationMessage(field,form){
+            const labels={'rack-name':'Enter a rack name.','rack-new-location':'Enter a location name.',
+                'rack-height-custom':'Enter a whole rack height from 1 to 100 U.',
+                'rack-width':'Enter a whole width from 1 to 10,000 mm.','rack-depth':'Enter a whole depth from 1 to 10,000 mm.',
+                'assign-u-start':'Choose an available Start U position.',
+                'rail-pdu-start':'Enter a positive whole Start U.','rail-pdu-span':'Enter a positive whole vertical span.'};
+            const messages={heightU:'Enter a whole height within the allowed range.',
+                pduOutletCount:'Enter a positive whole number of power outlets, or leave it blank.'};
+            const position=form.id==='rack-accessory-form'&&field.name==='startU'?form.querySelector('#rack-position-hint')?.textContent:'';
+            return field.hasAttribute('data-shelf-device-choice')?'Choose what to do with this device.':
+                labels[field.id]||messages[field.name]||position||(field.labels?.[0]?.textContent.replace('*','').trim()||field.getAttribute('aria-label')||'This field')+': '+field.validationMessage;
+        }
+        function rackLocalErrors(form){
+            const trim=field=>field.required&&['rack-name','rack-new-location'].includes(field.id);
+            return localFieldErrors(form,field=>rackValidationMessage(field,form),trim);
+        }
+        function showRackLocalErrors(form,errors){
+            form.clearLocalFieldFeedback?.();
+            for(const entry of errors){
+                const field=entry.field;
+                const hint=field.name==='startU'||field.id==='assign-u-start'?form.querySelector('#rack-position-hint,#rack-assignment-position'):null;
+                if(hint){
+                    field.clearRackPositionFeedback?.();hint.hidden=true;
+                    entry.onClear=()=>{if(hint.isConnected){hint.hidden=false;field.refreshRackPositionFeedback?.();}};
+                }
+            }
+            showIndependentFieldErrors(form,errors,{id:'rack-field-error',className:'rack-field-error',
+                place:(hint,field,target)=>(field.classList.contains('caffoot-search-native')?field.nextElementSibling:target).after(hint)});
+        }
+        const rackNativeForms='form[data-form-action="rack"],form[data-form-action="assign"],#rack-accessory-form,#vertical-pdu-placement,#rack-shelf-removal-form';
         document.addEventListener('invalid', function(event) {
             const field=event.target,form=field.closest?.('form');
-            if(!form||form.id==='device-editor-form'||form.matches('#device-ipam-link-form,#smtp-settings-form,#smtp-test-form,#role-definition-form,#staff-password-reset,#personal-details-form,#my-account-password-change-form,#my-account-mfa-enrolment-start-form,#my-account-mfa-enrolment-confirm-form,#account-mfa-removal-form,#account-email-verification-form,[data-support-form],[data-support-confirm]')||(event.defaultPrevented&&form.closest('.stock-live')))return;
-            // These editors already handle native invalid events and associate
-            // one persistent error with the first invalid field.
-            if(event.defaultPrevented && form.matches('[data-ticket-form],#staff-record-form,#staff-department-form'))return;
-            const rackForm=form.matches('form[data-form-action="rack"],form[data-form-action="assign"],#rack-accessory-form,#vertical-pdu-placement,#rack-shelf-removal-form');
+            if(!form||form.matches('#device-editor-form,#device-ipam-link-form,#user-editor-profile-form,#smtp-settings-form,#smtp-test-form,#role-definition-form,#staff-password-reset,#personal-details-form,#my-account-password-change-form,#my-account-mfa-enrolment-start-form,#my-account-mfa-enrolment-confirm-form,#account-mfa-removal-form,#account-email-verification-form,[data-support-form],[data-support-confirm],[data-ticket-form],#staff-record-form,#staff-department-form,[data-supplier-form]')||form.closest('.stock-live')||form.id.startsWith('stock-'))return;
             event.preventDefault();
-            if(!rackForm&&!['subnet','bulk-ip','record-ipv6'].includes(form.dataset.formAction))field.setAttribute('aria-invalid','true');
             if(form.dataset.notificationInvalid)return;
             form.dataset.notificationInvalid='true';
             queueMicrotask(()=>{
                 delete form.dataset.notificationInvalid;
-                const first=[...form.elements].find(control=>control.willValidate&&!control.validity.valid);
-                if(!first)return;
-                const label=first.labels?.[0]?.textContent.replace('*','').trim()||first.getAttribute('aria-label')||'This field';
-                const rackPositionMessage=form.id==='rack-accessory-form'&&first.name==='startU' ? form.querySelector('#rack-position-hint')?.textContent : '';
-                const message=first.hasAttribute('data-shelf-device-choice') ? 'Choose what to do with this device.' :
-                    rackPositionMessage||label+': '+(first.validationMessage||'Please check this value.');
-                if (rackForm) {
-                    const labels = {'rack-name':'Enter a rack name.','rack-new-location':'Enter a location name.',
-                        'rack-height-custom':'Enter a whole rack height from 1 to 100 U.',
-                        'rack-width':'Enter a whole width from 1 to 10,000 mm.','rack-depth':'Enter a whole depth from 1 to 10,000 mm.',
-                        'assign-u-start':'Choose an available Start U position.',
-                        'rail-pdu-start':'Enter a positive whole Start U.',
-                        'rail-pdu-span':'Enter a positive whole vertical span.'};
-                    const fieldMessages = {heightU:'Enter a whole height within the allowed range.',
-                        pduOutletCount:'Enter a positive whole number of power outlets, or leave it blank.'};
-                    return showRackFormFeedback(form,labels[first.id]||fieldMessages[first.name]||message,first);
-                }
-                if(['subnet','bulk-ip','record-ipv6'].includes(form.dataset.formAction))showSubnetFormError(message,first.id,true,form);
-                else showToast(message,'error');
-                const target=first.classList.contains('caffoot-search-native')?first.nextElementSibling?.querySelector('.caffoot-search-trigger'):first;
-                target?.focus();
+                if(!form.isConnected)return;
+                if(form.matches(rackNativeForms))return showRackLocalErrors(form,rackLocalErrors(form));
+                if(['subnet','bulk-ip','record-ipv6'].includes(form.dataset.formAction)||form.id==='subnet-batch-generator')return showIpamLocalErrors(form,ipamLocalErrors(form));
+                showIndependentFieldErrors(form,localFieldErrors(form),{id:'form-field-error',className:'device-editor-field-error'});
             });
+        },true);
+        document.addEventListener('submit',event=>{
+            const form=event.target;
+            if(!form.matches(rackNativeForms))return;
+            const errors=rackLocalErrors(form);
+            if(errors.length){event.preventDefault();event.stopImmediatePropagation();showRackLocalErrors(form,errors);}
+            else form.clearLocalFieldFeedback?.();
         },true);
 
         // The approved IPAM Overview search filters real saved Address Blocks and networks.
@@ -2975,6 +2992,12 @@ function hierarchyValidateTypes(subnets) {
             const checkFeedback=()=>{if(recheck===false)return;if(recheck?recheck():group?group.querySelector('input:checked'):control.validity.valid&&(control.type==='checkbox'||(control.value.trim()&&control.value.trim().toLowerCase()!==originalValue)))clearFeedback();};scope.addEventListener('input',checkFeedback);
             focusDeviceQuickAddControl(control);
         }
+        function showCatalogueLocalErrors(feedback,errors){
+            feedback.clearCatalogueFieldFeedback?.();
+            showIndependentFieldErrors(feedback.closest('form'),errors,{id:feedback.id,className:'text-sm text-rose-700',tag:'p',
+                messageElement:(_field,index)=>index===0?feedback:null,
+                place:(hint,field,target,entry)=>(entry.extraControls?.[0]||target.closest('label')||target).after(hint)});
+        }
         async function saveHardwareManufacturer(id='',remove=false){
             const items=getConfiguredHardwareCatalogueEntries().map(x=>({...x}));
             const entry=items.find(x=>x.id===id&&!x.model);
@@ -2993,7 +3016,16 @@ function hierarchyValidateTypes(subnets) {
                 types=[...document.querySelectorAll('input[name="catalogue-manufacturer-device-type"]:checked')].map(x=>x.value);
                 types.push(...seedTypes);
                 types=[...new Set(types)];
-                const message=builtIn&&name.toLowerCase()!==makerName.toLowerCase()?'Built-in manufacturer names cannot be changed.':!name?'Enter a manufacturer name.':name.length>120?'Manufacturer name must be 120 characters or fewer.':!types.length?'Select at least one device type.':types.some(t=>items.some(x=>!x.model&&!existing.includes(x)&&x.type===t&&x.manufacturer.toLowerCase()===name.toLowerCase()))?'This manufacturer already has a custom association for a selected device type.':'';
+                const invalid=[];
+                const validName=()=>!!field.value.trim()&&field.value.trim().length<=120&&(!builtIn||field.value.trim().toLowerCase()===makerName.toLowerCase());
+                if(!validName())invalid.push({field,message:builtIn?'Built-in manufacturer names cannot be changed.':!name?'Enter a manufacturer name.':'Manufacturer name must be 120 characters or fewer.',corrected:validName});
+                if(!types.length){
+                    const group=document.querySelector('[data-multi-device-types="manufacturers"]');
+                    invalid.push({field:group.querySelector('input:not(:disabled)'),message:'Select at least one device type.',extraControls:[group],corrected:()=>!!group.querySelector('input:checked')});
+                }
+                if(invalid.length){showCatalogueLocalErrors(error,invalid);return;}
+                error.closest('form').clearLocalFieldFeedback?.();
+                const message=types.some(t=>items.some(x=>!x.model&&!existing.includes(x)&&x.type===t&&x.manufacturer.toLowerCase()===name.toLowerCase()))?'This manufacturer already has a custom association for a selected device type.':'';
                 if (message) {
                     const typesGroup = message === 'Select at least one device type.'
                         ? document.querySelector('[data-multi-device-types="manufacturers"]') : null;
@@ -3174,6 +3206,13 @@ function hierarchyValidateTypes(subnets) {
                 model=String(document.getElementById('model-name')?.value||'').trim();
                 manufacturer=String(document.getElementById('hardware-model-manufacturer-select')?.value||'').trim();
                 type=String(document.getElementById('model-device-type')?.value||'').trim();
+                const form=document.getElementById('model-error').closest('form'),invalid=[];
+                for(const [fieldId,message] of [['model-name','Enter a model name.'],['hardware-model-manufacturer-select','Select a manufacturer.'],['model-device-type','Select a device type.']]){
+                    const field=document.getElementById(fieldId);
+                    if(!field.disabled&&!field.value.trim())invalid.push({field,message,corrected:()=>field.disabled||!!field.value.trim()});
+                }
+                if(invalid.length){showCatalogueLocalErrors(document.getElementById('model-error'),invalid);return;}
+                form.clearLocalFieldFeedback?.();
                 const seeded=(getVisibleBuiltInHardwareSuggestions()[type]||{});
                 const builtin=Object.entries(seeded).some(([m,models])=>m.toLowerCase()===manufacturer.toLowerCase()&&models.some(v=>v.toLowerCase()===model.toLowerCase()));
                 const duplicate=items.some(x=>x.id!==id&&x.type===type&&x.manufacturer.toLowerCase()===manufacturer.toLowerCase()&&String(x.model||'').toLowerCase()===model.toLowerCase());
@@ -3312,11 +3351,12 @@ function hierarchyValidateTypes(subnets) {
             if(nameError||!types.length){
                 const feedback=document.getElementById('software-custom-error');
                 const form=feedback.closest('form');
-                const target=nameError?form.querySelector('#software-custom-name'):form.querySelector('input[name="software-custom-type"]');
-                const group=nameError?null:form.querySelector('[data-multi-device-types="software"]');
-                showHardwareCatalogueFieldFeedback(feedback,target,nameError||'Choose at least one device type for this software.',group,nameError?()=>false:null);
-                return;
+                const invalid=[],field=form.querySelector('#software-custom-name'),group=form.querySelector('[data-multi-device-types="software"]');
+                if(nameError)invalid.push({field,message:nameError,corrected:()=>!duplicate&&!!field.value.trim()&&field.value.trim().length<=SOFTWARE_SERVICE_NAME_MAX_LENGTH});
+                if(!types.length)invalid.push({field:group.querySelector('input[name="software-custom-type"]'),message:'Choose at least one device type for this software.',extraControls:[group],corrected:()=>!!group.querySelector('input:checked')});
+                showCatalogueLocalErrors(feedback,invalid);return;
             }
+            document.getElementById('software-custom-error').closest('form').clearLocalFieldFeedback?.();
             if(current)Object.assign(current,{label:name,deviceTypes:types});
             else if(key){const builtin=builtInSoftwareSuggestions.find(x=>createBuiltInSoftwareCatalogueKey(x.name)===key);if(!builtin)return;entries.push({key,label:name,deviceTypes:types});}
             else entries.push({key:'customSoftware_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8),label:name,deviceTypes:types});
@@ -3837,7 +3877,7 @@ function hierarchyValidateTypes(subnets) {
                     if(duplicateName&&(!value||nameExists(value)||rejectedNames.has(value.toLowerCase())))return;
                     duplicateName=false;
                 }
-                if(field.hasAttribute('aria-invalid'))clearSubnetFormErrors(form);
+                if(field.hasAttribute('aria-invalid')&&field.value.trim())clearSubnetFormErrors(form);
             });
             const save=async record=>{
                 clearSubnetFormErrors(form);
@@ -4153,7 +4193,10 @@ function hierarchyValidateTypes(subnets) {
             const range=parseSupportedIpv4Subnet(subnet?.cidr);
             const firstIp=parseIpv4AddressToNumber(document.getElementById('bulk-start')?.value.trim());
             const lastIp=parseIpv4AddressToNumber(document.getElementById('bulk-end')?.value.trim());
-            if(!range||firstIp===null||lastIp===null) return showSubnetFormError(range?'Enter a valid IPv4 address.':'This subnet cannot be edited in bulk.',range?(firstIp===null?'bulk-start':'bulk-end'):null,false);
+            if(!range)return showSubnetFormError('This subnet cannot be edited in bulk.',null,false);
+            const invalid=ipamLocalErrors(e.target);
+            if(invalid.length){showIpamLocalErrors(e.target,invalid);return;}
+            clearSubnetFormErrors(e.target);
             const start=firstIp-range.network,end=lastIp-range.network;
             const status=document.getElementById('bulk-status')?.value;
             const hostname=document.getElementById('bulk-hostname')?.value.trim()||'';
@@ -4239,10 +4282,11 @@ function hierarchyValidateTypes(subnets) {
             const hint = document.getElementById('sub-cidr-hint');
             const gatewayHint = document.getElementById('sub-gw-hint');
             const form = cidrInput?.closest('form[data-form-action="subnet"]');
-            if (!form || !hint || form.dataset.subnetId) return;
+            if (!form || !hint) return;
             const network = document.getElementById('sub-kind')?.value === 'network';
             const feedback = network ? subnetCidrFeedback(cidrInput.value) : {message:'',invalid:false};
             if (feedback.invalid) {
+                form.clearLocalFieldFeedback?.(entry=>entry.field===cidrInput);
                 if (!hint.releaseValidationError) hint.releaseValidationError = associateValidationError(cidrInput,hint);
             } else if (hint.releaseValidationError) {
                 hint.releaseValidationError();
@@ -4251,7 +4295,7 @@ function hierarchyValidateTypes(subnets) {
             const errorMessage = feedback.invalid ? feedback.message : '';
             hint.hidden = !errorMessage;
             if (hint.textContent !== errorMessage) hint.textContent = errorMessage;
-            if (gatewayHint) gatewayHint.textContent = feedback.invalid ? '' : feedback.message;
+            if (gatewayHint&&!form.dataset.subnetId) gatewayHint.textContent = feedback.invalid ? '' : feedback.message;
         }
 
 function readSubnetDhcpPool() {
@@ -4514,6 +4558,8 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
 
         async function handleSubnetSubmit(e, subnetId) {
             e.preventDefault();
+            const invalid=ipamLocalErrors(e.target);
+            if(invalid.length){showIpamLocalErrors(e.target,invalid);return;}
             clearSubnetFormErrors(e.target);
             const formReview = subnetFormReviews.get(e.target);
             const requestedKind = document.getElementById('sub-kind')?.value;
@@ -4677,26 +4723,6 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 return;
             }
 
-            for (const field of e.target.querySelectorAll('[data-service-row] [data-field="address"]')) {
-                const address = field.value.trim();
-                const row = field.closest('[data-service-row]');
-                const service = row.closest('[data-service-kind]').dataset.serviceKind === 'dnsServers' ? 'DNS' : 'DHCP';
-                field.id ||= 'service-address-' + row.dataset.serviceRow;
-                if (!address) {
-                    if (!row.querySelector('[data-field="label"]').value.trim())
-                        return showSubnetFormError('Enter a name or IP address for the external '+service+' Server.',field.id);
-                    continue;
-                }
-                // A dotted IPv4 suffix represents the final two IPv6 groups.
-                const suffix = address.slice(address.lastIndexOf(':') + 1);
-                const dotted = isValidIpv4(suffix) && !/(^|\.)0\d/.test(suffix);
-                const valid = address.includes(':')
-                    ? parseIpv6Address(dotted ? address.slice(0, -suffix.length) + '0:0' : address) !== null
-                    : dotted;
-                if (!valid) {
-                    return showSubnetFormError('Enter a valid IP address for the external '+service+' Server.',field.id);
-                }
-            }
             const beforeSubnetSave = JSON.stringify(appState);
             const previousSubnetSelection = selectedSubnetId;
             const previousDeviceDraftSubnet = deviceFormDraft?.subnetId;
@@ -4788,7 +4814,95 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
         }
 
         // Keep validation visible inside the editor and identify the field to correct.
+        function subnetServiceAddressError(field){
+            const address=field.value.trim(),row=field.closest('[data-service-row]');
+            const service=row.closest('[data-service-kind]').dataset.serviceKind==='dnsServers'?'DNS':'DHCP';
+            if(!address)return row.querySelector('[data-field="label"]').value.trim()?'':'Enter a name or IP address for the external '+service+' Server.';
+            // A dotted IPv4 suffix represents the final two IPv6 groups.
+            const suffix=address.slice(address.lastIndexOf(':')+1);
+            const dotted=isValidIpv4(suffix)&&!/(^|\.)0\d/.test(suffix);
+            const valid=address.includes(':')?parseIpv6Address(dotted?address.slice(0,-suffix.length)+'0:0':address)!==null:dotted;
+            return valid?'':'Enter a valid IP address for the external '+service+' Server.';
+        }
+        function ipamLocalErrors(form){
+            const action=form.dataset.formAction;
+            const byId=id=>form.querySelector('#'+id);
+            const fieldOrder=[...form.elements];
+            const errors=localFieldErrors(form,field=>field.validationMessage,
+                field=>field.required&&['sub-name','network-group-name','subnet-batch-parent-name'].includes(field.id));
+            const add=(id,message,valid)=>{
+                const field=byId(id);if(!field||field.disabled||valid())return;
+                const entry={field,message,corrected:()=>field.disabled||valid()};
+                const index=errors.findIndex(error=>error.field===field);
+                if(index>=0)errors[index]=entry;else errors.push(entry);
+            };
+            const value=id=>byId(id)?.value.trim()||'';
+            if(action==='bulk-ip'){
+                for(const id of ['bulk-start','bulk-end'])add(id,'Enter a valid IPv4 address.',()=>isValidIpv4(value(id)));
+            }
+            if(form.id==='subnet-batch-generator'){
+                add('subnet-batch-start','Enter an aligned starting address with a /23–/30 prefix.',
+                    ()=>!!parseSupportedIpv4Subnet(value('subnet-batch-start')+'/'+value('subnet-batch-prefix')));
+                add('subnet-batch-count','Create between 1 and 50 subnets per operation.',()=>{
+                    const count=Number(value('subnet-batch-count'));return Number.isInteger(count)&&count>=1&&count<=50;
+                });
+                if(value('subnet-batch-organisation')==='new'){
+                    add('subnet-batch-parent-name','Enter an IP Address Block name.',()=>value('subnet-batch-organisation')!=='new'||!!value('subnet-batch-parent-name'));
+                    add('subnet-batch-parent-cidr','Enter an aligned block CIDR, for example 10.128.0.0/16.',()=>value('subnet-batch-organisation')!=='new'||!!hierarchyParseCidr(value('subnet-batch-parent-cidr'))?.aligned);
+                }
+            }
+            if(action==='subnet'){
+                const kind=value('sub-kind');
+                if(kind==='container'){
+                    add('sub-name','Enter an IP Address Block name.',()=>!!value('sub-name'));
+                    add('sub-cidr','Enter a valid aligned CIDR, for example 10.0.0.0/16 or fd00::/48.',()=>!!hierarchyParseCidr(value('sub-cidr'))?.aligned);
+                }else if(kind==='network'){
+                    const original=appState.subnets.find(row=>row.id===form.dataset.subnetId);
+                    const validCidr=()=>!!parseIpv6Cidr(value('sub-cidr'))?.aligned||isValidSupportedIpv4Subnet(value('sub-cidr'));
+                    add('sub-name','Enter a subnet name.',()=>!!value('sub-name'));
+                    const proposedName=()=>original?.name===byId('sub-name')?.value?original.name:value('sub-name');
+                    if(proposedName()&&subnetNameConflicts({id:original?.id,name:proposedName()},original))
+                        add('sub-name','A subnet with this name already exists. Choose a unique subnet name.',()=>!!value('sub-name')&&!subnetNameConflicts({id:original?.id,name:proposedName()},original));
+                    if(!validCidr()){
+                        const feedback=subnetCidrFeedback(value('sub-cidr'));
+                        add('sub-cidr',feedback.invalid?feedback.message:'Enter an aligned IPv4 /23–/30 or an IPv6 global or unique-local CIDR.',validCidr);
+                    }
+                    if(!original||original.purpose)add('sub-purpose','Select LAN, Management or VPN.',()=>!!value('sub-purpose'));
+                    add('sub-gateway-state','Select Gateway Configured, No Gateway or Not Yet Known.',()=>['configured','none','unknown'].includes(value('sub-gateway-state')));
+                    add('sub-vlan','Enter a whole VLAN ID from 1 to 4094.',()=>!value('sub-vlan')||Number.isInteger(Number(value('sub-vlan')))&&Number(value('sub-vlan'))>=1&&Number(value('sub-vlan'))<=4094);
+                    const gatewayFamily=()=>{
+                        if(value('sub-gateway-state')!=='configured')return true;
+                        const ipv4=isValidIpv4(value('sub-gw')),ipv6=parseIpv6Address(value('sub-gw'))!==null;
+                        return !validCidr()?ipv4||ipv6:value('sub-cidr').includes(':')?ipv6:ipv4;
+                    };
+                    if(!gatewayFamily())add('sub-gw','Enter a gateway address for this subnet’s IP family.',gatewayFamily);
+                    else if(validCidr())add('sub-gw','Enter a usable IP address within '+value('sub-cidr')+'.',
+                        ()=>value('sub-gateway-state')!=='configured'||validCidr()&&gatewayFamily()&&ipBelongsToSubnet(value('sub-gw'),value('sub-cidr')));
+                    for(const field of form.querySelectorAll('[data-service-row] [data-field="address"]')){
+                        field.id ||= 'service-address-'+field.closest('[data-service-row]').dataset.serviceRow;
+                        const message=subnetServiceAddressError(field);
+                        if(message)add(field.id,message,()=>!subnetServiceAddressError(field));
+                    }
+                }
+            }
+            return errors.sort((a,b)=>fieldOrder.indexOf(a.field)-fieldOrder.indexOf(b.field));
+        }
+        function showIpamLocalErrors(form,errors){
+            form.clearLocalFieldFeedback?.();
+            if(form.dataset.formAction==='subnet')suggestSubnetGateway();
+            showIndependentFieldErrors(form,errors,{id:field=>field.id+'-error',className:'ipam-field-error',
+                place:(hint,field,target)=>{
+                    const labelText=field.closest('label')?.querySelector(':scope > span');
+                    if(labelText&&!field.hasAttribute('aria-labelledby')&&!field.hasAttribute('aria-label')){
+                        labelText.id ||= field.id+'-label';field.setAttribute('aria-labelledby',labelText.id);
+                    }
+                    target.after(hint);
+                },reveal:field=>{
+                    for(let section=field.closest('details');section;section=section.parentElement.closest('details'))section.open=true;
+                }});
+        }
         function clearSubnetFormErrors(form) {
+            form.clearLocalFieldFeedback?.();
             form.querySelectorAll('.ipam-field-error').forEach(hint=>{hint.releaseValidationError?.();hint.remove();});
             form.querySelectorAll('[aria-invalid]:not([data-validation-invalid])').forEach(field=>{field.removeAttribute('aria-invalid');const ids=(field.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&id!==field.id+'-error');if(ids.length)field.setAttribute('aria-describedby',ids.join(' '));else field.removeAttribute('aria-describedby');});
             const summary=form.querySelector('[data-form-error]');if(summary){summary.textContent='';summary.classList.remove('is-visible');}
@@ -4880,6 +4994,8 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             form.addEventListener('submit',event=>{
                 event.preventDefault();draft.planningOpen=planning.open;
                 for(const [key,id]of Object.entries({organisation:'organisation',pool:'pool',parentName:'parent-name',parentCidr:'parent-cidr',existing:'existing',start:'start',prefix:'prefix',count:'count',convention:'convention',group:'group',spacing:'spacing'}))draft[key]=document.getElementById('subnet-batch-'+id).value.trim();
+                const invalid=ipamLocalErrors(form);if(invalid.length){showIpamLocalErrors(form,invalid);return;}
+                clearSubnetFormErrors(form);
                 try{generateSubnetBatchPreview();}catch(error){showSubnetFormError(error.message,error.fieldId||'subnet-batch-start');}
             });
         }
@@ -5850,6 +5966,7 @@ function openIpModal(ip) {
             return message && !/permission|changed|refresh|reopen/i.test(message) && /overlap|occupied|fit|start u/i.test(message) ? startField : null;
         }
         function showRackFormFeedback(form, message, field = null, related = [], corrected = () => true) {
+            form.clearLocalFieldFeedback?.();
             form.clearRackFeedback?.();
             const summary = form.querySelector('[data-form-error],#rack-accessory-form-error,#rail-pdu-error');
             if (!summary) return;
@@ -5896,7 +6013,8 @@ function openIpModal(ip) {
             };
             const correct=event=>{
                 if (positionHint)return;
-                if ((event.target===field||related.includes(event.target)) && event.target.validity?.valid!==false && corrected()) clear();
+                if ((event.target===field||related.includes(event.target)) && event.target.validity?.valid!==false &&
+                    (!['rack-name','rack-new-location'].includes(event.target.id)||!!event.target.value.trim()) && corrected()) clear();
             };
             form.clearRackFeedback=clear;
             form.addEventListener('input',correct);
@@ -7664,7 +7782,7 @@ function openIpModal(ip) {
             return unit?String(value)+' '+unit:value;
         }
         function prepareOptionalHardwareDetails(type,details,virtual,previous={}) {
-            const allowed=new Set(getDetailFieldsForDeviceType(type,virtual));
+            const allowed=new Set(getDetailFieldsForDeviceType(type,virtual)),errors=[];
             for(const key of [...optionalPhysicalHardwareFields,'portCount']) {
                 if(!allowed.has(key)) { if(!Object.hasOwn(previous,key))delete details[key]; continue; }
                 if(key==='portCount'&&!supportsPhysicalDevicePoe(type,virtual))continue;
@@ -7673,12 +7791,17 @@ function openIpModal(ip) {
                 if(!raw){delete details[key];continue;}
                 if(optionalHardwareNumbers.has(key)||key==='portCount'){
                     const whole=['portCount','pduOutletCount'].includes(key),number=Number(raw);
-                    if(!Number.isFinite(number)||number<=0||(whole&&(!/^\d+$/.test(raw)||!Number.isSafeInteger(number)))){
-                        showDeviceEditorFeedback(deviceDetailFieldLabels[key]+' must be a positive '+(whole?'whole number':'number')+', or left Not Recorded.','device-detail-'+deviceFieldDomKey(key));return false;
+                    const valid=value=>!String(value??'').trim()||Number.isFinite(Number(value))&&Number(value)>0&&(!whole||(/^\d+$/.test(String(value).trim())&&Number.isSafeInteger(Number(value))));
+                    if(!valid(raw)){
+                        const field=document.getElementById('device-detail-'+deviceFieldDomKey(key));
+                        errors.push({field,message:deviceDetailFieldLabels[key]+' must be a positive '+(whole?'whole number':'number')+', or left Not Recorded.',
+                            corrected:()=>valid(field.value)||field.value===String(previous[key]??'')});
+                        continue;
                     }
                     details[key]=String(number);
                 }
             }
+            if(errors.length){showDeviceLocalErrors(document.getElementById('device-editor-form'),errors);return false;}
             return true;
         }
         const booleanDeviceDetailFields = new Set(['Swan','MicrosoftOffice','Planet','SpindleSoftware','Preactor','RedLionApp','SalesBase','HelpDesk','ProductionITHelpDeskDashboards','PDA','TMS','PhoneBook','EasyLabel','SwanServer','SQLServer','TMSServer','printserver','keriserver','ActiveDirectory','AntivirusSoftware','DNS','DHCP','ExchangeServer','BackupSoftware','PlanetDB','SystemsDatabaseBackEndTables','PDASystem','serialPort','usbPort']);
@@ -7842,6 +7965,7 @@ function openIpModal(ip) {
             const dialog = form.closest('.device-editor-dialog');
             const summary = dialog?.querySelector('[data-device-editor-feedback]');
             if (!summary) return false;
+            form.clearLocalFieldFeedback?.();
             form.clearDeviceEditorFeedback?.();
             const nested = document.querySelector('#hypervisor-selection-dialog,#platform-dialog,#discard-dialog');
             const recordFailure = /permission|denied|revoked|reservation is no longer valid|since editing|identity.*(?:lock|cannot)|reopen|sign in|unable to save/i.test(message);
@@ -7957,22 +8081,50 @@ function openIpModal(ip) {
             };
             return true;
         }
+        function deviceVmNumericErrors(form){
+            if(!isVirtualDeviceForm())return [];
+            const errors=[];
+            for(const [key,label] of [['vmVcpu',deviceDetailFieldLabels.vmVcpu],['vmRamGb','Allocated RAM'],['vmNicCount','Virtual Network Adapters']]){
+                const field=form.querySelector('#dev-'+deviceFieldDomKey(key));
+                const valid=()=>{const raw=String(field?.value??'').trim();return !raw||/^\d+$/.test(raw)&&Number.isSafeInteger(Number(raw))&&Number(raw)>=(key==='vmNicCount'?0:1);};
+                if(field&&!field.disabled&&!valid())errors.push({field,message:label+(key==='vmNicCount'?' must be a whole number of zero or more, or left blank.':' must be a positive whole number, or left blank.'),corrected:valid});
+            }
+            return errors;
+        }
+        function showDeviceLocalErrors(form,entries){
+            const missing=entries.find(entry=>!entry.field);
+            if(missing)return showDeviceEditorFeedback(missing.message,null);
+            const fields=[...form.elements];
+            entries.sort((a,b)=>fields.indexOf(a.field)-fields.indexOf(b.field));
+            showIndependentFieldErrors(form,entries,{id:'device-editor-field-error',className:'device-editor-field-error',
+                place:(hint,field,target)=>(target.closest('.device-review-field,.caffoot-uk-date-wrap')||target.parentElement).append(hint),
+                reveal:field=>{
+                    const panel=field.closest('[role="tabpanel"]'),tab=panel&&form.closest('.device-editor-dialog').querySelector('[aria-controls="'+panel.id+'"]');
+                    if(panel?.hidden&&!tab?.hidden)tab?.click();
+                    for(let disclosure=field.closest('details');disclosure;disclosure=disclosure.parentElement.closest('details'))disclosure.open=true;
+                }});
+        }
         function bindDeviceEditorValidation(form) {
+            const trim=field=>field.required&&['dev-name','dev-custom-location'].includes(field.id);
+            const errors=()=>{
+                const native=localFieldErrors(form,field=>{
+                    const messages={'dev-name':'Enter a device name.','dev-location':'Choose a location or select Unknown.',
+                        'dev-rack-height':'Enter a valid Start U and U Height.','dev-rack-u':'Choose an available Start U position.','dev-subnet':'Select a subnet for this IP address.'};
+                    return messages[field.id]||(field.labels?.[0]?.textContent.replace('*','').trim()||field.getAttribute('aria-label')||'This field')+': '+field.validationMessage;
+                },trim);
+                const numeric=deviceVmNumericErrors(form);
+                return native.filter(entry=>!numeric.some(error=>error.field===entry.field)).concat(numeric);
+            };
             form.addEventListener('invalid', event => {
                 event.preventDefault();
                 if (form.dataset.pendingInvalid) return;
-                form.dataset.pendingInvalid = 'true';
-                queueMicrotask(() => {
-                    delete form.dataset.pendingInvalid;
-                    const first = [...form.elements].find(field => field.willValidate && !field.validity.valid);
-                    if (!first) return;
-                    const label = first.labels?.[0]?.textContent.replace('*','').trim() || first.getAttribute('aria-label') || 'This field';
-                    const messages = {'dev-name':'Enter a device name.','dev-location':'Choose a location or select Unknown.',
-                        'dev-rack-height':'Enter a valid Start U and U Height.','dev-subnet':'Select a subnet for this IP address.'};
-                    showDeviceEditorFeedback(messages[first.id] || label + ': ' + first.validationMessage,first.id==='dev-rack-height'?'racked-options':first.id);
-                });
+                form.dataset.pendingInvalid='true';
+                queueMicrotask(()=>{delete form.dataset.pendingInvalid;if(form.isConnected)showDeviceLocalErrors(form,errors());});
             },true);
             form.addEventListener('submit', event => {
+                const invalid=errors();
+                if(invalid.length){event.preventDefault();event.stopImmediatePropagation();showDeviceLocalErrors(form,invalid);return;}
+                form.clearLocalFieldFeedback?.();
                 // Keep current feedback visible until validation runs again.
                 const ordinary = document.getElementById('platform-name')?.value || '';
                 if (!isHypervisorHostingEnabledInDeviceForm() && isDeviceEditorHypervisorProduct(ordinary) && ordinary !== form.dataset.originalPlatform) {
@@ -11210,14 +11362,8 @@ function openIpModal(ip) {
             // #164: Optional VM allocations must be whole, positive numbers when supplied.
             // Historical imports may omit these fields and remain unchanged.
             if (isVirtualServer) {
-                for (const [key, label] of [['vmVcpu',deviceDetailFieldLabels.vmVcpu],['vmRamGb','Allocated RAM'],['vmNicCount','Virtual Network Adapters']]) {
-                    const raw = String(typeDetails[key] ?? '').trim();
-                    if (raw !== '' && (!/^\d+$/.test(raw) || !Number.isSafeInteger(Number(raw)) || Number(raw) < (key==='vmNicCount'?0:1))) {
-                        return showDeviceEditorFeedback(label + (key==='vmNicCount'
-                            ? ' must be a whole number of zero or more, or left blank.'
-                            : ' must be a positive whole number, or left blank.'),'dev-'+key);
-                    }
-                }
+                const errors=deviceVmNumericErrors(e.target);
+                if(errors.length){showDeviceLocalErrors(e.target,errors);return;}
                 const adapterCount=Number(typeDetails.vmNicCount||0);
                 const interfaces=e.target.networkingDraft?.()?.networkInterfaces||[];
                 if (interfaces.some(row=>row.adapterNumber>adapterCount)) {
@@ -15325,7 +15471,8 @@ void (async () => {
     const profileForm=layer.querySelector('#user-editor-profile-form');
     const oldFeedback=profileForm?.querySelector('[data-profile-error]');
     const draft=preserveProfile&&profileForm?{values:Object.fromEntries(new FormData(profileForm)),revision:profileForm.dataset.revision,
-      feedback:oldFeedback&&!oldFeedback.hidden?{message:oldFeedback.textContent,
+      localFeedback:!!profileForm.querySelector('[data-local-profile-error]:not([hidden])'),
+      feedback:oldFeedback&&!oldFeedback.hidden&&!oldFeedback.localFieldFeedback?{message:oldFeedback.textContent,
         field:oldFeedback.dataset.profileErrorField,canClear:oldFeedback.profileErrorCanClear}:null}:null;
     layer.innerHTML=renderUserWorkspace(user);
     if(draft){
@@ -15334,6 +15481,7 @@ void (async () => {
       form.dataset.revision=draft.revision;
       if(draft.feedback)showUserProfileFeedback(form,draft.feedback.message,
         form.elements.namedItem(draft.feedback.field||''),false,draft.feedback.canClear);
+      if(draft.localFeedback)showUserProfileLocalErrors(form,userProfileLocalErrors(form),false);
     }
     if(!preserveProfile||!staffAccountEditor.savedProfile){
       staffAccountEditor.savedProfile=Object.fromEntries(new FormData(layer.querySelector('#user-editor-profile-form')));
@@ -15374,7 +15522,7 @@ void (async () => {
     feedback.releaseValidationError?.();
     delete feedback.releaseValidationError;
     delete feedback.dataset.profileErrorField;
-    delete feedback.profileErrorCanClear;
+    delete feedback.profileErrorCanClear;delete feedback.dataset.localProfileError;delete feedback.localFieldFeedback;
     feedback.hidden=true;feedback.textContent='';form.append(feedback);
   }
   const profileDetailFields={
@@ -15396,8 +15544,29 @@ void (async () => {
     const name=profileDetailKey(message);
     return name?form.elements.namedItem(name):null;
   }
+  function userProfileLocalErrors(form){
+    const errors=localFieldErrors(form);
+    const field=form.elements.displayName;
+    const valid=()=>field.value.trim()===(staffAccountEditor?.savedProfile?.displayName||'')||!isReservedAccountName(field.value);
+    if(!valid())errors.push({field,message:RESERVED_ACCOUNT_NAME_MESSAGE,corrected:valid});
+    const fields=[...form.elements];return errors.sort((a,b)=>fields.indexOf(a.field)-fields.indexOf(b.field));
+  }
+  function showUserProfileLocalErrors(form,errors,focus=true){
+    const feedback=form.querySelector('[data-profile-error]');
+    showIndependentFieldErrors(form,errors,{id:'user-editor-profile-error',className:'formhint',tag:'p',focus,
+        messageElement:(_field,index)=>index===0&&feedback.hidden?feedback:null,
+        decorate:hint=>{hint.dataset.localProfileError='';},place:(hint,field)=>field.after(hint)});
+  }
+  document.addEventListener('invalid',event=>{
+    const form=event.target.form;
+    if(!form?.matches('#user-editor-profile-form'))return;
+    event.preventDefault();
+    if(form.profileValidationPending)return;
+    form.profileValidationPending=true;
+    queueMicrotask(()=>{delete form.profileValidationPending;if(form.isConnected)showUserProfileLocalErrors(form,userProfileLocalErrors(form));});
+  },true);
   function showUserProfileFeedback(form,message,field=null,focus=true,canClear=null){
-    clearUserProfileFeedback(form);
+    form.clearLocalFieldFeedback?.();clearUserProfileFeedback(form);
     const feedback=form.querySelector('[data-profile-error]');
     feedback.setAttribute('data-validation-message','');
     feedback.textContent=message;feedback.hidden=false;
@@ -15430,13 +15599,13 @@ void (async () => {
     if(!editor||editor.savingProfile||roleLayers.length||!sessionIsAdmin)return;
     if(!userProfileChanged()){closeUserWorkspace();return;}
     const form=editor.layer.querySelector('#user-editor-profile-form');
-    // Reveal the first invalid field and give one inline correction.
-    const invalid=[...form.elements].find(field=>field.willValidate&&!field.validity.valid);
-    if(invalid){
+    const invalid=userProfileLocalErrors(form);
+    if(invalid.length){
       selectAccountTab('personal');
-      showUserProfileFeedback(form,invalid.validationMessage,invalid,true,field=>field.validity.valid);
+      showUserProfileLocalErrors(form,invalid);
       return;
     }
+    form.clearLocalFieldFeedback?.();
     const profile=Object.fromEntries(new FormData(form));
     profile.revision=form.dataset.revision;
     editor.savingProfile=true;
@@ -15920,7 +16089,7 @@ void (async () => {
       feedback.textContent='';
     };
     const showFeedback=(message,field=null,fromServer=false)=>{
-      clearFeedback();
+      form.clearLocalFieldFeedback?.();clearFeedback();
       errorField=field;
       feedbackFromServer=fromServer;
       if(field){
@@ -15954,13 +16123,16 @@ void (async () => {
     form.addEventListener('submit',async event=>{
       event.preventDefault();
       if(!canSubmitLifecycleSettings(form)||saving)return;
-      const invalid=form.querySelector('input:invalid');
-      if(invalid){
-        const message=invalid.hasAttribute('data-type-name')
-          ? 'Enter a whole lifespan from 1 to 100 years, or leave it blank.'
-          : 'Enter a whole warning period from 0 to 3,650 days.';
-        return showFeedback(message,invalid);
+      const invalid=localFieldErrors(form,field=>field.hasAttribute('data-type-name')
+        ?'Enter a whole lifespan from 1 to 100 years, or leave it blank.'
+        :'Enter a whole warning period from 0 to 3,650 days.');
+      if(invalid.length){
+        showIndependentFieldErrors(form,invalid,{id:'lifecycle-settings-feedback',className:'lifecycle-settings-feedback',tag:'span',
+          messageElement:(_field,index)=>index===0&&!feedbackFromServer?feedback:null,
+          place:(hint,field)=>field.after(hint)});
+        return;
       }
+      form.clearLocalFieldFeedback?.();
       const payload={
         revision:config.revision,warrantyDays:form.elements.warrantyDays.valueAsNumber,
         replacementDays:form.elements.replacementDays.valueAsNumber,

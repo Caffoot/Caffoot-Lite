@@ -13,6 +13,7 @@
   const stockForms = '#stock-receipt-form,#stock-readiness-form,#stock-issue-form,#stock-return-form,#stock-writeoff-form,#stock-preparation-form,#stock-reissue-form,#stock-correction-form';
   function showStockFormFeedback(form,failure,nativeField=null){
     if(!form.isConnected)return;
+    form.clearLocalFieldFeedback?.();
     form.clearStockFeedback?.();
     const message=failure.message;
     const conflict=failure.status&&failure.status!==400 || /reload|revision|changed|permission|access|required capabilities|operation reference/i.test(message);
@@ -574,24 +575,30 @@
       form.elements.itemsChecked.checked=false;form.elements.conditionChecked.checked=false;hydrateStock();
     }
   });
+  function stockLocalErrors(form){
+    const trim=field=>field.required&&['model','reason','writeOffReason','correctionReason'].includes(field.name);
+    return localFieldErrors(form,field=>(field.labels?.[0]?.textContent.trim()||field.getAttribute('aria-label')||'This field')+': '+
+      (field.validationMessage||'Enter a value for this field.'),trim);
+  }
+  function showStockLocalErrors(form,errors){
+    showIndependentFieldErrors(form,errors,{id:'stock-field-error',className:'stock-field-error',
+      place:(hint,field,target)=>(target.closest('.record-form-field,label')||target).after(hint)});
+  }
   document.addEventListener('invalid',event=>{
     const field=event.target,form=field.form;
     if(!form?.matches(stockForms))return;
     event.preventDefault();
     if(form.dataset.stockValidationPending)return;
     form.dataset.stockValidationPending='true';
-    queueMicrotask(()=>{
-      delete form.dataset.stockValidationPending;
-      const invalid=[...form.elements].find(control=>control.willValidate&&!control.validity.valid);
-      if(!invalid)return;
-      const label=invalid.labels?.[0]?.textContent.trim()||invalid.getAttribute('aria-label')||'This field';
-      showStockFormFeedback(form,{message:label+': '+invalid.validationMessage},invalid);
-    });
+    queueMicrotask(()=>{delete form.dataset.stockValidationPending;if(form.isConnected)showStockLocalErrors(form,stockLocalErrors(form));});
   },true);
   document.addEventListener('submit',event=>{
     const form=event.target;
     if(!form.matches(stockForms))return;
     event.preventDefault();
+    const invalid=stockLocalErrors(form);
+    if(invalid.length){showStockLocalErrors(form,invalid);return;}
+    form.clearLocalFieldFeedback?.();
     const request=form.id==='stock-correction-form'?submitStockCorrection(form):
       form.matches('#stock-receipt-form,#stock-readiness-form')?submitStock(form):
         submitStockCirculation(form,event.submitter?.matches('#stock-issue-confirmation [type="submit"]')===true);

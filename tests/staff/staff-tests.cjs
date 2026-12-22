@@ -316,6 +316,16 @@ async function checkStaffRedrawValidation({page,context,address}){
   await page.evaluate(()=>switchTab('staff'));
   await page.locator('[data-staff-action="staff-add"]').click();
   const form=page.locator('#staff-record-form');
+  await form.locator('[type="submit"]').click();
+  for(const name of ['firstName','lastName'])assert.equal(await form.locator('[name="'+name+'"]').getAttribute('aria-invalid'),'true');
+  assert.equal(await form.evaluate(el=>document.activeElement.name),'firstName');
+  await page.evaluate(()=>caffootSetTheme('dark'));
+  for(const name of ['firstName','lastName'])assert.equal(await form.locator('[name="'+name+'"]').getAttribute('aria-invalid'),'true');
+  assert.equal(await form.locator('[data-staff-error-field]').count(),2);
+  await page.evaluate(()=>caffootSetTheme('light'));
+  await form.locator('[name="firstName"]').fill('   ');assert.equal(await form.locator('[name="firstName"]').getAttribute('aria-invalid'),'true');
+  await form.locator('[name="firstName"]').fill('Fictional');assert.equal(await form.locator('[name="firstName"]').getAttribute('aria-invalid'),null);
+  assert.equal(await form.locator('[name="lastName"]').getAttribute('aria-invalid'),'true');
   await form.locator('[name="firstName"]').fill('F'.repeat(101));
   await form.locator('[name="lastName"]').fill('Fictional Reviewer');
   const rejected=page.waitForResponse(r=>r.url()===address+'/api/staff-members'&&r.request().method()==='POST');

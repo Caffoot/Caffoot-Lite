@@ -41,13 +41,17 @@ function renderStaffLogin(record) {
     :'<p class="sub">This Staff Member has no Caffoot login.</p><div class="record-details-actions">'+button('Create Login','staff-create-login',record.id)+'</div>';
   return '<div class="card cardpad staff-login-details"><h3 class="cardtitle">Caffoot Login</h3>'+details+'</div>';
 }
+function staffRecordedFieldError(name,feedback){
+  return (Array.isArray(feedback)?feedback:[feedback]).find(error=>error?.name===name);
+}
 function staffFieldErrorMarkup(name, feedback) {
-  return feedback?.name===name?'<small class="staff-field-error" id="staff-field-error" data-validation-message data-staff-error-field="'+escapeHtml(name)+'" data-validation="'+escapeHtml(feedback.validation||'server')+'" role="alert">'+escapeHtml(feedback.message)+'</small>':'';
+  const error=staffRecordedFieldError(name,feedback);
+  return error?'<small class="staff-field-error" id="'+escapeHtml(error.id||'staff-field-error')+'" data-validation-message data-staff-error-field="'+escapeHtml(name)+'" data-validation="'+escapeHtml(error.validation||'server')+'" role="alert">'+escapeHtml(error.message)+'</small>':'';
 }
 function staffFieldErrorAttributes(name, feedback, description='') {
-  const invalid=feedback?.name===name;
-  const describedBy=[description,invalid?'staff-field-error':''].filter(Boolean).join(' ');
-  return (invalid?' aria-invalid="true" data-validation-invalid':'')+(describedBy?' aria-describedby="'+escapeHtml(describedBy)+'"':'');
+  const error=staffRecordedFieldError(name,feedback);
+  const describedBy=[description,error?(error.id||'staff-field-error'):''].filter(Boolean).join(' ');
+  return (error?' aria-invalid="true" data-validation-invalid':'')+(describedBy?' aria-describedby="'+escapeHtml(describedBy)+'"':'');
 }
 function field(label, name, fieldId, value = '', type = 'text', required = false, help = '', markRequired = required, feedback = null) {
   return `<div class="field record-form-field"><label for="${fieldId}">${label}${markRequired ? ' *' : ['email','jobTitle','telephone','location'].includes(name) ? ' <span class="optional">Optional</span>' : ''}</label><input class="input" id="${fieldId}" name="${name}" type="${type}" value="${escapeHtml(value)}" ${required ? 'required' : ''} ${type === 'password' ? 'autocomplete="new-password"' : ''}${staffFieldErrorAttributes(name,feedback)}>${staffFieldErrorMarkup(name,feedback)}${help ? '<small class="field-help">' + help + '</small>' : ''}</div>`;
@@ -275,11 +279,9 @@ function renderDepartments() {
         values:Object.fromEntries([...new FormData(form)].filter(([name])=>!['password','confirmPassword'].includes(name))),revision:form.dataset.revision,
         createLogin:!!form.querySelector('#staff-create-login')?.checked,
         feedback:form.querySelector('#staff-form-feedback')?.outerHTML,
-        fieldError:form.querySelector('[data-staff-error-field]') ? {
-          name:form.querySelector('[data-staff-error-field]').dataset.staffErrorField,
-            message:form.querySelector('[data-staff-error-field]').textContent,
-           validation:form.querySelector('[data-staff-error-field]').dataset.validation
-         }:null,
+        fieldError:[...form.querySelectorAll('[data-staff-error-field]')].map(hint=>({
+          name:hint.dataset.staffErrorField,id:hint.id,message:hint.textContent,validation:hint.dataset.validation
+        })),
          usernameFeedback:form.elements.username?.getAttribute('aria-invalid')==='true' &&
            !form.querySelector('#staff-username-error')?.hidden ? {
             message:form.querySelector('#staff-username-error').textContent,
@@ -314,19 +316,21 @@ function renderDepartments() {
     });
   }
   function redraw(){config?.redraw();}
-  function clearStaffFieldFeedback(form){
-    const hint=form?.querySelector('[data-staff-error-field]');
-    if(!hint)return;
-    if(hint.releaseValidationError)hint.releaseValidationError();
-    else {
-      const field=form.elements.namedItem(hint.dataset.staffErrorField);
-      if(field){
-        field.removeAttribute('aria-invalid');field.removeAttribute('data-validation-invalid');
-        const description=(field.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&id!==hint.id).join(' ');
-        if(description)field.setAttribute('aria-describedby',description);else field.removeAttribute('aria-describedby');
+  function clearStaffFieldFeedback(form,resolved=()=>true){
+    for(const hint of [...(form?.querySelectorAll('[data-staff-error-field]')||[])]){
+      if(!resolved(hint))continue;
+      if(form.clearLocalFieldFeedback&&hint.localFieldFeedback){form.clearLocalFieldFeedback(entry=>entry.hint===hint);continue;}
+      if(hint.releaseValidationError)hint.releaseValidationError();
+      else {
+        const field=form.elements.namedItem(hint.dataset.staffErrorField);
+        if(field){
+          field.removeAttribute('aria-invalid');field.removeAttribute('data-validation-invalid');
+          const description=(field.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&id!==hint.id).join(' ');
+          if(description)field.setAttribute('aria-describedby',description);else field.removeAttribute('aria-describedby');
+        }
       }
+      hint.remove();
     }
-    hint.remove();
   }
   function showStaffFieldFeedback(form,field,message,validation='server'){
     clearStaffFieldFeedback(form);
@@ -372,13 +376,13 @@ function renderDepartments() {
   }
   function clearCorrectedStaffFeedback(event){
     const field=event.target,form=field.form;
-    const hint=form?.querySelector('[data-staff-error-field]');
-    if(!hint)return;
-    if(hint.dataset.validation==='native'&&hint.dataset.staffErrorField===field.name&&field.validity.valid)
-      clearStaffFieldFeedback(form);
-    if(hint.dataset.validation==='password_mismatch'&&['password','confirmPassword'].includes(field.name)&&
-      form.elements.password.value===form.elements.confirmPassword.value&&form.elements.confirmPassword.validity.valid)
-      clearStaffFieldFeedback(form);
+    if(!form)return;
+    clearStaffFieldFeedback(form,hint=>{
+      if(hint.dataset.validation==='native'&&hint.dataset.staffErrorField===field.name)
+        return field.validity.valid&&(!['firstName','lastName','name','username'].includes(field.name)||!!field.value.trim());
+      return hint.dataset.validation==='password_mismatch'&&['password','confirmPassword'].includes(field.name)&&
+        form.elements.password.value===form.elements.confirmPassword.value&&form.elements.confirmPassword.validity.valid;
+    });
   }
   function clearStaffUsernameFeedback(form){
     const field=form.elements.username,error=form.querySelector('#staff-username-error');
@@ -601,18 +605,23 @@ function renderDepartments() {
      }).catch(e=>config.notify(e.message,'error'));
     }
   },true);
+  function staffLocalErrors(form){
+    const trim=field=>field.required&&['firstName','lastName','name','username'].includes(field.name);
+    return localFieldErrors(form,field=>field.validationMessage||
+        ({firstName:'Enter a First Name.',lastName:'Enter a Surname.',name:'Enter a Department name.',username:'Enter a Username.'}[field.name]||'Complete this required field.'),trim);
+  }
+  function showStaffLocalErrors(form,errors){
+    showIndependentFieldErrors(form,errors,{id:'staff-field-error',className:'staff-field-error',
+      decorate:(hint,field)=>{hint.dataset.staffErrorField=field.name;hint.dataset.validation='native';},
+      place:(hint,field,target)=>target.after(hint)});
+  }
   document.addEventListener('invalid',event=>{
     const form=event.target.form;
     if(!form?.matches('#staff-record-form,#staff-department-form'))return;
     event.preventDefault();
     if(form.staffValidationPending)return;
     form.staffValidationPending=true;
-    queueMicrotask(()=>{
-      delete form.staffValidationPending;
-      if(!form.isConnected)return;
-      const field=[...form.elements].find(control=>control.willValidate&&!control.validity.valid);
-      if(field)showStaffFieldFeedback(form,field,field.validationMessage,'native');
-    });
+    queueMicrotask(()=>{delete form.staffValidationPending;if(form.isConnected)showStaffLocalErrors(form,staffLocalErrors(form));});
   },true);
   document.addEventListener('input',clearCorrectedStaffFeedback);
   document.addEventListener('change',clearCorrectedStaffFeedback);
@@ -621,6 +630,9 @@ function renderDepartments() {
     event.preventDefault();event.stopImmediatePropagation();
     const button=form.querySelector('button[type="submit"]'),feedback=form.querySelector('#staff-form-feedback,#staff-department-feedback');
     if(form.dataset.saving==='true')return;
+    const invalid=staffLocalErrors(form);
+    if(invalid.length){showStaffLocalErrors(form,invalid);return;}
+    form.clearLocalFieldFeedback?.();
     form.dataset.saving='true';
     if(button)button.disabled=true;
     void (form.id==='staff-record-form'?saveStaff(form):saveDepartment(form)).catch(error=>{
@@ -675,7 +687,7 @@ function renderDepartments() {
       const checked=event.target.checked,fields=document.getElementById('staff-login-fields');
       if(fields){fields.hidden=!checked;fields.querySelectorAll('[name="username"],[name="password"],[name="confirmPassword"]').forEach(input=>input.required=checked);
         if(!checked){
-          if(fields.querySelector('[data-staff-error-field]'))clearStaffFieldFeedback(event.target.form);
+          if(fields.querySelector('[data-staff-error-field]'))clearStaffFieldFeedback(event.target.form,hint=>fields.contains(hint));
           clearStaffUsernameFeedback(event.target.form);
         }
       }

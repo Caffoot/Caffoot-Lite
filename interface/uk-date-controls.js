@@ -137,6 +137,7 @@
 
   function validate(root) {
     sync(root);
+    let first=null;
     for (const record of all) {
       if (!record.native.isConnected) {
         all.delete(record);
@@ -144,12 +145,13 @@
       }
       if (root && root !== record.native && !root.contains(record.native)) continue;
       if (record.text.matches(':disabled')) continue;
-      if (!applyText(record, false) || !record.text.checkValidity()) {
-        record.text.reportValidity();
-        record.text.focus();
-        return false;
+      if (!applyText(record, false) || !record.text.validity.valid) {
+        record.error.textContent=errorFor(record);
+        record.text.setAttribute('aria-invalid','true');
+        first??=record;
       }
     }
+    if(first){first.text.reportValidity();first.text.focus();return false;}
     return true;
   }
 
@@ -392,6 +394,10 @@
     records.set(native,record);
     all.add(record);
     text.addEventListener('input',() => applyText(record,true));
+    text.addEventListener('invalid',()=>{
+      const message=errorFor(record);
+      if(message){record.error.textContent=message;text.setAttribute('aria-invalid','true');}
+    });
     text.addEventListener('change',() => {
       applyText(record,true);
       native.dispatchEvent(new Event('change',{bubbles:true}));

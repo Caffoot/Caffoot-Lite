@@ -96,6 +96,82 @@ function associateValidationError(control, message, styleError = true) {
     };
 }
 
+// Native and application-specific local checks use the same associated messages.
+function visibleValidationControl(field) {
+    if(field.classList.contains('caffoot-search-native'))
+        return field.nextElementSibling?.querySelector('.caffoot-search-trigger') || field;
+    if(field.classList.contains('caffoot-uk-date-source'))
+        return field.parentElement.querySelector('.caffoot-uk-date-text') || field;
+    return field;
+}
+
+function localFieldErrors(form,messageFor=(field)=>field.validationMessage,trimRequired=()=>false) {
+    return [...form.elements].filter(field=>field.willValidate&&
+        (!field.validity.valid||(trimRequired(field)&&!field.value.trim()))).map(field=>({
+        field,message:messageFor(field)||'Enter a value for this field.',
+        corrected:()=>!field.willValidate||(field.validity.valid&&(!trimRequired(field)||!!field.value.trim()))
+    }));
+}
+
+// Collect every independent correction before focusing the first applicable control.
+function showIndependentFieldErrors(form,errors,options) {
+    if(!form?.isConnected)return;
+    form.clearLocalFieldFeedback?.();
+    const entries=[];
+    let first=null;
+    for(const error of errors){
+        const field=error.field;
+        if(!field||field.disabled||!field.isConnected)continue;
+        first??=field;
+        const target=visibleValidationControl(field);
+        const descriptions=(target.getAttribute('aria-describedby')||'').split(/\s+/).map(id=>document.getElementById(id));
+        // The existing date control owns the persistent message, including a missing date.
+        const dateHint=descriptions.find(hint=>hint?.matches('.caffoot-uk-date-error'));
+        if(dateHint){
+            dateHint.textContent ||= target.validity.valueMissing?'Enter a date in DD/MM/YYYY format.':target.validationMessage||error.message;
+            target.setAttribute('aria-invalid','true');continue;
+        }
+        // Existing live field guidance must not be duplicated on submission.
+        const existing=descriptions.find(hint=>hint?.matches('[data-validation-message]:not([hidden])')&&hint.textContent.trim());
+        if(existing)continue;
+        const retained=options.messageElement?.(field,entries.length);
+        const hint=retained||document.createElement(options.tag||'small');
+        hint.localFieldFeedback=true;
+        const base=typeof options.id==='function'?options.id(field,entries.length):options.id;
+        let id=base;for(let index=2;document.getElementById(id)&&document.getElementById(id)!==hint;index++)id=base+'-'+index;
+        hint.id=id;hint.className=options.className;
+        hint.setAttribute('role','alert');hint.setAttribute('data-validation-message','');
+        hint.textContent=error.message;hint.hidden=false;
+        options.decorate?.(hint,field);
+        if(options.place)options.place(hint,field,target,error);else (target.closest('label')||target).after(hint);
+        const releases=[...new Set([field,target])].map(control=>associateValidationError(control,hint));
+        for(const control of error.extraControls||[])releases.push(associateValidationError(control,hint,false));
+        entries.push({field,hint,retained,corrected:error.corrected||(()=>!field.willValidate||field.validity.valid),releases,onClear:error.onClear});
+    }
+    const clear=(resolved=()=>true)=>{
+        for(let i=entries.length-1;i>=0;i--){
+            const entry=entries[i];if(!resolved(entry))continue;
+            if(entry.retained){entry.hint.hidden=true;entry.hint.textContent='';}else entry.hint.remove();
+            entry.releases.forEach(release=>release());entry.onClear?.();entries.splice(i,1);
+        }
+        if(!entries.length){
+            form.removeEventListener('input',correct);form.removeEventListener('change',correct);
+            form.removeEventListener('reset',reset);delete form.clearLocalFieldFeedback;
+        }
+    };
+    const correct=()=>clear(entry=>!entry.field.isConnected||entry.field.disabled||entry.corrected());
+    const reset=()=>clear();
+    if(entries.length){
+        form.clearLocalFieldFeedback=clear;
+        form.addEventListener('input',correct);form.addEventListener('change',correct);form.addEventListener('reset',reset);
+    }
+    if(first&&options.focus!==false){
+        options.reveal?.(first);
+        const target=visibleValidationControl(first);
+        target.focus({preventScroll:true});target.scrollIntoView({block:'nearest',inline:'nearest'});
+    }
+}
+
 const interfaceTemplates = new Map();
 const interfaceStyles = new Map();
 // Escape untrusted text and quoted HTML attributes before inserting template values.

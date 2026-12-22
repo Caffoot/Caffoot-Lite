@@ -589,6 +589,15 @@ async function checkLifecycleSettings({page,context,address}) {
   assert.equal(await lifespan.getAttribute('aria-label'),'Workstation PC lifespan in years');
   await layout.measure(page,'lifecycle');
   const toast=await page.locator('#toast-message').textContent();
+  const replacement=form.locator('[name="replacementDays"]');
+  await warning.fill('3651');await replacement.fill('-1');await lifespan.fill('101');
+  await submit.click();
+  for(const field of [warning,replacement,lifespan])assert.equal(await field.getAttribute('aria-invalid'),'true');
+  assert.ok(await warning.evaluate(el=>el===document.activeElement));
+  await warning.fill('0');assert.equal(await warning.getAttribute('aria-invalid'),null);
+  assert.equal(await replacement.getAttribute('aria-invalid'),'true');assert.equal(await lifespan.getAttribute('aria-invalid'),'true');
+  await replacement.fill('0');await lifespan.fill('4');
+  assert.equal(await form.locator('[aria-invalid="true"]').count(),0);
   await warning.fill('3651');
   await submit.click();
   assert.equal(await warning.getAttribute('aria-describedby'),'lifecycle-settings-feedback');

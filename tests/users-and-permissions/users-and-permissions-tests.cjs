@@ -338,6 +338,7 @@ async function checkUsersAndPermissions(session) {
   await checkResponsiveTabStrip(page,modal.getByRole('tablist',{name:'Manage Permissions'}),{naturalWrap:true,footer:done});
   await layout.measure(page,'personal');
   await page.locator('#user-display-name').fill('  AdMiN  ');
+  await modal.locator('#user-email').fill('invalid-email');
   await done.click();
   const reservedFeedback=modal.locator('[data-profile-error]');
   await reservedFeedback.waitFor();
@@ -346,9 +347,11 @@ async function checkUsersAndPermissions(session) {
   assert.ok(await modal.locator('#user-display-name').evaluate(el=>el===document.activeElement&&el.getAttribute('aria-invalid')==='true'));
   assert.equal(await done.innerText(),'Save Personal Details & Close Window');
   assert.equal(await page.locator('#user-display-name').inputValue(),'  AdMiN  ');
+  assert.equal(await modal.locator('#user-email').getAttribute('aria-invalid'),'true');
   assert.equal((await profile()).displayName,'');
   await page.locator('#user-display-name').fill('Unsaved reader');
-  await modal.locator('#user-email').fill('invalid-email');
+  assert.equal(await modal.locator('#user-display-name').getAttribute('aria-invalid'),null);
+  assert.equal(await modal.locator('#user-email').getAttribute('aria-invalid'),'true');
   await modal.locator('[data-account-tab="permissions"]').click();
   await layout.measure(page,'permissions');
   await done.click();

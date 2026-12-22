@@ -12,7 +12,8 @@ async function checkOrganisation({page, context, address}) {
     const toast=await page.locator('#toast-message').textContent();
     await page.locator('form[data-form-action="subnet"]').evaluate(form=>form.requestSubmit());
     assert.equal(await page.evaluate(()=>document.activeElement.id),'sub-name');
-    assert.equal(await page.locator('.ipam-field-error').count(),1);
+    assert.equal(await page.locator('.ipam-field-error').count(),4);
+    for(const id of ['sub-name','sub-cidr','sub-purpose','sub-gateway-state'])assert.equal(await page.locator('#'+id).getAttribute('aria-invalid'),'true');
     assert.equal(await page.locator('[data-form-error]').textContent(),'');
     assert.equal(await page.locator('#toast-message').textContent(),toast);
     await page.addScriptTag({path:process.env.CAFFOOT_AXE_SOURCE||require.resolve('axe-core/axe.min.js')});
@@ -21,7 +22,24 @@ async function checkOrganisation({page, context, address}) {
     // Axe cannot resolve the existing select-arrow image. Measure the solid
     // painted control and text colours without changing the rendered styles.
     for(const result of contrast.incomplete)for(const node of result.nodes){
-      assert.ok(node.target.every(selector=>['#sub-purpose','#sub-gateway-state'].includes(selector)), 'Unexpected unmeasured contrast');
+      if(node.target.length===1&&['#sub-name-error','#sub-cidr-error','#sub-purpose-error','#sub-gateway-state-error'].includes(node.target[0])){
+        // Axe may not resolve a multi-line message inside the existing label. Check rendered
+        // text hit geometry and the actual opaque modal background rather than omitting it.
+        const measured=await page.locator(node.target[0]).evaluate(element=>{
+          element.scrollIntoView({block:'center'});
+          const range=document.createRange();range.selectNodeContents(element);
+          const rects=[...range.getClientRects()];
+          let background=element;
+          while(background&&getComputedStyle(background).backgroundColor==='rgba(0, 0, 0, 0)')background=background.parentElement;
+          const hits=rects.every(r=>{const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return hit===element||element.contains(hit);});
+          return {fg:getComputedStyle(element).color,bg:getComputedStyle(background).backgroundColor,hits,rects:rects.length};
+        });
+        const lum=colour=>colour.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+        const fg=lum(measured.fg),bg=lum(measured.bg);
+        assert.ok(measured.rects>0&&measured.hits&&(Math.max(fg,bg)+.05)/(Math.min(fg,bg)+.05)>=4.5,JSON.stringify({theme,width,target:node.target,measured}));
+        continue;
+      }
+      assert.ok(node.target.every(selector=>['#sub-purpose','#sub-gateway-state'].includes(selector)), 'Unexpected unmeasured contrast '+JSON.stringify(node.target));
       const colours=await page.locator(node.target[0]).evaluate(element=>{
         const style=getComputedStyle(element);
         return {foreground:style.color,background:style.backgroundColor,opacity:style.opacity,padding:style.paddingRight};

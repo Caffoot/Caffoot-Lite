@@ -1313,12 +1313,16 @@ async function checkRackFieldFeedback(page) {
   assert.ok(await page.getByRole('heading',{name:'Add Network Rack',exact:true}).isVisible());
   assert.equal(await form.locator('#rack-location').inputValue(),'');
   const toast=await page.locator('#toast-message').textContent();
+  await form.locator('#rack-width').fill('0');await form.locator('#rack-depth').fill('-1');
   await form.evaluate(element=>element.requestSubmit());
+  for(const id of ['rack-name','rack-width','rack-depth'])assert.equal(await form.locator('#'+id).getAttribute('aria-invalid'),'true');
   assert.equal(await error.innerText(),'Enter a rack name.');
   assert.equal(await page.evaluate(()=>document.activeElement.id),'rack-name');
   assert.equal(await form.locator('#rack-name').getAttribute('aria-describedby'),'rack-field-error');
   assert.equal(await page.locator('#toast-message').textContent(),toast);
   await form.locator('#rack-width').fill('601');
+  assert.equal(await form.locator('#rack-width').getAttribute('aria-invalid'),null);assert.equal(await form.locator('#rack-depth').getAttribute('aria-invalid'),'true');
+  await form.locator('#rack-depth').fill('800');await form.locator('#rack-name').fill('   ');
   assert.equal(await error.innerText(),'Enter a rack name.');
   await form.locator('#rack-name').fill('Fictional rack draft');
   assert.equal(await error.count(),0);
@@ -1411,3 +1415,5 @@ async function checkRackPendingSave({page,context,address}) {
 module.exports.checkRackPendingSave=checkRackPendingSave;
 
 module.exports.checkShelfEditor=checkShelfEditor;
+
+module.exports.checkRackFieldFeedback=checkRackFieldFeedback;

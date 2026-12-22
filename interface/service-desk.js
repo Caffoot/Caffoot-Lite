@@ -1510,6 +1510,8 @@ window.caffootServiceDesk = (() => {
             if (update) {
                 config.remember(update);
                 const previousFeedback = dialog.updateForm?.ticketFieldFeedback;
+                const hadLocalFeedback=!!dialog.updateForm?.querySelector('[data-ticket-local-field]');
+                dialog.updateForm?.clearLocalFieldFeedback?.();
                 clearTicketFieldFeedback(dialog.updateForm);
                 for (const name of ['body','attachments','employeeVisible']) {
                     const previous = dialog.updateForm?.elements[name];
@@ -1518,6 +1520,7 @@ window.caffootServiceDesk = (() => {
                 dialog.updateForm = update;
                 if (previousFeedback) showTicketFormFeedback(dialog, update, previousFeedback.message,
                     update.elements.namedItem(previousFeedback.field.name), false);
+                if(hadLocalFeedback)showTicketLocalErrors(dialog,update,ticketLocalErrors(dialog,update),false);
                 if (!dialog.employee) {
                     update.addEventListener('input', () => syncTicketSaveCloseLabel(dialog));
                     update.addEventListener('change', () => syncTicketSaveCloseLabel(dialog));
@@ -1676,13 +1679,42 @@ window.caffootServiceDesk = (() => {
         return '';
     }
 
-    function ticketUpdateValidation(dialog, form) {
-        if (dialog.ticket.status === 'Closed' && form.elements.employeeVisible?.checked)
-            return {field: 'employeeVisible', message: 'Clear Make Update Visible To Employee to save this update as an internal note.'};
-        if (!form.matches(':valid') || !form.elements.body.value.trim())
-            return {field: 'body', message: 'Enter an update before saving.'};
-        const message = ticketAttachmentSizeError([...(form.elements.attachments?.files || [])]);
-        return message ? {field: 'attachments', message} : null;
+    function ticketLocalErrors(dialog,form){
+        const trim=field=>field.required&&['subject','description','body','explanation','resolutionNote'].includes(field.name);
+        const errors=localFieldErrors(form,field=>{
+            if(field.name==='categoryId'&&form.elements.ticketKind?.value==='general'&&field.validity.valueMissing)return 'Select a category for this request.';
+            if(field.name==='body'&&!field.value.trim())return 'Enter an update before saving.';
+            return field.validationMessage||'Complete this required field.';
+        },trim);
+        const add=(field,message,corrected)=>{
+            if(field&&!field.disabled&&!corrected()&&!errors.some(error=>error.field===field))errors.push({field,message,corrected});
+        };
+        if(form.dataset.ticketForm==='messages'){
+            add(form.elements.employeeVisible,'Clear Make Update Visible To Employee to save this update as an internal note.',
+                ()=>dialog.ticket.status!=='Closed'||!form.elements.employeeVisible?.checked);
+            add(form.elements.body,'Enter an update before saving.',()=>!!form.elements.body?.value.trim());
+        }
+        const attachments=form.elements.attachments;
+        if(attachments){
+            const message=ticketAttachmentSizeError([...attachments.files]);
+            if(message)add(attachments,message,()=>!ticketAttachmentSizeError([...attachments.files]));
+        }
+        const fields=[...form.elements];
+        return errors.sort((a,b)=>fields.indexOf(a.field)-fields.indexOf(b.field));
+    }
+    function showTicketLocalErrors(dialog,form,errors,focus=true){
+        showIndependentFieldErrors(form,errors,{id:'service-desk-field-error',className:'service-desk-field-error',focus,
+            decorate:(hint,field)=>{hint.dataset.ticketLocalField=field.name;},
+            place:(hint,field,target)=>{
+                const label=target.closest('label'),caption=label?.querySelector('.ticket-field-caption');
+                if(caption&&label.closest('.aligned-field-row')){
+                    caption.id ||= 'ticket-'+field.name+'-label';field.setAttribute('aria-labelledby',caption.id);label.append(hint);
+                }else (label||target).after(hint);
+            }});
+    }
+    function ticketUpdateValidation(dialog,form){
+        const first=ticketLocalErrors(dialog,form)[0];
+        return first?{field:first.field.name,message:first.message}:null;
     }
 
     async function ticketAttachmentPayload(input) {
@@ -1705,6 +1737,9 @@ window.caffootServiceDesk = (() => {
 
     async function saveTicketForm(dialog, form, closeAfterSave = false) {
         const action = form.dataset.ticketForm;
+        const invalid=ticketLocalErrors(dialog,form);
+        if(invalid.length){showTicketLocalErrors(dialog,form,invalid);return;}
+        form.clearLocalFieldFeedback?.();
         // Keep the previous feedback while the server checks the current draft.
         const data = new FormData(form);
         dialog.root.dataset.saving = 'true';
@@ -1816,8 +1851,7 @@ window.caffootServiceDesk = (() => {
                 if (!dialog.ticket) return;
             }
             const activeForm = dialog.updateForm;
-            showTicketFormFeedback(dialog, activeForm, validation.message,
-                activeForm?.elements.namedItem(validation.field));
+            showTicketLocalErrors(dialog,activeForm,ticketLocalErrors(dialog,activeForm));
             return;
         }
         await saveTicketForm(dialog, form, true);
@@ -1865,32 +1899,22 @@ window.caffootServiceDesk = (() => {
     });
 
     document.addEventListener('invalid', event => {
-        const form = event.target.form;
-        const dialog = currentDialog;
-        if (!form?.matches('[data-ticket-form]') || !dialog?.root.contains(form)) return;
+        const form=event.target.form,dialog=currentDialog;
+        if(!form?.matches('[data-ticket-form]')||!dialog?.root.contains(form))return;
         event.preventDefault();
-        if (form.ticketValidationPending) return;
-        form.ticketValidationPending = true;
-        queueMicrotask(() => {
+        if(form.ticketValidationPending)return;
+        form.ticketValidationPending=true;
+        queueMicrotask(()=>{
             delete form.ticketValidationPending;
-            if (!ticketDialogActive(dialog) || !form.isConnected) return;
-            const invalid = [...form.elements].filter(control => control.willValidate && !control.validity.valid);
-            // Preserve the existing IT equipment/requester validation priority after regrouping the fields.
-            const itCreate = form.dataset.ticketForm === 'create' && !dialog.employee;
-            const field = (itCreate && invalid.find(control => ['equipment', 'requesterStaffId'].includes(control.name))) || invalid[0];
-            if (!field) return;
-            const missingCategory = form.elements.ticketKind?.value === 'general' &&
-                field.name === 'categoryId' && field.validity.valueMissing;
-            showTicketFormFeedback(dialog, form, missingCategory
-                ? 'Select a category for this request.' : field.validationMessage, field);
+            if(ticketDialogActive(dialog)&&form.isConnected)showTicketLocalErrors(dialog,form,ticketLocalErrors(dialog,form));
         });
-    }, true);
+    },true);
 
     function clearCorrectedTicketFeedback(event) {
         const form = event.target.form;
         if (form?.ticketFieldFeedback?.field !== event.target || !event.target.validity.valid || (!event.target.value.trim() && / is required\.$/i.test(form.ticketFieldFeedback.message))) return;
         if (form.dataset.ticketForm === 'messages' && currentDialog?.updateForm === form &&
-            !currentDialog.employee && ticketUpdateValidation(currentDialog, form)?.field === event.target.name) return;
+            !currentDialog.employee && ticketLocalErrors(currentDialog,form).some(error=>error.field===event.target)) return;
         clearTicketFieldFeedback(form);
     }
     document.addEventListener('input', clearCorrectedTicketFeedback);

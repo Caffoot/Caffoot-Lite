@@ -180,6 +180,18 @@ async function checkHardwareEditors({page,context,address}){
     await page.evaluate(()=>openDeviceModal());await page.locator('#dev-name').fill('Fictional '+kind+' hardware');
     await page.locator('#dev-type').selectOption(kind);await page.locator('#dev-mount-type').selectOption('Unknown');
     await page.locator('#dev-location').selectOption('Office');await page.locator('#device-form-tab-hardware').click();
+    if(kind==='UPS'||kind==='PDU'){
+      const ids=kind==='UPS'?['ups-rating-va','ups-rating-w']:['pdu-current-rating','pdu-outlet-count'];
+      for(const id of ids)await page.locator('#device-detail-'+id).fill('-1');
+      const beforeInvalid=await state(page);
+      await page.locator('button[form="device-editor-form"][type="submit"]').click();
+      for(const id of ids)assert.equal(await page.locator('#device-detail-'+id).getAttribute('aria-invalid'),'true');
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'device-detail-'+ids[0]);
+      await page.locator('#device-detail-'+ids[0]).fill('1');
+      assert.equal(await page.locator('#device-detail-'+ids[0]).getAttribute('aria-invalid'),null);
+      assert.equal(await page.locator('#device-detail-'+ids[1]).getAttribute('aria-invalid'),'true');
+      assert.deepEqual((await state(page)).devices,beforeInvalid.devices);
+    }
     for(const [key,value] of Object.entries(fields)){
       const input=page.locator('#device-detail-'+key.replace(/([a-z0-9])([A-Z])/g,'$1-$2').toLowerCase());
       if(await input.evaluate(e=>e.tagName==='SELECT'))await input.selectOption(value);else await input.fill(value);

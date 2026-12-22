@@ -95,11 +95,11 @@ const recoveryPassword=$('recovery-confirm-form').elements.password,
  recoveryMatchError=$('recovery-confirm-password-error');
 for(const [password,confirmation,hint] of [[setupPassword,setupConfirmation,setupMatchError],[recoveryPassword,recoveryConfirmation,recoveryMatchError]])
  for(const field of [password,confirmation])field.addEventListener('input',()=>{
-  if(confirmation.getAttribute('aria-invalid')==='true'&&password.value===confirmation.value)showAuthFieldFeedback(confirmation,hint);
+  if((confirmation.getAttribute('aria-describedby')||'').split(/\s+/).includes(hint.id)&&password.value===confirmation.value)showAuthFieldFeedback(confirmation,hint);
  });
 $('username').addEventListener('input',()=>{
  const field=$('username');
- if(mode==='setup'&&field.getAttribute('aria-invalid')==='true'&&!isReservedAccountName(field.value)&&field.value.trim())
+ if(mode==='setup'&&(field.getAttribute('aria-describedby')||'').split(/\s+/).includes(setupMatchError.id)&&!isReservedAccountName(field.value)&&field.value.trim())
   showAuthFieldFeedback(field,setupMatchError);
 });
 const requiredAuthFeedback=new Map();
@@ -114,7 +114,7 @@ for(const id of ['form','recovery-request-form','recovery-confirm-form']){
  const form=$(id);
  form.addEventListener('invalid',event=>{
   const field=event.target;
-  if(!field.validity.valueMissing)return;
+  if(!field.validity.valueMissing&&!field.validity.patternMismatch)return;
   event.preventDefault();
   if(!requiredAuthFeedback.has(field)){
    const hint=document.createElement('small');
@@ -123,12 +123,19 @@ for(const id of ['form','recovery-request-form','recovery-confirm-form']){
    hint.setAttribute('role','alert');
    field.closest('label').after(hint);
    requiredAuthFeedback.set(field,hint);
-   showAuthFieldFeedback(field,hint,'Complete this required field.');
   }
+  const hint=requiredAuthFeedback.get(field);
+  const message=field.validity.valueMissing?'Complete this required field.':
+   field.form.id==='recovery-confirm-form'?'Enter the eight-digit recovery code.':'Enter the six-digit authenticator code.';
+  showAuthFieldFeedback(field,hint,message);
   if([...form.elements].find(control=>control.willValidate&&!control.validity.valid)===field)field.focus();
  },true);
  form.addEventListener('input',event=>{
-  if(event.target.validity&&!event.target.validity.valueMissing)clearRequiredAuthFeedback(event.target);
+  if(event.target.validity&&event.target.validity.valid)clearRequiredAuthFeedback(event.target);
+  else if(requiredAuthFeedback.has(event.target)){
+   const field=event.target;
+   showAuthFieldFeedback(field,requiredAuthFeedback.get(field),field.validity.valueMissing?'Complete this required field.':field.form.id==='recovery-confirm-form'?'Enter the eight-digit recovery code.':'Enter the six-digit authenticator code.');
+  }
  });
 }
 function display(){

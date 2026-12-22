@@ -74,9 +74,17 @@ async function checkSuppliers({page, context, address}) {
     const [city,postcode,country]=[...row.querySelectorAll('input')].map(input=>input.getBoundingClientRect().width);
     return city>country && country>postcode;
   }));
+  await initialForm.locator('#supplier-website').fill('bad');
   await initialForm.locator('button[type="submit"]').click();
-  assert.match(await initialForm.locator('#supplier-field-error').innerText(),/Supplier Name/);
+  assert.equal(await initialForm.locator('#supplier-website').getAttribute('aria-invalid'),'true');
+  assert.equal(await initialForm.locator('#supplier-name').getAttribute('aria-invalid'),'true');
   assert.equal(await page.evaluate(()=>document.activeElement.id),'supplier-name');
+  await initialForm.locator('#supplier-name').fill('   ');
+  assert.equal(await initialForm.locator('#supplier-name').getAttribute('aria-invalid'),'true');
+  await initialForm.locator('#supplier-website').fill('');
+  assert.equal(await initialForm.locator('#supplier-website').getAttribute('aria-invalid'),null);
+  assert.match(await initialForm.locator('#supplier-field-error').innerText(),/Supplier Name/);
+  await initialForm.locator('#supplier-name').focus();
   await layout.measure(page,'supplier-name-error');
   await page.locator('#supplier-name').fill('Cancelled supplier');
   await page.locator('[data-supplier-form] [data-action="close-modal"]').click();
