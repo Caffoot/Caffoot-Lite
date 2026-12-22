@@ -649,9 +649,11 @@ isolate() {
     isolation_step isolation-loopback-up sudo -n ip -n "$ns" link set lo up || return "$?"
     isolation_step isolation-record-service-attempt touch "$work/isolation-service-attempted" || return "$?"
     isolation_step isolation-services-stop sudo -n systemctl stop docker.service docker.socket containerd.service || return "$?"
+    # Keep Docker and containerd in the same filesystem mount namespace.
+    # NetworkNamespacePath otherwise implies private mounts on newer systemd.
     for unit in docker.service containerd.service; do
         isolation_step "${unit%.service}-dropin-directory" sudo -n mkdir -p "/run/systemd/system/$unit.d" || return "$?"
-        isolation_step "${unit%.service}-dropin-content" printf '[Service]\nNetworkNamespacePath=/run/netns/%s\n' "$ns" |
+        isolation_step "${unit%.service}-dropin-content" printf '[Service]\nNetworkNamespacePath=/run/netns/%s\nPrivateMounts=no\n' "$ns" |
             isolation_step "${unit%.service}-dropin-write" sudo -n tee "/run/systemd/system/$unit.d/90-caffoot-recovery.conf" >/dev/null || return "$?"
     done
     isolation_step isolation-daemon-reload sudo -n systemctl daemon-reload || return "$?"
@@ -1069,7 +1071,7 @@ remove_isolation() {
         kind=$(path_kind "$drop" sudo -n) || { rc=1; continue; }
         if [[ "$kind" == file ]]; then
             content=$(sudo -n cat "$drop") || { rc=1; continue; }
-            if [[ "$content" == "$(printf '[Service]\nNetworkNamespacePath=/run/netns/%s' "$ns")" ]]; then
+            if [[ "$content" == "$(printf '[Service]\nNetworkNamespacePath=/run/netns/%s\nPrivateMounts=no' "$ns")" ]]; then
                 sudo -n rm -- "$drop" || rc=1
             else
                 rc=1
