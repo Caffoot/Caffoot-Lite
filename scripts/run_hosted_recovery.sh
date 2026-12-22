@@ -450,7 +450,7 @@ preflight() {
 }
 
 prepare() {
-    local source_commit remote binding_kind
+    local source_commit remote binding_kind image
     stage authorisation
     binding_kind=$(path_kind "$work/candidate-binding")
     [[ -z "${RECOVERY_CANDIDATE_RECEIPT:-}" && "$binding_kind" == absent ]]
@@ -487,6 +487,17 @@ prepare() {
     id_candidate=$(docker_id "$private_image") || return 1
     [[ "$id_candidate" =~ ^sha256:[a-f0-9]{64}$ ]]
     printf '%s\n%s\n' "$id_source" "$id_candidate" >"$work/images"
+    # Check the real interpreter in both images before starting the recovery.
+    # Use the existing owned probe name so interrupted setup is cleaned up too.
+    touch "$work/probe-owned"
+    for image in "$id_source" "$id_candidate"; do
+        printf 'Checking Python 3.12 in image %s\n' "$image" >&3
+        "${docker_local[@]}" run --rm --pull=never --network none --read-only \
+            --name "$probe" --label "caffoot.hosted.run=$GITHUB_RUN_ID" \
+            --entrypoint /bin/sh "$image" -ec \
+            'printf "Python PATH: %s\n" "$PATH"; command -v python; test -x /usr/local/bin/python; python -c "import sys, sqlite3, ssl; assert sys.version_info[:2] == (3, 12); print(sys.version)"' >&3 2>&3
+    done
+    engine_empty
     stage prepared-capacity
     check_capacity
     touch "$work/prepared"
@@ -654,7 +665,7 @@ probe_isolation() {
     isolation_step probe-network-create "${docker_local[@]}" network create --driver bridge --label "caffoot.hosted.run=$GITHUB_RUN_ID" "$probe_net" || return "$?"
     isolation_step probe-container-start "${docker_local[@]}" run -d --name "$probe" --label "caffoot.hosted.run=$GITHUB_RUN_ID" \
         --pull=never --network "$probe_net" -p 127.0.0.1::8080 \
-        --read-only --tmpfs /tmp --entrypoint python "$CAFFOOT_FINAL_TEST_IMAGE" \
+        --read-only --tmpfs /tmp --entrypoint /usr/local/bin/python "$CAFFOOT_FINAL_TEST_IMAGE" \
         -m http.server 8080 --bind 0.0.0.0 --directory /tmp || return "$?"
     bound=$(isolation_step probe-port-inspect "${docker_local[@]}" port "$probe" 8080/tcp) || return "$?"
     [[ "$bound" =~ ^127\.0\.0\.1:([0-9]+)$ ]] || { isolation_failure probe-loopback-binding 1; return 1; }
@@ -673,7 +684,7 @@ probe_isolation() {
     [[ "$ready" == 1 ]] || { isolation_failure probe-http-ready "$curl_status"; return "$?"; }
     [[ -z "$listeners" ]] || { isolation_failure probe-host-listener-check 1; return 1; }
     verify_namespace probe || return "$?"
-    isolation_step probe-outbound-and-dns "${docker_local[@]}" exec "$probe" python -c '
+    isolation_step probe-outbound-and-dns "${docker_local[@]}" exec "$probe" /usr/local/bin/python -c '
 import socket
 for host in ("192.0.2.53","2001:db8::53"):
     try:
