@@ -1132,12 +1132,18 @@ async function checkAccessAndReservations(session, rackId) {
       const rejected = await post(editor, address, route, {deviceId, section: 'Devices',reservationVersion:1}, false);
       // The Devices-only editor must not receive details of restricted inventory conflicts.
       assert.deepEqual(rejected, {error: 'Inventory operation could not be completed. Check your access and submitted values.'});
+      assert.deepEqual(await post(editor,address,'/api/devices/edit/cancel',
+        {deviceId,section:'Devices',reservationId:ownerGrant.reservationId}),{status:'not_current'});
       const after = await state(page);
       assert.deepEqual(after.deviceEditors, reserved.deviceEditors);
       assert.deepEqual(savedRecords(after), savedRecords(reserved));
-    } finally { await post(context, address, '/api/devices/edit/cancel', {deviceId, section: 'Racks',reservationId:ownerGrant.reservationId}); }
+    } finally {
+      assert.deepEqual(await post(context,address,'/api/devices/edit/cancel',
+        {deviceId,section:'Racks',reservationId:ownerGrant.reservationId}),{status:'released'});
+    }
     const editorGrant=await post(editor, address, route, {deviceId, section: 'Devices',reservationVersion:1});
-    await post(editor, address, '/api/devices/edit/cancel', {deviceId, section: 'Devices',reservationId:editorGrant.reservationId});
+    assert.deepEqual(await post(editor,address,'/api/devices/edit/cancel',
+      {deviceId,section:'Devices',reservationId:editorGrant.reservationId}),{status:'released'});
   } finally { await reader.close(); await editor.close(); }
   await openRack(page, rackId);
 }
@@ -1417,3 +1423,5 @@ module.exports.checkRackPendingSave=checkRackPendingSave;
 module.exports.checkShelfEditor=checkShelfEditor;
 
 module.exports.checkRackFieldFeedback=checkRackFieldFeedback;
+
+module.exports.checkAccessAndReservations=checkAccessAndReservations;

@@ -445,6 +445,15 @@ async function checkReservationOwnership(session){
       }
     }
     assert.deepEqual(rows(),held);
+    // Even the current identity from the current authenticated session is not a
+    // grant for a different Device. No row or saved record can be changed.
+    const wrongDevice=persistedBefore.find(d=>d.id!==id);
+    const wrongRevision=(await state(page)).deviceRevisions[wrongDevice.id];
+    assert.deepEqual(await request(second,cancel,{deviceId:wrongDevice.id,reservationId:b.reservationId}),{status:'not_current'});
+    assert.equal((await request(second,save,{deviceId:wrongDevice.id,revision:wrongRevision,
+      reservationId:b.reservationId,record:wrongDevice},409)).code,'stale_device_reservation');
+    assert.equal((await request(second,remove,{deviceId:wrongDevice.id,revision:wrongRevision,reservationId:b.reservationId},409)).code,'stale_device_reservation');
+    assert.deepEqual(rows(),held);assert.deepEqual((await state(page)).devices,persistedBefore);
     for(const [ctx,grant] of [[context,a],[context,b],[second,a]]){
       assert.deepEqual(await request(ctx,cancel,{deviceId:id,reservationId:grant.reservationId}),{status:'not_current'});
       const stale=await request(ctx,save,{deviceId:id,revision:grant.revision,reservationId:grant.reservationId,record:{...original,name:'Stale write'}},409);

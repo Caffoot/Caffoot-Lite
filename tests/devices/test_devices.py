@@ -281,6 +281,27 @@ class DeviceTests(unittest.TestCase):
                         session_token=self.token,reservation_id=fourth['reservationId']))
         self.assertIsNone(row())
 
+    def test_same_account_acquisition_does_not_rebase_stale_review(self):
+        from backend.device_edit_reservations import start_device_reservation, cancel_device_reservation
+        from backend.device_saves import save_reserved_device
+        record=self.device('stale-base')
+        old=start_device_reservation(self.database,self.owner,self.token,'stale-base')
+        # Simulate a saved revision change independently of this original review.
+        self.database.execute("UPDATE inventory_devices SET revision=revision+1 WHERE id='stale-base'")
+        self.database.commit()
+        newer=start_device_reservation(self.database,self.owner,self.token,'stale-base')
+        self.assertNotEqual(old['reservationId'],newer['reservationId'])
+        self.assertEqual(newer['revision'],old['revision'])
+        for attempted in (old['revision'],old['revision']+1):
+            self.reject_unchanged(ValueError,save_reserved_device,self.database,self.owner,'stale-base',attempted,
+                                  record,session_token=self.token,reservation_id=newer['reservationId'])
+        self.assertEqual(cancel_device_reservation(self.database,self.owner,self.token,'stale-base',newer['reservationId']),
+                         {'status':'released'})
+        reviewed=start_device_reservation(self.database,self.owner,self.token,'stale-base')
+        self.assertEqual(reviewed['revision'],old['revision']+1)
+        self.assertEqual(save_reserved_device(self.database,self.owner,'stale-base',reviewed['revision'],record,
+                         session_token=self.token,reservation_id=reviewed['reservationId']),reviewed['revision']+1)
+
     def test_restored_database_does_not_revive_previous_process_proof(self):
         import json, subprocess, sys, tempfile
         from backend.device_edit_reservations import start_device_reservation, cancel_device_reservation
