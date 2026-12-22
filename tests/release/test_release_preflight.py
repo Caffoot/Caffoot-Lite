@@ -589,10 +589,14 @@ class CandidatePreflightTests(unittest.TestCase):
                        .replace("a" * 40, guide_revision))
         self.version = version
         if tuple(map(int, version[1:].split("."))) >= (2, 3, 3):
-            # My Account owns Help/About; Settings retains its live storage guidance.
+            # My Account owns Help/About; Settings retains storage and backup guidance.
             guide = ("https://github.com/Caffoot/Caffoot-Lite/blob/" + guide_revision
                      + f"/docs/how-tos/features-and-instructions/{version}/")
-            self.write("interface/application.js", "// Shared application code.\n")
+            self.write("interface/application.js",
+                       f"window.open('{guide}Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation');")
+            self.write(f"docs/how-tos/features-and-instructions/{version}/Legacy-Import-and-Docker-Upgrade.md",
+                       (self.root / f"docs/how-tos/features-and-instructions/{version}/README.md").read_text()
+                       + "\n## Back Up A Complete Installation\n")
             self.write("interface/screens/settings.html",
                        f'<a href="{guide}Installation.md#choose-persistent-storage">Storage guidance</a>')
             self.write(f"docs/how-tos/features-and-instructions/{version}/Installation.md",
@@ -762,7 +766,15 @@ class PreparedDevelopmentTests(unittest.TestCase):
         self.assertEqual(check_release_files(self.root, self.version), self.version)
         account = "interface/screens/my-account.html"
         settings = "interface/screens/settings.html"
+        application = "interface/application.js"
+        backup_guide = f"{self.guide_directory}/Legacy-Import-and-Docker-Upgrade.md"
         for name, before, after in (
+            (application, (self.root / application).read_text(), "// No backup guidance."),
+            (application, self.guide_revision, "main"),
+            (application, self.guide_revision, "e" * 40),
+            (application, "Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation", "README.md"),
+            (application, "#back-up-a-complete-installation", "#wrong-section"),
+            (backup_guide, "## Back Up A Complete Installation", "## Different Section"),
             (account, f"{self.version}</b>", f"{self.baseline}</b>"),
             (account, "/blob/" + self.guide_revision + "/", "/blob/main/"),
             (account, "/blob/" + self.guide_revision + f"/docs/how-tos/features-and-instructions/{self.version}/Installation.md",
@@ -787,6 +799,10 @@ class PreparedDevelopmentTests(unittest.TestCase):
         faults = (('backend/sessions.py', f'APPLICATION_RELEASE = "{self.version}"', f'APPLICATION_RELEASE = "{self.baseline}"'),
                   ('interface/screens/my-account.html', self.guide_revision, 'main'),
                   ('interface/screens/settings.html', self.guide_revision, 'main'),
+                  ('interface/application.js', (self.root / 'interface/application.js').read_text(), '// No backup guidance.'),
+                  ('interface/application.js', self.guide_revision, 'main'),
+                  ('interface/application.js', self.guide_revision, 'd' * 40),
+                  ('interface/application.js', '#back-up-a-complete-installation', '#wrong-section'),
                   ('interface/screens/settings.html', self.guide_revision, 'd' * 40),
                   ('interface/screens/my-account.html', f'{self.version}</b>', f'{self.baseline}</b>'),
                   ('interface/screens/my-account.html', 'Installation.md', 'Missing.md'),

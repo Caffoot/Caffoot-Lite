@@ -387,12 +387,11 @@ def _check_guide_links(root, version):
     pattern = re.escape(prefix) + r"([0-9a-f]{40})" + re.escape(suffix)
     pins = set()
     single_owner = tuple(map(int, version[1:].split("."))) >= SINGLE_HELP_OWNER_FROM
-    # Settings still links to the installation storage section. Only the old
-    # JavaScript Help renderer no longer needs a pin of its own.
-    for name, text, required in (("My Account", account, True), ("Settings", settings, True),
-                                 ("Help", application, not single_owner)):
+    # My Account owns personal Help/About. Settings retains storage guidance
+    # in HTML and its backup guidance action in the shared application script.
+    for name, text in (("My Account", account), ("Settings", settings), ("Help", application)):
         roots = re.findall(pattern, text)
-        if required and not roots:
+        if not roots:
             raise ReleasePreflightError(f"{name} needs permanent commit-pinned guide links")
         pins.update(roots)
         for target in re.findall(re.escape(prefix) + r"[^\s\"'<>]+", text):
@@ -403,6 +402,15 @@ def _check_guide_links(root, version):
             filename = target.split(suffix, 1)[1].split("#", 1)[0]
             if filename:
                 _read_required(root, f"docs/how-tos/features-and-instructions/{version}/{filename}")
+    if single_owner:
+        backup_file = "Legacy-Import-and-Docker-Upgrade.md"
+        backup_fragment = "back-up-a-complete-installation"
+        backup_target = re.compile(pattern + re.escape(f"{backup_file}#{backup_fragment}") + r"(?=['\"])")
+        if not backup_target.search(application):
+            raise ReleasePreflightError("Settings backup guidance needs its permanent commit-pinned section link")
+        backup_guide = _read_required(root, f"docs/how-tos/features-and-instructions/{version}/{backup_file}")
+        if backup_fragment not in _heading_anchors(backup_guide) and f'id="{backup_fragment}"' not in backup_guide:
+            raise ReleasePreflightError("Settings backup guidance section is missing")
     if len(pins) != 1:
         raise ReleasePreflightError("Help guide revisions disagree")
     _read_required(root, f"docs/how-tos/features-and-instructions/{version}/README.md")

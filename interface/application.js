@@ -12651,7 +12651,6 @@ function openIpModal(ip) {
                 case 'dashboard-racks-overview': activeRackSection='overview'; isRackDetailOpen=false; switchTab('racks'); break;
                 case 'tab-racks': switchTab('racks'); break;
                 case 'toggle-dark-mode': toggleDarkMode(); break;
-                case 'export-data': exportData(); break;
                 case 'cancel-subnet-modal': returnToDeviceFormFromSubnet(); break;
                 case 'return-from-bulk-ip-assignment': returnToBulkIpAddressEditor(); break;
                 case 'close-modal': { if (pendingBulkIpAssignment && !document.querySelector('#modal-content form[data-form-action="bulk-ip"]')) pendingBulkIpAssignment = null; if (deviceRackReturnPending && document.querySelector('#modal-content form[data-form-action="rack"]')) cancelRackFromDevice(); else closeModal(); break; }
