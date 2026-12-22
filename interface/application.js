@@ -8106,12 +8106,60 @@ function openIpModal(ip) {
             }
             return errors;
         }
-        function showDeviceLocalErrors(form,entries){
+        function deviceRepeatedFieldErrors(form,networking=form.networkingDraft?.(),drives=form.virtualDrivesDraft?.()){
+            const errors=[],deviceId=form.dataset.deviceId;
+            const add=(field,message,invalid)=>{
+                if(field&&!field.disabled&&invalid())
+                    errors.push({field,message,corrected:()=>field.disabled||!invalid()});
+            };
+            if(networking){
+                for(const field of form.querySelectorAll(':is(#device-interface-editor,#device-address-editor,#device-interface-hardware,#device-port-groups) [data-field]')){
+                    const value=()=>field.value.trim(),addressRow=field.closest('[data-network-address]');
+                    if(field.dataset.field==='address'&&addressRow){
+                        const family=()=>Number(addressRow.querySelector('[data-field="family"]').value);
+                        add(field,'Enter a valid IPv'+family()+' address.',()=>!value()||(family()===4?!isValidIpv4(value()):parseIpv6Address(value())===null));
+                    }else if(field.dataset.field==='subnetId'){
+                        add(field,'Select a subnet for this IP address.',()=>!value());
+                    }else if(field.dataset.field==='mac'){
+                        add(field,'Enter a six-octet MAC address.',()=>!!value()&&!/^[a-f0-9]{2}([:-])[a-f0-9]{2}(?:\1[a-f0-9]{2}){4}$/i.test(value()));
+                    }else if(field.dataset.field==='count'){
+                        add(field,'Port group count must be a positive whole number.',()=>!!value()&&(!Number.isSafeInteger(Number(value()))||Number(value())<1));
+                    }else if(field.dataset.field==='interfaceId'){
+                        const id=field.closest('[data-network-wan]').dataset.networkWan;
+                        const saved=recordedNetwork(deviceId).wanConnections?.find(row=>row.id===id);
+                        const removed=saved&&!networking.networkInterfaces.some(row=>row.id===saved.interfaceId);
+                        add(field,removed?'Select another interface or remove this WAN Connection before removing its interface.':
+                            'Select an interface for this WAN Connection.',()=>!value());
+                    }
+                }
+            }
+            if(drives!==undefined&&JSON.stringify(drives)!==JSON.stringify(virtualDriveRows(deviceId))){
+                for(const row of form.querySelectorAll('[data-virtual-drive]')){
+                    const capacity=row.querySelector('[data-field="capacity"]'),unit=row.querySelector('[data-field="unit"]');
+                    const entered=()=>!!capacity.value.trim();
+                    add(capacity,'Enter a positive Virtual Drive capacity.',()=>entered()&&(!Number.isFinite(Number(capacity.value))||Number(capacity.value)<=0));
+                    add(unit,'Select GB or TB for this Virtual Drive.',()=>entered()&&!unit.value);
+                }
+            }
+            return errors;
+        }
+        function deviceValidationFieldKey(field){
+            // Repeated rows keep their own identity when the editor rebuilds controls.
+            const attributes=['data-network-address','data-network-interface','data-network-port-group','data-network-wan','data-virtual-drive'];
+            const row=field.closest(attributes.map(name=>'['+name+']').join(','));
+            if(row&&field.dataset.field){
+                const attribute=attributes.find(name=>row.hasAttribute(name));
+                const section=field.closest('#device-interface-editor,#device-address-editor,#device-interface-hardware,#device-port-groups,#virtual-drive-editor');
+                return [section?.id,attribute,row.getAttribute(attribute),field.dataset.field].join(':');
+            }
+            return field.id||null;
+        }
+        function showDeviceLocalErrors(form,entries,focus=true){
             const missing=entries.find(entry=>!entry.field);
             if(missing)return showDeviceEditorFeedback(missing.message,null);
             const fields=[...form.elements];
             entries.sort((a,b)=>fields.indexOf(a.field)-fields.indexOf(b.field));
-            showIndependentFieldErrors(form,entries,{id:'device-editor-field-error',className:'device-editor-field-error',
+            showIndependentFieldErrors(form,entries,{id:'device-editor-field-error',className:'device-editor-field-error',focus,
                 place:(hint,field,target)=>(target.closest('.device-review-field,.caffoot-uk-date-wrap')||target.parentElement).append(hint),
                 reveal:field=>{
                     const panel=field.closest('[role="tabpanel"]'),tab=panel&&form.closest('.device-editor-dialog').querySelector('[aria-controls="'+panel.id+'"]');
@@ -8127,8 +8175,23 @@ function openIpModal(ip) {
                         'dev-rack-height':'Enter a valid Start U and U Height.','dev-rack-u':'Choose an available Start U position.','dev-subnet':'Select a subnet for this IP address.'};
                     return messages[field.id]||(field.labels?.[0]?.textContent.replace('*','').trim()||field.getAttribute('aria-label')||'This field')+': '+field.validationMessage;
                 },trim);
-                const numeric=deviceVmNumericErrors(form);
-                return native.filter(entry=>!numeric.some(error=>error.field===entry.field)).concat(numeric);
+                const custom=deviceVmNumericErrors(form).concat(deviceRepeatedFieldErrors(form));
+                return native.filter(entry=>!custom.some(error=>error.field===entry.field)).concat(custom);
+            };
+            let pendingKeys=new Set(),restorationPending=false;
+            form.captureDeviceLocalErrors=()=>new Set([...pendingKeys,...[...form.elements].filter(field=>
+                (field.getAttribute('aria-describedby')||'').split(/\s+/).some(id=>document.getElementById(id)?.localFieldFeedback))
+                .map(deviceValidationFieldKey).filter(Boolean)]);
+            form.restoreDeviceLocalErrors=keys=>{
+                if(!keys?.size)return;
+                for(const key of keys)pendingKeys.add(key);
+                if(restorationPending)return;
+                restorationPending=true;
+                // The existing select observer recreates any enhanced controls first.
+                queueMicrotask(()=>{
+                    const retained=pendingKeys;pendingKeys=new Set();restorationPending=false;
+                    if(form.isConnected)showDeviceLocalErrors(form,errors().filter(entry=>retained.has(deviceValidationFieldKey(entry.field))),false);
+                });
             };
             form.addEventListener('invalid', event => {
                 event.preventDefault();
@@ -10420,7 +10483,7 @@ function openIpModal(ip) {
                     const key = field.dataset.field;
                     if (key==='assignedInterface' || key==='blockFilter') return;
                     const value = field.value.trim();
-                    if (value) output[key] = numeric.includes(key) ? Number(value) : value;
+                    if (value) output[key] = numeric.includes(key)&&Number.isFinite(Number(value)) ? Number(value) : value;
                     else delete output[key];
                 });
             }
@@ -10499,6 +10562,7 @@ function openIpModal(ip) {
                 return ['Switch','Layer 3 Switch','Router','Firewall'].includes(form.querySelector('#dev-type').value);
             }
             function render() {
+                const validationKeys=form.captureDeviceLocalErrors?.();
                 form.networkingDraft = capture;
                 const virtual = isVirtualDeviceForm();
                 if (hardware) {
@@ -10580,6 +10644,7 @@ function openIpModal(ip) {
                     panel.innerHTML = separateHardware || virtual ? '' : editorButton(device?.primaryIp || device?.dhcpAssigned
                         ? 'Move Networking To Interfaces' : 'Add Network Interface','enable');
                     updateConfigurationVisibility();
+                    form.restoreDeviceLocalErrors?.(validationKeys);
                     return;
                 }
                 const primary = model.primaryAddressId;
@@ -10612,6 +10677,7 @@ function openIpModal(ip) {
                     (router || wanRows ? wanRows + (router ? editorButton('Add WAN Connection','add-wan') : '') : '');
                 updateConfigurationVisibility();
                 refreshRepeatableAddressOptions();
+                form.restoreDeviceLocalErrors?.(validationKeys);
             }
             function refreshRepeatableAddressOptions() {
                 const fields=[...form.querySelectorAll('[data-network-address] [data-field="address"]')];
@@ -11017,7 +11083,7 @@ function openIpModal(ip) {
                     const data = {id:root.dataset.virtualDrive};
                     for (const field of root.querySelectorAll('[data-field]')) {
                         const value = field.value.trim();
-                        if (value) data[field.dataset.field] = field.dataset.field === 'capacity' ? Number(value) : value;
+                        if (value) data[field.dataset.field] = field.dataset.field==='capacity'&&Number.isFinite(Number(value)) ? Number(value) : value;
                     }
                     if (data.capacity === undefined) delete data.unit;
                     return data;
@@ -11026,6 +11092,7 @@ function openIpModal(ip) {
                 return result;
             }
             function render() {
+                const validationKeys=form.captureDeviceLocalErrors?.();
                 view.innerHTML = rows.map((row,index) =>
                     '<fieldset class="form-section-card" data-virtual-drive="' + escapeHtml(row.id) + '"><legend>Drive ' +
                     (index + 1) + '</legend><div class="device-review-form-grid device-vm-drive-fields">' +
@@ -11034,6 +11101,7 @@ function openIpModal(ip) {
                         [['','Select Unit'],['GB','GB'],['TB','TB']]) +
                     '<button class="btn btn-outline" type="button" data-remove-virtual-drive>Remove Drive</button></div></fieldset>').join('');
                 summary.textContent = virtualDriveSummary(rows);
+                form.restoreDeviceLocalErrors?.(validationKeys);
             }
             section.addEventListener('input',capture);
             section.addEventListener('change',capture);
@@ -14125,42 +14193,10 @@ void (async () => {
       const payload = deviceId
         ? {...reservationPayload(grant), revision:grant.revision, record:outboundRecord, relatedDevices}
         : {record:outboundRecord};
-      function rejectDeviceField(field, message) {
-        const tab = field.closest('#device-port-groups,#device-interface-hardware') ? 'hardware' :
-          field.closest('#device-address-editor,#device-interface-editor') ? 'networking' : 'general';
-        document.getElementById('device-form-tab-' + tab)?.click();
-        for (let parent = field.parentElement; parent; parent = parent.parentElement) {
-          if (parent.matches('details')) parent.open = true;
-        }
-        field.id ||= 'device-entry-' + [...form.querySelectorAll('[data-field]')].indexOf(field) + '-' + field.dataset.field;
-        showDeviceEditorFeedback(message, field.id);
-        return false;
-      }
-      const networking = form?.networkingDraft?.();
-      if (networking) {
-        for (const field of form.querySelectorAll(':is(#device-interface-editor,#device-address-editor,#device-interface-hardware,#device-port-groups) [data-field]')) {
-          const value = field.value.trim();
-          const addressRow = field.closest('[data-network-address]');
-          if (field.dataset.field === 'address' && addressRow) {
-            const family = Number(addressRow.querySelector('[data-field="family"]').value);
-            if (!value || (family === 4 ? !isValidIpv4(value) : parseIpv6Address(value) === null))
-              return rejectDeviceField(field, 'Enter a valid IPv' + family + ' address.');
-          }
-          if (field.dataset.field === 'subnetId' && !value)
-            return rejectDeviceField(field, 'Select a subnet for this IP address.');
-          if (field.dataset.field === 'mac' && value && !/^[a-f0-9]{2}([:-])[a-f0-9]{2}(?:\1[a-f0-9]{2}){4}$/i.test(value))
-            return rejectDeviceField(field, 'Enter a six-octet MAC address.');
-          if (field.dataset.field === 'count' && value && (!Number.isSafeInteger(Number(value)) || Number(value) < 1))
-            return rejectDeviceField(field, 'Port group count must be a positive whole number.');
-          if (field.dataset.field === 'interfaceId' && !value) {
-            const id = field.closest('[data-network-wan]').dataset.networkWan;
-            const saved = recordedNetwork(deviceId).wanConnections?.find(row => row.id === id);
-            const removed = saved && !networking.networkInterfaces.some(row => row.id === saved.interfaceId);
-            return rejectDeviceField(field, removed
-              ? 'Select another interface or remove this WAN Connection before removing its interface.'
-              : 'Select an interface for this WAN Connection.');
-          }
-        }
+      const networking=form?.networkingDraft?.(),drives=form?.virtualDrivesDraft?.();
+      const invalid=deviceRepeatedFieldErrors(form,networking,drives);
+      if(invalid.length){showDeviceLocalErrors(form,invalid);return false;}
+      if(networking){
         const reviews = interfaceAddressReviews(before, previous, networking);
         if (reviews === null) return false;
         payload.networking = {details:networking,reviews};
@@ -14170,18 +14206,8 @@ void (async () => {
         if(addressReview===null)return false;
         if(addressReview.confirmed)payload.addressReview=addressReview;
       }
-      const drives = form?.virtualDrivesDraft?.();
-      if (drives !== undefined && JSON.stringify(drives) !== JSON.stringify(virtualDriveRows(deviceId))) {
-        const entries = form.querySelectorAll('[data-virtual-drive]');
-        for (const [index, row] of drives.entries()) {
-          if (row.capacity === undefined) continue;
-          if (!Number.isFinite(row.capacity) || row.capacity <= 0)
-            return rejectDeviceField(entries[index].querySelector('[data-field="capacity"]'), 'Enter a positive Virtual Drive capacity.');
-          if (!row.unit)
-            return rejectDeviceField(entries[index].querySelector('[data-field="unit"]'), 'Select GB or TB for this Virtual Drive.');
-        }
-        payload.virtualDrives = drives;
-      }
+      if(drives!==undefined&&JSON.stringify(drives)!==JSON.stringify(virtualDriveRows(deviceId)))
+        payload.virtualDrives=drives;
       const designations = form?.honeypotEdits?.();
       if (designations?.length) payload.honeypotEdits = designations;
       const stockRegistration=!deviceId&&form?.stockRegistration;
@@ -15991,7 +16017,7 @@ void (async () => {
       if (!replacement.checked) importFieldError(replacement,'Confirm that this import replaces existing inventory.');
       if (mounting && !mounting.checked) importFieldError(mounting,'Review and approve the mounting corrections.',1);
       if (!replacement.checked || (mounting && !mounting.checked)) {
-        (!replacement.checked?replacement:mounting).focus();
+        (mounting&&!mounting.checked?mounting:replacement).focus();
         return;
       }
       url='/api/import/confirm';

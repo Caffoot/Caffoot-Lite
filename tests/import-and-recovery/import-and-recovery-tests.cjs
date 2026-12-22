@@ -163,6 +163,29 @@ async function checkImportPreview({page}) {
   await page.locator('[data-legacy-import-action="cancel"]').click();
   await page.locator('#modal-container').waitFor({state: 'hidden'});
   assert.deepEqual(await state(page), before);
+  // Both distinct approvals must be shown, with the first displayed control focused.
+  const legacyDesktop={...backup,racks:conflicting.racks,devices:[{...conflicting.devices[0],id:'legacy-desktop',name:'Fictional Desktop',type:'Desktop'}]};
+  await upload(legacyDesktop,'legacy-computer-mounting.json');
+  const mounting=page.locator('#legacy-import-mounting-confirmation'),replacement=page.locator('#legacy-import-replacement-confirmation');
+  await mounting.waitFor();let confirmationPosts=0;
+  const countConfirmation=request=>{if(request.url().endsWith('/api/import/confirm')&&request.method()==='POST')confirmationPosts++;};
+  page.on('request',countConfirmation);
+  await page.locator('[data-legacy-import-action="confirm"]').click();
+  for(const field of [mounting,replacement]){
+    assert.equal(await field.getAttribute('aria-invalid'),'true');
+    const hint=await field.getAttribute('aria-describedby');assert.ok(hint);
+    assert.ok(await page.locator('#'+hint).isVisible());
+  }
+  assert.ok(await mounting.evaluate(field=>field===document.activeElement));
+  await mounting.check();
+  assert.equal(await mounting.getAttribute('aria-invalid'),null);
+  assert.equal(await replacement.getAttribute('aria-invalid'),'true');
+  await page.locator('[data-legacy-import-action="confirm"]').click();
+  assert.ok(await replacement.evaluate(field=>field===document.activeElement));
+  assert.equal(confirmationPosts,0);assert.deepEqual(await state(page),before);
+  page.off('request',countConfirmation);
+  await page.locator('[data-legacy-import-action="cancel"]').click();
+  await page.locator('#modal-container').waitFor({state:'hidden'});
   await upload(backup, 'fictional-backup.json');
   await page.locator('#legacy-import-replacement-confirmation').waitFor();
   await layout.measure(page,'unconfirmed');
