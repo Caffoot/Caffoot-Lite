@@ -31,7 +31,8 @@ export DOCKER_HOST=unix:///var/run/docker.sock
 docker_local=(docker --host=unix:///var/run/docker.sock)
 export PYTHONDONTWRITEBYTECODE=1
 
-# Only the original stdout is available for fixed, sanitised status receipts.
+# Keep preparation details private. Report ordinary isolation errors and the
+# fictional recovery test output to Actions before deleting the temporary data.
 exec 3>&1
 exec >>"$work/$phase.log" 2>&1
 trap 'rc=$?; if ((rc)); then
@@ -40,7 +41,7 @@ trap 'rc=$?; if ((rc)); then
             printf "Cleanup incomplete (exit %d); disposable VM disposal is the backstop.\n" "$rc" >&3
         fi
     else
-        printf "Recovery %s failed (exit %d); raw diagnostics not retained publicly.\n" "$phase" "$rc" >&3
+        printf "Recovery %s failed (exit %d). See the preceding operation and test output.\n" "$phase" "$rc" >&3
     fi
 fi' EXIT
 trap 'exit 130' INT
@@ -530,8 +531,8 @@ verify_engine_images() {
        "$id_candidate" == "$CAFFOOT_FINAL_TEST_IMAGE" ]]
 }
 
-# Report only fixed operation names and numeric exits to the public log.
-# Command output and detailed errors remain in the private rehearsal log.
+# Report the operation and its ordinary error output to Actions. These local
+# checks use the disposable host and prepared images, not registry credentials.
 isolation_failure() {
     local operation=$1 status=$2
     printf 'Isolation operation failed: %s (exit %d).\n' "$operation" "$status" >&3
@@ -542,7 +543,7 @@ isolation_step() {
     local operation=$1
     shift
     printf 'Isolation operation: %s\n' "$operation" >&3
-    if "$@"; then
+    if "$@" 2>&3; then
         return 0
     else
         isolation_failure "$operation" "$?"
@@ -554,11 +555,16 @@ isolation_step() {
 require_no_route() {
     local result rc
     if result=$(LC_ALL=C sudo -n ip -n "$ns" "$@" 2>&1); then
+        printf 'Unexpected reachable route: %s\n' "$result" >&2
         return 1
     else
         rc=$?
     fi
-    [[ "$rc" == 2 && "$result" == 'RTNETLINK answers: Network is unreachable' ]] || return "$rc"
+    if [[ "$rc" == 2 && "$result" == 'RTNETLINK answers: Network is unreachable' ]]; then
+        return 0
+    fi
+    printf 'Unexpected route error: %s\n' "$result" >&2
+    return "$rc"
 }
 
 verify_namespace() {
@@ -655,7 +661,7 @@ probe_isolation() {
     port=${BASH_REMATCH[1]}
     printf 'Isolation operation: probe-http-ready\n' >&3
     for i in {1..15}; do
-        if sudo -n ip netns exec "$ns" curl --noproxy '*' --fail --silent --max-time 2 "http://127.0.0.1:$port/" >/dev/null; then
+        if sudo -n ip netns exec "$ns" curl --noproxy '*' --fail --silent --show-error --max-time 2 "http://127.0.0.1:$port/" >/dev/null 2>&3; then
             ready=1
             break
         else
@@ -841,8 +847,11 @@ rehearse() {
     local rc
     if run_inside python3 -m unittest -v test_volume_recovery >"$work/release-pair.log" 2>&1; then rc=0; else rc=$?; fi
     printf '%s\n' "$rc" >"$work/release-pair-exit"
+    # The driver runs with a cleared environment and fictional records only.
+    # Keep its actual test output in Actions after the temporary VM is removed.
+    cat -- "$work/release-pair.log" >&3
     ((rc == 0)) || return "$rc"
-    validate_receipt
+    validate_receipt 2>&3
     touch "$work/release-pair-passed"
     stage rehearsal-complete
 }
@@ -1210,7 +1219,7 @@ cleanup() {
     export RECOVERY_RECEIPT_VERIFIED=0
     if ! route_kind=$(path_kind "$work/release-pair-passed"); then rc=1; route_kind=unknown; fi
     if [[ "$route_kind" == file ]]; then
-        if [[ "$engine_kind" == file ]] && load_binding && validate_receipt; then
+        if [[ "$engine_kind" == file ]] && load_binding && validate_receipt 2>&3; then
             result="Previous-release recovery passed."
             export RECOVERY_RECEIPT_VERIFIED=1
         else
