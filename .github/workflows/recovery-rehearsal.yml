@@ -55,10 +55,10 @@ jobs:
           printf 'RECOVERY_WORK=%s\n' "$WORK" >> "$GITHUB_ENV"
           # Receipt MUST NOT exist at this point. No repo-supplied executable.
           git clone --quiet --no-checkout --no-tags --depth 1 --branch main --single-branch \
-            https://github.com/Caffoot/Caffoot-Lite.git "$WORK/trusted" >"$WORK/clone.log" 2>&1
+            https://github.com/Caffoot/Caffoot-Lite.git "$WORK/trusted"
           test "$(git --no-replace-objects -C "$WORK/trusted" rev-parse refs/remotes/origin/main)" = "$GITHUB_WORKFLOW_SHA"
           git --no-replace-objects -C "$WORK/trusted" -c core.hooksPath=/dev/null -c core.fsmonitor=false \
-            checkout --quiet --detach "$GITHUB_WORKFLOW_SHA" >>"$WORK/clone.log" 2>&1
+            checkout --quiet --detach "$GITHUB_WORKFLOW_SHA"
 
       - name: Establish trusted launcher for Steve's approved recovery
         shell: bash
@@ -141,7 +141,7 @@ jobs:
           case "$phase" in
             establish)
               [[ -z "$receipt" && -z "$attempted" ]]
-              if ! verify_checkout >/dev/null 2>&1; then
+              if ! verify_checkout; then
                 echo 'Trusted launcher verification failed; no launcher invoked.'
                 exit 1
               fi
@@ -149,7 +149,7 @@ jobs:
               printf 'RECOVERY_TRUST_RECEIPT=%s\n' "$receipt_now" >> "$GITHUB_ENV"
               ;;
             prepare|rehearse)
-              if ! verify_checkout >/dev/null 2>&1; then
+              if ! verify_checkout; then
                 echo 'Trusted launcher verification failed; recovery step blocked.'
                 exit 1
               fi
@@ -180,7 +180,7 @@ jobs:
                 echo 'Preparation stopped before trust; temporary checkout removed inline.'
                 exit 0
               fi
-              if ! verify_checkout >/dev/null 2>&1; then
+              if ! verify_checkout; then
                 echo 'Cleanup incomplete: trusted launcher no longer verified; VM disposal backstop.'
                 exit 1
               fi
