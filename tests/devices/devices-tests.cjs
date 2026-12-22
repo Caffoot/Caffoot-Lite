@@ -773,6 +773,89 @@ async function checkDeletionReviewedRevision({page,context,address,python,tmp}){
   console.log('Deletion reviewed revision: intervening saved rename blocks confirmation and write; exact cleanup and unchanged deletion passed.');
 }
 
+// A child save may finish after Escape returns to a retained Device draft or
+// after a different Device is opened. The older result must not own either.
+async function checkChildCompletion({page,context,address,python,tmp}){
+  const session=await (await context.request.get(address+'/api/session')).json();
+  const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  const post=async(path,data)=>{
+    const response=await context.request.post(address+path,{headers,data});
+    assert.equal(response.status(),200,await response.text());return response.json();
+  };
+  const rows=()=>JSON.parse(python("import sqlite3,json,sys; db=sqlite3.connect(sys.argv[1]); print(json.dumps(db.execute('SELECT * FROM device_edit_reservations ORDER BY device_id').fetchall()))",[path.join(tmp,'inventory.sqlite3')]));
+  let serial=0;
+  for(const kind of ['rack','subnet'])for(const other of [false,true])for(const mode of ['success','precommit','failure','unknown']){
+    const id='visual-device-2',target=other?'visual-device-4':id;
+    const isRack=kind==='rack',collection=isRack?'racks':'subnets',endpoint=isRack?'/api/inventory/record/save':'/api/ipam/subnets/save';
+    const name='Fictional child '+kind+' '+other+' '+mode;
+    await page.evaluate(id=>{switchTab('devices');openDeviceModal(id);},id);
+    const parent=page.locator('#device-editor-form');
+    await parent.waitFor();await page.locator('#dev-name').fill('Original unsaved parent');
+    const originalProof=await parent.evaluate(f=>f.editReservation.reservationId);
+    const initialRows=rows();
+    if(isRack)await page.locator('[data-action="create-rack-from-device"]').click();
+    else await page.evaluate(()=>createSubnetFromDevice());
+    await page.locator(isRack?'#rack-name':'#sub-name').fill(name);
+    if(!isRack){
+      await page.locator('#sub-cidr').fill('172.29.'+(50+serial++)+'.0/24');
+      await page.locator('#sub-purpose').selectOption('LAN');await page.locator('#sub-gateway-state').selectOption('none');
+    }
+    let release,seen,childId,requests=0,starts=0,cancels=0;
+    const gate=new Promise(r=>release=r),started=new Promise(r=>seen=r);
+    const count=request=>{if(request.url().endsWith('/api/devices/edit/start'))starts++;if(request.url().endsWith('/api/devices/edit/cancel'))cancels++;};
+    page.on('request',count);
+    const handler=async route=>{
+      requests++;
+      const payload=route.request().postDataJSON(),record=isRack?payload.record:payload.changes.find(c=>c.collection==='subnets').record;
+      childId=record.id;
+      if(mode==='failure'){
+        const conflict={...record,name:'Independent '+name};
+        if(isRack)await post(endpoint,{...payload,record:conflict});
+        else await post(endpoint,{...payload,changes:payload.changes.map(c=>c.collection==='subnets'?{...c,record:conflict}:c)});
+      }
+      if(mode==='precommit'){seen();await gate;}
+      const response=await route.fetch();assert.equal(response.status(),mode==='failure'?409:200,await response.text());
+      if(mode!=='precommit'){seen();await gate;}
+      if(mode==='unknown')await route.abort('failed');else await route.fulfill({response});
+    };
+    await page.route('**'+endpoint,handler);
+    if(isRack)await page.locator('form[data-form-action="rack"]').evaluate(f=>f.requestSubmit());
+    else await page.getByRole('button',{name:'Save Subnet',exact:true}).click();
+    await started;
+    await page.keyboard.press('Escape');
+    await page.getByRole('button',{name:'Discard Changes',exact:true}).click();
+    await parent.waitFor();
+    assert.equal(await parent.evaluate(f=>f.editReservation.reservationId),originalProof);
+    assert.deepEqual(rows(),initialRows);
+    if(other){
+      await page.evaluate(()=>closeModal(true));await page.evaluate(id=>openDeviceModal(id),target);
+      await parent.waitFor();
+    }
+    const field=page.locator('#dev-name');
+    await field.fill('Newer unsaved '+name);await field.focus();
+    const proof=await parent.evaluate(f=>f.editReservation.reservationId),currentRows=rows();
+    await parent.evaluate(form=>window.childCompletionParent=form);
+    const feedback=await page.locator('[data-device-editor-feedback]').textContent();
+    release();
+    const expected=mode==='failure'?'changed':mode==='unknown'?'The result could not be confirmed':isRack?'Rack changes saved.':'Subnet changes saved.';
+    await page.waitForFunction(expected=>document.querySelector('#toast-message').textContent.includes(expected),expected);
+    assert.equal(await field.inputValue(),'Newer unsaved '+name);
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'dev-name');
+    assert.ok(await parent.evaluate(form=>form===window.childCompletionParent));
+    assert.equal(await parent.evaluate(f=>f.editReservation.reservationId),proof);
+    assert.deepEqual(rows(),currentRows);
+    assert.equal(await page.locator('[data-device-editor-feedback]').textContent(),feedback);
+    assert.equal(requests,1);assert.equal(starts,other?1:0);assert.equal(cancels,other?1:0);
+    const observed=mode==='failure'?'Independent '+name:name;
+    assert.equal((await state(page))[collection].find(r=>r.id===childId).name,observed);
+    assert.equal(await page.evaluate(({collection,childId})=>appState[collection].find(r=>r.id===childId)?.name,{collection,childId}),observed);
+    page.off('request',count);await page.unroute('**'+endpoint,handler);
+    await page.evaluate(()=>closeModal(true));
+    await page.waitForFunction(()=>document.querySelector('#modal-container').classList.contains('hidden'));
+    console.log('Held child '+kind+' '+mode+' '+(other?'different Device':'returned parent')+' passed.');
+  }
+}
+
 // Hold the deletion reply after the server has decided the outcome. A later
 // editor and independent inventory read must not belong to the old deletion.
 async function checkDeletionCompletion({page,context,address,python,tmp},only=null){
@@ -2604,7 +2687,7 @@ async function prepareSwitchMovements(session) {
 }
 
 module.exports.runNative = () => run(checkNativeDevices).then(()=>run(checkDeviceTypeFilterOrdering,{prepare:prepareDeviceTypeFilter}));
-if (require.main === module) run(checkDeviceTypeFilterOrdering,{prepare:prepareDeviceTypeFilter}).then(()=>run(checkDevices)).then(()=>run(checkReservationRecovery)).then(()=>run(checkDeletionReviewedRevision)).then(()=>run(checkDeletionCompletion)).then(()=>run(checkRelatedDeviceCompletion)).then(()=>run(checkSimpleStorage)).then(()=>run(checkSwitchPoe,{prepare:prepareSwitchMovements})).then(()=>run(checkPersistedTabletHardware)).catch(error => {console.error(error); process.exitCode = 1;});
+if (require.main === module) run(checkDeviceTypeFilterOrdering,{prepare:prepareDeviceTypeFilter}).then(()=>run(checkDevices)).then(()=>run(checkReservationRecovery)).then(()=>run(checkDeletionReviewedRevision)).then(()=>run(checkChildCompletion)).then(()=>run(checkDeletionCompletion)).then(()=>run(checkRelatedDeviceCompletion)).then(()=>run(checkSimpleStorage)).then(()=>run(checkSwitchPoe,{prepare:prepareSwitchMovements})).then(()=>run(checkPersistedTabletHardware)).catch(error => {console.error(error); process.exitCode = 1;});
 
 module.exports.checkDevices=checkDevices;
 module.exports.checkRequiredDeviceName=checkRequiredDeviceName;
@@ -2642,3 +2725,5 @@ module.exports.checkDeletionCompletion=checkDeletionCompletion;
 module.exports.checkRelatedDeviceCompletion=checkRelatedDeviceCompletion;
 
 module.exports.checkDeletionReviewedRevision=checkDeletionReviewedRevision;
+
+module.exports.checkChildCompletion=checkChildCompletion;

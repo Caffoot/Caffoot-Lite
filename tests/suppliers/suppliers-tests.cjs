@@ -292,4 +292,40 @@ async function checkSuppliers({page, context, address}) {
   layout.finish();
 }
 
-if (require.main === module) run(checkSuppliers).catch(error => {console.error(error); process.exitCode = 1;});
+// Supplier creation keeps the actual parent nodes and remains non-dismissible
+// while its write is pending. Check the existing safeguard with a real reply.
+async function checkSupplierChildSave({page,context,address}){
+  const session=await (await context.request.get(address+'/api/session')).json();
+  const enabled=await context.request.post(address+'/api/settings/features',{headers:{Origin:address,'X-CSRF-Token':session.csrf_token},data:{feature:'suppliers',enabled:true}});
+  assert.equal(enabled.status(),200,await enabled.text());
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>{switchTab('devices');openDeviceModal('visual-device-2');});
+  const parent=page.locator('#device-editor-form');
+  await parent.waitFor();
+  await page.locator('#dev-name').fill('Unsaved Supplier parent');
+  const proof=await parent.evaluate(f=>{window.supplierParent=f;return f.editReservation.reservationId;});
+  await page.getByRole('button',{name:'+ Add Supplier',exact:true}).click();
+  const child=page.locator('form[data-supplier-form]');
+  await child.locator('#supplier-name').fill('Fictional Held Supplier');
+  let release,seen,requests=0;const gate=new Promise(r=>release=r),started=new Promise(r=>seen=r);
+  const handler=async route=>{
+    if(route.request().method()!=='POST'){await route.continue();return;}
+    requests++;const response=await route.fetch();assert.equal(response.status(),200,await response.text());
+    seen();await gate;await route.fulfill({response});
+  };
+  await page.route('**/api/suppliers',handler);
+  await child.getByRole('button',{name:'Add Supplier',exact:true}).click();await started;
+  await page.keyboard.press('Escape');assert.ok(await child.isVisible());
+  assert.equal(await child.getAttribute('data-saving'),'true');
+  release();await parent.waitFor();
+  assert.equal(await page.locator('#dev-name').inputValue(),'Unsaved Supplier parent');
+  assert.ok(await parent.evaluate(f=>f===window.supplierParent));
+  assert.equal(await parent.evaluate(f=>f.editReservation.reservationId),proof);
+  assert.equal(requests,1);
+  await page.unroute('**/api/suppliers',handler);
+  await page.evaluate(()=>closeModal(true));
+  console.log('Protected held Supplier child save retained actual parent form and exact grant.');
+}
+if (require.main === module) run(checkSuppliers).then(()=>run(checkSupplierChildSave)).catch(error => {console.error(error); process.exitCode = 1;});
+
+module.exports.checkSupplierChildSave=checkSupplierChildSave;

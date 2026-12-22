@@ -464,14 +464,13 @@ function hierarchyValidateTypes(subnets) {
             }
             if (!window.confirm('Assign IP Address Block ownership to ' + candidates.length +
                 ' uniquely matched legacy VLAN records? Unassigned records will stay unchanged.')) return;
-            const before = JSON.stringify(appState);
+            const before = JSON.stringify(appState),ownsAction=captureModalOpening();
             appState.vlans = proposed;
-            if (!ipamPersistenceBridge || !await ipamPersistenceBridge.saveSubnet(before, 'VLAN ownership updated.', undefined, {reportInForm:false})) {
-                appState = JSON.parse(before);
-                if (!ipamPersistenceBridge) showToast('VLAN editing is unavailable. Reload the page to try again.', 'error');
+            if (!ipamPersistenceBridge || !await ipamPersistenceBridge.saveSubnet(before, 'VLAN ownership updated.', undefined, {reportInForm:false,ownsAction})) {
+                if (!ipamPersistenceBridge){appState=JSON.parse(before);showToast('VLAN editing is unavailable. Reload the page to try again.', 'error');}
                 return;
             }
-            renderContent();
+            if(ownsAction())renderContent();
         }
 
         function validateApplicationState(readSections = {Devices:true, IPAM:true, Racks:true}) {
@@ -1456,13 +1455,21 @@ function hierarchyValidateTypes(subnets) {
             }
             // The rack form handles missing choices beside the affected device.
             form.addEventListener('submit',async event=>{
-                event.preventDefault();feedback.textContent='';
+                event.preventDefault();
+                if(form.inventoryWritePending)return;
+                feedback.textContent='';
+                const ownsOpening=captureModalOpening(),ownsAction=()=>ownsOpening()&&form.isConnected;
                 const choices=review.devices.map(d=>{const value=[...rows.querySelectorAll('[data-shelf-device-choice]')].find(s=>s.dataset.shelfDeviceChoice===d.id).value;
                     if(value==='retire')return {deviceId:d.id,revision:d.revision,action:'retire'};
                     const shelf=(appState.rackAccessories||[]).find(a=>'shelf:'+a.id===value);
                     return {deviceId:d.id,revision:d.revision,action:'reassign',rackId:shelf?.rackId||'',shelfId:shelf?.id||''};});
-                try{await rackPersistenceBridge.removeShelf(review.shelf,choices);closeModal(true);renderContent();}
-                catch(error){feedback.textContent=error.message;feedback.tabIndex=-1;feedback.focus();}
+                form.inventoryWritePending=true;
+                try{
+                    const saved=await rackPersistenceBridge.removeShelf(review.shelf,choices,ownsAction,message=>{
+                        feedback.textContent=message;feedback.tabIndex=-1;feedback.focus();
+                    });
+                    if(saved&&ownsAction()){closeModal(true);renderContent();}
+                }finally{form.inventoryWritePending=false;}
             });
         }
 
@@ -4558,17 +4565,31 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
 
         async function handleSubnetSubmit(e, subnetId) {
             e.preventDefault();
-            const invalid=ipamLocalErrors(e.target);
-            if(invalid.length){showIpamLocalErrors(e.target,invalid);return;}
-            clearSubnetFormErrors(e.target);
-            const formReview = subnetFormReviews.get(e.target);
+            const form=e.target;
+            if(form.inventoryWritePending)return;
+            const invalid=ipamLocalErrors(form);
+            if(invalid.length){showIpamLocalErrors(form,invalid);return;}
+            clearSubnetFormErrors(form);
+            const ownsOpening=captureModalOpening(),parentDraft=deviceFormDraft;
+            const ownsForm=()=>ownsOpening()&&form.isConnected&&deviceFormDraft===parentDraft;
+            const formReview = subnetFormReviews.get(form);
+            const saveSubnet=async before=>{
+                if(!ipamPersistenceBridge){
+                    appState=JSON.parse(before);
+                    if(ownsForm())showSubnetFormError('Subnet editing is unavailable. Reload the page to try again.');
+                    return false;
+                }
+                form.inventoryWritePending=true;
+                try{return await ipamPersistenceBridge.saveSubnet(before,undefined,formReview,{ownsAction:ownsForm});}
+                finally{form.inventoryWritePending=false;}
+            };
             const requestedKind = document.getElementById('sub-kind')?.value;
             if(subnetId&&['reserved','loopback'].includes(requestedKind)){
                 const existing=formReview?.subnets[0];if(!existing){showSubnetFormError('Saved subnet no longer exists. Refresh and review again.');return;}
                 const before=JSON.stringify(appState);
                 const record={...existing,description:document.getElementById('sub-desc').value.trim()};
                 appState.subnets=appState.subnets.map(subnet=>subnet.id===subnetId?record:subnet);
-                if(!await ipamPersistenceBridge.saveSubnet(before,undefined,formReview)){appState=JSON.parse(before);return;}
+                if(!await saveSubnet(before)||!ownsForm())return;
                 closeModal(true);renderContent();return;
             }
             if (requestedKind === 'container') {
@@ -4581,7 +4602,6 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 if(!range||!range.aligned){showSubnetFormError('Enter a valid aligned CIDR, for example 10.0.0.0/16 or fd00::/48.','sub-cidr');return;}
                 if(range.family===6)cidr=range.canonical;
                 const previous = JSON.stringify(appState);
-                const previousSelection = selectedSubnetId;
                 const existing = subnetId ? appState.subnets.find(s => s.id === subnetId) : null;
                 if (subnetId && (!existing || existing.kind !== 'container')) {
                     showSubnetFormError('Changing an existing network into a container is not supported.');
@@ -4597,12 +4617,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                     return;
                 }
                 appState.subnets = candidate;
-                if (!ipamPersistenceBridge || !await ipamPersistenceBridge.saveSubnet(previous, undefined, formReview)) {
-                    appState = JSON.parse(previous);
-                    selectedSubnetId = previousSelection;
-                    if (!ipamPersistenceBridge) showSubnetFormError('Subnet editing is unavailable. Reload the page to try again.');
-                    return;
-                }
+                if (!await saveSubnet(previous)||!ownsForm())return;
                 closeModal(true);
                 renderContent();
                 return;
@@ -4724,8 +4739,6 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             }
 
             const beforeSubnetSave = JSON.stringify(appState);
-            const previousSubnetSelection = selectedSubnetId;
-            const previousDeviceDraftSubnet = deviceFormDraft?.subnetId;
 
             if (subnetId) {
                 const sub = appState.subnets.find(s => s.id === subnetId);
@@ -4765,8 +4778,6 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             } else {
                 const newSub = proposedSubnet;
                 appState.subnets.push(newSub);
-                selectedSubnetId = newSub.id;
-                if (deviceFormDraft) deviceFormDraft.subnetId = newSub.id;
             }
 
             if(vlanIdVal!==null){
@@ -4788,22 +4799,19 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             }
 
             }
-            if (!ipamPersistenceBridge || !await ipamPersistenceBridge.saveSubnet(beforeSubnetSave, undefined, formReview)) {
-                appState = JSON.parse(beforeSubnetSave);
-                selectedSubnetId = previousSubnetSelection;
-                if (deviceFormDraft) deviceFormDraft.subnetId = previousDeviceDraftSubnet;
-                if (!ipamPersistenceBridge) showSubnetFormError('Subnet editing is unavailable. Reload the page to try again.');
-                return;
+            if (!await saveSubnet(beforeSubnetSave)||!ownsForm())return;
+            if(!subnetId){
+                selectedSubnetId=proposedSubnet.id;
+                if(parentDraft)parentDraft.subnetId=proposedSubnet.id;
             }
-            const returnToDevice = !!deviceFormDraft;
-            if (returnToDevice && !subnetId && deviceFormDraft.createSubnetForAddress) {
-                const address = deviceFormDraft.networkingDraft?.networkInterfaces
-                    ?.flatMap(row=>row.addresses).find(row=>row.id===deviceFormDraft.createSubnetForAddress);
+            if (parentDraft && !subnetId && parentDraft.createSubnetForAddress) {
+                const address = parentDraft.networkingDraft?.networkInterfaces
+                    ?.flatMap(row=>row.addresses).find(row=>row.id===parentDraft.createSubnetForAddress);
                 if (address?.mode==='managed' && Number(address.family)===(proposedSubnet.cidr.includes(':')?6:4))
                     address.subnetId=proposedSubnet.id;
-                delete deviceFormDraft.createSubnetForAddress;
+                delete parentDraft.createSubnetForAddress;
             }
-            const returningDraft=returnToDevice?deviceFormDraft:null;
+            const returningDraft=parentDraft;
             closeModal(true,null,false,returningDraft);
             if (returningDraft) {
                 resumeDeviceDraft(returningDraft);
@@ -5166,14 +5174,16 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 form.dataset.saving='true';
                 const controls=[...document.getElementById('modal-content').querySelectorAll('button,input,select,textarea')],disabled=controls.map(control=>control.disabled);
                 controls.forEach(control=>control.disabled=true);
-                const saved=ipamPersistenceBridge&&await ipamPersistenceBridge.saveSubnet(before,'Created '+records.length+' subnets.');
+                const ownsOpening=captureModalOpening(),ownsAction=()=>ownsOpening()&&form.isConnected&&subnetBatchDraft===draft;
+                const saved=ipamPersistenceBridge&&await ipamPersistenceBridge.saveSubnet(before,'Created '+records.length+' subnets.',undefined,{ownsAction});
                 delete form.dataset.saving;
                 if(!saved){
-                    appState=JSON.parse(before);controls.forEach((control,index)=>control.disabled=disabled[index]);form.querySelector('[aria-invalid=true]')?.focus();
-                    if (!ipamPersistenceBridge) showSubnetFormError('Subnet editing is unavailable. Reload the page to try again.', null, false, form);
+                    controls.forEach((control,index)=>control.disabled=disabled[index]);
+                    if (!ipamPersistenceBridge){appState=JSON.parse(before);showSubnetFormError('Subnet editing is unavailable. Reload the page to try again.', null, false, form);}
+                    if(ownsAction())form.querySelector('[aria-invalid=true]')?.focus();
                     return;
                 }
-                subnetBatchDraft=null;closeModal(true);renderContent();
+                if(ownsAction()){subnetBatchDraft=null;closeModal(true);renderContent();}
             });
         }
 
@@ -5394,13 +5404,12 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 return;
             }
             if (confirm('Delete this VLAN?')) {
-                const before = JSON.stringify(appState);
+                const before = JSON.stringify(appState),ownsAction=captureModalOpening();
                 appState.vlans = appState.vlans.filter(v => v.id !== vId);
-                if (!ipamPersistenceBridge || !await ipamPersistenceBridge.saveSubnet(before, 'VLAN deleted.', undefined, {reportInForm:false})) {
-                    appState = JSON.parse(before);
-                    renderContent();
-                    if (!ipamPersistenceBridge) showToast('VLAN editing is unavailable. Reload the page to try again.', 'error');
-                } else renderContent();
+                if (!ipamPersistenceBridge || !await ipamPersistenceBridge.saveSubnet(before, 'VLAN deleted.', undefined, {reportInForm:false,ownsAction})) {
+                    if (!ipamPersistenceBridge){appState=JSON.parse(before);showToast('VLAN editing is unavailable. Reload the page to try again.', 'error');}
+                }
+                if(ownsAction())renderContent();
             }
         }
 
@@ -6020,6 +6029,9 @@ function openIpModal(ip) {
         async function handleRackSubmit(e, rackId) {
             e.preventDefault();
             const rackForm=e.target.closest('form');
+            if(rackForm.inventoryWritePending)return;
+            const ownsOpening=captureModalOpening(),parentDraft=deviceRackReturnPending?deviceFormDraft:null;
+            const ownsForm=()=>ownsOpening()&&rackForm.isConnected&&(!parentDraft||deviceRackReturnPending&&deviceFormDraft===parentDraft);
             rackForm.clearRackFeedback?.();
             const correction = rackForm.dataset.correction === 'true';
             const rack = rackId ? appState.racks.find(r => r.id === rackId) : null;
@@ -6064,10 +6076,10 @@ function openIpModal(ip) {
                     const device = appState.devices.find(d => d.rackId === rackId && Number(d.rackUEnd || d.rackUStart) > heightU);
                     const accessory = (appState.rackAccessories || []).find(a => a.rackId === rackId && Number(a.startU) + Number(a.heightU) - 1 > heightU);
                     if (device || accessory) return showRackFormFeedback(rackForm,'Rack height cannot be reduced below mounted devices or accessories.',heightField);
-                    if (!(await confirmRackPlacementCorrection())) return;
+                    if (!(await confirmRackPlacementCorrection())||!ownsForm()) return;
                 }
             }
-            const previousRackSelection = selectedRackId;
+            let savedRackId=rackId;
             if (rack) {
                 rack.name = name;
                 rack.location = location;
@@ -6081,25 +6093,29 @@ function openIpModal(ip) {
             } else {
                 const newRack = {id: 'rack_' + Date.now(), name, heightU: physical.heightU, widthMm: physical.widthMm, depthMm: physical.depthMm, depth: physical.depthMm + 'mm', type: physical.type, location};
                 appState.racks.push(newRack);
-                selectedRackId = newRack.id;
+                savedRackId = newRack.id;
             }
-            let saveError;
-            const savedRack = appState.racks.find(item => item.id === (rackId || selectedRackId));
-            if (!rackPersistenceBridge || !savedRack ||
-                !await rackPersistenceBridge.save(savedRack.id, savedRack,{expectedRecord:rackForm.reviewedRecord,expectedLocation:rackForm.dataset.expectedLocation,newLocation},message=>{saveError=message;})) {
-                appState = JSON.parse(before);
-                selectedRackId = previousRackSelection;
+            let saveError,saved=false;
+            const savedRack = appState.racks.find(item => item.id === savedRackId);
+            rackForm.inventoryWritePending=true;
+            try{
+                if(rackPersistenceBridge&&savedRack)
+                    saved=await rackPersistenceBridge.save(savedRack.id,savedRack,{expectedRecord:rackForm.reviewedRecord,expectedLocation:rackForm.dataset.expectedLocation,newLocation},message=>{saveError=message;},before,ownsForm);
+                else appState=JSON.parse(before);
+            }finally{rackForm.inventoryWritePending=false;}
+            if (!ownsForm())return;
+            if (!saved) {
                 const fieldId = /permission|changed|refresh|reopen/i.test(saveError||'') ? '' :
                     /rack name/i.test(saveError||'') ? 'rack-name' : /location/i.test(saveError||'') ? (newLocation?'rack-new-location':'rack-location') : '';
                 showRackFormFeedback(rackForm,saveError||'Rack changes were not saved. Review the form and try again.',document.getElementById(fieldId));
                 return;
             }
-            if (deviceRackReturnPending) {
-                if (deviceFormDraft) deviceFormDraft.rackId = selectedRackId;
-                const draft = deviceFormDraft;
+            if(!rackId)selectedRackId=savedRackId;
+            if (parentDraft) {
+                parentDraft.rackId = savedRackId;
                 deviceRackReturnPending = false;
-                closeModal(true,null,false,draft);
-                if(draft)resumeDeviceDraft(draft);
+                closeModal(true,null,false,parentDraft);
+                resumeDeviceDraft(parentDraft);
             } else {
                 closeModal(true);
                 renderContent();
@@ -6115,16 +6131,12 @@ function openIpModal(ip) {
                 return;
             }
             if(!confirm(`Delete empty rack ${rack.name}? This cannot be undone.`)) return;
-            const before=JSON.stringify(appState);
-            const previousSelection=selectedRackId;
+            const before=JSON.stringify(appState),ownsAction=captureModalOpening();
             appState.racks=appState.racks.filter(r=>r.id!==rackId);
-            selectedRackId=appState.racks[0]?.id||'';
-            if (!rackPersistenceBridge || !await rackPersistenceBridge.save(rackId,null,{expectedRecord:rack})) {
-                appState=JSON.parse(before);
-                selectedRackId=previousSelection;
-                if(!rackPersistenceBridge)showToast('Rack editing is unavailable. Reload the page to try again.','error');
-            }
-            renderContent();
+            const replacement=appState.racks[0]?.id||'';
+            const saved=rackPersistenceBridge&&await rackPersistenceBridge.save(rackId,null,{expectedRecord:rack},undefined,before,ownsAction);
+            if(!rackPersistenceBridge){appState=JSON.parse(before);showToast('Rack editing is unavailable. Reload the page to try again.','error');}
+            if(ownsAction()){if(saved)selectedRackId=replacement;renderContent();}
         }
 
         // Rack placement: the approved single form, connected to the existing rack saves.
@@ -6237,7 +6249,8 @@ function openIpModal(ip) {
                     : validateRackAccessoryPlacement(candidate);
                 if (invalid) return showRackFormFeedback(form,invalid,
                     /permission/i.test(invalid)?null:/port count/i.test(invalid)?portSelect:startSelect,[faceSelect,heightInput,typeSelect]);
-                const before = JSON.stringify(appState);
+                const before = JSON.stringify(appState),ownsOpening=captureModalOpening();
+                const ownsAction=()=>ownsOpening()&&form.isConnected;
                 if (!Array.isArray(appState.rackAccessories)) appState.rackAccessories=[];
                 appState.rackAccessories.push(candidate);
                 form.dataset.saving='true';
@@ -6245,13 +6258,13 @@ function openIpModal(ip) {
                 controls.forEach(control=>control.disabled=true);
                 let saved,saveError;
                 try {
-                    saved=await rackPersistenceBridge.saveAccessory(candidate.id,candidate,message=>{saveError=message;});
+                    saved=await rackPersistenceBridge.saveAccessory(candidate.id,candidate,message=>{saveError=message;},null,before,ownsAction);
                 } finally {
                     delete form.dataset.saving;
                     controls.forEach(control=>control.disabled=false);
                 }
+                if(!ownsAction())return;
                 if (!saved) {
-                    appState=JSON.parse(before);
                     showRackFormFeedback(form,saveError||'Accessory could not be saved. Review the form and try again.',
                         rackAccessoryCollisionField(saveError,startSelect),[faceSelect,heightInput,typeSelect]);
                     return;
@@ -12184,7 +12197,8 @@ function openIpModal(ip) {
                     /accessory type/i.test(error)?typeSelect:/port count/i.test(error)?portSelect:
                     /choose.*face/i.test(error)?faceSelect:/choose left or right/i.test(error)?sideSelect:startSelect,
                     [typeSelect,faceSelect,sideSelect,heightInput]);
-                const before=JSON.stringify(appState);
+                const before=JSON.stringify(appState),ownsOpening=captureModalOpening(),returnContext=rackShelfReturnContext;
+                const ownsAction=()=>ownsOpening()&&form.isConnected&&rackShelfReturnContext===returnContext;
                 if(!Array.isArray(appState.rackAccessories))appState.rackAccessories=[];
                 if(existing)Object.assign(existing,candidate);else appState.rackAccessories.push(candidate);
                 form.dataset.saving='true';
@@ -12192,18 +12206,18 @@ function openIpModal(ip) {
                 controls.forEach(control=>control.disabled=true);
                 let saved,saveError;
                 try {
-                    saved=await rackPersistenceBridge.saveAccessory(candidate.id,candidate,message=>{saveError=message;},reviewedAccessory);
+                    saved=await rackPersistenceBridge.saveAccessory(candidate.id,candidate,message=>{saveError=message;},reviewedAccessory,before,ownsAction);
                 } finally {
                     delete form.dataset.saving;
                     controls.forEach(control=>control.disabled=false);
                 }
+                if(!ownsAction())return;
                 if (!saved) {
-                    appState=JSON.parse(before);
                     showRackFormFeedback(form,saveError||'Accessory could not be saved. Review the placement and try again.',
                         rackAccessoryCollisionField(saveError,startSelect),[typeSelect,faceSelect,sideSelect,heightInput]);
                     return;
                 }
-                if(rackShelfReturnContext){returnFromRackShelfCreation(candidate);return;}
+                if(returnContext){returnFromRackShelfCreation(candidate);return;}
                 closeModal(true);activeRackFace=candidate.face;renderContent();
             });
         }
@@ -12227,15 +12241,14 @@ function openIpModal(ip) {
             overlay.querySelector('#remove-accept').addEventListener('click',async ()=>{
             overlay.remove();
             const remove = async () => {
-                const before=JSON.stringify(appState);
+                const before=JSON.stringify(appState),ownsAction=captureModalOpening();
                 appState.rackAccessories=appState.rackAccessories.filter(a=>a.id!==id);
-                if (!rackPersistenceBridge || !await rackPersistenceBridge.saveAccessory(id,null,undefined,accessory)) {
-                    appState=JSON.parse(before);
-                    if(!rackPersistenceBridge)showToast('Rack editing is unavailable. Reload the page to try again.','error');
-                    if(previousFocus?.isConnected) previousFocus.focus();
+                if (!rackPersistenceBridge || !await rackPersistenceBridge.saveAccessory(id,null,undefined,accessory,before,ownsAction)) {
+                    if(!rackPersistenceBridge){appState=JSON.parse(before);showToast('Rack editing is unavailable. Reload the page to try again.','error');}
+                    if(ownsAction()&&previousFocus?.isConnected) previousFocus.focus();
                     return;
                 }
-                closeModal(true);renderContent();
+                if(ownsAction()){closeModal(true);renderContent();}
             };
             const editor = document.querySelector('#rack-accessory-form');
             if (formHasChanges(editor)) confirmDiscardDeviceFormChanges(remove);
@@ -12249,13 +12262,12 @@ function openIpModal(ip) {
             const candidate={...a,rackId,face:activeRackFace,startU:Number(startU)};
             const error=validateRackAccessoryPlacement(candidate,id);
             if(error){showToast(error,'error');return false;}
-            const before=JSON.stringify(appState), reviewedAccessory=structuredClone(a);Object.assign(a,candidate);
-            if (!rackPersistenceBridge || !await rackPersistenceBridge.saveAccessory(id,candidate,undefined,reviewedAccessory)) {
-                appState=JSON.parse(before);
-                if(!rackPersistenceBridge)showToast('Rack editing is unavailable. Reload the page to try again.','error');
+            const before=JSON.stringify(appState), reviewedAccessory=structuredClone(a),ownsAction=captureModalOpening();Object.assign(a,candidate);
+            if (!rackPersistenceBridge || !await rackPersistenceBridge.saveAccessory(id,candidate,undefined,reviewedAccessory,before,ownsAction)) {
+                if(!rackPersistenceBridge){appState=JSON.parse(before);showToast('Rack editing is unavailable. Reload the page to try again.','error');}
                 return false;
             }
-            renderRackViewPreservingScrollPosition();return true;
+            if(ownsAction())renderRackViewPreservingScrollPosition();return true;
         }
 
         // single validated pathway for drag/drop and accessible click-to-move.
@@ -12433,14 +12445,13 @@ function openIpModal(ip) {
                 if(ownsPlacement())renderRackViewPreservingScrollPosition();
                 return;
             }
-            const reviewedAccessory=structuredClone(a);
+            const reviewedAccessory=structuredClone(a),ownsAction=captureModalOpening();
             Object.assign(a,placement.candidate);
-            if (!rackPersistenceBridge || !await rackPersistenceBridge.saveAccessory(a.id,a,undefined,reviewedAccessory)) {
-                appState=JSON.parse(before);
-                if(!rackPersistenceBridge)showToast('Rack editing is unavailable. Reload the page to try again.','error');
+            if (!rackPersistenceBridge || !await rackPersistenceBridge.saveAccessory(a.id,a,undefined,reviewedAccessory,before,ownsAction)) {
+                if(!rackPersistenceBridge){appState=JSON.parse(before);showToast('Rack editing is unavailable. Reload the page to try again.','error');}
                 return;
             }
-            renderRackViewPreservingScrollPosition();
+            if(ownsAction())renderRackViewPreservingScrollPosition();
         });
         document.addEventListener('dragend',()=>{
             draggedVerticalRackAccessoryId=null;clearVerticalRackAccessoryDragPreview();
@@ -14208,7 +14219,7 @@ void (async () => {
       const reportError=message=>{
         if(!showDeviceEditorFeedback(message))showToast(message,'error');
       };
-      if(reservedWriteStarted)await reconcileDeviceWriteFailure(error,ownsForm,reportError);
+      if(reservedWriteStarted)await reconcileInventoryWriteFailure(error,ownsForm,reportError);
       else if(ownsForm())reportError(error.message);
       else if(error.outcomeUnknown)showNotification(error.message,'error');
       return false;
@@ -14323,12 +14334,15 @@ void (async () => {
         return false;
       } finally { pendingSave=false; }
     },
-    async saveSubnet(beforeJson, successMessage='Subnet changes saved.', formReview, {reportInForm = true} = {}) {
+    async saveSubnet(beforeJson, successMessage='Subnet changes saved.', formReview, {reportInForm = true,ownsAction=captureModalOpening()} = {}) {
+      const old=JSON.parse(beforeJson),optimisticState=appState;
       if (!editPermissions.IPAM || pendingSave) {
-        showToast('IPAM edit permission required or another save is in progress.', 'error');
+        if(appState===optimisticState)appState=old;
+        const message='IPAM edit permission required or another save is in progress.';
+        if(ownsAction()&&reportInForm)showSubnetFormError(message,null,false);
+        else showNotification(message,'error');
         return false;
       }
-      const old = JSON.parse(beforeJson);
       const reviewed = formReview || old;
       const changes = [];
       for (const collection of ['subnets', 'vlans']) {
@@ -14358,17 +14372,20 @@ void (async () => {
       pendingSave=true;
       try {
         await postInventory('/api/ipam/subnets/save', {changes, expectedVlans,...(formReview?.poolReviews?{poolReviews:formReview.poolReviews}:{}),...(formReview?.gatewayReviews?{gatewayReviews:formReview.gatewayReviews}:{}),...(formReview?.serviceEdits?{serviceEdits:formReview.serviceEdits}:{})});
-        try{await refreshCentralInventory(false);}catch(error){showToast('Subnets saved. Unable to refresh the latest inventory.','error');return true;}
-        showToast(successMessage);
+        try{await refreshCentralInventory(false);}catch(error){showNotification('Subnets saved. Unable to refresh the latest inventory.','error');return true;}
+        showNotification(successMessage);
         return true;
       } catch(error) {
-        if (!reportInForm) { showToast(error.message, 'error'); return false; }
-        const preview=document.getElementById('subnet-batch-preview');
-        if(preview&&subnetBatchDraft){
-          const message=formatSubnetValidationMessage(error.message,subnetBatchDraft.rows),index=error.outcomeUnknown?-1:subnetBatchDraft.rows.findIndex(row=>message.toLowerCase().includes(row.name.trim().toLowerCase())&&row.name.trim()||message.includes(row.cidr));
-          if(index>=0)showSubnetBatchIssues([{index,field:/name/i.test(message)?'name':/gateway/i.test(message)?'gateway':/purpose/i.test(message)?'purpose':/VLAN/i.test(message)?'vlan':'cidr',message}]);
-          if(index<0)showSubnetFormError(message,null,false,preview);
-        }else showSubnetFormError(error.message);
+        if(appState===optimisticState)appState=old;
+        await reconcileInventoryWriteFailure(error,ownsAction, message=>{
+          if (!reportInForm) { showNotification(message, 'error'); return; }
+          const preview=document.getElementById('subnet-batch-preview');
+          if(preview&&subnetBatchDraft){
+            const detail=formatSubnetValidationMessage(message,subnetBatchDraft.rows),index=error.outcomeUnknown?-1:subnetBatchDraft.rows.findIndex(row=>detail.toLowerCase().includes(row.name.trim().toLowerCase())&&row.name.trim()||detail.includes(row.cidr));
+            if(index>=0)showSubnetBatchIssues([{index,field:/name/i.test(detail)?'name':/gateway/i.test(detail)?'gateway':/purpose/i.test(detail)?'purpose':/VLAN/i.test(detail)?'vlan':'cidr',message:detail}]);
+            if(index<0)showSubnetFormError(detail,null,false,preview);
+          }else showSubnetFormError(message);
+        });
         return false;
       } finally { pendingSave=false; }
     }
@@ -14755,13 +14772,21 @@ void (async () => {
       if(!shelf)throw Error('The rack shelf is no longer available.');
       return {shelf:JSON.parse(JSON.stringify(shelf)),devices:appState.devices.filter(d=>d.rackShelfAccessoryId===id).map(d=>({id:d.id,name:d.name,revision:deviceRevisions[d.id]}))};
     },
-    async removeShelf(shelf,devices) {
-      if(!editPermissions.Devices||!editPermissions.Racks||pendingSave)throw Error('Devices and Racks edit permissions are required, with no other save in progress.');
+    async removeShelf(shelf,devices,ownsAction,onError) {
+      if(!editPermissions.Devices||!editPermissions.Racks||pendingSave){
+        const message='Devices and Racks edit permissions are required, with no other save in progress.';
+        if(ownsAction())onError(message);else showNotification(message,'error');
+        return false;
+      }
       pendingSave=true;
       try{
         await postInventory('/api/inventory/rack-shelves/remove',{shelfId:shelf.id,expectedShelf:shelf,devices});
-        try{await refreshCentralInventory(false);}catch(error){showToast('Shelf removal saved. Refresh to see the latest inventory.','error');}
+        try{await refreshCentralInventory(false);}catch(error){showNotification('Shelf removal saved. Refresh to see the latest inventory.','error');return true;}
+        showNotification('Shelf removal saved.');
         return true;
+      }catch(error){
+        await reconcileInventoryWriteFailure(error,ownsAction,onError);
+        return false;
       }finally{pendingSave=false;}
     },
     canEdit: () => !!editPermissions.Racks,
@@ -14793,7 +14818,7 @@ void (async () => {
         showToast('Rack placement saved.');
         return true;
       } catch(error) {
-        if(writeStarted)await reconcileDeviceWriteFailure(error,ownsPlacement,onError);
+        if(writeStarted)await reconcileInventoryWriteFailure(error,ownsPlacement,onError);
         else if(ownsPlacement())onError(error.message);
         else if(error.outcomeUnknown)showNotification(error.message,'error');
         return false;
@@ -14802,15 +14827,19 @@ void (async () => {
         pendingSave=false;
       }
     },
-    async save(rackId, record, locationReview={}, onError) {
-      return this.persist('racks',rackId,record,locationReview,onError);
+    async save(rackId, record, locationReview, onError, beforeJson, ownsAction) {
+      return this.persist('racks',rackId,record,locationReview,onError,beforeJson,ownsAction);
     },
-    async saveAccessory(accessoryId,record,onError,expectedRecord=null) {
-      return this.persist('rackAccessories',accessoryId,record,{expectedRecord},onError);
+    async saveAccessory(accessoryId,record,onError,expectedRecord,beforeJson,ownsAction) {
+      return this.persist('rackAccessories',accessoryId,record,{expectedRecord},onError,beforeJson,ownsAction);
     },
-    async persist(collection,recordId,record,locationReview={},onError = message=>showToast(message,'error')) {
+    async persist(collection,recordId,record,locationReview,onError = message=>showToast(message,'error'),beforeJson,ownsAction) {
+      const optimisticState=appState;
+      const rollback=()=>{if(appState===optimisticState)appState=JSON.parse(beforeJson);};
       if (!editPermissions.Racks || pendingSave) {
-        onError('Racks edit permission required or another save is in progress.');
+        rollback();
+        if(ownsAction())onError('Racks edit permission required or another save is in progress.');
+        else showNotification('Racks edit permission required or another save is in progress.','error');
         return false;
       }
       pendingSave=true;
@@ -14819,18 +14848,19 @@ void (async () => {
           record ? {collection,id:recordId,record,...locationReview} : {collection,id:recordId,...locationReview});
         try { await refreshCentralInventory(false); }
         catch(error) {
-          showToast('Rack changes saved. Unable to refresh the latest inventory.','error');
+          showNotification('Rack changes saved. Unable to refresh the latest inventory.','error');
           return true;
         }
-        showToast('Rack changes saved.');
+        showNotification('Rack changes saved.');
         return true;
       } catch(error) {
-        onError(error.message);
+        rollback();
+        await reconcileInventoryWriteFailure(error,ownsAction,onError);
         return false;
       } finally { pendingSave=false; }
     }
   };
-  async function reconcileDeviceWriteFailure(error,ownsAction,onError) {
+  async function reconcileInventoryWriteFailure(error,ownsAction,onError) {
     // A lost response may follow a committed write. Read the saved inventory
     // without replacing another editor or claiming that the write was rejected.
     try { await refreshCentralInventory(false); } catch (_) { /* Keep the original outcome feedback. */ }
@@ -14888,7 +14918,7 @@ void (async () => {
         });
       } catch(error) {
         if(appState===optimisticState)appState=JSON.parse(beforeJson);
-        await reconcileDeviceWriteFailure(error,ownsReview,message=>showNotification(message,'error'));
+        await reconcileInventoryWriteFailure(error,ownsReview,message=>showNotification(message,'error'));
         return {deleted:false,message:error.message};
       }
       if(activeDelete===grant)activeDelete=null;
@@ -14936,7 +14966,7 @@ void (async () => {
       catch(_){return {refreshed:false};}
       return {refreshed:true};
     } catch(error) {
-      if(writeStarted)await reconcileDeviceWriteFailure(error,ownsEdit,message=>showToast(message,'error'));
+      if(writeStarted)await reconcileInventoryWriteFailure(error,ownsEdit,message=>showToast(message,'error'));
       else if(ownsEdit())showToast(error.message,'error');
       else if(error.outcomeUnknown)showNotification(error.message,'error');
       return false;

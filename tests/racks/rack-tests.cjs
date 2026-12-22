@@ -1061,6 +1061,54 @@ async function checkPrinting(page, context, rackId) {
   assert.deepEqual(savedRecords(await state(page)), before);
 }
 
+// The linked shelf removal is a distinct write from the earlier review read.
+// Its result must not close or focus a newer Rack form.
+async function checkShelfRemovalCompletion({page,context,address},mode){
+  const endpoint='/api/inventory/rack-shelves/remove';
+  const session=await (await context.request.get(address+'/api/session')).json();
+  const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  const before=await state(page);
+  await page.evaluate(()=>{switchTab('racks');requestRackAccessoryDeletion('shelf-a');});
+  const form=page.locator('#rack-shelf-removal-form');
+  await form.waitFor();await form.locator('[data-shelf-device-choice="shelf"]').selectOption('retire');
+  let release,seen,requests=0,grant;
+  const gate=new Promise(r=>release=r),started=new Promise(r=>seen=r);
+  const handler=async route=>{
+    requests++;
+    if(mode==='failure'){
+      const response=await context.request.post(address+'/api/devices/edit/start',{headers,data:{deviceId:'shelf',reservationVersion:1}});
+      assert.equal(response.status(),200,await response.text());grant=await response.json();
+    }
+    if(mode==='precommit'){seen();await gate;}
+    const response=await route.fetch();assert.equal(response.status(),mode==='failure'?400:200,await response.text());
+    if(mode!=='precommit'){seen();await gate;}
+    if(mode==='unknown')await route.abort('failed');else await route.fulfill({response});
+  };
+  await page.route('**'+endpoint,handler);
+  await submit(page,'#rack-shelf-removal-form');await started;
+  await page.evaluate(()=>{closeModal(true);openRackModal();});
+  const name=page.locator('#rack-name');await name.fill('Newer Rack draft');await name.focus();
+  await name.evaluate(field=>window.shelfCompletionField=field);
+  release();
+  const expected=mode==='failure'?'being edited':mode==='unknown'?'The result could not be confirmed':'Shelf removal saved.';
+  await page.waitForFunction(expected=>document.querySelector('#toast-message').textContent.includes(expected),expected);
+  assert.equal(await name.inputValue(),'Newer Rack draft');
+  assert.ok(await name.evaluate(field=>field===document.activeElement&&field===window.shelfCompletionField));
+  assert.equal(await name.getAttribute('aria-invalid'),null);
+  assert.equal(requests,1);
+  const saved=await state(page);
+  assert.equal(!!accessoryById(saved,'shelf-a'),mode==='failure');
+  assert.equal(await page.evaluate(()=>appState.rackAccessories.some(a=>a.id==='shelf-a')),mode==='failure');
+  if(mode==='failure'){
+    assert.deepEqual(savedRecords(saved),savedRecords(before));
+    const response=await context.request.post(address+'/api/devices/edit/cancel',{headers,data:{deviceId:'shelf',reservationId:grant.reservationId}});
+    assert.deepEqual(await response.json(),{status:'released'});
+  }else assert.equal(deviceById(saved,'shelf').status,'Retired');
+  await page.unroute('**'+endpoint,handler);
+  await page.evaluate(()=>closeModal(true));
+  console.log('Held shelf removal '+mode+': later Rack draft, focus and independent saved records passed.');
+}
+
 async function checkShelfEditor(page) {
   const layout=layoutSuite({
     shelf:rackDialog('#rack-accessory-form',{'[name="type"]:disabled':{count:1},[rackSelect('[name="startU"]')]:{count:1}}),
@@ -1401,6 +1449,7 @@ if (require.main === module) {
   run(checkRackStartSelection, {profile: 'placement'})
     .then(() => run(checkRackPendingSave, {profile: 'placement'}))
     .then(() => run(checkRacks, {profile: 'placement'}))
+    .then(async()=>{for(const mode of ['success','precommit','failure','unknown'])await run(session=>checkShelfRemovalCompletion(session,mode),{profile:'placement'});})
     .then(() => run(checkRecordedPortableShelf, {profile: 'placement'}))
     .then(() => run(checkRackLayout))
     .then(() => run(checkVerticalPduDrag, {profile: 'placement'}))
@@ -1475,3 +1524,5 @@ module.exports.checkShelfEditor=checkShelfEditor;
 module.exports.checkRackFieldFeedback=checkRackFieldFeedback;
 
 module.exports.checkAccessAndReservations=checkAccessAndReservations;
+
+module.exports.checkShelfRemovalCompletion=checkShelfRemovalCompletion;

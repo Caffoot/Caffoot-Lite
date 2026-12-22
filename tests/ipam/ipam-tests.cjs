@@ -354,6 +354,15 @@ async function checkIpam(session) {
   assert.deepEqual((await state(page)).subnets.find(item => item.id === emptySubnet.id), newerSubnet);
 
   await deleteButton.click();
+  await confirmation.waitFor();
+  // The rejected save now reconciles authoritative inventory without redrawing
+  // the draft. Race the newly displayed deletion review independently.
+  const latestSubnet={...newerSubnet,description:'Saved after deletion preview'};
+  const changedAfterReview=await context.request.post(address+'/api/ipam/subnets/save',{
+    headers:{Origin:address,'X-CSRF-Token':proof.csrf_token},
+    data:{changes:[{collection:'subnets',id:emptySubnet.id,record:latestSubnet,expected:newerSubnet}],expectedVlans:[]}
+  });
+  assert.equal(changedAfterReview.status(),200,await changedAfterReview.text());
   // Wait for this specific server rejection and completed review refresh,
   // not the earlier stale-save message. Escape is deliberately ignored during saving.
   const deletionRejected=page.waitForResponse(response=>response.url()===address+'/api/ipam/subnets/delete'&&response.request().method()==='POST');
@@ -364,7 +373,7 @@ async function checkIpam(session) {
   assert.match(await page.locator('#toast-message').textContent(),/records changed/);
   assert.ok(await confirmation.isVisible());
   assert.ok(await confirmation.isDisabled());
-  assert.deepEqual((await state(page)).subnets.find(item => item.id === emptySubnet.id), newerSubnet);
+  assert.deepEqual((await state(page)).subnets.find(item => item.id === emptySubnet.id), latestSubnet);
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#sub-name').inputValue(), 'Unsaved batch name');
 
