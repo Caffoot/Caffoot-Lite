@@ -97,8 +97,9 @@
     }
     const message = errorFor(record);
     text.setCustomValidity(message);
-    text.setAttribute('aria-invalid', String(text.hasAttribute('data-validation-invalid') || (!!message && !!raw)));
-    record.error.textContent = message && raw ? message : '';
+    const showError = !!message && (!!raw || !!record.error.textContent);
+    text.setAttribute('aria-invalid', String(text.hasAttribute('data-validation-invalid') || showError));
+    record.error.textContent = showError ? message : '';
     const iso = toIso(raw);
     const source = record.native;
     const before = source.value;

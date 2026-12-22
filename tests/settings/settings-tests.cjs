@@ -144,6 +144,9 @@ async function checkNativeSettings({page},layout) {
   assert.equal(await dateText.getAttribute('aria-invalid'),'true');
   assert.match(await excluded.locator('.caffoot-uk-date-error').innerText(),/Enter a date/);
   assert.equal(await reason.getAttribute('aria-invalid'),'true');
+  await reason.focus();
+  assert.equal(await dateText.getAttribute('aria-invalid'),'true');
+  assert.match(await excluded.locator('.caffoot-uk-date-error').innerText(),/Enter a date/);
   await dateText.fill('31/02/2026');await submitDate.click();
   assert.ok(await dateText.evaluate(input=>input===document.activeElement));
   assert.match(await excluded.locator('.caffoot-uk-date-error').innerText(),/real calendar date/);
@@ -151,6 +154,8 @@ async function checkNativeSettings({page},layout) {
   await reason.fill('Fictional reason');await reason.fill('');
   await layout?.measure(page,'dates');
   await dateText.fill('29/02/2024');
+  assert.equal(await excluded.locator('.caffoot-uk-date-error').innerText(),'');
+  assert.equal(await dateText.getAttribute('aria-invalid'),'false');
   await dateText.press('Tab');
   assert.equal(await excluded.locator('input[type="date"]').inputValue(), '2024-02-29');
   await excluded.locator('.caffoot-uk-date-trigger').click();
