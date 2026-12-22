@@ -915,7 +915,7 @@ function hierarchyValidateTypes(subnets) {
         }
         // Display only recorded values. Unknown fields and missing historical
         // names must not be inferred from today's inventory or Supplier catalogue.
-        const auditFieldLabels=Object.freeze({
+        const AUDIT_FIELD_LABELS=Object.freeze({
           name:'Name',type:'Type',status:'Status',location:'Location',manufacturer:'Manufacturer',model:'Model',
           assetTag:'Asset Tag',serialNumber:'Serial Number',mountType:'Mount Type',rackId:'Rack Reference',
           rackUStart:'Rack Start U',rackUEnd:'Rack End U',rackUHeight:'Rack Height (U)',face:'Rack Face',
@@ -940,7 +940,7 @@ function hierarchyValidateTypes(subnets) {
         function auditFieldLabel(key,row){
           if(row.kind==='Staff Member'&&key==='Department')return 'Department Reference';
           if(row.recordKind==='Rack Accessory'&&key==='side')return 'Side Rail';
-          if(Object.hasOwn(auditFieldLabels,key))return auditFieldLabels[key];
+          if(Object.hasOwn(AUDIT_FIELD_LABELS,key))return AUDIT_FIELD_LABELS[key];
           const label=key.replace(/([A-Z])([A-Z][a-z])/g,'$1 $2').replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/[_-]+/g,' ').trim();
           return label?label[0].toUpperCase()+label.slice(1):'Unnamed Field';
         }
@@ -7867,7 +7867,7 @@ function openIpModal(ip) {
                 // User-defined catalogue items retain their declared device-type scope.
                 if(!seed){
                     const name=String(item.label||'').trim().toLowerCase();
-                    const platformNames=[...Object.values(platformOptionsByDeviceGroup).flat(),...Object.keys(platformVersionOptionsByName),'pfSense','OPNsense','CentOS'];
+                    const platformNames=[...Object.values(PLATFORM_OPTIONS_BY_DEVICE_GROUP).flat(),...Object.keys(PLATFORM_VERSION_OPTIONS_BY_NAME),'pfSense','OPNsense','CentOS'];
                     if(platformNames.some(platform=>platform.toLowerCase()===name))return false;
                     const recognised=builtInSoftwareSuggestions.find(entry=>entry.name.toLowerCase()===name);
                     return !recognised||recognised.platformContexts.includes(context);
@@ -8789,7 +8789,7 @@ function openIpModal(ip) {
             return true;
         }
         // Offline, device-type-aware platform suggestions. Names are not version claims.
-        const platformOptionsByDeviceGroup = Object.freeze({
+        const PLATFORM_OPTIONS_BY_DEVICE_GROUP = Object.freeze({
             network: ['FortiOS','PAN-OS','pfSense CE','pfSense Plus','OPNsense Community','OPNsense Business','UniFi OS','Sophos Firewall OS','Cisco ASA Software','Cisco Secure Firewall Threat Defense'],
             router: ['pfSense CE','pfSense Plus','OPNsense Community','OPNsense Business','Cisco IOS','Cisco IOS XE','MikroTik RouterOS','Junos OS','OpenWrt','UniFi OS','VyOS'],
             switch: ['Cisco IOS','Cisco IOS XE','Cisco NX-OS','ArubaOS-Switch','Aruba AOS-CX','Junos OS','Junos OS Evolved','UniFi Switch Firmware','MikroTik RouterOS'],
@@ -8808,7 +8808,7 @@ function openIpModal(ip) {
             return deviceTypeDetailGroups[normalisedDeviceType] || 'generic';
         }
         function getPlatformOptionsForDeviceType(type) {
-            const choices = platformOptionsByDeviceGroup[getPlatformGroupForDeviceType(type)] || platformOptionsByDeviceGroup.generic;
+            const choices = PLATFORM_OPTIONS_BY_DEVICE_GROUP[getPlatformGroupForDeviceType(type)] || PLATFORM_OPTIONS_BY_DEVICE_GROUP.generic;
             // Dedicated host hypervisors are not normal guest OS suggestions.
             // This filters the editor only: historical saved values and backups remain unchanged.
             if (String(type || '').toLowerCase().trim() === 'server - virtual') {
@@ -8817,7 +8817,7 @@ function openIpModal(ip) {
             return choices;
         }
         // Historical major releases are offline suggestions, not support-status claims.
-        const platformVersionOptionsByName = Object.freeze({
+        const PLATFORM_VERSION_OPTIONS_BY_NAME = Object.freeze({
     "Windows Server": [
         "2025",
         "2022",
@@ -9174,7 +9174,7 @@ function openIpModal(ip) {
     ]
 });
         function getPlatformVersionOptions(platform) {
-            return platformVersionOptionsByName[platform] || [];
+            return PLATFORM_VERSION_OPTIONS_BY_NAME[platform] || [];
         }
         function isWindowsPlatform(platform) {
             return /^Windows(?: Server)?$/i.test(String(platform || '').trim());
@@ -9192,7 +9192,7 @@ function openIpModal(ip) {
             const type=document.getElementById('dev-type')?.value||'';
             const name=deviceDetailFormValues.softwarePlatform||'';
             const choices=getPlatformOptionsForDeviceType(type).filter(value=>!isDeviceEditorHypervisorProduct(value));
-            const known=Object.values(platformOptionsByDeviceGroup).flat().includes(name)||isDeviceEditorHypervisorProduct(name);
+            const known=Object.values(PLATFORM_OPTIONS_BY_DEVICE_GROUP).flat().includes(name)||isDeviceEditorHypervisorProduct(name);
             // Saved values and unknown Custom entries remain available. Only an incompatible
             // new standard choice is cleared; the original saved record is never changed here.
             if(name&&known&&!choices.includes(name)&&name!==getRecordedDevicePlatform().name){
