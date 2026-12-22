@@ -6,6 +6,7 @@ No production resources.
 import hashlib
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 import unittest
@@ -15,6 +16,23 @@ from fixtures.schema36_recovery import batch1_recovery_view
 
 PUBLISHED = 'c3237114108cad9f7d4e57657b6aed5e0091a5ef'
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def assemble_recovery_fixture():
+    """Assemble the exact helper sent to both stopped-image containers."""
+    fixtures = Path(__file__).parent.parent / 'fixtures'
+    historical = (fixtures / 'recovery_inventory.py').read_text().split("if __name__ == '__main__':")[0]
+    precondition = "assert db.execute('SELECT max(version) FROM schema_migrations').fetchone() == (28,)"
+    if historical.count(precondition) != 1:
+        raise AssertionError("Unexpected retained recovery fixture precondition")
+    historical = historical.replace(precondition, precondition.replace('(28,)', '(38,)'))
+    return '\n'.join([
+        (fixtures / 'upgrade_inventory.py').read_text(), historical,
+        (fixtures / 'schema32_recovery.py').read_text().split("if __name__ == '__main__':")[0],
+        (fixtures / 'schema36_recovery.py').read_text(),
+        (fixtures / 'schema37_recovery.py').read_text(),
+        (fixtures / 'schema35_recovery.py').read_text(),
+    ])
 
 
 @unittest.skipUnless(os.environ.get('CAFFOOT_FINAL_RECOVERY') == '1',
@@ -30,18 +48,7 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
                          'Recovery requires a committed final candidate')
         candidate = 'CAFFOOT_FINAL_TEST_IMAGE' if os.environ.get('CAFFOOT_FINAL_TEST_IMAGE') else 'CAFFOOT_V22_TEST_IMAGE'
         super().setUp((('CAFFOOT_V21_TEST_IMAGE', PUBLISHED), (candidate, revision)))
-        fixtures = Path(__file__).parent.parent / 'fixtures'
-        historical = (fixtures / 'recovery_inventory.py').read_text().split("if __name__ == '__main__':")[0]
-        precondition = "assert db.execute('SELECT max(version) FROM schema_migrations').fetchone() == (28,)"
-        self.assertEqual(historical.count(precondition), 1)
-        historical = historical.replace(precondition, precondition.replace('(28,)', '(38,)'))
-        self.fixture = '\n'.join([
-            (fixtures / 'upgrade_inventory.py').read_text(), historical,
-            (fixtures / 'schema32_recovery.py').read_text().split("if __name__ == '__main__':")[0],
-            (fixtures / 'schema36_recovery.py').read_text(),
-            (fixtures / 'schema37_recovery.py').read_text(),
-            (fixtures / 'schema35_recovery.py').read_text(),
-        ])
+        self.fixture = assemble_recovery_fixture()
         self.evidence = Path(os.environ['CAFFOOT_FINAL_EVIDENCE']) if os.environ.get('CAFFOOT_FINAL_EVIDENCE') else None
         if self.evidence:
             self.evidence.mkdir(parents=True, exist_ok=True)
@@ -68,17 +75,47 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
         super().record_archive(image, mount, snapshot)
         self.record_json('schema' + str(snapshot['version']) + '-stopped', snapshot)
 
-    def verify_upgrade(self, before, after):
-        # Compare every original table. Only marker/sequence allocation and
-        # intentional session/email-proof revocations may differ.
-        facts = json.loads(self.helper(self.review, self.upgrade, 'upgrade-facts'))
+    def read_reservation_facts(self, image, mount, complete=False):
+        action = 'reservation-rows' if complete else 'reservation-projection'
+        rows = json.loads(self.helper(image, mount, action))
+        self.check_reservation_facts(rows, complete)
+        return rows
+
+    def check_reservation_facts(self, rows, complete):
+        # Keep the exact row values private even when a check fails.
+        self.assertIsInstance(rows, list)
+        self.assertTrue(all(isinstance(row, list) and len(row) == (5 if complete else 4)
+                            and isinstance(row[0], str)
+                            and all(type(value) is int for value in row[1:4])
+                            for row in rows), 'Expected typed reservation rows')
+        self.assertTrue([row[0] for row in rows] == sorted({row[0] for row in rows}),
+                        'Reservation rows must be unique and ordered by Device')
+        if complete:
+            self.assertTrue(all(isinstance(row[4], str) and re.fullmatch(r'[0-9a-f]{64}', row[4])
+                                for row in rows), 'Invalid stored reservation verifier')
+            self.assertEqual(len({row[4] for row in rows}), len(rows), 'Duplicate reservation verifier')
+
+    def verify_upgrade_table_facts(self, legacy_facts, facts, legacy_projection, projection, rows):
+        # The original whole-table digests still cover every unaffected table.
+        # The reservation table has one new column; compare its original facts separately.
         exceptions = {'schema_migrations', 'sqlite_sequence', 'account_sessions', 'account_email_proofs'}
-        for name, value in self.legacy_facts.items():
-            if name == 'device_edit_reservations':
-                self.assertEqual(sorted(row[:4] for row in facts[name]), sorted(value), name)
-                self.assertTrue(all(len(row)==5 and len(row[4])==64 for row in facts[name]))
-            elif name not in exceptions:
+        for name, value in legacy_facts.items():
+            self.assertRegex(value, r'^[0-9a-f]{64}$')
+            self.assertRegex(facts[name], r'^[0-9a-f]{64}$')
+            if name not in exceptions | {'device_edit_reservations'}:
                 self.assertEqual(facts[name], value, name)
+        for result in (legacy_projection, projection):
+            self.check_reservation_facts(result, False)
+        self.check_reservation_facts(rows, True)
+        self.assertTrue(legacy_projection == projection, 'Original reservation facts changed')
+        self.assertTrue([row[:4] for row in rows] == projection, 'Complete reservation row projection changed')
+
+    def verify_upgrade(self, before, after):
+        facts = json.loads(self.helper(self.review, self.upgrade, 'upgrade-facts'))
+        projection = self.read_reservation_facts(self.review, self.upgrade)
+        rows = self.read_reservation_facts(self.review, self.upgrade, complete=True)
+        self.verify_upgrade_table_facts(self.legacy_facts, facts, self.legacy_reservation_projection,
+                                        projection, rows)
         locations = json.loads(self.helper(self.review, self.upgrade, 'upgrade-locations'))
         expected_locations = list(self.legacy_locations)
         if not any(name.casefold() == 'mobile working' for name in expected_locations):
@@ -280,9 +317,10 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
         self.stop(target, container)
         held = self.snapshot(self.review, restored)
         facts = json.loads(self.helper(self.review, restored, 'upgrade-facts'))
-        reservation, = [row for row in facts['device_edit_reservations'] if row[0] == device_id]
+        rows = self.read_reservation_facts(self.review, restored, complete=True)
+        reservation, = [row for row in rows if row[0] == device_id]
         self.assertEqual(reservation[2:4], [grant['expiresAt'], grant['revision']])
-        self.assertNotEqual(reservation[4], grant['reservationId'])
+        self.assertTrue(reservation[4] != grant['reservationId'], 'Raw reservation identity stored')
         checksum = self.helper(self.review, restored, 'save', 'schema38-grant')
         self.assertRegex(checksum, r'^[a-f0-9]{64}$')
         grant_volume = self.volume('restore38-grant')
@@ -305,6 +343,8 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
         self.compare(self.snapshot(self.review, grant_volume), held, after_start=True)
         current = json.loads(self.helper(self.review, grant_volume, 'upgrade-facts'))
         self.assertEqual(current['device_edit_reservations'], facts['device_edit_reservations'])
+        self.assertTrue(self.read_reservation_facts(self.review, grant_volume, complete=True) == rows,
+                        'Restored reservation rows changed')
         container = self.start(clone, grant_volume, self.review, recreate=True)
         newer, _ = self.request('/api/devices/edit/start', session=owner,
                                 payload={'deviceId': device_id, 'reservationVersion': 1})
@@ -340,6 +380,7 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
         self.assertEqual(saved10['tables']['account_email_proofs'][0], 1)
         self.legacy_locations = json.loads(self.helper(self.published, original, 'upgrade-locations'))
         self.legacy_facts = json.loads(self.helper(self.published, original, 'upgrade-facts'))
+        self.legacy_reservation_projection = self.read_reservation_facts(self.published, original)
         self.record_archive(self.published, original, saved10)
 
         self.helper(self.published, restore10, 'restore', 'schema10')

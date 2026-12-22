@@ -4,9 +4,11 @@ import io
 import json
 from pathlib import Path
 import sqlite3
+import sys
 from tempfile import TemporaryDirectory
 import time
 import unittest
+from unittest.mock import patch
 
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
 from backend.device_duplication import duplicate_devices
@@ -14,6 +16,7 @@ from backend.device_inventory_views import read_inventory_views
 from backend.inventory import reconstruct_inventory
 from backend.mfa import code_at
 from backend.permissions import create_user
+from backend import schema
 from backend.schema import initialise_database
 from backend.sessions import login_session, logout_session
 from fixtures.enabled_inventory import enable_inventory_features
@@ -22,6 +25,79 @@ from fixtures.schema37_recovery import batch2_recovery_rows, batch2_replay_facts
 
 
 class Schema37RecoveryFixtureTests(unittest.TestCase):
+    def test_assembled_reservation_recovery_contract(self):
+        from test_volume_recovery import assemble_recovery_fixture, VolumeRecoveryTests
+        fixture = compile(assemble_recovery_fixture(), 'assembled recovery helper', 'exec')
+        driver = VolumeRecoveryTests('test_complete_named_volume_recovery_and_matching_rollback')
+        connect = sqlite3.connect
+
+        # Execute the actual helper command dispatcher, replacing only its
+        # stopped-volume transport with the disposable SQLite file.
+        def run_helper(image, mount, action):
+            def local_connection(database, *args, **kwargs):
+                if str(database) == '/data/caffoot.sqlite3':
+                    database = mount
+                elif str(database) == 'file:/data/caffoot.sqlite3?mode=ro':
+                    database = Path(mount).as_uri() + '?mode=ro'
+                else:
+                    raise AssertionError('Unexpected recovery helper path')
+                return connect(database, *args, **kwargs)
+
+            with patch.object(sqlite3, 'connect', side_effect=local_connection), \
+                    patch.object(sys, 'argv', ['-', action]), redirect_stdout(io.StringIO()) as output:
+                exec(fixture, {'__name__': '__main__'})
+            return output.getvalue()
+
+        driver.helper = run_helper
+        for populated in (False, True):
+            with self.subTest(populated=populated), TemporaryDirectory() as folder:
+                original = Path(folder) / 'original.sqlite3'
+                restored = Path(folder) / 'restored.sqlite3'
+                with closing(connect(original)) as db:
+                    db.execute('PRAGMA foreign_keys=ON')
+                    with patch.object(schema, 'SCHEMA_VERSION', 37):
+                        initialise_database(db)
+                    if populated:
+                        db.executemany("INSERT INTO inventory_devices(id,name,record_json,ordinal) VALUES(?,?,?,?)",
+                                       [('z-device','Z','{"id":"z-device","name":"Z"}',0),
+                                        ('restore-device','A','{"id":"restore-device","name":"A"}',1)])
+                        db.execute("INSERT INTO accounts(id,username,password_hash) VALUES(5,'fictional','unused')")
+                        db.executemany("INSERT INTO device_edit_reservations VALUES(?,?,?,?)",
+                                       [('z-device',5,0,3),('restore-device',5,2000000000,2)])
+                        db.commit()
+                legacy = json.loads(run_helper(None, original, 'upgrade-facts'))
+                projection = driver.read_reservation_facts(None, original)
+                self.assertEqual(projection, [['restore-device',5,2000000000,2],['z-device',5,0,3]]
+                                 if populated else [])
+                self.assertRegex(legacy['device_edit_reservations'], r'^[0-9a-f]{64}$')
+                with closing(connect(original)) as db:
+                    db.execute('PRAGMA foreign_keys=ON')
+                    initialise_database(db)
+                    with closing(connect(restored)) as target:
+                        db.backup(target)
+                current = json.loads(run_helper(None, original, 'upgrade-facts'))
+                current_projection = driver.read_reservation_facts(None, original)
+                current_rows = driver.read_reservation_facts(None, original, complete=True)
+                driver.verify_upgrade_table_facts(legacy, current, projection, current_projection, current_rows)
+                self.assertTrue(driver.read_reservation_facts(None, restored, complete=True) == current_rows)
+                self.assertEqual(json.loads(run_helper(None, restored, 'upgrade-facts')), current)
+                if populated:
+                    changed = [row[:] for row in current_rows]
+                    changed[0][4] += '\x00'
+                    with self.assertRaisesRegex(AssertionError, 'Invalid stored reservation verifier'):
+                        driver.check_reservation_facts(changed, True)
+                    changed[0][4] = changed[1][4]
+                    with self.assertRaisesRegex(AssertionError, 'Duplicate reservation verifier'):
+                        driver.check_reservation_facts(changed, True)
+                    changed[0][2] += 1
+                    changed[0][4] = current_rows[0][4]
+                    with self.assertRaisesRegex(AssertionError, 'Complete reservation row projection changed'):
+                        driver.verify_upgrade_table_facts(legacy, current, projection, current_projection, changed)
+                # The separate digest checks still reject loss of an original table.
+                changed_digests = dict(current, inventory_devices='0'*64)
+                with self.assertRaises(AssertionError):
+                    driver.verify_upgrade_table_facts(legacy, changed_digests, projection, current_projection, current_rows)
+
     def test_populated_views_and_receipts_survive_sqlite_backup_and_exact_replay(self):
         with TemporaryDirectory() as folder:
             original = Path(folder) / 'original.sqlite3'

@@ -20,6 +20,15 @@ def upgrade_facts():
     return facts
 
 
+def reservation_facts(db, complete=False):
+    """Read the preserved four facts, or the exact current reservation row."""
+    columns = 'device_id,account_id,expires_at,base_revision'
+    if complete:
+        columns += ',reservation_hash'
+    return [list(row) for row in db.execute(
+        'SELECT '+columns+' FROM device_edit_reservations ORDER BY device_id')]
+
+
 _previous_seed_final = seed_final
 
 
@@ -67,6 +76,9 @@ if __name__ == '__main__':
             print(json.dumps(batch2_replay_facts(db)))
     elif action == 'upgrade-facts':
         print(json.dumps(upgrade_facts()))
+    elif action in ('reservation-projection', 'reservation-rows'):
+        with closing(sqlite3.connect('file:/data/caffoot.sqlite3?mode=ro', uri=True)) as db:
+            print(json.dumps(reservation_facts(db, complete=action == 'reservation-rows')))
     elif action == 'upgrade-locations':
         print(json.dumps(upgrade_locations()))
     elif action == 'verify-upgrade-security':
