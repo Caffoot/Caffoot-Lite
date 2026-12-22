@@ -10,8 +10,8 @@ def upgrade_locations():
 
 
 def upgrade_facts():
-    # The driver separately compares the exact location list, including the one
-    # schema-34 addition. Every other original setting remains byte-for-byte.
+    # Compare the full location list separately from the other settings.
+    # The current rehearsal checks that the saved list is unchanged.
     facts = _previous_upgrade_facts()
     with closing(connect()) as db:
         rows = db.execute("SELECT * FROM inventory_settings WHERE key!='deviceLocations' ORDER BY rowid").fetchall()

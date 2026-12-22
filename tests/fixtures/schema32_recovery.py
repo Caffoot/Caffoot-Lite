@@ -20,8 +20,8 @@ def upgrade_facts():
 
 
 def seed_final():
-    # The driver reuses the historical fixture's writers with a schema-32
-    # precondition. Its schema-28 source and evidence remain untouched.
+    # Reuse the earlier fixture's writers with the schema expected by the
+    # current rehearsal. Earlier source and recorded evidence remain unchanged.
     with redirect_stdout(io.StringIO()) as output:
         seed_review()
     result = json.loads(output.getvalue())
