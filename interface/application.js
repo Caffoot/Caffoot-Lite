@@ -6339,7 +6339,7 @@ function openIpModal(ip) {
             const startField=document.getElementById('assign-u-start');
             const faceField=document.getElementById('assign-face');
             const placementFields=[faceField,selectedDevice];
-            const ownsPlacement=captureModalOpening(true),optimisticState=appState;
+            const ownsPlacement=captureModalOpening(),optimisticState=appState;
             const before = JSON.stringify(appState);
             const deviceId = document.getElementById('assign-device-id')?.value;
             if (!deviceId) return showRackFormFeedback(form,'Select a device from inventory before mounting.',selectedDevice);
@@ -6382,7 +6382,7 @@ function openIpModal(ip) {
             if(ownsPlacement()){closeModal(true);activeRackFace=face;renderContent();}
         }
 
-        async function unassignDevice(deviceId,ownsPlacement=captureModalOpening(true)) {
+        async function unassignDevice(deviceId,ownsPlacement=captureModalOpening()) {
             const optimisticState=appState;
             const device = appState.devices.find(d => d.id === deviceId);
             if (device) {
@@ -6804,7 +6804,7 @@ function openIpModal(ip) {
             const stillOwnsEdit=ownsEdit();
             if(stillOwnsEdit)closeModal(true);
             if(!outcome.refreshed){
-                showToast('Software marked as uninstalled. Reload the page to see the latest inventory.','error');
+                showNotification('Software marked as uninstalled. Reload the page to see the latest inventory.','error');
                 return;
             }
             if(stillOwnsEdit){
@@ -11542,15 +11542,16 @@ function openIpModal(ip) {
 
         async function deleteDevice(deviceId, origin = null) {
             if (!devicePersistenceBridge || origin?.disabled) return;
-            const detailsOpen = () => origin?.isConnected && origin.closest('#modal-container:not(.hidden)');
+            const ownsOpening=captureModalOpening();
+            const ownsReview=()=>ownsOpening()&&(!origin||origin.isConnected&&origin.closest('#modal-container:not(.hidden)'));
             if (origin) origin.disabled = true;
             try {
             let grant;
-            try { grant=await devicePersistenceBridge.reserveForDelete(deviceId,detailsOpen,origin); }
-            catch (error) { if(!origin||detailsOpen())showToast(error.message, 'error'); return; }
+            try { grant=await devicePersistenceBridge.reserveForDelete(deviceId,ownsReview); }
+            catch (error) { if(ownsReview()||error.outcomeUnknown)showNotification(error.message, 'error'); return; }
             if(!grant)return;
             try {
-            if (origin && !detailsOpen()) return;
+            if (!ownsReview()) return;
             const device=getDeviceById(deviceId);
             if (!device) { showToast('Device no longer exists.', 'error'); return; }
             const hostedDependants=appState.devices.filter(d=>d.id!==deviceId&&d.virtualHostId===deviceId);
@@ -11559,18 +11560,18 @@ function openIpModal(ip) {
                 // Use the same per guest review as retirement and Hypervisor removal.
                 // Deleting the host itself still requires the existing separate confirmation.
                 choices=await requestHypervisorGuestReassignment(device.name,hostedDependants,deviceId);
-                if(!choices) return;
+                if(!choices||!ownsReview()) return;
                 if(getDeviceById(deviceId)!==device ||
                     hostedDependants.some(guest=>getDeviceById(guest.id)!==guest||guest.virtualHostId!==deviceId)) {
                     return showToast('Inventory changed while reviewing guests. Please try again.','error');
                 }
             }
-            if (origin && !detailsOpen()) return;
+            if (!ownsReview()) return;
             const related=Object.keys(appState.ipAllocations).filter(ip=>appState.ipAllocations[ip]?.deviceId===deviceId);
             const reserved=Object.keys(appState.ipAllocations).filter(ip=>appState.ipAllocations[ip]?.reservedForDeviceId===deviceId);
             const message=`Delete device ${device.name}?\n\nPrimary IP: ${device.primaryIp||'none'}\nLinked IPAM records: ${related.length}\nOther reservations: ${reserved.length}\nRack: ${device.rackId?'mounted':'not mounted'}\n\n${hostedDependants.length} hosted virtual machines will be migrated as selected.\n\nThis cannot be undone.`;
             if(!confirm(message)) return;
-            const before=JSON.stringify(appState);
+            const before=JSON.stringify(appState),optimisticState=appState;
             if(!migrateHostedGuests(hostedDependants,choices,deviceId)){
                 appState=JSON.parse(before);
                 return showToast('Destination Hypervisor is no longer eligible.','error');
@@ -11581,8 +11582,8 @@ function openIpModal(ip) {
             }
             for(const ip of reserved)if(appState.ipAllocations[ip])appState.ipAllocations[ip].reservedForDeviceId='';
             appState.devices=appState.devices.filter(d=>d.id!==deviceId);
-            const deleted = await devicePersistenceBridge.remove(before, deviceId, grant, detailsOpen, origin);
-            if (deleted && detailsOpen()) closeModal(true);
+            const deleted = await devicePersistenceBridge.remove(before,deviceId,grant,optimisticState,ownsReview);
+            if (deleted && origin && ownsReview()) closeModal(true);
             return deleted;
             } finally { await devicePersistenceBridge.cancelDelete(grant); }
             } finally {
@@ -12046,7 +12047,7 @@ function openIpModal(ip) {
                 if(error)return showRackFormFeedback(form,error,document.getElementById('rail-pdu-start'),
                     ['rail-pdu-face','rail-pdu-side','rail-pdu-span'].map(id=>document.getElementById(id)));
                 document.getElementById('rail-pdu-error').textContent='';
-                const ownsPlacement=captureModalOpening(true),optimisticState=appState;
+                const ownsPlacement=captureModalOpening(),optimisticState=appState;
                 const before=JSON.stringify(appState);
                 form.dataset.saving='true';
                 let saved;
@@ -12061,7 +12062,7 @@ function openIpModal(ip) {
                 if(form.dataset.saving==='true'||!confirm('Unmount this PDU Device? The Device, orientation and Location Area will be retained.'))return;
                 form.dataset.saving='true';
                 let saved;
-                const ownsPlacement=captureModalOpening(true);
+                const ownsPlacement=captureModalOpening();
                 try{saved=await unassignDevice(source.id,ownsPlacement);}finally{delete form.dataset.saving;}
                 if(saved&&ownsPlacement())closeModal(true);
             });
@@ -12262,7 +12263,7 @@ function openIpModal(ip) {
             const end = start + height - 1;
             const error = validateRackPlacement(device.id, rackId, activeRackFace, start, end);
             if (error) { showToast(error, 'error'); return false; }
-            const before = JSON.stringify(appState),optimisticState=appState,ownsPlacement=captureModalOpening(true);
+            const before = JSON.stringify(appState),optimisticState=appState,ownsPlacement=captureModalOpening();
             device.rackId = rackId;
             device.face = activeRackFace;
             device.rackUStart = start;
@@ -12418,7 +12419,7 @@ function openIpModal(ip) {
             if(!placement||placement.error){if(placement?.error)showToast(placement.error,'error');return;}
             const before=JSON.stringify(appState);
             if(a.deviceId){
-                const d=getDeviceById(a.deviceId),c=placement.candidate,optimisticState=appState,ownsPlacement=captureModalOpening(true);
+                const d=getDeviceById(a.deviceId),c=placement.candidate,optimisticState=appState,ownsPlacement=captureModalOpening();
                 Object.assign(d,{rackId:c.rackId,face:c.face,rackSide:c.side,rackUStart:c.startU,rackUHeight:c.heightU,rackUEnd:c.startU+c.heightU-1});
                 if(!await rackPersistenceBridge.savePlacement(d.id,undefined,ownsPlacement)){
                     if(appState===optimisticState)appState=JSON.parse(before);
@@ -14076,6 +14077,7 @@ void (async () => {
   async function saveDevice(beforeJson, deviceId, grant, form, ownsForm) {
     if (pendingSave) return false;
     pendingSave = true;
+    let reservedWriteStarted=false;
     try {
       const before=JSON.parse(beforeJson);
       const record=deviceId
@@ -14186,18 +14188,24 @@ void (async () => {
         payload.record.id=stockRegistration.deviceId;
         await postInventory('/api/it-assets/register-device',{record:payload.record,stockItemId:stockRegistration.stockItemId,version:stockRegistration.version,operationId:stockRegistration.operationId,...(payload.addressReview?{addressReview:payload.addressReview}:{}),...(payload.networking?{networking:payload.networking}:{}),...(payload.virtualDrives?{virtualDrives:payload.virtualDrives}:{})});
         window.caffootStockIntake.clear();
-      }else await postInventory(deviceId ? '/api/devices/edit/save' : '/api/devices/create',payload);
+      }else {
+        reservedWriteStarted=!!deviceId;
+        await postInventory(deviceId ? '/api/devices/edit/save' : '/api/devices/create',payload);
+      }
       if(activeEdit===grant)activeEdit=null;
       try { await refreshCentralInventory(false); }
-      catch (error) { showToast('Device saved. Unable to refresh the latest inventory.', 'error'); return true; }
+      catch (error) { showNotification('Device saved. Unable to refresh the latest inventory.', 'error'); return true; }
       showToast('Device saved.');
       return true;
     } catch (error) {
       if(grant&&(error.outcomeUnknown||error.code==='stale_device_reservation'||/changed since editing began/i.test(error.message)))
         form.editReservationBlocked=true;
-      if(ownsForm()){
-        if(!showDeviceEditorFeedback(error.message))showToast(error.message,'error');
-      }else if(error.outcomeUnknown)showToast(error.message,'error');
+      const reportError=message=>{
+        if(!showDeviceEditorFeedback(message))showToast(message,'error');
+      };
+      if(reservedWriteStarted)await reconcileDeviceWriteFailure(error,ownsForm,reportError);
+      else if(ownsForm())reportError(error.message);
+      else if(error.outcomeUnknown)showNotification(error.message,'error');
       return false;
     } finally { pendingSave=false; }
   }
@@ -14752,7 +14760,7 @@ void (async () => {
       }finally{pendingSave=false;}
     },
     canEdit: () => !!editPermissions.Racks,
-    async savePlacement(deviceId, onError = message=>showToast(message,'error'), ownsPlacement=captureModalOpening(true)) {
+    async savePlacement(deviceId, onError = message=>showToast(message,'error'), ownsPlacement=captureModalOpening()) {
       if (!editPermissions.Racks || pendingSave) {
         onError('Racks edit permission required or another save is in progress.');
         return false;
@@ -14761,25 +14769,28 @@ void (async () => {
       if (!record) { onError('Device no longer exists.'); return false; }
       const reviewedRevision=deviceRevisions[deviceId];
       pendingSave=true;
-      let grant=null;
+      let grant=null,writeStarted=false;
       try {
         grant=await acquireDeviceReservation(deviceId,'Racks');
         if(!ownsPlacement())return false;
         if (reviewedRevision !== undefined && reviewedRevision !== grant.revision)
           throw new Error('Device has changed since editing began. Refresh the inventory.');
+        writeStarted=true;
         await postInventory('/api/devices/edit/save',{
           ...reservationPayload(grant),revision:grant.revision,record
         });
         grant=null;
         try { await refreshCentralInventory(false); }
         catch(error) {
-          showToast('Rack placement saved. Unable to refresh the latest inventory.','error');
+          showNotification('Rack placement saved. Unable to refresh the latest inventory.','error');
           return true;
         }
         showToast('Rack placement saved.');
         return true;
       } catch(error) {
-        if(ownsPlacement())onError(error.message);else if(error.outcomeUnknown)showToast(error.message,'error');
+        if(writeStarted)await reconcileDeviceWriteFailure(error,ownsPlacement,onError);
+        else if(ownsPlacement())onError(error.message);
+        else if(error.outcomeUnknown)showNotification(error.message,'error');
         return false;
       } finally {
         if(grant)await releaseDeviceReservation(grant).catch(()=>{});
@@ -14814,59 +14825,65 @@ void (async () => {
       } finally { pendingSave=false; }
     }
   };
-  async function reserveForDelete(deviceId, detailsOpen, origin) {
+  async function reconcileDeviceWriteFailure(error,ownsAction,onError) {
+    // A lost response may follow a committed write. Read the saved inventory
+    // without replacing another editor or claiming that the write was rejected.
+    try { await refreshCentralInventory(false); } catch (_) { /* Keep the original outcome feedback. */ }
+    if(ownsAction())onError(error.message);
+    else showNotification(error.message,'error');
+  }
+  async function reserveForDelete(deviceId,ownsReview) {
     if (!editPermissions.Devices) throw new Error('Devices edit permission required.');
-    const ownsReview=captureModalOpening(true);
     await refreshCentralInventory(false);
-    if(!ownsReview()||(origin&&!detailsOpen()))return null;
+    if(!ownsReview())return null;
     if (!appState.devices.some(device => device.id === deviceId))
       throw new Error('Device no longer exists.');
     const grant=await acquireDeviceReservation(deviceId);
-    if(!ownsReview()||(origin&&!detailsOpen())){
+    if(!ownsReview()){
       await releaseDeviceReservation(grant).catch(()=>{});
       return null;
     }
     activeDelete=grant;
     return grant;
   }
-  async function removeDevice(beforeJson,deviceId,grant,detailsOpen,origin) {
+  async function removeDevice(beforeJson,deviceId,grant,optimisticState,ownsReview) {
     if (pendingSave) {
-      appState=JSON.parse(beforeJson);
-      showToast('Another save is in progress. Device was not deleted.', 'error');
+      if(appState===optimisticState)appState=JSON.parse(beforeJson);
+      showNotification('Another save is in progress. Device was not deleted.', 'error');
       return false;
     }
     pendingSave = true;
     try {
       try {
-        if (!grant||activeDelete!==grant||grant.deviceId!==deviceId||(origin&&!detailsOpen()))
+        if (!grant||activeDelete!==grant||grant.deviceId!==deviceId||!ownsReview())
           throw new Error('This Device edit is no longer current. Reopen the Device and check its saved details.');
         const before=JSON.parse(beforeJson);
         const deleted=before.devices.find(d=>d.id===deviceId);
         const advanced=recordedNetwork(deviceId).networkInterfaces;
         const addressReview=advanced?{}:fixedAddressReview(before,deleted,{...deleted,primaryIp:'',dhcpReservation:undefined});
         const addressReviews=advanced?interfaceAddressReviews(before,deleted,{networkInterfaces:[]}):undefined;
-        if(addressReview===null||addressReviews===null){appState=before;return false;}
+        if(addressReview===null||addressReviews===null){
+          if(appState===optimisticState)appState=before;
+          return false;
+        }
         await postInventory('/api/devices/delete',{
           ...(addressReview.confirmed?{addressReview}:{}),...(advanced?{addressReviews}:{}),deviceId,reservationId:grant.reservationId,revision:grant.revision,
           relatedDevices:relatedChanges(before,deviceId)
         });
       } catch(error) {
-        appState=JSON.parse(beforeJson);
-        showToast(error.message,'error');
+        if(appState===optimisticState)appState=JSON.parse(beforeJson);
+        await reconcileDeviceWriteFailure(error,ownsReview,message=>showNotification(message,'error'));
         return false;
       }
       if(activeDelete===grant)activeDelete=null;
-      try {
-        try { await refreshCentralInventory(); }
-        catch(error) {
-          renderContent();
-          throw error;
-        }
-      } catch {
-        showToast('Device deleted. Reload the page to see the latest inventory.', 'error');
-        return true;
+      let refreshed=true;
+      try { await refreshCentralInventory(false); }
+      catch (_) { refreshed=false; }
+      if(ownsReview()){
+        try { renderContent(); }
+        catch (_) { refreshed=false; }
       }
-      showToast('Device deleted.');
+      showNotification(refreshed?'Device deleted.':'Device deleted. Reload the page to see the latest inventory.',refreshed?'success':'error');
       return true;
     } finally { pendingSave=false; }
   }
@@ -14874,7 +14891,7 @@ void (async () => {
     if(!grant)return;
     if(activeDelete===grant)activeDelete=null;
     try { await releaseDeviceReservation(grant); }
-    catch(error) { showToast(error.message,'error'); }
+    catch(error) { showNotification(error.message,'error'); }
   }
   async function saveArchivedInstallation(deviceId,ownsEdit=captureModalOpening(true)) {
     if (!editPermissions.Devices || pendingSave) {
@@ -14885,12 +14902,13 @@ void (async () => {
     if (!record) {showToast('Device no longer exists.','error');return false;}
     const reviewedRevision=deviceRevisions[deviceId];
     pendingSave=true;
-    let grant=null;
+    let grant=null,writeStarted=false;
     try {
       grant=await acquireDeviceReservation(deviceId);
       if(!ownsEdit())return false;
       if (reviewedRevision !== undefined && reviewedRevision !== grant.revision)
         throw new Error('Device has changed since editing began. Refresh the inventory.');
+      writeStarted=true;
       await postInventory('/api/devices/edit/save',{
         ...reservationPayload(grant),revision:grant.revision,record
       });
@@ -14899,7 +14917,9 @@ void (async () => {
       catch(_){return {refreshed:false};}
       return {refreshed:true};
     } catch(error) {
-      if(ownsEdit()||error.outcomeUnknown)showToast(error.message,'error');
+      if(writeStarted)await reconcileDeviceWriteFailure(error,ownsEdit,message=>showToast(message,'error'));
+      else if(ownsEdit())showToast(error.message,'error');
+      else if(error.outcomeUnknown)showNotification(error.message,'error');
       return false;
     } finally {
       if(grant)await releaseDeviceReservation(grant).catch(()=>{});

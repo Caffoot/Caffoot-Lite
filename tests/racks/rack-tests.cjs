@@ -318,6 +318,43 @@ async function dragEquipment(page, sourceSelector, targetSelector, invalid = fal
   return preview;
 }
 
+// A real drag can finish after the user selects the opposite rack face.
+async function checkHeldPlacementDeparture(page,source,target,vertical=false){
+  const endpoint='**/api/devices/edit/save';
+  let release,seen,finished;const gate=new Promise(r=>release=r),started=new Promise(r=>seen=r),completed=new Promise(r=>finished=r);
+  let writes=0;
+  const handler=async route=>{
+    writes++;const response=await route.fetch();
+    assert.equal(response.status(),200,await response.text());
+    seen();await gate;try{await route.fulfill({response});}finally{finished();}
+  };
+  await page.route(endpoint,handler);
+  try{
+    await dragEquipment(page,source,target,false,vertical);
+    await started;
+    const rear=page.locator('.rack-elev-top [data-action="rack-face-rear"]');
+    await rear.click();await rear.focus();
+    assert.equal(await rear.getAttribute('aria-pressed'),'true');
+    await page.evaluate(()=>{
+      window.rackCompletionPage=document.querySelector('#main-content').firstElementChild;
+      window.rackCompletionDone=false;
+      {
+        const toast=document.querySelector('#toast-message');
+        const observer=new MutationObserver(()=>{
+          if(toast.textContent==='Rack placement saved.'){observer.disconnect();window.rackCompletionDone=true;}
+        });
+        observer.observe(toast,{childList:true,characterData:true,subtree:true});
+      }
+    });
+    release();
+    await page.waitForFunction(()=>window.rackCompletionDone);
+    assert.equal(writes,1);
+    assert.ok(await rear.evaluate(el=>el===document.activeElement));
+    assert.ok(await page.evaluate(()=>window.rackCompletionPage===document.querySelector('#main-content').firstElementChild),'The newer Rack face must not be redrawn');
+    assert.equal(await rear.getAttribute('aria-pressed'),'true');
+  }finally{release();if(writes)await completed;await page.unroute(endpoint,handler);}
+}
+
 const rackAction={count:1,reachable:true,title:true};
 const rackSelect=selector=>selector+', '+selector+'[data-caffoot-search="true"].caffoot-search-native + .caffoot-select-host > button.caffoot-search-trigger';
 const startTrigger='[name="startU"].caffoot-search-native + .caffoot-select-host > button.caffoot-search-trigger';
@@ -494,6 +531,13 @@ async function checkPlacement(session, rackId) {
     assert.equal(await page.evaluate(() => appState.devices.find(item => item.id === 'rack-test-moving').rackUStart), 1);
     assert.deepEqual(savedRecords(await state(page)), beforeFailure);
   } finally { await page.unroute(saveRoute); }
+  await checkHeldPlacementDeparture(page,moving,'[data-rack-drop-u="9"]');
+  assert.equal(deviceById(await state(page),'rack-test-moving').rackUStart,9);
+  await page.locator('.rack-elev-top [data-action="rack-face-front"]').click();
+  await page.locator(`${moving}[data-rack-drop-u="10"]`).waitFor();
+  await dragEquipment(page,moving,'[data-rack-drop-u="1"]');
+  await persisted(page,inventory=>deviceById(inventory,'rack-test-moving').rackUStart===1,'Return from held movement');
+  await page.locator(`${moving}[data-rack-drop-u="2"]`).waitFor();
   // A shelf on the rear must not move to another U when its front position is occupied.
   const shelf = {id: 'rack-test-face-shelf', rackId, type: 'shelf', name: 'Face review shelf',
     face: 'rear', startU: 5, heightU: 1, side: null, portCount: null};
@@ -750,6 +794,12 @@ async function checkVerticalPduDrag(session) {
     assert.equal(await page.locator(rail('right')+' '+source).count(),1);
     assert.deepEqual(await central(),usage);
   }finally{await page.unroute(saveRoute);}
+  await checkHeldPlacementDeparture(page,source,rail('left'),true);
+  const final=await state(page);
+  assert.equal(deviceById(final,id).rackSide,'left');
+  assert.deepEqual(final.rackAccessories,before.rackAccessories);
+  assert.deepEqual(await central(),usage);
+  console.log('Held vertical Device placement preserved the newer Rack face and focus.');
   console.log('#573 vertical PDU drag: occupied rail rejection, persisted opposite-side move, exact preview range, failed-save rollback, unchanged accessory count and central capacity passed.');
   layout.finish();
 }

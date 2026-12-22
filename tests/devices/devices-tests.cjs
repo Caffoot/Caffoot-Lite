@@ -725,6 +725,196 @@ async function checkReservationRecovery({page,context,address,python,tmp}){
   console.log('Owned cancellation, lost start/save, exact child Rack/Subnet parent grant, expiry recovery and archived quick-edit passed.');
 }
 
+// Hold the deletion reply after the server has decided the outcome. A later
+// editor and independent inventory read must not belong to the old deletion.
+async function checkDeletionCompletion({page,context,address,python,tmp},only=null){
+  const session=await (await context.request.get(address+'/api/session')).json();
+  const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  const post=async(path,data,status=200)=>{
+    const response=await context.request.post(address+path,{headers,data});
+    assert.equal(response.status(),status,await response.text());return response.json();
+  };
+  const rows=()=>JSON.parse(python("import sqlite3,json,sys; db=sqlite3.connect(sys.argv[1]); print(json.dumps(db.execute('SELECT * FROM device_edit_reservations ORDER BY device_id').fetchall()))",[path.join(tmp,'inventory.sqlite3')]));
+  const deletePath='**/api/devices/delete',cancelPath='/api/devices/edit/cancel';
+  for(const mode of only?[only]:['success','success-before-commit','failure','unknown','unknown-no-read','refresh-failure','unknown-refresh-failure','legacy']){
+    const id='deletion-completion-'+mode,other='visual-device-4';
+    const unknown=mode.startsWith('unknown'),readFailure=mode.endsWith('refresh-failure'),noRead=mode==='unknown-no-read',legacy=mode==='legacy',beforeCommit=mode==='success-before-commit';
+    await post('/api/devices/create',{record:{id,name:id,type:'Desktop',status:'Active',mountType:'On A Desk',location:'Office',primaryIp:'',typeDetails:{}}});
+    await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+    await page.setViewportSize({width:mode==='failure'||mode==='unknown'?390:1440,height:950});
+    await page.evaluate(mode=>caffootSetTheme(mode==='failure'||mode==='refresh-failure'?'dark':'light'),mode);
+    await page.evaluate(({id,legacy})=>{switchTab('devices');if(!legacy)openDeviceDetailView(id);},{id,legacy});
+    if(!legacy)await page.waitForFunction(()=>!document.querySelector('[data-action="delete-device-from-details"]').disabled);
+    let release,observed;const gate=new Promise(r=>release=r),started=new Promise(r=>observed=r);
+    let requests=0,oldProof,successor;
+    const handler=async route=>{
+      requests++;oldProof=route.request().postDataJSON().reservationId;
+      if(mode==='failure')successor=await post('/api/devices/edit/start',{deviceId:id,reservationVersion:1});
+      if(beforeCommit){observed();await gate;}
+      const reply=await route.fetch();assert.equal(reply.status(),mode==='failure'?409:200,await reply.text());
+      if(!beforeCommit){observed();await gate;}
+      if(unknown)await route.abort('failed');else await route.fulfill({response:reply});
+    };
+    let starts=0;
+    const countStart=request=>{if(request.url().endsWith('/api/devices/edit/start')&&request.postDataJSON()?.deviceId===id)starts++;};
+    page.on('request',countStart);
+    await page.route(deletePath,handler);
+    page.once('dialog',dialog=>dialog.accept());
+    // No active template emits the older no-origin action. Exercise its
+    // retained function contract separately, not as a live navigation path.
+    if(legacy)await page.evaluate(id=>{void deleteDevice(id);},id);
+    else await page.locator('[data-action="delete-device-from-details"]').click();
+    await started;
+    // The server can have advanced since the old optimistic snapshot.
+    const record=(await state(page)).devices.find(d=>d.id===other);
+    const freshName='Authoritative '+mode;
+    const acquired=await post('/api/devices/edit/start',{deviceId:other,reservationVersion:1});
+    await post('/api/devices/edit/save',{deviceId:other,reservationId:acquired.reservationId,revision:acquired.revision,record:{...record,name:freshName}});
+    if(!legacy)await page.getByRole('button',{name:'Close device details',exact:true}).click();
+    await page.evaluate(noRead=>{switchTab('dashboard');switchTab('devices');openDeviceModal(noRead?null:'visual-device-4');},noRead);
+    const draft=page.locator('#device-editor-form'),name=page.locator('#dev-name');
+    await draft.waitFor();
+    if(!noRead)assert.equal(await name.inputValue(),freshName);
+    await name.fill('Unrelated unsaved '+mode);await name.focus();
+    const currentGrant=await draft.evaluate(f=>f.editReservation?.reservationId||null);
+    const currentRows=rows();
+    await page.evaluate(()=>{
+      window.completionDraft=document.querySelector('#device-editor-form');window.completionPage=document.querySelector('#main-content').firstElementChild;
+      window.completionFeedback=window.completionDraft.closest('.device-editor-dialog').querySelector('[data-device-editor-feedback]').textContent;
+    });
+    const refreshed=page.waitForResponse(r=>r.url().endsWith(cancelPath)&&r.request().method()==='POST'&&r.request().postDataJSON().reservationId===oldProof);
+    const failRefresh=route=>route.fulfill({status:503,contentType:'text/html',body:'Unavailable'});
+    if(readFailure)await page.route('**/api/inventory/state',failRefresh);
+    release();
+    const cancellation=await refreshed;
+    assert.deepEqual(await cancellation.json(),{status:'not_current'});
+    assert.equal(requests,1,'No repeated delete');
+    assert.equal(starts,1,'No automatic reacquisition');page.off('request',countStart);
+    assert.equal(await name.inputValue(),'Unrelated unsaved '+mode);
+    assert.equal(await draft.evaluate(f=>f.editReservation?.reservationId||null),currentGrant);
+    const view=await page.evaluate(id=>({focus:document.activeElement.id,
+      sameDraft:window.completionDraft===document.querySelector('#device-editor-form'),
+      samePage:window.completionPage===document.querySelector('#main-content').firstElementChild,
+      name:appState.devices.find(d=>d.id==='visual-device-4').name,exists:appState.devices.some(d=>d.id===id)}),id);
+    assert.deepEqual(view,{focus:'dev-name',sameDraft:true,samePage:true,name:freshName,exists:mode==='failure'},
+      'Newer authoritative inventory, page, draft and focus must survive');
+    assert.deepEqual(rows(),beforeCommit?currentRows.filter(row=>row[0]!==id):currentRows,'Exact old cancellation must leave successor grants intact');
+    assert.equal(await name.getAttribute('aria-invalid'),null);
+    assert.ok(await page.evaluate(()=>window.completionFeedback===document.querySelector('.device-editor-dialog [data-device-editor-feedback]').textContent));
+    const expected=mode==='failure'?'no longer current':unknown?'The result could not be confirmed':readFailure?'Device deleted. Reload the page':'Device deleted.';
+    assert.ok((await page.locator('#toast-message').textContent()).includes(expected),await page.locator('#toast-message').textContent());
+    assert.equal(await page.locator('#toast').getAttribute('data-notification-type'),mode==='failure'||unknown||readFailure?'error':'success');
+    await page.unroute(deletePath,handler);
+    if(readFailure)await page.unroute('**/api/inventory/state',failRefresh);
+    assert.equal((await state(page)).devices.some(d=>d.id===id),mode==='failure');
+    await page.evaluate(()=>closeModal(true));
+    if(successor)assert.deepEqual(await post(cancelPath,{deviceId:id,reservationId:successor.reservationId}),{status:'released'});
+    console.log('Held Device deletion '+mode+': authoritative inventory, newer draft, focus and exact cleanup passed.');
+  }
+}
+
+async function checkRelatedDeviceCompletion({page,context,address,python,tmp},onlyKind=null,onlyMode=null){
+  const session=await (await context.request.get(address+'/api/session')).json();
+  const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  const post=async(path,data)=>{
+    const response=await context.request.post(address+path,{headers,data});
+    assert.equal(response.status(),200,await response.text());return response.json();
+  };
+  const savePath='**/api/devices/edit/save',cancelPath='/api/devices/edit/cancel';
+  const rows=()=>JSON.parse(python("import sqlite3,json,sys; db=sqlite3.connect(sys.argv[1]); print(json.dumps(db.execute('SELECT * FROM device_edit_reservations ORDER BY device_id').fetchall()))",[path.join(tmp,'inventory.sqlite3')]));
+  const rackId='completion-rack',rack=(await state(page)).racks[0];
+  await post('/api/inventory/record/save',{collection:'racks',id:rackId,record:{...rack,id:rackId,name:'Completion Rack',heightU:20}});
+  await page.evaluate(()=>{switchTab('devices');openSoftwareCatalogueEditor();});
+  await page.locator('#software-custom-name').fill('Completion archived installation');
+  await page.locator('input[name="software-custom-type"][value="Desktop"]').check();
+  await page.evaluate(()=>saveCustomSoftwareEntry());
+  const software=(await persisted(page,v=>v.settings.installedSoftware?.some(x=>x.label==='Completion archived installation'),'software fixture')).settings.installedSoftware.find(x=>x.label==='Completion archived installation');
+  await page.evaluate(key=>archiveSoftwareCatalogueEntry(key),software.key);
+  await persisted(page,v=>v.settings.installedSoftware.find(x=>x.key===software.key)?.archived,'archived installation');
+  for(const kind of onlyKind?[onlyKind]:['placement','quick','editor'])for(const mode of onlyMode?[onlyMode]:['success','failure','unknown','refresh-failure']){
+    const id=kind+'-completion-'+mode,isRack=kind==='placement',isQuick=kind==='quick';
+    await post('/api/devices/create',{record:{id,name:id,type:isRack?'Switch':'Desktop',status:'Active',mountType:isRack?'Rack Mounted':'On A Desk',location:'Office',primaryIp:'',typeDetails:{},
+      ...(isRack?{rackId,face:'front',rackUStart:1,rackUEnd:1,rackUHeight:1}:{})}});
+    // This models a historical installation of software archived later, as in
+    // the existing reservation recovery fixture; no production data is used.
+    if(isQuick)python("import sqlite3,json,sys; db=sqlite3.connect(sys.argv[1]); record=json.loads(db.execute('SELECT record_json FROM inventory_devices WHERE id=?',(sys.argv[2],)).fetchone()[0]); record.setdefault('typeDetails',{})[sys.argv[3]]=True; db.execute('UPDATE inventory_devices SET record_json=?,revision=revision+1 WHERE id=?',(json.dumps(record),sys.argv[2])); db.commit()",[path.join(tmp,'inventory.sqlite3'),id,software.key]);
+    await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+    await page.setViewportSize({width:mode==='failure'||mode==='unknown'?390:1440,height:950});
+    await page.evaluate(mode=>caffootSetTheme(mode==='failure'||mode==='refresh-failure'?'dark':'light'),mode);
+    let release,observed;const gate=new Promise(r=>release=r),started=new Promise(r=>observed=r);
+    let writes=0,proof,successor;
+    const handler=async route=>{
+      writes++;proof=route.request().postDataJSON().reservationId;
+      if(mode==='failure')successor=await post('/api/devices/edit/start',{deviceId:id,reservationVersion:1,section:isRack?'Racks':'Devices'});
+      const reply=await route.fetch();assert.equal(reply.status(),mode==='failure'?409:200,await reply.text());
+      observed();await gate;
+      if(mode==='unknown')await route.abort('failed');else await route.fulfill({response:reply});
+    };
+    let starts=0;
+    const countStart=request=>{if(request.url().endsWith('/api/devices/edit/start')&&request.postDataJSON()?.deviceId===id)starts++;};
+    page.on('request',countStart);
+    await page.route(savePath,handler);
+    if(isRack){
+      await page.evaluate(rackId=>{switchTab('racks');activeRackSection='inventory';isRackDetailOpen=true;selectedRackId=rackId;activeRackTab='view';activeRackFace='front';renderContent();openRackSlotPlacementDialog(rackId,3);},rackId);
+      await page.locator('#assign-device-id').selectOption(id);
+      await page.locator('#assign-u-start').selectOption('3');
+      await page.locator('#rack-placement-form [type="submit"]').click();
+    }else if(isQuick){
+      await page.evaluate(({id,key})=>{switchTab('devices');confirmUninstallOfArchivedSoftware(id,key);},{id,key:software.key});
+      await page.getByRole('button',{name:'Mark As Uninstalled',exact:true}).click();
+    }else{
+      await page.evaluate(id=>{switchTab('devices');openDeviceModal(id);},id);
+      await page.locator('#dev-name').fill('Completed '+id);
+      await page.locator('#device-editor-form').evaluate(form=>form.requestSubmit());
+    }
+    await started;
+    // Deliberately use Add Device: it does not read the inventory again.
+    // The completion itself must reconcile a lost committed reply.
+    await page.locator('#modal-container:not(.hidden) [data-action="close-modal"]').first().click();
+    if(await page.getByRole('button',{name:'Discard Changes',exact:true}).isVisible())await page.getByRole('button',{name:'Discard Changes',exact:true}).click();
+    await page.locator('#modal-container').waitFor({state:'hidden'});
+    await page.evaluate(()=>{switchTab('devices');openDeviceModal();});
+    const name=page.locator('#dev-name');await name.fill('Unrelated '+kind+' '+mode);await name.focus();
+    await page.evaluate(()=>{
+      window.completionDraft=document.querySelector('#device-editor-form');window.completionPage=document.querySelector('#main-content').firstElementChild;
+      window.completionFeedback=window.completionDraft.closest('.device-editor-dialog').querySelector('[data-device-editor-feedback]').textContent;
+    });
+    const currentRows=rows();
+    const failRefresh=route=>route.fulfill({status:503,contentType:'text/html',body:'Unavailable'});
+    if(mode==='refresh-failure')await page.route('**/api/inventory/state',failRefresh);
+    const settled=(isRack||isQuick)&&(mode==='failure'||mode==='unknown')?page.waitForResponse(r=>r.url().endsWith(cancelPath)&&r.request().postDataJSON().reservationId===proof):null;
+    release();
+    if(settled)assert.deepEqual(await (await settled).json(),{status:'not_current'});
+    const expected=mode==='success'?(isRack?'Rack placement saved.':isQuick?'Software marked as uninstalled in inventory.':'Device saved.'):
+      mode==='refresh-failure'?(isRack?'Rack placement saved. Unable to refresh':isQuick?'Software marked as uninstalled. Reload':'Device saved. Unable to refresh'):
+      mode==='unknown'?'The result could not be confirmed':'no longer current';
+    await page.waitForFunction(expected=>document.querySelector('#toast-message').textContent.includes(expected),expected,{timeout:5000});
+    assert.equal(await page.locator('#toast').getAttribute('data-notification-type'),mode==='success'?'success':'error');
+    assert.equal(writes,1);
+    assert.equal(starts,1,'No automatic reacquisition');page.off('request',countStart);
+    const view=await page.evaluate(({id,key,isRack,isQuick})=>({focus:document.activeElement.id,
+        sameDraft:window.completionDraft===document.querySelector('#device-editor-form'),samePage:window.completionPage===document.querySelector('#main-content').firstElementChild,
+        saved:isRack?appState.devices.find(d=>d.id===id).rackUStart===3:isQuick?appState.devices.find(d=>d.id===id).typeDetails[key]===false:appState.devices.find(d=>d.id===id).name==='Completed '+id
+    }),{id,key:software.key,isRack,isQuick});
+    assert.deepEqual(view,{focus:'dev-name',sameDraft:true,samePage:true,saved:mode!=='failure'});
+    assert.equal(await name.inputValue(),'Unrelated '+kind+' '+mode);
+    assert.equal(await name.getAttribute('aria-invalid'),null);
+    assert.ok(await page.evaluate(()=>window.completionFeedback===document.querySelector('.device-editor-dialog [data-device-editor-feedback]').textContent));
+    assert.deepEqual(rows(),currentRows);
+    await page.unroute(savePath,handler);
+    if(mode==='refresh-failure')await page.unroute('**/api/inventory/state',failRefresh);
+    const saved=(await state(page)).devices.find(d=>d.id===id);
+    assert.equal(isRack?saved.rackUStart===3:isQuick?saved.typeDetails[software.key]===false:saved.name==='Completed '+id,mode!=='failure');
+    await page.evaluate(()=>closeModal(true));
+    if(successor)assert.deepEqual(await post(cancelPath,{deviceId:id,reservationId:successor.reservationId,section:isRack?'Racks':'Devices'}),{status:'released'});
+    if(isRack){
+      const grant=await post('/api/devices/edit/start',{deviceId:id,reservationVersion:1,section:'Racks'});
+      await post('/api/devices/edit/save',{deviceId:id,reservationId:grant.reservationId,revision:grant.revision,section:'Racks',record:{...saved,rackUStart:10+2*['success','failure','unknown','refresh-failure'].indexOf(mode),rackUEnd:10+2*['success','failure','unknown','refresh-failure'].indexOf(mode)}});
+    }
+    console.log('Held '+kind+' '+mode+': current view, inventory, focus and exact cleanup passed.');
+  }
+}
+
 async function checkInventoryAndDuplication({page,context,address}) {
   await checkLateDeviceOpening({page});
   // Exercise the real optional supplier controls with their required feature enabled.
@@ -2346,7 +2536,7 @@ async function prepareSwitchMovements(session) {
 }
 
 module.exports.runNative = () => run(checkNativeDevices).then(()=>run(checkDeviceTypeFilterOrdering,{prepare:prepareDeviceTypeFilter}));
-if (require.main === module) run(checkDeviceTypeFilterOrdering,{prepare:prepareDeviceTypeFilter}).then(()=>run(checkDevices)).then(()=>run(checkReservationRecovery)).then(()=>run(checkSimpleStorage)).then(()=>run(checkSwitchPoe,{prepare:prepareSwitchMovements})).then(()=>run(checkPersistedTabletHardware)).catch(error => {console.error(error); process.exitCode = 1;});
+if (require.main === module) run(checkDeviceTypeFilterOrdering,{prepare:prepareDeviceTypeFilter}).then(()=>run(checkDevices)).then(()=>run(checkReservationRecovery)).then(()=>run(checkDeletionCompletion)).then(()=>run(checkRelatedDeviceCompletion)).then(()=>run(checkSimpleStorage)).then(()=>run(checkSwitchPoe,{prepare:prepareSwitchMovements})).then(()=>run(checkPersistedTabletHardware)).catch(error => {console.error(error); process.exitCode = 1;});
 
 module.exports.checkDevices=checkDevices;
 module.exports.checkRequiredDeviceName=checkRequiredDeviceName;
@@ -2378,3 +2568,7 @@ module.exports.checkVirtualMachines=checkVirtualMachines;
 module.exports.checkReservationOwnership=checkReservationOwnership;
 
 module.exports.checkReservationRecovery=checkReservationRecovery;
+
+module.exports.checkDeletionCompletion=checkDeletionCompletion;
+
+module.exports.checkRelatedDeviceCompletion=checkRelatedDeviceCompletion;
