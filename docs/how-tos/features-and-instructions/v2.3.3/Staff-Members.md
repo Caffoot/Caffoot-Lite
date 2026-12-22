@@ -64,7 +64,7 @@ An active Staff Member with a linked active login can show their current profile
 
 Names allow up to 100 characters each; Job Title 120, Telephone Number 100, Location 200 and Email Address 254. Enter ordinary text on one line; do not paste tabs or line breaks. If you enter an email address, use a valid address such as `alex.morgan@example.org`; `alex@` is invalid. Existing migrated blank names may remain blank until the true name is known.
 
-**Cancel** or **Back To Staff Members** leaves without saving. If you have changed the form, choose **Keep Editing** or **Discard Changes** before leaving. If validation rejects a save, correct the identified field and try again. Record-wide problems appear once for the form. A failed save does not leave a partial Staff record.
+**Cancel** or **Back To Staff Members** leaves without saving. If you have changed the form, choose **Keep Editing** or **Discard Changes** before leaving. If validation rejects a save, correct the identified fields and try again. Each independent field error remains until its value is corrected or checked again. Record-wide problems appear once for the form. A failed save does not leave a partial Staff record.
 
 For a fictional example, create **Alex Morgan**, select **Accounts**, enter `alex.morgan@example.org`, leave Create Caffoot Login off and save. Alex can now receive eligible equipment but has no credentials and cannot open My Equipment. Department membership has granted no application access.
 

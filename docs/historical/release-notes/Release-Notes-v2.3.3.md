@@ -18,6 +18,7 @@ No new features have been introduced, and the database structure remains unchang
 - Staff Member, Department and Lifecycle Settings saves now tell you when the change was saved but the view needs reloading.
 - More validation messages point to the affected field or choice. This includes Network Range, reporting dates, Device storage entries and equipment return quantities. Working Hours shows an error beside each invalid day. Correcting or closing a day clears only its own local error; errors from a rejected server save remain until the details are checked again. Account and outgoing email forms also show each missing or invalid field separately.
 - Improved keyboard focus in Audit Trail details, searchable choices and Device storage controls.
+- Device, IPAM, Rack, Lifecycle, Staff, Supplier, Stock and Ticket forms now show independent errors beside each invalid field or related group. Correcting one local problem does not hide another. Keyboard focus goes to the first invalid visible control. Names consisting only of spaces no longer clear required-name messages.
 
 - Out-of-date Catalogue, Rack and IP address reviews now tell you to check the latest record before trying again, rather than displaying an unrelated server error.
 - Rack moves, unassignment and deletion now give one message if the save cannot be confirmed. Check the saved record before trying again.
@@ -54,12 +55,14 @@ No new features have been introduced, and the database structure remains unchang
 - If you try to add a location without a name, the message appears beside New Location Name and puts keyboard focus there.
 
 - Dependent Device copy and network address choices stay in sync with available options, including their searchable controls and keyboard feedback. Each invalid copy field retains its own message while you correct other rows.
-- Personal Views retain the current form during a pending change. Reload Views restores keyboard focus to the retry button or selector, including when the first load fails. Late results cannot replace newer saved-view information or repeat a write; if the result is uncertain, reload and check the current list before trying again.
+- Older results from opening Device, address-link and Rack removal forms cannot replace a newer form or draft. Reload Source in Device duplication waits for the current request and does not overwrite another draft.
+- Personal Views retain the current form during a pending change. Reload Views restores keyboard focus to the retry button or selector, including when the first load fails. Late results cannot replace newer saved-view information or repeat a write. An older reload cannot take focus from a new visit, and an interrupted or discarded reload leaves a usable way to retry; if the result is uncertain, reload and check the current list before trying again.
 
 - Reopening **Get From Stock** keeps the current batch visible. If that batch has changed or is no longer available, review the choice before saving. Choosing **Use Direct Device Add** continues without consuming stock.
 
 ## IPAM
 
+- Add and Edit Network Range show one specific CIDR message; correcting the range does not hide independent errors. IPv4 and IPv6 gateway, address block, bulk and subnet-generation rules are unchanged.
 - Bulk Edit IP Range and Record Address show invalid addresses beside the field that needs correcting. The error remains visible until the input is checked again.
 - Clearer messages when a subnet or its linked records change during a deletion review. If the review is out of date, nothing is deleted.
 - If changes to selected IP addresses are saved but the display cannot refresh, the message tells you to reload the page.
@@ -94,6 +97,7 @@ No new features have been introduced, and the database structure remains unchang
 
 ## Settings And Service Desk
 
+- Both IT Create Ticket paths identify all independent missing entries and focus Ticket Category before equipment or requester when Category is the first invalid field. The order of fields and access checks is unchanged.
 - If Outgoing Email Settings cannot load, you can retry without leaving the page. The settings stay locked until they load. If a test send cannot be confirmed, the message distinguishes that from a settings save.
 - Email Templates and Company Branding retain applicable feedback while corrections are checked.
 - When you insert an email link, the error stays beside Link Address until the address is valid. The field shows its invalid state without hiding keyboard focus.
@@ -132,12 +136,14 @@ No new features have been introduced, and the database structure remains unchang
 
 ## Sign In And Setup
 
+- Incorrectly formatted authenticator and password recovery codes show a persistent local message before submission. Existing sign-in limits and private recovery responses remain unchanged.
 - During first-time setup, a reserved name is explained beside **Username**. The error stays visible if another reserved name is entered, and keyboard focus remains distinct from the red error border.
 
 - If Sign In loses its connection, it gives a plain-language message rather than a browser error. Missing required entries during Sign In, setup and password recovery show persistent feedback beside the relevant field.
 
 ## Help And Guides
 
+- Selecting a different legacy inventory file supersedes the earlier pending review, even if the new file is invalid. Leaving the review protects unrelated drafts. Inventory replacement still requires the existing explicit confirmation.
 - Improved sign-in and authenticator troubleshooting guidance.
 - Clarified the differences between password recovery and administrator account recovery. The recovery command now gives useful guidance when it cannot open or read the database.
 - My Account explains when files kept outside the default data folder need a separate backup.
@@ -148,8 +154,11 @@ No new features have been introduced, and the database structure remains unchang
 
 ## Technical Maintenance
 
-- Corrected database version information within the technical documentation.
-- Updated development and testing records.
+- Corrected database version, IPv4 and IPv6 gateway and migration 29/35 information within the technical documentation.
+- Docker checks now watch changes to the effective `Dockerfile.dockerignore` on both pushes and pull requests. Release preflight requires the exact application backup Help destination and section alongside the existing immutable guide checks.
+- Removed an unused export dispatcher action without changing the supported Dashboard CSV and Audit JSON downloads. Strengthened the Saved Views regression to observe every write throughout recovery.
+- Applied existing descriptive naming and shared-configuration conventions, without changing values, lookups or visual styling.
+- Updated development and testing records, corrected a historical Device Hardware illustration reference without changing the illustration, and removed obsolete internal comments without changing styling.
 - Consolidated identical account and appearance rules without removing declarations needed for existing layouts.
 
 The database remains at schema version 37.

@@ -75,7 +75,7 @@ Have the actual equipment, delivery information and any completed checks availab
 9. Review **Receipt Summary**: **New Physical Stock**, **Ready To Issue** and **Awaiting Checks** must describe the actual delivery. These are proposed figures until saved.
 10. Choose **Record Receipt**. On success, the application reports that the stock receipt was recorded and opens **Receipt History**. Check the new entry before recording another delivery.
 
-If the form identifies a field that needs correction, focus moves there and the other receipt details stay in your draft. A save failure affecting the whole receipt appears as a form message.
+If the form identifies fields that need correction, focus moves to the first invalid visible control and the other receipt details stay in your draft. Correct each field beside its message. A save failure affecting the whole receipt appears as a form message.
 
 A successful receipt adds every received unit to Physically Held. Only explicitly confirmed units become Ready To Issue; the remainder stays Awaiting Checks. Saving retains the original delivery information and responsible account. It does not create a Device, allocate networking, assign a recipient or change another Device's operational Status.
 

@@ -19,7 +19,7 @@ Steve approved the [consolidated IPAM implementation](https://github.com/Caffoot
 
 A group has a trimmed nonblank name (maximum 120 characters, unique by Unicode case folding) and optional description (maximum 500). An addressable subnet may reference one real group through optional `networkGroupId`; omission means ungrouped. Containers, reserved ranges and loopbacks cannot have memberships. Existing `parentId` still means CIDR containment and determines the VLAN domain independently.
 
-New addressable subnets require `gatewayState`: `configured`, `none` or `unknown`. Configured requires a usable IPv4 gateway; the other states omit `gateway`. Existing records without the state retain their stored bytes: a valid gateway reads as configured and an older permitted blank VPN gateway reads as unknown. Invalid legacy data still fails integrity checks. Saving an explicit edit can record the state; rendering and migration do not bulk-convert it.
+New addressable subnets require `gatewayState`: `configured`, `none` or `unknown`. Configured requires a usable gateway in the subnet’s address family (IPv4 or IPv6); the other states omit `gateway`. Existing records without the state retain their stored bytes: a valid gateway reads as configured and an older permitted blank VPN gateway reads as unknown. Invalid legacy data still fails integrity checks. Saving an explicit edit can record the state; rendering and migration do not bulk-convert it.
 
 Group mutations compare the expected group and complete member snapshots inside `BEGIN IMMEDIATE`, recheck IPAM Edit and commit storage and audit together. Deletion removes the group reference from each member, preserving all subnet identities, parent links, VLANs, Devices and allocations. Subnet mutation paths validate group references through live integrity checks. Both subnet save routes compare effective DHCP bounds and the actual excluded gateway, and require reviewed address types if eligibility changes. Releasing a prior gateway's implicit protection requires explicit confirmation tied to the expected subnet. Existing owners and real claims are retained, with conflicting new gateways rejected.
 
@@ -131,9 +131,9 @@ Existing schema markers are not proof that every table, index and trigger is
 correct: stock, assignment, association, handover, shared-custody and read-receipt
 validators inspect their actual definitions and relationships.
 
-The schema-29 table rebuild is a special case. The outer initialiser temporarily
-disables foreign-key enforcement before starting the transaction when that
-rebuild is required, and restores it afterwards. `replace_table` copies original
+The table rebuilds in migrations 29 and 35 are special cases. The outer initialiser
+temporarily disables foreign-key enforcement before starting the transaction when
+either rebuild is required, and restores it afterwards. `replace_table` copies original
 columns, compares both directions with `EXCEPT`, preserves the AUTOINCREMENT
 high-water mark and recreates dependent objects. Relationship validation remains
 part of the upgrade. Ordinary request connections enable foreign keys.
