@@ -61,7 +61,8 @@ base = "https://api.github.com/repos/Caffoot/Caffoot-Lite"
 
 def get(path):
     request = urllib.request.Request(base + path, headers={
-        "Accept": "application/vnd.github+json", "User-Agent": "Caffoot-Recovery"
+        "Accept": "application/vnd.github+json", "User-Agent": "Caffoot-Recovery",
+        "Cache-Control": "no-cache, max-age=0", "Pragma": "no-cache"
     })
     with urllib.request.urlopen(request, timeout=15) as response:
         # A paginated PR result cannot establish uniqueness.
@@ -161,6 +162,7 @@ def registry_get(path, expected=None, manifest=False):
         "Authorization": "Bearer " + token,
         "Accept": "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json",
         "User-Agent": "Caffoot-Recovery",
+        "Cache-Control": "no-cache, max-age=0", "Pragma": "no-cache",
     })
     with urllib.request.urlopen(request, timeout=15) as response:
         raw = response.read(2 * 1024 * 1024 + 1)
