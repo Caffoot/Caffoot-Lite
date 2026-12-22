@@ -7390,7 +7390,7 @@ function openIpModal(ip) {
                         const reload=document.createElement('button');reload.type='button';reload.className='btn btn-outline';reload.textContent='Reload Source';
                         reload.onclick=async()=>{try{const fresh=await deviceDuplicationBridge.post('/api/devices/duplicate/preview',{sourceId:preview.sourceId});reconcileDuplicationNetworks(draft,fresh);draft.preview=fresh;draft.blocked=false;draft.operationId=crypto.randomUUID();draft.uncertain=false;draft.payload=null;draft.step='rows';renderDeviceDuplication();}catch(error){duplicationError(error.message);}};
                         form.querySelector('.device-review-footer').append(reload);draft.blocked=true;
-                    }else if(error.row!==undefined){draft.step='rows';renderDeviceDuplication();duplicationError(error.message,error.row,error.field);}
+                    }else if(error.row!==undefined){draft.uncertain=false;draft.payload=null;draft.operationId=crypto.randomUUID();draft.step='rows';renderDeviceDuplication();duplicationError(error.message,error.row,error.field);}
                     else{draft.uncertain=false;duplicationError(error.message);}
                 }finally{if(form.isConnected){delete form.dataset.saving;form.querySelectorAll('button').forEach(button=>button.disabled=false);if(draft.blocked)form.querySelector('button[type="submit"]').disabled=true;if(draft.uncertain||draft.blocked)form.querySelector('[data-duplicate-back]').disabled=true;}}
             };

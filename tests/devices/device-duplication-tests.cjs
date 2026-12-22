@@ -57,6 +57,42 @@ async function checkDuplication({page,context,address}){
   const after=await state(page),copies=after.devices.filter(row=>row.name.startsWith('Fictional Batch Copy'));
   assert.equal(copies.length,2);assert.ok(copies.every(row=>row.status==='Active'&&!row.serialNumber&&!row.primaryIp&&!row.notes));
   assert.deepEqual(after.devices.find(row=>row.id==='duplicate-source'),original);
+  // A definitive rejection after an uncertain response ends that frozen operation.
+  await open();await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  await page.locator('#duplicate-0-name').fill(original.name);
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  const retryPayloads=[];
+  const countBeforeRetry=(await state(page)).devices.length;
+  await page.route('**/api/devices/duplicate',async route=>{
+    retryPayloads.push(route.request().postDataJSON());
+    if(retryPayloads.length===1){await route.abort('failed');return;}
+    const response=await route.fetch();
+    assert.equal(response.status(),retryPayloads.length===2?400:200,await response.text());
+    await route.fulfill({response});
+  });
+  await page.getByRole('button',{name:'Create Devices',exact:true}).click();
+  await page.locator('#duplication-error').waitFor({state:'visible'});
+  assert.match(await page.locator('#duplication-error').innerText(),/Completion is uncertain/);
+  assert.ok(await page.getByRole('button',{name:'Back',exact:true}).isDisabled());
+  await page.getByRole('button',{name:'Create Devices',exact:true}).click();
+  await page.locator('#duplicate-0-name-error').waitFor({state:'visible'});
+  assert.deepEqual(retryPayloads[0],retryPayloads[1]);
+  assert.equal((await state(page)).devices.length,countBeforeRetry);
+  assert.equal(await page.locator('#duplicate-0-name').inputValue(),original.name);
+  assert.equal(await page.locator('#duplicate-0-name').evaluate(e=>e===document.activeElement),true);
+  await page.locator('#duplicate-0-name').fill('Fictional Corrected Copy');
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  assert.ok(await page.getByText('Fictional Corrected Copy',{exact:true}).isVisible());
+  await page.getByRole('button',{name:'Create Devices',exact:true}).click();
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  await page.unroute('**/api/devices/duplicate');
+  assert.equal(retryPayloads.length,3);
+  assert.equal(retryPayloads[2].rows[0].name,'Fictional Corrected Copy');
+  assert.notEqual(retryPayloads[2].operationId,retryPayloads[1].operationId);
+  const recovered=await state(page);
+  assert.equal(recovered.devices.length,countBeforeRetry+1);
+  assert.equal(recovered.devices.filter(row=>row.name==='Fictional Corrected Copy').length,1);
+  assert.deepEqual(recovered.devices.find(row=>row.id==='duplicate-source'),original);
   // The transport uses the retained Origin/CSRF and duplicate-key guards.
   const denied=await context.request.post(address+'/api/devices/duplicate/preview',{headers:{Origin:address},data:{sourceId:'duplicate-source'}});assert.equal(denied.status(),403);
   const repeated=await context.request.post(address+'/api/devices/duplicate/preview',{headers:{...headers,'Content-Type':'application/json'},data:'{"sourceId":"duplicate-source","sourceId":"duplicate-source"}'});assert.equal(repeated.status(),400);
