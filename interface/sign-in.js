@@ -82,7 +82,12 @@ function showAuthFieldFeedback(field, hint, message=''){
  if(invalid) {
   field.setAttribute('aria-invalid','true');descriptions.add(hint.id);
  }else{
-  field.removeAttribute('aria-invalid');descriptions.delete(hint.id);
+  descriptions.delete(hint.id);
+  const otherError=[...descriptions].some(id=>{
+   const message=getAuthElement(id);
+   return message?.matches('.auth-field-error:not([hidden])')&&message.textContent.trim();
+  });
+  if(!otherError)field.removeAttribute('aria-invalid');
  }
  if(descriptions.size)field.setAttribute('aria-describedby',[...descriptions].join(' '));
  else field.removeAttribute('aria-describedby');
@@ -90,19 +95,29 @@ function showAuthFieldFeedback(field, hint, message=''){
  hint.textContent=message;
 }
 const setupPassword=getAuthElement('password'), setupConfirmation=getAuthElement('confirm-password'), setupMatchError=getAuthElement('message');
+const changePassword=getAuthElement('new-password'),changeConfirmation=getAuthElement('confirm-new-password');
 const recoveryPassword=getAuthElement('recovery-confirm-form').elements.password,
  recoveryConfirmation=getAuthElement('recovery-confirm-form').elements.confirmPassword,
  recoveryMatchError=getAuthElement('recovery-confirm-password-error');
-for(const [password,confirmation,hint] of [[setupPassword,setupConfirmation,setupMatchError],[recoveryPassword,recoveryConfirmation,recoveryMatchError]])
- for(const field of [password,confirmation])field.addEventListener('input',()=>{
-  if((confirmation.getAttribute('aria-describedby')||'').split(/\s+/).includes(hint.id)&&password.value===confirmation.value)showAuthFieldFeedback(confirmation,hint);
- });
-getAuthElement('username').addEventListener('input',()=>{
- const field=getAuthElement('username');
- if(mode==='setup'&&(field.getAttribute('aria-describedby')||'').split(/\s+/).includes(setupMatchError.id)&&!isReservedAccountName(field.value)&&field.value.trim())
-  showAuthFieldFeedback(field,setupMatchError);
-});
+const passwordPairs=[[setupPassword,setupConfirmation,setupMatchError],
+ [changePassword,changeConfirmation,setupMatchError],[recoveryPassword,recoveryConfirmation,recoveryMatchError]];
+
 const requiredAuthFeedback=new Map();
+function authRequiredMessage(field){
+ return field.validity.valueMissing?'Complete this required field.':
+  field.form.id==='recovery-confirm-form'?'Enter the eight-digit recovery code.':'Enter the six-digit authenticator code.';
+}
+function showRequiredAuthFeedback(field){
+ if(!requiredAuthFeedback.has(field)){
+  const hint=document.createElement('small');
+  hint.className='auth-field-error';
+  hint.id=field.form.id+'-required-'+(field.id||field.name);
+  hint.setAttribute('role','alert');
+  field.closest('label').after(hint);
+  requiredAuthFeedback.set(field,hint);
+ }
+ showAuthFieldFeedback(field,requiredAuthFeedback.get(field),authRequiredMessage(field));
+}
 function clearRequiredAuthFeedback(field){
  const feedback=requiredAuthFeedback.get(field);
  if(!feedback)return;
@@ -110,38 +125,47 @@ function clearRequiredAuthFeedback(field){
  showAuthFieldFeedback(field,feedback);
  feedback.remove();
 }
+function retireObsoletePasswordMismatch(password,confirmation,hint){
+ if(!(confirmation.getAttribute('aria-describedby')||'').split(/\s+/).includes(hint.id))return;
+ if(password.value&&confirmation.value&&password.value!==confirmation.value&&confirmation.willValidate)return;
+ showAuthFieldFeedback(confirmation,hint);
+ // A submitted mismatch cannot still be true when either required value is
+ // blank. Give the now-missing field its own existing required message.
+ for(const field of [password,confirmation])
+  if(field.willValidate&&field.validity.valueMissing)showRequiredAuthFeedback(field);
+}
+for(const [password,confirmation,hint] of passwordPairs)
+ for(const field of [password,confirmation])field.addEventListener('input',()=>retireObsoletePasswordMismatch(password,confirmation,hint));
+function retireObsoleteReservedName(){
+ const field=getAuthElement('username');
+ if(mode==='setup'&&(field.getAttribute('aria-describedby')||'').split(/\s+/).includes(setupMatchError.id)&&!isReservedAccountName(field.value)&&(!field.value||field.value.trim())){
+  showAuthFieldFeedback(field,setupMatchError);
+  if(field.willValidate&&field.validity.valueMissing)showRequiredAuthFeedback(field);
+ }
+}
+getAuthElement('username').addEventListener('input',retireObsoleteReservedName);
 for(const id of ['form','recovery-request-form','recovery-confirm-form']){
  const form=getAuthElement(id);
  form.addEventListener('invalid',event=>{
   const field=event.target;
   if(!field.validity.valueMissing&&!field.validity.patternMismatch)return;
   event.preventDefault();
-  if(!requiredAuthFeedback.has(field)){
-   const hint=document.createElement('small');
-   hint.className='auth-field-error';
-   hint.id=id+'-required-'+(field.id||field.name);
-   hint.setAttribute('role','alert');
-   field.closest('label').after(hint);
-   requiredAuthFeedback.set(field,hint);
-  }
-  const hint=requiredAuthFeedback.get(field);
-  const message=field.validity.valueMissing?'Complete this required field.':
-   field.form.id==='recovery-confirm-form'?'Enter the eight-digit recovery code.':'Enter the six-digit authenticator code.';
-  showAuthFieldFeedback(field,hint,message);
+  for(const [password,confirmation,hint] of passwordPairs)
+   if(confirmation.form===form)retireObsoletePasswordMismatch(password,confirmation,hint);
+  if(form.id==='form')retireObsoleteReservedName();
+  showRequiredAuthFeedback(field);
   if([...form.elements].find(control=>control.willValidate&&!control.validity.valid)===field)field.focus();
  },true);
  form.addEventListener('input',event=>{
   if(event.target.validity&&event.target.validity.valid)clearRequiredAuthFeedback(event.target);
-  else if(requiredAuthFeedback.has(event.target)){
-   const field=event.target;
-   showAuthFieldFeedback(field,requiredAuthFeedback.get(field),field.validity.valueMissing?'Complete this required field.':field.form.id==='recovery-confirm-form'?'Enter the eight-digit recovery code.':'Enter the six-digit authenticator code.');
-  }
+  else if(requiredAuthFeedback.has(event.target))showRequiredAuthFeedback(event.target);
  });
 }
 function display(){
  for(const field of [...requiredAuthFeedback.keys()])if(field.form===getAuthElement('form'))clearRequiredAuthFeedback(field);
  showAuthFieldFeedback(getAuthElement('username'),setupMatchError);
  showAuthFieldFeedback(setupConfirmation,setupMatchError);
+ showAuthFieldFeedback(changeConfirmation,setupMatchError);
  getAuthElement('password-recovery').hidden=!['login','login-mfa'].includes(mode);
  if(getAuthElement('password-recovery').hidden){resetRecoveryFlow();getAuthElement('password-recovery').open=false;}
  const welcomeIsVisible=mode==='setup'&&!setupWelcomeAcknowledged;
@@ -246,7 +270,8 @@ getAuthElement('form').addEventListener('submit',async e=>{
    mode='complete';display();
  }else if(mode==='change-password'){
    const password=getAuthElement('new-password').value,confirmation=getAuthElement('confirm-new-password').value;
-   if(password!==confirmation){getAuthElement('confirm-new-password').focus();throw Error('The passwords do not match.');}
+   if(password!==confirmation){showAuthFieldFeedback(changeConfirmation,setupMatchError,'The passwords do not match.');changeConfirmation.focus();return;}
+   showAuthFieldFeedback(changeConfirmation,setupMatchError);
    try{
      await request('/api/login/change-password',{proof:passwordChangeProof,password,confirmation});
    }catch(error){
