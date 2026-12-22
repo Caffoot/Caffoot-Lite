@@ -736,22 +736,22 @@ async function checkDeletionCompletion({page,context,address,python,tmp},only=nu
   };
   const rows=()=>JSON.parse(python("import sqlite3,json,sys; db=sqlite3.connect(sys.argv[1]); print(json.dumps(db.execute('SELECT * FROM device_edit_reservations ORDER BY device_id').fetchall()))",[path.join(tmp,'inventory.sqlite3')]));
   const deletePath='**/api/devices/delete',cancelPath='/api/devices/edit/cancel';
-  for(const mode of only?[only]:['success','success-before-commit','failure','unknown','unknown-no-read','refresh-failure','unknown-refresh-failure','legacy']){
+  for(const mode of only?[only]:['success','success-before-commit','failure','unknown','unknown-no-read','refresh-failure','unknown-refresh-failure','legacy','cleanup-loss','unknown-cleanup-loss','failure-cleanup-loss']){
     const id='deletion-completion-'+mode,other='visual-device-4';
-    const unknown=mode.startsWith('unknown'),readFailure=mode.endsWith('refresh-failure'),noRead=mode==='unknown-no-read',legacy=mode==='legacy',beforeCommit=mode==='success-before-commit';
+    const failed=mode.startsWith('failure'),unknown=mode.startsWith('unknown'),readFailure=mode.endsWith('refresh-failure'),noRead=mode==='unknown-no-read',legacy=mode==='legacy',beforeCommit=mode==='success-before-commit',cleanupLoss=mode.endsWith('cleanup-loss');
     await post('/api/devices/create',{record:{id,name:id,type:'Desktop',status:'Active',mountType:'On A Desk',location:'Office',primaryIp:'',typeDetails:{}}});
     await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
-    await page.setViewportSize({width:mode==='failure'||mode==='unknown'?390:1440,height:950});
-    await page.evaluate(mode=>caffootSetTheme(mode==='failure'||mode==='refresh-failure'?'dark':'light'),mode);
+    await page.setViewportSize({width:failed||mode==='unknown'?390:1440,height:950});
+    await page.evaluate(mode=>caffootSetTheme(mode.startsWith('failure')||mode==='refresh-failure'?'dark':'light'),mode);
     await page.evaluate(({id,legacy})=>{switchTab('devices');if(!legacy)openDeviceDetailView(id);},{id,legacy});
     if(!legacy)await page.waitForFunction(()=>!document.querySelector('[data-action="delete-device-from-details"]').disabled);
     let release,observed;const gate=new Promise(r=>release=r),started=new Promise(r=>observed=r);
     let requests=0,oldProof,successor;
     const handler=async route=>{
       requests++;oldProof=route.request().postDataJSON().reservationId;
-      if(mode==='failure')successor=await post('/api/devices/edit/start',{deviceId:id,reservationVersion:1});
+      if(failed)successor=await post('/api/devices/edit/start',{deviceId:id,reservationVersion:1});
       if(beforeCommit){observed();await gate;}
-      const reply=await route.fetch();assert.equal(reply.status(),mode==='failure'?409:200,await reply.text());
+      const reply=await route.fetch();assert.equal(reply.status(),failed?409:200,await reply.text());
       if(!beforeCommit){observed();await gate;}
       if(unknown)await route.abort('failed');else await route.fulfill({response:reply});
     };
@@ -759,10 +759,20 @@ async function checkDeletionCompletion({page,context,address,python,tmp},only=nu
     const countStart=request=>{if(request.url().endsWith('/api/devices/edit/start')&&request.postDataJSON()?.deviceId===id)starts++;};
     page.on('request',countStart);
     await page.route(deletePath,handler);
+    let oldCancels=0;
+    const cleanupHandler=async route=>{
+      if(route.request().postDataJSON().reservationId!==oldProof){await route.continue();return;}
+      oldCancels++;
+      if(cleanupLoss){const response=await route.fetch();assert.equal(response.status(),200);assert.deepEqual(await response.json(),{status:'not_current'});await route.abort('failed');}
+      else await route.continue();
+    };
+    await page.route('**'+cancelPath,cleanupHandler);
     page.once('dialog',dialog=>dialog.accept());
     // No active template emits the older no-origin action. Exercise its
     // retained function contract separately, not as a live navigation path.
-    if(legacy)await page.evaluate(id=>{void deleteDevice(id);},id);
+    let operation;
+    if(cleanupLoss)operation=page.evaluate(id=>deleteDevice(id,document.querySelector('[data-action="delete-device-from-details"]')),id);
+    else if(legacy)await page.evaluate(id=>{void deleteDevice(id);},id);
     else await page.locator('[data-action="delete-device-from-details"]').click();
     await started;
     // The server can have advanced since the old optimistic snapshot.
@@ -782,12 +792,22 @@ async function checkDeletionCompletion({page,context,address,python,tmp},only=nu
       window.completionDraft=document.querySelector('#device-editor-form');window.completionPage=document.querySelector('#main-content').firstElementChild;
       window.completionFeedback=window.completionDraft.closest('.device-editor-dialog').querySelector('[data-device-editor-feedback]').textContent;
     });
-    const refreshed=page.waitForResponse(r=>r.url().endsWith(cancelPath)&&r.request().method()==='POST'&&r.request().postDataJSON().reservationId===oldProof);
+    const rejected=failed||unknown;
+    const refreshed=rejected&&!cleanupLoss?page.waitForResponse(r=>r.url().endsWith(cancelPath)&&r.request().method()==='POST'&&r.request().postDataJSON().reservationId===oldProof):null;
     const failRefresh=route=>route.fulfill({status:503,contentType:'text/html',body:'Unavailable'});
     if(readFailure)await page.route('**/api/inventory/state',failRefresh);
     release();
-    const cancellation=await refreshed;
-    assert.deepEqual(await cancellation.json(),{status:'not_current'});
+    if(operation){
+      assert.equal(await operation,!rejected);
+      const message=await page.locator('#toast-message').textContent();
+      assert.ok(rejected?(unknown?message.includes('The result could not be confirmed'):message.includes('no longer current'))&&message.includes('Unable to confirm that the edit reservation was released'):message==='Device deleted.',message);
+    }
+    if(refreshed)assert.deepEqual(await (await refreshed).json(),{status:'not_current'});
+    await page.waitForFunction(({unknown,failed,readFailure,cleanupLoss})=>{
+      const message=document.querySelector('#toast-message').textContent;
+      return unknown?message.includes('The result could not be confirmed')&&(!cleanupLoss||message.includes('Unable to confirm that the edit reservation was released')):failed?message.includes('no longer current')&&(!cleanupLoss||message.includes('Unable to confirm that the edit reservation was released')):readFailure?message.includes('Device deleted. Reload the page'):message==='Device deleted.';
+    },{unknown,failed:failed,readFailure,cleanupLoss},{timeout:5000});
+    assert.equal(oldCancels,rejected?1:0,'Never cancel a confirmed consumed grant; failed/unknown results release only the original grant');
     assert.equal(requests,1,'No repeated delete');
     assert.equal(starts,1,'No automatic reacquisition');page.off('request',countStart);
     assert.equal(await name.inputValue(),'Unrelated unsaved '+mode);
@@ -796,17 +816,17 @@ async function checkDeletionCompletion({page,context,address,python,tmp},only=nu
       sameDraft:window.completionDraft===document.querySelector('#device-editor-form'),
       samePage:window.completionPage===document.querySelector('#main-content').firstElementChild,
       name:appState.devices.find(d=>d.id==='visual-device-4').name,exists:appState.devices.some(d=>d.id===id)}),id);
-    assert.deepEqual(view,{focus:'dev-name',sameDraft:true,samePage:true,name:freshName,exists:mode==='failure'},
+    assert.deepEqual(view,{focus:'dev-name',sameDraft:true,samePage:true,name:freshName,exists:failed},
       'Newer authoritative inventory, page, draft and focus must survive');
     assert.deepEqual(rows(),beforeCommit?currentRows.filter(row=>row[0]!==id):currentRows,'Exact old cancellation must leave successor grants intact');
     assert.equal(await name.getAttribute('aria-invalid'),null);
     assert.ok(await page.evaluate(()=>window.completionFeedback===document.querySelector('.device-editor-dialog [data-device-editor-feedback]').textContent));
-    const expected=mode==='failure'?'no longer current':unknown?'The result could not be confirmed':readFailure?'Device deleted. Reload the page':'Device deleted.';
+    const expected=failed?'no longer current':unknown?'The result could not be confirmed':readFailure?'Device deleted. Reload the page':'Device deleted.';
     assert.ok((await page.locator('#toast-message').textContent()).includes(expected),await page.locator('#toast-message').textContent());
-    assert.equal(await page.locator('#toast').getAttribute('data-notification-type'),mode==='failure'||unknown||readFailure?'error':'success');
-    await page.unroute(deletePath,handler);
+    assert.equal(await page.locator('#toast').getAttribute('data-notification-type'),failed||unknown||readFailure?'error':'success');
+    await page.unroute(deletePath,handler);await page.unroute('**'+cancelPath,cleanupHandler);
     if(readFailure)await page.unroute('**/api/inventory/state',failRefresh);
-    assert.equal((await state(page)).devices.some(d=>d.id===id),mode==='failure');
+    assert.equal((await state(page)).devices.some(d=>d.id===id),failed);
     await page.evaluate(()=>closeModal(true));
     if(successor)assert.deepEqual(await post(cancelPath,{deviceId:id,reservationId:successor.reservationId}),{status:'released'});
     console.log('Held Device deletion '+mode+': authoritative inventory, newer draft, focus and exact cleanup passed.');

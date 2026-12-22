@@ -11550,6 +11550,7 @@ function openIpModal(ip) {
             try { grant=await devicePersistenceBridge.reserveForDelete(deviceId,ownsReview); }
             catch (error) { if(ownsReview()||error.outcomeUnknown)showNotification(error.message, 'error'); return; }
             if(!grant)return;
+            let outcome;
             try {
             if (!ownsReview()) return;
             const device=getDeviceById(deviceId);
@@ -11582,10 +11583,14 @@ function openIpModal(ip) {
             }
             for(const ip of reserved)if(appState.ipAllocations[ip])appState.ipAllocations[ip].reservedForDeviceId='';
             appState.devices=appState.devices.filter(d=>d.id!==deviceId);
-            const deleted = await devicePersistenceBridge.remove(before,deviceId,grant,optimisticState,ownsReview);
-            if (deleted && origin && ownsReview()) closeModal(true);
-            return deleted;
-            } finally { await devicePersistenceBridge.cancelDelete(grant); }
+            outcome=await devicePersistenceBridge.remove(before,deviceId,grant,optimisticState,ownsReview);
+            if (outcome.deleted && origin && ownsReview()) closeModal(true);
+            return outcome.deleted;
+            } finally {
+                // A confirmed deletion consumes its reservation in the same save.
+                // Only an uncompleted or unconfirmed deletion needs exact cleanup.
+                if(!outcome?.deleted)await devicePersistenceBridge.cancelDelete(grant,outcome?.message);
+            }
             } finally {
                 if (origin?.isConnected) origin.disabled = false;
             }
@@ -14849,8 +14854,9 @@ void (async () => {
   async function removeDevice(beforeJson,deviceId,grant,optimisticState,ownsReview) {
     if (pendingSave) {
       if(appState===optimisticState)appState=JSON.parse(beforeJson);
-      showNotification('Another save is in progress. Device was not deleted.', 'error');
-      return false;
+      const message='Another save is in progress. Device was not deleted.';
+      showNotification(message, 'error');
+      return {deleted:false,message};
     }
     pendingSave = true;
     try {
@@ -14864,7 +14870,7 @@ void (async () => {
         const addressReviews=advanced?interfaceAddressReviews(before,deleted,{networkInterfaces:[]}):undefined;
         if(addressReview===null||addressReviews===null){
           if(appState===optimisticState)appState=before;
-          return false;
+          return {deleted:false};
         }
         await postInventory('/api/devices/delete',{
           ...(addressReview.confirmed?{addressReview}:{}),...(advanced?{addressReviews}:{}),deviceId,reservationId:grant.reservationId,revision:grant.revision,
@@ -14873,7 +14879,7 @@ void (async () => {
       } catch(error) {
         if(appState===optimisticState)appState=JSON.parse(beforeJson);
         await reconcileDeviceWriteFailure(error,ownsReview,message=>showNotification(message,'error'));
-        return false;
+        return {deleted:false,message:error.message};
       }
       if(activeDelete===grant)activeDelete=null;
       let refreshed=true;
@@ -14884,14 +14890,17 @@ void (async () => {
         catch (_) { refreshed=false; }
       }
       showNotification(refreshed?'Device deleted.':'Device deleted. Reload the page to see the latest inventory.',refreshed?'success':'error');
-      return true;
+      return {deleted:true};
     } finally { pendingSave=false; }
   }
-  async function cancelDelete(grant) {
+  async function cancelDelete(grant,priorMessage='') {
     if(!grant)return;
     if(activeDelete===grant)activeDelete=null;
     try { await releaseDeviceReservation(grant); }
-    catch(error) { showNotification(error.message,'error'); }
+    catch(error) {
+      // The cleanup outcome must not replace an earlier deletion outcome.
+      showNotification(priorMessage?priorMessage+' '+error.message:error.message,'error');
+    }
   }
   async function saveArchivedInstallation(deviceId,ownsEdit=captureModalOpening(true)) {
     if (!editPermissions.Devices || pendingSave) {
