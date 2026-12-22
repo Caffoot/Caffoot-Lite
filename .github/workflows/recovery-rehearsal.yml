@@ -2,27 +2,11 @@ name: Recovery Rehearsal
 on:
   workflow_dispatch:
     inputs:
-      issue:
-        description: Existing release audit issue number
-        required: true
-        type: string
-      approval_comment:
-        description: Steve's separate exact execution approval comment ID
-        required: true
-        type: string
-      branch:
-        description: Exact approved version branch
-        required: true
-        type: string
-      revision:
-        description: Exact approved 40-character candidate SHA
-        required: true
-        type: string
-      platform:
-        description: Separately approved native platform
+      release:
+        description: Release version
         required: true
         type: choice
-        options: [amd64, arm64]
+        options: [v2.3.3]
 permissions: {}
 concurrency:
   group: caffoot-recovery-rehearsal
@@ -37,15 +21,14 @@ jobs:
       github.workflow_ref == 'Caffoot/Caffoot-Lite/.github/workflows/recovery-rehearsal.yml@refs/heads/main' &&
       github.actor == 'sdelnevo' && github.actor_id == '23073374' &&
       github.triggering_actor == 'sdelnevo' && github.run_attempt == 1 &&
-      (inputs.platform == 'amd64' || inputs.platform == 'arm64')
-    runs-on: ${{ inputs.platform == 'amd64' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
+      inputs.release == 'v2.3.3'
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      ISSUE: ${{ inputs.issue }}
-      APPROVAL: ${{ inputs.approval_comment }}
-      BRANCH: ${{ inputs.branch }}
-      REV: ${{ inputs.revision }}
-      PLATFORM: ${{ inputs.platform }}
+      RELEASE_VERSION: ${{ inputs.release }}
+      # Native ARM64 capability remains in the launcher. A separate approval
+      # is required before selecting its standard runner and platform here.
+      PLATFORM: amd64
       TRIGGERING_ACTOR: ${{ github.triggering_actor }}
     steps:
       - name: Require Steve's explicit dispatch and fetch trusted main
@@ -61,12 +44,11 @@ jobs:
              "$TRIGGERING_ACTOR" == sdelnevo && "$GITHUB_RUN_ATTEMPT" == 1 &&
              "$GITHUB_WORKFLOW_SHA" =~ ^[a-f0-9]{40}$ &&
              "$GITHUB_WORKFLOW_SHA" == "$GITHUB_SHA" ]]
-          [[ "$ISSUE" =~ ^[1-9][0-9]*$ && "$APPROVAL" =~ ^[1-9][0-9]*$ &&
-             "$BRANCH" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ &&
-             "$REV" =~ ^[a-f0-9]{40}$ && "$PLATFORM" =~ ^(amd64|arm64)$ ]]
-          python3 -c 'import json,os; e=json.load(open(os.environ["GITHUB_EVENT_PATH"])); assert e["repository"]["full_name"]=="Caffoot/Caffoot-Lite" and e["repository"]["private"] is False'
+          [[ "$RELEASE_VERSION" == v2.3.3 && "$PLATFORM" == amd64 ]]
+          python3 -I -c 'import json,os; e=json.load(open(os.environ["GITHUB_EVENT_PATH"])); assert e["repository"]["full_name"]=="Caffoot/Caffoot-Lite" and e["repository"]["private"] is False and e["inputs"]=={"release":os.environ["RELEASE_VERSION"]}'
           [[ -z "${RECOVERY_WORK:-}" &&
              -z "${RECOVERY_TRUST_RECEIPT:-}" &&
+             -z "${RECOVERY_CANDIDATE_RECEIPT:-}" &&
              -z "${RECOVERY_LAUNCHER_ATTEMPTED:-}" ]]
           TEMP_ROOT=$(realpath -e -- "$RUNNER_TEMP")
           WORK=$(mktemp -d "$TEMP_ROOT/caffoot-recovery-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.XXXXXX")
@@ -118,7 +100,8 @@ jobs:
                "$GITHUB_REF" == refs/heads/main &&
                "$GITHUB_WORKFLOW_REF" == Caffoot/Caffoot-Lite/.github/workflows/recovery-rehearsal.yml@refs/heads/main &&
                "$GITHUB_ACTOR" == sdelnevo && "$GITHUB_ACTOR_ID" == 23073374 &&
-               "$TRIGGERING_ACTOR" == sdelnevo && "$GITHUB_RUN_ATTEMPT" == 1 ]] || return 1
+               "$TRIGGERING_ACTOR" == sdelnevo && "$GITHUB_RUN_ATTEMPT" == 1 &&
+               "$RELEASE_VERSION" == v2.3.3 && "$PLATFORM" == amd64 ]] || return 1
             trusted="$work/trusted"
             launcher="$trusted/scripts/run_hosted_recovery.sh"
             [[ -d "$trusted" && ! -L "$trusted" &&
@@ -209,7 +192,7 @@ jobs:
             *) exit 1 ;;
           esac
 
-      - name: Verify Steve's execution approval, image provenance and host
+      - name: Bind exact release candidate, image provenance and host
         shell: bash
         env:
           RECOVERY_PHASE: prepare
