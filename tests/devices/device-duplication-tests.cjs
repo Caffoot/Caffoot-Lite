@@ -37,8 +37,8 @@ async function checkDuplication({page,context,address}){
   await layout.measure(page,'rows');
   assert.equal(await page.locator('#modal-content [data-action="create-subnet-from-device"]').count(),0);
   await page.getByRole('button',{name:'Review Devices',exact:true}).click();
-  assert.equal(await page.locator('#duplicate-0-name').getAttribute('aria-invalid'),'true');await layout.measure(page,'error');
-  await page.locator('#duplicate-0-name').fill('Fictional Batch Copy A');await page.locator('#duplicate-1-name').fill('Fictional Batch Copy B');
+  assert.equal(await page.locator('#duplicate-0-name').getAttribute('aria-invalid'),'true');assert.equal(await page.locator('#duplicate-1-name').getAttribute('aria-invalid'),'true');await layout.measure(page,'error');
+  await page.locator('#duplicate-0-name').fill('Fictional Batch Copy A');assert.equal(await page.locator('#duplicate-0-name').getAttribute('aria-invalid'),null);assert.equal(await page.locator('#duplicate-1-name').getAttribute('aria-invalid'),'true');await page.locator('#duplicate-1-name').fill('Fictional Batch Copy B');
   await page.getByRole('button',{name:'Review Devices',exact:true}).click();
   assert.equal((await state(page)).devices.length,before.devices.length);
   await layout.measure(page,'confirmation');
@@ -307,7 +307,7 @@ async function checkIndependentDuplicationAddresses({page,context,address}) {
 }
 module.exports.checkIndependentDuplicationAddresses=checkIndependentDuplicationAddresses;
 
-async function checkPendingRackAndAddressChoices({page}) {
+async function checkPendingRackAndAddressChoices({page,context,address}) {
   await page.evaluate(()=>{switchTab('devices');openDeviceDetailView('visual-device-2');});
   await page.locator('summary[data-action="duplicate-device-from-details"]').click();
   await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();
@@ -336,11 +336,23 @@ async function checkPendingRackAndAddressChoices({page}) {
   await rack(0);
   await page.locator('#duplicate-0-name').fill('Fictional Pending One');
   await page.locator('#duplicate-1-name').fill('Fictional Pending Two');
+  await rack(1);
   await page.getByRole('button',{name:'Review Devices',exact:true}).click();
   assert.equal(await firstTrigger.getAttribute('aria-invalid'),'true');
   assert.match(await firstTrigger.getAttribute('aria-describedby'),/search-select-value-.*duplicate-0-rackUStart-error/);
   assert.ok(await firstTrigger.evaluate(el=>el===document.activeElement));
-  await first.selectOption('3');
+  const secondTrigger=page.locator('#duplicate-1-rackUStart + .caffoot-select-host button');
+  assert.equal(await secondTrigger.getAttribute('aria-invalid'),'true');
+  assert.match(await secondTrigger.getAttribute('aria-describedby'),/search-select-value-.*duplicate-1-rackUStart-error/);
+  await open(1);await page.locator('#duplicate-1-mountType').selectOption('On A Desk');
+  assert.equal(await firstTrigger.getAttribute('aria-invalid'),'true');
+  assert.match(await firstTrigger.getAttribute('aria-describedby'),/search-select-value-.*duplicate-0-rackUStart-error/);
+  await open(0);await firstTrigger.click();
+  await page.locator('.caffoot-search-popup:not([hidden])').getByRole('option',{name:/^U3–U3$/}).click();
+  assert.equal(await first.inputValue(),'3');
+  assert.equal(await firstTrigger.getAttribute('aria-invalid'),null);
+  assert.match(await firstTrigger.getAttribute('aria-describedby'),/^search-select-value-\d+$/);
+  await open(1);await page.locator('#duplicate-1-mountType').selectOption('Rack Mounted');
   await rack(1);
   assert.equal(await second.locator('option[value="3"]').count(),0,'The first pending copy occupies U3');
   await second.selectOption('4');
@@ -350,6 +362,7 @@ async function checkPendingRackAndAddressChoices({page}) {
   assert.equal(await first.inputValue(),'');
   assert.equal(await second.inputValue(),'4');
   assert.match(await page.locator('[data-duplicate-row="0"] [data-duplicate-rack-guidance]').textContent(),/Choose another Start U/);
+  assert.equal(await firstTrigger.getAttribute('aria-invalid'),'true');
   const addressRow=async index=>{
     await open(index);
     const direct=page.locator('[data-duplicate-network-row="'+index+'"] #device-address-editor');
@@ -382,6 +395,41 @@ async function checkPendingRackAndAddressChoices({page}) {
   await mount.selectOption('On A Desk');
   await page.waitForFunction(()=>document.activeElement?.id==='duplicate-1-mountType');
   assert.equal(await page.locator('#duplicate-1-name').inputValue(),'Fictional Pending Two');
+  await open(1);await mount.selectOption('Shelf Mounted');
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  assert.equal(await page.locator('#duplicate-1-rackShelfAccessoryId').getAttribute('aria-invalid'),'true');
+  assert.equal(await firstTrigger.getAttribute('aria-invalid'),'true');
+  await page.waitForFunction(()=>!document.querySelector('[data-duplicate-details="1"]').open&&document.activeElement?.matches('#duplicate-0-rackUStart + .caffoot-select-host button'));
+  await open(1);await mount.selectOption('On A Desk');
+  assert.equal(await page.locator('#duplicate-1-rackShelfAccessoryId-error').count(),0);
+  assert.equal(await firstTrigger.getAttribute('aria-invalid'),'true');
+
+  // Exercise real vertical rack placement with the existing side-rail dependency.
+  await page.evaluate(()=>closeModal(true));
+  const session=await(await context.request.get(address+'/api/session')).json(),headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  const record={id:'duplicate-vertical-pdu',name:'Fictional Vertical PDU',type:'PDU',status:'Active',
+    location:'Server Room',primaryIp:'',mountType:'Rack Mounted',rackId:'rack-1',pduMountingOrientation:'Vertical (0U)',
+    face:'front',rackSide:'left',rackUStart:7,rackUHeight:3,rackUEnd:9,typeDetails:{pduType:'Metered'}};
+  const result=await context.request.post(address+'/api/devices/create',{headers,data:{record}});
+  assert.equal(result.status(),200,await result.text());
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>{switchTab('devices');openDeviceDetailView('duplicate-vertical-pdu');});
+  await page.locator('summary[data-action="duplicate-device-from-details"]').click();
+  await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  await page.locator('#duplicate-0-name').fill('Fictional PDU Draft');
+  await open(0);await page.locator('#duplicate-0-rackId').selectOption('rack-1');
+  await page.locator('#duplicate-0-face').selectOption('front');
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  const side=page.locator('#duplicate-0-rackSide'),start=page.locator('#duplicate-0-rackUStart');
+  assert.equal(await side.getAttribute('aria-invalid'),'true');
+  await side.selectOption('right');
+  assert.equal(await side.getAttribute('aria-invalid'),null);
+  const startTrigger=page.locator('#duplicate-0-rackUStart + .caffoot-select-host button');
+  await startTrigger.waitFor();assert.equal(await startTrigger.getAttribute('aria-invalid'),'true');
+  await start.selectOption('1');assert.equal(await startTrigger.getAttribute('aria-invalid'),null);
+  assert.equal(await page.locator('#duplicate-0-name').inputValue(),'Fictional PDU Draft');
+  assert.equal((await state(page)).devices.filter(row=>row.name==='Fictional PDU Draft').length,0);
 }
 module.exports.checkPendingRackAndAddressChoices=checkPendingRackAndAddressChoices;
 

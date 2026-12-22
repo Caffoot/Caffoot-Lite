@@ -6734,20 +6734,71 @@ function openIpModal(ip) {
                 '<div class="device-review-body">'+body+'</div><p class="device-editor-feedback" id="duplication-error" role="alert" hidden></p>'+
                 '<footer class="device-review-footer"><button type="button" class="btn btn-outline" data-action="close-modal">Cancel</button>'+actions+'</footer></form>';
         }
+        function duplicationFieldProblem(input) {
+            if(input.dataset.duplicateField==='count'){
+                const count=Number(input.value);
+                return Number.isInteger(count)&&count>=1&&count<=50?'':'Enter a whole number from 1 to 50.';
+            }
+            if(input.required&&!input.value.trim())return 'Choose or enter '+input.labels[0].textContent.replace(' *','').toLowerCase()+'.';
+            if(input.dataset.duplicateField==='rackUHeight'&&(!Number.isInteger(Number(input.value))||Number(input.value)<=0))
+                return 'Enter a positive whole number for the U height.';
+            return '';
+        }
+        function duplicationValidation(form,review=false,focus=false) {
+            const draft=deviceDuplicationDraft;
+            const entries=draft.validation;
+            const fields=[...form.querySelectorAll('[data-duplicate-field]')];
+            const active=new Set(fields.map(input=>input.id));
+            if(draft.step==='rows'){
+                for(const key of entries.keys())if(key!=='duplicate-count-count'&&!active.has(key)&&!form.querySelector('#'+CSS.escape(key)+'-error'))entries.delete(key);
+            }
+            let first=null;
+            for(const input of fields){
+                const row=draft.rows[Number(input.closest('[data-duplicate-row]')?.dataset.duplicateRow)];
+                const entry=entries.get(input.id),problem=duplicationFieldProblem(input);
+                const invalidated=input.dataset.duplicateField==='rackUStart'&&row?._rackPositionNeedsReview;
+                if(problem&&(review||entry||invalidated)){
+                    if(!entry?.server)entries.set(input.id,{message:problem,server:false});
+                    if(!first)first=input;
+                }else if(entry&&!entry.server)entries.delete(input.id);
+                const feedback=document.getElementById(input.id+'-error'),message=entries.get(input.id)?.message||'';
+                const awaitingEnhancement=input.matches('select:not([data-caffoot-search])')&&[...input.options].filter(option=>!option.hidden).length>=9;
+                const visible=awaitingEnhancement?null:input.matches('select[data-caffoot-search]')?input.nextElementSibling?.querySelector('.caffoot-search-trigger')||input:input;
+                if(feedback.validationControl!==visible||feedback.textContent!==message||feedback.hidden===!!message){
+                    feedback.validationRelease?.();feedback.validationRelease=null;
+                    feedback.textContent=message;feedback.hidden=!message;
+                    feedback.validationControl=visible;
+                    if(message&&visible)feedback.validationRelease=associateValidationError(visible,feedback);
+                }
+            }
+            for(const feedback of form.querySelectorAll('[data-duplicate-row-error]')){
+                const message=entries.get(feedback.id.replace(/-error$/,''))?.message||'';
+                if(feedback.textContent!==message)feedback.textContent=message;
+                feedback.hidden=!message;
+            }
+            if(first&&focus){
+                const details=first.closest('details');if(details)details.open=true;
+                focusRedrawnControl('#'+CSS.escape(first.id));
+            }
+            return !first;
+        }
         function duplicationError(message, index=null, field=null) {
-            const form=document.getElementById('device-duplication-form');
-            form.querySelectorAll('[data-duplicate-error],#duplication-error').forEach(node=>{node.hidden=true;});
-            form.duplicationValidationRelease?.();form.duplicationValidationRelease=null;
+            const form=document.getElementById('device-duplication-form'),draft=deviceDuplicationDraft;
+            if(!form||!draft)return;
             const row=index===null?null:form.querySelector('[data-duplicate-row="'+index+'"]');
             const input=(row||form).querySelector('[data-duplicate-field="'+field+'"]');
-            const feedback=input?input.closest('.device-review-field').querySelector('[data-duplicate-error="'+field+'"]'):form.querySelector('#duplication-error');
-            feedback.textContent=(input||index===null?'':'Device '+(index+1)+': ')+message;feedback.hidden=false;
-            if(input){
-                const details=input.closest('details');if(details)details.open=true;
-                const visible=input.matches('select[data-caffoot-search]')?input.nextElementSibling?.querySelector('.caffoot-search-trigger'):input;
-                form.duplicationValidationRelease=associateValidationError(visible||input,feedback);
-                (visible||input).focus();
-            } else { feedback.tabIndex=-1;feedback.focus(); }
+            if(input||row){
+                const key=input?.id||'duplicate-'+index+'-row';
+                draft.validation.set(key,{message,server:index!==null});
+                duplicationValidation(form);
+                const details=(input||row.querySelector('[data-duplicate-row-error]')).closest('details');
+                if(details)details.open=true;
+                if(input)focusRedrawnControl('#'+CSS.escape(input.id));
+                else{const feedback=row.querySelector('[data-duplicate-row-error]');feedback.tabIndex=-1;feedback.focus();}
+            }else{
+                const feedback=form.querySelector('#duplication-error');
+                feedback.textContent=message;feedback.hidden=false;feedback.tabIndex=-1;feedback.focus();
+            }
         }
         function duplicationSharedSummary(preview) {
             const source=preview.specifications;
@@ -6785,7 +6836,7 @@ function openIpModal(ip) {
                 if (!menu.isConnected || !menu.open) return;
                 const preview=await deviceDuplicationBridge.post('/api/devices/duplicate/preview',{sourceId:deviceId});
                 if (!menu.isConnected || !menu.open || !menu.getClientRects().length || !button.getClientRects().length) return;
-                deviceDuplicationDraft={preview,count:1,rows:[],step:'number',operationId:crypto.randomUUID(),uncertain:false,payload:null};
+                deviceDuplicationDraft={preview,count:1,rows:[],step:'number',operationId:crypto.randomUUID(),uncertain:false,payload:null,validation:new Map()};
                 renderDeviceDuplication();
             } catch(error) {
                 if (menu.isConnected && menu.open) {
@@ -7017,7 +7068,7 @@ function openIpModal(ip) {
                 body+='<table class="device-duplication-table"><caption>New Devices — '+draft.count+'</caption><thead><tr><th scope="col">Device Name</th><th scope="col">Serial Number</th><th scope="col">Location</th></tr></thead>'+draft.rows.slice(0,draft.count).map((row,index)=>
                     '<tbody data-duplicate-row="'+index+'"><tr><td>'+duplicationField(index,'name','Device Name',row.name,null,true)+'</td>'+
                     '<td>'+duplicationField(index,'serialNumber','Serial Number (Optional)',row.serialNumber)+'</td>'+
-                    '<td>'+duplicationField(index,'location','Location',row.location,[...new Set([row.location,...getUniqueDeviceLocations()])].filter(Boolean).map(value=>[value,value]),true)+'</td></tr><tr><td colspan="3"><details data-duplicate-details="'+index+'"><summary>Device '+(index+1)+' Details</summary><div class="device-review-form-grid device-duplicate-placement">'+duplicationRowInputs(row,index)+'</div></details></td></tr></tbody>').join('')+'</table>';
+                    '<td>'+duplicationField(index,'location','Location',row.location,[...new Set([row.location,...getUniqueDeviceLocations()])].filter(Boolean).map(value=>[value,value]),true)+'</td></tr><tr><td colspan="3"><details data-duplicate-details="'+index+'"><summary>Device '+(index+1)+' Details</summary><div class="device-review-form-grid device-duplicate-placement">'+duplicationRowInputs(row,index)+'</div><p id="duplicate-'+index+'-row-error" data-duplicate-row-error class="device-editor-feedback" role="alert" hidden></p></details></td></tr></tbody>').join('')+'</table>';
                 actions='<button type="button" class="btn btn-outline" data-duplicate-back>Back</button><button type="submit" class="btn btn-primary">Review Devices</button>';
             }else{
                 body+='<section class="device-review-panel"><h3>Confirm '+formatInventoryCount(draft.count,'New Device')+'</h3><ol>'+duplicationRequestRows().map(row=>{
@@ -7030,11 +7081,11 @@ function openIpModal(ip) {
             openDeviceReviewModal(duplicationShell('Duplicate Multiple Devices',body,actions));
             const form=document.getElementById('device-duplication-form');
             if(draft.step==='rows') updateDuplicationRackPositions(form);
-            if(draft.step==='number'){const count=form.querySelector('[data-duplicate-field="count"]');count.min='1';count.max='50';count.step='1';count.oninput=()=>draft.count=count.value;}
+            if(draft.step==='number'){const count=form.querySelector('[data-duplicate-field="count"]');count.min='1';count.max='50';count.step='1';count.oninput=()=>{draft.count=count.value;duplicationValidation(form);};}
             form.querySelector('[data-duplicate-back]')?.addEventListener('click',()=>{if(draft.blocked)return duplicationError('Reload the source before reviewing again.');captureDuplicationNetwork();draft.step=draft.step==='confirm'?'rows':'number';renderDeviceDuplication();});
             form.addEventListener('input',event=>{
                 const key=event.target.dataset.duplicateField,index=event.target.closest('[data-duplicate-row]')?.dataset.duplicateRow;
-                if(key&&index!==undefined)draft.rows[Number(index)][key]=['rackUStart','rackUHeight'].includes(key)?(event.target.value===''?'':Number(event.target.value)):event.target.value;
+                if(key&&index!==undefined){draft.rows[Number(index)][key]=['rackUStart','rackUHeight'].includes(key)?(event.target.value===''?'':Number(event.target.value)):event.target.value;duplicationValidation(form);}
             });
             form.addEventListener('change',event=>{
                 const key=event.target.dataset.duplicateField,index=event.target.closest('[data-duplicate-row]')?.dataset.duplicateRow;
@@ -7043,6 +7094,7 @@ function openIpModal(ip) {
                     else if(['rackId','face','rackUHeight','rackSide','rackUStart'].includes(key)) {
                         updateDuplicationRackPositions(form,event.target.closest('[data-duplicate-row]'));
                     }
+                    if(form.isConnected){duplicationValidation(form);queueMicrotask(()=>{if(form.isConnected)duplicationValidation(form);});}
                 }
             });
             form.querySelectorAll('[data-duplicate-details]').forEach(details=>details.addEventListener('toggle',()=>{
@@ -7059,9 +7111,7 @@ function openIpModal(ip) {
                 }
                 if(draft.step==='rows'){
                     captureDuplicationNetwork();
-                    for(const input of form.querySelectorAll('[data-duplicate-field]'))if(input.required&&!input.value.trim()){
-                        return duplicationError('Choose or enter '+input.labels[0].textContent.replace(' *','').toLowerCase()+'.',Number(input.closest('[data-duplicate-row]').dataset.duplicateRow),input.dataset.duplicateField);
-                    }
+                    if(!duplicationValidation(form,true,true))return;
                     draft.step='confirm';renderDeviceDuplication();return;
                 }
                 if(!draft.uncertain){
@@ -7090,6 +7140,9 @@ function openIpModal(ip) {
                     else{draft.uncertain=false;duplicationError(error.message);}
                 }finally{if(form.isConnected){delete form.dataset.saving;form.querySelectorAll('button').forEach(button=>button.disabled=false);if(draft.blocked)form.querySelector('button[type="submit"]').disabled=true;if(draft.uncertain||draft.blocked)form.querySelector('[data-duplicate-back]').disabled=true;}}
             };
+            duplicationValidation(form);
+            // The shared searchable-select enhancer mounts replacement controls after the redraw.
+            queueMicrotask(()=>{if(form.isConnected)duplicationValidation(form);});
             rememberModalForm();
         }
 
