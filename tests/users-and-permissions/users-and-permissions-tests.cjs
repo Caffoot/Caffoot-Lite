@@ -138,7 +138,20 @@ async function checkAccountValidationCorrections({page,context,address}) {
   const confirmation=passwordForm.locator('[name="confirmPassword"]');
   const changePassword=page.locator('button[form="my-account-password-change-form"]');
   const passwordFeedback=passwordForm.locator('.account-form-feedback');
+  let invalidWrites=0;
+  const observeInvalid=request=>{if(request.url()===address+'/api/account/password'&&request.method()==='POST')invalidWrites++;};
+  page.on('request',observeInvalid);
+  await changePassword.click();
+  assert.equal(await passwordFeedback.count(),3);
+  assert.ok(await current.evaluate(field=>field===document.activeElement));
+  for(const field of [current,next,confirmation])assert.equal(await field.getAttribute('aria-invalid'),'true');
   await current.fill('Fictional incorrect password');
+  assert.equal(await passwordFeedback.count(),2);
+  assert.equal(await current.getAttribute('aria-invalid'),null);
+  assert.equal(await next.getAttribute('aria-invalid'),'true');
+  assert.equal(await confirmation.getAttribute('aria-invalid'),'true');
+  assert.equal(invalidWrites,0);page.off('request',observeInvalid);
+
   await next.fill('Fictional proposed password');
   await confirmation.fill('Fictional wrong confirmation');
   await changePassword.click();
@@ -196,7 +209,24 @@ async function checkAccountValidationCorrections({page,context,address}) {
     headers:{Origin:address,'X-CSRF-Token':currentSession.csrf_token},
     data:{firstName:'Fictional',lastName:'Profile',login:{username:'fictional.profile',password:'Fictional test password'}}});
   assert.equal(created.status(),200,await created.text());
-  await openStaffAccount(page,'fictional.profile');
+  await openStaffAccount(page,'fictional.profile','controls');
+  await page.locator('[data-user-editor-operation="reset-password"]').click();
+  const reset=page.locator('#staff-password-reset');
+  await reset.waitFor();
+  let resetWrites=0;
+  const observeReset=request=>{if(request.url()===address+'/api/users/reset-password'&&request.method()==='POST')resetWrites++;};
+  page.on('request',observeReset);
+  await page.locator('button[form="staff-password-reset"]').click();
+  assert.equal(await reset.locator('.account-form-feedback').count(),2);
+  assert.equal(await reset.locator('[name="password"]').getAttribute('aria-invalid'),'true');
+  assert.equal(await reset.locator('[name="confirmation"]').getAttribute('aria-invalid'),'true');
+  assert.ok(await reset.locator('[name="password"]').evaluate(el=>el===document.activeElement));
+  await reset.locator('[name="password"]').fill('Fictional unsaved replacement');
+  assert.equal(await reset.locator('.account-form-feedback').count(),1);
+  assert.equal(await reset.locator('[name="confirmation"]').getAttribute('aria-invalid'),'true');
+  assert.equal(resetWrites,0);
+  await page.keyboard.press('Escape');await reset.waitFor({state:'detached'});page.off('request',observeReset);
+  await page.locator('[data-account-tab="personal"]').click();
   const administrator=page.locator('#user-editor-profile-form');
   const administratorName=administrator.locator('[name="firstName"]');
   const adminFeedback=administrator.locator('[data-profile-error]');

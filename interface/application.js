@@ -14220,7 +14220,7 @@ void (async () => {
       event.preventDefault();
       const form=event.target.form;
       showAccountFormFeedback(form,'Choose an existing subnet before linking.',[event.target],form.querySelector('#device-ipam-link-feedback'));
-      form.accountFormFeedback.message.classList.add('device-editor-field-error');
+      form.accountFormFeedbacks[0].message.classList.add('device-editor-field-error');
     },true);
   }
   function cancelDeviceIpamLink(){
@@ -14261,7 +14261,7 @@ void (async () => {
       const control=subnet.classList.contains('caffoot-search-native')
         ? (subnet.nextElementSibling?.querySelector('.caffoot-search-trigger')||subnet) : subnet;
       showAccountFormFeedback(form,'Choose an existing subnet before linking.',[control],feedback,true,()=>!!subnet.value);
-      form.accountFormFeedback?.message.classList.add('device-editor-field-error');
+      form.accountFormFeedbacks?.[0]?.message.classList.add('device-editor-field-error');
       return;
     }
     const payload={...deviceLinkDraft,subnetId};
@@ -14710,7 +14710,7 @@ void (async () => {
       const version=++requestVersion;
       send.disabled=true;form.querySelector('[type="submit"]').disabled=true;
       form.setAttribute('aria-busy','true');
-      if(!form.accountFormFeedback&&!status.hasAttribute('data-validation-message'))
+      if(!form.accountFormFeedbacks&&!status.hasAttribute('data-validation-message'))
         showEmailVerificationFeedback('Requesting a confirmation code…');
       try{
         const result=await postInventory('/api/account/email/request',{password:form.elements.password.value});
@@ -14733,7 +14733,7 @@ void (async () => {
       if(fields.disabled||button.disabled)return;
       const version=++requestVersion;
       button.disabled=true;send.disabled=true;form.setAttribute('aria-busy','true');
-      if(!form.accountFormFeedback&&!status.hasAttribute('data-validation-message'))
+      if(!form.accountFormFeedbacks&&!status.hasAttribute('data-validation-message'))
         showEmailVerificationFeedback('Checking your confirmation code…');
       try{
         await postInventory('/api/account/email/confirm',{password:form.elements.password.value,token:form.elements.token.value.trim(),challengeId:emailChallengeId});
@@ -14792,10 +14792,10 @@ void (async () => {
         form.dataset.revision=draft.dataset.revision;
         for (const name of ['firstName','lastName','displayName','email'])
           form.elements.namedItem(name).value=draft.elements.namedItem(name).value;
-        const validation=draft.accountFormFeedback;
+        const validation=draft.accountFormFeedbacks;
         const wide=accountWideFeedback(draft);
-        if(validation)showAccountFormFeedback(form,validation.message.textContent,
-          validation.controls.map((field)=>form.elements.namedItem(field.name)),accountWideFeedback(form),false,validation.canClear);
+        if(validation)for(const entry of validation)showAccountFormFeedback(form,entry.message.textContent,
+          entry.controls.map((field)=>form.elements.namedItem(field.name)),accountWideFeedback(form),false,entry.canClear,true);
         else if(wide?.textContent)showAccountFormFeedback(form,wide.textContent,[],accountWideFeedback(form),false);
       }
     }
@@ -14923,20 +14923,25 @@ void (async () => {
     const layer=openRoleLayer('Review Access Change','Review what will change before confirming.','<div data-role-impact>'+renderRoleImpact(preview)+'</div>','<button type="button" class="btn" data-role-command="close">Cancel</button><button type="button" class="btn primary" data-role-command="confirm">Confirm Change</button>');
     layer.rolePreview=preview;
   }
-  // Display one validation message without replacing the existing submission or security checks.
-  function clearAccountFormFeedback(form){
-    const previous=form.accountFormFeedback;
+  // Keep one associated message per invalid field or related group.
+  function clearAccountFormFeedback(form, resolved=()=>true){
+    const previous=form?.accountFormFeedbacks;
     if(!previous)return;
-    previous.message.remove();
-    for(const release of previous.releases)release();
-    delete form.accountFormFeedback;
+    const retained=[];
+    for(const entry of previous){
+      if(!resolved(entry)){retained.push(entry);continue;}
+      entry.message.remove();
+      for(const release of entry.releases)release();
+    }
+    if(retained.length)form.accountFormFeedbacks=retained;
+    else delete form.accountFormFeedbacks;
   }
   function usesSharedAccountValidationStyle(form){
-    return form.matches('#personal-details-form,#my-account-password-change-form,#my-account-mfa-enrolment-start-form,#my-account-mfa-enrolment-confirm-form,#account-mfa-removal-form,#account-email-verification-form,#role-definition-form,#smtp-settings-form,#smtp-test-form,#staff-password-reset,[data-support-form="add-date"],[data-support-form="add-category"],[data-support-confirm]');
+    return form.matches('#personal-details-form,#my-account-password-change-form,#my-account-mfa-enrolment-start-form,#my-account-mfa-enrolment-confirm-form,#account-mfa-removal-form,#account-email-verification-form,#role-definition-form,#smtp-settings-form,#smtp-test-form,#staff-password-reset,[data-support-form="working-hours"],[data-support-form="add-date"],[data-support-form="add-category"],[data-support-confirm]');
   }
-  function showAccountFormFeedback(form,message,fields=[],wideFeedback=null,focus=true,canClear=null){
+  function showAccountFormFeedback(form,message,fields=[],wideFeedback=null,focus=true,canClear=null,append=false){
     if(!form?.isConnected)return;
-    clearAccountFormFeedback(form);
+    if(!append)clearAccountFormFeedback(form);
     const styleError=usesSharedAccountValidationStyle(form);
     if(wideFeedback){wideFeedback.textContent='';if(styleError)wideFeedback.removeAttribute('data-validation-message');}
     const controls=fields.filter(field=>field&&!field.disabled&&(!focus||field.getClientRects().length));
@@ -14948,15 +14953,18 @@ void (async () => {
       return;
     }
     const hint=document.createElement('p');
-    hint.id=form.id+'-validation-error';hint.className='account-form-feedback';
+    const entries=form.accountFormFeedbacks||[];
+    const base=form.id+'-validation-error';
+    hint.id=entries.length?base+'-'+[...form.elements].indexOf(controls[0]):base;
+    hint.className='account-form-feedback';
     hint.setAttribute('role','alert');hint.textContent=message;
     if(styleError)hint.setAttribute('data-validation-message','');
     const releases=controls.map(field=>associateValidationError(field,hint,styleError));
-    const group=controls.length>1?controls[0].closest('.access-grid,.support-day'):null;
+    const group=controls[0]?.closest('.support-day')||(controls.length>1?controls[0].closest('.access-grid'):null);
     if(group)group.after(hint);
     else if(controls.length)controls[0].after(hint);
     else {hint.classList.add('full');form.append(hint);hint.tabIndex=-1;}
-    form.accountFormFeedback={message:hint,controls,releases,canClear};
+    form.accountFormFeedbacks=[...entries,{message:hint,controls,releases,canClear}];
     if(focus)(controls[0]||hint).focus();
   }
   function accountWideFeedback(form){
@@ -14996,22 +15004,24 @@ void (async () => {
     queueMicrotask(()=>{
       delete form.accountValidationPending;
       // Native submission can dispatch a separate invalid event for each field.
-      const field=[...form.elements].find(control=>control.willValidate&&!control.validity.valid);
-      if(field){
+      if(!form.isConnected)return;
+      const invalid=[...form.elements].filter(control=>control.willValidate&&!control.validity.valid&&control.getClientRects().length&&!control.closest('[hidden],[inert]'));
+      if(!invalid.length)return;
+      clearAccountFormFeedback(form);
+      for(const field of invalid){
         const fieldName=field.name||field.id;
-        showAccountFormFeedback(form,field.validationMessage,[field],accountWideFeedback(form),true,
-          (edited,currentForm)=>edited===currentForm.elements.namedItem(fieldName)&&edited.validity.valid);
+        showAccountFormFeedback(form,field.validationMessage,[field],accountWideFeedback(form),false,
+          (edited,currentForm)=>edited===currentForm.elements.namedItem(fieldName)&&edited.validity.valid,true);
       }
+      invalid[0].focus();
     });
   },true);
   function clearCorrectedAccountFormFeedback(event){
     const field=event.target,form=field.form;
-    const feedback=form?.accountFormFeedback;
-    if(!feedback)return;
-    if(feedback.canClear?feedback.canClear(field,form):
+    if(!form?.accountFormFeedbacks)return;
+    clearAccountFormFeedback(form,feedback=>feedback.canClear?feedback.canClear(field,form):
       !isSelfAccountForm(form)&&feedback.controls.includes(field)&&
-        feedback.controls.every(control=>!control.willValidate||control.validity.valid))
-      clearAccountFormFeedback(form);
+        feedback.controls.every(control=>!control.willValidate||control.validity.valid));
   }
   document.addEventListener('input',clearCorrectedAccountFormFeedback);
   document.addEventListener('change',clearCorrectedAccountFormFeedback);
@@ -15928,8 +15938,7 @@ void (async () => {
     const form=event.target.closest('#smtp-settings-form');
     if(form&&['authenticate','security'].includes(event.target.name)){
       updateSmtpFields(form);
-      if(form.accountFormFeedback?.controls.some((field)=>field.disabled||!field.getClientRects().length))
-        clearAccountFormFeedback(form);
+      clearAccountFormFeedback(form,feedback=>feedback.controls.some(field=>field.disabled||!field.getClientRects().length));
     }
   });
   function smtpValidationField(form,message){

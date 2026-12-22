@@ -24,7 +24,7 @@ function accountLayouts(){
   'code-invalid':mfa('#my-account-mfa-enrolment-confirm-form [aria-invalid="true"]',{'.account-form-feedback':{count:1,contrast:true}}),
   enabled:removal('.optional-mfa-removal:not([open])',{'.security-band b':{count:1,text:'MFA Enabled'},'summary':action}),
   removal:removal('.optional-mfa-removal[open]',{'#account-mfa-removal-form [type="submit"]':action,'[type="password"]':one,'[name="code"]':one}),
-  'removal-invalid':removal('#account-mfa-removal-form [aria-invalid="true"]',{'#account-mfa-removal-form [type="submit"]':action,'.account-form-feedback':{count:1,contrast:true}}),
+  'removal-invalid':removal('#account-mfa-removal-form [aria-invalid="true"]',{'#account-mfa-removal-form [type="submit"]':action,'.account-form-feedback':{count:2,contrast:true}}),
   help:card('.account-panel[data-section="help"]','.expander.open',{'[data-action="toggle-account-help"]':{count:11,title:true,reachable:true,contrast:true},'.expander.open .body':{count:1,contrast:true}}),
   about:card('.account-panel[data-section="about"]','[data-action="caffoot-licences"]',{'[data-action="caffoot-licences"]':action,'h3,h4':{title:true}})
  });
@@ -141,11 +141,14 @@ async function checkMyAccount({context,browser,address,errors,mfaCode}){
   await page.locator('.optional-mfa-removal summary').click();await layout.measure(page,'removal');
   await page.locator('#account-mfa-removal-form [type="submit"]').click();
   await page.locator('#account-mfa-removal-form [name="password"][aria-invalid="true"]:focus').waitFor();
-  assert.equal(await page.locator('#account-mfa-removal-form [aria-invalid="true"]').count(),1);
+  assert.equal(await page.locator('#account-mfa-removal-form [aria-invalid="true"]').count(),2);
+  assert.equal(await page.locator('#account-mfa-removal-form [name="code"]').getAttribute('aria-invalid'),'true');
   assert.equal(await page.locator('#account-mfa-removal-form [name="password"]').getAttribute('aria-describedby'),'account-mfa-removal-form-validation-error');
   assert.equal(await page.locator('#toast[data-notification-type="error"]:not(.opacity-0)').count(),0);
   await layout.measure(page,'removal-invalid');
   await page.locator('#account-mfa-removal-form [name="password"]').fill(login.password);
+  assert.equal(await page.locator('#account-mfa-removal-form [name="password"]').getAttribute('aria-invalid'),null);
+  assert.equal(await page.locator('#account-mfa-removal-form [name="code"]').getAttribute('aria-invalid'),'true');
   await page.locator('#account-mfa-removal-form [name="code"]').fill(mfaCode(secret));
   await page.locator('#account-mfa-removal-form [type="submit"]').click();await page.waitForURL('**/setup#mfa-removed');
   assert.equal((await employee.request.get(address+'/api/account/profile')).status(),401);

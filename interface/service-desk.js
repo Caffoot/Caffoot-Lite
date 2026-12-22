@@ -424,18 +424,25 @@ window.caffootServiceDesk = (() => {
                         hint.textContent = date.value.trim() ? date.validationMessage : 'Enter a date in DD/MM/YYYY format.';date.setAttribute('aria-invalid','true');
                     }
                 }
-                const other = invalid.find(control => !control.matches('.caffoot-uk-date-text'));
-                if (other) config.showSettingsFeedback(form, other.validationMessage, [other], null, false);
+                const groups=new Map();
+                for(const control of invalid.filter(field=>!field.matches('.caffoot-uk-date-text'))){
+                    const group=control.closest('[data-support-day]')||control;
+                    if(!groups.has(group))groups.set(group,[]);
+                    groups.get(group).push(control);
+                }
+                for(const [group,controls] of groups){
+                    const message=controls.length>1?'Enter a start and end time.':controls[0].validationMessage;
+                    config.showSettingsFeedback(form,message,controls,null,false,
+                        edited=>group.contains(edited)&&controls.every(field=>!field.willValidate||field.validity.valid),true);
+                }
                 first.focus();
             });
         }, true);
         hoursForm.addEventListener('input', event => {
             readSupportWeek(hoursForm, summary);
             const row = event.target.closest('[data-support-day]');
-            const error = hoursForm.accountFormFeedback;
-            const invalid = error?.controls || [];
-            if (row && !error?.canClear && invalid.length && invalid.every(field=>row.contains(field)&&(!field.willValidate||field.validity.valid)))
-                config.clearSettingsFeedback(hoursForm);
+            if(row)config.clearSettingsFeedback(hoursForm,entry=>!entry.canClear&&entry.controls.length&&
+                entry.controls.every(field=>row.contains(field)&&(!field.willValidate||field.validity.valid)));
         });
         hoursForm.addEventListener('reset', event => {
             event.preventDefault();

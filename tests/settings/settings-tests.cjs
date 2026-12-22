@@ -193,7 +193,7 @@ async function checkSettings(session) {
         .map(name=>['[name="'+name+'"]',{count:1,size:{height:42},css:{borderTopWidth:'1px'}}]))}),
     'smtp-insecure':smtpState({'#smtp-insecure-warning [type="checkbox"]':one}),
     'smtp-no-auth':smtpState({'[name="password"]:disabled':one}),
-    'smtp-invalid':smtpState({'[name="host"][aria-invalid="true"]':one,'.account-form-feedback':feedbackRule}),
+    'smtp-invalid':smtpState({'[name="host"][aria-invalid="true"]':one,'[name="fromEmail"][aria-invalid="true"]':one,'.account-form-feedback':{...feedbackRule,count:2}}),
     'smtp-test':panel('#smtp-test-form','[name="recipient"]',{'[type="submit"]':{text:'Send Test Email'}}),
     hours:panel('#support-working-hours-form','[data-support-day]',{
       '[data-support-day]':{count:7},'[type="time"]':{count:14},'[type="submit"]':action}),
@@ -309,14 +309,22 @@ async function checkSettings(session) {
   await sender.clear();
   const previousToast=await page.locator('#toast-message').textContent();
   await smtp.getByRole('button',{name:'Save Email Settings'}).click();
-  await smtp.locator('.account-form-feedback').waitFor();
+  await smtp.locator('.account-form-feedback').first().waitFor();
   await layout.measure(page,'smtp-invalid');
   assert.ok(await host.evaluate(field=>field===document.activeElement&&field.getAttribute('aria-invalid')==='true'));
-  assert.equal(await smtp.locator('.account-form-feedback').count(),1);
-  assert.notEqual(await sender.getAttribute('aria-invalid'),'true');
+  assert.equal(await smtp.locator('.account-form-feedback').count(),2);
+  assert.equal(await sender.getAttribute('aria-invalid'),'true');
+  const auth=smtp.locator('#smtp-auth'),authWasEnabled=await auth.isChecked();
+  await smtp.locator('label.toggle:has(#smtp-auth) .toggle-slider').click();
+  assert.equal(await host.getAttribute('aria-invalid'),'true');
+  assert.equal(await sender.getAttribute('aria-invalid'),'true');
+  assert.equal(await smtp.locator('.account-form-feedback').count(),2);
+  await smtp.locator('label.toggle:has(#smtp-auth) .toggle-slider').click();
+  assert.equal(await auth.isChecked(),authWasEnabled);
   assert.equal(await page.locator('#toast-message').textContent(),previousToast);
   await host.fill('mail.example.test');
-  assert.equal(await smtp.locator('.account-form-feedback').count(),0);
+  assert.equal(await smtp.locator('.account-form-feedback').count(),1);
+  assert.equal(await sender.getAttribute('aria-invalid'),'true');
   assert.notEqual(await host.getAttribute('aria-invalid'),'true');
   await smtp.getByRole('button',{name:'Save Email Settings'}).click();
   await smtp.locator('.account-form-feedback').waitFor();
@@ -625,24 +633,48 @@ async function checkSupportValidationConsumer({page,context,address,errors}){
  await page.locator('[data-action="select-settings-tab"][data-tab="service-desk"]').click();
  const form=page.locator('#support-working-hours-form');
  await form.locator('[name="enabled"]').first().waitFor();
+ let writes=0;
+ const observe=request=>{if(request.url()===address+'/api/settings/service-desk'&&request.method()==='POST')writes++;};
+ page.on('request',observe);
  for(const theme of ['light','dark'])for(const width of [1440,390,320]){
   await page.setViewportSize({width,height:950});
   await page.evaluate(theme=>{localStorage.setItem('caffoot_theme_preference',theme);caffootApplyTheme();},theme);
-  const row=form.locator('[data-support-day]').first();
-  await row.locator('[name="enabled"]').check();
-  await row.locator('[name="start"]').fill('18:00');await row.locator('[name="end"]').fill('09:00');
+  const row=form.locator('[data-support-day]').first(),second=form.locator('[data-support-day]').nth(1);
+  for(const day of [row,second]){
+   await day.locator('[name="enabled"]').check();
+   await day.locator('[name="start"]').fill('18:00');await day.locator('[name="end"]').fill('09:00');
+  }
   await form.locator('[type="submit"]').click();
-  const error=form.locator('.account-form-feedback');await error.waitFor();
-  assert.equal(await page.locator('#toast[data-notification-type="error"]:not(.opacity-0)').count(),0,'The owning settings form shows one associated message');
-  assert.equal(await row.locator('[name="end"]').getAttribute('aria-invalid'),'true');
+  const error=form.locator('.account-form-feedback');await error.first().waitFor();
+  assert.equal(await error.count(),2);
+  assert.equal(await page.locator('#toast[data-notification-type="error"]:not(.opacity-0)').count(),0,'Each invalid day has one associated message');
+  for(const day of [row,second]){
+   const end=day.locator('[name="end"]');
+   assert.equal(await end.getAttribute('aria-invalid'),'true');
+   assert.equal(await end.getAttribute('data-validation-invalid'),'');
+   assert.ok(await end.evaluate(el=>document.getElementById(el.getAttribute('aria-describedby'))?.previousElementSibling===el.closest('[data-support-day]')));
+  }
+  assert.ok(await row.locator('[name="end"]').evaluate(el=>el===document.activeElement));
+  const appearance=await error.evaluateAll(nodes=>nodes.map(node=>({marked:node.hasAttribute('data-validation-message'),colour:getComputedStyle(node).color,visible:node.getClientRects().length>0})));
+  assert.ok(appearance.every(item=>item.marked&&item.visible&&item.colour===(theme==='dark'?'rgb(254, 205, 211)':'rgb(165, 38, 38)')));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await row.locator('[name="end"]').fill('19:00');
-  assert.equal(await error.count(),0);
+  assert.equal(await error.count(),1);
   assert.equal(await row.locator('[name="end"]').getAttribute('aria-invalid'),null);
+  assert.equal(await second.locator('[name="end"]').getAttribute('aria-invalid'),'true');
+  await second.locator('[name="enabled"]').uncheck();
+  assert.equal(await error.count(),0);
+  assert.equal(await second.locator('[name="end"]').getAttribute('aria-invalid'),null);
+  assert.equal(writes,0);
   assert.deepEqual(errors,[],'Correcting a rejected working-hours row must not throw');
   assert.deepEqual((await(await context.request.get(address+'/api/settings/service-desk')).json()).serviceDesk,before,'Validation correction must not save settings');
-  await form.locator('[type="reset"]').click();
+  await row.locator('[name="end"]').fill('00:00');
+  await form.locator('[type="submit"]').click();await error.waitFor();
+  await form.locator('[type="reset"]').click();assert.equal(await error.count(),0);
+  assert.equal(writes,0);
   console.log('Shared working-hours validation consumer passed: '+theme+' '+width+' px');
  }
+ page.off('request',observe);
 }
 module.exports.checkSupportValidationConsumer=checkSupportValidationConsumer;
 if (require.main === module) run(checkEmailSettingsTabs).then(()=>run(checkSettings)).then(()=>run(checkLifecycleSettings))
