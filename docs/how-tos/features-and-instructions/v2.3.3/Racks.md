@@ -69,7 +69,7 @@ Focus the elevation and use the keyboard to reach lower units, including **U1**.
 
 ## Shared Location
 
-When adding or editing a Rack with Racks Edit, choose **Location (Optional)** from the shared list. To create a new name, choose **Add Location**, enter **New Location** and save the Rack. The new name is saved with the Rack; cancelling before saving does not create it. **Location** is optional. A previously unrecorded Rack location is not filled in automatically. Existing Rack-only location names are included without rewriting them.
+When adding or editing a Rack with Racks Edit, choose **Location (Optional)** from the shared list. To create a new name, choose **Add Location**, enter **New Location** and save the Rack. The new name is saved with the Rack; cancelling before saving does not create it. If the new name is blank or already exists, correct the message beside New Location or select an existing location. **Location** is optional. A previously unrecorded Rack location is not filled in automatically. Existing Rack-only location names are included without rewriting them.
 
 If adding a Rack from a Device, the Device's selected location is preselected; check it rather than entering it again. A saved Rack remains saved if you later cancel the Device editor. Renaming a location across Devices and Racks requires the relevant Edit permissions; locations in use cannot be deleted. See [Shared Locations](Devices.md#shared-locations). If the Rack location has changed since opening its editor, reopen the editor before saving.
 

@@ -2,7 +2,7 @@
 
 This maintenance release focuses on making Caffoot Lite easier to use, improving accessibility, providing clearer error messages and correcting inconsistencies throughout the application and its documentation.
 
-No new features have been introduced. The database update is limited to making Device edit reservations belong to the correct editing attempt.
+No new features have been introduced. The database update to schema 38 is limited to making Device edit reservations belong to the correct editing attempt. Back up the complete installation with its matching image before upgrading.
 
 ## Navigation
 
@@ -16,12 +16,12 @@ No new features have been introduced. The database update is limited to making D
 
 - Opening a Device for editing in a second window with the same account no longer lets the earlier editor save, delete or release the newer edit. Reopen and review saved details after a restart, restoration or expired edit. The five-minute reservation and permission checks remain.
 - Device deletion, editing, Rack moves and recorded software removal now keep newer drafts and focus intact if an earlier request finishes late. A missing reply tells you to check the saved record before trying again; a confirmed save or deletion is not reported as rejected when the display cannot refresh. A reservation release warning no longer hides the deletion result.
-- Creating a related Rack or subnet preserves the original Device edit rather than starting another one. Linked shelf removal, subnet deletion and related VM changes wait for any independent affected Device edit to finish, including one in another window of the same account.
+- Creating a related Rack or subnet preserves the original Device edit rather than starting another one. A late result does not replace a newer draft or change its selections. If the Device changes before its deletion can be reserved, review the latest record before deleting it. Linked shelf removal, subnet deletion and related VM changes wait for any independent affected Device edit to finish, including one in another window of the same account.
 - Caffoot Lite checks for changes made by someone else before saving or deleting reviewed catalogue, IPAM, Rack and Service Desk records. When a review is out of date, check the latest details before you try again.
 - Staff Member, Department and Lifecycle Settings saves now tell you when the change was saved but the view needs reloading.
 - More validation messages point to the affected field or choice. This includes Network Range, reporting dates, Device storage entries and equipment return quantities. Working Hours shows an error beside each invalid day. Correcting or closing a day clears only its own local error; errors from a rejected server save remain until the details are checked again. Account and outgoing email forms also show each missing or invalid field separately.
 - Improved keyboard focus in Audit Trail details, searchable choices and Device storage controls.
-- Device, IPAM, Rack, Lifecycle, Staff, Supplier, Stock and Ticket forms now show independent errors beside each invalid field or related group. Correcting one local problem does not hide another. Keyboard focus goes to the first invalid visible control. Names consisting only of spaces no longer clear required-name messages.
+- Device, IPAM, Rack, Lifecycle, Staff, Supplier, Stock and Ticket forms now show independent errors beside each invalid field or related group. Correcting one local problem does not hide another. Keyboard focus goes to the first invalid visible control. Names consisting only of spaces no longer clear required-name messages. Independent invalid drive and network entries retain their own errors, gateway feedback follows the current subnet and password confirmation distinguishes a missing entry from a mismatch.
 
 - Out-of-date Catalogue, Rack and IP address reviews now tell you to check the latest record before trying again, rather than displaying an unrelated server error.
 - Rack moves, unassignment and deletion now give one message if the save cannot be confirmed. Check the saved record before trying again.
