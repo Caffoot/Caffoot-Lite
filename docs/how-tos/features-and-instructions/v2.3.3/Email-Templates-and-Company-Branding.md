@@ -96,9 +96,9 @@ A variable is a token in double braces. For example, `{{ticket_number}}` becomes
 4. Look for **Published** or **Published Default**. **Published Default** means the built-in wording is active. If another administrator changes the template while you are editing it, Caffoot Lite stops you from overwriting that newer version. Reopen Email Templates, check their changes and apply yours again if needed.
 5. If you choose another template or leave Email Templates while you have unsaved edits, Caffoot Lite asks whether to discard them. Cancel the prompt to stay with those edits. Saved drafts remain available.
 
-![Older Email Templates example showing a saved Ticket Closed draft beside a Ticket On Hold preview.](../v2.3.2/screenshots/email-template-saved-draft-desktop-light.png)
+![Ticket Closed with Saved Draft Ready, the updated subject and Closed status in the live email preview, and Publish enabled.](screenshots/email-template-saved-draft-desktop-light.png)
 
-*This older example shows the saved Ticket Closed draft, not its preview. Before publishing, select Ticket Closed and make sure the subject and example content both describe a closed ticket.*
+*The saved Ticket Closed draft shows the updated subject and the sample resolution. Select Publish only when the wording is ready to use.*
 
 ## Edit And Publish Ticket Created
 
