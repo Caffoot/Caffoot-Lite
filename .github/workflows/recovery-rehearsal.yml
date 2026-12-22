@@ -1,0 +1,229 @@
+name: Recovery Rehearsal
+on:
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Existing release audit issue number
+        required: true
+        type: string
+      approval_comment:
+        description: Steve's separate exact execution approval comment ID
+        required: true
+        type: string
+      branch:
+        description: Exact approved version branch
+        required: true
+        type: string
+      revision:
+        description: Exact approved 40-character candidate SHA
+        required: true
+        type: string
+      platform:
+        description: Separately approved native platform
+        required: true
+        type: choice
+        options: [amd64, arm64]
+permissions: {}
+concurrency:
+  group: caffoot-recovery-rehearsal
+  cancel-in-progress: false
+jobs:
+  recovery:
+    if: >-
+      github.repository == 'Caffoot/Caffoot-Lite' &&
+      github.event.repository.private == false &&
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' &&
+      github.workflow_ref == 'Caffoot/Caffoot-Lite/.github/workflows/recovery-rehearsal.yml@refs/heads/main' &&
+      github.actor == 'sdelnevo' && github.actor_id == '23073374' &&
+      github.triggering_actor == 'sdelnevo' && github.run_attempt == 1 &&
+      (inputs.platform == 'amd64' || inputs.platform == 'arm64')
+    runs-on: ${{ inputs.platform == 'amd64' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
+    timeout-minutes: 60
+    env:
+      ISSUE: ${{ inputs.issue }}
+      APPROVAL: ${{ inputs.approval_comment }}
+      BRANCH: ${{ inputs.branch }}
+      REV: ${{ inputs.revision }}
+      PLATFORM: ${{ inputs.platform }}
+      TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+    steps:
+      - name: Require Steve's explicit dispatch and fetch trusted main
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$GITHUB_REPOSITORY" == Caffoot/Caffoot-Lite &&
+             "$GITHUB_EVENT_NAME" == workflow_dispatch &&
+             "$GITHUB_REF" == refs/heads/main &&
+             "$GITHUB_WORKFLOW_REF" == Caffoot/Caffoot-Lite/.github/workflows/recovery-rehearsal.yml@refs/heads/main &&
+             "$GITHUB_ACTOR" == sdelnevo && "$GITHUB_ACTOR_ID" == 23073374 &&
+             "$TRIGGERING_ACTOR" == sdelnevo && "$GITHUB_RUN_ATTEMPT" == 1 &&
+             "$GITHUB_WORKFLOW_SHA" =~ ^[a-f0-9]{40}$ &&
+             "$GITHUB_WORKFLOW_SHA" == "$GITHUB_SHA" ]]
+          [[ "$ISSUE" =~ ^[1-9][0-9]*$ && "$APPROVAL" =~ ^[1-9][0-9]*$ &&
+             "$BRANCH" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ &&
+             "$REV" =~ ^[a-f0-9]{40}$ && "$PLATFORM" =~ ^(amd64|arm64)$ ]]
+          python3 -c 'import json,os; e=json.load(open(os.environ["GITHUB_EVENT_PATH"])); assert e["repository"]["full_name"]=="Caffoot/Caffoot-Lite" and e["repository"]["private"] is False'
+          [[ -z "${RECOVERY_WORK:-}" &&
+             -z "${RECOVERY_TRUST_RECEIPT:-}" &&
+             -z "${RECOVERY_LAUNCHER_ATTEMPTED:-}" ]]
+          TEMP_ROOT=$(realpath -e -- "$RUNNER_TEMP")
+          WORK=$(mktemp -d "$TEMP_ROOT/caffoot-recovery-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.XXXXXX")
+          printf 'RECOVERY_WORK=%s\n' "$WORK" >> "$GITHUB_ENV"
+          # Receipt MUST NOT exist at this point. No repo-supplied executable.
+          git clone --quiet --no-checkout --no-tags --depth 1 --branch main --single-branch \
+            https://github.com/Caffoot/Caffoot-Lite.git "$WORK/trusted" >"$WORK/clone.log" 2>&1
+          test "$(git --no-replace-objects -C "$WORK/trusted" rev-parse refs/remotes/origin/main)" = "$GITHUB_WORKFLOW_SHA"
+          git --no-replace-objects -C "$WORK/trusted" -c core.hooksPath=/dev/null -c core.fsmonitor=false \
+            checkout --quiet --detach "$GITHUB_WORKFLOW_SHA" >>"$WORK/clone.log" 2>&1
+
+      - name: Establish trusted launcher for Steve's approved recovery
+        shell: bash
+        env:
+          RECOVERY_PHASE: establish
+        run: &checked_recovery_launcher |
+          set -euo pipefail
+          umask 077
+          phase="$RECOVERY_PHASE"
+          receipt="${RECOVERY_TRUST_RECEIPT:-}"
+          attempted="${RECOVERY_LAUNCHER_ATTEMPTED:-}"
+          work="${RECOVERY_WORK:-}"
+
+          # These checks are in the workflow itself, not in the clone.
+          verify_work_name() {
+            local root prefix suffix
+            root=$(realpath -e -- "$RUNNER_TEMP") || return 1
+            prefix="$root/caffoot-recovery-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT."
+            [[ "$work" == "$prefix"* ]] || return 1
+            suffix="${work#"$prefix"}"
+            [[ "$suffix" =~ ^[A-Za-z0-9]{6}$ ]] || return 1
+          }
+          verify_work_directory() {
+            verify_work_name || return 1
+            [[ -d "$work" && ! -L "$work" ]] || return 1
+            [[ "$(realpath -e -- "$work")" == "$work" ]] || return 1
+          }
+          hash_file() {
+            sha256sum -- "$1" | cut -d ' ' -f1
+          }
+
+          verify_checkout() {
+            local trusted sha status entry mode kind blob path actual expected configsha
+            verify_work_directory || return 1
+            sha="$GITHUB_WORKFLOW_SHA"
+            [[ "$sha" =~ ^[a-f0-9]{40}$ && "$sha" == "$GITHUB_SHA" &&
+               "$GITHUB_REPOSITORY" == Caffoot/Caffoot-Lite &&
+               "$GITHUB_EVENT_NAME" == workflow_dispatch &&
+               "$GITHUB_REF" == refs/heads/main &&
+               "$GITHUB_WORKFLOW_REF" == Caffoot/Caffoot-Lite/.github/workflows/recovery-rehearsal.yml@refs/heads/main &&
+               "$GITHUB_ACTOR" == sdelnevo && "$GITHUB_ACTOR_ID" == 23073374 &&
+               "$TRIGGERING_ACTOR" == sdelnevo && "$GITHUB_RUN_ATTEMPT" == 1 ]] || return 1
+            trusted="$work/trusted"
+            launcher="$trusted/scripts/run_hosted_recovery.sh"
+            [[ -d "$trusted" && ! -L "$trusted" &&
+               -d "$trusted/.git" && ! -L "$trusted/.git" &&
+               -f "$trusted/.git/config" && ! -L "$trusted/.git/config" &&
+               -f "$launcher" && ! -L "$launcher" ]] || return 1
+            [[ "$(realpath -e -- "$trusted")" == "$trusted" &&
+               "$(realpath -e -- "$launcher")" == "$launcher" ]] || return 1
+            configsha=$(hash_file "$trusted/.git/config") || return 1
+            [[ "$configsha" =~ ^[a-f0-9]{64}$ ]] || return 1
+            if [[ "$phase" != establish ]]; then
+              [[ "$receipt" =~ ^[a-f0-9]{40}:[a-f0-9]{64}:[a-f0-9]{64}$ ]] || return 1
+              IFS=: read -r receipt_sha receipt_hash receipt_config <<<"$receipt"
+              [[ "$receipt_sha" == "$sha" && "$receipt_config" == "$configsha" ]] || return 1
+            fi
+            # Verify local config before Git operations on every later phase.
+            g=(git --no-replace-objects --no-optional-locks -C "$trusted"
+               -c core.fsmonitor=false -c core.hooksPath=/dev/null)
+            head=$("${g[@]}" rev-parse HEAD) || return 1
+            [[ "$head" == "$sha" ]] || return 1
+            status=$("${g[@]}" status --porcelain=v1 --untracked-files=all --ignored) || return 1
+            [[ -z "$status" ]] || return 1
+            entry=$("${g[@]}" ls-tree "$sha" -- scripts/run_hosted_recovery.sh) || return 1
+            read -r mode kind blob path <<<"$entry"
+            [[ "$mode" =~ ^100(644|755)$ && "$kind" == blob &&
+               "$blob" =~ ^[a-f0-9]{40}$ && "$path" == scripts/run_hosted_recovery.sh ]] || return 1
+            expected=$("${g[@]}" cat-file blob "$sha:scripts/run_hosted_recovery.sh" | sha256sum | cut -d ' ' -f1) || return 1
+            actual=$(hash_file "$launcher") || return 1
+            [[ "$expected" =~ ^[a-f0-9]{64}$ && "$actual" == "$expected" ]] || return 1
+            [[ "$(hash_file "$trusted/.git/config")" == "$configsha" ]] || return 1
+            receipt_now="$sha:$actual:$configsha"
+            if [[ "$phase" != establish ]]; then
+              [[ "$receipt" == "$receipt_now" ]]
+            fi
+          }
+
+          case "$phase" in
+            establish)
+              [[ -z "$receipt" && -z "$attempted" ]]
+              if ! verify_checkout >/dev/null 2>&1; then
+                echo 'Trusted launcher verification failed; no launcher invoked.'
+                exit 1
+              fi
+              # Published last; an interruption leaves no valid receipt.
+              printf 'RECOVERY_TRUST_RECEIPT=%s\n' "$receipt_now" >> "$GITHUB_ENV"
+              ;;
+            prepare|rehearse)
+              if ! verify_checkout >/dev/null 2>&1; then
+                echo 'Trusted launcher verification failed; recovery step blocked.'
+                exit 1
+              fi
+              # Set before any resource-creating launcher invocation.
+              printf 'RECOVERY_LAUNCHER_ATTEMPTED=1\n' >> "$GITHUB_ENV"
+              bash -- "$launcher" "$phase"
+              ;;
+            cleanup)
+              if [[ -z "$work" && -z "$receipt" && -z "$attempted" ]]; then
+                echo 'No recovery workspace created; no launcher invoked.'
+                exit 0
+              fi
+              if ! verify_work_name; then
+                echo 'Cleanup incomplete: workspace identity invalid; VM disposal backstop.'
+                exit 1
+              fi
+              if [[ -z "$receipt" && -z "$attempted" ]]; then
+                # Trust never established, hence no Docker work could start.
+                # DO NOT execute scripts, even if a clone exists.
+                if [[ -e "$work" || -L "$work" ]]; then
+                  if ! verify_work_directory; then
+                    echo 'Cleanup incomplete: untrusted workspace path; VM disposal backstop.'
+                    exit 1
+                  fi
+                  rm -rf --one-file-system -- "$work"
+                fi
+                [[ ! -e "$work" && ! -L "$work" ]]
+                echo 'Preparation stopped before trust; temporary checkout removed inline.'
+                exit 0
+              fi
+              if ! verify_checkout >/dev/null 2>&1; then
+                echo 'Cleanup incomplete: trusted launcher no longer verified; VM disposal backstop.'
+                exit 1
+              fi
+              # Trusted cleanup tolerates partial prepare and missing resources,
+              # uses only exact recorded session/run labels, and reports outcome.
+              bash -- "$launcher" cleanup
+              [[ ! -e "$work" && ! -L "$work" ]]
+              ;;
+            *) exit 1 ;;
+          esac
+
+      - name: Verify Steve's execution approval, image provenance and host
+        shell: bash
+        env:
+          RECOVERY_PHASE: prepare
+        run: *checked_recovery_launcher
+
+      - name: Enforce isolation and execute both recovery routes
+        shell: bash
+        env:
+          RECOVERY_PHASE: rehearse
+        run: *checked_recovery_launcher
+
+      - name: Delete fictional test data and report sanitised results
+        if: always()
+        shell: bash
+        env:
+          RECOVERY_PHASE: cleanup
+        run: *checked_recovery_launcher
