@@ -143,11 +143,108 @@ check_candidate() {
 
 docker_id() { "${docker_local[@]}" image inspect "$1" --format '{{.Id}}'; }
 check_image() {
-    local image=$1 expected=$2
-    [[ "$("${docker_local[@]}" image inspect "$image" --format '{{.Os}}/{{.Architecture}}')" == "linux/$PLATFORM" &&
-       "$("${docker_local[@]}" image inspect "$image" --format '{{.Config.User}}')" == 10001:10001 &&
-       "$("${docker_local[@]}" image inspect "$image" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')" == "$expected" ]] || return 1
-    [[ "$(docker_id "$image")" =~ ^sha256:[a-f0-9]{64}$ ]]
+    local image=$1 expected=$2 platform user revision identity
+    platform=$("${docker_local[@]}" image inspect "$image" --format '{{.Os}}/{{.Architecture}}') || return 1
+    user=$("${docker_local[@]}" image inspect "$image" --format '{{.Config.User}}') || return 1
+    revision=$("${docker_local[@]}" image inspect "$image" --format '{{index .Config.Labels "org.opencontainers.image.revision"}}') || return 1
+    identity=$(docker_id "$image") || return 1
+    [[ "$platform" == "linux/$PLATFORM" && "$user" == 10001:10001 &&
+       "$revision" == "$expected" && "$identity" =~ ^sha256:[a-f0-9]{64}$ ]]
+}
+
+# Successful inventory, not a failed single-object lookup, establishes absence.
+image_inventory() {
+    local listed id
+    local -a ids=()
+    listed=$("${docker_local[@]}" image ls -aq --no-trunc | sort -u) || return 1
+    if [[ -z "$listed" ]]; then return 0; fi
+    mapfile -t ids <<<"$listed"
+    for id in "${ids[@]}"; do [[ "$id" =~ ^sha256:[a-f0-9]{64}$ ]] || return 1; done
+    "${docker_local[@]}" image inspect "${ids[@]}" | python3 -I -c '
+import json, re, sys
+images = json.load(sys.stdin)
+expected = set(sys.argv[1:])
+assert isinstance(images, list) and len(images) == len(expected)
+seen = set()
+for image in images:
+    identity = image["Id"]
+    assert identity in expected and identity not in seen
+    seen.add(identity)
+    print(identity)
+    for field in ("RepoTags", "RepoDigests"):
+        refs = image[field]
+        if refs is None:
+            continue
+        assert isinstance(refs, list)
+        for ref in refs:
+            assert isinstance(ref, str) and re.fullmatch(r"[^\s]+", ref)
+            print(identity + " " + ref)
+assert seen == expected
+' "${ids[@]}"
+}
+
+# Only a completed inventory is passed here. An empty result means absent.
+image_ref_id() {
+    local inventory=$1 ref=$2
+    awk -v ref="$ref" '$2==ref {if (++n>1 && $1!=id) exit 2; id=$1} END {if (n) print id}' <<<"$inventory"
+}
+
+engine_empty() {
+    local containers volumes networks
+    containers=$("${docker_local[@]}" ps -aq) || return 1
+    volumes=$("${docker_local[@]}" volume ls -q) || return 1
+    networks=$("${docker_local[@]}" network ls --format '{{.Name}}' | sort) || return 1
+    [[ -z "$containers" && -z "$volumes" && "$networks" == $'bridge\nhost\nnone' ]]
+}
+
+engine_identity_matches() {
+    local actual_id actual_root
+    check_daemon || return 1
+    actual_id=$("${docker_local[@]}" info --format '{{.ID}}') || return 1
+    actual_root=$("${docker_local[@]}" info --format '{{.DockerRootDir}}') || return 1
+    [[ "$actual_id" == "$engine" && "$actual_root" == "$docker_root" ]]
+}
+
+# lstat succeeds or positively identifies ENOENT; other errors and symlinks
+# must not be interpreted as absence. Keep the path and output private.
+path_kind() {
+    local path=$1
+    shift
+    "$@" python3 -I -c '
+import os, stat, sys
+path = sys.argv[1]
+assert os.path.realpath(path) == path
+try:
+    mode = os.lstat(path).st_mode
+except FileNotFoundError:
+    print("absent")
+else:
+    if stat.S_ISREG(mode):
+        print("file")
+    elif stat.S_ISDIR(mode):
+        print("directory")
+    else:
+        raise ValueError("Unexpected resource type")
+' "$path"
+}
+
+namespace_state() {
+    local listing
+    listing=$(sudo -n ip netns list) || return 1
+    awk -v n="$ns" '$1==n {++count} END {if (count>1) exit 2; print (count ? "present" : "absent")}' <<<"$listing"
+}
+
+service_inactive() {
+    local unit=$1 properties
+    properties=$(systemctl show "$unit" --property=LoadState,ActiveState,SubState,MainPID) || return 1
+    # Reject missing or contradictory properties, even on a zero exit.
+    awk -F= -v service="$unit" '
+        $1=="LoadState" {load++; if (NF!=2 || $2!="loaded") bad=1}
+        $1=="ActiveState" {active++; if (NF!=2 || $2!="inactive") bad=1}
+        $1=="SubState" {substate++; if (NF!=2 || $2!="dead") bad=1}
+        $1=="MainPID" {pid++; if (NF!=2 || $2!="0") bad=1}
+        END {exit (bad || load!=1 || active!=1 || substate!=1 || pid>1 || (service ~ /[.]service$/ && pid!=1))}
+    ' <<<"$properties"
 }
 check_daemon() {
     local default_id fixed_id os arch security
@@ -162,15 +259,16 @@ check_daemon() {
         *) return 1 ;;
     esac
     security=$("${docker_local[@]}" info --format '{{json .SecurityOptions}}') || return 1
-    [[ "$security" != *rootless* ]]
+    python3 -I -c 'import json,sys; options=json.load(sys.stdin); assert isinstance(options,list) and all(isinstance(x,str) and "rootless" not in x for x in options)' <<<"$security"
 }
 check_capacity() {
     local docker_free work_free docker_dev work_dev
-    docker_free=$(sudo -n df -B1 --output=avail "$docker_root" | tail -1 | tr -d ' ')
-    work_free=$(df -B1 --output=avail "$work" | tail -1 | tr -d ' ')
-    docker_dev=$(sudo -n stat -c %d "$docker_root")
-    work_dev=$(stat -c %d "$work")
-    [[ "$docker_free" =~ ^[0-9]+$ && "$work_free" =~ ^[0-9]+$ ]]
+    docker_free=$(sudo -n df -B1 --output=avail "$docker_root" | tail -1 | tr -d ' ') || return 1
+    work_free=$(df -B1 --output=avail "$work" | tail -1 | tr -d ' ') || return 1
+    docker_dev=$(sudo -n stat -c %d "$docker_root") || return 1
+    work_dev=$(stat -c %d "$work") || return 1
+    [[ "$docker_free" =~ ^[0-9]+$ && "$work_free" =~ ^[0-9]+$ &&
+       "$docker_dev" =~ ^[0-9]+$ && "$work_dev" =~ ^[0-9]+$ ]] || return 1
     if [[ "$docker_dev" == "$work_dev" ]]; then
         (( docker_free >= 8*1024*1024*1024 ))
     else
@@ -199,8 +297,7 @@ preflight() {
     builder=$(docker buildx inspect)
     [[ "$(awk '$1=="Driver:" {print $2}' <<<"$builder")" == docker ]]
     [[ "$(awk '$1=="Endpoint:" {print $2}' <<<"$builder")" =~ ^(default|unix:///var/run/docker.sock)$ ]]
-    [[ -z "$("${docker_local[@]}" ps -aq)" && -z "$("${docker_local[@]}" volume ls -q)" ]]
-    [[ "$("${docker_local[@]}" network ls --format '{{.Name}}' | sort)" == $'bridge\nhost\nnone' ]]
+    engine_empty || return 1
     systemctl is-active --quiet docker.service
     systemctl is-active --quiet docker.socket
     systemctl is-active --quiet containerd.service
@@ -215,15 +312,12 @@ preflight() {
     [[ -n "$engine" && "$docker_root" == /* ]]
     check_capacity
     "${docker_local[@]}" system df
-    # Capture only IDs and whether exact image refs already exist.
-    "${docker_local[@]}" image ls -q --no-trunc | sort -u >"$work/baseline-images"
-    [[ -n "$private_image" ]]
-    if "${docker_local[@]}" image inspect "$private_image" >/dev/null 2>&1; then return 1; fi
-    for ref in "$published37" "$published10"; do
-        if "${docker_local[@]}" image inspect "$ref" >/dev/null 2>&1; then
-            printf '%s\n' "$ref" >>"$work/baseline-refs"
-        fi
-    done
+    # Capture authoritative IDs and references before introducing any images.
+    local inventory existing
+    inventory=$(image_inventory) || return 1
+    existing=$(image_ref_id "$inventory" "$private_image") || return 1
+    [[ -n "$private_image" && -z "$existing" ]] || return 1
+    printf '%s\n' "$inventory" >"$work/baseline-image-inventory"
     printf '%s\n%s\n' "$engine" "$docker_root" >"$work/daemon"
     # From here only this empty, disposable engine may be mutated.
     touch "$work/engine-approved"
@@ -252,7 +346,12 @@ prepare() {
     for ref in "$published37" "$published10"; do
         "${docker_local[@]}" image inspect "$ref" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep -Fx "$ref" >/dev/null
     done
-    printf '%s\n%s\n%s\n' "$(docker_id "$published37")" "$(docker_id "$published10")" "$(docker_id "$private_image")" >"$work/images"
+    local id37 id10 id_candidate id
+    id37=$(docker_id "$published37") || return 1
+    id10=$(docker_id "$published10") || return 1
+    id_candidate=$(docker_id "$private_image") || return 1
+    for id in "$id37" "$id10" "$id_candidate"; do [[ "$id" =~ ^sha256:[a-f0-9]{64}$ ]] || return 1; done
+    printf '%s\n%s\n%s\n' "$id37" "$id10" "$id_candidate" >"$work/images"
     check_capacity
     touch "$work/prepared"
     stage prepared
@@ -277,71 +376,110 @@ load_images() {
     export CAFFOOT_PUBLISHED37_IMAGE CAFFOOT_V21_TEST_IMAGE CAFFOOT_FINAL_TEST_IMAGE
 }
 verify_engine_images() {
-    check_daemon
-    [[ "$("${docker_local[@]}" info --format '{{.ID}}')" == "$engine" &&
-       "$("${docker_local[@]}" info --format '{{.DockerRootDir}}')" == "$docker_root" ]]
-    check_image "$CAFFOOT_PUBLISHED37_IMAGE" "$source_rev"
-    check_image "$CAFFOOT_V21_TEST_IMAGE" "$historical_rev"
-    check_image "$CAFFOOT_FINAL_TEST_IMAGE" "$REV"
-    [[ "$(docker_id "$published37")" == "$CAFFOOT_PUBLISHED37_IMAGE" &&
-       "$(docker_id "$published10")" == "$CAFFOOT_V21_TEST_IMAGE" &&
-       "$(docker_id "$private_image")" == "$CAFFOOT_FINAL_TEST_IMAGE" ]]
+    local id37 id10 id_candidate
+    engine_identity_matches || return 1
+    check_image "$CAFFOOT_PUBLISHED37_IMAGE" "$source_rev" || return 1
+    check_image "$CAFFOOT_V21_TEST_IMAGE" "$historical_rev" || return 1
+    check_image "$CAFFOOT_FINAL_TEST_IMAGE" "$REV" || return 1
+    id37=$(docker_id "$published37") || return 1
+    id10=$(docker_id "$published10") || return 1
+    id_candidate=$(docker_id "$private_image") || return 1
+    [[ "$id37" == "$CAFFOOT_PUBLISHED37_IMAGE" && "$id10" == "$CAFFOOT_V21_TEST_IMAGE" &&
+       "$id_candidate" == "$CAFFOOT_FINAL_TEST_IMAGE" ]]
+}
+
+# iproute2 returns 2 for a kernel error; accept only the explicit unreachable
+# route diagnostic, not permission, namespace, command or parsing failures.
+require_no_route() {
+    local result rc
+    if result=$(LC_ALL=C sudo -n ip -n "$ns" "$@" 2>&1); then
+        return 1
+    else
+        rc=$?
+    fi
+    [[ "$rc" == 2 && "$result" == 'RTNETLINK answers: Network is unreachable' ]]
 }
 
 verify_namespace() {
-    local inside outside pid unit route4 route6 listeners
-    inside=$(sudo -n ip netns exec "$ns" readlink /proc/self/ns/net)
-    outside=$(readlink /proc/self/ns/net)
-    [[ "$inside" != "$outside" ]]
+    local mode=${1:-initial} inside outside pid unit service_ns route4 route6 listeners
+    local networks default_bridge probe_info probe_id probe_label probe_driver expected_bridge=
+    inside=$(sudo -n ip netns exec "$ns" readlink /proc/self/ns/net) || return 1
+    outside=$(readlink /proc/self/ns/net) || return 1
+    [[ "$inside" =~ ^net:\[[0-9]+\]$ && "$outside" =~ ^net:\[[0-9]+\]$ &&
+       "$inside" != "$outside" ]] || return 1
     for unit in docker.service containerd.service; do
-        pid=$(systemctl show "$unit" --property=MainPID --value)
-        [[ "$pid" =~ ^[1-9][0-9]*$ &&
-           "$(sudo -n readlink "/proc/$pid/ns/net")" == "$inside" ]]
+        pid=$(systemctl show "$unit" --property=MainPID --value) || return 1
+        [[ "$pid" =~ ^[1-9][0-9]*$ ]] || return 1
+        service_ns=$(sudo -n readlink "/proc/$pid/ns/net") || return 1
+        [[ "$service_ns" == "$inside" ]] || return 1
     done
-    route4=$(sudo -n ip -n "$ns" route show default)
-    route6=$(sudo -n ip -n "$ns" -6 route show default)
-    [[ -z "$route4" && -z "$route6" ]]
-    if sudo -n ip -n "$ns" route get 192.0.2.53 >/dev/null 2>&1; then return 1; fi
-    if sudo -n ip -n "$ns" -6 route get 2001:db8::53 >/dev/null 2>&1; then return 1; fi
-    # Only bridge devices and their enslaved veths, never an uplink.
+    route4=$(sudo -n ip -n "$ns" route show default) || return 1
+    route6=$(sudo -n ip -n "$ns" -6 route show default) || return 1
+    [[ -z "$route4" && -z "$route6" ]] || return 1
+    require_no_route route get 192.0.2.53 || return 1
+    require_no_route -6 route get 2001:db8::53 || return 1
+    networks=$("${docker_local[@]}" network ls --format '{{.Name}}' | sort) || return 1
+    default_bridge=$("${docker_local[@]}" network inspect bridge --format '{{.Driver}} {{index .Options "com.docker.network.bridge.name"}}') || return 1
+    [[ "$default_bridge" == 'bridge docker0' ]] || return 1
+    case "$mode" in
+        initial) [[ "$networks" == $'bridge\nhost\nnone' ]] || return 1 ;;
+        probe)
+            [[ "$networks" == $'bridge\n'"$probe_net"$'\nhost\nnone' ]] || return 1
+            probe_info=$("${docker_local[@]}" network inspect "$probe_net" --format '{{.Id}} {{.Driver}} {{index .Labels "caffoot.hosted.run"}}') || return 1
+            read -r probe_id probe_driver probe_label <<<"$probe_info"
+            [[ "$probe_id" =~ ^[a-f0-9]{64}$ && "$probe_driver" == bridge && "$probe_label" == "$GITHUB_RUN_ID" ]] || return 1
+            expected_bridge="br-${probe_id:0:12}"
+            ;;
+        *) return 1 ;;
+    esac
+    # Only the intended daemon/probe bridges and their enslaved veths,
+    # never a physical or peer uplink.
     sudo -n ip -n "$ns" -j -d link show | python3 -I -c '
 import json, sys
 links=json.load(sys.stdin)
 bridges={x["ifname"] for x in links if x.get("linkinfo",{}).get("info_kind")=="bridge"}
+expected={"docker0"} | ({sys.argv[1]} if sys.argv[1] else set())
+assert bridges == expected
 assert len([x for x in links if x["ifname"]=="lo"])==1
 for x in links:
     if x["ifname"]=="lo" or x["ifname"] in bridges:
         continue
-    assert x.get("linkinfo",{}).get("info_kind")=="veth" and x.get("master") in bridges
-'
-    listeners=$(sudo -n ip netns exec "$ns" ss -H -ltnp)
+    assert sys.argv[1] and x.get("linkinfo",{}).get("info_kind")=="veth" and x.get("master")==sys.argv[1]
+' "$expected_bridge" || return 1
+    listeners=$(sudo -n ip netns exec "$ns" ss -H -ltnp) || return 1
     [[ "$listeners" != *dockerd* && "$listeners" != *containerd* ]]
 }
 
 isolate() {
-    [[ -z "$("${docker_local[@]}" ps -aq)" && -z "$("${docker_local[@]}" volume ls -q)" ]]
-    [[ -z "$(sudo -n ip netns list | awk -v n="$ns" '$1==n')" ]]
+    local state unit drop kind
+    engine_empty || return 1
+    state=$(namespace_state) || return 1
+    [[ "$state" == absent ]] || return 1
     for unit in docker.service containerd.service; do
-        sudo -n test ! -e "/run/systemd/system/$unit.d/90-caffoot-recovery.conf"
+        drop="/run/systemd/system/$unit.d/90-caffoot-recovery.conf"
+        kind=$(path_kind "$drop" sudo -n) || return 1
+        [[ "$kind" == absent ]] || return 1
     done
     touch "$work/isolation-owned"
-    sudo -n ip netns add "$ns"
-    sudo -n ip -n "$ns" link set lo up
+    sudo -n ip netns add "$ns" || return 1
+    sudo -n ip -n "$ns" link set lo up || return 1
     touch "$work/isolation-service-attempted"
-    sudo -n systemctl stop docker.service docker.socket containerd.service
+    sudo -n systemctl stop docker.service docker.socket containerd.service || return 1
     for unit in docker.service containerd.service; do
-        sudo -n mkdir -p "/run/systemd/system/$unit.d"
+        sudo -n mkdir -p "/run/systemd/system/$unit.d" || return 1
         printf '[Service]\nNetworkNamespacePath=/run/netns/%s\n' "$ns" |
-            sudo -n tee "/run/systemd/system/$unit.d/90-caffoot-recovery.conf" >/dev/null
+            sudo -n tee "/run/systemd/system/$unit.d/90-caffoot-recovery.conf" >/dev/null || return 1
     done
-    sudo -n systemctl daemon-reload
-    sudo -n systemctl start containerd.service docker.socket docker.service
-    verify_namespace
+    sudo -n systemctl daemon-reload || return 1
+    sudo -n systemctl start containerd.service docker.socket docker.service || return 1
+    verify_namespace || return 1
     verify_engine_images
 }
 
 probe_isolation() {
     local bound port listeners ready=0
+    engine_empty || return 1
+    verify_namespace || return 1
     touch "$work/probe-owned"
     "${docker_local[@]}" network create --driver bridge --label "caffoot.hosted.run=$GITHUB_RUN_ID" "$probe_net"
     "${docker_local[@]}" run -d --name "$probe" --label "caffoot.hosted.run=$GITHUB_RUN_ID" \
@@ -357,7 +495,7 @@ probe_isolation() {
     done
     listeners=$(ss -H -ltn "sport = :$port")
     [[ "$ready" == 1 && -z "$listeners" ]]
-    verify_namespace
+    verify_namespace probe
     "${docker_local[@]}" exec "$probe" python -c '
 import socket
 for host in ("192.0.2.53","2001:db8::53"):
@@ -371,6 +509,8 @@ else: raise SystemExit("Unexpected DNS result")
 '
     "${docker_local[@]}" rm -f "$probe"
     "${docker_local[@]}" network rm "$probe_net"
+    engine_empty || return 1
+    verify_namespace || return 1
     touch "$work/isolation-verified"
 }
 
@@ -669,24 +809,29 @@ session_names() {
     # The maintained driver emits the exact labelled session before resources.
     python3 -I - "$work" <<'PY_SESSIONS'
 from pathlib import Path
-import re, sys
+import re, stat, sys
 root = Path(sys.argv[1])
 sessions = set()
 for route in ("direct37", "historical10"):
     path = root / f"{route}.log"
-    if path.is_file():
-        for line in path.read_text(errors="replace").splitlines():
-            match = re.match(r"^SESSION (caffoot-volume-recovery-[a-f0-9]{12}) Docker ", line)
-            if match:
-                sessions.add(match.group(1))
+    try:
+        assert stat.S_ISREG(path.lstat().st_mode)
+    except FileNotFoundError:
+        continue
+    for line in path.read_text(errors="replace").splitlines():
+        match = re.match(r"^SESSION (caffoot-volume-recovery-[a-f0-9]{12}) Docker ", line)
+        if match:
+            sessions.add(match.group(1))
 for name in sorted(sessions):
     print(name)
 PY_SESSIONS
 }
 
 remove_fixture_resources() {
-    local session container project network volume label p resources rc=0 mounts remaining
+    local session container project network volume label p resources rc=0 mounts remaining paths kind probe_kind
     # Enumerate, then match only recorded Compose session/phase labels.
+    probe_kind=$(path_kind "$work/probe-owned") || return 1
+    [[ "$probe_kind" == file || "$probe_kind" == absent ]] || return 1
     resources=$("${docker_local[@]}" ps -aq) || return 1
     for container in $resources; do
         project=$("${docker_local[@]}" inspect "$container" --format '{{index .Config.Labels "com.docker.compose.project"}}') || { rc=1; continue; }
@@ -697,8 +842,9 @@ remove_fixture_resources() {
             fi
         done
     done
-    if [[ -f "$work/probe-owned" ]]; then
-        if "${docker_local[@]}" inspect "$probe" >/dev/null 2>&1; then
+    if [[ "$probe_kind" == file ]]; then
+        resources=$("${docker_local[@]}" ps -a --format '{{.Names}}') || return 1
+        if [[ $'\n'"$resources"$'\n' == *$'\n'"$probe"$'\n'* ]]; then
             label=$("${docker_local[@]}" inspect "$probe" --format '{{index .Config.Labels "caffoot.hosted.run"}}') || return 1
             if [[ "$label" == "$GITHUB_RUN_ID" ]]; then
                 "${docker_local[@]}" rm -f "$probe" || rc=1
@@ -720,12 +866,15 @@ remove_fixture_resources() {
             fi
         done
     done
-    if [[ -f "$work/probe-owned" ]] && "${docker_local[@]}" network inspect "$probe_net" >/dev/null 2>&1; then
-        label=$("${docker_local[@]}" network inspect "$probe_net" --format '{{index .Labels "caffoot.hosted.run"}}') || return 1
-        if [[ "$label" == "$GITHUB_RUN_ID" ]]; then
-            "${docker_local[@]}" network rm "$probe_net" || rc=1
-        else
-            rc=1
+    if [[ "$probe_kind" == file ]]; then
+        resources=$("${docker_local[@]}" network ls --format '{{.Name}}') || return 1
+        if [[ $'\n'"$resources"$'\n' == *$'\n'"$probe_net"$'\n'* ]]; then
+            label=$("${docker_local[@]}" network inspect "$probe_net" --format '{{index .Labels "caffoot.hosted.run"}}') || return 1
+            if [[ "$label" == "$GITHUB_RUN_ID" ]]; then
+                "${docker_local[@]}" network rm "$probe_net" || rc=1
+            else
+                rc=1
+            fi
         fi
     fi
     for session in "$@"; do
@@ -741,16 +890,22 @@ remove_fixture_resources() {
         mounts=$(sudo -n findmnt -rn -o TARGET) || { rc=1; continue; }
         # Existing focused bind and temporary directories: exact session prefix,
         # no symlinks or nested mounts, and no live containers.
-        for p in /tmp/"$session"-*; do
-            [[ -e "$p" || -L "$p" ]] || continue
-            if [[ -d "$p" && ! -L "$p" && "$(realpath -e -- "$p")" == "$p" ]] &&
-               ! grep -F -e "$p" <<<"$mounts" >/dev/null; then
-                sudo -n rm -rf --one-file-system -- "$p" || rc=1
-                [[ ! -e "$p" && ! -L "$p" ]] || rc=1
-            else
-                rc=1
-            fi
-        done
+        paths=$(sudo -n find /tmp -maxdepth 1 -name "$session-*" -print) || { rc=1; continue; }
+        if [[ -n "$paths" ]]; then
+            while IFS= read -r p; do
+                [[ "$p" == /tmp/"$session"-* && "${p#/tmp/}" != */* ]] || { rc=1; continue; }
+                kind=$(path_kind "$p" sudo -n) || { rc=1; continue; }
+                if [[ "$kind" == directory && "$mounts" != *"$p"* ]]; then
+                    sudo -n rm -rf --one-file-system -- "$p" || rc=1
+                    kind=$(path_kind "$p" sudo -n) || { rc=1; continue; }
+                    [[ "$kind" == absent ]] || rc=1
+                elif [[ "$kind" != absent ]]; then
+                    rc=1
+                fi
+            done <<<"$paths"
+        fi
+        paths=$(sudo -n find /tmp -maxdepth 1 -name "$session-*" -print) || { rc=1; continue; }
+        [[ -z "$paths" ]] || rc=1
     done
     # Initial engine was empty. Verify absence rather than silently accept
     # command failures or use unrelated/global resource deletion.
@@ -763,55 +918,114 @@ remove_fixture_resources() {
     return "$rc"
 }
 
+# This helper only compares previously successful inventories.
+inventory_line() {
+    [[ $'\n'"$1"$'\n' == *$'\n'"$2"$'\n'* ]]
+}
+
 remove_images() {
-    local ref rc=0
-    # The exact candidate tag was absent initially; published refs may have
-    # been present and must not be removed. Preserve pre-existing image IDs.
-    if "${docker_local[@]}" image inspect "$private_image" >/dev/null 2>&1; then
-        if check_image "$private_image" "$REV" &&
-           ! grep -Fx "$(docker_id "$private_image")" "$work/baseline-images" >/dev/null; then
-            "${docker_local[@]}" image rm "$private_image" || rc=1
-        else
+    local ref rc=0 baseline inventory before_id current_id id entry post recorded recorded_ids
+    local -a introduced=() observed_ids=()
+    baseline=$(cat "$work/baseline-image-inventory") || return 1
+    inventory=$(image_inventory) || return 1
+    # Only known candidate/published references introduced by this run.
+    # Never remove a reference to a pre-existing ID merely to obtain PASS.
+    for ref in "$private_image" "$published37" "$published10"; do
+        before_id=$(image_ref_id "$baseline" "$ref") || { rc=1; continue; }
+        current_id=$(image_ref_id "$inventory" "$ref") || { rc=1; continue; }
+        if [[ -n "$before_id" ]]; then
+            [[ "$current_id" == "$before_id" ]] || rc=1
+            continue
+        fi
+        if [[ -z "$current_id" ]]; then continue; fi
+        introduced+=("$current_id")
+        if inventory_line "$baseline" "$current_id"; then
+            # Removing the last introduced ref could delete a pre-existing
+            # dangling image. Do not attempt that on this disposable daemon.
             rc=1
+            continue
         fi
-    fi
-    for ref in "$published37" "$published10"; do
-        if "${docker_local[@]}" image inspect "$ref" >/dev/null 2>&1; then
-            if [[ -f "$work/baseline-refs" ]] && grep -Fx "$ref" "$work/baseline-refs" >/dev/null; then continue; fi
-            "${docker_local[@]}" image rm "$ref" || rc=1
+        if [[ "$ref" == "$private_image" ]] && ! check_image "$ref" "$REV"; then
+            rc=1
+            continue
         fi
+        "${docker_local[@]}" image rm "$ref" || rc=1
     done
+    # Also account for exact IDs recorded during preparation if a ref vanished.
+    recorded=$(path_kind "$work/images") || return 1
+    if [[ "$recorded" == file ]]; then
+        recorded_ids=$(cat "$work/images") || return 1
+        mapfile -t observed_ids <<<"$recorded_ids"
+        [[ "${#observed_ids[@]}" == 3 ]] || rc=1
+        for id in "${observed_ids[@]}"; do
+            [[ "$id" =~ ^sha256:[a-f0-9]{64}$ ]] || { rc=1; continue; }
+            if ! inventory_line "$baseline" "$id"; then introduced+=("$id"); fi
+        done
+    elif [[ "$recorded" != absent ]]; then
+        rc=1
+    fi
+    post=$(image_inventory) || return 1
+    for ref in "$private_image" "$published37" "$published10"; do
+        before_id=$(image_ref_id "$baseline" "$ref") || { rc=1; continue; }
+        current_id=$(image_ref_id "$post" "$ref") || { rc=1; continue; }
+        [[ "$current_id" == "$before_id" ]] || rc=1
+    done
+    for id in "${introduced[@]}"; do
+        if ! inventory_line "$baseline" "$id" && inventory_line "$post" "$id"; then rc=1; fi
+    done
+    if [[ -n "$baseline" ]]; then
+        while IFS= read -r entry; do inventory_line "$post" "$entry" || rc=1; done <<<"$baseline"
+    fi
     return "$rc"
 }
+
 remove_isolation() {
-    local unit drop content rc=0
-    [[ -f "$work/isolation-owned" ]] || return 0
-    # Stop, never reconnect, the dedicated engine after cleanup. If creation
-    # failed before service isolation was attempted, leave services alone.
-    if [[ -f "$work/isolation-service-attempted" ]]; then
-        sudo -n systemctl stop docker.service docker.socket containerd.service || rc=1
+    local unit drop content kind state rc=0 owned attempted
+    owned=$(path_kind "$work/isolation-owned") || return 1
+    attempted=$(path_kind "$work/isolation-service-attempted") || return 1
+    [[ "$attempted" == file || "$attempted" == absent ]] || return 1
+    if [[ "$owned" == absent ]]; then
+        [[ "$attempted" == absent ]] || return 1
+        return 0
+    fi
+    [[ "$owned" == file ]] || return 1
+    # Do not remove isolation settings or namespace while service stoppage
+    # cannot be established. A stopped service is not an unknown service.
+    if [[ "$attempted" == file ]]; then
+        sudo -n systemctl stop docker.service docker.socket containerd.service || return 1
         for unit in docker.service docker.socket containerd.service; do
-            if systemctl is-active --quiet "$unit"; then rc=1; fi
+            service_inactive "$unit" || return 1
         done
     fi
     for unit in docker.service containerd.service; do
         drop="/run/systemd/system/$unit.d/90-caffoot-recovery.conf"
-        if sudo -n test -e "$drop"; then
+        kind=$(path_kind "$drop" sudo -n) || { rc=1; continue; }
+        if [[ "$kind" == file ]]; then
             content=$(sudo -n cat "$drop") || { rc=1; continue; }
             if [[ "$content" == "$(printf '[Service]\nNetworkNamespacePath=/run/netns/%s' "$ns")" ]]; then
                 sudo -n rm -- "$drop" || rc=1
             else
                 rc=1
             fi
+        elif [[ "$kind" != absent ]]; then
+            rc=1
         fi
-        sudo -n test ! -e "$drop" || rc=1
+        kind=$(path_kind "$drop" sudo -n) || { rc=1; continue; }
+        [[ "$kind" == absent ]] || rc=1
     done
-    sudo -n systemctl daemon-reload || rc=1
-    if sudo -n ip netns list | awk -v n="$ns" '$1==n {found=1} END {exit !found}'; then
-        sudo -n ip netns delete "$ns" || rc=1
+    ((rc==0)) || return 1
+    sudo -n systemctl daemon-reload || return 1
+    state=$(namespace_state) || return 1
+    if [[ "$state" == present ]]; then
+        sudo -n ip netns delete "$ns" || return 1
+    elif [[ "$state" != absent ]]; then
+        return 1
     fi
-    if sudo -n ip netns list | awk -v n="$ns" '$1==n {found=1} END {exit !found}'; then rc=1; fi
-    return "$rc"
+    state=$(namespace_state) || return 1
+    [[ "$state" == absent ]] || return 1
+    if [[ "$attempted" == file ]]; then
+        for unit in docker.service docker.socket containerd.service; do service_inactive "$unit" || return 1; done
+    fi
 }
 
 safe_summary() {
@@ -895,14 +1109,17 @@ PY_SUMMARY
 }
 
 cleanup() {
-    local rc=0 summary result
+    local rc=0 summary result kind engine_kind direct_kind historical_kind
     local -a sessions=()
-    if [[ -f "$work/engine-approved" ]]; then
+    if ! engine_kind=$(path_kind "$work/engine-approved"); then
+        rc=1
+        engine_kind=unknown
+    fi
+    if [[ "$engine_kind" == file ]]; then
         # Reconfirm the exact originally empty daemon before touching resources.
         load_approval
         load_daemon
-        if check_daemon && [[ "$("${docker_local[@]}" info --format '{{.ID}}')" == "$engine" &&
-                             "$("${docker_local[@]}" info --format '{{.DockerRootDir}}')" == "$docker_root" ]]; then
+        if engine_identity_matches; then
             if session_names >"$work/sessions"; then
                 mapfile -t sessions <"$work/sessions"
                 remove_fixture_resources "${sessions[@]}" || rc=1
@@ -914,6 +1131,8 @@ cleanup() {
             rc=1
         fi
         remove_isolation || rc=1
+    elif [[ "$engine_kind" != absent ]]; then
+        rc=1
     fi
     if ! summary=$(safe_summary); then
         summary="Recovery evidence could not be sanitised."
@@ -921,12 +1140,22 @@ cleanup() {
     fi
     # No successful final status unless both routes actually completed.
     result="Recovery incomplete."
-    if [[ -f "$work/direct37-passed" && -f "$work/historical10-passed" ]]; then
-        result="Both recovery routes passed."
+    if ! direct_kind=$(path_kind "$work/direct37-passed"); then rc=1; direct_kind=unknown; fi
+    if ! historical_kind=$(path_kind "$work/historical10-passed"); then rc=1; historical_kind=unknown; fi
+    if [[ "$direct_kind" == file && "$historical_kind" == file ]]; then
+        if [[ "$engine_kind" == file ]]; then result="Both recovery routes passed."; else rc=1; fi
+    elif [[ "$direct_kind" != absent && "$direct_kind" != file ||
+            "$historical_kind" != absent && "$historical_kind" != file ]]; then
+        rc=1
     fi
     # Leave the private tree only if explicit deletion fails; VM disposal backstop.
     cd "$root"
-    if ! rm -rf --one-file-system -- "$work" || [[ -e "$work" || -L "$work" ]]; then rc=1; fi
+    rm -rf --one-file-system -- "$work" || rc=1
+    if kind=$(path_kind "$work"); then
+        [[ "$kind" == absent ]] || rc=1
+    else
+        rc=1
+    fi
     if ((rc)); then
         printf '%s\n- Cleanup incomplete; disposable VM removal is the backstop. No final recovery pass.\n' "$summary" >&3
         printf '%s\n- Cleanup incomplete; no final recovery pass.\n' "$summary" >>"$GITHUB_STEP_SUMMARY"
