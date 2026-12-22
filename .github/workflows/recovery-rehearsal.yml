@@ -198,7 +198,7 @@ jobs:
           RECOVERY_PHASE: prepare
         run: *checked_recovery_launcher
 
-      - name: Enforce isolation and execute both recovery routes
+      - name: Enforce isolation and execute the release-to-release recovery
         shell: bash
         env:
           RECOVERY_PHASE: rehearse
