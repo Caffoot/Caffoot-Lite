@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run only from the exact, independently verified protected-main workflow.
-# See #619, comments 7959408017, 7959714680 and 7962649252.
+# See #619, comments 7962649252 and 7964227746.
 set -euo pipefail
 umask 077
 
@@ -55,7 +55,7 @@ select_candidate() {
     # Version-specific approval is maintained in trusted main, not in an
     # editable comment or in values supplied by the candidate branch.
     python3 -I - <<'PY_SELECTION'
-import json, os, re, urllib.parse, urllib.request
+import ast, base64, hashlib, json, os, pathlib, re, urllib.parse, urllib.request
 
 base = "https://api.github.com/repos/Caffoot/Caffoot-Lite"
 
@@ -70,17 +70,9 @@ def get(path):
 
 version = os.environ["RELEASE_VERSION"]
 platform = os.environ["PLATFORM"]
-# Only the approved release and audit contract are supported. Future releases
-# need their own reviewed mapping and matching published image identities.
+# The current target and its audit are approved; future targets need review.
 assert version == "v2.3.3"
-issue, expected_pr, contract = 619, 612, "37-to-38-historical10"
-source_tag, source_revision = "v2.3.2", "a5d5db34b6451a40c68344d48e0662c042280677"
-historical_tag, historical_revision = "v2.1", "c3237114108cad9f7d4e57657b6aed5e0091a5ef"
-manifests = {
-    "amd64": ("00610e3491266760a2d218316f16c685ffd066e901fef345a0c2bafd4a13cd72", "1623a9d1823446e14ae00ceae9be8fa9870a798de1efd1048196d64c1a1eb00b"),
-    "arm64": ("7f84861b183c9f464280cd3fbf5fdc402d1b8318d69097f72f72b76c5e363507", "c78caaac108eb45e443215e68c071ae31c7da0d89b01d85e01ce3515b62d119e"),
-}
-source_manifest, historical_manifest = ("sha256:" + digest for digest in manifests[platform])
+issue, expected_pr = 619, 612
 repository = get("")
 name = "Caffoot/Caffoot-Lite"
 assert repository["full_name"] == name and repository["visibility"] == "public"
@@ -108,13 +100,98 @@ commit = get("/git/commits/" + candidate)
 assert commit["sha"] == candidate
 tree = commit["tree"]["sha"]
 assert re.fullmatch(r"[a-f0-9]{40}", tree)
-for tag in (source_tag, historical_tag):
-    release = get("/releases/tags/" + tag)
-    assert release["tag_name"] == tag and release["draft"] is False and release["prerelease"] is False
+# Use the existing published release record on the verified main checkout.
+# Never derive the source from moving main or a mutable package tag alone.
+release = get("/releases/latest")
+source_tag = release["tag_name"]
+def version_parts(tag):
+    assert re.fullmatch(r"v[1-9][0-9]*\.[0-9]+\.[0-9]+", tag)
+    return tuple(map(int, tag[1:].split(".")))
+assert version_parts(source_tag) < version_parts(version)
+assert release["draft"] is False and release["prerelease"] is False
+assert release["name"] == "Caffoot Lite " + source_tag and release["published_at"]
+assert type(release["id"]) is int and release["id"] > 0
+tagged = get("/releases/tags/" + source_tag)
+assert (tagged["id"], tagged["tag_name"], tagged["draft"], tagged["prerelease"]) == (release["id"], source_tag, False, False)
+tag = get("/git/ref/tags/" + source_tag)
+assert tag["ref"] == "refs/tags/" + source_tag and tag["object"]["type"] == "commit"
+source_revision = tag["object"]["sha"]
+assert re.fullmatch(r"[a-f0-9]{40}", source_revision)
+dependencies = (pathlib.Path(os.environ["RECOVERY_WORK"]) / "trusted/docs/technical-details/Dependencies.md").read_text()
+records = re.findall(
+    r"^The \[published " + re.escape(source_tag) +
+    r" build\]\(https://github\.com/Caffoot/Caffoot-Lite/actions/runs/([1-9][0-9]*)\)[^\n]*?"
+    r"`(sha256:[a-f0-9]{64})`", dependencies, re.MULTILINE)
+assert len(records) == 1
+publication_run, source_index = records[0]
+run = get("/actions/runs/" + publication_run)
+assert (run["id"], run["head_sha"], run["head_branch"], run["event"], run["status"], run["conclusion"]) == (
+    int(publication_run), source_revision, "main", "workflow_dispatch", "completed", "success")
+assert run["path"] == ".github/workflows/publish-release.yml"
+jobs = get("/actions/runs/" + publication_run + "/jobs")["jobs"]
+publication = [job for job in jobs if job["name"] == "Create approved tag, Docker images and GitHub Release"]
+assert len(publication) == 1 and publication[0]["status"] == "completed" and publication[0]["conclusion"] == "success"
+publication_job = publication[0]["id"]
+assert type(publication_job) is int and publication_job > 0
+
+# Read schema declarations as data at the exact commits, not executable code.
+def schema_at(revision):
+    blob = get("/contents/backend/schema.py?ref=" + revision)
+    assert blob["encoding"] == "base64"
+    module = ast.parse(base64.b64decode(blob["content"]).decode())
+    values = [node.value.value for node in module.body if isinstance(node, ast.Assign)
+              and any(isinstance(target, ast.Name) and target.id == "SCHEMA_VERSION" for target in node.targets)
+              and isinstance(node.value, ast.Constant)]
+    assert len(values) == 1 and type(values[0]) is int and values[0] > 0
+    return values[0]
+source_schema, target_schema = schema_at(source_revision), schema_at(candidate)
+assert (source_schema, target_schema) == (37, 38), "Unsupported reviewed migration contract"
+contract = f"{source_schema}-to-{target_schema}"
+
+# The public index was recorded when publication was verified. Check its
+# content, the current tag, native manifest and config without pulling layers.
+registry = "https://ghcr.io"
+package = "caffoot/caffoot-lite"
+with urllib.request.urlopen(registry + "/token?" + urllib.parse.urlencode(
+        {"scope": "repository:" + package + ":pull", "service": "ghcr.io"}), timeout=15) as response:
+    token = json.load(response)["token"]
+assert isinstance(token, str) and token
+def registry_get(path, expected=None, manifest=False):
+    request = urllib.request.Request(registry + "/v2/" + package + "/" + path, headers={
+        "Authorization": "Bearer " + token,
+        "Accept": "application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json",
+        "User-Agent": "Caffoot-Recovery",
+    })
+    with urllib.request.urlopen(request, timeout=15) as response:
+        raw = response.read(2 * 1024 * 1024 + 1)
+        assert len(raw) <= 2 * 1024 * 1024
+        actual = "sha256:" + hashlib.sha256(raw).hexdigest()
+        assert actual == expected
+        if manifest:
+            assert response.headers.get("Docker-Content-Digest") == actual
+    return json.loads(raw)
+index = registry_get("manifests/" + source_index, source_index, True)
+registry_get("manifests/" + source_tag, source_index, True)
+matches = [item for item in index["manifests"] if item.get("platform", {}).get("os") == "linux"
+           and item.get("platform", {}).get("architecture") == platform]
+assert len(matches) == 1
+source_manifest = matches[0]["digest"]
+assert re.fullmatch(r"sha256:[a-f0-9]{64}", source_manifest)
+manifest = registry_get("manifests/" + source_manifest, source_manifest, True)
+source_config = manifest["config"]["digest"]
+assert re.fullmatch(r"sha256:[a-f0-9]{64}", source_config)
+config = registry_get("blobs/" + source_config, source_config)
+assert config["os"] == "linux" and config["architecture"] == platform
+assert config["config"]["User"] == "10001:10001"
+labels = config["config"]["Labels"]
+assert labels["org.opencontainers.image.revision"] == source_revision
+assert labels["org.opencontainers.image.version"] == source_tag
+assert labels["org.opencontainers.image.source"] == "https://github.com/Caffoot/Caffoot-Lite"
+
 # Fixed field order and typed values; never write shell code or raw API text.
 for value in (version, issue, expected_pr, candidate, tree, platform, contract,
-              source_revision, source_tag, source_manifest,
-              historical_revision, historical_tag, historical_manifest):
+              source_tag, source_revision, release["id"], publication_run, publication_job,
+              source_index, source_manifest, source_config, source_schema, target_schema):
     print(value)
 PY_SELECTION
 }
@@ -127,27 +204,28 @@ load_binding() {
     digest=$(sha256sum -- "$work/candidate-binding" | cut -d ' ' -f1) || return 1
     [[ "$digest" == "$RECOVERY_CANDIDATE_RECEIPT" ]] || return 1
     mapfile -t values <"$work/candidate-binding" || return 1
-    [[ "${#values[@]}" == 13 ]] || return 1
+    [[ "${#values[@]}" == 17 ]] || return 1
     BRANCH=${values[0]}
     ISSUE=${values[1]}
     PULL_REQUEST=${values[2]}
     REV=${values[3]}
     approved_tree=${values[4]}
-    source_rev=${values[7]}
-    source_tag=${values[8]}
-    source_manifest=${values[9]}
-    historical_rev=${values[10]}
-    historical_tag=${values[11]}
-    historical_manifest=${values[12]}
+    source_tag=${values[7]}
+    source_rev=${values[8]}
+    source_index=${values[12]}
+    source_manifest=${values[13]}
+    source_config=${values[14]}
+    source_schema=${values[15]}
+    target_schema=${values[16]}
     [[ "$BRANCH" == "$RELEASE_VERSION" && "${values[5]}" == "$PLATFORM" &&
-       "${values[6]}" == 37-to-38-historical10 &&
+       "${values[6]}" == 37-to-38 && "$source_schema" == 37 && "$target_schema" == 38 &&
        "$ISSUE" =~ ^[1-9][0-9]*$ && "$PULL_REQUEST" =~ ^[1-9][0-9]*$ &&
        "$REV" =~ ^[a-f0-9]{40}$ && "$approved_tree" =~ ^[a-f0-9]{40}$ &&
-       "$source_rev" =~ ^[a-f0-9]{40}$ && "$historical_rev" =~ ^[a-f0-9]{40}$ &&
-       "$source_tag" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?$ && "$historical_tag" =~ ^v[0-9]+\.[0-9]+(\.[0-9]+)?$ &&
-       "$source_manifest" =~ ^sha256:[a-f0-9]{64}$ && "$historical_manifest" =~ ^sha256:[a-f0-9]{64}$ ]] || return 1
-    published37="$registry@$source_manifest"
-    published10="$registry@$historical_manifest"
+       "$source_rev" =~ ^[a-f0-9]{40}$ && "$source_tag" =~ ^v[1-9][0-9]*\.[0-9]+\.[0-9]+$ &&
+       "${values[9]}" =~ ^[1-9][0-9]*$ && "${values[10]}" =~ ^[1-9][0-9]*$ && "${values[11]}" =~ ^[1-9][0-9]*$ &&
+       "$source_index" =~ ^sha256:[a-f0-9]{64}$ &&
+       "$source_manifest" =~ ^sha256:[a-f0-9]{64}$ && "$source_config" =~ ^sha256:[a-f0-9]{64}$ ]] || return 1
+    published_image="$registry@$source_manifest"
     private_image="caffoot-lite:private-${REV:0:12}"
 }
 
@@ -157,7 +235,15 @@ recheck_binding() {
     select_candidate >"$work/candidate-recheck" || return 1
     cmp --silent "$work/candidate-binding" "$work/candidate-recheck" || return 1
     load_binding || return 1
-    check_candidate
+    check_candidate || return 1
+    python3 -I -B - "$work/trusted" "$work/repo" "$BRANCH" "$source_tag" <<'PY_BASELINE'
+import sys
+from pathlib import Path
+# Import only the authenticated main verifier, never candidate code.
+sys.path.insert(0, sys.argv[1])
+from scripts.verify_release import development_baseline
+assert development_baseline(Path(sys.argv[2]), sys.argv[3]) == sys.argv[4]
+PY_BASELINE
 }
 
 tag_commit() {
@@ -361,7 +447,7 @@ preflight() {
 }
 
 prepare() {
-    local source_commit historical_commit remote binding_kind
+    local source_commit remote binding_kind
     stage authorisation
     binding_kind=$(path_kind "$work/candidate-binding")
     [[ -z "${RECOVERY_CANDIDATE_RECEIPT:-}" && "$binding_kind" == absent ]]
@@ -371,8 +457,7 @@ prepare() {
     load_binding
     printf 'RECOVERY_CANDIDATE_RECEIPT=%s\n' "$RECOVERY_CANDIDATE_RECEIPT" >>"$GITHUB_ENV"
     source_commit=$(tag_commit "$source_tag")
-    historical_commit=$(tag_commit "$historical_tag")
-    [[ "$source_commit" == "$source_rev" && "$historical_commit" == "$historical_rev" ]]
+    [[ "$source_commit" == "$source_rev" ]]
     stage candidate
     remote=$(git ls-remote "$repo" "refs/heads/$BRANCH")
     [[ "$remote" == "$REV"$'\t'"refs/heads/$BRANCH" ]]
@@ -381,22 +466,25 @@ prepare() {
     git cat-file -e "$source_rev^{commit}" || git fetch origin "$source_rev"
     stage preflight
     preflight
-    stage image-preparation
-    "${docker_local[@]}" pull --platform "linux/$PLATFORM" "$published37"
-    "${docker_local[@]}" pull --platform "linux/$PLATFORM" "$published10"
+    stage source-pull
+    "${docker_local[@]}" pull --platform "linux/$PLATFORM" "$published_image"
+    stage source-identity
+    check_image "$published_image" "$source_rev"
+    stage source-digest
+    check_published_digest
+    stage source-id
+    local id_source id_candidate
+    id_source=$(docker_id "$published_image") || return 1
+    [[ "$id_source" == "$source_config" ]]
+    stage candidate-build
     python3 scripts/build_private_acceptance.py --expected-branch "$BRANCH" --expected-commit "$REV"
-    check_image "$published37" "$source_rev"
-    check_image "$published10" "$historical_rev"
+    stage candidate-identity
     check_image "$private_image" "$REV"
-    for ref in "$published37" "$published10"; do
-        "${docker_local[@]}" image inspect "$ref" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep -Fx "$ref" >/dev/null
-    done
-    local id37 id10 id_candidate id
-    id37=$(docker_id "$published37") || return 1
-    id10=$(docker_id "$published10") || return 1
+    stage candidate-id
     id_candidate=$(docker_id "$private_image") || return 1
-    for id in "$id37" "$id10" "$id_candidate"; do [[ "$id" =~ ^sha256:[a-f0-9]{64}$ ]] || return 1; done
-    printf '%s\n%s\n%s\n' "$id37" "$id10" "$id_candidate" >"$work/images"
+    [[ "$id_candidate" =~ ^sha256:[a-f0-9]{64}$ ]]
+    printf '%s\n%s\n' "$id_source" "$id_candidate" >"$work/images"
+    stage prepared-capacity
     check_capacity
     touch "$work/prepared"
     stage prepared
@@ -412,24 +500,31 @@ load_daemon() {
 }
 load_images() {
     local -a ids
-    mapfile -t ids <"$work/images"
-    [[ "${#ids[@]}" == 3 ]]
-    CAFFOOT_PUBLISHED37_IMAGE=${ids[0]}
-    CAFFOOT_V21_TEST_IMAGE=${ids[1]}
-    CAFFOOT_FINAL_TEST_IMAGE=${ids[2]}
-    for id in "${ids[@]}"; do [[ "$id" =~ ^sha256:[a-f0-9]{64}$ ]]; done
-    export CAFFOOT_PUBLISHED37_IMAGE CAFFOOT_V21_TEST_IMAGE CAFFOOT_FINAL_TEST_IMAGE
+    mapfile -t ids <"$work/images" || return 1
+    [[ "${#ids[@]}" == 2 ]] || return 1
+    CAFFOOT_PUBLISHED_TEST_IMAGE=${ids[0]}
+    CAFFOOT_FINAL_TEST_IMAGE=${ids[1]}
+    [[ "$CAFFOOT_PUBLISHED_TEST_IMAGE" == "$source_config" &&
+       "$CAFFOOT_FINAL_TEST_IMAGE" =~ ^sha256:[a-f0-9]{64}$ ]] || return 1
+    export CAFFOOT_PUBLISHED_TEST_IMAGE CAFFOOT_FINAL_TEST_IMAGE
+}
+check_published_digest() {
+    local source version
+    "${docker_local[@]}" image inspect "$published_image" --format '{{range .RepoDigests}}{{println .}}{{end}}' |
+        grep -Fx "$published_image" >/dev/null || return 1
+    source=$("${docker_local[@]}" image inspect "$published_image" --format '{{index .Config.Labels "org.opencontainers.image.source"}}') || return 1
+    version=$("${docker_local[@]}" image inspect "$published_image" --format '{{index .Config.Labels "org.opencontainers.image.version"}}') || return 1
+    [[ "$source" == https://github.com/Caffoot/Caffoot-Lite && "$version" == "$source_tag" ]]
 }
 verify_engine_images() {
-    local id37 id10 id_candidate
+    local id_source id_candidate
     engine_identity_matches || return 1
-    check_image "$CAFFOOT_PUBLISHED37_IMAGE" "$source_rev" || return 1
-    check_image "$CAFFOOT_V21_TEST_IMAGE" "$historical_rev" || return 1
+    check_image "$CAFFOOT_PUBLISHED_TEST_IMAGE" "$source_rev" || return 1
     check_image "$CAFFOOT_FINAL_TEST_IMAGE" "$REV" || return 1
-    id37=$(docker_id "$published37") || return 1
-    id10=$(docker_id "$published10") || return 1
+    check_published_digest || return 1
+    id_source=$(docker_id "$published_image") || return 1
     id_candidate=$(docker_id "$private_image") || return 1
-    [[ "$id37" == "$CAFFOOT_PUBLISHED37_IMAGE" && "$id10" == "$CAFFOOT_V21_TEST_IMAGE" &&
+    [[ "$id_source" == "$CAFFOOT_PUBLISHED_TEST_IMAGE" && "$id_source" == "$source_config" &&
        "$id_candidate" == "$CAFFOOT_FINAL_TEST_IMAGE" ]]
 }
 
@@ -565,240 +660,45 @@ run_inside() {
     sudo -n ip netns exec "$ns" runuser -u "$(id -un)" -- env -i \
         HOME="$HOME" PATH=/usr/local/bin:/usr/bin:/bin LANG=C.UTF-8 \
         PYTHONPATH=.:tests:tests/release PYTHONDONTWRITEBYTECODE=1 \
-        CAFFOOT_FINAL_RECOVERY=1 CAFFOOT_V21_TEST_IMAGE="$CAFFOOT_V21_TEST_IMAGE" \
-        CAFFOOT_PUBLISHED37_IMAGE="$CAFFOOT_PUBLISHED37_IMAGE" \
-        CAFFOOT_FINAL_TEST_IMAGE="$CAFFOOT_FINAL_TEST_IMAGE" \
-        CAFFOOT_FINAL_EVIDENCE="$evidence" S37="$source_rev" REV="$REV" \
+        CAFFOOT_FINAL_RECOVERY=1 CAFFOOT_PUBLISHED_TEST_IMAGE="$CAFFOOT_PUBLISHED_TEST_IMAGE" \
+        CAFFOOT_PUBLISHED_SOURCE_REVISION="$source_rev" CAFFOOT_SOURCE_SCHEMA="$source_schema" \
+        CAFFOOT_TARGET_SCHEMA="$target_schema" CAFFOOT_RECOVERY_PLATFORM="$PLATFORM" \
+        CAFFOOT_FINAL_TEST_IMAGE="$CAFFOOT_FINAL_TEST_IMAGE" CAFFOOT_FINAL_EVIDENCE="$evidence" \
         "$@"
-}
-
-direct_rehearsal() {
-    # Exact reviewed direct command from #619 comment 7958332941, unchanged.
-    run_inside python3 -u - <<'PY_DIRECT'
-import hashlib, json, os, subprocess, time
-from pathlib import Path
-from test_volume_recovery import VolumeRecoveryTests
-
-t = VolumeRecoveryTests("test_complete_named_volume_recovery_and_matching_rollback")
-t.setUp()  # existing fixture, existing exact candidate and v2.1 identity checks
-old = os.environ["CAFFOOT_PUBLISHED37_IMAGE"]
-new = t.review
-evidence = Path(os.environ["CAFFOOT_FINAL_EVIDENCE"])
-print("DIRECT 37->38", old, new, flush=True)
-t.backups = t.volume("archives")
-source = t.volume("source37")
-seed = t.compose("seed10", t.published, source)
-c = t.start(seed, source, t.published)
-t.trust_published(c)
-t.stop(seed, c)
-t.helper(t.published, source, "seed-published")
-assert t.snapshot(t.published, source)["version"] == 10
-oldstack = t.compose("source37", old, source)
-c = t.start(oldstack, source, old)
-t.stop(oldstack, c)
-assert t.snapshot(old, source)["version"] == 37
-
-# Reuse the exact published v2.3.2 fixture assembly, not a modified candidate.
-def published_file(name):
-    return subprocess.check_output(["git", "show", os.environ["S37"]+":"+name], text=True)
-prefix = "tests/fixtures/"
-historical = published_file(prefix+"recovery_inventory.py").split("if __name__ == '__main__':")[0]
-pre = "assert db.execute('SELECT max(version) FROM schema_migrations').fetchone() == (28,)"
-assert historical.count(pre) == 1
-published_fixture = "\n".join([
-    published_file(prefix+"upgrade_inventory.py"),
-    historical.replace(pre, pre.replace("(28,)", "(37,)")),
-    published_file(prefix+"schema32_recovery.py").split("if __name__ == '__main__':")[0],
-    published_file(prefix+"schema36_recovery.py"),
-    published_file(prefix+"schema37_recovery.py"),
-    published_file(prefix+"schema35_recovery.py"),
-])
-current_fixture = t.fixture
-t.fixture = published_fixture
-data = json.loads(t.helper(old, source, "seed-final"))
-t.fixture = current_fixture
-
-def functional(image, mount):
-    t.review, t.restored = image, mount
-    try:
-        t.functional_final(data)
-    finally:
-        t.review = new
-
-def retain_archive(image, mount, name):
-    checksum = t.helper(image, mount, "save", name)
-    target = evidence / (name + ".tar")
-    with target.open("xb") as output:
-        subprocess.run(
-            ["docker", "--host=unix:///var/run/docker.sock", "run", "--rm",
-             "--pull=never", "--network=none", "--user", "0:0",
-             "--mount", f"type=volume,source={t.backups},target=/backup,readonly",
-             "--entrypoint", "python", image, "-c",
-             "import shutil,sys; f=open(sys.argv[1],'rb'); shutil.copyfileobj(f,sys.stdout.buffer)",
-             "/backup/"+name+".tar"],
-            check=True, stdout=output, env=t.env, cwd=t.temporary, timeout=120)
-    with target.open("rb") as saved:
-        assert hashlib.file_digest(saved,"sha256").hexdigest() == checksum
-    assert target.stat().st_mode & 0o077 == 0
-    print("PRIVATE ARCHIVE", name, checksum, flush=True)
-
-# Genuine published 37 baseline, including exact original four lock facts.
-c = t.start(oldstack, source, old, recreate=True)
-functional(old, source)
-legacy_session = t.login("restore-owner")
-grant, _ = t.request("/api/devices/edit/start", session=legacy_session,
-                      payload={"deviceId":"restore-device"})
-assert grant["status"] == "reserved" and "reservationId" not in grant
-t.stop(oldstack, c)
-b37 = t.snapshot(old, source)
-p37 = t.read_reservation_facts(old, source)
-assert len(p37) == 1 and p37[0][0] == "restore-device"
-assert p37[0][2:4] == [grant["expiresAt"], grant["revision"]]
-f37 = json.loads(t.helper(old, source, "upgrade-facts"))
-loc37 = json.loads(t.helper(old, source, "upgrade-locations"))
-assert b37["version"] == 37
-t.record_json("schema37-stopped", b37)
-retain_archive(old, source, "schema37")
-
-# Prove complete stopped backup restore with the matching source image.
-rest37 = t.volume("restore37")
-t.helper(old, rest37, "restore", "schema37")
-t.compare(t.snapshot(old, rest37), b37)
-stack37 = t.compose("restore37", old, rest37)
-c = t.start(stack37, rest37, old)
-t.request("/api/session", session=legacy_session)
-functional(old, rest37)
-t.stop(stack37, c)
-t.compare(t.snapshot(old, rest37), b37, after_start=True)
-print("DIRECT SOURCE RESTORE PASS", flush=True)
-
-# Independent restored copy; change only the image for the direct migration.
-up = t.volume("upgrade38")
-t.helper(old, up, "restore", "schema37")
-t.compare(t.snapshot(old, up), b37)
-stack38 = t.compose("upgrade38", new, up)
-c = t.start(stack38, up, new)
-t.stop(stack38, c)
-b38 = t.snapshot(new, up)
-rows = t.read_reservation_facts(new, up, complete=True)
-t.verify_upgrade_table_facts(f37, json.loads(t.helper(new, up, "upgrade-facts")),
-                             p37, t.read_reservation_facts(new, up), rows)
-assert b38["version"] == 38 and b38["tables"]["schema_migrations"][0] == 38
-assert b38["tables"]["account_sessions"][0] == 0
-assert json.loads(t.helper(new, up, "upgrade-locations")) == loc37
-assert set(b38["tables"]) == set(b37["tables"])
-exceptions = {"schema_migrations","account_sessions","device_edit_reservations"}
-for name in b37["tables"].keys()-exceptions:
-    assert b38["tables"][name] == b37["tables"][name], name
-assert {k:v for k,v in b38["files"].items() if not k.startswith("caffoot.sqlite3")} == {k:v for k,v in b37["files"].items() if not k.startswith("caffoot.sqlite3")}
-for key in ("mode","uid","gid"):
-    assert b38["files"]["caffoot.sqlite3"][key] == b37["files"]["caffoot.sqlite3"][key]
-t.compare(t.snapshot(old, source), b37)
-t.record_json("schema38-upgraded", b38)
-
-# Old browser has no issued proof; reject the migrated unissued verifier.
-# The live-grant check must complete before original expiry, not merely pass
-# because the lock expired. Keep raw proof material out of logs/evidence.
-c = t.start(stack38, up, new, recreate=True)
-assert time.time() < grant["expiresAt"], "Expired before live migration check"
-t.request("/api/session", status=401, session=legacy_session)
-owner = t.login("restore-owner")
-state, _ = t.request("/api/inventory/state", session=owner)
-device, = [d for d in state["devices"] if d["id"]=="restore-device"]
-proof = {"deviceId":"restore-device","reservationId":rows[0][4]}
-assert t.request("/api/devices/edit/cancel", session=owner, payload=proof)[0] == {"status":"not_current"}
-for route, fields in (("/api/devices/edit/save",{"record":device}),("/api/devices/delete",{})):
-    assert t.request(route, session=owner, status=409,
-                     payload=dict(proof, revision=grant["revision"], **fields))[0]["code"] == "stale_device_reservation"
-assert time.time() < grant["expiresAt"], "Grant expired during rejection checks"
-t.stop(stack38, c)
-assert t.read_reservation_facts(new, up, complete=True) == rows
-c = t.start(stack38, up, new, recreate=True)
-fresh, _ = t.request("/api/devices/edit/start", session=owner,
-                     payload={"deviceId":"restore-device","reservationVersion":1})
-assert fresh["status"]=="reserved" and fresh["reservationId"]!=proof["reservationId"]
-assert t.request("/api/devices/edit/cancel", session=owner, payload=proof)[0] == {"status":"not_current"}
-assert t.request("/api/devices/edit/cancel", session=owner, payload={"deviceId":"restore-device","reservationId":fresh["reservationId"]})[0] == {"status":"released"}
-final, _ = t.request("/api/inventory/state", session=owner)
-for key in ("devices","ipAllocations","racks","deviceRevisions"):
-    assert final[key] == state[key], key
-t.request("/api/logout", session=owner, payload={})
-functional(new, up)
-t.stop(stack38, c)
-saved38 = t.snapshot(new, up)
-for name in b38["tables"].keys()-{"device_edit_reservations","account_sessions"}:
-    assert saved38["tables"][name] == b38["tables"][name], name
-t.record_json("schema38-stopped", saved38)
-retain_archive(new, up, "schema38")
-print("DIRECT UPGRADE PASS", flush=True)
-
-# Fresh matching candidate restore, restart, recreate, complete comparisons.
-r38 = t.volume("restore38")
-t.helper(new, r38, "restore", "schema38")
-t.compare(t.snapshot(new, r38), saved38)
-target = t.compose("restore38", new, r38)
-c = t.start(target, r38, new)
-functional(new, r38)
-t.docker(*target, "restart")
-t.wait_ready(target)
-functional(new, r38)
-t.stop(target, c)
-t.compare(t.snapshot(new, r38), saved38, after_start=True)
-replacement = t.start(target, r38, new, recreate=True)
-assert replacement != c
-functional(new, r38)
-t.stop(target, replacement)
-t.compare(t.snapshot(new, r38), saved38, after_start=True)
-print("DIRECT CANDIDATE RESTORE AND RECREATE PASS", flush=True)
-
-# Matching prior-image rollback from untouched pre-upgrade archive, not
-# downgrading an upgraded DB. Separate storage, original remains untouched.
-rb = t.volume("rollback37")
-t.helper(old, rb, "restore", "schema37")
-t.compare(t.snapshot(old, rb), b37)
-rollback = t.compose("rollback37", old, rb)
-c = t.start(rollback, rb, old)
-t.request("/api/session", session=legacy_session)
-functional(old, rb)
-t.stop(rollback, c)
-replacement = t.start(rollback, rb, old, recreate=True)
-assert replacement != c
-functional(old, rb)
-t.stop(rollback, replacement)
-t.compare(t.snapshot(old, rb), b37, after_start=True)
-t.compare(t.snapshot(old, source), b37)
-t.compare(t.snapshot(new, up), saved38)
-assert t.doCleanups()
-print("DIRECT 37->38 BACKUP UPGRADE RESTORE ROLLBACK PASS", flush=True)
-PY_DIRECT
 }
 
 # Validate literal completion receipts, never print the underlying test logs.
 validate_receipt() {
-    local route=$1
-    python3 -I - "$work" "$route" <<'PY_RECEIPT'
-import json, pathlib, re, sys
+    python3 -I - "$work" "$source_schema" "$target_schema" <<'PY_RECEIPT'
+import hashlib, json, pathlib, re, stat, sys
 root = pathlib.Path(sys.argv[1])
-route = sys.argv[2]
-log = (root / f"{route}.log").read_text(errors="replace").splitlines()
-if route == "direct37":
-    markers = (
-        "DIRECT SOURCE RESTORE PASS",
-        "DIRECT UPGRADE PASS",
-        "DIRECT CANDIDATE RESTORE AND RECREATE PASS",
-        "DIRECT 37->38 BACKUP UPGRADE RESTORE ROLLBACK PASS",
-    )
-    assert all(log.count(marker) == 1 for marker in markers)
-    assert [m.group(1) for line in log if (m := re.fullmatch(r"PRIVATE ARCHIVE (schema37|schema38) [a-f0-9]{64}", line))] == ["schema37", "schema38"]
-    for version in (37, 38):
-        snapshot = json.loads((root / "direct37" / f"schema{version}-stopped.json").read_text())
-        assert snapshot["version"] == version and snapshot["tables"] and snapshot["files"]
-elif route == "historical10":
-    assert log.count("FINAL REHEARSAL PASS") == 1 and log.count("OK") == 1
-    assert sum(bool(re.fullmatch(r"Ran 1 test in [0-9]+(?:\.[0-9]+)?s", line)) for line in log) == 1
-    assert [m.group(1) for line in log if (m := re.fullmatch(r"ARCHIVE schema=(10|38) sha256=[a-f0-9]{64} tables=[0-9]+ paths=[0-9]+ python=[0-9.]+ sqlite=[0-9.]+ sidecars=.*", line))] == ["10", "38"]
-else:
-    raise AssertionError("Unknown recovery route")
+log = (root / "release-pair.log").read_text(errors="replace").splitlines()
+markers = (
+    "DIRECT SOURCE RESTORE PASS",
+    "DIRECT UPGRADE PASS",
+    "DIRECT CANDIDATE RESTORE AND RECREATE PASS",
+    "INDEPENDENT RECEIPT WRITE PASS",
+    "RESERVATION RESTORE PASS: matched stopped archive; live old proof rejected, exact row retained, fresh acquisition released without data changes",
+    "CANDIDATE GRANT AND BIND PASS",
+    "PREVIOUS RELEASE BACKUP UPGRADE RESTORE ROLLBACK PASS",
+)
+assert [line for line in log if line in markers] == list(markers)
+assert log.count("OK") == 1
+assert sum(bool(re.fullmatch(r"Ran 1 test in [0-9]+(?:\.[0-9]+)?s", line)) for line in log) == 1
+operations = ("source-population", "source-backup", "source-restore", "upgrade", "migration-reservation",
+              "candidate-backup", "candidate-restore", "candidate-restart", "candidate-recreate",
+              "independent-receipts", "restored-reservation", "bind-restore", "rollback", "rollback-recreate", "fixture-cleanup")
+assert [line.removeprefix("RECOVERY OPERATION ") for line in log if line.startswith("RECOVERY OPERATION ")] == list(operations)
+archives = [(m[1], m[2]) for line in log if (m := re.fullmatch(r"PRIVATE ARCHIVE (source|candidate) ([a-f0-9]{64})", line))]
+assert [role for role, _ in archives] == ["source", "candidate"]
+for (role, checksum), version in zip(archives, map(int, sys.argv[2:])):
+    backup = root / "release-pair" / f"{role}.tar"
+    mode = backup.lstat().st_mode
+    assert stat.S_ISREG(mode) and not mode & 0o077
+    with backup.open("rb") as source:
+        assert hashlib.file_digest(source, "sha256").hexdigest() == checksum
+    snapshot = json.loads((root / "release-pair" / f"{role}-stopped.json").read_text())
+    assert snapshot["version"] == version and snapshot["tables"] and snapshot["files"]
 PY_RECEIPT
 }
 
@@ -813,33 +713,21 @@ rehearse() {
     stage isolate
     isolate
     probe_isolation
-    stage direct37
-    recheck_binding
-    verify_namespace
-    evidence="$work/direct37"
-    mkdir -m 700 "$evidence"
-    run_inside python3 -c 'import sys; assert sys.version_info >= (3,12)'
-    [[ "$(run_inside docker --host=unix:///var/run/docker.sock info --format '{{.ID}}')" == "$engine" ]]
-    touch "$work/direct37-started"
-    local rc
-    if direct_rehearsal >"$work/direct37.log" 2>&1; then rc=0; else rc=$?; fi
-    printf '%s\n' "$rc" >"$work/direct37-exit"
-    ((rc == 0)) || return "$rc"
-    validate_receipt direct37
-    touch "$work/direct37-passed"
-    stage historical10
-    # Outside the namespace, recheck remote candidate before the second route.
+    stage release-pair
     recheck_binding
     verify_namespace
     verify_engine_images
-    evidence="$work/historical10"
+    evidence="$work/release-pair"
     mkdir -m 700 "$evidence"
-    touch "$work/historical10-started"
-    if run_inside python3 -m unittest -v test_volume_recovery >"$work/historical10.log" 2>&1; then rc=0; else rc=$?; fi
-    printf '%s\n' "$rc" >"$work/historical10-exit"
+    run_inside python3 -c 'import sys; assert sys.version_info >= (3,12)'
+    [[ "$(run_inside docker --host=unix:///var/run/docker.sock info --format '{{.ID}}')" == "$engine" ]]
+    touch "$work/release-pair-started"
+    local rc
+    if run_inside python3 -m unittest -v test_volume_recovery >"$work/release-pair.log" 2>&1; then rc=0; else rc=$?; fi
+    printf '%s\n' "$rc" >"$work/release-pair-exit"
     ((rc == 0)) || return "$rc"
-    validate_receipt historical10
-    touch "$work/historical10-passed"
+    validate_receipt
+    touch "$work/release-pair-passed"
     stage rehearsal-complete
 }
 
@@ -850,7 +738,7 @@ from pathlib import Path
 import re, stat, sys
 root = Path(sys.argv[1])
 sessions = set()
-for route in ("direct37", "historical10"):
+for route in ("release-pair",):
     path = root / f"{route}.log"
     try:
         assert stat.S_ISREG(path.lstat().st_mode)
@@ -968,7 +856,7 @@ remove_images() {
     inventory=$(image_inventory) || return 1
     # Only known candidate/published references introduced by this run.
     # Never remove a reference to a pre-existing ID merely to obtain PASS.
-    for ref in "$private_image" "$published37" "$published10"; do
+    for ref in "$private_image" "$published_image"; do
         before_id=$(image_ref_id "$baseline" "$ref") || { rc=1; continue; }
         current_id=$(image_ref_id "$inventory" "$ref") || { rc=1; continue; }
         if [[ -n "$before_id" ]]; then
@@ -987,6 +875,10 @@ remove_images() {
             rc=1
             continue
         fi
+        if [[ "$ref" == "$published_image" && "$current_id" != "$source_config" ]]; then
+            rc=1
+            continue
+        fi
         "${docker_local[@]}" image rm "$ref" || rc=1
     done
     # Also account for exact IDs recorded during preparation if a ref vanished.
@@ -994,7 +886,7 @@ remove_images() {
     if [[ "$recorded" == file ]]; then
         recorded_ids=$(cat "$work/images") || return 1
         mapfile -t observed_ids <<<"$recorded_ids"
-        [[ "${#observed_ids[@]}" == 3 ]] || rc=1
+        [[ "${#observed_ids[@]}" == 2 ]] || rc=1
         for id in "${observed_ids[@]}"; do
             [[ "$id" =~ ^sha256:[a-f0-9]{64}$ ]] || { rc=1; continue; }
             if ! inventory_line "$baseline" "$id"; then introduced+=("$id"); fi
@@ -1003,7 +895,7 @@ remove_images() {
         rc=1
     fi
     post=$(image_inventory) || return 1
-    for ref in "$private_image" "$published37" "$published10"; do
+    for ref in "$private_image" "$published_image"; do
         before_id=$(image_ref_id "$baseline" "$ref") || { rc=1; continue; }
         current_id=$(image_ref_id "$post" "$ref") || { rc=1; continue; }
         [[ "$current_id" == "$before_id" ]] || rc=1
@@ -1091,13 +983,19 @@ if receipt:
     raw = path.read_bytes()
     assert re.fullmatch(r"[a-f0-9]{64}", receipt) and hashlib.sha256(raw).hexdigest() == receipt
     values = raw.decode().splitlines()
-    assert len(values) == 13
+    assert len(values) == 17
     for index, label, pattern in (
         (1, "Audit issue", r"[1-9][0-9]*"), (2, "Release PR", r"[1-9][0-9]*"),
         (3, "Candidate", r"[a-f0-9]{40}"), (4, "Candidate tree", r"[a-f0-9]{40}"),
-        (6, "Recovery contract", r"37-to-38-historical10"),
-        (7, "Source revision", r"[a-f0-9]{40}"), (9, "Source manifest", r"sha256:[a-f0-9]{64}"),
-        (10, "Historical revision", r"[a-f0-9]{40}"), (12, "Historical manifest", r"sha256:[a-f0-9]{64}"),
+        (6, "Recovery contract", r"37-to-38"),
+        (7, "Source release", r"v[1-9][0-9]*\.[0-9]+\.[0-9]+"),
+        (8, "Source revision", r"[a-f0-9]{40}"),
+        (9, "Source release ID", r"[1-9][0-9]*"),
+        (10, "Source publication run", r"[1-9][0-9]*"),
+        (11, "Source publication job", r"[1-9][0-9]*"),
+        (12, "Source index", r"sha256:[a-f0-9]{64}"), (13, "Source manifest", r"sha256:[a-f0-9]{64}"),
+        (14, "Source config", r"sha256:[a-f0-9]{64}"),
+        (15, "Source schema", r"37"), (16, "Candidate schema", r"38"),
     ):
         assert re.fullmatch(pattern, values[index])
         print(f"- {label}: {values[index]}")
@@ -1105,8 +1003,8 @@ else:
     print("- Candidate: not bound")
 if (root/"prepared").is_file():
     ids = (root/"images").read_text().splitlines()
-    assert len(ids)==3 and all(re.fullmatch(r"sha256:[a-f0-9]{64}",i) for i in ids)
-    for label, value in zip(("Source image ID","Historical image ID","Private candidate image ID"),ids):
+    assert len(ids)==2 and all(re.fullmatch(r"sha256:[a-f0-9]{64}",i) for i in ids)
+    for label, value in zip(("Source image ID","Private candidate image ID"),ids):
         print(f"- {label}: {value}")
 facts = root/"host-facts"
 if facts.is_file():
@@ -1115,51 +1013,55 @@ if facts.is_file():
         for label, value, pattern in zip(("Host machine","Python","Docker Engine","Compose"),values,(r"x86_64|aarch64|arm64",r"Python [0-9]+\.[0-9]+\.[0-9]+",r"v?[0-9]+\.[0-9]+\.[0-9]+(?:[-+.][A-Za-z0-9.-]+)?",r"v?[0-9]+\.[0-9]+\.[0-9]+(?:[-+.][A-Za-z0-9.-]+)?")):
             if re.fullmatch(pattern,value):
                 print(f"- {label}: {value}")
+stages = ("authorisation", "candidate", "preflight", "source-pull", "source-identity", "source-digest",
+          "source-id", "candidate-build", "candidate-identity", "candidate-id", "prepared-capacity",
+          "prepared", "revalidate-authorisation", "isolate", "release-pair", "rehearsal-complete")
 timeline = root/"stage-timeline"
 if timeline.is_file():
     times = []
     for line in timeline.read_text().splitlines():
-        m = re.fullmatch(r"([0-9]{10}) (authorisation|candidate|preflight|image-preparation|prepared|revalidate-authorisation|isolate|direct37|historical10|rehearsal-complete)",line)
-        if m:
-            times.append((int(m[1]), m[2]))
-    for (start, name), (end, _) in zip(times,times[1:]):
+        match = re.fullmatch(r"([0-9]{10}) ([a-z-]+)", line)
+        if match and match[2] in stages:
+            times.append((int(match[1]), match[2]))
+    for (start, name), (end, _) in zip(times, times[1:]):
         if 0 <= end-start <= 3600:
             print(f"- {name}: {end-start}s until next stage")
-print("- Workload isolation: "+("verified" if (root/"isolation-verified").is_file() else "not verified"))
+print("- Workload isolation: " + ("verified" if (root/"isolation-verified").is_file() else "not verified"))
 stage = (root/"stage").read_text().strip() if (root/"stage").is_file() else ""
-if stage in ("authorisation","candidate","preflight","image-preparation","prepared","revalidate-authorisation","isolate","direct37","historical10","rehearsal-complete"):
+if stage in stages:
     print(f"- Last stage: {stage}")
-for route, title in (("direct37","Direct 37 to 38"),("historical10","Historical 10 to 38")):
-    passed = (root/f"{route}-passed").is_file()
-    started = (root/f"{route}-started").is_file()
-    print(f"- {title}: {'passed' if passed else 'failed or interrupted' if started else 'not run'}")
-    path = root/f"{route}-exit"
-    if path.is_file():
-        value = path.read_text().strip()
-        if re.fullmatch(r"[0-9]{1,3}",value) and int(value) <= 255:
-            print(f"  - Command exit: {value}")
-    if not passed:
-        continue
-    # Report only complete validated archive checksums and counts.
-    lines = (root/f"{route}.log").read_text(errors="replace").splitlines()
-    if route == "direct37":
+passed = os.environ.get("RECOVERY_RECEIPT_VERIFIED") == "1" and (root/"release-pair-passed").is_file()
+started = (root/"release-pair-started").is_file()
+print("- Previous release rehearsal: " + ("passed" if passed else "failed or interrupted" if started else "not run"))
+path = root/"release-pair-exit"
+if path.is_file():
+    value = path.read_text().strip()
+    if re.fullmatch(r"[0-9]{1,3}", value) and int(value) <= 255:
+        print(f"  - Command exit: {value}")
+log = root/"release-pair.log"
+assert not passed or log.is_file()
+if log.is_file():
+    operations = ("source-population", "source-backup", "source-restore", "upgrade", "migration-reservation",
+                  "candidate-backup", "candidate-restore", "candidate-restart", "candidate-recreate",
+                  "independent-receipts", "restored-reservation", "bind-restore", "rollback", "rollback-recreate", "fixture-cleanup")
+    lines = log.read_text(errors="replace").splitlines()
+    observed = [line.removeprefix("RECOVERY OPERATION ") for line in lines if line.startswith("RECOVERY OPERATION ")]
+    if observed and observed == list(operations[:len(observed)]):
+        print(f"  - Last recovery operation: {observed[-1]}")
+    if passed:
         for line in lines:
-            m = re.fullmatch(r"PRIVATE ARCHIVE (schema37|schema38) ([a-f0-9]{64})", line)
-            if m:
-                print(f"  - {m[1]} SHA-256: {m[2]}")
-        for version in (37,38):
-            j=json.loads((root/route/f"schema{version}-stopped.json").read_text())
-            print(f"  - Schema {version}: {len(j['tables'])} tables, {len(j['files'])} paths")
-    else:
-        for line in lines:
-            m=re.fullmatch(r"ARCHIVE schema=(10|38) sha256=([a-f0-9]{64}) tables=([0-9]+) paths=([0-9]+) python=[0-9.]+ sqlite=[0-9.]+ sidecars=.*",line)
-            if m:
-                print(f"  - Schema {m[1]} SHA-256: {m[2]}; {m[3]} tables, {m[4]} paths")
+            match = re.fullmatch(r"PRIVATE ARCHIVE (source|candidate) ([a-f0-9]{64})", line)
+            if match:
+                print(f"  - {match[1]} SHA-256: {match[2]}")
+        for role in ("source", "candidate"):
+            snapshot = json.loads((root/"release-pair"/f"{role}-stopped.json").read_text())
+            assert type(snapshot["version"]) is int
+            print(f"  - {role} schema {snapshot['version']}: {len(snapshot['tables'])} tables, {len(snapshot['files'])} paths")
 PY_SUMMARY
 }
 
 cleanup() {
-    local rc=0 summary result kind engine_kind direct_kind historical_kind
+    local rc=0 summary result kind engine_kind route_kind
     local -a sessions=()
     if ! engine_kind=$(path_kind "$work/engine-approved"); then
         rc=1
@@ -1182,18 +1084,22 @@ cleanup() {
     elif [[ "$engine_kind" != absent ]]; then
         rc=1
     fi
-    if ! summary=$(safe_summary); then
-        summary="Recovery evidence could not be sanitised."
+    # No successful final status unless the entire route actually completed.
+    result="Recovery incomplete."
+    export RECOVERY_RECEIPT_VERIFIED=0
+    if ! route_kind=$(path_kind "$work/release-pair-passed"); then rc=1; route_kind=unknown; fi
+    if [[ "$route_kind" == file ]]; then
+        if [[ "$engine_kind" == file ]] && load_binding && validate_receipt; then
+            result="Previous-release recovery passed."
+            export RECOVERY_RECEIPT_VERIFIED=1
+        else
+            rc=1
+        fi
+    elif [[ "$route_kind" != absent ]]; then
         rc=1
     fi
-    # No successful final status unless both routes actually completed.
-    result="Recovery incomplete."
-    if ! direct_kind=$(path_kind "$work/direct37-passed"); then rc=1; direct_kind=unknown; fi
-    if ! historical_kind=$(path_kind "$work/historical10-passed"); then rc=1; historical_kind=unknown; fi
-    if [[ "$direct_kind" == file && "$historical_kind" == file ]]; then
-        if [[ "$engine_kind" == file ]]; then result="Both recovery routes passed."; else rc=1; fi
-    elif [[ "$direct_kind" != absent && "$direct_kind" != file ||
-            "$historical_kind" != absent && "$historical_kind" != file ]]; then
+    if ! summary=$(safe_summary); then
+        summary="Recovery evidence could not be sanitised."
         rc=1
     fi
     # Leave the private tree only if explicit deletion fails; VM disposal backstop.
@@ -1211,7 +1117,7 @@ cleanup() {
     fi
     printf '%s\n- Cleanup verified: %s\n' "$summary" "$result" >&3
     printf '%s\n- Cleanup verified: %s\n' "$summary" "$result" >>"$GITHUB_STEP_SUMMARY"
-    [[ "$result" == "Both recovery routes passed." ]]
+    [[ "$result" == "Previous-release recovery passed." ]]
 }
 
 case "$phase" in
