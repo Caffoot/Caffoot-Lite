@@ -544,7 +544,7 @@ function hierarchyValidateTypes(subnets) {
         let modalOpeningRequest = 0;
 
         // A delayed opening belongs to the initiating screen and modal, not its replacement.
-        function captureModalOpening() {
+        function captureModalOpening(allowPageRedraw=false) {
             const request=++modalOpeningRequest;
             const modal=document.getElementById('modal-container');
             const content=document.getElementById('modal-content').firstElementChild;
@@ -552,7 +552,7 @@ function hierarchyValidateTypes(subnets) {
             const hidden=modal.classList.contains('hidden'),tab=currentTab;
             return ()=>request===modalOpeningRequest&&tab===currentTab&&
                 hidden===modal.classList.contains('hidden')&&
-                (hidden?document.getElementById('main-content').firstElementChild===page:
+                (hidden?allowPageRedraw||document.getElementById('main-content').firstElementChild===page:
                     document.getElementById('modal-content').firstElementChild===content);
         }
         let selectedSubnetId = appState.subnets[0]?.id || '';
@@ -1434,8 +1434,10 @@ function hierarchyValidateTypes(subnets) {
             openRackShelfCreation(rackId,shelf=>refreshDeviceShelfFields(shelf?.id));
         }
         async function openRackShelfRemovalReview(id) {
+            const ownsReview=captureModalOpening();
             let review;
-            try{review=await rackPersistenceBridge.reviewShelf(id);}catch(error){return showToast(error.message,'error');}
+            try{review=await rackPersistenceBridge.reviewShelf(id);}catch(error){if(ownsReview())showToast(error.message,'error');return;}
+            if(!ownsReview())return;
             if(!review.devices.length)return requestRackAccessoryDeletion(id);
             openModal(renderInterfaceTemplate("racks/shelf-removal-review-1",[escapeHtml(review.shelf.name||'Rack Shelf')]));
             const form=document.getElementById('rack-shelf-removal-form'),rows=form.querySelector('[data-shelf-removal-devices]'),feedback=form.querySelector('[role="alert"]');
@@ -6852,17 +6854,18 @@ function openIpModal(ip) {
         async function startMultipleDeviceDuplication(deviceId, button) {
             const menu=button.closest('.device-menu');
             const feedback=menu.querySelector('[data-duplicate-entry-error]');
+            const ownsOpening=captureModalOpening();
             feedback.hidden=true;
             button.disabled=true;
             try {
                 await deviceDuplicationBridge.refresh(false);
-                if (!menu.isConnected || !menu.open) return;
+                if (!ownsOpening() || !menu.isConnected || !menu.open) return;
                 const preview=await deviceDuplicationBridge.post('/api/devices/duplicate/preview',{sourceId:deviceId});
-                if (!menu.isConnected || !menu.open || !menu.getClientRects().length || !button.getClientRects().length) return;
+                if (!ownsOpening() || !menu.isConnected || !menu.open || !menu.getClientRects().length || !button.getClientRects().length) return;
                 deviceDuplicationDraft={preview,count:1,rows:[],step:'number',operationId:crypto.randomUUID(),uncertain:false,payload:null,validation:new Map()};
                 renderDeviceDuplication();
             } catch(error) {
-                if (menu.isConnected && menu.open) {
+                if (ownsOpening() && menu.isConnected && menu.open) {
                     feedback.textContent=error.message;
                     feedback.hidden=false;
                     button.disabled=false;
@@ -7157,7 +7160,18 @@ function openIpModal(ip) {
                         duplicationError('Completion is uncertain. Retry Create Devices to reconcile the same operation.');
                     }else if(error.status===409){duplicationError(error.message+' Your drafts are retained. Reload the source before reviewing again.');
                         const reload=document.createElement('button');reload.type='button';reload.className='btn btn-outline';reload.textContent='Reload Source';
-                        reload.onclick=async()=>{try{const fresh=await deviceDuplicationBridge.post('/api/devices/duplicate/preview',{sourceId:preview.sourceId});reconcileDuplicationNetworks(draft,fresh);draft.preview=fresh;draft.blocked=false;draft.operationId=crypto.randomUUID();draft.uncertain=false;draft.payload=null;draft.step='rows';renderDeviceDuplication();}catch(error){duplicationError(error.message);}};
+                        reload.onclick=async()=>{
+                            if(reload.disabled)return;
+                            const ownsOpening=captureModalOpening();
+                            const ownsReload=()=>ownsOpening()&&form.isConnected&&deviceDuplicationDraft===draft;
+                            reload.disabled=true;
+                            try{
+                                const fresh=await deviceDuplicationBridge.post('/api/devices/duplicate/preview',{sourceId:preview.sourceId});
+                                if(!ownsReload())return;
+                                reconcileDuplicationNetworks(draft,fresh);draft.preview=fresh;draft.blocked=false;draft.operationId=crypto.randomUUID();draft.uncertain=false;draft.payload=null;draft.step='rows';renderDeviceDuplication();
+                            }catch(error){if(ownsReload())duplicationError(error.message);}
+                            finally{if(ownsReload())reload.disabled=false;}
+                        };
                         form.querySelector('.device-review-footer').append(reload);draft.blocked=true;
                     }else if(error.row!==undefined){draft.uncertain=false;draft.payload=null;draft.operationId=crypto.randomUUID();draft.step='rows';renderDeviceDuplication();duplicationError(error.message,error.row,error.field);}
                     else{draft.uncertain=false;duplicationError(error.message);}
@@ -12810,6 +12824,7 @@ void (async () => {
   let csrfToken = '';
   let activeEdit = null;
   let closingDeviceEdit = null;
+  let pendingDeviceOpening = null;
   let pendingSave = false;
   const staleHoneypotAddresses = new Set();
   let activeDelete = null;
@@ -12950,9 +12965,12 @@ void (async () => {
     sidebar.removeAttribute('data-inventory-permissions-pending');
     void window.caffootServiceDesk.refreshUnread();
   }
-  async function postInventory(path, data) {
-    // A closed editor's cancellation must finish before a new reservation starts.
-    if (path === '/api/devices/edit/start' && closingDeviceEdit) await closingDeviceEdit;
+  async function postInventory(path, data, openingDevice=false) {
+    // Finish obsolete local opening/close cleanup before acquiring another reservation.
+    if(path==='/api/devices/edit/start'){
+      if(!openingDevice&&pendingDeviceOpening)await pendingDeviceOpening;
+      if(closingDeviceEdit)await closingDeviceEdit;
+    }
     const readOnlyFeedback={
       '/api/devices/duplicate/preview':'Unable to load the device duplication preview. Try opening the preview again.',
       '/api/ipam/pools/review':'Unable to load the DHCP pool review. Try reviewing the proposed changes again.'
@@ -13342,7 +13360,9 @@ void (async () => {
     const rackTab = action === 'select-rack-tab' &&
       ['view','equipment','settings'].includes(element.dataset.tab)
         ? element.dataset.tab : null;
+    const ownsNavigation=captureModalOpening(!!rackTab);
     void refreshCentralInventory(false).then(() => {
+      if(!ownsNavigation())return;
       const current = element.isConnected ? element : (
         rackTab ? document.querySelector(
           '#main-content [data-action="select-rack-tab"][data-tab="'+rackTab+'"]'
@@ -13352,7 +13372,7 @@ void (async () => {
       resumingFreshNavigation = true;
       try { current.click(); }
       finally { resumingFreshNavigation = false; }
-    }).catch(error => showToast(error.message, 'error'));
+    }).catch(error => {if(ownsNavigation())showToast(error.message, 'error');});
   }, true);
   function setDepartmentExpanded(group, expanded) {
     const button=document.querySelector('#sidebar [data-action="toggle-nav-group"][data-group="'+group+'"]');
@@ -13767,41 +13787,57 @@ void (async () => {
       installDeviceStockControls(stockRegistration);
       return;
     }
-    (async () => {
-      try {
-        if (!activeEdit || activeEdit.deviceId !== deviceId) {
-          if (activeEdit) await postInventory('/api/devices/edit/cancel', {deviceId:activeEdit.deviceId});
-          activeEdit = null;
-          const reservation = await postInventory('/api/devices/edit/start', {deviceId});
-          activeEdit = {deviceId, revision:reservation.revision};
+    const ownsOpening=captureModalOpening(),previous=pendingDeviceOpening;
+    const opening=(async()=>{
+      // This browser must settle an older opening before starting another.
+      if(previous)await previous;
+      if(!ownsOpening())return;
+      let acquired=null;
+      try{
+        if(!activeEdit||activeEdit.deviceId!==deviceId){
+          if(activeEdit){
+            const old=activeEdit;activeEdit=null;
+            await postInventory('/api/devices/edit/cancel',{deviceId:old.deviceId});
+          }
+          if(!ownsOpening())return;
+          const reservation=await postInventory('/api/devices/edit/start',{deviceId},true);
+          acquired={deviceId,revision:reservation.revision};
         }
+        if(!ownsOpening())return;
         await refreshCentralInventory(false);
-        if (!appState.devices.some(device=>device.id===deviceId))
-          throw new Error('Device no longer exists.');
+        if(!ownsOpening())return;
+        if(!appState.devices.some(device=>device.id===deviceId))throw new Error('Device no longer exists.');
+        if(acquired)activeEdit=acquired;
         const supplierDraft=deviceFormDraft?.supplier;
         originalOpenDeviceModal(deviceId);
         applyDeviceFormSectionPermissions(deviceId);
-        installDeviceSupplier(deviceId, supplierDraft);
-      } catch (error) {
-        if (activeEdit && activeEdit.deviceId===deviceId) {
-          await postInventory('/api/devices/edit/cancel', {deviceId}).catch(()=>{});
-          activeEdit = null;
-        }
-        if (error.message.startsWith('Device is being edited by ')) {
-          deviceEditors[String(deviceId)] = error.message.slice('Device is being edited by '.length);
-          if (!document.querySelector('.device-details-dialog')) originalOpenDeviceDetailView(deviceId);
+        installDeviceSupplier(deviceId,supplierDraft);
+        acquired=null;
+      }catch(error){
+        if(!ownsOpening())return;
+        if(error.message.startsWith('Device is being edited by ')){
+          deviceEditors[String(deviceId)]=error.message.slice('Device is being edited by '.length);
+          if(!document.querySelector('.device-details-dialog'))originalOpenDeviceDetailView(deviceId);
           updateDeviceEditorNotice(deviceId);
-        } else {
-          showToast(error.message,'error');
+        }else showToast(error.message,'error');
+      }finally{
+        if(acquired&&ownsOpening()){
+          if(activeEdit===acquired)activeEdit=null;
+          await postInventory('/api/devices/edit/cancel',{deviceId:acquired.deviceId}).catch(error=>showNotification(error.message,'error'));
         }
+        // An abandoned account-scoped reservation expires normally. Cancelling it
+        // could release a newer reservation for the same Device in another browser.
+
       }
     })();
+    pendingDeviceOpening=opening;
+    void opening.finally(()=>{if(pendingDeviceOpening===opening)pendingDeviceOpening=null;});
   };
   onDeviceModalClosed = function() {
     if (!activeEdit) return;
     const deviceId = activeEdit.deviceId;
     activeEdit = null;
-    const cancellation = postInventory('/api/devices/edit/cancel',{deviceId}).catch(error=>showToast(error.message,'error'));
+    const cancellation = postInventory('/api/devices/edit/cancel',{deviceId}).catch(error=>showNotification(error.message,'error'));
     closingDeviceEdit = cancellation;
     void cancellation.finally(()=>{if(closingDeviceEdit===cancellation)closingDeviceEdit=null;});
   };
@@ -14226,7 +14262,10 @@ void (async () => {
   }
   deviceIpamLinkBridge={canLink:canLinkDeviceToIpam};
   async function openDeviceIpamLink(deviceId,addressId=null){
+    const ownsOpening=captureModalOpening();
+    try{
     await refreshCentralInventory(false);
+    if(!ownsOpening())return;
     const device=getDeviceById(deviceId);
     const address = recordedNetwork(deviceId).networkInterfaces?.flatMap(row => row.addresses).find(row => row.id === addressId);
     if(!canLinkDeviceToIpam(device,address))throw Error('Devices and IPAM Edit are required for an unlinked basic address.');
@@ -14245,6 +14284,7 @@ void (async () => {
       showAccountFormFeedback(form,'Choose an existing subnet before linking.',[event.target],form.querySelector('#device-ipam-link-feedback'));
       form.accountFormFeedbacks[0].message.classList.add('device-editor-field-error');
     },true);
+    }catch(error){if(ownsOpening())showToast(error.message,'error');}
   }
   function cancelDeviceIpamLink(){
     if(pendingSave)return;
@@ -14261,7 +14301,7 @@ void (async () => {
     const button=event.target.closest('[data-action]');
     if(button?.dataset.action==='open-device-ipam-link'){
       event.preventDefault();event.stopImmediatePropagation();
-      void openDeviceIpamLink(button.dataset.id, button.dataset.addressId).catch(error=>showToast(error.message,'error'));
+      void openDeviceIpamLink(button.dataset.id, button.dataset.addressId);
     }else if(button?.dataset.action==='cancel-device-ipam-link'){
       event.preventDefault();event.stopImmediatePropagation();cancelDeviceIpamLink();
     }
@@ -16174,7 +16214,7 @@ void (async () => {
       csrf:csrfToken,canRead:()=>!!permissions.Devices||!!permissions['IT Assets'],canEdit:()=>!!editPermissions.Devices,
       canReadAssociations:()=>!!permissions.Devices&&!!permissions['IT Assets'],
       canIssueStock:()=>!!editPermissions['IT Assets'],
-      openModal:html=>openModal(html),closeModal,remember:rememberForm,
+      openModal:html=>openModal(html),captureModalOpening,closeModal,remember:rememberForm,
       viewDevice:id=>openDeviceDetailView(id),selectAssignedTab:()=>selectDeviceDetailsTab('assigned'),
       redraw:()=>renderContent(),notify:(message,type)=>showToast(message,type)
     });
@@ -16187,12 +16227,13 @@ void (async () => {
       redraw:()=>renderContent(),notify:(message,type)=>showToast(message,type),
       manageLogin:(accountId,trigger)=>{
         if(!sessionIsAdmin)return;
-        void loadCentralUsers().then(()=>openUserWorkspace(accountId,trigger)).catch(error=>showToast(error.message,'error'));
+        const ownsOpening=captureModalOpening();
+        void loadCentralUsers().then(()=>{if(ownsOpening())openUserWorkspace(accountId,trigger);}).catch(error=>{if(ownsOpening())showToast(error.message,'error');});
       }
     });
     window.caffootSuppliers.configure({
       csrf:csrfToken,canEdit:()=>!!editPermissions.Suppliers,admin:sessionIsAdmin,canAssignEquipmentSupplier,
-      escape:escapeHtml,icon:renderSectionTabIcon,openModal:html=>openModal(html),openEquipmentSupplierModal,rememberModalForm,
+      escape:escapeHtml,icon:renderSectionTabIcon,openModal:html=>openModal(html),captureModalOpening,openEquipmentSupplierModal,rememberModalForm,
       closeModal:(force, onClosed)=>closeModal(force,onClosed),
       navigate:(tab, fromRoute)=>switchTab(tab,fromRoute), viewEquipment:viewSupplierEquipment,
       redraw:()=>{if(isSupplierPage(currentTab))renderContent();},

@@ -153,6 +153,24 @@ async function checkSuppliers({page, context, address}) {
   await dialog.getByRole('button', {name: 'Add Issue', exact: true}).click();
   const issue = page.getByRole('button', {name: 'Fictional delivery problem', exact: true});
   await issue.waitFor();
+  for(const fail of [false,true]){
+    let release,started,done;const held=new Promise(r=>release=r),seen=new Promise(r=>started=r),finished=new Promise(r=>done=r);
+    const route='**/api/suppliers/*/issues/*';
+    await page.route(route,async request=>{
+      const response=await request.fetch();assert.equal(response.status(),200);started();await held;
+      if(fail)await request.abort('failed');else await request.fulfill({response});done();
+    });
+    await issue.click();await seen;
+    await page.getByRole('button',{name:'Add Issue',exact:true}).click();
+    await dialog.getByLabel('Issue Title').fill('Fictional New Issue Draft');
+    await dialog.getByLabel('Issue Title').focus();
+    release();await finished;await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    assert.equal(await dialog.getByLabel('Issue Title').inputValue(),'Fictional New Issue Draft');
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'supplier-issue-title');
+    await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
+    await page.getByRole('button',{name:'Discard Changes',exact:true}).click();
+    await dialog.waitFor({state:'detached'});await page.unroute(route);
+  }
   await issue.click();
   await dialog.getByLabel('Issue Status').selectOption('In Progress');
   await dialog.getByLabel('New Dated Update').fill('Supplier is arranging the remaining equipment.');
@@ -209,6 +227,31 @@ async function checkSuppliers({page, context, address}) {
   const inventory = await (await context.request.get(address + '/api/inventory/state')).json();
   assert.equal(inventory.deviceSuppliers[deviceId].id, supplier.id);
   await page.setViewportSize({width:1440,height:950});
+  // An impact review belongs to its own opening, not a newer Supplier edit.
+  await page.evaluate(()=>switchTab('suppliers'));
+  await page.locator('#supplier-directory-rows tr').filter({hasText:name}).getByRole('button',{name:'View',exact:true}).click();
+  const disable=page.locator('[data-supplier-action="supplier.disable"]');
+  await disable.waitFor();
+  let releaseImpact,startedImpact,doneImpact;const holdImpact=new Promise(r=>releaseImpact=r),seenImpact=new Promise(r=>startedImpact=r),finishedImpact=new Promise(r=>doneImpact=r);
+  const impactRoute='**/api/suppliers/*/impact';
+  await page.route(impactRoute,async route=>{const response=await route.fetch();assert.equal(response.status(),200);startedImpact();await holdImpact;await route.fulfill({response});doneImpact();});
+  await disable.click();await seenImpact;
+  await page.getByRole('button',{name:'Edit Supplier Details',exact:true}).click();
+  await dialog.locator('#supplier-name').fill('Fictional Unsaved Supplier Name');await dialog.locator('#supplier-name').focus();
+  releaseImpact();await finishedImpact;await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  assert.equal(await dialog.locator('#supplier-name').inputValue(),'Fictional Unsaved Supplier Name');assert.equal(await page.evaluate(()=>document.activeElement.id),'supplier-name');
+  await dialog.getByRole('button',{name:'Cancel',exact:true}).click();await page.getByRole('button',{name:'Discard Changes',exact:true}).click();
+  await dialog.waitFor({state:'detached'});await page.unroute(impactRoute);
+  await page.evaluate(()=>{switchTab('devices');openDeviceModal();});
+  const addSupplier=page.getByRole('button',{name:'+ Add Supplier',exact:true});
+  await addSupplier.waitFor();
+  let releaseAdd,startedAdd,doneAdd;const holdAdd=new Promise(r=>releaseAdd=r),seenAdd=new Promise(r=>startedAdd=r),finishedAdd=new Promise(r=>doneAdd=r);
+  await page.route('**/api/suppliers',async route=>{const response=await route.fetch();assert.equal(response.status(),200);startedAdd();await holdAdd;await route.fulfill({response});doneAdd();});
+  await addSupplier.click();await seenAdd;await page.keyboard.press('Escape');await page.locator('#modal-container').waitFor({state:'hidden'});
+  await page.evaluate(()=>openDeviceModal());await page.locator('#dev-name').fill('Fictional New Supplier Device Draft');await page.locator('#dev-name').focus();
+  releaseAdd();await finishedAdd;await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  assert.equal(await page.locator('#dev-name').inputValue(),'Fictional New Supplier Device Draft');assert.equal(await page.evaluate(()=>document.activeElement.id),'dev-name');
+  await page.evaluate(()=>closeModal(true));await page.unroute('**/api/suppliers');
   await page.evaluate(()=>switchTab('suppliers'));
   await page.locator('[data-supplier-action="supplier-form"]').first().click();
   await page.locator('#supplier-name').fill('Fictional Contacts Supplier');

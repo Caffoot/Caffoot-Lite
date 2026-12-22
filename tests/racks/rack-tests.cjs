@@ -1016,6 +1016,26 @@ async function checkShelfEditor(page) {
     shelf:rackDialog('#rack-accessory-form',{'[name="type"]:disabled':{count:1},[rackSelect('[name="startU"]')]:{count:1}}),
     removal:rackDialog('#rack-shelf-removal-form',{'[data-shelf-device-choice="shelf"]':{count:1}})
   });
+  const savedBefore=savedRecords(await state(page));
+  for(const fail of [false,true]){
+    await page.evaluate(()=>{switchTab('racks');openRackAccessoryEditor('rack',4,'shelf-a');});
+    let release,started,finished;const hold=new Promise(r=>release=r),seen=new Promise(r=>started=r),done=new Promise(r=>finished=r);
+    let reads=0;
+    await page.route('**/api/inventory/state',async route=>{
+      if(++reads!==1){await route.continue();return;}
+      const response=await route.fetch();assert.equal(response.status(),200);started();await hold;
+      if(fail)await route.abort('failed');else await route.fulfill({response});finished();
+    });
+    await page.evaluate(()=>requestRackAccessoryDeletion('shelf-a'));await seen;
+    await page.evaluate(()=>{closeModal(true);openRackModal();});
+    await page.locator('#rack-name').fill('Fictional Unrelated Rack Draft');await page.locator('#rack-name').focus();
+    release();await done;await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    assert.equal(await page.locator('#rack-name').inputValue(),'Fictional Unrelated Rack Draft');
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'rack-name');
+    assert.equal(await page.locator('#rack-shelf-removal-form').isVisible(),false);
+    assert.deepEqual(savedRecords(await state(page)),savedBefore);
+    await page.evaluate(()=>closeModal(true));await page.unroute('**/api/inventory/state');
+  }
   // Creating a shelf from an open Device editor keeps the unsaved form and reservation.
   await page.evaluate(() => {switchTab('devices'); openDeviceModal('shelf');});
   await page.locator('#device-editor-form').waitFor();
@@ -1389,3 +1409,5 @@ async function checkRackPendingSave({page,context,address}) {
   }
 }
 module.exports.checkRackPendingSave=checkRackPendingSave;
+
+module.exports.checkShelfEditor=checkShelfEditor;

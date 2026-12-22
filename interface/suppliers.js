@@ -547,15 +547,16 @@
       listbox.before(add);
       add.addEventListener('click', async () => {
         add.disabled = true;
+        const ownsOpening=config.captureModalOpening();
         try {
           const data = await request(api);
-          if (add.isConnected) {
+          if (ownsOpening() && add.isConnected) {
             addError = '';
             describe();
             if (editable()) supplierForm({catalogue: data.categories, trigger: add, onCreated: choose});
           }
         } catch (error) {
-          if (add.isConnected) {
+          if (ownsOpening() && add.isConnected) {
             addError = 'Supplier information could not be loaded. Select Add Supplier to try again.';
             showLookupError();
           }
@@ -885,12 +886,12 @@
     });
   }
   async function openIssue(company, id, restore, trigger) {
-    const generation = requestId;
+    const generation = requestId,ownsOpening=config.captureModalOpening();
     try {
       const issue = await request(`${api}/${company}/issues/${id}`);
-      if (active && generation === requestId && trigger.isConnected && !pending) issueDialog(issue.supplier, issue, restore);
+      if (ownsOpening() && active && generation === requestId && trigger.isConnected && !pending) issueDialog(issue.supplier, issue, restore);
     } catch (failure) {
-      if (active && generation === requestId) config.notify(failure.message, 'error');
+      if (ownsOpening() && active && generation === requestId) config.notify(failure.message, 'error');
     }
   }
   async function refreshAfterIssueSave(data) {
@@ -1048,9 +1049,10 @@
       });
   }
   async function supplyConfirmation(operation) {
-    const id = supplier.id;
+    const id = supplier.id,ownsOpening=config.captureModalOpening();
+    try{
     const impact = await request(api + '/' + id + '/impact');
-    if (!active || supplier?.id !== id) return;
+    if (!ownsOpening() || !active || supplier?.id !== id) return;
     if (impact.revision !== supplier.revision || !impact.sections.length)
       throw Error('This supplier record changed. Reopen its details to review what the change will affect.');
     const enable = operation === 'supplier.enable';
@@ -1062,6 +1064,7 @@
         build: () => command(operation, {confirmed: true, sections: impact.sections}, supplier),
         success: updateSupplier
       });
+    }catch(failure){if(ownsOpening())config.notify(failure.message,'error');}
   }
   function refreshRows() {
     const directoryRows = document.getElementById('supplier-directory-rows');
@@ -1156,7 +1159,7 @@
           }
           case 'supplier.disable':
           case 'supplier.enable':
-            void supplyConfirmation(action).catch(failure => config.notify(failure.message, 'error'));
+            void supplyConfirmation(action);
             break;
           default: statusConfirmation(action, identity, restore);
         }

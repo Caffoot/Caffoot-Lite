@@ -133,11 +133,13 @@
   }
   async function openAssociatedEquipment(deviceId){
     if(!config.canReadAssociations()||!config.canEdit()||!config.canIssueStock())return;
+    const ownsOpening=config.captureModalOpening();
     try{
       const result=await request('/api/equipment/associations?deviceId='+encodeURIComponent(deviceId));
+      if(!ownsOpening())return;
       if(!result.canAdd)throw Error('An eligible current holder and Devices / IT Assets Edit are required.');
       window.caffootStockIntake.openWorkflow('issue',{association:result.context,existingIssues:result.existingIssues});
-    }catch(error){config.notify(error.message,'error');}
+    }catch(error){if(ownsOpening())config.notify(error.message,'error');}
   }
 
   function renderMyEquipment(){

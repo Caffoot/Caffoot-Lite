@@ -56,6 +56,24 @@ async function checkDepartments({page, context, address, department, deviceId}) 
   assert.equal(enabled.status(), 200, await enabled.text());
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
+  // Associated Equipment's delayed read must not open over an unrelated Device editor.
+  for(const fail of [false,true]){
+    await page.evaluate(()=>{switchTab('devices');openDeviceDetailView('correction-laptop');selectDeviceDetailsTab('associated');});
+    const addEquipment=page.locator('[data-equipment-action="add-associated"]');
+    await addEquipment.waitFor();
+    let release,started,done;const held=new Promise(r=>release=r),seen=new Promise(r=>started=r),finished=new Promise(r=>done=r);
+    const route='**/api/equipment/associations?deviceId=correction-laptop';
+    await page.route(route,async request=>{
+      const response=await request.fetch();assert.equal(response.status(),200);assert.equal((await response.json()).canAdd,true);
+      started();await held;if(fail)await request.abort('failed');else await request.fulfill({response});done();
+    });
+    await addEquipment.click();await seen;await page.keyboard.press('Escape');
+    await page.locator('#modal-container').waitFor({state:'hidden'});
+    await page.evaluate(()=>openDeviceModal());await page.locator('#dev-name').fill('Fictional Unrelated Equipment Draft');await page.locator('#dev-name').focus();
+    release();await finished;await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    assert.equal(await page.locator('#dev-name').inputValue(),'Fictional Unrelated Equipment Draft');assert.equal(await page.evaluate(()=>document.activeElement.id),'dev-name');
+    await page.evaluate(()=>closeModal(true));await page.unroute(route);
+  }
   await page.evaluate(() => switchTab('departments'));
   const assignment={root:'.equipment-dialog',required:'#equipment-assignment-form',
     role:'administrator',source:'interface/equipment.js',rules:()=>({

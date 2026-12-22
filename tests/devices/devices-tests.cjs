@@ -344,7 +344,53 @@ async function checkDeviceChartCounts({page}) {
   console.log('Device chart counts: singular and plural accessible names across Overview, Hardware, Operating Systems and Software & Services.');
 }
 
+async function checkLateDeviceOpening({page}){
+  const before=await state(page);
+  const open=async()=>{await page.evaluate(()=>{switchTab('devices');openDeviceDetailView('visual-device-4');});};
+  const edit=page.locator('[data-action="edit-device-from-details"]');
+  for(const mode of ['unrelated','same','failure']){
+    await open();
+    let release,started,settled;const held=new Promise(r=>release=r),seen=new Promise(r=>started=r),done=new Promise(r=>settled=r);
+    const actions=[];
+    await page.route('**/api/devices/edit/*',async route=>{
+      const action=route.request().url().split('/').pop();actions.push(action);
+      if(action==='start'&&actions.length===1){
+        if(mode==='failure'){started();await held;await route.abort('failed');}
+        else{const response=await route.fetch();assert.equal(response.status(),200);started();await held;await route.fulfill({response});}
+        settled();
+      }else await route.continue();
+    });
+    await edit.click();await seen;
+    await page.keyboard.press('Escape');await page.locator('#modal-container').waitFor({state:'hidden'});
+    if(mode==='same'){await open();await edit.click();}
+    else{
+      await page.evaluate(()=>openDeviceModal());
+      await page.locator('#dev-name').fill('Fictional New Editor');
+      await page.locator('#dev-name').focus();
+    }
+    release();await done;
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    if(mode==='same'){
+      await page.locator('#device-editor-form').waitFor();
+      assert.equal(await page.locator('#dev-name').inputValue(),'Reception-PC');
+      assert.deepEqual(actions,['start','start']);
+    }else{
+
+      await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+      assert.equal(await page.locator('#dev-name').inputValue(),'Fictional New Editor');
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'dev-name');
+      assert.deepEqual(actions,['start']);
+    }
+    await page.evaluate(()=>closeModal(true));
+    await page.locator('#modal-container').waitFor({state:'hidden'});
+    if(mode==='same')for(let attempt=0;actions.length<3&&attempt<60;attempt++)await page.waitForTimeout(50);
+    if(mode==='same')assert.deepEqual(actions,['start','start','cancel']);
+    await page.unroute('**/api/devices/edit/*');
+    assert.deepEqual((await state(page)).devices,before.devices);
+  }
+}
 async function checkInventoryAndDuplication({page,context,address}) {
+  await checkLateDeviceOpening({page});
   // Exercise the real optional supplier controls with their required feature enabled.
   const session=await (await context.request.get(address+'/api/session')).json();
   const featureSettings=await context.request.get(address+'/api/settings/features');
@@ -1956,6 +2002,7 @@ module.exports.checkMountingDefaults=checkMountingDefaults;
 module.exports.checkStorageControls=checkStorageControls;
 module.exports.checkTabletHardware=checkTabletHardware;
 module.exports.checkInventoryAndDuplication=checkInventoryAndDuplication;
+module.exports.checkLateDeviceOpening=checkLateDeviceOpening;
 
 module.exports.checkDeviceTypeFilterOrdering=checkDeviceTypeFilterOrdering;
 module.exports.prepareDeviceTypeFilter=prepareDeviceTypeFilter;

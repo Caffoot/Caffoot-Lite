@@ -141,6 +141,59 @@ async function checkVmAndRetry({page,context,address}){
   await page.getByRole('button',{name:'Review Devices',exact:true}).click();await page.getByRole('button',{name:'Create Devices',exact:true}).click();
   await page.locator('#modal-container').waitFor({state:'hidden'});saved=await state(page);
   assert.equal(saved.devices.filter(row=>row.name==='Fictional Reloaded Copy').length,1);
+  // The source reload may finish after the user intentionally discards the old form.
+  for(const fail of [false,true]){
+    await page.evaluate(()=>openDeviceDetailView('batch-host'));
+    await page.locator('summary[data-action="duplicate-device-from-details"]').click();
+    await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();
+    await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+    await page.locator('#duplicate-0-name').fill('Fictional Discarded Copy');
+    await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+    const current=(await state(page)).devices.find(row=>row.id==='batch-host');
+    let response=await context.request.post(address+'/api/devices/edit/start',{headers,data:{deviceId:'batch-host'}});
+    assert.equal(response.status(),200);const edit=await response.json();
+    response=await context.request.post(address+'/api/devices/edit/save',{headers,data:{deviceId:'batch-host',revision:edit.revision,record:{...current,notes:'Changed '+fail}}});
+    assert.equal(response.status(),200,await response.text());
+    let release,started,finished,posts=0,previews=0;
+    const hold=new Promise(r=>release=r),seen=new Promise(r=>started=r),done=new Promise(r=>finished=r);
+    await page.route('**/api/devices/duplicate',async route=>{posts++;await route.continue();});
+    await page.route('**/api/devices/duplicate/preview',async route=>{
+      if(++previews===1){
+        const response=await route.fetch();assert.equal(response.status(),200);started();await hold;
+        if(fail)await route.abort('failed');else await route.fulfill({response});finished();
+      }else await route.continue();
+    });
+    await page.getByRole('button',{name:'Create Devices',exact:true}).click();
+    const reload=page.getByRole('button',{name:'Reload Source',exact:true});
+    await reload.click();await seen;assert.ok(await reload.isDisabled());
+    await reload.evaluate(el=>el.click());assert.equal(previews,1);
+    await page.getByRole('button',{name:'Cancel',exact:true}).click();
+    await page.getByRole('button',{name:'Discard Changes',exact:true}).click();
+    await page.locator('#modal-container').waitFor({state:'hidden'});
+    if(fail){
+      await page.evaluate(()=>openDeviceDetailView('batch-host'));
+      await page.locator('summary[data-action="duplicate-device-from-details"]').click();
+      await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();
+      await page.locator('#duplicate-count-count').fill('3');
+      await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+      await page.locator('#duplicate-0-name').fill('Fictional New Copy');
+      await page.locator('#duplicate-0-name').focus();
+    }else{
+      await page.evaluate(()=>openDeviceModal());
+      await page.locator('#dev-name').fill('Fictional Different Draft');
+      await page.locator('#dev-name').focus();
+    }
+    release();await done;
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    assert.equal(posts,1);
+    const field=fail?'#duplicate-0-name':'#dev-name';
+    assert.equal(await page.locator(field).inputValue(),fail?'Fictional New Copy':'Fictional Different Draft');
+    assert.ok(await page.locator(field).evaluate(el=>document.activeElement===el));
+    if(fail)assert.equal(await page.locator('#duplication-error').isVisible(),false);
+    assert.equal((await state(page)).devices.length,saved.devices.length);
+    await page.evaluate(()=>closeModal(true));
+    await page.unroute('**/api/devices/duplicate');await page.unroute('**/api/devices/duplicate/preview');
+  }
   console.log('Explicit VM status/host/drive persistence, uncertain completed-operation reconciliation and stale-source explicit reload with drafts passed.');
 }
 module.exports.checkVmAndRetry=checkVmAndRetry;
