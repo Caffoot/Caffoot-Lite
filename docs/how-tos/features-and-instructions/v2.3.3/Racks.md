@@ -137,7 +137,7 @@ After removal, the recorded mounting depends on the Device:
 | Vertical PDU Device | **Unknown**. Use the separate **Unmount Device** confirmation described below. |
 | Other ordinary rack-mounted Device | **Free Standing**. |
 
-If removal is rejected by type/mounting validation or a protected relationship, keep the record and use the Device editor to choose a valid type-appropriate non-Rack mounting method with the required permissions. A Retired status alone does not unmount a Device. Do not delete or duplicate equipment to bypass placement validation.
+If removal is rejected by type/mounting validation or a protected relationship, keep the record and use the Device editor to choose a valid type-appropriate non-Rack mounting method with the required permissions. A Retired status alone does not unmount a Device. Do not delete or duplicate equipment to bypass placement validation. If a submitted placement cannot be confirmed, check the saved Device or its history before trying again. A confirmed placement remains saved even if the inventory cannot refresh. Moving to another Rack view or opening another editor does not cancel a submitted move; the result does not replace the new view or draft.
 
 ## Add And Maintain Horizontal Accessories
 

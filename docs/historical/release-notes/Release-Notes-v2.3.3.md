@@ -15,6 +15,7 @@ No new features have been introduced. The database update is limited to making D
 ## Saving And Validation
 
 - Opening a Device for editing in a second window with the same account no longer lets the earlier editor save, delete or release the newer edit. Reopen and review saved details after a restart, restoration or expired edit. The five-minute reservation and permission checks remain.
+- Device deletion, editing, Rack moves and recorded software removal now keep newer drafts and focus intact if an earlier request finishes late. A missing reply tells you to check the saved record before trying again; a confirmed save or deletion is not reported as rejected when the display cannot refresh. A reservation release warning no longer hides the deletion result.
 - Creating a related Rack or subnet preserves the original Device edit rather than starting another one. Linked shelf removal, subnet deletion and related VM changes wait for any independent affected Device edit to finish, including one in another window of the same account.
 - Caffoot Lite checks for changes made by someone else before saving or deleting reviewed catalogue, IPAM, Rack and Service Desk records. When a review is out of date, check the latest details before you try again.
 - Staff Member, Department and Lifecycle Settings saves now tell you when the change was saved but the view needs reloading.
