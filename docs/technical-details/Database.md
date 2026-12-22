@@ -1,8 +1,8 @@
 # SQLite Database
 
-> **v2.3.3 and v2.3.2 use schema 37; v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+> **v2.3.3 uses schema 38; v2.3.2 uses schema 37; v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
-[Find current tables and their responsibilities](#current-tables-and-responsibilities) · [Understand schema 37](#device-duplication-and-personal-inventory-views--schema-37) · [See what a backup must include](#supporting-files-and-backup-boundary)
+[Find current tables and their responsibilities](#current-tables-and-responsibilities) · [Understand schema 38](#device-edit-reservation-ownership--schema-38) · [See what a backup must include](#supporting-files-and-backup-boundary)
 
 ## In Simple Terms
 
@@ -24,6 +24,14 @@ New addressable subnets require `gatewayState`: `configured`, `none` or `unknown
 Group mutations compare the expected group and complete member snapshots inside `BEGIN IMMEDIATE`, recheck IPAM Edit and commit storage and audit together. Deletion removes the group reference from each member, preserving all subnet identities, parent links, VLANs, Devices and allocations. Subnet mutation paths validate group references through live integrity checks. Both subnet save routes compare effective DHCP bounds and the actual excluded gateway, and require reviewed address types if eligibility changes. Releasing a prior gateway's implicit protection requires explicit confirmation tied to the expected subnet. Existing owners and real claims are retained, with conflicting new gateways rejected.
 
 Reconstruction and IPAM/state projections include the collection only for IPAM readers. Device-only accounts do not receive group records or IPAM audit events. Clean Start clears groups and records their removal while preserving existing history. The v1.3.3 importer keeps its original supported format: it rejects new-format group/state fields. Replacement preview discloses affected groups; server-held snapshots are rechecked under the write lock, and confirmed replacement removes the reviewed groups atomically with appended removal events. Matching-image stopped-volume backup/recovery remains the recovery route; schema 33 is not compatible with a schema-32 image.
+
+## Device Edit Reservation Ownership — Schema 38
+
+Schema 38 rebuilds only the child `device_edit_reservations` table, preserving the Device ID, account ID, expiry and base revision of each existing reservation and both deletion cascades. A unique, non-null, constrained `reservation_hash` identifies the current acquisition. Existing rows receive unissued verifiers; old browsers cannot use them, but their expiry and other-account exclusion are retained. The existing numbered transaction compares the original four-column projection, validates the constraints and foreign keys and records the migration only after successful checks. Repeated initialisation validates the table; it does not reset reservations or extend their expiry.
+
+[Device edit reservation helpers](../../backend/device_edit_reservations.py) issue an opaque random identity bound to the authenticated session and running server process. Only the verifier is stored; the raw identity and process key are not saved in inventory, browser storage, backups or audit history. A new acquisition for the same account replaces the previous identity, retaining a live row's original base revision and giving the new acquisition five minutes. Another account cannot acquire a live reservation. Save, delete and cancel verify the current identity; a stale attempt cannot use or release its successor. Independent guest, subnet and shelf reviews reject affected live reservations, including the same account, without changing saved records.
+
+The saved expiry still applies after a restart or restoration, but the prior browser's identity cannot be used on the restarted service. Reopen the editor deliberately and review the saved record. Do not launch an older schema-37 application against the upgraded database. Preserve the matching pre-upgrade image and complete backup for rollback. Local schema and disposable restoration tests are not a final matching-image recovery or release acceptance.
 
 ## Device Duplication And Personal Inventory Views — Schema 37
 
@@ -70,7 +78,7 @@ BLOB means stored bytes, such as an image or attachment.
 | `account_roles`, `account_permission_overrides` | Account/role membership and account/section deny/read/edit choices. Account deletion cascades these rows. | [schema.py](../../backend/schema.py) |
 | `account_sessions` | Hashed token primary key, account, expiry and creation time; account deletion cascades. | [schema.py](../../backend/schema.py) |
 | `account_password_change_proofs` | One proof per account, unique token hash, bound account state and expiry; grants password change rather than an application session. | [schema.py](../../backend/schema.py) |
-| `device_edit_reservations` | One reservation per Device, account owner, expiry and base revision. Device/account deletion cascades. | [schema.py](../../backend/schema.py) |
+| `device_edit_reservations` | One reservation per Device, account owner, expiry, base revision and constrained acquisition verifier. Device/account deletion cascades. | [schema.py](../../backend/schema.py), [device_edit_reservations.py](../../backend/device_edit_reservations.py) |
 | `account_profiles` | Account primary key, personal fields, verified-email flag and bounded PNG/JPEG/WebP photo bytes. | [schema.py](../../backend/schema.py) |
 | `account_email_proofs`, `account_email_attempts` | Hashed verify/recover proofs with account, email, expiry, opaque challenge and attempts; separate durable failed-attempt timestamps. | [schema.py](../../backend/schema.py) |
 | `organisation_features` | One Boolean choice for each of Devices, IPAM, Racks, IT Assets, Suppliers and Equipment Lifecycle. | [stock_schema.py](../../backend/stock_schema.py), [equipment_lifecycle_schema.py](../../backend/equipment_lifecycle_schema.py) |

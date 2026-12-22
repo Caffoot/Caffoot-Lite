@@ -267,6 +267,61 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
             for session in self.active_sessions[:]:
                 self.logout_if_needed(session)
 
+    def verify_restored_reservation(self, target, restored):
+        # The isolated restored volume has already passed its original exact comparisons.
+        # Preserve a second stopped archive with a live grant, including its session.
+        container = self.start(target, restored, self.review, recreate=True)
+        owner = self.login('restore-owner')
+        device_id = 'restore-device'
+        state, _ = self.request('/api/inventory/state', session=owner)
+        device, = [record for record in state['devices'] if record['id'] == device_id]
+        grant, _ = self.request('/api/devices/edit/start', session=owner,
+                                payload={'deviceId': device_id, 'reservationVersion': 1})
+        self.stop(target, container)
+        held = self.snapshot(self.review, restored)
+        facts = json.loads(self.helper(self.review, restored, 'upgrade-facts'))
+        reservation, = [row for row in facts['device_edit_reservations'] if row[0] == device_id]
+        self.assertEqual(reservation[2:4], [grant['expiresAt'], grant['revision']])
+        self.assertNotEqual(reservation[4], grant['reservationId'])
+        checksum = self.helper(self.review, restored, 'save', 'schema38-grant')
+        self.assertRegex(checksum, r'^[a-f0-9]{64}$')
+        grant_volume = self.volume('restore38-grant')
+        self.helper(self.review, grant_volume, 'restore', 'schema38-grant')
+        self.compare(self.snapshot(self.review, grant_volume), held)
+        clone = self.compose('restore38-grant', self.review, grant_volume)
+        container = self.start(clone, grant_volume, self.review)
+        self.assertLess(int(recovery.time.time()), grant['expiresAt'], 'The restored lock must still be live')
+        self.request('/api/session', session=owner)
+        proof = {'deviceId': device_id, 'reservationId': grant['reservationId']}
+        cancelled, _ = self.request('/api/devices/edit/cancel', session=owner, payload=proof)
+        self.assertEqual(cancelled, {'status': 'not_current'})
+        for route, fields in (('/api/devices/edit/save', {'record': device}),
+                              ('/api/devices/delete', {})):
+            blocked, _ = self.request(route, session=owner, status=409,
+                                      payload=dict(proof, revision=grant['revision'], **fields))
+            self.assertEqual(blocked['code'], 'stale_device_reservation')
+        self.stop(clone, container)
+        # Neither old-token rejection nor cancel may change the held row or saved records.
+        self.compare(self.snapshot(self.review, grant_volume), held, after_start=True)
+        current = json.loads(self.helper(self.review, grant_volume, 'upgrade-facts'))
+        self.assertEqual(current['device_edit_reservations'], facts['device_edit_reservations'])
+        container = self.start(clone, grant_volume, self.review, recreate=True)
+        newer, _ = self.request('/api/devices/edit/start', session=owner,
+                                payload={'deviceId': device_id, 'reservationVersion': 1})
+        self.assertNotEqual(newer['reservationId'], grant['reservationId'])
+        self.assertEqual(newer['revision'], grant['revision'])
+        late, _ = self.request('/api/devices/edit/cancel', session=owner, payload=proof)
+        self.assertEqual(late, {'status': 'not_current'})
+        released, _ = self.request('/api/devices/edit/cancel', session=owner,
+                                   payload={'deviceId': device_id, 'reservationId': newer['reservationId']})
+        self.assertEqual(released, {'status': 'released'})
+        final_state, _ = self.request('/api/inventory/state', session=owner)
+        for key in ('devices', 'ipAllocations', 'racks', 'deviceRevisions'):
+            self.assertEqual(final_state[key],state[key],key)
+        self.request('/api/logout', session=owner, payload={})
+        self.stop(clone, container)
+        print('RESERVATION RESTORE PASS: matched stopped archive; live old proof rejected, exact row retained, fresh acquisition released without data changes', flush=True)
+
     def test_complete_named_volume_recovery_and_matching_rollback(self):
         original = self.volume('source10')
         restore10 = self.volume('restore10')
@@ -366,6 +421,8 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
         self.compare(self.snapshot(self.review, restored), after, after_start=True)
         print('INDEPENDENT RECEIPT WRITE PASS: one employee and one IT reader acknowledged; '
               'other employee/IT accounts unread after restart/recreation; only receipt tables changed', flush=True)
+
+        self.verify_restored_reservation(target, restored)
 
         self.helper(self.published, rollback, 'restore', 'schema10')
         self.compare(self.snapshot(self.published, rollback), saved10)

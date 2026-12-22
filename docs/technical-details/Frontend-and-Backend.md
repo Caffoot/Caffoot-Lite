@@ -1,6 +1,6 @@
 # Frontend, Backend And API
 
-> **Current reference:** v2.3.3 uses [database schema 37](Database.md#device-duplication-and-personal-inventory-views--schema-37). Use the [Function Index](Function-Index.md#scope-and-how-to-read-this-reference) for current source locations. Older examples pinned to [v2.3.0 source](https://github.com/Caffoot/Caffoot-Lite/tree/31414de197d3e2282d120ce71ab775067ec58ebe) describe the schema 32 baseline. See [Development Status](../development-guide/Development-Status.md) for verification limits.
+> **Current reference:** v2.3.3 uses [database schema 38](Database.md#device-edit-reservation-ownership--schema-38). Use the [Function Index](Function-Index.md#scope-and-how-to-read-this-reference) for current source locations. Older examples pinned to [v2.3.0 source](https://github.com/Caffoot/Caffoot-Lite/tree/31414de197d3e2282d120ce71ab775067ec58ebe) describe the schema 32 baseline. See [Development Status](../development-guide/Development-Status.md) for verification limits.
 
 ## In Simple Terms
 
@@ -134,13 +134,13 @@ The browser displays authorised active data from the inventory projection. The s
 
 ## Example: Editing A Device
 
-1. The user opens an existing device's Edit control. The browser calls `/api/devices/edit/start` with the device identity and relevant section.
-2. The server checks section edit access, removes expired reservations and gives the editor a reservation tied to the device's current revision. The reservation lasts **300 seconds** from acquisition/refresh.
-3. The browser edits its working copy. Other users can view the device, but cannot obtain a competing reservation for it.
-4. Saving calls `/api/devices/edit/save`. [`device_saves.save_reserved_device`](../../backend/device_saves.py) checks the authorisation, reservation owner and expiry, and revision. It validates affected relationships and commits the allowed change with related IPAM records as appropriate.
-5. Saving or cancelling releases the reservation. An abandoned reservation expires. A stale or conflicting save fails rather than silently overwriting someone else's changes.
+1. The user opens an existing Device's Edit control. The browser calls `/api/devices/edit/start` with `deviceId`, required integer `reservationVersion: 1` and optional `section` (Devices by default; IPAM and Racks supported). The successful response contains `status: "reserved"`, `reservationId`, `expiresAt` and `revision` for this acquisition only. A cached client without the version must reopen using the current application.
+2. [`device_edit_reservations.py`](../../backend/device_edit_reservations.py) checks the active session and section/feature rights under the write lock, removes expired rows and creates one identity bound to this session and running server. The grant lasts **300 seconds**. Another account is excluded; an explicit same-account start supersedes the earlier grant while retaining its live base revision.
+3. The browser keeps the identity in its specific working editor, including intentional child-editor detours. It does not publish it in inventory or persist it in browser storage. Restart/restoration or supersession requires explicit reopening and review, not reuse of another reservation.
+4. Save (`/api/devices/edit/save`) and delete (`/api/devices/delete`) require `reservationId` alongside the existing Device ID, revision and relevant record/review data. [`device_saves.py`](../../backend/device_saves.py) checks the current session/section rights, exact identity, expiry, original revision and live saved revision inside the existing transaction; relationships, authorised allocations and audit changes remain atomic. An invalid current identity gives a non-disclosing 409 `stale_device_reservation`; a rejected save or delete does not consume a newer grant.
+5. `/api/devices/edit/cancel` requires Device ID and the exact reservation identity, with optional section. It returns `released` only for its own current grant and `not_current` for a superseded, expired or absent grant; repeated stale cancellation is harmless. A successful write consumes its own grant. An abandoned unknown acquisition expires; a lost response does not prove release or rejection. Check the saved record before repeating a write. No account-only fallback.
 
-The reservation is shared across Devices, IPAM and Racks editing paths; a Racks-only editor is restricted to rack-placement fields on the device record.
+The reservation is shared across Devices, IPAM and Racks editing paths; a Racks-only editor is restricted to rack-placement fields on the Device record. Independently reviewed guest, subnet and shelf changes cannot use another live Device reservation, even for the same account.
 
 ## Relevant Backend Modules
 

@@ -2,7 +2,7 @@
 
 This maintenance release focuses on making Caffoot Lite easier to use, improving accessibility, providing clearer error messages and correcting inconsistencies throughout the application and its documentation.
 
-No new features have been introduced, and the database structure remains unchanged.
+No new features have been introduced. The database update is limited to making Device edit reservations belong to the correct editing attempt.
 
 ## Navigation
 
@@ -14,6 +14,8 @@ No new features have been introduced, and the database structure remains unchang
 
 ## Saving And Validation
 
+- Opening a Device for editing in a second window with the same account no longer lets the earlier editor save, delete or release the newer edit. Reopen and review saved details after a restart, restoration or expired edit. The five-minute reservation and permission checks remain.
+- Creating a related Rack or subnet preserves the original Device edit rather than starting another one. Linked shelf removal, subnet deletion and related VM changes wait for any independent affected Device edit to finish, including one in another window of the same account.
 - Caffoot Lite checks for changes made by someone else before saving or deleting reviewed catalogue, IPAM, Rack and Service Desk records. When a review is out of date, check the latest details before you try again.
 - Staff Member, Department and Lifecycle Settings saves now tell you when the change was saved but the view needs reloading.
 - More validation messages point to the affected field or choice. This includes Network Range, reporting dates, Device storage entries and equipment return quantities. Working Hours shows an error beside each invalid day. Correcting or closing a day clears only its own local error; errors from a rejected server save remain until the details are checked again. Account and outgoing email forms also show each missing or invalid field separately.
@@ -161,7 +163,7 @@ No new features have been introduced, and the database structure remains unchang
 - Updated development and testing records, corrected a historical Device Hardware illustration reference without changing the illustration, and removed obsolete internal comments without changing styling.
 - Consolidated identical account and appearance rules without removing declarations needed for existing layouts.
 
-The database remains at schema version 37.
+The database moves from schema 37 to schema 38 for Device edit reservation ownership. Keep a complete pre-upgrade backup and matching image; older versions must not open the upgraded database.
 
 ## Installing Or Upgrading
 
