@@ -11663,7 +11663,7 @@ function openIpModal(ip) {
                     '</div></section>';
             } else if (section === 'help') {
                 // Open the v2.3.3 user guides at their immutable documentation revision.
-                const guideRoot = 'https://github.com/Caffoot/Caffoot-Lite/blob/8a1484244d962c1724a3ffe20a1c76dd0ef1cd5d/docs/how-tos/features-and-instructions/v2.3.3/';
+                const guideRoot = 'https://github.com/Caffoot/Caffoot-Lite/blob/0478feb43279cd888db5915ca2ffcc364f12f47a/docs/how-tos/features-and-instructions/v2.3.3/';
                 const helpTopics = [
                     ["Getting Started", "Create your administrator on first run and enrol MFA. Administrators choose the optional features and access needed by the team. Fresh installations start with optional features off.", [["Getting Started", "README.md"]]],
                     ["Import From v1.3.3", "Choose a fresh published v1.3.3 JSON export, review required corrections and explicitly confirm replacement. This is a one-way migration, not an ongoing database backup.", [["Legacy Import", "Legacy-Import-and-Docker-Upgrade.md"]]],
@@ -16725,7 +16725,7 @@ void (async () => {
         .then(()=>showToast('Example command copied. Verify your actual data mount.'))
         .catch(()=>showToast('Clipboard unavailable. Select and copy the command manually.','error'));
     }else if(action==='settings-screen-guidance'){
-      window.open('https://github.com/Caffoot/Caffoot-Lite/blob/8a1484244d962c1724a3ffe20a1c76dd0ef1cd5d/docs/how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation','_blank','noopener,noreferrer');
+      window.open('https://github.com/Caffoot/Caffoot-Lite/blob/0478feb43279cd888db5915ca2ffcc364f12f47a/docs/how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation','_blank','noopener,noreferrer');
     }else if(action==='retry-smtp-settings'){
       void loadSmtpSettings(true);
     }else if(action==='reset-smtp-settings'){
