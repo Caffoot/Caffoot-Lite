@@ -336,7 +336,43 @@ async function checkPendingOwnershipAndRedraw({page,context,address}){
   assert.ok(await reload.evaluate(el=>el===document.activeElement));
   assert.equal(await page.evaluate(()=>inventoryViews.requiresReload),true);
   failReload=false;
-  await reload.click();await page.waitForFunction(()=>!inventoryViews.requiresReload&&document.activeElement?.id==='inventory-view-selector');
+  // Hold a real older GET, then establish a newer document without reconciling the write.
+  // The concurrent non-reconciling read is invoked explicitly to cover the defensive branch.
+  let releaseOlder,startedOlder,finishedOlder;
+  delayReload={hold:new Promise(resolve=>releaseOlder=resolve),started:()=>startedOlder(),finished:()=>finishedOlder(),fail:false};
+  const olderStarted=new Promise(resolve=>startedOlder=resolve),olderFinished=new Promise(resolve=>finishedOlder=resolve);
+  const retryOwner=await reload.elementHandle();
+  await page.evaluate(()=>{
+    const read=loadInventoryViews;
+    window.ownedOlderViewRead=new Promise(resolve=>{
+      loadInventoryViews=async function(...args){loadInventoryViews=read;try{return await read(...args);}finally{resolve();}};
+    });
+  });
+  await reload.click();await olderStarted;
+  assert.ok(await retryOwner.isDisabled());
+  const beforeNewerRead=await(await context.request.get(address+'/api/devices/views')).json();
+  const recoverySession=await(await context.request.get(address+'/api/session')).json();
+  const newerWrite=await context.request.post(address+'/api/devices/views',{headers:{Origin:address,'X-CSRF-Token':recoverySession.csrf_token},data:{operation:'rename',expectedRevision:beforeNewerRead.revision,viewId:beforeNewerRead.views[0].id,name:'Fictional Newer Recovery Revision'}});
+  assert.equal(newerWrite.status(),200,await newerWrite.text());
+  const newerDocument=await(await context.request.get(address+'/api/devices/views')).json();
+  await page.evaluate(()=>loadInventoryViews());
+  assert.deepEqual(await page.evaluate(()=>inventoryViews.document),newerDocument);
+  const recoveryError=await page.evaluate(()=>inventoryViews.error);
+  await page.locator('#device-search').focus();
+  releaseOlder();await olderFinished;
+  await page.evaluate(async()=>{
+    await window.ownedOlderViewRead;delete window.ownedOlderViewRead;
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  });
+  assert.ok(await retryOwner.evaluate(el=>el.isConnected));
+  assert.equal(await page.evaluate(()=>inventoryViews.requiresReload),true);
+  assert.equal(await page.evaluate(()=>inventoryViews.error),recoveryError);
+  assert.deepEqual(await page.evaluate(()=>inventoryViews.document),newerDocument);
+  assert.equal(await page.evaluate(()=>document.activeElement?.id),'device-search');
+  assert.equal(writes,1);
+  assert.equal(await retryOwner.isEnabled(),true,'Discarded older read left its owned retry disabled');
+  await reload.focus();await page.keyboard.press('Enter');
+  await page.waitForFunction(()=>!inventoryViews.requiresReload&&document.activeElement?.id==='inventory-view-selector');
   assert.equal(writes,1);
   const authoritative=await(await context.request.get(address+'/api/devices/views')).json();
   assert.deepEqual(await page.evaluate(()=>inventoryViews.document),authoritative);
@@ -387,7 +423,8 @@ async function checkPendingOwnershipAndRedraw({page,context,address}){
   const identity=authoritative.views[0].id;
   for(const operation of ['select','rename','update','create','delete']){
     // Keep one test account's writes real, intercept only the returning reply.
-    for(const lost of (operation==='select'?[false,true]:[false])){
+    for(const recoveryFocus of (operation==='select'?['','search','manage','new','selector']:[''])){
+      const lost=!!recoveryFocus;
       let finish,start,posts=0;
       const held=new Promise(resolve=>finish=resolve),started=new Promise(resolve=>start=resolve);
       await page.route('**/api/devices/views',async route=>{
@@ -435,15 +472,21 @@ async function checkPendingOwnershipAndRedraw({page,context,address}){
       const latest=await(await context.request.get(address+'/api/devices/views')).json();
       assert.deepEqual(await page.evaluate(()=>inventoryViews.document),latest);
       await page.locator('#device-search').fill('New Visit Temporary Filters');
-      await page.locator('#device-search').focus();
+      const focusTarget={manage:'[data-view-manage]',new:'[data-view-new]',selector:'#inventory-view-selector'}[recoveryFocus]||'#device-search';
+      const recoveryTarget=['new','selector'].includes(recoveryFocus)?'[data-view-reload]':focusTarget;
+      await page.locator(focusTarget).focus();
+      assert.ok(await page.locator(focusTarget).evaluate(el=>el===document.activeElement));
       finish();await page.waitForFunction(()=>!inventoryViews.busy);
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
       assert.deepEqual(await page.evaluate(()=>inventoryViews.document),latest);
       assert.equal(await page.locator('#device-search').inputValue(),'New Visit Temporary Filters');
-      assert.equal(await page.evaluate(()=>document.activeElement?.id),'device-search');
+      assert.ok(await page.locator(recoveryTarget).evaluate(el=>el===document.activeElement&&!el.disabled),'Late recovery did not retain or replace the focused action: '+focusTarget);
       if(lost){
         await reload.waitFor();assert.equal(await page.evaluate(()=>inventoryViews.requiresReload),true);
-        await reload.click();await page.waitForFunction(()=>!inventoryViews.requiresReload);
+        assert.ok(await reload.isEnabled());
+        assert.ok(await page.locator('#inventory-view-selector').isDisabled());
+        if(recoveryTarget==='[data-view-reload]')await page.keyboard.press('Enter');else await reload.click();
+        await page.waitForFunction(()=>!inventoryViews.requiresReload);
         assert.deepEqual(await page.evaluate(()=>inventoryViews.document),latest);
       }else assert.equal(await page.evaluate(()=>inventoryViews.requiresReload),false);
       assert.equal(posts,1);await page.unroute('**/api/devices/views');
@@ -520,6 +563,6 @@ async function checkPendingOwnershipAndRedraw({page,context,address}){
   assert.equal(await page.evaluate(()=>document.activeElement?.id),'device-search');
   assert.equal(reads,3);assert.equal(retryWrites,0);
   await page.unroute('**/api/devices/views');
-  console.log('Pending deletion locks competing name actions; confirmed save survives injected redraw failure; failed/successful reload preserves guard and focus with uninterrupted POST observation; detached successful and failed reloads leave the newer visit untouched.');
+  console.log('Pending deletion locks competing name actions; confirmed save survives injected redraw failure; failed, discarded and successful reloads preserve guard and focus with uninterrupted POST observation; late recovery retains Manage Views or moves blocked controls to Reload Views; detached successful and failed reloads leave the newer visit untouched.');
 }
 module.exports.checkPendingOwnershipAndRedraw=checkPendingOwnershipAndRedraw;
