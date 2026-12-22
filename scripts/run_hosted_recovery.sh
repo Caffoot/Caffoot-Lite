@@ -674,7 +674,15 @@ validate_receipt() {
     python3 -I - "$work" "$source_schema" "$target_schema" <<'PY_RECEIPT'
 import hashlib, json, pathlib, re, stat, sys
 root = pathlib.Path(sys.argv[1])
-log = (root / "release-pair.log").read_text(errors="replace").splitlines()
+
+def private_file(path):
+    mode = path.lstat().st_mode
+    assert stat.S_ISREG(mode) and not mode & 0o077
+    return path
+
+# The same recorded exit must be present both after rehearsal and in cleanup.
+assert private_file(root / "release-pair-exit").read_bytes() == b"0\n"
+log = private_file(root / "release-pair.log").read_text(errors="replace").splitlines()
 markers = (
     "DIRECT SOURCE RESTORE PASS",
     "DIRECT UPGRADE PASS",
@@ -691,16 +699,93 @@ operations = ("source-population", "source-backup", "source-restore", "upgrade",
               "candidate-backup", "candidate-restore", "candidate-restart", "candidate-recreate",
               "independent-receipts", "restored-reservation", "bind-restore", "rollback", "rollback-recreate", "fixture-cleanup")
 assert [line.removeprefix("RECOVERY OPERATION ") for line in log if line.startswith("RECOVERY OPERATION ")] == list(operations)
-archives = [(m[1], m[2]) for line in log if (m := re.fullmatch(r"PRIVATE ARCHIVE (source|candidate) ([a-f0-9]{64})", line))]
-assert [role for role, _ in archives] == ["source", "candidate"]
-for (role, checksum), version in zip(archives, map(int, sys.argv[2:])):
-    backup = root / "release-pair" / f"{role}.tar"
-    mode = backup.lstat().st_mode
-    assert stat.S_ISREG(mode) and not mode & 0o077
-    with backup.open("rb") as source:
+archives = [re.fullmatch(r"PRIVATE ARCHIVE (source|candidate) ([a-f0-9]{64})", line)
+            for line in log if line.lstrip().startswith("PRIVATE ARCHIVE")]
+assert len(archives) == 2 and all(archives)
+assert [match[1] for match in archives] == ["source", "candidate"]
+
+def unique_mapping(pairs):
+    # A repeated JSON field must not silently replace earlier evidence.
+    result = dict(pairs)
+    assert len(result) == len(pairs)
+    return result
+
+def digest(value):
+    return isinstance(value, str) and re.fullmatch(r"[a-f0-9]{64}", value) is not None
+
+# Match the stopped snapshot produced by the existing driver. All table rows
+# have a count and digest; all paths have ownership, mode and content facts.
+def snapshot_facts(path, version):
+    snapshot = json.loads(private_file(path).read_text(), object_pairs_hook=unique_mapping)
+    assert isinstance(snapshot, dict) and set(snapshot) == {"files", "tables", "schema", "version", "python", "sqlite"}
+    assert type(snapshot["version"]) is int and snapshot["version"] == version
+    assert digest(snapshot["schema"])
+    for field in ("python", "sqlite"):
+        assert isinstance(snapshot[field], str) and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", snapshot[field])
+    tables, files = snapshot["tables"], snapshot["files"]
+    assert isinstance(tables, dict) and isinstance(files, dict)
+    # Both exact schemas in the reviewed 37-to-38 contract contain 68 tables.
+    assert version in (37, 38) and len(tables) == 68
+    for name, facts in tables.items():
+        assert name and isinstance(facts, list) and len(facts) == 2
+        assert type(facts[0]) is int and facts[0] >= 0 and digest(facts[1])
+    required_tables = {
+        "schema_migrations", "sqlite_sequence", "accounts", "account_sessions",
+        "staff_members", "inventory_devices", "inventory_change_history",
+        "device_edit_reservations", "device_equipment_associations",
+        "device_inventory_view_preferences", "device_duplication_operations",
+        "service_desk_attachments", "service_desk_ticket_reads", "service_desk_message_reads",
+        "inventory_batch1_devices", "inventory_batch1_subnets", "inventory_batch1_allocations",
+    }
+    assert required_tables <= tables.keys()
+    assert tables["schema_migrations"][0] == version
+    for name in ("accounts", "staff_members", "inventory_devices", "inventory_change_history",
+                 "device_equipment_associations", "device_inventory_view_preferences",
+                 "device_duplication_operations", "service_desk_attachments", "service_desk_ticket_reads",
+                 "service_desk_message_reads", "inventory_batch1_devices", "inventory_batch1_subnets",
+                 "inventory_batch1_allocations"):
+        assert tables[name][0] > 0
+    required_files = {".", "tls", ".recovery-fixture", "caffoot.sqlite3", "tls/server.crt",
+                      "tls/server.key", "smtp-settings.json", "account-email-secret.key",
+                      ".recovery-fixture/marker"}
+    assert required_files <= files.keys()
+    for name, facts in files.items():
+        relative = pathlib.PurePosixPath(name)
+        assert name and name == str(relative) and not relative.is_absolute() and ".." not in relative.parts
+        assert isinstance(facts, dict) and set(facts) == {"sha256", "mode", "uid", "gid"}
+        assert facts["sha256"] is None or digest(facts["sha256"])
+        assert type(facts["mode"]) is int and 0 <= facts["mode"] <= (0o7777 if name == "." else 0o777)
+        assert all(type(facts[field]) is int and facts[field] >= 0 for field in ("uid", "gid"))
+        if name != ".":
+            assert str(relative.parent) in files and files[str(relative.parent)]["sha256"] is None
+    for name in (".", "tls", ".recovery-fixture"):
+        assert files[name]["sha256"] is None
+    for name in required_files - {".", "tls", ".recovery-fixture"}:
+        assert digest(files[name]["sha256"])
+    for name in ("tls/server.key", "smtp-settings.json", "account-email-secret.key"):
+        assert (files[name]["mode"], files[name]["uid"], files[name]["gid"]) == (0o600, 10001, 10001)
+    return snapshot
+
+snapshots = []
+for match, version in zip(archives, map(int, sys.argv[2:])):
+    role, checksum = match.groups()
+    with private_file(root / "release-pair" / f"{role}.tar").open("rb") as source:
         assert hashlib.file_digest(source, "sha256").hexdigest() == checksum
-    snapshot = json.loads((root / "release-pair" / f"{role}-stopped.json").read_text())
-    assert snapshot["version"] == version and snapshot["tables"] and snapshot["files"]
+    snapshots.append(snapshot_facts(root / "release-pair" / f"{role}-stopped.json", version))
+
+# The reviewed migration retains the complete table set. Reconcile it with
+# the already recorded upgraded snapshot and keep the stopped reservation facts.
+source, candidate = snapshots
+upgraded = snapshot_facts(root / "release-pair" / "candidate-upgraded.json", candidate["version"])
+assert source["tables"].keys() == upgraded["tables"].keys() == candidate["tables"].keys()
+assert upgraded["schema"] == candidate["schema"]
+# The driver also proves that files other than SQLite do not change.
+def non_database_files(snapshot):
+    return {name: facts for name, facts in snapshot["files"].items()
+            if not name.startswith("caffoot.sqlite3")}
+assert non_database_files(source) == non_database_files(upgraded) == non_database_files(candidate)
+assert source["tables"]["device_edit_reservations"][0] == 1
+assert candidate["tables"]["device_edit_reservations"][0] == candidate["tables"]["account_sessions"][0] == 0
 PY_RECEIPT
 }
 
@@ -1036,7 +1121,12 @@ passed = os.environ.get("RECOVERY_RECEIPT_VERIFIED") == "1" and (root/"release-p
 started = (root/"release-pair-started").is_file()
 print("- Previous release rehearsal: " + ("passed" if passed else "failed or interrupted" if started else "not run"))
 path = root/"release-pair-exit"
-if path.is_file():
+if passed:
+    import stat
+    assert stat.S_ISREG(path.lstat().st_mode) and not path.lstat().st_mode & 0o077
+    assert path.read_bytes() == b"0\n"
+    print("  - Command exit: 0")
+elif path.is_file():
     value = path.read_text().strip()
     if re.fullmatch(r"[0-9]{1,3}", value) and int(value) <= 255:
         print(f"  - Command exit: {value}")
