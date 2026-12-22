@@ -326,6 +326,21 @@ async function checkPendingRackAndAddressChoices({page}) {
   const first=page.locator('#duplicate-0-rackUStart'),second=page.locator('#duplicate-1-rackUStart');
   assert.equal(await first.locator('option[value="8"]').count(),0,'The source position is occupied');
   await first.selectOption('3');
+  const firstTrigger=page.locator('#duplicate-0-rackUStart + .caffoot-select-host button');
+  await firstTrigger.waitFor();
+  assert.match(await firstTrigger.innerText(),/U3/);
+  await page.locator('#duplicate-0-rackId').selectOption('');
+  assert.equal(await first.inputValue(),'');
+  assert.match(await firstTrigger.innerText(),/Select Start U/);
+  assert.equal(await first.locator('option').count(),1);
+  await rack(0);
+  await page.locator('#duplicate-0-name').fill('Fictional Pending One');
+  await page.locator('#duplicate-1-name').fill('Fictional Pending Two');
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  assert.equal(await firstTrigger.getAttribute('aria-invalid'),'true');
+  assert.match(await firstTrigger.getAttribute('aria-describedby'),/search-select-value-.*duplicate-0-rackUStart-error/);
+  assert.ok(await firstTrigger.evaluate(el=>el===document.activeElement));
+  await first.selectOption('3');
   await rack(1);
   assert.equal(await second.locator('option[value="3"]').count(),0,'The first pending copy occupies U3');
   await second.selectOption('4');
@@ -353,9 +368,20 @@ async function checkPendingRackAndAddressChoices({page}) {
     options.some(option=>option.value===ip),ip),false);
   await secondAddress.getByLabel('IP Address',{exact:true}).fill('10.0.10.120');
   assert.equal(await secondAddress.locator('[data-available-address]').isDisabled(),true);
+  const availableTrigger=secondAddress.locator('[data-available-address] + .caffoot-select-host button');
+  await availableTrigger.waitFor();
+  assert.equal(await availableTrigger.isDisabled(),true);
+  await secondAddress.getByLabel('IP Address',{exact:true}).fill('');
+  assert.equal(await availableTrigger.isEnabled(),true);
+  await secondAddress.getByLabel('IP Address',{exact:true}).fill('10.0.10.120');
+  assert.equal(await availableTrigger.isDisabled(),true);
   assert.equal(await secondAddress.getByLabel('IP Address',{exact:true}).inputValue(),'10.0.10.120');
   assert.equal(await page.evaluate(()=>deviceDuplicationDraft.rows[0]._network.networkInterfaces
     .flatMap(row=>row.addresses)[0].address),ip);
+  const mount=page.locator('#duplicate-1-mountType');
+  await mount.selectOption('On A Desk');
+  await page.waitForFunction(()=>document.activeElement?.id==='duplicate-1-mountType');
+  assert.equal(await page.locator('#duplicate-1-name').inputValue(),'Fictional Pending Two');
 }
 module.exports.checkPendingRackAndAddressChoices=checkPendingRackAndAddressChoices;
 

@@ -84,7 +84,7 @@ db.commit()
   assert.equal(await page.locator('#dev-status option:checked').textContent(),'Not Recorded');
   console.log('Personal save/update/save-as-new/rename/delete, temporary/restored/context/Clear All semantics, independent-context restoration and Compact Light/Dark 1440/390/320 checks passed.');
 }
-if(require.main===module)run(checkInventoryViews).then(()=>run(checkUnavailableAndConflicts)).then(()=>run(checkSelectionAndDeletionReconciliation)).then(()=>run(checkSelectedDeletionReconciliation)).then(()=>run(checkReadOnlyViews)).then(()=>run(checkAttentionView)).then(()=>run(checkRestorationRace)).catch(error=>{console.error(error);process.exitCode=1});
+if(require.main===module)run(checkInventoryViews).then(()=>run(checkUnavailableAndConflicts)).then(()=>run(checkSelectionAndDeletionReconciliation)).then(()=>run(checkSelectedDeletionReconciliation)).then(()=>run(checkReadOnlyViews)).then(()=>run(checkAttentionView)).then(()=>run(checkRestorationRace)).then(()=>run(checkPendingOwnershipAndRedraw)).catch(error=>{console.error(error);process.exitCode=1});
 module.exports={checkInventoryViews};
 
 async function checkUnavailableAndConflicts({page,context,address}){
@@ -113,6 +113,7 @@ async function checkUnavailableAndConflicts({page,context,address}){
   response=await context.request.post(address+'/api/devices/views',{headers,data:{operation:'create',expectedRevision:old.revision,name:'Other Context Write',filters:empty}});assert.equal(response.status(),200,await response.text());
   await page.locator('#inventory-view-form button[type="submit"]').click();await page.getByRole('button',{name:'Reload Views',exact:true}).click();
   assert.equal(await page.locator('#inventory-view-name').inputValue(),'Draft After Conflict');
+  await page.waitForFunction(()=>document.activeElement?.id==='inventory-view-name');
   await page.locator('#inventory-view-form button[type="submit"]').click();await page.locator('#modal-container').waitFor({state:'hidden'});
   assert.equal((await(await context.request.get(address+'/api/devices/views')).json()).views.length,3);
   // An uncertain create is reconciled by GET before another explicit action.
@@ -230,6 +231,8 @@ async function checkSelectionAndDeletionReconciliation({page,context,address}){
     await page.unroute('**/api/devices/views');
     await page.route('**/api/devices/views',async route=>{if(route.request().method()==='GET')gets++;else posts++;await route.continue();});
     await reload.click();await page.waitForFunction(()=>!inventoryViews.requiresReload);
+    if(operation==='delete')await page.waitForFunction(()=>document.activeElement?.matches('#inventory-view-form [data-view-rename],#inventory-view-form [data-action="close-modal"]'));
+    else await page.waitForFunction(()=>document.activeElement?.id==='inventory-view-selector'||document.activeElement?.matches('#inventory-view-selector + .caffoot-select-host button'));
     assert.ok(gets>=1);assert.equal(posts,1);assert.deepEqual(await page.evaluate(()=>currentInventoryFilters()),filters);
     const authoritative=await(await context.request.get(address+'/api/devices/views')).json();
     assert.equal(await page.evaluate(()=>inventoryViews.document.revision),authoritative.revision);
@@ -263,3 +266,60 @@ async function checkSelectedDeletionReconciliation({page,context,address}){
   console.log('A committed-but-lost selected-view deletion reconciles to All Devices while preserving temporary filters until explicit Clear All.');
 }
 module.exports.checkSelectedDeletionReconciliation=checkSelectedDeletionReconciliation;
+
+async function checkPendingOwnershipAndRedraw({page,context,address}){
+  await page.evaluate(()=>{activeDeviceDetailsTab='inventory';switchTab('devices');});
+  await page.locator('#inventory-view-selector').waitFor();
+  const save=async name=>{
+    await page.getByRole('button',{name:'Save View',exact:true}).click();
+    await page.locator('#inventory-view-name').fill(name);
+    await page.locator('#inventory-view-form button[type="submit"]').click();
+    await page.locator('#modal-container').waitFor({state:'hidden'});
+    return (await(await context.request.get(address+'/api/devices/views')).json()).views.find(v=>v.name===name).id;
+  };
+  const first=await save('Fictional Pending Delete'),second=await save('Fictional Rename Retained');
+  await page.getByRole('button',{name:'Manage Views',exact:true}).click();
+  let release,seen;
+  const hold=new Promise(r=>release=r),started=new Promise(r=>seen=r);
+  await page.route('**/api/devices/views',async route=>{
+    if(route.request().method()==='POST'&&route.request().postDataJSON().operation==='delete'){
+      seen();await hold;
+    }
+    await route.continue();
+  });
+  page.once('dialog',dialog=>dialog.accept());
+  await page.locator('[data-view-delete="'+first+'"]').click();await started;
+  assert.ok(await page.locator('[data-view-rename="'+second+'"]').isDisabled());
+  assert.ok(await page.getByRole('button',{name:'Done',exact:true}).isDisabled());
+  release();
+  await page.locator('[data-view-delete="'+first+'"]').waitFor({state:'detached'});
+  await page.getByRole('button',{name:'Done',exact:true}).click();
+  await page.unroute('**/api/devices/views');
+
+  await page.getByRole('button',{name:'Save View',exact:true}).click();
+  await page.locator('#inventory-view-name').fill('Fictional Confirmed Redraw');
+  let writes=0;
+  await page.route('**/api/devices/views',async route=>{
+    if(route.request().method()==='POST'){
+      writes++;
+      const response=await route.fetch();assert.equal(response.status(),200);
+      await page.evaluate(()=>{const render=renderContent;renderContent=function(...args){renderContent=render;throw Error('Controlled redraw failure');};});
+      await route.fulfill({response});
+    }else await route.continue();
+  });
+  await page.locator('#inventory-view-form button[type="submit"]').click();
+  await page.getByText('Your view change was saved. Reload Views to see the current list before applying another change.',{exact:false}).first().waitFor();
+  assert.equal((await(await context.request.get(address+'/api/devices/views')).json()).views.filter(v=>v.name==='Fictional Confirmed Redraw').length,1);
+  assert.equal(writes,1);
+  await page.unroute('**/api/devices/views');
+  await page.route('**/api/devices/views',route=>route.request().method()==='GET'?route.abort('failed'):route.continue());
+  const reload=page.locator('[data-personal-inventory-views] [data-view-reload]');
+  await reload.click();await page.getByText('Could not load your saved views. Reload Views to try again.',{exact:false}).first().waitFor();
+  assert.ok(await reload.evaluate(el=>el===document.activeElement));
+  assert.equal(await page.evaluate(()=>inventoryViews.requiresReload),true);
+  await page.unroute('**/api/devices/views');
+  await reload.click();await page.waitForFunction(()=>!inventoryViews.requiresReload&&document.activeElement?.id==='inventory-view-selector');
+  assert.equal(writes,1);
+  console.log('Pending deletion locks competing name actions; confirmed save survives injected redraw failure; interrupted reload retains guard and focus.');
+}
+module.exports.checkPendingOwnershipAndRedraw=checkPendingOwnershipAndRedraw;

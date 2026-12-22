@@ -38,6 +38,11 @@ async function checkImportPreview({page}) {
     const result = await response;
     assert.equal(result.status(), 200, await result.text());
   }
+  await page.route('**/api/import/preview',route=>route.abort('failed'));
+  await page.locator('#import-file').setInputFiles({name:'fictional-unread-preview.json',mimeType:'application/json',buffer:Buffer.from('{}')});
+  await page.getByText('Unable to review the import. Check the selected file and try again.',{exact:true}).waitFor();
+  assert.deepEqual(await state(page),before);
+  await page.unroute('**/api/import/preview');
   await upload(conflicting, 'mount-review.json');
   const mount = page.locator('[data-legacy-import-access-point-mount]');
   await mount.waitFor();

@@ -364,6 +364,10 @@ async function checkStock({page, context, address}) {
   await page.evaluate(() => {switchTab('devices'); openDeviceModal();});
   const editor = page.locator('#device-editor-form');
   await editor.waitFor();
+  await page.route('**/api/it-assets/device-sources',route=>route.abort('failed'));
+  await editor.locator('#device-get-from-stock').click();
+  await editor.getByText('Get From Stock is unavailable. Try loading compatible stock again.',{exact:true}).waitFor();
+  await page.unroute('**/api/it-assets/device-sources');
   await editor.locator('#device-get-from-stock').click();
   await editor.locator('#device-stock-source').selectOption({value: String(workstation.id)});
   assert.equal(await editor.locator('#dev-type').inputValue(), 'Desktop');

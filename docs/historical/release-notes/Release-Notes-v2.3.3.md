@@ -53,6 +53,9 @@ No new features have been introduced, and the database structure remains unchang
 - Equipment assignment shows one error beside the missing choice and takes keyboard focus there.
 - If you try to add a location without a name, the message appears beside New Location Name and puts keyboard focus there.
 
+- Dependent Device copy and network address choices stay in sync with the available options, including their searchable controls and keyboard feedback.
+- Personal Views retain the current form during a pending change. Reload Views returns focus to a usable control and distinguishes a saved change from a failed display refresh. Interrupted reads explain how to retry.
+
 - Reopening **Get From Stock** keeps the current batch visible. If that batch has changed or is no longer available, review the choice before saving. Choosing **Use Direct Device Add** continues without consuming stock.
 
 ## IPAM
@@ -94,7 +97,8 @@ No new features have been introduced, and the database structure remains unchang
 - If Outgoing Email Settings cannot load, you can retry without leaving the page. The settings stay locked until they load. If a test send cannot be confirmed, the message distinguishes that from a settings save.
 - Email Templates and Company Branding retain applicable feedback while corrections are checked.
 - When you insert an email link, the error stays beside Link Address until the address is valid. The field shows its invalid state without hiding keyboard focus.
-- Excluded Dates and Ticket Categories retain server feedback until the affected value is revalidated.
+- Excluded Dates and Ticket Categories retain server feedback until the affected value is revalidated. When more than one required entry is invalid, Excluded Dates focuses the first field and keeps its date feedback visible.
+- Interrupted feature, stock, account and lifecycle reads and import previews give practical retry guidance instead of a browser connection error.
 - Four administrator guide illustrations now show the current Settings & Data view.
 - Supplier and ticket forms keep an error visible while a retry is checked. An edit that leaves the problem unresolved no longer removes the warning. A Supplier record changed by someone else shows one red message while retaining your unsaved entry.
 - Lifecycle Settings keeps a failed-save message visible while it checks a retry and identifies invalid fields without hiding keyboard focus.

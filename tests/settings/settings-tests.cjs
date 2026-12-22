@@ -138,6 +138,17 @@ async function checkNativeSettings({page},layout) {
   const excluded = page.locator('[data-support-form="add-date"]');
   const dateText = excluded.locator('.caffoot-uk-date-text');
   await dateText.waitFor();
+  const reason=excluded.locator('[name="reason"]'),submitDate=excluded.locator('button[type="submit"]');
+  await submitDate.click();
+  assert.ok(await dateText.evaluate(input=>input===document.activeElement));
+  assert.equal(await dateText.getAttribute('aria-invalid'),'true');
+  assert.match(await excluded.locator('.caffoot-uk-date-error').innerText(),/Enter a date/);
+  assert.equal(await reason.getAttribute('aria-invalid'),'true');
+  await dateText.fill('31/02/2026');await submitDate.click();
+  assert.ok(await dateText.evaluate(input=>input===document.activeElement));
+  assert.match(await excluded.locator('.caffoot-uk-date-error').innerText(),/real calendar date/);
+  assert.equal(await reason.getAttribute('aria-invalid'),'true');
+  await reason.fill('Fictional reason');await reason.fill('');
   await layout?.measure(page,'dates');
   await dateText.fill('29/02/2024');
   await dateText.press('Tab');
@@ -245,7 +256,7 @@ async function checkSettings(session) {
   await safetyButton.click();
   await page.waitForFunction(()=>document.getElementById('safety-status').textContent==='Passed');
   assert.match(await safetyResult.innerText(),/IPAM records checked/);
-  await page.locator('button[role="tab"][data-action="select-settings-tab"][data-tab="data"]').click();
+  await page.locator('button[role="tab"][role="tab"][data-action="select-settings-tab"][data-tab="data"]').click();
   await page.locator('[data-action="select-settings-tab"][data-tab="maintenance"]').click();
   assert.equal(await safetyStatus.innerText(),'Passed');
   await page.route('**/api/inventory/state',route=>route.fulfill({status:503,json:{error:'Fictional storage failure'}}));
@@ -539,7 +550,17 @@ async function checkLifecycleSettings({page,context,address}) {
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(()=>switchTab('settings'));
+  await page.route('**/api/settings/features',route=>route.request().method()==='GET'?route.abort('failed'):route.continue());
   await page.locator('[data-action="select-settings-tab"][data-tab="features"]').click();
+  await page.getByText('Unable to load feature settings. Reload the page to try again.',{exact:true}).waitFor();
+  await page.unroute('**/api/settings/features');
+  await page.locator('[role="tab"][data-action="select-settings-tab"][data-tab="data"]').click();
+  await page.locator('[data-action="select-settings-tab"][data-tab="features"]').click();
+  await page.route('**/api/settings/lifecycle',route=>route.request().method()==='GET'?route.abort('failed'):route.continue());
+  await page.locator('[data-action="open-lifecycle-settings"]').click();
+  await page.getByText('Unable to open Lifecycle Settings. Try again.',{exact:true}).waitFor();
+  await page.unroute('**/api/settings/lifecycle');
+  await page.locator('#toast[data-notification-type="error"]:not(.opacity-0)').waitFor({state:'detached'});
   await page.locator('[data-action="open-lifecycle-settings"]').click();
   const lifecycle=extra=>panel('#lifecycle-settings-form','[name="warrantyDays"]',{
     '[data-type-name="Desktop"]':one,'[type="submit"]':action,...extra});
@@ -590,6 +611,7 @@ async function checkLifecycleSettings({page,context,address}) {
 }
 
 module.exports.runNative = () => run(checkNativeSettings).then(()=>run(checkEmailSettingsTabs));
+module.exports.checkNativeSettings=checkNativeSettings;
 module.exports.checkEmailSettingsTabs=checkEmailSettingsTabs;
 module.exports.checkLifecycleSettings = checkLifecycleSettings;
 async function checkSupportValidationConsumer({page,context,address,errors}){

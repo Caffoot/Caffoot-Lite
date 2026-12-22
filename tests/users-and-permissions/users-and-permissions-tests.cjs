@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {run, checkResponsiveTabStrip, observePendingValidation} = require('../fixtures/browser-session.cjs');
 
 // Open the linked Staff account through the existing directory controls.
+const checkedAccountTransport=new WeakSet();
 async function openStaffAccount(page,username,tab='personal') {
  await page.locator('#app[aria-busy="false"]').waitFor();
  const close=page.locator('[data-staff-account-modal] [data-action="users-close-editor"]').first();
@@ -18,6 +19,14 @@ async function openStaffAccount(page,username,tab='personal') {
  await page.locator('[data-staff-id]').filter({has:page.getByText('Username: '+username,{exact:true})})
   .getByRole('button',{name:'View Details'}).click();
  const button=page.getByRole('button',{name:'Manage Permissions'});
+ if(!checkedAccountTransport.has(page)){
+ // A rejected connection is not a Staff permission change or a browser parser error.
+ await page.route('**/api/users',route=>route.request().method()==='GET'?route.abort('failed'):route.continue());
+ await button.click();
+ await page.getByText('Unable to load users. Reload the page to try again.',{exact:true}).waitFor();
+ assert.equal(await page.locator('[data-staff-account-modal] [role="dialog"]').count(),0);
+ await page.unroute('**/api/users');checkedAccountTransport.add(page);
+ }
  await button.click();
  await page.locator('[data-staff-account-modal] [role="dialog"]').waitFor();
  await page.locator('[data-account-tab="'+tab+'"]').click();

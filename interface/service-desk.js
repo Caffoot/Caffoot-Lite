@@ -413,10 +413,20 @@ window.caffootServiceDesk = (() => {
                 showSupportFeedback('');
                 confirmError.hidden = true;
                 config.clearSettingsFeedback(form);
-                // The British date adapter already describes an invalid typed date.
-                if (field.matches('.caffoot-uk-date-text') && field.closest('label')?.querySelector('.caffoot-uk-date-error')?.textContent) {
-                    field.focus();
-                } else config.showSettingsFeedback(form, field.validationMessage, [field]);
+                const invalid = [...form.elements].filter(control => control.willValidate && !control.validity.valid &&
+                    control.getClientRects().length && !control.closest('[hidden],[inert]'));
+                const first = invalid[0];
+                if (!first) return;
+                // Keep the date adapter's existing description, even for a missing date.
+                for (const date of invalid.filter(control => control.matches('.caffoot-uk-date-text'))) {
+                    const hint = date.closest('.caffoot-uk-date-wrap')?.nextElementSibling;
+                    if (hint?.matches('.caffoot-uk-date-error')) {
+                        hint.textContent = date.value.trim() ? date.validationMessage : 'Enter a date in DD/MM/YYYY format.';date.setAttribute('aria-invalid','true');
+                    }
+                }
+                const other = invalid.find(control => !control.matches('.caffoot-uk-date-text'));
+                if (other) config.showSettingsFeedback(form, other.validationMessage, [other], null, false);
+                first.focus();
             });
         }, true);
         hoursForm.addEventListener('input', event => {
