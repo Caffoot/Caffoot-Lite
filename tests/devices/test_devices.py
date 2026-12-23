@@ -150,17 +150,66 @@ class DeviceTests(unittest.TestCase):
                 self.reject_unchanged(ValueError, save_inventory_setting, self.database, self.owner, field,
                                       [dict(saved[0], archived=False), *saved[1:]])
 
+    def test_device_save_rechecks_archives_and_keeps_the_reservation_for_retry(self):
+        record = self.device()
+        revision = self.reserve(record['id'])
+        for field, key, name in (('installedSoftware', 'customSoftware_tool', 'Fictional Tool'),
+                                 ('serverFunctions', 'DNS', 'DNS Server')):
+            with self.subTest(field=field):
+                entry = dict(key=key, label=name)
+                save_inventory_setting(self.database, self.owner, field, [dict(entry, archived=True)])
+                for selection in ({key: True}, {'typeDetails': {key: True}}):
+                    proposed = dict(record, notes='Draft note', **selection)
+                    self.reject_unchanged(ReviewedInventoryConflict, self.reservations.save, self.database,
+                                          self.owner, record['id'], revision, proposed)
+                    self.reject_unchanged(ReviewedInventoryConflict, create_device, self.database, self.owner,
+                                          dict(proposed, id='new', name='New Device'))
+        self.reservations.save(self.database, self.owner, record['id'], revision, dict(record, notes='Draft note'))
+        self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['notes'], 'Draft note')
+        save_inventory_setting(self.database, self.owner, 'serverFunctions', [dict(key='DNS', label='DNS Server')])
+        self.assertTrue(self.device('restored', typeDetails={'DNS': True})['typeDetails']['DNS'])
+
+    def test_archived_selection_cannot_consume_stock(self):
+        receipt = self.receipt('Laptop', 'Fictional Laptop')
+        source = device_stock_sources(self.database, self.owner)['sources'][0]
+        entry = dict(key='customSoftware_tool', label='Fictional Tool', archived=True)
+        save_inventory_setting(self.database, self.owner, 'installedSoftware', [entry])
+        record = dict(id='new', name='Stock Laptop', type='Laptop', status='Active', mountType='Not Applicable',
+                      primaryIp='', location='Office', typeDetails={entry['key']: True})
+        payload = dict(operationId=uuid4().hex, stockItemId=receipt['stockItemId'],
+                       version=source['version'], record=record)
+        self.reject_unchanged(ReviewedInventoryConflict, register_stock_device, self.database, self.owner,
+                              self.token, payload)
+        record['typeDetails'].clear()
+        self.assertEqual(register_stock_device(self.database, self.owner, self.token, payload)['deviceId'], 'new')
+
     def test_archived_installations_keep_their_equipment_and_ticket_names(self):
         entry = dict(key='customSoftware_archive', label='Fictional archive')
         archived = dict(entry, archived=True)
         save_inventory_setting(self.database, self.owner, 'installedSoftware', [archived])
-        record = self.device(typeDetails={entry['key']: True}, MicrosoftOffice=True)
+        save_inventory_setting(self.database, self.owner, 'serverFunctions',
+                               [dict(key='DNS', label='DNS Server', archived=True)])
+        # Seed genuine historical flags directly. Normal Device creation must reject them now.
+        record = self.device(MicrosoftOffice=True)
+        record.update(typeDetails={entry['key']: True}, DNS=True)
+        self.database.execute('UPDATE inventory_devices SET record_json=? WHERE id=?',
+                              (json.dumps(record), record['id']))
+        self.database.commit()
+        revision = self.reserve(record['id'])
+        self.reservations.save(self.database, self.owner, record['id'], revision, dict(record, notes='New note'))
+        record = reconstruct_inventory(self.database)['devices'][0]
+        self.assertTrue(record['DNS'])
+        self.assertTrue(record['typeDetails'][entry['key']])
         save_inventory_setting(self.database, self.owner, 'installedSoftware',
                                [archived, dict(key='another', label='Another title')])
         self.reject_unchanged(ReviewedInventoryConflict, save_inventory_setting, self.database, self.owner,
                               'installedSoftware', [])
         self.assertEqual(employee_installed_software(self.database, record), ['Fictional archive', 'Microsoft Office'])
         self.assertIn(entry, ticket_software_choices(self.database, record['id']))
+        revision = self.reserve(record['id'])
+        self.reservations.save(self.database, self.owner, record['id'], revision, dict(record, typeDetails={}, DNS=False))
+        self.reject_unchanged(ReviewedInventoryConflict, self.reservations.save, self.database, self.owner,
+                              record['id'], self.reserve(record['id']), record)
 
     def test_optional_physical_hardware_preserves_history_and_rejects_invalid_saves(self):
         from backend.device_hardware import HARDWARE_CHOICES, HARDWARE_NUMBERS, validate_device_hardware

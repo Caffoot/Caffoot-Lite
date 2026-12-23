@@ -3376,9 +3376,9 @@ function hierarchyValidateTypes(subnets) {
         }
         async function saveCatalogueEntries(field,entries,successMessage=''){
             const previous=appState[field],ownsDialog=captureModalOpening(true);
-            appState[field]=entries;
-            const saved=await settingsPersistenceBridge.save(field,{successMessage});
-            if(!saved&&appState[field]===entries)appState[field]=previous;
+            // A draft can reopen while the request is pending. Only apply a confirmed archive.
+            const saved=await settingsPersistenceBridge.save(field,{successMessage,proposed:entries});
+            if(saved&&saved.refreshed===false&&appState[field]===previous)appState[field]=entries;
             // A late response must not close or replace a Device draft the user has returned to.
             return saved&&ownsDialog();
         }
@@ -5787,18 +5787,8 @@ function openIpModal(ip) {
                 deviceOptionsReturnContent=null;
                 content.classList.add('device-review-container');
                 document.getElementById('modal-container').classList.add('device-review-overlay');
-                if(picker){
-                    // Refresh only this list. Reading the old checkboxes again would undo the manager selections.
-                    const fields=content.querySelector(picker==='software'?'#device-form-installed-software-fields':'#server-services-fields');
-                    const query=fields.querySelector('[data-review-search]').value;
-                    const editor=fields.querySelector('[data-review-create]:not([hidden])');
-                    fields.innerHTML=renderInlineDevicePicker(picker,content.querySelector('#dev-type').value,deviceDetailFormValues);
-                    if(editor)fields.querySelector('[data-review-create]').replaceWith(editor);
-                    syncDeviceSoftwareEditorLayout();
-                    const search=fields.querySelector('[data-review-search]');
-                    search.value=query;
-                    search.dispatchEvent(new Event('input',{bubbles:true}));
-                }else refreshDeviceDetailFields();
+                if(picker)refreshDeviceCataloguePickers(content.querySelector('#device-editor-form'),picker);
+                else refreshDeviceDetailFields();
                 if(content.contains(trigger))trigger.focus({preventScroll:true});
                 else content.querySelector('[role="tab"][aria-selected="true"]')?.focus();
                 return;
@@ -8018,7 +8008,10 @@ function openIpModal(ip) {
         }
         function renderDeviceEditorRetainedSoftware(type, values) {
             const suggestions=new Set(getDeviceSoftwareSuggestions(type,values).map(item=>item.key));
-            const retained=getDeviceSoftwareCatalogueEntries(deviceEditorSoftwareSource,values).filter(item=>isDeviceSoftwareSelected(item.key,values,deviceEditorSoftwareSource)&&!suggestions.has(item.key));
+            const recorded=document.getElementById('device-editor-form')?.dataset.deviceId?deviceEditorSoftwareSource:null;
+            const retained=getDeviceSoftwareCatalogueEntries(deviceEditorSoftwareSource,values).filter(item=>
+                isDeviceSoftwareSelected(item.key,values,deviceEditorSoftwareSource)&&!suggestions.has(item.key)&&
+                (!item.archived||recorded&&deviceUsesCatalogueEntry(recorded,item.key)));
             return retained.length ? '<div class="device-review-quiet" data-retained-software '+(retained.some(isDeviceEditorHypervisorProduct)?'data-retained-hypervisor-software':'')+'><p><strong>Previously recorded — review</strong></p><p>These selections are outside the current suggestions. They stay recorded until you untick them.</p><div class="device-review-checklist">'+retained.map(item=>renderInterfaceTemplate("devices/choices-1",[escapeHtml(item.key),'checked',escapeHtml(item.label)])).join('')+'</div></div>' : '';
 
         }
@@ -8300,6 +8293,38 @@ function openIpModal(ip) {
             });
         }
 
+        function refreshDeviceCataloguePickers(form,changedPicker='') {
+            const recorded=form.dataset.deviceId?deviceEditorSoftwareSource:null;
+            const type=form.querySelector('#dev-type').value;
+            const removed=[];
+            for(const [picker,entries,selector] of [
+                ['software',getConfiguredSoftwareCatalogueEntries(),'#device-form-installed-software-fields'],
+                ['services',getConfiguredServerServiceCatalogueEntries(),'#server-services-fields']
+            ]){
+                let refresh=picker===changedPicker;
+                for(const {key,label,archived} of entries){
+                    if(!archived||!isDeviceSoftwareSelected(key,deviceDetailFormValues,deviceEditorSoftwareSource))continue;
+                    if(recorded&&deviceUsesCatalogueEntry(recorded,key))continue;
+                    // The separate hosting control on General needs an explicit decision.
+                    if(type==='Server - Physical'&&key==='serverService_Hypervisor')continue;
+                    deviceDetailFormValues[key]=false;
+                    removed.push(label);
+                    refresh=true;
+                }
+                if(!refresh)continue;
+                // Keep the live draft. Reading the detached checkboxes would undo the manager selections.
+                const fields=form.querySelector(selector);
+                const query=fields.querySelector('[data-review-search]').value;
+                const editor=fields.querySelector('[data-review-create]:not([hidden])');
+                fields.innerHTML=renderInlineDevicePicker(picker,type,deviceDetailFormValues);
+                if(editor)fields.querySelector('[data-review-create]').replaceWith(editor);
+                syncDeviceSoftwareEditorLayout();
+                const search=fields.querySelector('[data-review-search]');
+                search.value=query;
+                search.dispatchEvent(new Event('input',{bubbles:true}));
+            }
+            return removed.length?'Removed archived choices from this draft ('+removed.join(', ')+'). Review Software & Firmware and save the Device again.':'';
+        }
         function renderInlineDevicePicker(kind,type,values={}) {
             const software=kind==='software', label=software?'Software':'Server Service';
             const entries=(software?getDeviceSoftwareSuggestions(type,values):
@@ -11545,6 +11570,12 @@ function openIpModal(ip) {
                 return showDeviceEditorFeedback('Choose a valid Device Status.','dev-status');
             const notes = document.getElementById('dev-notes').value.trim();
             let typeDetails = captureDeviceDetailFieldValues();
+            const catalogueMessage=refreshDeviceCataloguePickers(owningForm);
+            if(catalogueMessage)return showDeviceEditorFeedback(catalogueMessage,null);
+            if(type==='Server - Physical'&&typeDetails.serverService_Hypervisor===true&&
+                !(originalDevice&&deviceUsesCatalogueEntry(originalDevice,'serverService_Hypervisor'))&&
+                getConfiguredServerServiceCatalogueEntries().some(item=>item.key==='serverService_Hypervisor'&&item.archived))
+                return showDeviceEditorFeedback('The Hypervisor service is archived. Untick hosting or restore the service before saving.','device-hosting-enabled');
             // A new tablet does not inherit computer-only fields from a different draft type.
             if(type==='Tablet'&&!originalDevice&&deviceEditorSoftwareSource?.type!=='Tablet')
                 for(const key of historicalTabletHardwareFields)delete typeDetails[key];
@@ -14330,9 +14361,14 @@ void (async () => {
       if(grant&&(error.outcomeUnknown||error.code==='stale_device_reservation'||/changed since editing began/i.test(error.message)))
         form.editReservationBlocked=true;
       const reportError=message=>{
+        if(error.status===409&&!error.code){
+          captureDeviceDetailFieldValues();
+          const catalogueMessage=refreshDeviceCataloguePickers(form);
+          if(catalogueMessage)return showDeviceEditorFeedback(catalogueMessage,null);
+        }
         if(!showDeviceEditorFeedback(message))showToast(message,'error');
       };
-      if(reservedWriteStarted)await reconcileInventoryWriteFailure(error,ownsForm,reportError);
+      if(reservedWriteStarted||error.status===409&&!error.code)await reconcileInventoryWriteFailure(error,ownsForm,reportError);
       else if(ownsForm())reportError(error.message);
       else if(error.outcomeUnknown)showNotification(error.message,'error');
       return false;
@@ -14724,7 +14760,7 @@ void (async () => {
   },true);
 
   settingsPersistenceBridge = {
-    async save(key, {reportError = showToast, successMessage = ''} = {}) {
+    async save(key, {reportError = showToast, successMessage = '', proposed = appState[key]} = {}) {
       if (!editPermissions.Devices || pendingSave) {
         reportError('Devices edit permission required or another save is in progress.','error');
         return false;
@@ -14733,7 +14769,7 @@ void (async () => {
       try {
         let value;
         try {
-          value = structuredClone(appState[key]);
+          value = structuredClone(proposed);
           await postInventory('/api/inventory/settings/save',{key,value,expected:reviewedInventorySettings[key]??null});
         } catch(error) {
           reportError(error.message,'error');

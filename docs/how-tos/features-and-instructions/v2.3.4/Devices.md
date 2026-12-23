@@ -420,6 +420,8 @@ To record an existing title or service, search its list and tick the item. Choos
 
 Choose **Done** to return to your draft. Use **Save Device** to keep your selections. Adding or renaming a shared choice saves it separately. Discarding the Device draft leaves that catalogue change in place.
 
+If you tick an unused choice and then archive it in the same editor, Caffoot Lite removes the tick from your draft. If someone archives it in another window before you save, Caffoot Lite stops the save and keeps the draft open. Check the message, review **Software & Firmware** and choose **Save Device** again. Your other edits stay in the draft.
+
 **Remove** opens the same review as the main catalogue. If a Device still uses the entry, choose **Cancel** to return to your draft. Unticking a choice in a draft leaves the saved assignment in place until you save the Device. Check the actual installation or service before changing that assignment. Caffoot Lite checks again when you confirm removal in case someone has just assigned the entry.
 
 For an unused entry, **Remove Software** or **Archive Service** keeps its name for recovery. To bring it back, open **IT → Devices** and choose **Software → Hidden Software** or **Server Services → Archived Services**. Find the entry and choose **Restore**. [Review catalogue changes and saved assignments](#maintain-hardware-software-and-service-catalogues).
@@ -459,7 +461,7 @@ Removing a shelf that holds devices requires an explicit choice for each device:
 
 OS/version lists are offline suggestions, with **Custom / Other** for saved or unlisted values. Ubuntu Server offers LTS releases; desktop Ubuntu also offers interim releases. pfSense and OPNsense editions have separate release lists. Installed Software suggestions depend on this device's type and OS, including a VM's own guest OS. Check actual package availability for its edition, release and model; a suggestion does not mean it is installed or supported everywhere.
 
-Old, archived, hidden or out-of-context assignments remain checked under the **Previously recorded** section marked **review**. They remain saved until you deliberately untick them. Changing the OS refreshes suggestions without clearing those selections. Custom catalogue entries, saved versions and historical hardware details remain available. Cancel keeps the original device unchanged.
+Software already saved on this Device remains checked under **Previously recorded — review** if it is archived, hidden or outside the current suggestions. It remains saved until you deliberately untick it. Changing the OS refreshes suggestions without clearing those selections. Archived services already recorded on the Device are also retained when you edit other details. Custom catalogue entries, saved versions and historical hardware details remain available. **Cancel** keeps the original Device unchanged.
 
 ## Device Choices And Location Defaults
 

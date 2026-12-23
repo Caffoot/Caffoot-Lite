@@ -4,7 +4,7 @@
 
 ## Changes
 
-- The [Device editor and main catalogues](../../how-tos/features-and-instructions/v2.3.4/Devices.md#server-software-and-firmware) now protect software and server services that a Device still uses. Removing an unused choice keeps its name for restoration. Both routes check for duplicate names and retain unsaved Device edits.
+- The [Device editor and main catalogues](../../how-tos/features-and-instructions/v2.3.4/Devices.md#server-software-and-firmware) now protect software and server services that a Device still uses. Removing an unused choice keeps its name for restoration. Both routes check for duplicate names. If a selection is archived while you edit a Device, you can review the draft without losing your other changes.
 
 ## Installation And Upgrade
 

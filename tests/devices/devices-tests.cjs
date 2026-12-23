@@ -1607,6 +1607,7 @@ async function checkServerSoftwareQuickAdd(session) {
   await page.locator('#device-form-tab-general').click();
   await page.locator('#dev-name').fill('Fictional unsaved name');
   await page.locator('#device-form-tab-software').click();
+  const archivedInDraft=[];
   for(const [kind,entry,field,button,builtIn,setting,confirm] of [
     ['software',monitor,'#software-name','#manage-installed-software-button','LibreOffice','installedSoftware','software-custom-confirm-remove'],
     ['service',service,'#server-service-manager-name-input','#manage-server-services-button','File Server','serverFunctions','server-service-confirm-archive']
@@ -1642,6 +1643,8 @@ async function checkServerSoftwareQuickAdd(session) {
     await page.locator(button).click();
     await choice.check();
     const saved=(await state(page)).settings[setting].find(row=>row.label===unused);
+    await manager.getByRole('checkbox',{name:unused,exact:true}).check();
+    archivedInDraft.push(saved.key);
     await remove.click();
     await page.locator('[data-action="'+confirm+'"]').click();
     await page.locator('#device-editor-form').waitFor();
@@ -1659,6 +1662,20 @@ async function checkServerSoftwareQuickAdd(session) {
     assert.equal(await page.locator('#dev-name').inputValue(),'Fictional unsaved name');
     assert.equal(await page.locator('[data-device-detail-field="'+saved.key+'"]').count(),0);
   }
+  const saveServer=async()=>{
+    const response=page.waitForResponse(result=>result.url().endsWith('/api/devices/edit/save'));
+    await page.locator('#device-editor-form').evaluate(form=>form.requestSubmit());
+    return response;
+  };
+  const savedServer=async()=>(await state(page)).devices.find(device=>device.id==='visual-device-5');
+  assert.equal((await saveServer()).status(),200);
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  const afterArchive=await savedServer();
+  assert.equal(afterArchive.name,'Fictional unsaved name');
+  for(const key of archivedInDraft)assert.ok(!afterArchive[key]&&!afterArchive.typeDetails[key]);
+  for(const key of [monitor.key,service.key])assert.equal(afterArchive.typeDetails[key],true);
+  await page.evaluate(()=>openDeviceModal('visual-device-5'));
+  await page.locator('#device-form-tab-software').click();
   await page.locator('[data-review-search="software"]').fill('no matching current item');
   await open('software').click();await name.fill('Fictional Discarded Selection');await save.click();
   await persisted(page,s=>s.settings.installedSoftware?.some(i=>i.label==='Fictional Discarded Selection'),'Catalogue before discard');
@@ -1670,6 +1687,45 @@ async function checkServerSoftwareQuickAdd(session) {
   const stored=await state(page);
   const discarded=stored.settings.installedSoftware.find(i=>i.label==='Fictional Discarded Selection');
   assert.ok(discarded);assert.notEqual(stored.devices.find(d=>d.id==='visual-device-5').typeDetails[discarded.key],true);
+  // Another tab can archive both choices without changing the Device revision.
+  await page.evaluate(()=>openDeviceModal('visual-device-5'));
+  await page.locator('#dev-name').fill('Fictional Software Server');
+  await page.locator('#device-form-tab-software').click();
+  await page.locator('[data-device-detail-field="'+discarded.key+'"]').check();
+  await open('services').click();
+  await editor('services').locator('[data-review-new-name]').fill('Fictional temporary service');
+  await editor('services').getByRole('button',{name:'Add & Select',exact:true}).click();
+  await page.locator('.device-software-quick-row').waitFor({state:'hidden'});
+  const temporary=(await state(page)).settings.serverFunctions.find(item=>item.label==='Fictional temporary service');
+  assert.ok(await page.locator('[data-device-detail-field="'+temporary.key+'"]').isChecked());
+  await page.locator('[data-review-search="software"]').fill('Fictional');
+  const other=await context.newPage();
+  await other.goto(address);
+  await other.locator('#app[aria-busy="false"]').waitFor();
+  await other.evaluate(()=>switchTab('devices'));
+  await other.evaluate(key=>archiveSoftwareCatalogueEntry(key),discarded.key);
+  await other.evaluate(key=>archiveServerService(key),temporary.key);
+  await other.close();
+  const refused=await saveServer();
+  assert.equal(refused.status(),409);
+  const feedback=page.locator('[data-device-editor-feedback]:visible');
+  await feedback.waitFor();
+  for(const item of [discarded,temporary]){
+    assert.ok((await feedback.innerText()).includes(item.label));
+    assert.equal(await page.locator('[data-device-detail-field="'+item.key+'"]').count(),0);
+  }
+  assert.ok(await feedback.evaluate(control=>control===document.activeElement));
+  assert.deepEqual(await savedServer(),afterArchive);
+  assert.equal(await page.locator('#dev-name').inputValue(),'Fictional Software Server');
+  assert.equal(await page.locator('[data-review-search="software"]').inputValue(),'Fictional');
+  const retry=await saveServer();
+  assert.equal(retry.status(),200);
+  assert.equal(retry.request().postDataJSON().reservationId,refused.request().postDataJSON().reservationId);
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  const retried=await savedServer();
+  assert.equal(retried.name,'Fictional Software Server');
+  for(const key of [discarded.key,temporary.key])assert.ok(!retried[key]&&!retried.typeDetails[key]);
+  for(const key of [monitor.key,service.key])assert.equal(retried.typeDetails[key],true);
   await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(()=>openDeviceModal('visual-device-1'));
   await page.locator('#device-form-tab-software').click();

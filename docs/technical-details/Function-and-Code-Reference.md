@@ -177,9 +177,11 @@ Department details paginate Staff membership only with Staff Read, and retrieve 
 
 ### Software And Server Service Catalogues
 
-The [built-in catalogue](../../interface/installed-software-catalogue.json) supplies the same software suggestions and service names to the browser and server. In [application.js](../../interface/application.js), `catalogueNameInUse` compares trimmed names without regard to case, excluding the entry’s own key. Both managers use the main removal confirmations. `saveCatalogueEntries` restores a rejected change only if it still owns the displayed list. Returning to the Device refreshes the affected choices from the draft. The separate Device save still owns the assignments.
+The [built-in catalogue](../../interface/installed-software-catalogue.json) supplies the same software suggestions and service names to the browser and server. In [application.js](../../interface/application.js), `catalogueNameInUse` compares trimmed names without regard to case, excluding the entry’s own key. Both managers use the main removal confirmations. `saveCatalogueEntries` waits for confirmation before applying a change. On return, `refreshDeviceCataloguePickers` removes newly archived selections from the draft and keeps assignments already saved on that Device.
 
 In [settings_saves.py](../../backend/settings_saves.py), `save_inventory_setting` checks Devices Edit and the reviewed catalogue under the write lock. `validate_catalogue_change` checks current selections in `typeDetails` and older flags on the Device itself before archiving. An intervening assignment gives an HTTP 409 conflict. The writer rejects deleting a row outright and checks new names, renames and restorations without rewriting other saved names. History uses the recorded key even after archiving. [My Equipment and ticket choices](../../backend/ticket_software.py) retain their existing visibility rules.
+
+In [device_saves.py](../../backend/device_saves.py), `validate_device_catalogue_selections` checks the reverse case under the Device write lock. Creation, including registration from stock, cannot assign an archived entry. A reserved edit can keep a recorded selection or remove it. If another editor has archived a new selection, the server returns HTTP 409. The editor refreshes the inventory and keeps the draft and its reservation for review and retry.
 
 ### Device Records And Locations
 
