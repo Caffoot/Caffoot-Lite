@@ -1,6 +1,6 @@
 # Development Handover
 
-Use [Development Status](../development-guide/Development-Status.md) to see what is in progress and what has been checked. The [v2.3.3 historical acceptance record](../historical/development-handovers/v2.3.3.md) and [immutable test record](https://github.com/Caffoot/Caffoot-Lite/blob/c8806342fbbbdf28a4f5a0cf61a1d5e5bb94ffd5/docs/development-handovers/v2.3.3-Tests.md) retain the verified evidence, acceptance decisions and known limitations. No active test document is maintained between release-development assignments.
+Use [Development Status](../development-guide/Development-Status.md) to see what is in progress and what has been checked. The [v2.3.3 historical acceptance record](../historical/development-handovers/v2.3.3.md) and [immutable test record](https://github.com/Caffoot/Caffoot-Lite/blob/c8806342fbbbdf28a4f5a0cf61a1d5e5bb94ffd5/docs/development-handovers/v2.3.3-Tests.md) retain the verified evidence, acceptance decisions and known limitations. The active release test document is [v2.3.4 Tests](v2.3.4-Tests.md).
 
 The [v2.3.2 historical acceptance record](../historical/development-handovers/v2.3.2.md) links the accepted application, immutable guides and offline website evidence and records its limits.
 

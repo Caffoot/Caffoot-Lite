@@ -14,15 +14,13 @@ Use the [v2.3.3 guides](docs/how-tos/features-and-instructions/v2.3.3/README.md)
 
 ## In Development
 
-See [Development Status](docs/development-guide/Development-Status.md#current-boundary--v233) for the actual position. v2.3.3 is a bug-fix and correction release only, with no new features. The [release notes](docs/historical/release-notes/Release-Notes-v2.3.3.md) list the verified corrections. Remaining [Milestone 02](https://github.com/Caffoot/Caffoot-Lite/milestone/21) connected infrastructure feature proposals remain deferred without a new release assignment. The approved v2.3.4 follow-ups are listed below.
+### v2.3.4 — Connected Infrastructure
+
+See [Development Status](docs/development-guide/Development-Status.md#current-boundary--v234) and the [provisional Milestone 02 plan (#638)](https://github.com/Caffoot/Caffoot-Lite/issues/638). The planned scope includes the Device catalogue, Device images and forms, port groups, connectivity, topology, power, dependencies and VLAN membership, alongside the remaining agreed review items. Detailed designs and implementation order require Steve’s approval. [Guides](docs/how-tos/features-and-instructions/v2.3.4/README.md) and [release notes](docs/historical/release-notes/Release-Notes-v2.3.4.md) describe this version's maintained material; proposals are not delivered features.
 
 <a id="what-comes-next"></a>
 
 ## Coming Next
-
-### v2.3.4
-
-Steve deferred [returning to the top when changing the main navigation section (#630)](https://github.com/Caffoot/Caffoot-Lite/issues/630) and [simplifying repeated requester details in the Service Desk queue (#633)](https://github.com/Caffoot/Caffoot-Lite/issues/633) to v2.3.4. Neither is included in v2.3.3. The [Device Type completeness review (#621)](https://github.com/Caffoot/Caffoot-Lite/issues/621) and [IP Camera and IP Phone request (#620)](https://github.com/Caffoot/Caffoot-Lite/issues/620) remain future work requiring agreed scope.
 
 ### v2.4.0
 
