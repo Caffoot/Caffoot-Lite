@@ -7417,20 +7417,7 @@ function openIpModal(ip) {
         // be edited without changing device types or deleting historical device values.
         const legacyServerServiceFieldKeys = ['SwanServer','SQLServer','TMSServer','printserver','keriserver','ActiveDirectory','AntivirusSoftware','DNS','DHCP','ExchangeServer','BackupSoftware','PlanetDB','SystemsDatabaseBackEndTables','PDASystem'];
         // Shared starter catalogue; existing custom keys and per-device selections stay intact.
-        const builtInServerServiceSuggestions = [
-            {key:'ActiveDirectory',label:'Active Directory'},
-            {key:'DNS',label:'DNS Server'},
-            {key:'DHCP',label:'DHCP Server'},
-            {key:'printserver',label:'Print Server'},
-            {key:'BackupSoftware',label:'Backup Server'},
-            {key:'serverService_File',label:'File Server'},
-            {key:'serverService_Web',label:'Web Server'},
-            {key:'serverService_Database',label:'Database Server'},
-            {key:'serverService_Hypervisor',label:'Hypervisor'},
-            {key:'serverService_RemoteDesktop',label:'Remote Desktop Services'},
-            {key:'serverService_Monitoring',label:'Monitoring Server'},
-            {key:'serverService_VPN',label:'VPN Server'}
-        ];
+        const builtInServerServiceSuggestions = installedSoftwareCatalogue.serverServices;
         function getConfiguredServerServiceCatalogueEntries() {
             return Array.isArray(appState.serverFunctions) ? appState.serverFunctions : [];
         }

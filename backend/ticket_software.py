@@ -9,6 +9,12 @@ OTHER_SOFTWARE_LABEL = 'Other / Not Listed'
 SOFTWARE_CATALOGUE = Path(__file__).resolve().parent.parent / 'interface' / 'installed-software-catalogue.json'
 
 
+def built_in_software_names(catalogue):
+    """Use the same permanent keys for catalogue edits and recorded installations."""
+    return {'catalogSoftware_' + re.sub(r'[^a-z0-9]+', '_', item['name'].lower()).strip('_'): item['name']
+            for item in catalogue['suggestions']}
+
+
 def ticket_software_choices(connection, equipment_id):
     """Match the Device Details inventory flags, including older saved records."""
     record = json.loads(connection.execute(
@@ -44,9 +50,7 @@ def _recorded_choices(connection, record, *, include_orphans):
                 if (include_orphans or entry['key'].startswith(('catalogSoftware_', 'customSoftware_'))
                         or entry['key'] in catalogue['legacyLabels']):
                     entries.setdefault(entry['key'], entry['label'])
-    for suggestion in catalogue['suggestions']:
-        name = suggestion['name']
-        key = 'catalogSoftware_' + re.sub(r'[^a-z0-9]+', '_', name.lower()).strip('_')
+    for key, name in built_in_software_names(catalogue).items():
         entries.setdefault(key, name)
     for key, name in catalogue['legacyLabels'].items():
         entries.setdefault(key, name)

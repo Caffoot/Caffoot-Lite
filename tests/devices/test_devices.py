@@ -1,4 +1,5 @@
 """Check Device editing, physical identity, custody and optional recorded details."""
+import json
 import sqlite3
 import time
 import unittest
@@ -16,14 +17,16 @@ from backend.device_saves import DeviceIdentityConflict, create_device
 from backend.device_stock import device_stock_sources, register_stock_device, reissue_stock_device
 from backend.equipment_associations import add_associated_equipment, read_equipment_associations
 from backend.equipment_lifecycle import project_device_lifecycle
-from backend.inventory import reconstruct_inventory
+from backend.inventory import ReviewedInventoryConflict, reconstruct_inventory
 from backend.mfa import code_at
 from backend.schema import initialise_database
 from backend.sessions import login_session
+from backend.settings_saves import save_inventory_setting
 from backend.shared_devices import manage_departments
 from backend.staff_directory import save_department, save_staff_member
 from backend.stock_circulation import canonical_device_choice, return_stock, stock_issue_records
 from backend.stock_intake import receive_stock, stock_item
+from backend.ticket_software import employee_installed_software, ticket_software_choices
 from enabled_inventory import DeviceReservationFixtures, enable_inventory_features
 
 
@@ -85,7 +88,6 @@ class DeviceTests(unittest.TestCase):
         self.assertEqual([(row['name'], row['addresses']) for row in interfaces], [('Management', [])])
 
     def test_quick_add_catalogues_keep_devices_edit_and_name_limits(self):
-        from backend.settings_saves import save_inventory_setting
         for field in ('installedSoftware','serverFunctions'):
             before=list(self.database.iterdump())
             with self.assertRaises(PermissionError):
@@ -94,6 +96,71 @@ class DeviceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 save_inventory_setting(self.database,self.owner,field,[dict(key='fictional',label='x'*101)])
             self.assertEqual(list(self.database.iterdump()),before)
+
+    def test_catalogue_removal_rechecks_assignments_after_review(self):
+        for field, custom, built_in, label in (
+                ('installedSoftware', 'customSoftware_tool', 'catalogSoftware_libreoffice', 'LibreOffice'),
+                ('serverFunctions', 'customServerFunction_role', 'DNS', 'DNS Server')):
+            with self.subTest(field=field):
+                entry = dict(key=custom, label='Fictional choice')
+                suggestion = dict(key=built_in, label=label)
+                reviewed = [entry]
+                save_inventory_setting(self.database, self.owner, field, reviewed)
+                # Another editor assigns both choices without changing the reviewed list.
+                self.device(field, typeDetails={custom: True}, **{built_in: True})
+                for proposed in ([], [dict(entry, archived=True)], [entry, dict(suggestion, archived=True)]):
+                    self.reject_unchanged(ReviewedInventoryConflict, save_inventory_setting,
+                                          self.database, self.owner, field, proposed, reviewed=True, expected=reviewed)
+                override = dict(suggestion, label='Fictional override')
+                save_inventory_setting(self.database, self.owner, field, [entry, override],
+                                       reviewed=True, expected=reviewed)
+                self.reject_unchanged(ReviewedInventoryConflict, save_inventory_setting,
+                                      self.database, self.owner, field, [entry, dict(override, archived=True)])
+                self.reject_unchanged(ReviewedInventoryConflict, save_inventory_setting,
+                                      self.database, self.owner, field, [entry, override], reviewed=True, expected=reviewed)
+
+    def test_catalogue_names_and_recovery_leave_older_rows_intact(self):
+        for field, built_in, label in (('installedSoftware', 'catalogSoftware_libreoffice', 'LibreOffice'),
+                                       ('serverFunctions', 'serverService_File', 'File Server')):
+            with self.subTest(field=field):
+                original = dict(key=built_in, label=label)
+                renamed = dict(original, label='Fictional option')
+                other = dict(key='other_key', label='Another option')
+                save_inventory_setting(self.database, self.owner, field, [original, other])
+                save_inventory_setting(self.database, self.owner, field, [renamed, other])
+                for name in (' ', '  ' + label.upper(), 'fictional OPTION ', '😀' * 51):
+                    self.reject_unchanged(ValueError, save_inventory_setting, self.database, self.owner,
+                                          field, [renamed, dict(other, label=name)])
+                archived = dict(renamed, archived=True)
+                save_inventory_setting(self.database, self.owner, field, [archived, other])
+                for proposed in ([other], None, [archived, other, dict(other, label='Repeated key')],
+                                 [archived, other, dict(key='new', label='FICTIONAL OPTION')]):
+                    self.reject_unchanged(ValueError, save_inventory_setting, self.database, self.owner, field, proposed)
+                save_inventory_setting(self.database, self.owner, field, [renamed, other])
+                self.assertEqual(reconstruct_inventory(self.database)[field], [renamed, other])
+                # An earlier version allowed a second key with a built-in name.
+                legacy = [dict(key='old', label=label, archived=True), dict(key='long', label='x' * 101),
+                          dict(key='duplicate', label=' another OPTION ')]
+                self.database.execute('UPDATE inventory_settings SET value_json=? WHERE key=?',
+                                      (json.dumps(legacy + [other]), field))
+                self.database.commit()
+                saved = legacy + [other, dict(key='fresh', label='Fresh entry')]
+                save_inventory_setting(self.database, self.owner, field, saved)
+                self.assertEqual(reconstruct_inventory(self.database)[field], saved)
+                self.reject_unchanged(ValueError, save_inventory_setting, self.database, self.owner, field,
+                                      [dict(saved[0], archived=False), *saved[1:]])
+
+    def test_archived_installations_keep_their_equipment_and_ticket_names(self):
+        entry = dict(key='customSoftware_archive', label='Fictional archive')
+        archived = dict(entry, archived=True)
+        save_inventory_setting(self.database, self.owner, 'installedSoftware', [archived])
+        record = self.device(typeDetails={entry['key']: True}, MicrosoftOffice=True)
+        save_inventory_setting(self.database, self.owner, 'installedSoftware',
+                               [archived, dict(key='another', label='Another title')])
+        self.reject_unchanged(ReviewedInventoryConflict, save_inventory_setting, self.database, self.owner,
+                              'installedSoftware', [])
+        self.assertEqual(employee_installed_software(self.database, record), ['Fictional archive', 'Microsoft Office'])
+        self.assertIn(entry, ticket_software_choices(self.database, record['id']))
 
     def test_optional_physical_hardware_preserves_history_and_rejects_invalid_saves(self):
         from backend.device_hardware import HARDWARE_CHOICES, HARDWARE_NUMBERS, validate_device_hardware
