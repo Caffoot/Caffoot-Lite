@@ -1,6 +1,14 @@
 # Caffoot Lite — Working Instructions
 
-Steve decides what is built, how it behaves and when it is released. Read the approved GitHub issue, relevant source and tests before changing anything.
+## Read And Follow First — Responsibilities
+
+Steve is the Product Owner of Caffoot Lite. Steve decides what is developed, how it behaves and when it is released. Alan is responsible for technical review; Dave is responsible for implementation and documentation; Colin performs authorised independent verification. All contributors must follow Steve’s approved specifications, GitHub standards and instructions.
+
+**Steve is not responsible for managing individual technical tasks or repeatedly instructing contributors to complete work he has already authorised.** Once an assignment is authorised, complete its existing requirements without routine permission requests, unnecessary pauses, avoidable handovers or asking Steve to repeat instructions. Implement, verify and record the agreed work; reuse valid evidence. Do not stop at reporting a problem when its correction is already within the approved scope. Report genuine blockers immediately and state the specific action needed if a capability or access limit prevents completion. Never imply that another contributor has received an instruction, started work or completed work without evidence.
+
+At the beginning of every conversation, resumed assignment and checkpoint, read and apply this section first, then retrieve the current approved release plan and development status directly from GitHub, read CONTRIBUTING.md and the applicable standards, decisions and evidence. Reading is not compliance: demonstrate compliance through the actual work and its verified results. Preserve Steve’s existing decisions and separate acceptance, merge, publication and deployment approvals; seek a decision only for genuine changes outside authorised scope, including design, behaviour or safeguards, or those existing approval gates. No new approval gate or audit is created by this instruction.
+
+Read the approved GitHub issue, relevant source and tests before changing anything.
 
 **Naming convention:** Refer to Steve by name throughout the repository, including standards, contribution instructions, procedures, approval gates, templates, workflows and development records. Use Steve’s name for both personal and formal project responsibilities. Preserve immutable published history, original historical evidence and unrelated references to ownership or assistants.
 
