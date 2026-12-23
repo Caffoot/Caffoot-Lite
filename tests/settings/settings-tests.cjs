@@ -543,11 +543,11 @@ async function checkSettings(session) {
   assert.ok(await help.getByText(/Only the requester and authorised IT staff can see it/).isVisible());
   const links=await help.locator('a[href*="/blob/"]').evaluateAll(items=>items.map(link=>({href:link.href,target:link.target,rel:link.rel})));
   assert.ok(links.length>11);
-  assert.ok(links.every(link=>/\/blob\/[0-9a-f]{40}\/docs\/how-tos\/features-and-instructions\/v2\.3\.3\//.test(link.href)&&link.target==='_blank'&&link.rel.includes('noopener')));
+  assert.ok(links.every(link=>/\/blob\/[0-9a-f]{40}\/docs\/how-tos\/features-and-instructions\/v2\.3\.4\//.test(link.href)&&link.target==='_blank'&&link.rel.includes('noopener')));
   await page.getByRole('tab',{name:'About',exact:true}).click();
   const about=page.locator('.account-panel[data-section="about"]');
   assert.ok(await about.getByText('Free, open-source, self-hosted IT management for small businesses and home labs.',{exact:true}).isVisible());
-  assert.ok(await about.getByText('v2.3.3',{exact:true}).isVisible());
+  assert.ok(await about.getByText('v2.3.4',{exact:true}).isVisible());
   assert.ok(await about.getByRole('button',{name:'Software Licences'}).isVisible());
   await layout.measure(page,'about');
   layout.finish();
