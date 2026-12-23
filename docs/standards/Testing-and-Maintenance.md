@@ -12,6 +12,14 @@ As each approved development change starts, add its required tests. Alan, Dave a
 
 Before running a test, check whether valid evidence already exists. Repeat only for a relevant code change, specific defect or agreed release requirement not already satisfied; record the reason. Do not list each browser separately. Link original results for detail, including failures, skips and blockers. Existing acceptance requirements may change only with Steve's approval; never mark an unperformed test as passed.
 
+## Mandatory Schema And Test Alignment
+
+All tests that exercise the current application must match the database schema approved for the release. Whenever the schema changes, review every test group, shared fixture and test runner for schema-specific assumptions, including literal versions, migration markers and expected database structure. Update all affected current-schema expectations in the same development increment, not only the tests for the feature that changed. Keep intentionally historical source, migration, compatibility and rollback expectations at their own versions; never replace every occurrence of an older number indiscriminately or weaken an assertion to obtain a pass.
+
+Before completing a schema-changing increment, run the existing full backend suite across every test group and the applicable browser, Docker and recovery checks. Verify that current-schema assertions use the approved target and that historical checks still exercise their intended versions. Record the exact tested revision, coverage, corrections, actual results and outstanding limitations in the existing release test record and PR. Alan, Dave and Colin must apply this requirement; reading or acknowledging it is not verification.
+
+At final repository verification for every release, reconcile all schema-dependent test expectations against the schema being released. For a schema-changing release, require passing full backend evidence before merge; reuse it when subsequent changes do not invalidate it, otherwise rerun the affected checks or full suite as needed. Do not defer the first complete backend run after a schema change until publication. Retain the existing integrated publication checks and separate approvals. No new test framework or duplicate test register is required.
+
 ## Existing Test Evidence
 
 | Source | Purpose |

@@ -36,6 +36,7 @@ Before recording an approved development increment as complete, verify the follo
 
 - The implementation matches the approved specification and scope.
 - Affected functional tests pass without weakened assertions, and affected forms meet the agreed UI standards, including applicable conditional and repeatable-row states.
+- For every schema change, reconcile all current-schema test expectations across the repository and complete the existing full backend suite before marking the increment complete. Follow [Mandatory Schema And Test Alignment](docs/standards/Testing-and-Maintenance.md#mandatory-schema-and-test-alignment); retain explicit historical migration and rollback expectations.
 - All affected current-version user and administrator guides are up to date. Identify affected guides and illustrations with each application change; reconcile instructions, terminology and active screenshots against the exact tested application revision as part of that increment.
 - Active screenshots match the tested application, new or newly replaced guide assets follow the naming rules below, and historical evidence and references remain intact.
 - Technical review and any explicitly required independent verification are recorded, with exact revisions, actual results and limitations.
