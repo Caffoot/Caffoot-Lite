@@ -6,7 +6,7 @@ Before changing Caffoot Lite, identify the existing behaviour that must remain i
 
 ## One Test Document Per Release
 
-Maintain only one active test document for the release in development, in `docs/development-handovers/`. At preparation of each new release, create its version-specific document with empty completed and required test tables. Replace the previous active record and update links, keeping the previous release's record in its released Git history. The current document is [v2.3.3 Tests](../development-handovers/v2.3.3-Tests.md).
+Maintain only one active test document for the release in development, in `docs/development-handovers/`. At preparation of each new release, create its version-specific document with empty completed and required test tables. Replace the previous active record and update links, keeping the previous release's record in its released Git history. The completed [v2.3.3 test record](https://github.com/Caffoot/Caffoot-Lite/blob/c8806342fbbbdf28a4f5a0cf61a1d5e5bb94ffd5/docs/development-handovers/v2.3.3-Tests.md) is retained in immutable Git history; the [historical acceptance record](../historical/development-handovers/v2.3.3.md) identifies the verified scope and remaining release requirements.
 
 As each approved development change starts, add its required tests. Alan, Dave and Colin must record their own changes, affected tests and all actual results before moving on. Use concise tables with tested revision, outcome, evidence and limitations. At each handover, compare the record with the approved changes and actual test evidence. Make sure it includes all completed work and required tests. A missing entry does not mean a check is unnecessary or complete.
 
