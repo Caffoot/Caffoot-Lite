@@ -117,7 +117,7 @@ header .navlinks a.navcta{line-height:1.75}
 .maintenance-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .about-page .feature-content-main.prose { display: grid; gap: 50px; max-width: none; }
 .about-page .feature-content-main > :is(.creator-copy, section) > h2 { margin-top: 0; }
-.about-page .feature-content-main > :is(.creator-copy, section) > p { max-width: 780px; }
+.about-page .feature-content-main > section > p { max-width: 780px; }
 .about-page .feature-content-main > :is(.creator-copy, section) > p:last-of-type { margin-bottom: 0; }
 .about-page .about-principle {
   padding: 24px; background: #fff; border: 1px solid #e5e7e7; border-radius: 17px;
