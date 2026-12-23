@@ -1,6 +1,6 @@
-<a id="caffoot-lite-v234--connected-infrastructure"></a>
-
 # Caffoot Lite v2.3.4 — Completion Of Milestone 02
+
+<a id="caffoot-lite-v234--connected-infrastructure"></a>
 
 ## Changes
 
