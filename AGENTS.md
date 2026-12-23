@@ -8,6 +8,17 @@ Steve is the Product Owner of Caffoot Lite. Steve decides what is developed, how
 
 At the beginning of every conversation, resumed assignment and checkpoint, read and apply this section first, then retrieve the current approved release plan and development status directly from GitHub, read CONTRIBUTING.md and the applicable standards, decisions and evidence. Reading is not compliance: demonstrate compliance through the actual work and its verified results. Preserve Steve’s existing decisions and separate acceptance, merge, publication and deployment approvals; seek a decision only for genuine changes outside authorised scope, including design, behaviour or safeguards, or those existing approval gates. No new approval gate or audit is created by this instruction.
 
+### Mandatory Response Format — Every Conversation
+
+Every response to Steve must explicitly state, in plain British English:
+
+1. **What Has Been Done:** Actual completed work and verified results; distinguish implementation from execution, acceptance and publication.
+2. **What Is Left To Do:** The remaining work and its owner, including genuine blockers.
+3. **What Steve Needs To Do And Why:** The exact action Steve must take, if any, and why it requires him. If none, state “Nothing”. Do not ask him to repeat instructions, relay routine decisions unnecessarily or grant permission to continue authorised work.
+4. **What Steve Is Waiting For:** The specific result, person or existing check that must complete next. State whether it has actually started, is running, has failed, or has not been started. Never imply a test is running or work is continuing in the background without evidence.
+
+Complete all feasible authorised work before responding. Never end with a vague status update that leaves Steve needing to say “please continue”. State the concrete next action and who must perform it; if a capability limit prevents that action, identify the smallest necessary action immediately. Be definite about verified facts and distinguish any genuinely unverified result from a pass. Do not invent certainty, progress or completion. Preserve the existing distinct approval gates and all approved standards; no additional audit, test or approval gate is created.
+
 Read the approved GitHub issue, relevant source and tests before changing anything.
 
 **Naming convention:** Refer to Steve by name throughout the repository, including standards, contribution instructions, procedures, approval gates, templates, workflows and development records. Use Steve’s name for both personal and formal project responsibilities. Preserve immutable published history, original historical evidence and unrelated references to ownership or assistants.
