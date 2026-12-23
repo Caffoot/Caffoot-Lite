@@ -1,4 +1,4 @@
-"""Select existing application test groups for manual and release checks."""
+"""Select existing application test groups for development and release checks."""
 
 import os
 import sys
@@ -31,6 +31,15 @@ def select_test_groups(sections, *, release_verification=False, backend=False):
     return list(dict.fromkeys(selected))
 
 
+def requested_sections(message, *, backend=False):
+    prefix = 'Backend-Tests:' if backend else 'Browser-Tests:'
+    requests = [line[len(prefix):].strip() for line in message.splitlines()
+                if line.startswith(prefix)]
+    if len(requests) != 1:
+        raise ValueError('Provide exactly one ' + prefix + ' line in the commit message.')
+    return requests[0]
+
+
 def native_test_files(groups):
     return [NATIVE_TEST_FILES[group] for group in groups if group in NATIVE_TEST_FILES]
 
@@ -39,9 +48,13 @@ if __name__ == '__main__':
     if sys.argv[1:] not in (['backend'], ['browser']):
         raise SystemExit('Select backend or browser.')
     try:
-        groups = select_test_groups(os.environ['SECTIONS'],
+        backend = sys.argv[1] == 'backend'
+        sections = os.environ['SECTIONS']
+        if os.environ.get('GITHUB_EVENT_NAME') == 'push':
+            sections = requested_sections(os.environ['TEST_REQUEST'], backend=backend)
+        groups = select_test_groups(sections,
                                     release_verification=os.environ['RELEASE_VERIFICATION'] == 'true',
-                                    backend=sys.argv[1] == 'backend')
+                                    backend=backend)
     except ValueError as error:
         raise SystemExit(str(error))
     with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:

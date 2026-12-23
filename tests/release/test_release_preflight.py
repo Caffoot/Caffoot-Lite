@@ -1047,7 +1047,7 @@ class RepositoryStandardsTests(unittest.TestCase):
             self.assertRegex(file.name, r'^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.js$')
 
     def test_application_section_selection(self):
-        from select_test_groups import APPLICATION_GROUPS, native_test_files, select_test_groups
+        from select_test_groups import APPLICATION_GROUPS, native_test_files, requested_sections, select_test_groups
 
         self.assertEqual(select_test_groups(' racks, devices, racks '), ['racks', 'devices'])
         self.assertEqual(select_test_groups('', release_verification=True), list(APPLICATION_GROUPS))
@@ -1060,6 +1060,14 @@ class RepositoryStandardsTests(unittest.TestCase):
         for sections in ('', 'racks,', 'unknown', 'release'):
             with self.subTest(sections=sections), self.assertRaises(ValueError):
                 select_test_groups(sections)
+        message = 'Correct Device editing tests\n\nBrowser-Tests: devices, racks\nBackend-Tests: devices'
+        self.assertEqual(select_test_groups(requested_sections(message)), ['devices', 'racks'])
+        self.assertEqual(select_test_groups(requested_sections(message, backend=True), backend=True), ['devices'])
+        for invalid in ('', 'Backend-Tests: devices', 'Browser-Tests: devices\nBrowser-Tests: racks'):
+            with self.subTest(message=invalid), self.assertRaises(ValueError):
+                requested_sections(invalid)
+        with self.assertRaises(ValueError):
+            select_test_groups(requested_sections('Browser-Tests: unknown'))
         self.assertEqual(native_test_files(['stock', 'racks', 'dashboard']),
                          ['racks/rack-tests.cjs', 'dashboard/dashboard-tests.cjs'])
         root = Path(__file__).resolve().parents[2]

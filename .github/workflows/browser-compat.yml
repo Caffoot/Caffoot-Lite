@@ -1,7 +1,10 @@
 name: Application Browser Tests
 
-# Select the affected application sections for manual development testing.
+# Contributors request only the affected test groups in the commit message.
+# Retain manual selection and complete integrated release verification.
 on:
+  push:
+    branches: ['v*']
   workflow_dispatch:
     inputs:
       sections:
@@ -20,6 +23,7 @@ permissions:
 
 jobs:
   browser-compat:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, 'Browser-Tests:')
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     container:
@@ -33,6 +37,7 @@ jobs:
         env:
           SECTIONS: ${{ inputs.sections }}
           RELEASE_VERIFICATION: ${{ inputs.release_verification }}
+          TEST_REQUEST: ${{ github.event_name == 'push' && github.event.head_commit.message || '' }}
         run: python3 scripts/select_test_groups.py browser
       - uses: actions/setup-python@v5
         with:
@@ -68,8 +73,14 @@ jobs:
               result=Passed
               echo "::group::$section"
               for test in "tests/$section/"*.cjs; do
-                  echo "Starting $test (5-minute limit)"
-                  if timeout --kill-after=10s 5m node "$test"; then
+                  # The complete Devices journey now contains 11 independent fixture runs.
+                  # Keep the ordinary five-minute cap and allow this longer program to finish.
+                  limit=5
+                  if [[ "$test" == "tests/devices/devices-tests.cjs" ]]; then
+                      limit=10
+                  fi
+                  echo "Starting $test ($limit-minute limit)"
+                  if timeout --kill-after=10s "${limit}m" node "$test"; then
                       echo "$test: Passed"
                   else
                       status=$?
@@ -85,6 +96,7 @@ jobs:
           exit "$failed"
 
   native-select-engines:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, 'Browser-Tests:')
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     container:
@@ -102,6 +114,7 @@ jobs:
         env:
           SECTIONS: ${{ inputs.sections }}
           RELEASE_VERIFICATION: ${{ inputs.release_verification }}
+          TEST_REQUEST: ${{ github.event_name == 'push' && github.event.head_commit.message || '' }}
         run: python3 scripts/select_test_groups.py browser
       - uses: actions/setup-python@v5
         with:
@@ -149,6 +162,7 @@ jobs:
           exit "$failed"
 
   native-select-webkit:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, 'Browser-Tests:')
     name: native-select-engines (webkit)
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -163,6 +177,7 @@ jobs:
         env:
           SECTIONS: ${{ inputs.sections }}
           RELEASE_VERIFICATION: ${{ inputs.release_verification }}
+          TEST_REQUEST: ${{ github.event_name == 'push' && github.event.head_commit.message || '' }}
         run: python3 scripts/select_test_groups.py browser
       - uses: actions/setup-python@v5
         with:

@@ -87,6 +87,7 @@ Record the exact revision, coverage, discrepancies, corrections, actual checks a
 - Verify existing version references, root and versioned Portainer file equality, Docker Compose and Docker CLI instructions, documentation and links. Pin Help & Guides to the accepted immutable documentation revision after the reviewed guides are committed; do not substitute a branch link or pin an unaccepted guide revision.
 - Finalise release notes, archive the completed development handover and record Steve’s actual acceptance. Do not record completion before acceptance.
 - Apply any remaining approved corrections as one coherent batch. Verify the complete preparation against the existing release requirements before committing; do not use successive failing Actions to discover individual errors.
+- Verify [Mandatory Schema And Test Alignment](Testing-and-Maintenance.md#mandatory-schema-and-test-alignment) for the schema being released, including all current-schema test expectations and retained historical migration assertions. For a schema-changing release, require valid passing full backend evidence before merge; do not defer that first full run until publication.
 - Complete mandatory release verification against the final revision, including the strict publication preflight, required CI and the publication notice, link and version scan described below. Record actual results and limitations.
 
 **This stage is for verification and finalisation of an already prepared repository, not preparation from scratch.**
