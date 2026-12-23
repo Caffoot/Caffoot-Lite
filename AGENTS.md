@@ -8,9 +8,9 @@ Steve is the Product Owner of Caffoot Lite. Steve decides what is developed, how
 
 At the beginning of every conversation, resumed assignment and checkpoint, read and apply this section first, then retrieve the current approved release plan and development status directly from GitHub, read CONTRIBUTING.md and the applicable standards, decisions and evidence. Reading is not compliance: demonstrate compliance through the actual work and its verified results. Preserve Steve’s existing decisions and separate acceptance, merge, publication and deployment approvals; seek a decision only for genuine changes outside authorised scope, including design, behaviour or safeguards, or those existing approval gates. No new approval gate or audit is created by this instruction.
 
-### Mandatory Response Format — Every Conversation
+### Mandatory Response Format — Development Conversations
 
-Every response to Steve must explicitly state, in plain British English:
+When Steve asks about actual development, or a contributor reports development work, explicitly state the following in plain British English. Ordinary conversation does not require this four-part status format; respond naturally instead. This exception does not change the standing working responsibilities or release approval gates.
 
 1. **What Has Been Done:** Actual completed work and verified results; distinguish implementation from execution, acceptance and publication.
 2. **What Is Left To Do:** The remaining work and its owner, including genuine blockers.
