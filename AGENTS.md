@@ -62,6 +62,8 @@ Before recording an approved development increment as complete, verify the follo
 - Active screenshots match the tested application, new or newly replaced guide assets follow the naming rules below, and historical evidence and references remain intact.
 - Technical review and any explicitly required independent verification are recorded, with exact revisions, actual results and limitations.
 
+After Steve accepts repository readiness and each completed development increment under the existing approval procedure, create and verify the [development recovery checkpoint tag](docs/standards/Security-Fixes-and-Releases.md#development-recovery-checkpoints) before progressing. Use the existing release PR and test record to identify the accepted revision and evidence. Retain all checkpoints until publication is successfully verified; do not create a backup branch for each increment. A tag is not a release, a new test requirement or a backup of live application data.
+
 If any applicable criterion remains outstanding, record the increment as incomplete, identifying the outstanding work. Distinguish implementation, verification and acceptance. Reuse valid evidence and check only affected paths; do not repeat unrelated tests or captures, weaken checks, or introduce another register. Final acceptance confirms maintained documentation and application compliance; it does not replace keeping them synchronised during development.
 
 ## Documentation
