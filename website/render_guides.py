@@ -15,12 +15,12 @@ from markdown_it import MarkdownIt
 
 from website_package import read_website_version
 
-CURRENT = '2.3.2'
-VERSIONS = ('2.2', '2.2.1', '2.2.2', '2.3.0', '2.3.1', CURRENT)
+CURRENT = '2.3.3'
+VERSIONS = ('2.2', '2.2.1', '2.2.2', '2.3.0', '2.3.1', '2.3.2', CURRENT)
 # The preview uses the accepted guide snapshot. Set the public pin only after
 # publication has been verified and Steve has approved the public website switch.
-PREVIEW_GUIDE_REVISION = '4550b2188b82b14049448c84ea326cc57d1825fb'
-PUBLISHED_GUIDE_REVISION = '4550b2188b82b14049448c84ea326cc57d1825fb'
+PREVIEW_GUIDE_REVISION = 'b839cec1c9ec6356c08606c2074472f248fd821d'
+PUBLISHED_GUIDE_REVISION = 'b839cec1c9ec6356c08606c2074472f248fd821d'
 BASE = 'docs/how-tos/features-and-instructions/'
 GITHUB = 'https://github.com/Caffoot/Caffoot-Lite/'
 INDEXNOW_KEY_FILE = 'b0da34391b0a4f3b9c82e765c63ac988.txt'
@@ -30,6 +30,7 @@ ARCHIVE_REVISIONS = {
     '2.2.2': '9b97863891702f38ffe7c285bfd3164359bb7a0b',
     '2.3.0': 'ec9c9239c90d2da2d09582842377778a1b088a02',
     '2.3.1': '8791dfbef4d9041783dc92fd233f5e5827862108',
+    '2.3.2': '4550b2188b82b14049448c84ea326cc57d1825fb',
 }
 
 def archived_guide(version, source=None):
