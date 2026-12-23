@@ -14,7 +14,9 @@ Use the [v2.3.3 guides](docs/how-tos/features-and-instructions/v2.3.3/README.md)
 
 ## In Development
 
-### v2.3.4 — Connected Infrastructure
+<a id="v234--connected-infrastructure"></a>
+
+### v2.3.4 — Completion Of Milestone 02
 
 See [Development Status](docs/development-guide/Development-Status.md#current-boundary--v234) and the [provisional Milestone 02 plan (#638)](https://github.com/Caffoot/Caffoot-Lite/issues/638). The planned scope includes the Device catalogue, Device images and forms, port groups, connectivity, topology, power, dependencies and VLAN membership, alongside the remaining agreed review items. Detailed designs and implementation order require Steve’s approval. [Guides](docs/how-tos/features-and-instructions/v2.3.4/README.md) and [release notes](docs/historical/release-notes/Release-Notes-v2.3.4.md) describe this version's maintained material; proposals are not delivered features.
 
