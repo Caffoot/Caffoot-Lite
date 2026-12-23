@@ -1,5 +1,7 @@
 # Caffoot Lite v2.3.4
 
+<a id="caffoot-lite-v233"></a>
+
 <a id="caffoot-lite-v22"></a>
 
 ## Everyday IT Management, Simplified.
@@ -105,6 +107,8 @@ The responsive interface supports light/dark themes, independently scrolling des
 <a id="install-caffoot-lite-v230"></a>
 
 <a id="install-caffoot-lite-v231"></a>
+
+<a id="install-caffoot-lite-v233"></a>
 
 ## Install Caffoot Lite v2.3.4
 

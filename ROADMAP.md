@@ -14,6 +14,8 @@ Use the [v2.3.3 guides](docs/how-tos/features-and-instructions/v2.3.3/README.md)
 
 ## In Development
 
+<a id="v234"></a>
+
 <a id="v234--connected-infrastructure"></a>
 
 ### v2.3.4 — Completion Of Milestone 02
