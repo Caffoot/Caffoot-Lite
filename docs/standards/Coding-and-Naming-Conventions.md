@@ -4,11 +4,11 @@
 
 A contributor should be able to search for an identifier and understand what it does. **Meaningful names, consistent UI wording and accurate documentation are mandatory contribution standards for all future Caffoot Lite development**, whether a change comes from the product team or the community. See [CONTRIBUTING.md](../../CONTRIBUTING.md) and the [source-pinned Function Index](../technical-details/Function-Index.md).
 
-The patterns below describe the maintained Docker/SQLite source. See [Development Status](../development-guide/Development-Status.md) for version information and release evidence. Existing historical names are not endorsements of opaque or version-based naming. **Clarity and maintainability are valid reasons to rename code** during approved work.
+The patterns below describe the maintained Docker/SQLite source. See [Development Status](../development-guide/Development-Status.md) for version information and release evidence. A name retained for historical reasons is not an example to copy if it obscures what the code does or merely names a release. **Clarity and maintainability are valid reasons to rename code** during approved work.
 
 ## JavaScript And HTML
 
-| Kind | Naming rule | Examples |
+| Kind | Naming Rule | Examples |
 | --- | --- | --- |
 | Functions | Descriptive lower `camelCase`; prefer action + domain noun | `getDeviceById`, `renderDevicesHTML`, `validateRackPlacement` |
 | Reading and display | `get…` / `render…`; distinguish data access from markup | `getDeviceById`, `renderDevicesHTML` |
@@ -16,10 +16,10 @@ The patterns below describe the maintained Docker/SQLite source. See [Developmen
 | Changing state | `save…` / `apply…`; make side effects clear | `applyAllowedControls` |
 | Variables | Descriptive lower `camelCase` | `activeSettingsSection`, `selectedRackId` |
 | Constants | Established `UPPER_SNAKE_CASE` for shared immutable configuration | `STORAGE_KEY` (historical example) |
-| HTML IDs and action hooks | Descriptive semantic `kebab-case`; match all event consumers | `device-detail-panel`, `data-action` |
+| HTML IDs and action hooks | Descriptive semantic `kebab-case`; keep names consistent in all code that handles their events | `device-detail-panel`, `data-action` |
 | CSS classes | Descriptive semantic `kebab-case` naming component and purpose | `rack-accessory-item`, `rack-accessory-port` |
 
-Avoid placeholders such as `phase3Thing`, `tempHandler2`, `newFeature` or version labels masquerading as explanations. Some current functions and hooks still contain historical `next` or `v13` prefixes. Review these deliberately during approved clean-up; replace them consistently, including callers, DOM selectors, tests and docs.
+Avoid placeholders such as `phase3Thing`, `tempHandler2`, `newFeature` or version labels that do not describe what the code does. Some current functions and hooks still contain historical `next` or `v13` prefixes. Review these deliberately during approved clean-up; replace them consistently, including callers, DOM selectors, tests and docs.
 
 ## Python
 
@@ -29,7 +29,7 @@ Follow established responsibility boundaries: `server.py` handles requests, `per
 
 ## Repository Folder Names
 
-Use **lowercase `kebab-case`** for new and renamed repository directories: descriptive words separated by hyphens, with no spaces, apostrophes, mixed capitals or temporary development-stage labels. For example, `docs/development-guide/`, `docs/historical/release-notes/` and `docs/how-tos/features-and-instructions/`.
+Use **lower-case `kebab-case`** for new and renamed repository directories: descriptive words separated by hyphens, with no spaces, apostrophes, mixed capitals or temporary development-stage labels. For example, `docs/development-guide/`, `docs/historical/release-notes/` and `docs/how-tos/features-and-instructions/`.
 
 This directory convention is different from **Title Case in the user interface** and language-specific source naming. Keep established filenames such as `README.md`, `INSTALLATION.md` and `Dockerfile`, and keep Python modules in `snake_case`.
 
@@ -51,7 +51,7 @@ Reuse existing controls and patterns. Preserve approved navigation, tabs, destin
 
 Use these shared desktop editor widths. They are **maximums in CSS pixels**, not fixed widths or new breakpoints:
 
-| Width | Maximum | When to use it |
+| Width | Maximum | When To Use It |
 | --- | ---: | --- |
 | Large | 1320px | Complex editors with related groups or tabs, such as the approved Add/Edit Device shell. |
 | Standard | 1030px | Ordinary record editors, such as Supplier details or the main Service Desk ticket editor. |
@@ -66,7 +66,7 @@ Brief confirmations may be narrower. In-page forms and cards keep widths appropr
 - Arrange repeated entries in compact, consistently aligned rows with their applicable actions. Use consistent button sizes, spacing and alignment, and the same layout for equivalent Add and Edit tasks.
 - Reduce unnecessary scrolling, clicks and wasted space without sacrificing readability, access to applicable controls, functionality, validation, permissions, data protection or keyboard and responsive behaviour. Use existing shared styles and approved widths rather than inventing a new visual system.
 
-Review existing forms against these principles using current evidence and the existing form coverage register. Record specific departures and proposed layouts for the product owner's approval before implementation. This standard governs new and changed forms; it is not blanket approval to redesign existing forms or to change their behaviour. Verify approved corrections using the existing affected layout and functional checks, including relevant conditional and repeated states, without weakening assertions or repeating unrelated valid checks.
+Review existing forms against these principles using current evidence and the existing form coverage register. Record specific departures and proposed layouts for Steve’s approval before implementation. This standard governs new and changed forms; it is not blanket approval to redesign existing forms or to change their behaviour. Verify approved corrections using the existing affected layout and functional checks, including relevant conditional and repeated states, without weakening assertions or repeating unrelated valid checks.
 
 Use consistent headings, label alignment, control heights and spacing, required/optional wording and Save/Cancel placement. Keep conditional fields near the choice that controls them. Use accurate labels for what an action actually saves or closes; avoid redundant headings and messages. Preserve readable contrast and visible focus in Light and Dark Mode, keyboard operation, logical tab order and sensible focus return. Check representative desktop and smaller viewports, the relevant roles and complete journeys, including empty, populated and error states. Reuse the [existing verification guidance](Testing-and-Maintenance.md#rendered-accessibility-checks).
 
@@ -74,7 +74,7 @@ Use consistent headings, label alignment, control heights and spacing, required/
 
 - Show **one persistent, actionable error** beside each invalid field or related control group. Explain how to correct it in plain English. Associate the message with its control for assistive technology and do not rely on colour alone. On failed submission, select the existing tab and reveal authorised conditional fields if needed, then focus the first invalid visible control, including its interactive control where a select is enhanced.
 - Preserve authorised non-sensitive draft values. Keep the error until its own cause is corrected or revalidated; do not clear it on unrelated input. Keep existing secret-handling, retention, redaction, and authentication/recovery disclosure rules. Do not retain, echo or log passwords, codes or other secrets just to preserve a draft or clarify an error.
-- Do not duplicate field or group errors in a toast, footer or summary. A short overview may point users to multiple invalid fields without repeating their text. Use **one clear form-level message** for a genuine record-wide failure, such as an unsuccessful save; give an appropriate next step without disclosing restricted information. Preserve meaningful success feedback, backend validation and necessary security or destructive-action confirmations.
+- Do not duplicate field or group errors in a toast, footer or summary. A short overview may point users to multiple invalid fields without repeating their text. Use **one clear form-level message** for a genuine record-wide failure, such as an unsuccessful save; give an appropriate next step without disclosing restricted information. Preserve meaningful success feedback, backend validation and necessary confirmations for security or destructive actions.
 
 ## Refactoring And Compatibility
 
@@ -107,6 +107,8 @@ over a cryptic note such as `// lock CAS v2, retry handler`.
 Names and comments work together: use descriptive identifiers, then use plain-language comments to clarify the behaviour or reasoning that the name alone cannot convey. Longer explanations belong in maintained guides, with clear links from the relevant code.
 
 ## Documentation And Function Index
+
+Refer to Steve by name when describing his personal or formal Caffoot Lite responsibilities in active documentation. Follow the [repository naming convention](../../AGENTS.md); leave immutable published wording, historical evidence and unrelated references to ownership unchanged.
 
 **Keep the documentation accurate as you work.** When functions are added, deleted, moved or renamed, regenerate and review [`Function-Index.md`](../technical-details/Function-Index.md) in the **same PR**, with the correct source snapshot, function links and reference locations. The retained index has no reference counts and does not establish whether a function is used. Documentation for interfaces, components, configuration, security, user workflows and data relationships belongs in the relevant guides too; not every individual line requires an index entry.
 

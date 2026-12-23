@@ -430,13 +430,14 @@ def create_ticket(connection, actor, scope, payload, at, attachments):
 
 
 def save_ticket_message(connection, ticket_id, message_id, scope, payload, actor, at, status):
-    allowed_fields = {'body'} | ({'employeeVisible'} if scope == 'it' and message_id is None else set())
+    allowed_fields = {'body'} | ({'expectedEditedAt'} if message_id is not None
+                                 else {'employeeVisible'} if scope == 'it' else set())
     if payload.keys() - allowed_fields:
         raise ValueError('Invalid message fields.')
     body = ticket_text(payload.get('body'), 'Message', 16000)
     if message_id is not None:
         message = connection.execute("""
-            SELECT body,employee_visible FROM service_desk_messages
+            SELECT body,employee_visible,edited_at FROM service_desk_messages
             WHERE ticket_id=? AND id=? AND actor_id=? AND kind<>'Resolution Note'
               AND (? OR employee_visible=1)
               AND NOT EXISTS (SELECT 1 FROM service_desk_events event
@@ -445,7 +446,9 @@ def save_ticket_message(connection, ticket_id, message_id, scope, payload, actor
         """, (ticket_id, message_id, actor[0], scope == 'it')).fetchone()
         if message is None:
             raise LookupError('Message not found.')
-        previous, visible = message
+        previous, visible, edited_at = message
+        if 'expectedEditedAt' not in payload or payload['expectedEditedAt'] != edited_at:
+            raise FileExistsError('This update has changed. Review the latest text before trying again.')
         if previous == body:
             return message_id
         connection.execute('UPDATE service_desk_messages SET body=?,edited_at=? WHERE id=?', (body, at, message_id))

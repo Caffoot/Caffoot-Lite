@@ -34,6 +34,153 @@ window.fetch = async (...args) => {
     if (await applicationSessionProbe) returnToExistingSignIn();
     return response;
 };
+// Handle unreadable responses without exposing parser errors or implying a write was rejected.
+async function readApplicationJson(response, fallback, unknownWriteMessage = '') {
+    const result = await response.json().catch(() => null);
+    const valid = !!result && typeof result === 'object' && !Array.isArray(result);
+    if (response.ok && valid) return result;
+    const detail = valid && typeof result.error === 'string' && result.error.trim();
+    const outcomeUnknown = !!unknownWriteMessage && (response.ok || (response.status >= 500 && !detail));
+    const error = new Error(outcomeUnknown ? unknownWriteMessage : detail || fallback);
+    error.status = response.status;
+    if (outcomeUnknown) error.outcomeUnknown = true;
+    else if (valid) {
+        if (typeof result.code === 'string') error.code = result.code;
+        if (Number.isInteger(result.row)) error.row = result.row;
+        if (typeof result.field === 'string') error.field = result.field;
+    }
+    throw error;
+}
+
+// A lost response does not establish that the server rejected a submitted change.
+async function fetchApplicationResponse(path, options, fallback, unknownWriteMessage = '') {
+    try { return await fetch(path, options); }
+    catch (error) {
+        if (options?.signal?.aborted) throw options.signal.reason ?? error;
+        const failure=new Error(unknownWriteMessage || fallback);
+        if (unknownWriteMessage) failure.outcomeUnknown=true;
+        throw failure;
+    }
+}
+
+// Freeze the submitted controls until a save can safely update the form.
+async function withPendingFormControls(form, action) {
+    const controls = [...(form?.elements || [])].filter(control =>
+        /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(control.tagName) && !control.disabled);
+    const focus = document.activeElement;
+    controls.forEach(control => { control.disabled = true; });
+    try { return await action(); }
+    finally {
+        controls.forEach(control => { control.disabled = false; });
+        if (controls.includes(focus) && focus.isConnected && document.activeElement === document.body) {
+            focus.focus({preventScroll: true});
+        }
+    }
+}
+
+// Keep field descriptions and invalid state independent of the visible focus ring.
+function associateValidationError(control, message, styleError = true) {
+    const invalid = control.getAttribute('aria-invalid');
+    const description = control.getAttribute('aria-describedby');
+    const marked = control.hasAttribute('data-validation-invalid');
+    control.setAttribute('aria-invalid', 'true');
+    if (styleError) control.setAttribute('data-validation-invalid', '');
+    control.setAttribute('aria-describedby', [...new Set([...(description || '').split(/\s+/), message.id].filter(Boolean))].join(' '));
+    return () => {
+        if (invalid === null) control.removeAttribute('aria-invalid'); else control.setAttribute('aria-invalid', invalid);
+        if (!marked) control.removeAttribute('data-validation-invalid');
+        const remaining = (control.getAttribute('aria-describedby') || '').split(/\s+/)
+            .filter(id => id && (id !== message.id || (description || '').split(/\s+/).includes(id)));
+        if (remaining.length) control.setAttribute('aria-describedby', remaining.join(' '));
+        else control.removeAttribute('aria-describedby');
+    };
+}
+
+// Native and application-specific local checks use the same associated messages.
+function visibleValidationControl(field) {
+    if(field.classList.contains('caffoot-search-native'))
+        return field.nextElementSibling?.querySelector('.caffoot-search-trigger') || field;
+    if(field.classList.contains('caffoot-uk-date-source'))
+        return field.parentElement.querySelector('.caffoot-uk-date-text') || field;
+    return field;
+}
+
+function localFieldErrors(form,messageFor=(field)=>field.validationMessage,trimRequired=()=>false) {
+    return [...form.elements].filter(field=>field.willValidate&&
+        (!field.validity.valid||(trimRequired(field)&&!field.value.trim()))).map(field=>({
+        field,message:messageFor(field)||'Enter a value for this field.',
+        corrected:()=>!field.willValidate||(field.validity.valid&&(!trimRequired(field)||!!field.value.trim()))
+    }));
+}
+
+// Collect every independent correction before focusing the first applicable control.
+function showIndependentFieldErrors(form,errors,options) {
+    if(!form?.isConnected)return;
+    form.clearLocalFieldFeedback?.();
+    const entries=[];
+    let first=null;
+    for(const error of errors){
+        const field=error.field;
+        if(!field||field.disabled||!field.isConnected)continue;
+        first??=field;
+        const target=visibleValidationControl(field);
+        const descriptions=(target.getAttribute('aria-describedby')||'').split(/\s+/).map(id=>document.getElementById(id));
+        // The existing date control owns the persistent message, including a missing date.
+        const dateHint=descriptions.find(hint=>hint?.matches('.caffoot-uk-date-error'));
+        if(dateHint){
+            dateHint.textContent ||= target.validity.valueMissing?'Enter a date in DD/MM/YYYY format.':target.validationMessage||error.message;
+            target.setAttribute('aria-invalid','true');continue;
+        }
+        // Existing live field guidance must not be duplicated on submission.
+        const existing=descriptions.find(hint=>hint?.matches('[data-validation-message]:not([hidden])')&&hint.textContent.trim());
+        if(existing)continue;
+        const retained=options.messageElement?.(field,entries.length);
+        const hint=retained||document.createElement(options.tag||'small');
+        hint.localFieldFeedback=true;
+        const base=typeof options.id==='function'?options.id(field,entries.length):options.id;
+        let id=base;for(let index=2;document.getElementById(id)&&document.getElementById(id)!==hint;index++)id=base+'-'+index;
+        hint.id=id;hint.className=options.className;
+        hint.setAttribute('role','alert');hint.setAttribute('data-validation-message','');
+        hint.textContent=error.message;hint.hidden=false;
+        options.decorate?.(hint,field);
+        if(options.place)options.place(hint,field,target,error);else (target.closest('label')||target).after(hint);
+        const releases=[...new Set([field,target])].map(control=>associateValidationError(control,hint));
+        for(const control of error.extraControls||[])releases.push(associateValidationError(control,hint,false));
+        entries.push({field,hint,retained,corrected:error.corrected||(()=>!field.willValidate||field.validity.valid),currentMessage:error.currentMessage,releases,onClear:error.onClear});
+    }
+    const clear=(resolved=()=>true)=>{
+        for(let i=entries.length-1;i>=0;i--){
+            const entry=entries[i];if(!resolved(entry))continue;
+            if(entry.retained){entry.hint.hidden=true;entry.hint.textContent='';}else entry.hint.remove();
+            entry.releases.forEach(release=>release());entry.onClear?.();entries.splice(i,1);
+        }
+        if(!entries.length){
+            form.removeEventListener('input',correct);form.removeEventListener('change',correct);
+            form.removeEventListener('reset',reset);delete form.clearLocalFieldFeedback;
+        }
+    };
+    const correct=()=>clear(entry=>{
+        if(!entry.field.isConnected||entry.field.disabled)return true;
+        if(entry.currentMessage){
+            const message=entry.currentMessage();
+            if(!message)return true;
+            if(entry.hint.textContent!==message)entry.hint.textContent=message;
+            return false;
+        }
+        return entry.corrected();
+    });
+    const reset=()=>clear();
+    if(entries.length){
+        form.clearLocalFieldFeedback=clear;
+        form.addEventListener('input',correct);form.addEventListener('change',correct);form.addEventListener('reset',reset);
+    }
+    if(first&&options.focus!==false){
+        options.reveal?.(first);
+        const target=visibleValidationControl(first);
+        target.focus({preventScroll:true});target.scrollIntoView({block:'nearest',inline:'nearest'});
+    }
+}
+
 const interfaceTemplates = new Map();
 const interfaceStyles = new Map();
 // Escape untrusted text and quoted HTML attributes before inserting template values.
@@ -187,11 +334,17 @@ async function initialiseInterface() {
 function showInterfaceLoadError() {
     if (window.caffootSessionRedirectPending) return;
     const root = document.getElementById('interface-root') || document.getElementById('main-content');
-    if (!root) return;
-    root.replaceChildren();
+    const app = document.getElementById('app');
+    if (!root || document.getElementById('interface-load-error')) return;
+    if (app) app.inert = true;
     const message = document.createElement('p');
-    message.textContent = 'Unable to load the interface. Please reload or sign in again.';
-    root.append(message);
+    message.id = 'interface-load-error';
+    message.textContent = 'Caffoot Lite could not open. Reload the page or sign in again.';
+    message.className = 'interface-load-error';
+    message.setAttribute('role', 'alert');
+    message.tabIndex = -1;
+    document.body.prepend(message);
     root.setAttribute('aria-busy', 'false');
+    message.focus();
 }
 void initialiseInterface().catch(showInterfaceLoadError);

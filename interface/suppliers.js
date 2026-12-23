@@ -348,13 +348,14 @@
   }
 
   async function request(path, payload) {
-    const response = await fetch(path, payload ? {
-      method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRF-Token': config.csrf},
-      body: JSON.stringify(payload), cache: 'no-store'
-    } : {cache: 'no-store'});
-    const body = await response.json();
-    if (!response.ok) throw Error(response.status === 403 ? 'Suppliers access is unavailable. Check Optional Features and your permissions.' : body.error);
-    return body;
+    const fallback=payload?'Suppliers could not be saved.':'Suppliers could not be loaded.';
+    const unknown=payload?'Supplier changes could not be confirmed. Reload and check the saved record before trying again.':'';
+    const response=await fetchApplicationResponse(path,payload?{
+      method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':config.csrf},
+      body:JSON.stringify(payload),cache:'no-store'
+    }:{cache:'no-store'},fallback,unknown);
+    if(response.status===403)throw Error('Suppliers access is unavailable. Check Optional Features and your permissions.');
+    return readApplicationJson(response,fallback,unknown);
   }
   function readRoute(section) {
     if (section === 'purchasing') return [null, location.hash === '#purchasing/issues' ? 'all-issues' : 'dashboard'];
@@ -414,6 +415,7 @@
     loading = false;
     config.redraw();
     if (focus) document.getElementById(focus)?.focus();
+    return !error;
   }
 
   function mountEquipmentChooser(input, section, initial = {}, {allowCreate = true} = {}) {
@@ -442,8 +444,16 @@
     field.append(selection, listbox, status);
 
     let choices = [], activeOption = -1, requestNumber = 0;
+    let choicesError = '', addError = '';
+    function showLookupError() {
+      const message = addError || choicesError;
+      status.toggleAttribute('data-validation-message', Boolean(message));
+      if (message) status.textContent = message;
+      return Boolean(message);
+    }
     const value = () => ({name: input.value, id: selection.value ? Number(selection.value) : null});
     function describe() {
+      if (showLookupError()) return;
       status.textContent = selection.value ? 'Linked To Supplier' : input.value.trim()
         ? 'Recorded as text unless you select a Supplier.' : '';
     }
@@ -481,13 +491,23 @@
     }
     async function loadChoices() {
       const generation = ++requestNumber;
+      if (!showLookupError()) status.textContent = 'Loading Suppliers…';
       try {
         const result = await request(api + '/choices/' + section);
         if (generation !== requestNumber || !input.isConnected) return;
+        if (!Array.isArray(result.suppliers)) throw Error('Suppliers could not be loaded. Please try again.');
         choices = result.suppliers;
+        choicesError = '';
+        describe();
+        if (!addError && !choices.length && !selection.value && !input.value.trim()) status.textContent = 'No Suppliers available.';
         show();
       } catch (error) {
-        if (generation === requestNumber && input.isConnected) status.textContent = error.message;
+        if (generation === requestNumber && input.isConnected) {
+          choices = [];
+          show();
+          choicesError = error.message + ' Leave this field and return to retry.';
+          showLookupError();
+        }
       }
     }
     input.addEventListener('focus', () => void loadChoices());
@@ -527,11 +547,19 @@
       listbox.before(add);
       add.addEventListener('click', async () => {
         add.disabled = true;
+        const ownsOpening=config.captureModalOpening();
         try {
           const data = await request(api);
-          if (add.isConnected && editable()) supplierForm({catalogue: data.categories, trigger: add, onCreated: choose});
+          if (ownsOpening() && add.isConnected) {
+            addError = '';
+            describe();
+            if (editable()) supplierForm({catalogue: data.categories, trigger: add, onCreated: choose});
+          }
         } catch (error) {
-          if (add.isConnected) status.textContent = error.message;
+          if (ownsOpening() && add.isConnected) {
+            addError = 'Supplier information could not be loaded. Select Add Supplier to try again.';
+            showLookupError();
+          }
         } finally {
           add.disabled = false;
         }
@@ -588,8 +616,9 @@
     if (build && !destructive) document.querySelector('[data-supplier-form] input:not([type="checkbox"]),[data-supplier-form] textarea')?.focus();
   }
 
-  function showSupplierFormFeedback(form,message,field=null){
+  function showSupplierFormFeedback(form,message,field=null,fromServer=false){
     if(!form.isConnected)return;
+    form.clearLocalFieldFeedback?.();
     form.clearSupplierFeedback?.();
     const feedback=form.querySelector('[data-supplier-feedback]');
     const formWide=/record changed|refresh|reopen|permission|access is unavailable|reserved for editing/i.test(message);
@@ -624,36 +653,37 @@
       .map(control=>control.classList.contains('caffoot-search-native')?control.nextElementSibling?.querySelector('.caffoot-search-trigger'):control)
       .filter(control=>control?.getClientRects().length);
     const target=visible[0];
-    const attributes=visible.map(control=>[control,control.getAttribute('aria-describedby')]);
+    const attributes=visible.map(control=>({control,release:null}));
     if(target){
       const group=visible.length>1?(target.closest('.supplier-check-list,#supplier-contact-entries')||target.closest('.supplier-form-section')):null;
       const anchor=group || target.closest('.record-form-field,label') || target;
       if(group?.id==='supplier-contact-entries')group.before(feedback);
-      else anchor.after(feedback);
+      else if(!group&&anchor.matches('.record-form-field'))anchor.append(feedback);else anchor.after(feedback);
       feedback.id='supplier-field-error';
-      for(const [control,description] of attributes){
-        control.setAttribute('aria-invalid','true');
-        control.setAttribute('aria-describedby',[description,feedback.id].filter(Boolean).join(' '));
+      for(const entry of attributes){
+        entry.release=associateValidationError(entry.control,feedback);
       }
     }else{
       form.querySelector('.stock-form-actions').before(feedback);
       feedback.tabIndex=-1;
     }
+    feedback.setAttribute('data-validation-message','');
     feedback.textContent=message;
     (target||feedback).focus();
     const clear=()=>{
       form.removeEventListener('input',correct);
       form.removeEventListener('change',correct);
-      for(const [control,description] of attributes){
-        control.removeAttribute('aria-invalid');
-        if(description)control.setAttribute('aria-describedby',description);
-        else control.removeAttribute('aria-describedby');
+      for(const entry of attributes){
+        // Restore each field's original help and invalid state.
+        entry.release?.();
+        entry.release=null;
       }
       feedback.textContent='';
+      feedback.removeAttribute('id');
       form.querySelector('.stock-form-actions').before(feedback);
     };
     const correct=event=>{
-      if((controls.includes(event.target)||visible.includes(event.target))&&event.target.validity?.valid!==false)clear();
+      if(!fromServer&&(controls.includes(event.target)||visible.includes(event.target))&&event.target.validity?.valid!==false)clear();
     };
     form.clearSupplierFeedback=clear;
     form.addEventListener('input',correct);
@@ -851,24 +881,24 @@
         if (issue) Object.assign(payload, {status: data.get('issue-status'), newUpdate: valueOf(data, 'issue-new-update')});
         return command('issue.save', payload, company, issue);
       },
-      success(data) {
-        refreshAfterIssueSave(data);
+      async success(data) {
+        await refreshAfterIssueSave(data);
         restore?.();
       }
     });
   }
   async function openIssue(company, id, restore, trigger) {
-    const generation = requestId;
+    const generation = requestId,ownsOpening=config.captureModalOpening();
     try {
       const issue = await request(`${api}/${company}/issues/${id}`);
-      if (active && generation === requestId && trigger.isConnected && !pending) issueDialog(issue.supplier, issue, restore);
+      if (ownsOpening() && active && generation === requestId && trigger.isConnected && !pending) issueDialog(issue.supplier, issue, restore);
     } catch (failure) {
-      if (active && generation === requestId) config.notify(failure.message, 'error');
+      if (ownsOpening() && active && generation === requestId) config.notify(failure.message, 'error');
     }
   }
-  function refreshAfterIssueSave(data) {
+  async function refreshAfterIssueSave(data) {
     if (supplier?.id === data.id) updateSupplier(data);
-    else if (purchasing) void show(null, tab, false, '', true);
+    else if (purchasing && await show(null, tab, false, '', true) === false) throw Error('Supplier details could not be refreshed.');
   }
   function correctIssueUpdate(identity) {
     if (!shownIssue) return;
@@ -881,8 +911,8 @@
         field('Issue Update *', 'issue-correction', update.text, {type: 'textarea', attrs: issueText + ' required'}), {
         submit: 'Save Changes', restore: backToIssue,
         build: form => command('issue-update.correct', {issueId: issue.id, text: valueOf(new FormData(form), 'issue-correction')}, company, update),
-        success(data) {
-          refreshAfterIssueSave(data);
+        async success(data) {
+          await refreshAfterIssueSave(data);
           issueDialog(data.issue.supplier, data.issue, restore);
         }
       });
@@ -893,17 +923,29 @@
     const feedback = form.querySelector('[data-supplier-feedback]');
     pending = true;
     form.dataset.saving = 'true';
+    let saved = false;
     try {
-      const result = await request(api, command('issue-category.save', {name: entry.value}));
+      const payload = command('issue-category.save', {name: entry.value});
+      const result = await withPendingFormControls(form, async () => {
+        const data = await request(api, payload);
+        saved = true;
+        return data;
+      });
       const select = form.querySelector('#supplier-issue-category');
       select.innerHTML = options(issueCategoryOptions(result, shownIssue?.issue.categoryId), result.categoryId);
       select.dispatchEvent(new Event('device-dropdown-refresh'));
       applyIssueCategories(result);
       toggleInlineCategory(form, false);
-      feedback.textContent = '';
+      if(form.clearSupplierFeedback)form.clearSupplierFeedback();else feedback.textContent='';
       config.notify('Issue Category added.');
     } catch (failure) {
-      showSupplierFormFeedback(form,failure.message,/permission|unavailable|changed/i.test(failure.message)?null:entry);
+      if (saved) {
+        entry.value = '';
+        if(form.clearSupplierFeedback)form.clearSupplierFeedback();else feedback.textContent='';
+        config.notify('Issue Category added. Reload the page to refresh the list before making another change.', 'error');
+        return;
+      }
+      showSupplierFormFeedback(form,failure.message,failure.outcomeUnknown||/permission|unavailable|changed/i.test(failure.message)?null:entry,true);
     } finally {
       pending = false;
       delete form.dataset.saving;
@@ -996,9 +1038,11 @@
       `<p>${descriptions[verb]}</p>`, {
         submit: title, destructive: verb === 'delete', restore: categoryAction ? () => categoriesDialog(issueCategory) : restore,
         build: () => command(operation, {confirmed: true}, categoryAction ? null : supplier, kind === 'supplier' ? null : record),
-        success(data) {
+        async success(data) {
           if (categoryAction) updateCategories(data, issueCategory);
-          else if (kind === 'supplier' && verb === 'delete') void show(null);
+          else if (kind === 'supplier' && verb === 'delete') {
+            if(await show(null)===false)throw Error('Supplier details could not be refreshed.');
+          }
           else {
             updateSupplier(data);
             if (kind !== 'contact' || verb !== 'delete') restore?.();
@@ -1007,20 +1051,22 @@
       });
   }
   async function supplyConfirmation(operation) {
-    const id = supplier.id;
+    const id = supplier.id,ownsOpening=config.captureModalOpening();
+    try{
     const impact = await request(api + '/' + id + '/impact');
-    if (!active || supplier?.id !== id) return;
+    if (!ownsOpening() || !active || supplier?.id !== id) return;
     if (impact.revision !== supplier.revision || !impact.sections.length)
-      throw Error('This Supplier changed. Reopen its details to review the current impact.');
+      throw Error('This supplier record changed. Reopen its details to review what the change will affect.');
     const enable = operation === 'supplier.enable';
     const submit = enable ? 'Re-enable Supplier' : 'Disable Supplier';
     dialog(submit + '?', supplier.name, `<p>Affected sections: ${safe(impact.sections.join(' and '))}.</p>
       <p>${enable ? 'This Supplier will be available for new selections.' : 'This Supplier will be unavailable for new selections.'}
-      Its existing associations and supply history will be retained.</p>`, {
+      Existing links to this supplier and its supply history will be kept.</p>`, {
         submit,
         build: () => command(operation, {confirmed: true, sections: impact.sections}, supplier),
         success: updateSupplier
       });
+    }catch(failure){if(ownsOpening())config.notify(failure.message,'error');}
   }
   function refreshRows() {
     const directoryRows = document.getElementById('supplier-directory-rows');
@@ -1105,8 +1151,10 @@
             break;
           }
           case 'remove-entry': {
-            target.closest('form').clearSupplierFeedback?.();
+            const form=target.closest('form');
+            form.clearSupplierFeedback?.();
             target.closest('[data-supplier-contact-entry]').remove();
+            form.clearLocalFieldFeedback?.(entry=>!entry.field.isConnected);
             [...document.getElementById('supplier-contact-entries').children].forEach((entry, index) => {
               entry.querySelector('h3').textContent = 'Contact ' + (index + 1);
             });
@@ -1115,49 +1163,69 @@
           }
           case 'supplier.disable':
           case 'supplier.enable':
-            void supplyConfirmation(action).catch(failure => config.notify(failure.message, 'error'));
+            void supplyConfirmation(action);
             break;
           default: statusConfirmation(action, identity, restore);
         }
     }
   });
+  function supplierLocalErrors(form){
+    const trim=field=>field.required&&['text','textarea'].includes(field.type)&&
+      /^(name|description|note|issue-title|issue-description|issue-correction|new-issue-category)$|^contact-.*-name$/.test(field.name);
+    return localFieldErrors(form,field=>(field.labels?.[0]?.textContent.replace('*','').trim()||'This field')+': '+
+      (field.validationMessage||'Enter a value for this field.'),trim);
+  }
+  function showSupplierLocalErrors(form,errors){
+    showIndependentFieldErrors(form,errors,{id:'supplier-field-error',className:'supplier-feedback formhint',tag:'p',
+      place:(hint,field,target)=>{const anchor=target.closest('.record-form-field,label')||target;
+        if(anchor.matches('.record-form-field'))anchor.append(hint);else anchor.after(hint);}});
+  }
   document.addEventListener('invalid',event=>{
     const form=event.target.form;
     if(!form?.matches('[data-supplier-form]'))return;
     event.preventDefault();
     if(form.dataset.supplierValidationPending)return;
     form.dataset.supplierValidationPending='true';
-    queueMicrotask(()=>{
-      delete form.dataset.supplierValidationPending;
-      const field=[...form.elements].find(control=>control.willValidate&&!control.validity.valid);
-      if(!field)return;
-      const label=field.labels?.[0]?.textContent.replace('*','').trim()||'This field';
-      showSupplierFormFeedback(form,label+': '+field.validationMessage,field);
-    });
+    queueMicrotask(()=>{delete form.dataset.supplierValidationPending;if(form.isConnected)showSupplierLocalErrors(form,supplierLocalErrors(form));});
   },true);
   document.addEventListener('submit', event => {
     const form = event.target;
     if (!form.matches('form[data-supplier-form]')) return;
     event.preventDefault();
-    if (pending || !submitDialog) return;
+    if (pending || form.querySelector('button[type="submit"]')?.disabled || !submitDialog) return;
+    const invalid=supplierLocalErrors(form);
+    if(invalid.length){showSupplierLocalErrors(form,invalid);return;}
+    form.clearLocalFieldFeedback?.();
     const {build, success, path, equipmentSection} = submitDialog;
     if (equipmentSection ? !config.canAssignEquipmentSupplier(equipmentSection) : !editable()) return;
-    form.clearSupplierFeedback?.();
+    // Keep the previous message visible until the server checks this save.
     const submit = form.querySelector('button[type="submit"]');
     pending = submit.disabled = true;
     form.dataset.saving = 'true';
     void (async () => {
+      let saved = false, displayUpdated = false;
       try {
-        const data = await request(path, build(form));
+        const payload = build(form);
+        const data = await withPendingFormControls(form, async () => {
+          const result = await request(path, payload);
+          saved = true;
+          return result;
+        });
         delete form.dataset.saving;
         config.closeModal(true);
-        success(data);
+        await success(data);
+        displayUpdated = true;
         config.notify('Supplier changes saved.');
       } catch (failure) {
-        showSupplierFormFeedback(form,failure.message);
+        if (saved) {
+          if (form.isConnected) form.clearSupplierFeedback?.();
+          config.notify('Supplier changes saved. Reload the page to see the latest changes.', 'error');
+        } else showSupplierFormFeedback(form,failure.message,null,true);
       } finally {
         delete form.dataset.saving;
-        pending = submit.disabled = false;
+        pending = false;
+        // Do not let a form that could not close submit a confirmed save again.
+        submit.disabled = saved && !displayUpdated;
       }
     })();
   });

@@ -1,8 +1,8 @@
 # Staff Members And Departments Foundation
 
-Staff identity is separate from login identity, security roles and equipment custody.
+A staff directory record is separate from a person’s login, security roles and record of equipment they hold.
 
-The [Staff APIs](Staff-Directory-APIs.md) provide account and directory operations using the existing records. Staff Members and Departments are core; IT Assets remains independently optional. See the [v2.3.2 Staff guide](../how-tos/features-and-instructions/v2.3.2/Staff-Members.md) for procedures.
+The [Staff APIs](Staff-Directory-APIs.md) provide account and directory operations using the existing records. Staff Members and Departments are core; IT Assets remains independently optional. See the [v2.3.3 Staff guide](../how-tos/features-and-instructions/v2.3.3/Staff-Members.md) for procedures.
 
 ## Records And Upgrade
 
@@ -56,8 +56,7 @@ access, MFA and session revocation all use the existing services.
 Staff Members and Departments are core: their availability is not an optional
 feature choice, but account rights and MFA still apply. IT Assets has its own optional-feature switch. A configured section grant allows effective access only when that switch is enabled, including for administrators. The schema-14 migration itself added no IT Assets feature row or interface; these were added later in v2.2.
 
-Full legacy inventory import still requires effective Edit on **Devices, IPAM and
-Racks**, including all three feature gates. It does not require Staff Members,
+Live legacy inventory import requires an Administrator and effective Edit on **Devices, IPAM and Racks**, including all three feature gates, with explicit confirmation of the reviewed replacement. The shared full-inventory permission predicate checks the three sections; the HTTP route separately checks Administrator status. The import does not require Staff Members,
 Departments or IT Assets, and those grants cannot substitute for inventory rights.
 The inventory history filter also retains its original three-section boundary,
 so default-off IT Assets cannot hide existing administrator audit details. Directory

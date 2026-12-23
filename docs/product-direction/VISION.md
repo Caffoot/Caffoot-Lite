@@ -4,11 +4,13 @@
 
 > **Simplicity in everything. Your infrastructure. Your users. Your data.**
 
-### Brand Wording — Product-Owner Decision, 6 November 2026
+<a id="brand-wording--product-owner-decision-6-november-2026"></a>
+
+### Brand Wording — Steve’s Decision, 6 November 2026
 
 **Primary brand tagline:** **Simplicity in everything. Your infrastructure. Your users. Your data.**
 
-The first sentence describes how Caffoot Lite should work: easy to install, understand and use. The second expresses the control people should have over their infrastructure, users and information. It reflects the longer-term direction, not a claim that every future capability is available today.
+The first sentence describes how Caffoot Lite should work: easy to install, understand and use. The remaining sentences express the control people should have over their infrastructure, users and information. It reflects the longer-term direction, not a claim that every future capability is available today.
 
 **Short description:** Keep **Infrastructure, Simplified.** wherever shorter wording is more appropriate, rather than removing it from every existing location.
 
@@ -45,7 +47,7 @@ The engineering behind the software may become sophisticated. That complexity sh
 
 **Small Businesses, IT Teams and Home Labs** are our audience today and remain central to the long-term direction.
 
-A home-lab user should be able to document a handful of devices without setting up a helpdesk or identity service. A growing business should be able to expand into more capable management without starting over with another product.
+A home-lab user should be able to document a handful of devices without setting up a help desk or identity service. A growing business should be able to expand into more capable management without starting over with another product.
 
 ## The Long-Term Direction
 
@@ -121,4 +123,4 @@ Milestone 01 delivered v2.2. Its functionality and accepted verification limits 
 
 [GitHub milestones](https://github.com/Caffoot/Caffoot-Lite/milestones) group possible future work into understandable outcomes. The groupings do not authorise development, assign release numbers or promise dates. The [original feature brainstorm](https://github.com/Caffoot/Caffoot-Lite/blob/e1e474b4f971abf940ba6a016680c77a9c04a1a6/docs/product-direction/FEATURE-BRAINSTORM.md) and [original milestone planning](https://github.com/Caffoot/Caffoot-Lite/blob/e1e474b4f971abf940ba6a016680c77a9c04a1a6/docs/product-direction/PROPOSED-MILESTONES.md) remain available as historical context, not current requirements.
 
-Individual feature discussions and decisions belong in [GitHub Issues labelled `future request`](https://github.com/Caffoot/Caffoot-Lite/labels/future%20request). The product owner approves scope before implementation.
+Individual feature discussions and decisions belong in [GitHub Issues labelled `future request`](https://github.com/Caffoot/Caffoot-Lite/labels/future%20request). Steve approves scope before implementation.

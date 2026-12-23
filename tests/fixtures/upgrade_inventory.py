@@ -21,19 +21,34 @@ def connect():
 
 
 def seed_installation():
-    """Use published v2.1 helpers to create accounts and private settings."""
+    """Populate a fresh installation using the preceding release's own writers."""
     from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
     from backend.account_email import issue_email_proof
+    from backend.feature_settings import FEATURES, read_onboarding_settings, save_onboarding_settings
     from backend.inventory import stage_inventory
     from backend.mfa import code_at
     from backend.permissions import create_user
-    from backend.sessions import login_session
+    from backend.roles import preview_role_change, confirm_role_change
+    from backend.sessions import login_session, logout_session
     from backend.smtp_settings import save_settings
 
-    with connect() as db:
-        assert db.execute("SELECT max(version) FROM schema_migrations").fetchone() == (10,)
+    with closing(connect()) as db:
+        assert db.execute("SELECT max(version) FROM schema_migrations").fetchone() == (RECOVERY_SCHEMA,)
         owner, secret = bootstrap_first_admin(db, "restore-owner", PASSWORD)
         confirm_admin_mfa(db, owner, code_at(secret, time.time()))
+        # Set the known fictional authenticator before creating the test session.
+        with db:
+            db.execute("UPDATE accounts SET mfa_secret=? WHERE id=?", (SECRET, owner))
+        token = login_session(db, "restore-owner", PASSWORD, mfa_code=code_at(SECRET, time.time()))
+        assert token
+        onboarding = read_onboarding_settings(db, owner)
+        assert onboarding["complete"] is False
+        assert all(value is False for value in onboarding["features"].values())
+        completed = save_onboarding_settings(db, owner, token, {
+            "expectedFeatures": onboarding["features"],
+            "features": {name: True for name in FEATURES},
+        })
+        assert completed["complete"] is True and all(completed["features"].values())
         for name, grant, state, active in (
             ("reader-unenrolled", "read", "absent", 1),
             ("reader-pending", "read", "pending", 1),
@@ -47,18 +62,23 @@ def seed_installation():
                 "firstName": "Fictional", "lastName": name,
                 "displayName": name, "email": name + "@example.test",
             })
-            db.execute("UPDATE accounts SET active=?,mfa_secret=?,mfa_confirmed=? WHERE id=?",
-                       (active, None if state == "absent" else SECRET,
-                        int(state == "confirmed"), account))
+            with db:
+                db.execute("UPDATE accounts SET mfa_secret=?,mfa_confirmed=? WHERE id=?",
+                           (None if state == "absent" else SECRET, int(state == "confirmed"), account))
+                db.execute("UPDATE account_profiles SET email_verified=? WHERE account_id=?",
+                           (int(name != "reader-pending"), account))
             if grant:
-                db.executemany("INSERT INTO account_permissions VALUES(?,?,?)",
-                               [(account, section, grant) for section in ("Devices", "IPAM", "Racks")])
-            db.execute("UPDATE account_profiles SET email_verified=? WHERE account_id=?",
-                       (int(name != "reader-pending"), account))
-            db.commit()
+                for section in ("Devices", "IPAM", "Racks"):
+                    action = dict(type="override.set", userId=account, section=section, level=grant)
+                    preview = preview_role_change(db, owner, token, action)
+                    result = confirm_role_change(db, owner, token, action, preview["proof"])
+                    assert result["status"] == "updated"
+            with db:
+                db.execute("UPDATE accounts SET active=? WHERE id=?", (active, account))
+            assert db.execute("SELECT count(*) FROM staff_members WHERE account_id=?", (account,)).fetchone() == (1,)
         stage_inventory(db, {
             "devices": [{"id": "restore-device", "name": "Fictional Desktop",
-                         "type": "Desktop", "mountType": "Desktop",
+                         "type": "Desktop", "mountType": "On A Desk",
                          "notes": "Preserve this fictional note", "primaryIp": "192.0.2.10"}],
             "subnets": [{"id": "restore-network", "name": "Fictional Network", "cidr": "192.0.2.0/24"}],
             "vlans": [{"id": "restore-vlan", "name": "Fictional VLAN", "vlanId": 10}],
@@ -66,14 +86,21 @@ def seed_installation():
             "rackAccessories": [],
             "ipAllocations": {"192.0.2.10": {"deviceId": "restore-device", "status": "Assigned"}},
         })
-        db.commit()
-        issue_email_proof(db, 2, "verify")
-        for name, secret in (("restore-owner", secret), ("reader-unenrolled", None),
-                             ("reader-enrolled", SECRET), ("editor", SECRET), ("staff", None)):
+        assert issue_email_proof(db, 2, "verify")
+        for name in ("reader-unenrolled", "reader-pending", "disabled"):
             assert login_session(db, name, PASSWORD,
-                                 mfa_code=code_at(secret, time.time()) if secret else None)
-    save_settings("/data/smtp-settings.json", {
-        "host": "smtp.example.test", "port": 587, "security": "starttls",
+                                 mfa_code=code_at(SECRET, time.time())) is None
+        for name, mfa in (("reader-enrolled", True), ("editor", True),
+                          ("staff", False), ("staff-voluntary", True)):
+            session = login_session(db, name, PASSWORD,
+                                    mfa_code=code_at(SECRET, time.time()) if mfa else None)
+            assert session
+            logout_session(db, session)
+        logout_session(db, token)
+        assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+        assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
+    save_settings(DATA / "smtp-settings.json", {
+        "host": "127.0.0.1", "port": 1, "security": "starttls",
         "authenticate": True, "username": "fictional@example.test",
         "password": "Fictional-SMTP-Secret", "fromName": "Fictional Restore",
         "fromEmail": "fictional@example.test", "insecureConfirmed": False,
@@ -105,36 +132,3 @@ def file_manifest():
             "mode": info.st_mode & 0o777, "uid": info.st_uid, "gid": info.st_gid,
         }
     return result
-
-
-def verify_upgraded_policy():
-    """Check migrated sign-in and later inheritance using the real new policy."""
-    from backend.authentication import MFAEnrolmentRequired
-    from backend.schema import SCHEMA_VERSION
-    from backend.permissions import can_access
-    from backend.role_policy import evaluate_role_policy
-    from backend.sessions import login_session
-    with connect() as db:
-        assert db.execute("SELECT max(version) FROM schema_migrations").fetchone() == (SCHEMA_VERSION,)
-        for name in ("reader-unenrolled", "reader-pending"):
-            try:
-                login_session(db, name, PASSWORD, report_enrolment=True)
-            except MFAEnrolmentRequired:
-                pass
-            else:
-                raise AssertionError("Migrated Read account must enrol before sign-in")
-        assert not db.execute("SELECT * FROM account_sessions").fetchall()
-        account = db.execute("SELECT id FROM accounts WHERE username='staff'").fetchone()[0]
-        assert evaluate_role_policy(db, account).permissions == {}
-        assert not any(can_access(db, account, section) for section in ("Devices", "IPAM", "Racks"))
-        # A missing old row must still allow an explicitly assigned role later.
-        role = db.execute("INSERT INTO roles(role_key,name) VALUES('restore_readers','Restore Readers')").lastrowid
-        db.execute("INSERT INTO role_grants VALUES(?,'Devices','read')", (role,))
-        db.execute("INSERT INTO account_roles VALUES(?,?)", (account, role))
-        # Schema 12 deliberately preserves old No Access with an override.
-        # Choosing Inherit is required before a later role can supply access.
-        db.execute("DELETE FROM account_permission_overrides WHERE account_id=? AND section='Devices'", (account,))
-        assert evaluate_role_policy(db, account).permissions == {"Devices": "edit" if SCHEMA_VERSION >= 12 else "read"}
-        assert evaluate_role_policy(db, account).mfa_mandatory
-        assert not can_access(db, account, "Devices")
-        db.rollback()

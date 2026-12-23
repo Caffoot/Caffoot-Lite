@@ -5,8 +5,9 @@ import time
 from datetime import datetime, timezone
 
 from .application_integrity import validate_live_application_state as validate_detached_application_state
-from .inventory import COLLECTIONS, reconstruct_inventory, shared_location_names, retain_location_names
+from .inventory import ReviewedInventoryConflict, COLLECTIONS, reconstruct_inventory, shared_location_names, retain_location_names
 from .device_saves import require_host_guests_resolved
+from .device_edit_reservations import active_device_reservation
 from .ipam_validation import live_ip_belongs_to_subnet as ip_belongs_to_subnet
 from .advanced_inventory_storage import active_records, preserve_fields, write_advanced_inventory
 from .network_services import stage_subnet_services
@@ -62,7 +63,7 @@ def persist_subnet_services(connection, account_id, identity, name, services):
 
 def change_inventory_record(connection, account_id, collection, record_id, record,
                             expected_location=UNCHANGED_LOCATION, new_location=None, *,
-                            expected_record=None, expected_vlans=None, pool_review=None, gateway_review=None, service_edit=None):
+                            expected_record=None, expected_vlans=None, pool_review=None, gateway_review=None, service_edit=None, reviewed=False):
     """Create, update or delete one source-shaped record without replacing other inventory."""
     section = SECTIONS.get(collection)
     if section is None or not can_access(connection, account_id, section, edit=True):
@@ -79,6 +80,8 @@ def change_inventory_record(connection, account_id, collection, record_id, recor
         previous_names = shared_location_names(state) if collection == "racks" else []
         records = state[collection]
         existing = next((item for item in records if item["id"] == record_id), None)
+        if reviewed and collection in ("racks", "rackAccessories") and existing != expected_record:
+            raise ReviewedInventoryConflict("This record has changed. Review the latest details before saving.")
         if collection in ("subnets", "vlans"):
             require_ipam_record_match(existing, expected_record)
             if collection == "subnets":
@@ -319,8 +322,8 @@ def change_ipam_subnet_and_vlan_records(connection, account_id, changes, *, expe
                     ip_belongs_to_subnet(ip, original.get("cidr"))]
                 if dependent_devices or dependent_ips:
                     raise ValueError(
-                        f"CIDR cannot be changed while {len(dependent_devices)} device(s) "
-                        f"and {len(dependent_ips)} IPAM allocation(s) depend on the subnet."
+                        f"CIDR cannot be changed while {len(dependent_devices)} {'device' if len(dependent_devices) == 1 else 'devices'} "
+                        f"and {len(dependent_ips)} IPAM {'allocation' if len(dependent_ips) == 1 else 'allocations'} depend on the subnet."
                     )
             validate_subnet_mutation(record, original, state)
 
@@ -376,7 +379,7 @@ def change_ipam_subnet_and_vlan_records(connection, account_id, changes, *, expe
                 subnet_batch = {"createdCount": len(created_networks),
                                 "firstCidr": ordered[0]["cidr"], "lastCidr": ordered[-1]["cidr"],
                                 "parentCidr": parent["cidr"] if parent else None}
-                reason = (f"Created {len(created_networks)} subnet(s): "
+                reason = (f"Created {len(created_networks)} {'subnet' if len(created_networks) == 1 else 'subnets'}: "
                           f"{ordered[0]['cidr']} – {ordered[-1]['cidr']} · {context}")
             event = {"at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
                      "reason": reason, **({"subnetBatch": subnet_batch} if subnet_batch else {}),
@@ -472,12 +475,8 @@ def delete_subnet_with_dependencies(connection, account_id, subnet_id,
 
         now = int(time.time())
         for device in devices:
-            reservation = connection.execute(
-                "SELECT account_id,expires_at FROM device_edit_reservations WHERE device_id=?",
-                (device["id"],)
-            ).fetchone()
-            if reservation and reservation[1] > now and reservation[0] != account_id:
-                raise ValueError("Device is being edited by another user")
+            if active_device_reservation(connection, device["id"], now):
+                raise ValueError("Device is being edited. Finish that edit and review the subnet again.")
 
         # Published confirmation retains the previous IP as device metadata,
         # and removes active allocation records with the deleted subnet.
@@ -500,10 +499,6 @@ def delete_subnet_with_dependencies(connection, account_id, subnet_id,
             connection.execute(
                 "UPDATE inventory_devices SET record_json=?,revision=revision+1 WHERE id=?",
                 (json.dumps(device, ensure_ascii=False, allow_nan=False), device["id"])
-            )
-            connection.execute(
-                "DELETE FROM device_edit_reservations WHERE device_id=? AND account_id=?",
-                (device["id"], account_id)
             )
         for ip in ips:
             connection.execute("DELETE FROM inventory_ip_allocations WHERE ip=?", (ip,))
@@ -583,15 +578,8 @@ def remove_linked_rack_shelf(connection, account_id, shelf_id, expected_shelf, d
             ).fetchone()
             if revision is None or revision[0] != item["revision"]:
                 raise ValueError("A shelf-mounted device changed after review. Refresh and review again.")
-            reservation = connection.execute(
-                "SELECT account_id,expires_at,base_revision FROM device_edit_reservations WHERE device_id=?",
-                (identifier,),
-            ).fetchone()
-            if reservation:
-                if reservation[0] != account_id and reservation[1] > now:
-                    raise ValueError("A shelf-mounted device is being edited by another user")
-                if reservation[0] == account_id and (reservation[1] <= now or reservation[2] != revision[0]):
-                    raise ValueError("Device edit reservation expired or changed. Reopen the shelf review.")
+            if active_device_reservation(connection, identifier, now):
+                raise ValueError("A shelf-mounted device is being edited. Finish that edit and review again.")
             record = dict(previous)
             if item["action"] == "retire":
                 record.update(status="Retired", rackId="", rackShelfAccessoryId="")
@@ -621,8 +609,6 @@ def remove_linked_rack_shelf(connection, account_id, shelf_id, expected_shelf, d
                 "UPDATE inventory_devices SET record_json=?,revision=revision+1 WHERE id=?",
                 (json.dumps(record, ensure_ascii=False, allow_nan=False), identifier),
             )
-            connection.execute("DELETE FROM device_edit_reservations WHERE device_id=? AND account_id=?",
-                               (identifier, account_id))
         connection.execute("DELETE FROM inventory_rack_accessories WHERE id=?", (shelf_id,))
         rack = next((r for r in state["racks"] if r["id"] == shelf.get("rackId")), {})
         former_location = f"{rack.get('name') or shelf.get('rackId')} · Shelf U{shelf.get('startU')} ({str(shelf.get('face')).title()})"

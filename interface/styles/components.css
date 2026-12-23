@@ -474,7 +474,7 @@ html.dark #modal-container .device-editor-dialog #device-form-installed-software
 @media (forced-colors:active) {
  #app #main-content select:not([multiple]):not([size]),#modal-container #modal-content select:not([multiple]):not([size]) {appearance:auto;background-image:none;}
 }
-#modal-content .ipam-field-error {display:block;color:#a52626;font-size:12px;line-height:1.5;font-weight:650;white-space:normal;}
+:is(#modal-content,#app [data-form-action='record-ipv6']) .ipam-field-error {display:block;color:#a52626;font-size:12px;line-height:1.5;font-weight:650;white-space:normal;}
 .dark #modal-content .ipam-field-error {color:#ffb4b4;}
 #modal-content .ipam-modal-body > .form-error.is-visible,
 #modal-content .ipam-preview-feedback.is-visible {display:block;border:1px solid #d79393;background:#fff2f2;color:#892020;padding:12px;border-radius:9px;font-size:13px;line-height:1.5;}
@@ -765,8 +765,9 @@ fieldset.form-section-card > label {display:inline-block}
         margin-block-end:5px;
     }
 }
-/* Keep a long selected Device Address within its Server field. */
-#sub-network-services [data-service-row] .caffoot-select-host {min-width:0;width:100%}
+/* Keep long selected values inside the server and Rack placement fields. */
+#sub-network-services [data-service-row] .caffoot-select-host,
+#place-accessory-field > .caffoot-select-host {min-width:0;width:100%}
 .ipam-network-services {display:grid;gap:8px;margin-block:12px}
 .ipam-network-services :is(h4,ol) {margin-block:0}
 .ipam-network-services ol {padding-inline-start:22px}
@@ -849,7 +850,7 @@ form.aligned-record-form .record-form-field > label {
 .device-duplication-dialog .device-review-facts dd,.device-duplication-dialog li{overflow-wrap:anywhere}
 .device-duplication-dialog #duplication-error{margin:0;padding:12px 24px}
 .device-duplication-dialog [data-duplicate-network-row]{grid-column:1/-1;min-width:0}
-@media(max-width:700px){.device-duplication-dialog .device-duplication-table,.device-duplication-dialog tbody,.device-duplication-dialog tr,.device-duplication-dialog td{display:block;width:100%}.device-duplication-dialog thead{display:none}.device-duplication-dialog tr{border-bottom:1px solid var(--line)}.device-duplication-dialog .device-review-footer .btn{min-height:44px;white-space:normal}}
+@media(max-width:700px){.device-duplication-dialog .device-duplication-table,.device-duplication-dialog tbody,.device-duplication-dialog tr,.device-duplication-dialog td{display:block;width:100%}.device-duplication-dialog caption{display:block;text-align:start}.device-duplication-dialog thead{display:none}.device-duplication-dialog tr{border-bottom:1px solid var(--line)}.device-duplication-dialog .device-review-footer .btn{min-height:44px;white-space:normal}}
 
 @media(min-width:1200px){.device-review-dialog.device-duplication-dialog{width:min(1320px,100%)}}
 
@@ -935,7 +936,7 @@ form.aligned-record-form .record-form-field > label {
 .device-interface-port-fields {margin-top:12px}
 :is(.device-interface-port-fields,.device-port-group-fields) > .btn {align-self:end;justify-self:start}
 .device-storage-drive-fields {grid-column:1/-1;min-width:0}
-#device-detail-fields-panel > .device-review-form-grid + .device-review-panel {margin-block-start:14px}
+#device-detail-fields-panel > :is(.device-review-form-grid + .device-review-panel, [data-physical-hardware] + .device-review-form-grid) {margin-block-start:14px}
 @media (min-width:1066px) {
     .device-editor-dialog .device-storage-simple-fields {grid-template-columns:repeat(3,minmax(0,1fr))}
     .device-editor-dialog :is(.device-storage-drive-fields,.device-port-group-fields,.device-interface-port-fields) {
@@ -945,7 +946,9 @@ form.aligned-record-form .record-form-field > label {
 }
 
 /* Keep each address's controls and subnet context together. */
-#device-address-editor :is(.device-address-identity,.device-address-context,.device-address-entry) + div {margin-top:12px}
+#device-address-editor :is(.device-address-identity,.device-address-context,.device-address-entry) + div,
+.device-editor-dialog .device-network-subnet-shortcut:has(>button:not([hidden])) + #device-address-editor,
+.device-editor-dialog .device-network-subnet-shortcut:has(>button:not([hidden])) + .device-address-entry {margin-top:12px}
 .device-editor-dialog .device-address-context > .btn {align-self:end;justify-self:start}
 #device-address-editor [data-network-address] + .device-network-actions {margin-block:12px}
 .device-editor-dialog .device-address-identity {margin-bottom:12px}
@@ -956,4 +959,14 @@ form.aligned-record-form .record-form-field > label {
 
 @media(min-width:1066px) {
     .device-editor-dialog .device-physical-port-fields {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+/* Leave room between software controls and their guidance. */
+#software-platform > .device-review-form-grid + p,
+:is(#manage-installed-software-button,#manage-server-services-button):not(.hidden) + div .device-review-quiet{margin-top:8px}
+
+/* Keep Cancel and Save together when Department management wraps on phones. */
+@media(max-width:700px){
+ #staff-department-form .modal-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #staff-department-form .modal-actions > [data-staff-action="department-toggle"]:first-child:nth-last-child(3){grid-column:1/-1}
 }

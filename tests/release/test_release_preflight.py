@@ -201,7 +201,7 @@ class CandidatePreflightTests(unittest.TestCase):
             self.write(name, "Version-specific history is retained.\n")
         for name in ("ROADMAP.md", "docs/development-guide/README.md"):
             self.write(name, "Caffoot Lite v2.2 is the current release.\n")
-        for name, heading in (("AGENTS.md", "Current release and next work"),
+        for name, heading in (("AGENTS.md", "Current Release And Next Work"),
                               ("CONTRIBUTING.md", "Start With An Agreed Scope"),
                               ("docs/development-guide/Development-Status.md", "Current Boundary")):
             self.write(name, f"## {heading}\nv2.2 is the current release.\n"
@@ -266,6 +266,15 @@ class CandidatePreflightTests(unittest.TestCase):
                     self.change(name, before, after)
                     with self.assertRaises(ReleasePreflightError):
                         check_repository_files(self.root)
+
+    def test_single_owner_candidate_requires_its_about_notice(self):
+        self.prepare_candidate()
+        self.retarget_release("v3.1.4")
+        self.write("backend/sessions.py", 'APPLICATION_RELEASE = "v3.1.4"\n')
+        self.assertEqual(check_repository_files(self.root), self.version)
+        self.change("interface/screens/my-account.html", "unreleased review candidate", "published release")
+        with self.assertRaisesRegex(ReleasePreflightError, "My Account About needs its unreleased candidate notice"):
+            check_repository_files(self.root)
 
     def test_candidate_requires_private_image_required_zone_and_stack_notice(self):
         for before, after in (("${CAFFOOT_V22_PREVIEW_IMAGE:?Set CAFFOOT_V22_PREVIEW_IMAGE to your private review image}",
@@ -454,6 +463,14 @@ class CandidatePreflightTests(unittest.TestCase):
         with self.assertRaisesRegex(ReleasePreflightError, "Missing current release section"):
             check_release_files(self.root, "v2.2")
 
+    def test_publication_requires_the_exact_title_case_agents_heading(self):
+        for heading in ("Current release and next work", "Current Release And Next Work (Draft)"):
+            with self.subTest(heading=heading):
+                self.prepare_final_release()
+                self.change("AGENTS.md", "## Current Release And Next Work\n", f"## {heading}\n")
+                with self.assertRaisesRegex(ReleasePreflightError, "Missing current release section.*Current Release And Next Work"):
+                    check_release_files(self.root, "v2.2")
+
     def test_archive_and_both_compatibility_destinations_and_anchors_are_required(self):
         archive = "docs/historical/features-and-instructions/v2.1/Devices.md"
         for fault in ("archive", "archive heading", "anchor", "section link", "destination", "index"):
@@ -571,6 +588,23 @@ class CandidatePreflightTests(unittest.TestCase):
                        .replace("CAFFOOT_V22_PREVIEW_IMAGE", variable)
                        .replace("a" * 40, guide_revision))
         self.version = version
+        if tuple(map(int, version[1:].split("."))) >= (2, 3, 3):
+            # My Account owns Help/About; Settings retains storage and backup guidance.
+            guide = ("https://github.com/Caffoot/Caffoot-Lite/blob/" + guide_revision
+                     + f"/docs/how-tos/features-and-instructions/{version}/")
+            self.write("interface/application.js",
+                       f"window.open('{guide}Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation');")
+            self.write(f"docs/how-tos/features-and-instructions/{version}/Legacy-Import-and-Docker-Upgrade.md",
+                       (self.root / f"docs/how-tos/features-and-instructions/{version}/README.md").read_text()
+                       + "\n## Back Up A Complete Installation\n")
+            self.write("interface/screens/settings.html",
+                       f'<a href="{guide}Installation.md#choose-persistent-storage">Storage guidance</a>')
+            self.write(f"docs/how-tos/features-and-instructions/{version}/Installation.md",
+                       (self.root / f"docs/how-tos/features-and-instructions/{version}/README.md").read_text()
+                       + "\n## Choose Persistent Storage\n")
+            name = "interface/screens/my-account.html"
+            self.write(name, (self.root / name).read_text()
+                       + f'<a href="{guide}Installation.md">Installation guide</a>')
 
     def write_public_methods(self, version):
         stack = (self.root / f"portainer-{version}.yaml").read_text()
@@ -677,6 +711,7 @@ class PreparedDevelopmentTests(unittest.TestCase):
 
     def test_development_and_finalised_states_across_versions_and_pins(self):
         for version, baseline, pin in (('v2.3.1', 'v2.3.0', 'b' * 40),
+                                      ('v2.3.2', 'v2.3.1', 'c' * 40),
                                       ('v4.5.6', 'v4.5.5', 'd' * 40)):
             with self.subTest(version=version, pin=pin):
                 self.prepare_development(version, baseline, pin)
@@ -725,11 +760,54 @@ class PreparedDevelopmentTests(unittest.TestCase):
         with self.assertRaisesRegex(ReleasePreflightError, 'source-build'):
             check_repository_files(self.root)
 
+    def test_single_owner_release_keeps_about_help_and_storage_guards(self):
+        self.prepare_development("v2.3.3", "v2.3.2")
+        self.finalise_release()
+        self.assertEqual(check_release_files(self.root, self.version), self.version)
+        account = "interface/screens/my-account.html"
+        settings = "interface/screens/settings.html"
+        application = "interface/application.js"
+        backup_guide = f"{self.guide_directory}/Legacy-Import-and-Docker-Upgrade.md"
+        for name, before, after in (
+            (application, (self.root / application).read_text(), "// No backup guidance."),
+            (application, self.guide_revision, "main"),
+            (application, self.guide_revision, "e" * 40),
+            (application, "Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation", "README.md"),
+            (application, "#back-up-a-complete-installation", "#wrong-section"),
+            (backup_guide, "## Back Up A Complete Installation", "## Different Section"),
+            (account, f"{self.version}</b>", f"{self.baseline}</b>"),
+            (account, "/blob/" + self.guide_revision + "/", "/blob/main/"),
+            (account, "/blob/" + self.guide_revision + f"/docs/how-tos/features-and-instructions/{self.version}/Installation.md",
+             "/blob/" + "e" * 40 + f"/docs/how-tos/features-and-instructions/{self.version}/Installation.md"),
+            (settings, self.guide_revision, "e" * 40),
+            (settings, "Installation.md", "Missing.md"),
+            (account, "Installed Version", "Release Version"),
+        ):
+            with self.subTest(name=name, before=before):
+                original = (self.root / name).read_text()
+                self.change(name, before, after)
+                with self.assertRaises(ReleasePreflightError):
+                    check_release_files(self.root, self.version)
+                self.write(name, original)
+        # Do not allow an older standalone layout to bypass the modern check.
+        self.write("inventory.html", f"Installed Version</span><strong>Caffoot Lite {self.version}</strong>")
+        with self.assertRaisesRegex(ReleasePreflightError, "Missing modular My Account About"):
+            check_release_files(self.root, self.version)
+
     def test_development_keeps_versions_pins_links_stacks_and_acceptance(self):
         self.prepare_development()
         faults = (('backend/sessions.py', f'APPLICATION_RELEASE = "{self.version}"', f'APPLICATION_RELEASE = "{self.baseline}"'),
+                  ('interface/screens/my-account.html', self.guide_revision, 'main'),
+                  ('interface/screens/settings.html', self.guide_revision, 'main'),
+                  ('interface/application.js', (self.root / 'interface/application.js').read_text(), '// No backup guidance.'),
                   ('interface/application.js', self.guide_revision, 'main'),
-                  ('interface/application.js', f'Caffoot Lite {self.version}</strong>', f'Caffoot Lite {self.baseline}</strong>'),
+                  ('interface/application.js', self.guide_revision, 'd' * 40),
+                  ('interface/application.js', '#back-up-a-complete-installation', '#wrong-section'),
+                  ('interface/screens/settings.html', self.guide_revision, 'd' * 40),
+                  ('interface/screens/my-account.html', f'{self.version}</b>', f'{self.baseline}</b>'),
+                  ('interface/screens/my-account.html', 'Installation.md', 'Missing.md'),
+                  ('interface/screens/settings.html', 'Installation.md', 'Missing.md'),
+                  ('inventory.html', '/interface/loader.js', '/obsolete.js'),
                   (f'portainer-{self.version}.yaml', '8443:8080', '9999:8080'),
                   (f'docs/historical/development-handovers/{self.baseline}.md', 'Release acceptance: complete', 'Release acceptance: pending'),
                   ('README.md', '](INSTALLATION.md)', '](missing.md)'))
@@ -861,6 +939,16 @@ def _guide_image_findings(root, guides, screenshots):
 
 class RepositoryStandardsTests(unittest.TestCase):
     """Check objective parts of the existing standards, not writing quality."""
+
+    def test_docker_effective_ignore_file_triggers_existing_checks(self):
+        root = Path(__file__).resolve().parents[2]
+        self.assertTrue((root / 'Dockerfile.dockerignore').is_file())
+        workflow = (root / '.github/workflows/compose-lifecycle.yml').read_text()
+        for trigger in ('push', 'pull_request'):
+            with self.subTest(trigger=trigger):
+                section = workflow.split('\n  ' + trigger + ':\n', 1)[1]
+                paths = re.search(r'\n    paths:\n((?:      - [^\n]+\n)+)', section).group(1)
+                self.assertIn('      - "Dockerfile.dockerignore"', paths.splitlines())
 
     def test_documentation_standards(self):
         root = Path(__file__).resolve().parents[2]

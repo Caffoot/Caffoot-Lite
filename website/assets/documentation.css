@@ -1,8 +1,7 @@
 
-/* Batch 5 reading and navigation, using the accepted feature-page grid. */
+/* Reading and navigation use the shared feature-page grid. */
 .documentation-page .hero{padding:40px 0 42px}
 @media(min-width:701px){
- .documentation-page .body-content{padding-left:26px;padding-right:26px}
  /* Keep the desktop guide columns while putting navigation first in the document. */
  .guide-page .body-content > .feature-content-main{grid-area:1 / 1}
  .guide-page .body-content > .feature-sidebar{grid-area:1 / 2}
@@ -118,7 +117,7 @@ header .navlinks a.navcta{line-height:1.75}
 .maintenance-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .about-page .feature-content-main.prose { display: grid; gap: 50px; max-width: none; }
 .about-page .feature-content-main > :is(.creator-copy, section) > h2 { margin-top: 0; }
-.about-page .feature-content-main > :is(.creator-copy, section) > p { max-width: 780px; }
+.about-page .feature-content-main > section > p { max-width: 780px; }
 .about-page .feature-content-main > :is(.creator-copy, section) > p:last-of-type { margin-bottom: 0; }
 .about-page .about-principle {
   padding: 24px; background: #fff; border: 1px solid #e5e7e7; border-radius: 17px;
@@ -165,6 +164,7 @@ header .navlinks a.navcta{line-height:1.75}
 /* A narrow header without Menu JavaScript wraps its visible navigation links. */
 @media (max-width: 1100px) {
   body:has(.site-header:not(.has-menu)) .historical-bookmark:target,
+  body:has(.site-header:not(.has-menu)) .faq-group details[id]:target,
   .documentation-landing:has(.site-header:not(.has-menu)) main section:target {
     scroll-margin-top: 180px;
   }

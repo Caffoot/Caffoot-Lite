@@ -9,6 +9,7 @@ import time
 from .ipam_validation import _ip_number
 from .subnet_validation import dhcp_pool_bounds
 from .permissions import can_access
+from .device_edit_reservations import active_device_reservation
 from .advanced_inventory_storage import active_records, write_advanced_inventory
 from .network_interfaces import address_summary, derive_primary, owning_addresses
 
@@ -160,9 +161,7 @@ def apply_pool_review(connection, account_id, state, previous, proposed, review)
         else:
             allocation.pop(STATIC_CONFIRMATION, None)
         for snapshot in row['devices']:
-            active = connection.execute('SELECT 1 FROM device_edit_reservations WHERE device_id=? AND expires_at>?',
-                                        (snapshot['id'], int(time.time()))).fetchone()
-            if active:
+            if active_device_reservation(connection, snapshot['id'], int(time.time())):
                 raise ValueError('An affected Device has an active edit reservation. Close it and review again.')
             device = next(d for d in state['devices'] if d['id'] == snapshot['id'])
             old_device = dict(device)

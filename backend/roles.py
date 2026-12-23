@@ -137,6 +137,14 @@ def _action_targets(connection, action):
 def _apply_values(connection, action):
     """Write proposed values inside the caller's preview or confirmation transaction."""
     kind = action["type"]
+    if kind in ("role.create", "role.update"):
+        role_id = action.get("roleId")
+        name = action["name"]
+        roles = list(connection.execute("SELECT id,name FROM roles"))
+        current_name = next((existing_name for existing_id, existing_name in roles if existing_id == role_id), None)
+        if name != current_name and any(existing_id != role_id and existing_name.casefold() == name.casefold()
+                                        for existing_id, existing_name in roles):
+            raise ValueError("This role name is already in use. Choose a different Role Name.")
     if kind == "role.create":
         role_id = connection.execute(
             "INSERT INTO roles(role_key,name) VALUES(?,?)", (action["roleKey"], action["name"])).lastrowid

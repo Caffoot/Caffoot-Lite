@@ -1,6 +1,6 @@
 // Settings has its own controls and does not import another section's test implementation.
 const assert = require('node:assert/strict');
-const {run, state} = require('../fixtures/browser-session.cjs');
+const {run, state, observePendingValidation} = require('../fixtures/browser-session.cjs');
 
 const {layoutSuite} = require('../fixtures/ui-layout.cjs');
 const one={count:1};
@@ -138,8 +138,24 @@ async function checkNativeSettings({page},layout) {
   const excluded = page.locator('[data-support-form="add-date"]');
   const dateText = excluded.locator('.caffoot-uk-date-text');
   await dateText.waitFor();
+  const reason=excluded.locator('[name="reason"]'),submitDate=excluded.locator('button[type="submit"]');
+  await submitDate.click();
+  assert.ok(await dateText.evaluate(input=>input===document.activeElement));
+  assert.equal(await dateText.getAttribute('aria-invalid'),'true');
+  assert.match(await excluded.locator('.caffoot-uk-date-error').innerText(),/Enter a date/);
+  assert.equal(await reason.getAttribute('aria-invalid'),'true');
+  await reason.focus();
+  assert.equal(await dateText.getAttribute('aria-invalid'),'true');
+  assert.match(await excluded.locator('.caffoot-uk-date-error').innerText(),/Enter a date/);
+  await dateText.fill('31/02/2026');await submitDate.click();
+  assert.ok(await dateText.evaluate(input=>input===document.activeElement));
+  assert.match(await excluded.locator('.caffoot-uk-date-error').innerText(),/real calendar date/);
+  assert.equal(await reason.getAttribute('aria-invalid'),'true');
+  await reason.fill('Fictional reason');await reason.fill('');
   await layout?.measure(page,'dates');
   await dateText.fill('29/02/2024');
+  assert.equal(await excluded.locator('.caffoot-uk-date-error').innerText(),'');
+  assert.equal(await dateText.getAttribute('aria-invalid'),'false');
   await dateText.press('Tab');
   assert.equal(await excluded.locator('input[type="date"]').inputValue(), '2024-02-29');
   await excluded.locator('.caffoot-uk-date-trigger').click();
@@ -177,7 +193,7 @@ async function checkSettings(session) {
         .map(name=>['[name="'+name+'"]',{count:1,size:{height:42},css:{borderTopWidth:'1px'}}]))}),
     'smtp-insecure':smtpState({'#smtp-insecure-warning [type="checkbox"]':one}),
     'smtp-no-auth':smtpState({'[name="password"]:disabled':one}),
-    'smtp-invalid':smtpState({'[name="host"][aria-invalid="true"]':one,'.account-form-feedback':feedbackRule}),
+    'smtp-invalid':smtpState({'[name="host"][aria-invalid="true"]':one,'[name="fromEmail"][aria-invalid="true"]':one,'.account-form-feedback':{...feedbackRule,count:2}}),
     'smtp-test':panel('#smtp-test-form','[name="recipient"]',{'[type="submit"]':{text:'Send Test Email'}}),
     hours:panel('#support-working-hours-form','[data-support-day]',{
       '[data-support-day]':{count:7},'[type="time"]':{count:14},'[type="submit"]':action}),
@@ -293,14 +309,22 @@ async function checkSettings(session) {
   await sender.clear();
   const previousToast=await page.locator('#toast-message').textContent();
   await smtp.getByRole('button',{name:'Save Email Settings'}).click();
-  await smtp.locator('.account-form-feedback').waitFor();
+  await smtp.locator('.account-form-feedback').first().waitFor();
   await layout.measure(page,'smtp-invalid');
   assert.ok(await host.evaluate(field=>field===document.activeElement&&field.getAttribute('aria-invalid')==='true'));
-  assert.equal(await smtp.locator('.account-form-feedback').count(),1);
-  assert.notEqual(await sender.getAttribute('aria-invalid'),'true');
+  assert.equal(await smtp.locator('.account-form-feedback').count(),2);
+  assert.equal(await sender.getAttribute('aria-invalid'),'true');
+  const auth=smtp.locator('#smtp-auth'),authWasEnabled=await auth.isChecked();
+  await smtp.locator('label.toggle:has(#smtp-auth) .toggle-slider').click();
+  assert.equal(await host.getAttribute('aria-invalid'),'true');
+  assert.equal(await sender.getAttribute('aria-invalid'),'true');
+  assert.equal(await smtp.locator('.account-form-feedback').count(),2);
+  await smtp.locator('label.toggle:has(#smtp-auth) .toggle-slider').click();
+  assert.equal(await auth.isChecked(),authWasEnabled);
   assert.equal(await page.locator('#toast-message').textContent(),previousToast);
   await host.fill('mail.example.test');
-  assert.equal(await smtp.locator('.account-form-feedback').count(),0);
+  assert.equal(await smtp.locator('.account-form-feedback').count(),1);
+  assert.equal(await sender.getAttribute('aria-invalid'),'true');
   assert.notEqual(await host.getAttribute('aria-invalid'),'true');
   await smtp.getByRole('button',{name:'Save Email Settings'}).click();
   await smtp.locator('.account-form-feedback').waitFor();
@@ -335,8 +359,13 @@ async function checkSettings(session) {
   await categoryForm.locator('.account-form-feedback').filter({hasText:'A category with this name already exists'}).waitFor();
   await categoryName.clear();
   await categoryName.fill('Corrected category');
-  assert.equal(await categoryForm.locator('.account-form-feedback').count(),0);
-  await categoryName.clear();
+  const categoryError=categoryForm.locator('.account-form-feedback');
+  assert.equal(await categoryError.count(),1, 'The server must revalidate category uniqueness.');
+  await page.unroute('**/api/settings/service-desk');
+  await observePendingValidation(page, new URL('/api/settings/service-desk', page.url()).href,
+    () => categoryForm.getByRole('button',{name:'Add Category'}).click(), categoryError);
+  await categoryError.waitFor({state:'detached'});
+  await page.getByText('Category added.',{exact:true}).waitFor();
   await page.unroute('**/api/settings/service-desk');
   await page.locator('[data-support-action="rename-category"]').first().click();
   const rename = page.locator('.service-desk-settings dialog [name="name"]');
@@ -514,11 +543,11 @@ async function checkSettings(session) {
   assert.ok(await help.getByText(/Only the requester and authorised IT staff can see it/).isVisible());
   const links=await help.locator('a[href*="/blob/"]').evaluateAll(items=>items.map(link=>({href:link.href,target:link.target,rel:link.rel})));
   assert.ok(links.length>11);
-  assert.ok(links.every(link=>/\/blob\/[0-9a-f]{40}\/docs\/how-tos\/features-and-instructions\/v2\.3\.2\//.test(link.href)&&link.target==='_blank'&&link.rel.includes('noopener')));
+  assert.ok(links.every(link=>/\/blob\/[0-9a-f]{40}\/docs\/how-tos\/features-and-instructions\/v2\.3\.3\//.test(link.href)&&link.target==='_blank'&&link.rel.includes('noopener')));
   await page.getByRole('tab',{name:'About',exact:true}).click();
   const about=page.locator('.account-panel[data-section="about"]');
   assert.ok(await about.getByText('Free, open-source, self-hosted IT management for small businesses and home labs.',{exact:true}).isVisible());
-  assert.ok(await about.getByText('v2.3.2',{exact:true}).isVisible());
+  assert.ok(await about.getByText('v2.3.3',{exact:true}).isVisible());
   assert.ok(await about.getByRole('button',{name:'Software Licences'}).isVisible());
   await layout.measure(page,'about');
   layout.finish();
@@ -534,7 +563,17 @@ async function checkLifecycleSettings({page,context,address}) {
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(()=>switchTab('settings'));
+  await page.route('**/api/settings/features',route=>route.request().method()==='GET'?route.abort('failed'):route.continue());
   await page.locator('[data-action="select-settings-tab"][data-tab="features"]').click();
+  await page.getByText('Unable to load feature settings. Reload the page to try again.',{exact:true}).waitFor();
+  await page.unroute('**/api/settings/features');
+  await page.locator('[role="tab"][data-action="select-settings-tab"][data-tab="data"]').click();
+  await page.locator('[data-action="select-settings-tab"][data-tab="features"]').click();
+  await page.route('**/api/settings/lifecycle',route=>route.request().method()==='GET'?route.abort('failed'):route.continue());
+  await page.locator('[data-action="open-lifecycle-settings"]').click();
+  await page.getByText('Unable to open Lifecycle Settings. Try again.',{exact:true}).waitFor();
+  await page.unroute('**/api/settings/lifecycle');
+  await page.locator('#toast[data-notification-type="error"]:not(.opacity-0)').waitFor({state:'detached'});
   await page.locator('[data-action="open-lifecycle-settings"]').click();
   const lifecycle=extra=>panel('#lifecycle-settings-form','[name="warrantyDays"]',{
     '[data-type-name="Desktop"]':one,'[type="submit"]':action,...extra});
@@ -550,6 +589,15 @@ async function checkLifecycleSettings({page,context,address}) {
   assert.equal(await lifespan.getAttribute('aria-label'),'Workstation PC lifespan in years');
   await layout.measure(page,'lifecycle');
   const toast=await page.locator('#toast-message').textContent();
+  const replacement=form.locator('[name="replacementDays"]');
+  await warning.fill('3651');await replacement.fill('-1');await lifespan.fill('101');
+  await submit.click();
+  for(const field of [warning,replacement,lifespan])assert.equal(await field.getAttribute('aria-invalid'),'true');
+  assert.ok(await warning.evaluate(el=>el===document.activeElement));
+  await warning.fill('0');assert.equal(await warning.getAttribute('aria-invalid'),null);
+  assert.equal(await replacement.getAttribute('aria-invalid'),'true');assert.equal(await lifespan.getAttribute('aria-invalid'),'true');
+  await replacement.fill('0');await lifespan.fill('4');
+  assert.equal(await form.locator('[aria-invalid="true"]').count(),0);
   await warning.fill('3651');
   await submit.click();
   assert.equal(await warning.getAttribute('aria-describedby'),'lifecycle-settings-feedback');
@@ -585,7 +633,59 @@ async function checkLifecycleSettings({page,context,address}) {
 }
 
 module.exports.runNative = () => run(checkNativeSettings).then(()=>run(checkEmailSettingsTabs));
+module.exports.checkNativeSettings=checkNativeSettings;
 module.exports.checkEmailSettingsTabs=checkEmailSettingsTabs;
 module.exports.checkLifecycleSettings = checkLifecycleSettings;
+async function checkSupportValidationConsumer({page,context,address,errors}){
+ const before=(await(await context.request.get(address+'/api/settings/service-desk')).json()).serviceDesk;
+ await page.evaluate(()=>switchTab('settings'));
+ await page.locator('[data-action="select-settings-tab"][data-tab="service-desk"]').click();
+ const form=page.locator('#support-working-hours-form');
+ await form.locator('[name="enabled"]').first().waitFor();
+ let writes=0;
+ const observe=request=>{if(request.url()===address+'/api/settings/service-desk'&&request.method()==='POST')writes++;};
+ page.on('request',observe);
+ for(const theme of ['light','dark'])for(const width of [1440,390,320]){
+  await page.setViewportSize({width,height:950});
+  await page.evaluate(theme=>{localStorage.setItem('caffoot_theme_preference',theme);caffootApplyTheme();},theme);
+  const row=form.locator('[data-support-day]').first(),second=form.locator('[data-support-day]').nth(1);
+  for(const day of [row,second]){
+   await day.locator('[name="enabled"]').check();
+   await day.locator('[name="start"]').fill('18:00');await day.locator('[name="end"]').fill('09:00');
+  }
+  await form.locator('[type="submit"]').click();
+  const error=form.locator('.account-form-feedback');await error.first().waitFor();
+  assert.equal(await error.count(),2);
+  assert.equal(await page.locator('#toast[data-notification-type="error"]:not(.opacity-0)').count(),0,'Each invalid day has one associated message');
+  for(const day of [row,second]){
+   const end=day.locator('[name="end"]');
+   assert.equal(await end.getAttribute('aria-invalid'),'true');
+   assert.equal(await end.getAttribute('data-validation-invalid'),'');
+   assert.ok(await end.evaluate(el=>document.getElementById(el.getAttribute('aria-describedby'))?.previousElementSibling===el.closest('[data-support-day]')));
+  }
+  assert.ok(await row.locator('[name="end"]').evaluate(el=>el===document.activeElement));
+  const appearance=await error.evaluateAll(nodes=>nodes.map(node=>({marked:node.hasAttribute('data-validation-message'),colour:getComputedStyle(node).color,visible:node.getClientRects().length>0})));
+  assert.ok(appearance.every(item=>item.marked&&item.visible&&item.colour===(theme==='dark'?'rgb(254, 205, 211)':'rgb(165, 38, 38)')));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await row.locator('[name="end"]').fill('19:00');
+  assert.equal(await error.count(),1);
+  assert.equal(await row.locator('[name="end"]').getAttribute('aria-invalid'),null);
+  assert.equal(await second.locator('[name="end"]').getAttribute('aria-invalid'),'true');
+  await second.locator('[name="enabled"]').uncheck();
+  assert.equal(await error.count(),0);
+  assert.equal(await second.locator('[name="end"]').getAttribute('aria-invalid'),null);
+  assert.equal(writes,0);
+  assert.deepEqual(errors,[],'Correcting a rejected working-hours row must not throw');
+  assert.deepEqual((await(await context.request.get(address+'/api/settings/service-desk')).json()).serviceDesk,before,'Validation correction must not save settings');
+  await row.locator('[name="end"]').fill('00:00');
+  await form.locator('[type="submit"]').click();await error.waitFor();
+  await form.locator('[type="reset"]').click();assert.equal(await error.count(),0);
+  assert.equal(writes,0);
+  console.log('Shared working-hours validation consumer passed: '+theme+' '+width+' px');
+ }
+ page.off('request',observe);
+}
+module.exports.checkSupportValidationConsumer=checkSupportValidationConsumer;
 if (require.main === module) run(checkEmailSettingsTabs).then(()=>run(checkSettings)).then(()=>run(checkLifecycleSettings))
+  .then(()=>run(checkSupportValidationConsumer))
   .catch(error => {console.error(error); process.exitCode = 1;});

@@ -173,3 +173,25 @@ async function checkResponsiveTabStrip(page,strip,{narrowRows,naturalWrap=false,
 }
 
 module.exports = {run, mfaCode, state, persisted, checkResponsiveTabStrip};
+
+// Pause a genuine request before it reaches the disposable application.
+async function observePendingValidation(page, url, submit, feedback) {
+  let release, finish;
+  const gate=new Promise(resolve=>{release=resolve;});
+  const forwarded=new Promise(resolve=>{finish=resolve;});
+  const routed=page.waitForRequest(r=>r.url()===url&&r.method()==='POST');
+  await page.route(url,async route=>{
+    await gate;
+    try{await route.continue();}
+    finally{finish();}
+  },{times:1});
+  await submit();
+  await routed;
+  try{
+    assert.ok(await feedback.isVisible(),'Validation stays visible until the real request is rechecked.');
+  } finally{
+    release();
+    await forwarded;
+  }
+}
+module.exports.observePendingValidation=observePendingValidation;

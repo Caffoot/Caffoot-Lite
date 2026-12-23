@@ -7,14 +7,14 @@ from uuid import uuid4
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
 from backend.advanced_inventory_storage import active_records
 from backend.collection_saves import change_inventory_record
-from backend.device_saves import create_device, delete_reserved_device, save_reserved_device
+from backend.device_saves import create_device
 from backend.inventory import reconstruct_inventory
 from backend.inventory_projection import project_inventory_response
 from backend.ipam_saves import change_bulk_allocations, change_independent_allocation
 from backend.mfa import code_at, new_secret
 from backend.permissions import create_user
 from backend.schema import initialise_database
-from enabled_inventory import enable_inventory_features
+from enabled_inventory import DeviceReservationFixtures, enable_inventory_features
 
 
 def new_id():
@@ -35,6 +35,7 @@ class NetworkServiceTests(unittest.TestCase):
         self.device = dict(id='dns-router', name='Private Device label', type='Router', mountType='Desktop',
                            location='Unknown', primaryIp='198.51.100.53')
         create_device(self.db, self.actor, self.device)
+        self.reservations = DeviceReservationFixtures(self.db, None)
 
     def add_subnet(self, identity, cidr):
         record = dict(id=identity, name=identity, cidr=cidr, gatewayState='none', purpose='LAN')
@@ -48,11 +49,7 @@ class NetworkServiceTests(unittest.TestCase):
             service_edit={'expected':expected, 'dnsServers':list(dns), 'dhcpServers':list(dhcp)})
 
     def reserve(self, record):
-        revision = self.db.execute('SELECT revision FROM inventory_devices WHERE id=?', (record['id'],)).fetchone()[0]
-        self.db.execute('INSERT OR REPLACE INTO device_edit_reservations VALUES(?,?,?,?)',
-                        (record['id'], self.actor, int(time.time())+120, revision))
-        self.db.commit()
-        return revision
+        return self.reservations.reserve(record["id"], self.actor)
 
     def test_cross_network_services_order_projection_and_explicit_unlink(self):
         link = dict(id=new_id(), type='device', deviceId=self.device['id'],
@@ -91,18 +88,18 @@ class NetworkServiceTests(unittest.TestCase):
         revision = self.reserve(self.device)
         before = list(self.db.iterdump())
         with self.assertRaisesRegex(ValueError, 'unlink or replace'):
-            save_reserved_device(self.db, self.actor, self.device['id'], revision,
+            self.reservations.save(self.db, self.actor, self.device['id'], revision,
                                  dict(self.device, primaryIp='198.51.100.54'))
         self.assertEqual(list(self.db.iterdump()), before)
         with self.assertRaisesRegex(ValueError, 'unlink or replace'):
-            delete_reserved_device(self.db, self.actor, self.device['id'], revision)
+            self.reservations.delete(self.db, self.actor, self.device['id'], revision)
         saved_name = 'Renamed Device'
-        save_reserved_device(self.db, self.actor, self.device['id'], revision, dict(self.device,name=saved_name))
+        self.reservations.save(self.db, self.actor, self.device['id'], revision, dict(self.device,name=saved_name))
         self.assertEqual(active_records(reconstruct_inventory(self.db),'subnets')['office'], services)
         self.edit_services(services, [external_saved, dict(id=linked['id'], type='external',
                                                          label=saved_name, address=linked['address'])], services['dhcpServers'])
         revision = self.reserve(self.device)
-        save_reserved_device(self.db, self.actor, self.device['id'], revision,
+        self.reservations.save(self.db, self.actor, self.device['id'], revision,
                              dict(self.device,name=saved_name,primaryIp='198.51.100.54'))
 
     def test_honeypot_is_explicit_and_never_follows_allocation_release(self):
@@ -122,11 +119,11 @@ class NetworkServiceTests(unittest.TestCase):
                                           designation={'expected':False,'enabled':False})
         revision = self.reserve(self.device)
         with self.assertRaisesRegex(ValueError,'clear the honeypot'):
-            delete_reserved_device(self.db, self.actor, self.device['id'], revision)
+            self.reservations.delete(self.db, self.actor, self.device['id'], revision)
         change_independent_allocation(self.db, self.actor, ip, allocation, expected=allocation,
                                       designation={'expected':True,'enabled':False})
         self.assertEqual(reconstruct_inventory(self.db)['ipAllocations'][ip]['honeypot'], 'legacy marker')
-        delete_reserved_device(self.db, self.actor, self.device['id'], revision)
+        self.reservations.delete(self.db, self.actor, self.device['id'], revision)
         free = reconstruct_inventory(self.db)['ipAllocations'][ip]
         self.assertEqual(free['status'], 'Available')
         with self.assertRaisesRegex(ValueError,'recorded assigned or reserved'):
@@ -154,15 +151,15 @@ class NetworkServiceTests(unittest.TestCase):
         saved = next(record for record in reconstruct_inventory(self.db)['devices'] if record['id']=='basic')
         revision = self.reserve(saved)
         edit = dict(identity=saved['primaryIp'], address=saved['primaryIp'], expected=False, enabled=True)
-        save_reserved_device(self.db,self.actor,'basic',revision,saved,honeypot_edits=[edit])
+        self.reservations.save(self.db,self.actor,'basic',revision,saved,honeypot_edits=[edit])
         active = reconstruct_inventory(self.db)
         self.assertEqual(active_records(active,'devices')['basic']['honeypots'], {'203.0.113.5':'203.0.113.5'})
         self.assertNotIn('203.0.113.5', active['ipAllocations'])
         revision = self.reserve(saved)
         with self.assertRaisesRegex(ValueError,'clear the honeypot'):
-            save_reserved_device(self.db,self.actor,'basic',revision,dict(saved,primaryIp='203.0.113.6'))
-        save_reserved_device(self.db,self.actor,'basic',revision,saved,
+            self.reservations.save(self.db,self.actor,'basic',revision,dict(saved,primaryIp='203.0.113.6'))
+        self.reservations.save(self.db,self.actor,'basic',revision,saved,
                              honeypot_edits=[dict(edit,expected=True,enabled=False)])
         revision = self.reserve(saved)
-        delete_reserved_device(self.db,self.actor,'basic',revision)
+        self.reservations.delete(self.db,self.actor,'basic',revision)
         self.assertNotIn('basic',active_records(reconstruct_inventory(self.db),'devices'))

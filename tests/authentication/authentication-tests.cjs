@@ -13,6 +13,13 @@ function entry(required,rules,role) {
   return screen('#form',required,{'label.field':label,'#submit':action,...rules},role);
 }
 
+async function assertAuthError(field,message){
+  assert.equal(await field.getAttribute('aria-invalid'),'true');
+  const actual=await field.evaluate(input=>(input.getAttribute('aria-describedby')||'').split(/\s+/)
+    .map(id=>document.getElementById(id)).filter(el=>el?.matches('.auth-field-error:not([hidden])')&&el.textContent.trim()).map(el=>el.textContent));
+  assert.deepEqual(actual,[message]);
+}
+
 async function checkAuthentication({page, address, python, tmp}) {
   const owner='first administrator', staff='temporary password holder';
   const mfa={'#code':one,'#credentials':{present:1,count:0}};
@@ -77,14 +84,34 @@ with sqlite3.connect(sys.argv[1]) as db:
   await page.locator('#submit').click();
   assert.match(await page.locator('#message').innerText(), /passwords do not match/);
   await layout.measure(page,'mismatch');
-  await page.locator('#confirm-password').fill('Fictional setup password!');
+  let setupPosts=0;const countSetup=request=>{if(request.method()==='POST'&&request.url().endsWith('/api/setup'))setupPosts++;};
+  page.on('request',countSetup);
+  const confirmation=page.locator('#confirm-password'),password=page.locator('#password');
+  await confirmation.fill('');await page.locator('#submit').click();
+  await assertAuthError(confirmation,'Complete this required field.');
+  assert.equal(await page.locator('#message').textContent(),'');
+  await confirmation.fill('Mismatch');await page.locator('#submit').click();
+  await assertAuthError(confirmation,'The passwords do not match.');
+  await password.fill('');await page.locator('#submit').click();
+  await assertAuthError(password,'Complete this required field.');
+  assert.equal(await confirmation.getAttribute('aria-invalid'),null);
+  await password.fill('Fictional setup password!');
+  await confirmation.fill('Fictional setup password!');
+  assert.equal(await password.getAttribute('aria-invalid'),null);
+  assert.equal(await confirmation.getAttribute('aria-invalid'),null);
+  assert.equal(setupPosts,0);page.off('request',countSetup);
   await page.locator('#submit').click();
   await page.locator('#enrolment details.key > summary').click();
   await page.locator('#secret').filter({hasText: /[A-Z2-7]{32}/}).waitFor();
   const secret = await page.locator('#secret').innerText();
   await layout.measure(page,'enrol');
   assert.ok(await page.getByRole('img', {name: 'Authenticator setup QR code', exact: true}).isVisible());
-  await page.locator('#code').fill(mfaCode(secret));
+  await page.locator('#code').fill('12');
+  await page.locator('#submit').click();
+  assert.equal(await page.locator('#code').getAttribute('aria-invalid'),'true');
+  assert.match(await page.locator('#form-required-code').textContent(),/six-digit authenticator code/);
+  await page.locator('#code').fill('123');assert.equal(await page.locator('#code').getAttribute('aria-invalid'),'true');
+  await page.locator('#code').fill(mfaCode(secret));assert.equal(await page.locator('#code').getAttribute('aria-invalid'),null);
   await page.locator('#submit').click();
   await page.locator('#setup-complete').waitFor();
   await layout.measure(page,'complete');
@@ -132,6 +159,32 @@ with sqlite3.connect(sys.argv[1]) as db:
   await page.locator('#recovery-confirm-form').waitFor();
   assert.match(await page.locator('#recovery-message').innerText(), /If recovery is available/);
   await layout.measure(page,'confirm');
+  const recoveryForm=page.locator('#recovery-confirm-form'),token=recoveryForm.locator('[name="token"]');
+  let confirmPosts=0;
+  await page.route('**/api/recovery/confirm',route=>{confirmPosts++;return route.abort('failed');});
+  await token.fill('12');await recoveryForm.locator('button[type="submit"]').click();
+  assert.equal(await token.getAttribute('aria-invalid'),'true');assert.ok(await token.evaluate(el=>el===document.activeElement));
+  assert.match(await recoveryForm.locator('.auth-field-error').first().textContent(),/eight-digit recovery code/);
+  for(const name of ['password','confirmPassword'])assert.equal(await recoveryForm.locator('[name="'+name+'"]').getAttribute('aria-invalid'),'true');
+  await token.fill('123');assert.equal(await token.getAttribute('aria-invalid'),'true');
+  await token.fill('12345678');assert.equal(await token.getAttribute('aria-invalid'),null);assert.equal(confirmPosts,0);
+  const recoveryPassword=recoveryForm.locator('[name="password"]'),recoveryConfirmation=recoveryForm.locator('[name="confirmPassword"]');
+  await recoveryPassword.fill('Fictional password');await recoveryConfirmation.fill('Mismatch');
+  await recoveryForm.locator('button[type="submit"]').click();
+  await assertAuthError(recoveryConfirmation,'The passwords do not match.');
+  await recoveryConfirmation.fill('');await token.fill('123');
+  await recoveryForm.locator('button[type="submit"]').click();
+  await assertAuthError(recoveryConfirmation,'Complete this required field.');
+  await assertAuthError(token,'Enter the eight-digit recovery code.');
+  assert.equal(await recoveryForm.locator('#recovery-confirm-password-error').isHidden(),true);
+  assert.ok(await token.evaluate(el=>el===document.activeElement));
+  await recoveryConfirmation.fill('Fictional password');
+  assert.equal(await recoveryConfirmation.getAttribute('aria-invalid'),null);
+  assert.equal(await recoveryConfirmation.getAttribute('aria-describedby'),'recovery-message');
+  await assertAuthError(token,'Enter the eight-digit recovery code.');
+  assert.equal(confirmPosts,0);
+  assert.equal(await recoveryForm.locator('[name="mfa_code"]').getAttribute('pattern'),null);
+  await page.unroute('**/api/recovery/confirm');
   await page.locator('#recovery-back').click();
   assert.ok(await page.locator('#recovery-confirm-form').isHidden());
   assert.equal(await page.locator('#recovery-confirm-form [name="token"]').inputValue(), '');
@@ -152,7 +205,15 @@ with sqlite3.connect(sys.argv[1]) as db:
   await page.locator('#submit').click();
   assert.match(await page.locator('#message').innerText(), /passwords do not match/);
   await layout.measure(page,'temporary-invalid');
-  await page.locator('#confirm-new-password').fill('Fictional replacement password');
+  const temporaryConfirmation=page.locator('#confirm-new-password');
+  await assertAuthError(temporaryConfirmation,'The passwords do not match.');
+  let changePosts=0;const countChange=request=>{if(request.method()==='POST'&&request.url().endsWith('/api/login/change-password'))changePosts++;};
+  page.on('request',countChange);
+  await temporaryConfirmation.fill('');await page.locator('#submit').click();
+  await assertAuthError(temporaryConfirmation,'Complete this required field.');
+  assert.equal(await page.locator('#message').textContent(),'');
+  assert.equal(changePosts,0);page.off('request',countChange);
+  await temporaryConfirmation.fill('Fictional replacement password');assert.equal(await temporaryConfirmation.getAttribute('aria-invalid'),null);
   await page.locator('#submit').click();
   await page.waitForFunction(() => document.getElementById('message').textContent.includes('Password changed successfully'));
   assert.equal(await page.locator('#new-password').inputValue(), '');

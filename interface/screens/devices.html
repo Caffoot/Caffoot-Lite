@@ -18,15 +18,15 @@
 
 <!-- interface-template:devices/render-hardware-metric-1 --><div class="intelligence-metric"><div class="metric-top"><span class="metric-label">{{slot:0}} Recorded</span><span class="metric-ico {{slot:1}}"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><use href="#{{slot:2}}"></use></svg></span></div><div class="metric-number">{{slot:3}}</div><div class="metric-caption">{{slot:4}}% of inventory</div></div><!-- /interface-template -->
 
-<!-- interface-template:devices/render-hardware-chart-1 --><button type="button" class="intelligence-chart-row" data-action="device-hardware-drilldown" data-field="{{slot:0}}" data-value="{{slot:1}}" aria-label="View {{slot:2}} devices for {{slot:3}}"><div class="intelligence-chart-label"><span>{{slot:4}}</span><strong>{{slot:5}}</strong></div><div class="intelligence-track"><div class="intelligence-fill {{slot:6}}" style="width:{{slot:7}}%"></div></div></button><!-- /interface-template -->
+<!-- interface-template:devices/render-hardware-chart-1 --><button type="button" class="intelligence-chart-row" data-action="device-hardware-drilldown" data-field="{{slot:0}}" data-value="{{slot:1}}" aria-label="View {{slot:2}} for {{slot:3}}"><div class="intelligence-chart-label"><span>{{slot:4}}</span><strong>{{slot:5}}</strong></div><div class="intelligence-track"><div class="intelligence-fill {{slot:6}}" style="width:{{slot:7}}%"></div></div></button><!-- /interface-template -->
 
-<!-- interface-template:devices/render-device-insight-chart-1 --><button type="button" class="intelligence-chart-row" {{slot:0}} aria-label="View {{slot:1}} devices for {{slot:2}}"><div class="intelligence-chart-label"><span>{{slot:3}}</span><strong>{{slot:4}}</strong></div><div class="intelligence-track"><div class="intelligence-fill orange" style="width:{{slot:5}}%"></div></div></button><!-- /interface-template -->
+<!-- interface-template:devices/render-device-insight-chart-1 --><button type="button" class="intelligence-chart-row" {{slot:0}} aria-label="View {{slot:1}} for {{slot:2}}"><div class="intelligence-chart-label"><span>{{slot:3}}</span><strong>{{slot:4}}</strong></div><div class="intelligence-track"><div class="intelligence-fill orange" style="width:{{slot:5}}%"></div></div></button><!-- /interface-template -->
 
 <!-- interface-template:devices/render-device-quality-cards-1 --><button class="intelligence-quality-card" data-action="device-intelligence-drilldown" data-kind="missing" data-value="{{slot:0}}" type="button"><span class="quality-title">{{slot:1}}</span><span class="quality-number {{slot:3}}">{{slot:2}}</span><span class="quality-caption">Open Filtered Inventory</span></button><!-- /interface-template -->
 
 <!-- interface-template:devices/render-devices-html-1 --><div class="intelligence-metric"><div class="metric-top"><span class="metric-label">{{slot:0}}</span><span class="metric-ico {{slot:3}}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><use href="#{{slot:1}}"></use></svg></span></div><div class="metric-number">{{slot:2}}</div><div class="metric-caption">{{slot:4}}</div></div><!-- /interface-template -->
 
-<!-- interface-template:devices/render-devices-html-2 --><button type="button" data-action="device-intelligence-drilldown" data-kind="{{slot:0}}" data-value="{{slot:1}}" class="intelligence-chart-row" aria-label="{{slot:2}}: {{slot:3}} devices"><div class="intelligence-chart-label"><span>{{slot:4}}</span><strong>{{slot:5}}</strong></div><div class="intelligence-track"><div class="intelligence-fill {{slot:6}}" style="width:{{slot:7}}%"></div></div></button><!-- /interface-template -->
+<!-- interface-template:devices/render-devices-html-2 --><button type="button" data-action="device-intelligence-drilldown" data-kind="{{slot:0}}" data-value="{{slot:1}}" class="intelligence-chart-row" aria-label="{{slot:2}}: {{slot:3}}"><div class="intelligence-chart-label"><span>{{slot:4}}</span><strong>{{slot:5}}</strong></div><div class="intelligence-track"><div class="intelligence-fill {{slot:6}}" style="width:{{slot:7}}%"></div></div></button><!-- /interface-template -->
 
 <!-- interface-template:devices/render-devices-html-3 --><article class="intelligence-card"><div class="intelligence-card-head"><span class="iconwrap {{slot:0}}"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><use href="{{slot:1}}"></use></svg></span><div><h3>{{slot:2}}</h3><p>{{slot:3}}</p></div></div><div class="divider"></div><div class="intelligence-chart">{{slot:4}}</div></article><!-- /interface-template -->
 
@@ -49,36 +49,6 @@
                                     <!-- /interface-template -->
 
 <!-- interface-template:devices/render-devices-html-5 --><tr><td colspan="{{slot:5}}" class="device-empty"><div ><strong>{{slot:0}}</strong><p>{{slot:1}}</p><button type="button" class="{{slot:4}}" data-action="{{slot:2}}">{{slot:3}}</button></div></td></tr><!-- /interface-template -->
-
-<!-- interface-template:devices/render-devices-html-6 --><div class="intelligence-metric"><div class="metric-top"><span class="metric-label">{{slot:0}}</span><span class="metric-ico"><i class="fa-solid {{slot:1}}" aria-hidden="true"></i></span></div><div class="metric-number">{{slot:2}}</div><div class="metric-caption">{{slot:3}}</div></div><!-- /interface-template -->
-
-<!-- interface-template:devices/render-devices-html-7 --><div class="catalog-record" data-catalog-row="{{slot:0}}" data-filter-text="{{slot:1}}">
-      <div class="record-main"><strong>{{slot:2}}</strong>{{slot:3}}<p>{{slot:4}} device{{slot:5}} in inventory</p></div>
-      <div class="record-controls"><button type="button" data-action="open-catalogue-details" data-kind="{{slot:6}}" data-name="{{slot:7}}" class="btn btn-outline mini-btn">View Devices</button></div>
-    </div><!-- /interface-template -->
-
-<!-- interface-template:devices/render-devices-html-8 --><div class="catalog-header">
-  <div class="catalog-intro">
-    <span class="iconwrap orange" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24"><use href="#i-grid"></use></svg></span>
-    <div><h2>{{slot:0}}</h2><p>{{slot:1}}</p></div>
-  </div>
-  <button type="button" class="{{slot:4}}" data-action="{{slot:2}}">Manage {{slot:3}}</button>
-</div>
-<div class="intelligence-grid catalog-kpis">
-  {{slot:4}}
-</div>
-<div class="catalog-card">
-  <div class="catalog-card-top"><div><h3>{{slot:5}}</h3><p>Select a category to open the matching devices in Inventory.</p></div></div>
-  <div class="catalog-toolbar">
-    <label class="catalog-search"><span>{{slot:6}}</span><input type="search" class="catalog-search-input" data-catalogue-search="{{slot:7}}" autocomplete="off" placeholder="{{slot:8}}"></label>
-    <button type="button" class="btn btn-outline catalog-clear" data-action="clear-catalogue-list-search" data-catalogue="{{slot:9}}">Clear Filters</button>
-  </div>
-  <div class="catalog-list" data-catalog-list="{{slot:10}}">
-    {{slot:11}}
-  </div>
-  <p class="catalog-count" data-catalogue-count="{{slot:12}}" aria-live="polite">Showing {{slot:13}} categories</p>
-</div>
-<p class="catalog-aside-note">Add, rename or delete {{slot:14}}. Unknown entries are protected and any change to an in-use category requires confirmation.</p><!-- /interface-template -->
 
 <!-- interface-template:devices/render-devices-html-9 -->
                 <div class="device-devices">
@@ -124,8 +94,8 @@
                         <article class="intelligence-card intelligence-section"><div class="intelligence-card-head"><span class="iconwrap orange"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="18"><use href="#i-info"></use></svg></span><div><h3>Devices With Archived Software</h3><p>Preserved inventory references to software removed from the catalogue.</p></div></div><div class="divider"></div><div id="insight-archived">{{slot:26}}</div></article>
                         </div>
                         <div class="intelligence-panel" data-insight-panel="quality" {{slot:27}}>
-                        <article class="intelligence-card" style="margin-bottom:16px"><div class="intelligence-card-head"><span class="iconwrap orange"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="18"><use href="#i-shield"></use></svg></span><div><h3>Inventory Completeness</h3><p>Useful documentation gaps in current records. A Device may appear in more than one reason count.</p></div></div><div class="divider"></div><div class="intelligence-breakdown" id="insight-quality" style="margin-bottom:0">{{slot:28}}</div></article>
-                        <div class="intelligence-overview-box"><span>Select a category to identify the affected example devices.</span><button class="btn btn-outline" data-action="sidebar-devices-inventory" type="button">View Device Inventory</button></div>
+                        <article class="intelligence-card" style="margin-bottom:16px"><div class="intelligence-card-head"><span class="iconwrap orange"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="18"><use href="#i-shield"></use></svg></span><div><h3>Inventory Completeness</h3><p>Find device records that are missing information. A device may appear in more than one category.</p></div></div><div class="divider"></div><div class="intelligence-breakdown" id="insight-quality" style="margin-bottom:0">{{slot:28}}</div></article>
+                        <div class="intelligence-overview-box"><span>Select a category to see the affected devices.</span><button class="btn btn-outline" data-action="sidebar-devices-inventory" type="button">View Device Inventory</button></div>
                         </div>
                                             </section>
                     <!-- interface-include:device-inventory/page -->

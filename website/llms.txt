@@ -2,7 +2,7 @@
 
 [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases). [Release notes](https://github.com/Caffoot/Caffoot-Lite/blob/v@@APPLICATION_VERSION@@/docs/historical/release-notes/Release-Notes-v@@APPLICATION_VERSION@@.md).
 
-Free, open-source, self-hosted IT management software for small businesses, IT teams and homelabs. Keep infrastructure, people, equipment and support work together.
+Free, open-source, self-hosted IT management software for small businesses, IT teams and home labs. Keep infrastructure, people, equipment and support work together.
 
 ## Release Status And Limitations
 
@@ -37,7 +37,7 @@ Audit Trail and legacy JSON inventory import are not complete Docker backups.
 - [Receive Stock And Stock Inventory](https://caffoot.co.uk/documentation/it-assets-stock-intake/): Receive deliveries and inspect stock readiness.
 - [Import Legacy Inventory Or Upgrade Docker](https://caffoot.co.uk/documentation/legacy-import-and-docker-upgrade/): Understand legacy import, upgrade rehearsals and complete-installation recovery.
 - [Network Racks](https://caffoot.co.uk/documentation/network-racks/): Document rack elevations, equipment placement, shelves, capacity and accessory removal.
-- [Optional Features, Basic IPv4 And Link To IPAM](https://caffoot.co.uk/documentation/optional-features-and-link-to-ipam/): Enable optional sections and explicitly link basic IPv4 addresses to IPAM.
+- [Optional Features, Basic IPv4 And IPv6, And Link To IPAM](https://caffoot.co.uk/documentation/optional-features-and-link-to-ipam/): Enable optional sections, record basic IPv4 or IPv6 addresses and link eligible addresses to IPAM.
 - [Personal Details In Manage Permissions](https://caffoot.co.uk/documentation/personal-details/): Save or discard Personal Details edits in Manage Permissions.
 - [Roles, Section Permissions And MFA](https://caffoot.co.uk/documentation/roles-section-permissions-and-mfa/): Understand roles, overrides, MFA and account recovery.
 - [Administer The Service Desk](https://caffoot.co.uk/documentation/service-desk-administration/): Configure access, working hours, categories and email settings.

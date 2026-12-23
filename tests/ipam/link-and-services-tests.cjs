@@ -204,6 +204,21 @@ async function checkServiceAddressContainment({page}){
  await page.locator('#sub-optional-details > summary').click();
  await page.locator('#sub-network-services > summary').click();
  const expectedLabel=longServiceDeviceName+' · '+serviceDeviceAddress;
+ for(const [kind,label] of [['dhcpServers','DHCP'],['dnsServers','DNS']]){
+  const group=page.locator('[data-service-kind="'+kind+'"]');
+  await group.getByRole('button',{name:'Add '+label+' Server',exact:true}).click();
+  await group.locator('[data-field="address"]').fill('bad');
+ }
+ await page.locator('form[data-form-action="subnet"]').evaluate(form=>form.requestSubmit());
+ for(const kind of ['dhcpServers','dnsServers']){
+   const field=page.locator('[data-service-kind="'+kind+'"] [data-field="address"]');
+   assert.equal(await field.getAttribute('aria-invalid'),'true');
+ }
+ const dhcp=page.locator('[data-service-kind="dhcpServers"] [data-field="address"]');
+ await dhcp.fill('192.0.2.1');assert.equal(await dhcp.getAttribute('aria-invalid'),null);
+ assert.equal(await page.locator('[data-service-kind="dnsServers"] [data-field="address"]').getAttribute('aria-invalid'),'true');
+ for(const kind of ['dhcpServers','dnsServers'])await page.locator('[data-service-kind="'+kind+'"]').getByRole('button',{name:'Remove Server'}).click();
+ assert.deepEqual(await state(page),before);
  const links=[];
  for(const [kind,label] of [['dhcpServers','DHCP'],['dnsServers','DNS']]){
   const group=page.locator('[data-service-kind="'+kind+'"]');

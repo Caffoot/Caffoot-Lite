@@ -117,7 +117,7 @@ def send_ticket_email(database_path, origin, ticket_id, notification):
             connection.execute('BEGIN')
             ticket = connection.execute(f"""
                 SELECT CASE WHEN ticket.ticket_kind='general' THEN 'General IT Request'
-                            ELSE {TICKET_EQUIPMENT_LABEL} END
+                            ELSE {TICKET_EQUIPMENT_LABEL} END, ticket.ticket_kind
                 FROM service_desk_tickets ticket WHERE ticket.id=?
             """, (ticket_id,)).fetchone()
             if ticket is None:
@@ -164,7 +164,7 @@ def send_ticket_email(database_path, origin, ticket_id, notification):
             address = recipient.strip().casefold()
             if address in sent_addresses:
                 continue
-            mail = render_ticket_email(template_id, wording, branding, values)
+            mail = render_ticket_email(template_id, wording, branding, values, general_request=ticket[1] == 'general')
             try:
                 deliver_email(smtp, recipient, mail['subject'], mail['text'],
                               html=mail['html'], logo=branding['logo'])

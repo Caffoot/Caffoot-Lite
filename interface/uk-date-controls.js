@@ -71,7 +71,7 @@
 
   function fieldLabel(native) {
     const parent = native.closest('.device-review-field,.record-form-field');
-    const label = parent ? parent.querySelector('label') : null;
+    const label = native.closest('label') || (native.id ? [...(native.labels || [])][0] : null) || parent?.querySelector('label');
     return label ? label.textContent.trim() : native.getAttribute('aria-label') || 'Date';
   }
 
@@ -97,8 +97,9 @@
     }
     const message = errorFor(record);
     text.setCustomValidity(message);
-    text.setAttribute('aria-invalid', String(!!message && !!raw));
-    record.error.textContent = message && raw ? message : '';
+    const showError = !!message && (!!raw || !!record.error.textContent);
+    text.setAttribute('aria-invalid', String(text.hasAttribute('data-validation-invalid') || showError));
+    record.error.textContent = showError ? message : '';
     const iso = toIso(raw);
     const source = record.native;
     const before = source.value;
@@ -120,7 +121,7 @@
     if (!force && record.text.validity.customError && !record.native.value) return;
     record.text.value = toUk(record.native.value);
     record.text.setCustomValidity('');
-    record.text.setAttribute('aria-invalid', 'false');
+    record.text.setAttribute('aria-invalid', String(record.text.hasAttribute('data-validation-invalid')));
     record.error.textContent = '';
   }
 
@@ -136,6 +137,7 @@
 
   function validate(root) {
     sync(root);
+    let first=null;
     for (const record of all) {
       if (!record.native.isConnected) {
         all.delete(record);
@@ -143,12 +145,13 @@
       }
       if (root && root !== record.native && !root.contains(record.native)) continue;
       if (record.text.matches(':disabled')) continue;
-      if (!applyText(record, false) || !record.text.checkValidity()) {
-        record.text.reportValidity();
-        record.text.focus();
-        return false;
+      if (!applyText(record, false) || !record.text.validity.valid) {
+        record.error.textContent=errorFor(record);
+        record.text.setAttribute('aria-invalid','true');
+        first??=record;
       }
     }
+    if(first){first.text.reportValidity();first.text.focus();return false;}
     return true;
   }
 
@@ -226,7 +229,11 @@
     previous.addEventListener('click', () => stepMonth(-1));
     next.addEventListener('click', () => stepMonth(1));
     header.append(previous,heading,next);
-    container.append(header);
+    const keyboardHelp=document.createElement('p');
+    keyboardHelp.className='visually-hidden';
+    keyboardHelp.id=container.id+'-keyboard-help';
+    keyboardHelp.textContent='Use the arrow keys to move between dates. Page Up and Page Down change month; hold Shift to change year.';
+    container.append(header,keyboardHelp);
 
     const weekdays = document.createElement('div');
     weekdays.className = 'caffoot-uk-date-weekdays';
@@ -292,7 +299,8 @@
     popup.id = popupId;
     popup.className = 'caffoot-uk-date-picker';
     popup.setAttribute('role','dialog');
-    popup.setAttribute('aria-label','Choose ' + fieldLabel(record.native) + ' (DD/MM/YYYY)');
+    popup.setAttribute('aria-label','Choose ' + record.name + ' (DD/MM/YYYY)');
+    popup.setAttribute('aria-describedby',popupId+'-keyboard-help');
     record.button.setAttribute('aria-controls',popupId);
     record.button.setAttribute('aria-expanded','true');
     document.body.append(popup);
@@ -353,7 +361,8 @@
     text.required = native.required;
     text.disabled = native.disabled;
     text.readOnly = native.readOnly;
-    text.setAttribute('aria-label',fieldLabel(native) + ' (DD/MM/YYYY)');
+    const name=fieldLabel(native);
+    text.setAttribute('aria-label',name + ' (DD/MM/YYYY)');
     const described = native.getAttribute('aria-describedby');
     const error = document.createElement('span');
     error.id = text.id + '-error';
@@ -366,7 +375,7 @@
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'caffoot-uk-date-trigger';
-    button.setAttribute('aria-label','Choose ' + fieldLabel(native) + ' from calendar');
+    button.setAttribute('aria-label','Choose ' + name + ' from calendar');
     button.setAttribute('aria-haspopup','dialog');
     button.setAttribute('aria-expanded','false');
     button.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M7 3v4M17 3v4M3 10h18"></path></svg>';
@@ -381,10 +390,14 @@
     native.parentNode.insertBefore(wrapper,native);
     wrapper.append(native,text,button);
     wrapper.parentNode.insertBefore(error,wrapper.nextSibling);
-    const record = {native,text,button,error};
+    const record = {native,text,button,error,name};
     records.set(native,record);
     all.add(record);
     text.addEventListener('input',() => applyText(record,true));
+    text.addEventListener('invalid',()=>{
+      const message=errorFor(record);
+      if(message){record.error.textContent=message;text.setAttribute('aria-invalid','true');}
+    });
     text.addEventListener('change',() => {
       applyText(record,true);
       native.dispatchEvent(new Event('change',{bubbles:true}));

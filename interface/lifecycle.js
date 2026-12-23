@@ -30,7 +30,7 @@
     return renderInterfaceTemplate('device-details/lifecycle-details', [
       dates.map(([key,label])=>field(label,dateLabel(
         key==='replacementOverride'?values.plannedReplacementDate:values[key]))).join(''),
-      values.replacementOverride?'Manual override':
+      values.replacementOverride?'Manual Override':
         `Calculated · ${esc(typeLabel(type))} · ${yearsLabel(values.lifespan)}`,
     ]);
   }
@@ -42,7 +42,7 @@
       dates.map(([key,label,help])=>renderInterfaceTemplate('device-details/lifecycle-field',[
         key,label,key==='replacementOverride'&&!admin?'readonly':'',
         ['purchaseDate','originalInServiceDate'].includes(key)?`max="${esc(today)}"`:'',
-        help,
+        help,key.replace(/([a-z0-9])([A-Z])/g,'$1-$2').toLowerCase(),
       ])).join(''),
     ]));
     const section = form.querySelector('[data-lifecycle-editor]');
@@ -61,8 +61,8 @@
       const manual = mode.value==='manual';
       if (!manual) planned.value=calculated;
       planned.setAttribute('aria-invalid',String(manual&&!planned.value));
-      section.querySelector('#lifecycle-help-replacementOverride').textContent = manual
-        ? 'Manually overridden date.' : 'Calculated from the service date or purchase date and the type lifespan.';
+      section.querySelector('#lifecycle-help-replacement-override').textContent = manual
+        ? 'Uses the date you entered.' : 'Uses the service date, or the purchase date if no service date is recorded, and the expected lifespan for this device type.';
       section.querySelector('[data-lifecycle-mode-title]').textContent = manual
         ? 'Manual Replacement Override' : 'Calculated Replacement Date';
       section.querySelector('[data-lifecycle-mode-description]').textContent = manual
@@ -137,8 +137,8 @@
     for(const {categories} of rows)
       for(const category of categories) counts.set(category,counts.get(category)+1);
     const captions = [
-      `Warranty expires within ${values.warrantyDays} days`,'Recorded warranty date has passed',
-      `Planned replacement within ${values.replacementDays} days`,'Planned replacement date has passed',
+      `Warranty expires within ${values.warrantyDays} ${values.warrantyDays === 1 ? 'day' : 'days'}`,'Recorded warranty date has passed',
+      `Planned replacement within ${values.replacementDays} ${values.replacementDays === 1 ? 'day' : 'days'}`,'Planned replacement date has passed',
     ];
     const typeChoices = [...new Set(rows.map(row=>row.type))].sort((a,b)=>typeLabel(a).localeCompare(typeLabel(b)));
     const html = renderInterfaceTemplate('dashboard/lifecycle-panel',[

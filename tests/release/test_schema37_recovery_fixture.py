@@ -4,9 +4,11 @@ import io
 import json
 from pathlib import Path
 import sqlite3
+import sys
 from tempfile import TemporaryDirectory
 import time
 import unittest
+from unittest.mock import patch
 
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
 from backend.device_duplication import duplicate_devices
@@ -14,6 +16,7 @@ from backend.device_inventory_views import read_inventory_views
 from backend.inventory import reconstruct_inventory
 from backend.mfa import code_at
 from backend.permissions import create_user
+from backend import schema
 from backend.schema import initialise_database
 from backend.sessions import login_session, logout_session
 from fixtures.enabled_inventory import enable_inventory_features
@@ -22,6 +25,164 @@ from fixtures.schema37_recovery import batch2_recovery_rows, batch2_replay_facts
 
 
 class Schema37RecoveryFixtureTests(unittest.TestCase):
+    def test_assembled_reservation_recovery_contract(self):
+        from test_volume_recovery import assemble_recovery_fixture, VolumeRecoveryTests
+        fixture = compile(assemble_recovery_fixture(), 'assembled recovery helper', 'exec')
+        driver = VolumeRecoveryTests('test_complete_named_volume_recovery_and_matching_rollback')
+        connect = sqlite3.connect
+
+        # Execute the actual helper command dispatcher, replacing only its
+        # stopped-volume transport with the disposable SQLite file.
+        def run_helper(image, mount, action):
+            def local_connection(database, *args, **kwargs):
+                if str(database) == '/data/caffoot.sqlite3':
+                    database = mount
+                elif str(database) == 'file:/data/caffoot.sqlite3?mode=ro':
+                    database = Path(mount).as_uri() + '?mode=ro'
+                else:
+                    raise AssertionError('Unexpected recovery helper path')
+                return connect(database, *args, **kwargs)
+
+            with patch.object(sqlite3, 'connect', side_effect=local_connection), \
+                    patch.object(sys, 'argv', ['-', action]), redirect_stdout(io.StringIO()) as output:
+                exec(fixture, {'__name__': '__main__'})
+            return output.getvalue()
+
+        driver.helper = run_helper
+        for populated in (False, True):
+            with self.subTest(populated=populated), TemporaryDirectory() as folder:
+                original = Path(folder) / 'original.sqlite3'
+                restored = Path(folder) / 'restored.sqlite3'
+                with closing(connect(original)) as db:
+                    db.execute('PRAGMA foreign_keys=ON')
+                    with patch.object(schema, 'SCHEMA_VERSION', 37):
+                        initialise_database(db)
+                    if populated:
+                        db.executemany("INSERT INTO inventory_devices(id,name,record_json,ordinal) VALUES(?,?,?,?)",
+                                       [('z-device','Z','{"id":"z-device","name":"Z"}',0),
+                                        ('restore-device','A','{"id":"restore-device","name":"A"}',1)])
+                        db.execute("INSERT INTO accounts(id,username,password_hash) VALUES(5,'fictional','unused')")
+                        db.executemany("INSERT INTO device_edit_reservations VALUES(?,?,?,?)",
+                                       [('z-device',5,0,3),('restore-device',5,2000000000,2)])
+                        db.commit()
+                legacy = json.loads(run_helper(None, original, 'upgrade-facts'))
+                projection = driver.read_reservation_facts(None, original)
+                self.assertEqual(projection, [['restore-device',5,2000000000,2],['z-device',5,0,3]]
+                                 if populated else [])
+                self.assertRegex(legacy['device_edit_reservations'], r'^[0-9a-f]{64}$')
+                with closing(connect(original)) as db:
+                    db.execute('PRAGMA foreign_keys=ON')
+                    initialise_database(db)
+                    with closing(connect(restored)) as target:
+                        db.backup(target)
+                current = json.loads(run_helper(None, original, 'upgrade-facts'))
+                current_projection = driver.read_reservation_facts(None, original)
+                current_rows = driver.read_reservation_facts(None, original, complete=True)
+                driver.verify_upgrade_table_facts(legacy, current, projection, current_projection, current_rows)
+                self.assertTrue(driver.read_reservation_facts(None, restored, complete=True) == current_rows)
+                self.assertEqual(json.loads(run_helper(None, restored, 'upgrade-facts')), current)
+                if populated:
+                    changed = [row[:] for row in current_rows]
+                    changed[0][4] += '\x00'
+                    with self.assertRaisesRegex(AssertionError, 'Invalid stored reservation verifier'):
+                        driver.check_reservation_facts(changed, True)
+                    changed[0][4] = changed[1][4]
+                    with self.assertRaisesRegex(AssertionError, 'Duplicate reservation verifier'):
+                        driver.check_reservation_facts(changed, True)
+                    changed[0][2] += 1
+                    changed[0][4] = current_rows[0][4]
+                    with self.assertRaisesRegex(AssertionError, 'Complete reservation row projection changed'):
+                        driver.verify_upgrade_table_facts(legacy, current, projection, current_projection, changed)
+                # The separate digest checks still reject loss of an original table.
+                changed_digests = dict(current, inventory_devices='0'*64)
+                with self.assertRaises(AssertionError):
+                    driver.verify_upgrade_table_facts(legacy, changed_digests, projection, current_projection, current_rows)
+
+    def test_current_source_bootstrap_creates_real_onboarding_and_role_state(self):
+        from test_volume_recovery import assemble_recovery_fixture
+        from backend.role_policy import evaluate_role_policy
+        from backend.schema import SCHEMA_VERSION
+        from backend.smtp_settings import public_settings
+
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            database = root / 'caffoot.sqlite3'
+            def connect():
+                db = sqlite3.connect(database)
+                db.execute('PRAGMA foreign_keys=ON')
+                return db
+            with closing(connect()) as db:
+                initialise_database(db)
+            fixture = {'__name__': 'fixture'}
+            exec(compile(assemble_recovery_fixture(), 'assembled recovery helper', 'exec'), fixture)
+            fixture['connect'] = connect
+            fixture['DATA'] = root
+            fixture['seed_installation']()
+            with closing(connect()) as db:
+                self.assertEqual(db.execute('SELECT max(version) FROM schema_migrations').fetchone(),
+                                 (SCHEMA_VERSION,))
+                self.assertEqual(db.execute('SELECT complete FROM organisation_onboarding').fetchone(), (1,))
+                self.assertEqual(db.execute('SELECT count(*) FROM organisation_features WHERE enabled=1').fetchone(), (6,))
+                self.assertEqual(db.execute('SELECT count(*) FROM accounts').fetchone(), (8,))
+                self.assertEqual(db.execute('SELECT count(*) FROM staff_members WHERE account_id IS NOT NULL').fetchone(), (8,))
+                self.assertEqual(db.execute('SELECT count(*) FROM account_sessions').fetchone(), (0,))
+                self.assertEqual(db.execute('SELECT count(*) FROM account_email_proofs').fetchone(), (1,))
+                for account, level in ((2, 'read'), (3, 'read'), (4, 'read'), (5, 'edit')):
+                    policy = evaluate_role_policy(db, account)
+                    self.assertTrue(policy.mfa_mandatory)
+                    self.assertEqual(policy.mfa_enrolled, account in (4, 5))
+                    self.assertEqual(policy.permissions, {name: level for name in ('Devices', 'IPAM', 'Racks')})
+                self.assertFalse(evaluate_role_policy(db, 6).active)
+                self.assertEqual(evaluate_role_policy(db, 7).permissions, {})
+                self.assertTrue(evaluate_role_policy(db, 8).mfa_enrolled)
+                self.assertEqual(db.execute('PRAGMA integrity_check').fetchall(), [('ok',)])
+                self.assertEqual(db.execute('PRAGMA foreign_key_check').fetchall(), [])
+            self.assertTrue((root / 'account-email-secret.key').is_file())
+            self.assertEqual((root / 'account-email-secret.key').stat().st_mode & 0o777, 0o600)
+            self.assertEqual(public_settings(root / 'smtp-settings.json')['host'], '127.0.0.1')
+
+            # Real login probes append history. Preserve every original event
+            # and reject unexpected new events or sequence changes.
+            from fixtures.volume_recovery import VolumeRecoveryChecks
+            from test_volume_recovery import FUNCTIONAL_AUDIT
+            driver = VolumeRecoveryChecks()
+            def facts():
+                with closing(connect()) as db:
+                    return {
+                        'history': [list(row) for row in db.execute('SELECT id,record_json FROM inventory_change_history ORDER BY id')],
+                        'sequences': [list(row) for row in db.execute('SELECT name,seq FROM sqlite_sequence ORDER BY rowid')],
+                        'features': [list(row) for row in db.execute('SELECT feature,enabled FROM organisation_features ORDER BY feature')],
+                    }
+            before = facts()
+            with closing(connect()) as db:
+                self.assertIsNone(login_session(db, 'disabled', fixture['PASSWORD'],
+                                               mfa_code=code_at(fixture['SECRET'], time.time())))
+                for name, mfa in (('restore-owner', True), ('reader-enrolled', True), ('editor', True),
+                                  ('staff', False), ('staff-voluntary', True)):
+                    token = login_session(db, name, fixture['PASSWORD'],
+                                          mfa_code=code_at(fixture['SECRET'], time.time()) if mfa else None)
+                    self.assertTrue(token)
+                    logout_session(db, token)
+            after = facts()
+            driver.verify_probe_audit(before, after, FUNCTIONAL_AUDIT)
+            from copy import deepcopy
+            for defect in ('prefix', 'unexpected-event', 'target', 'sequence'):
+                with self.subTest(defect=defect):
+                    changed = deepcopy(after)
+                    if defect == 'prefix':
+                        changed['history'][0][1] = '{}'
+                    elif defect == 'unexpected-event':
+                        changed['history'].append(changed['history'][-1][:])
+                    elif defect == 'target':
+                        index = len(before['history'])
+                        event = json.loads(changed['history'][index][1])
+                        event['changes'][0]['targetAccount']['username'] = 'other'
+                        changed['history'][index][1] = json.dumps(event)
+                    else:
+                        changed['sequences'][0][1] += 1
+                    with self.assertRaises(AssertionError):
+                        driver.verify_probe_audit(before, changed, FUNCTIONAL_AUDIT)
+
     def test_populated_views_and_receipts_survive_sqlite_backup_and_exact_replay(self):
         with TemporaryDirectory() as folder:
             original = Path(folder) / 'original.sqlite3'

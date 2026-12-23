@@ -22,11 +22,11 @@ Read this section before reviewing a feature request, agreeing a design or start
 
 ## Start With An Agreed Scope
 
-For v2.3.2 release information and verified public availability, see [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases). To contribute, start with the [roadmap](ROADMAP.md) and [Development Status](docs/development-guide/Development-Status.md) to see what is published and what is planned.
+For v2.3.3 acceptance and verification evidence, see the [historical acceptance record](docs/historical/development-handovers/v2.3.3.md). For release information and verified public availability, see [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases). To contribute, start with the [roadmap](ROADMAP.md) and [Development Status](docs/development-guide/Development-Status.md) to see what is published and what is planned.
 
 Before making changes to the code or documentation, read the [project working instructions](AGENTS.md) and the [development guide](docs/development-guide/README.md). Familiarise yourself with the relevant code, tests and decisions already agreed for the work.
 
-Check [existing feature requests](https://github.com/Caffoot/Caffoot-Lite/labels/future%20request) before opening an [issue](https://github.com/Caffoot/Caffoot-Lite/issues/new/choose). Use one issue per feature or improvement. The maintainer agrees what to build, how it should behave and when it is ready. Record decisions, scope changes and acceptance in that issue. Keep pull requests focused on the agreed work; don't start speculative features, unsolicited audits or unrelated architectural changes.
+Check [existing feature requests](https://github.com/Caffoot/Caffoot-Lite/labels/future%20request) before opening an [issue](https://github.com/Caffoot/Caffoot-Lite/issues/new/choose). Use one issue per feature or improvement. Steve agrees what to build, how it should behave and when it is ready. Record decisions, scope changes and acceptance in that issue. Keep pull requests focused on the agreed work; don't start speculative features, unsolicited audits or unrelated architectural changes.
 
 ## How We Write For Our Community
 
@@ -42,13 +42,13 @@ Maintainers and reviewers check the writing as well as the code. People reportin
 
 ## AI-Assisted Development And Review
 
-Caffoot Lite is developed with AI-assisted coding and documentation tools. The project owner decides the features, design and scope, reviews and tests changes, and approves their acceptance, merge and release. Community contributions may also use AI assistance; the contributor remains responsible for understanding the changes, checking their accuracy and explaining how they were verified.
+Caffoot Lite is developed with AI-assisted coding and documentation tools. Steve decides the features, design and scope, reviews and tests changes, and approves their acceptance, merge and release. Community contributions may also use AI assistance; the contributor remains responsible for understanding the changes, checking their accuracy and explaining how they were verified.
 
-Review changes against the agreed requirements and relevant test evidence. Where a review is AI-assisted, automated or carried out by the owner, describe it accurately. A separate AI-assisted review is not an independent professional human security audit, and passing automated checks does not establish that the application has no vulnerabilities. State any untested areas and limitations. Report suspected security weaknesses privately using [SECURITY.md](SECURITY.md).
+Review changes against the agreed requirements and relevant test evidence. Where a review is AI-assisted, automated or carried out by Steve, describe it accurately. A separate AI-assisted review is not an independent professional human security audit, and passing automated checks does not establish that the application has no vulnerabilities. State any untested areas and limitations. Report suspected security weaknesses privately using [SECURITY.md](SECURITY.md).
 
 ## Mandatory Naming And UI Standards
 
-Choose names that explain what something is or does, not the development phase in which it was written. Follow the [coding and naming conventions](docs/standards/Coding-and-Naming-Conventions.md).
+Choose names that explain what something is or does, not the development phase in which it was written. Follow the [Coding And Naming Conventions](docs/standards/Coding-and-Naming-Conventions.md).
 
 - JavaScript: descriptive `camelCase` functions and variables.
 - Python: descriptive `snake_case` functions, methods, modules and variables, `PascalCase` classes and `UPPER_SNAKE_CASE` constants.
@@ -58,7 +58,7 @@ Choose names that explain what something is or does, not the development phase i
 
 Avoid names such as `phase3Handler` and `tempFix`. Improve unclear historical names only within approved work, updating affected references and tests.
 
-For applicable website work, follow the [Website Design and SEO Standards](docs/standards/Website-Design-and-SEO-Standards.md).
+For applicable website work, follow the [Website Design And SEO Standards](docs/standards/Website-Design-and-SEO-Standards.md).
 
 ## Source Comments Are Public-Facing Documentation
 
@@ -77,7 +77,7 @@ Update the affected guides, configuration, README, release notes and developer r
 
 When functions are added, removed, moved or renamed, regenerate and review the [Function Index](docs/technical-details/Function-Index.md) and update the [Function And Code Reference](docs/technical-details/Function-and-Code-Reference.md) where affected. The index is a navigation aid, not proof of unused code. Document meaningful functions and component responsibilities rather than every line.
 
-Use one issue per genuine task, issues for decisions, pull requests for changes, Actions for automated verification and pinned Git history for superseded development material. Don't duplicate evidence or introduce administrative machinery. Remove obsolete development terminology from active documentation; preserve historical wording, necessary fixtures, image provenance and compatibility references.
+Use one issue per genuine task, issues for decisions, pull requests for changes, Actions for automated verification and pinned Git history for superseded development material. Don't duplicate evidence or add unnecessary administrative processes. Remove obsolete development terminology from active documentation; preserve historical wording, necessary fixtures, image provenance and compatibility references.
 
 ### Mandatory Long-Form User And Administrator Guides
 
@@ -91,11 +91,11 @@ Use one issue per genuine task, issues for decisions, pull requests for changes,
 6. **Authentic illustrations:** use genuine approved correct-version desktop light-theme screenshots, descriptive captions and accessible alternative text. Preserve source and approval records separately. Do not pass off mock-ups, generated images or older interfaces as current screenshots.
 7. **Version and release accuracy:** keep future-version guidance clearly identified until authorised finalisation. Never claim unverified installations, upgrades, backups, recovery, images or features. Preserve dated historical decisions and previous-version guidance.
 
-Review instructions against the actual application and approved screens. Check links, image provenance and any deferred captures or manual checks. Obtain owner approval before using older or missing captures as current publication evidence. Documentation completeness does not replace functional, security, accessibility, native/manual or release checks. Keep development notes, internal review links and screenshot-production commentary out of user instructions. Website content changes require separate approval.
+Review instructions against the actual application and approved screens. Check links, image provenance and any deferred captures or manual checks. Obtain Steve’s approval before using older or missing captures as current publication evidence. Documentation completeness does not replace functional, security, accessibility, native/manual or release checks. Keep development notes, internal review links and screenshot-production commentary out of user instructions. Website content changes require separate approval.
 
 ## Target-Version Branch And Release Preparation Standard
 
-Keep `main` as the only permanent branch. Agree the target version and scope with the maintainer, then follow the [release development branch policy and diagram](docs/standards/Security-Fixes-and-Releases.md#release-development-branch): one temporary version-named branch and one consolidated draft pull request for each application release. Complete all approved development, documentation, testing and release preparation on that branch before approval to merge. Separate approved documentation-only tasks may use temporary task branches. Keep active README, installation/configuration, guides, application help, About, roadmap, contributor and release information accurate for that target from the start. Keep protected main and published releases unchanged until separately authorised.
+Keep `main` as the only permanent branch. Agree the target version and scope with Steve, then follow the [release development branch policy and diagram](docs/standards/Security-Fixes-and-Releases.md#release-development-branch): one temporary version-named branch and one consolidated draft pull request for each application release. Complete all approved development, documentation, testing and release preparation on that branch before approval to merge. Separate approved documentation-only tasks may use temporary task branches. Keep active README, installation/configuration, guides, application help, About, roadmap, contributor and release information accurate for that target from the start. Keep protected main and published releases unchanged until separately authorised.
 
 Use the [release checklist](docs/standards/Security-Fixes-and-Releases.md). Prepare intended live documentation at branch creation, maintain it during development and apply the [permanent documentation checks](docs/standards/Security-Fixes-and-Releases.md#mandatory-documentation-checks-for-every-release) at final acceptance for every release. Keep intended release content separate from verified publication and image availability.
 
@@ -103,7 +103,7 @@ Use the [release checklist](docs/standards/Security-Fixes-and-Releases.md). Prep
 
 - Keep version-specific guides in their permanent locations. Preserve previous releases, archived instructions, screenshots, legacy paths, anchors, pinned links and compatibility. Agree any necessary moves or destructive changes before acting.
 - Use Git history for completed development handovers and evidence. Retain records required by release checks, image provenance or published documentation; keep active architecture, operational guides, source and tests available. Preserve all open future requests, planned improvements and unresolved bugs.
-- Before publication, reconcile every active candidate notice, version, guide link and image reference; preserve truthful historical and compatibility text. Pin Help & Guides to the accepted guide revision. Run strict publication preflight and the existing mandatory checks against the final revision. Review the changed files and obtain owner acceptance; unresolved notices or links block release.
+- Before publication, reconcile every active candidate notice, version, guide link and image reference; preserve truthful historical and compatibility text. Pin Help & Guides to the accepted guide revision. Run strict publication preflight and the existing mandatory checks against the final revision. Review the changed files and obtain Steve’s acceptance; unresolved notices or links block release.
 - Preserve the protected-main, version, collision, exact-revision, security, architecture and public-access safeguards. Never weaken checks without separately approved scope. Obtain separate approvals for merge, tagging, publication, website deployment and analytics. Verify the public image and platforms before advertising availability.
 
 ## Protect Existing Installations
@@ -118,7 +118,7 @@ Report possible security weaknesses privately through [SECURITY.md](SECURITY.md)
 
 Use the [testing guide](docs/standards/Testing-and-Maintenance.md). Test affected functionality, permissions, security, persistence and accessibility as applicable. Reuse accepted evidence. Do not repeat passed tests or captures without a reason, poll CI during coding or invent results.
 
-Keep development pull requests draft. Select the affected application test groups manually during development and retain applicable results when the maintainer approves Ready For Review; that transition does not require another full application run. Keep required documentation and secret-scanning checks, and run Docker checks when deployment or persistence is affected. Full retained verification remains required at release. Verify the exact base and head before merging; repeat affected checks if the base or head changes materially. Use pull requests for integration changes. Exceptional authorised direct integration changes require the existing full backend, Docker and browser checks; never bypass required checks. Skipped or blocked checks are not passes.
+Keep development pull requests draft. Select the affected application test groups manually during development and retain applicable results when Steve approves Ready For Review; that transition does not require another full application run. Keep required documentation and secret-scanning checks, and run Docker checks when deployment or persistence is affected. Full retained verification remains required at release. Verify the exact base and head before merging; repeat affected checks if the base or head changes materially. Use pull requests for integration changes. Exceptional authorised direct integration changes require the existing full backend, Docker and browser checks; never bypass required checks. Skipped or blocked checks are not passes.
 
 ## Before Opening A Pull Request
 
@@ -128,4 +128,4 @@ Keep development pull requests draft. Select the affected application test group
 4. Complete the pull request template, including documentation, naming, UI, Function Index and compatibility checks.
 5. Respond constructively to review. Correct non-conforming contributions before merging or obtain an explicit, documented compatibility exception.
 
-The maintainer agrees scope, acceptance, merge and release decisions. Thank you for helping keep Caffoot Lite simple, accurate and useful.
+Steve agrees scope, acceptance, merge and release decisions. Thank you for helping keep Caffoot Lite simple, accurate and useful.

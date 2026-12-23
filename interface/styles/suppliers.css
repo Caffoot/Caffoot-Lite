@@ -21,7 +21,7 @@
 .supplier-live .supplier-check-list .stock-check{margin:0}
 .supplier-live .stock-form-actions{display:flex;justify-content:flex-end;gap:16px;flex-wrap:wrap;margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
 .supplier-live .supplier-feedback:empty{display:none}
-.supplier-live .supplier-feedback{color:var(--theme-bad-text,#a5362e)}
+.supplier-live .supplier-feedback{color:var(--theme-danger-text,#892020)}
 .supplier-live .assignment-modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .supplier-live .assignment-modal-head .btn{min-width:36px;padding-inline:10px}
 .supplier-live textarea.input{height:auto;font:inherit}

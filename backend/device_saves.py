@@ -23,6 +23,8 @@ from .equipment_suppliers import device_supplier_values, write_device_supplier
 from .inventory import reconstruct_inventory, shared_location_names
 from .normalisation_validation import validate_normalisation_devices
 from .permissions import can_access, feature_enabled
+from .device_edit_reservations import (active_device_reservation, consume_device_reservation,
+                                       require_device_reservation, require_reservation_access)
 from .service_desk_schema import has_service_desk_storage
 from .rack_validation import find_rack_import_conflicts
 
@@ -61,7 +63,7 @@ def validate_device_poe(record, previous=None):
     if (record.get('type') == 'Firewall' and _is_vm(record) and 'portCount' in details
             and (previous is None or 'portCount' not in older or
                  type(details['portCount']) is not type(older['portCount']) or details['portCount'] != older['portCount'])):
-        raise ValueError('New Firewall port fields are only available for physical devices.')
+        raise ValueError('Number Of Ports is only available for physical Firewalls.')
     if (previous is not None and record.get('type') == previous.get('type') and _is_vm(record) == _is_vm(previous)
             and all((key in details, type(details.get(key)), details.get(key)) ==
                     (key in older, type(older.get(key)), older.get(key))
@@ -230,12 +232,8 @@ def _prepare_related_guests(connection, candidate, host_id, related_devices, acc
         ).fetchone()
         if row is None or row[0] != revision:
             raise ValueError("Related device has changed since editing began")
-        reservation = connection.execute(
-            "SELECT account_id,expires_at FROM device_edit_reservations WHERE device_id=?",
-            (guest_id,)
-        ).fetchone()
-        if reservation and reservation[1] > now and reservation[0] != account_id:
-            raise ValueError("Related device is being edited by another user")
+        if active_device_reservation(connection, guest_id, now):
+            raise ValueError("Related device is being edited. Finish that edit before reviewing again.")
         updates.append((previous, record, changed))
     replacements = {record["id"]: record for _, record, _ in updates}
     candidate["devices"] = [replacements.get(record["id"], record)
@@ -265,7 +263,7 @@ def validate_device_location(record, previous, state):
 
 
 def save_reserved_device(connection, account_id, device_id, revision, record, section="Devices", related_devices=None,
-                         *, supplier=UNCHANGED_SUPPLIER, lifecycle=UNCHANGED_LIFECYCLE, address_review=None, networking=None, virtual_drives=None, honeypot_edits=None):
+                         *, session_token, reservation_id, supplier=UNCHANGED_SUPPLIER, lifecycle=UNCHANGED_LIFECYCLE, address_review=None, networking=None, virtual_drives=None, honeypot_edits=None):
     """Commit one reserved device change only if its original revision still matches."""
     if section not in ("Devices", "IPAM", "Racks") or not can_access(
         connection, account_id, section, edit=True
@@ -278,21 +276,11 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
         raise ValueError("Invalid device update")
     connection.execute("BEGIN IMMEDIATE")
     try:
-        if not can_access(connection, account_id, section, edit=True):
-            raise PermissionError("Section edit permission was revoked")
-        if not feature_enabled(connection, "Devices"):
-            raise PermissionError("Devices feature is disabled")
+        require_reservation_access(connection, account_id, session_token, section)
         row = connection.execute(
-            "SELECT revision FROM inventory_devices WHERE id=?", (device_id,)
-        ).fetchone()
-        reservation = connection.execute(
-            "SELECT account_id,expires_at,base_revision FROM device_edit_reservations WHERE device_id=?",
-            (device_id,),
-        ).fetchone()
-        if row is None or reservation is None or reservation[0] != account_id or reservation[1] <= int(time.time()):
-            raise ValueError("Device edit reservation is no longer valid")
-        if row[0] != revision or reservation[2] != revision:
-            raise ValueError("Device has changed since editing began")
+            "SELECT revision FROM inventory_devices WHERE id=?", (device_id,)).fetchone()
+        verifier = require_device_reservation(connection, account_id, device_id, session_token,
+                                             reservation_id, revision, row[0] if row else None)
         if lifecycle is not UNCHANGED_LIFECYCLE and section != "Devices":
             raise PermissionError("Devices Edit is required for Equipment Lifecycle changes")
         if supplier is not UNCHANGED_SUPPLIER and section != "Devices":
@@ -485,7 +473,7 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
                     (json.dumps(attribute_event(connection, account_id, event), ensure_ascii=False),),
                 )
 
-        connection.execute("DELETE FROM device_edit_reservations WHERE device_id=?", (device_id,))
+        consume_device_reservation(connection, account_id, device_id, verifier)
         connection.commit()
         return revision + 1
     except BaseException:
@@ -686,7 +674,7 @@ def _validate_guest_migration(destinations, host_id, previous, record, *, preser
         raise ValueError("Guest changes must match the selected resolution.")
 
 
-def delete_reserved_device(connection, account_id, device_id, revision, related_devices=None, *, address_review=None, address_reviews=None):
+def delete_reserved_device(connection, account_id, device_id, revision, related_devices=None, *, session_token, reservation_id, address_review=None, address_reviews=None):
     """Delete an exclusively reserved device and release its IPAM assignment."""
     if not can_access(connection, account_id, "Devices", edit=True):
         raise PermissionError("Devices edit permission required")
@@ -694,19 +682,11 @@ def delete_reserved_device(connection, account_id, device_id, revision, related_
         raise ValueError("Invalid device deletion")
     connection.execute("BEGIN IMMEDIATE")
     try:
-        if not can_access(connection, account_id, "Devices", edit=True):
-            raise PermissionError("Section edit permission was revoked")
+        require_reservation_access(connection, account_id, session_token, "Devices")
         row = connection.execute(
-            "SELECT record_json,revision FROM inventory_devices WHERE id=?", (device_id,)
-        ).fetchone()
-        reservation = connection.execute(
-            "SELECT account_id,expires_at,base_revision FROM device_edit_reservations WHERE device_id=?",
-            (device_id,),
-        ).fetchone()
-        if row is None or reservation is None or reservation[0] != account_id or reservation[1] <= int(time.time()):
-            raise ValueError("Device edit reservation is no longer valid")
-        if row[1] != revision or reservation[2] != revision:
-            raise ValueError("Device has changed since editing began")
+            "SELECT record_json,revision FROM inventory_devices WHERE id=?", (device_id,)).fetchone()
+        verifier = require_device_reservation(connection, account_id, device_id, session_token,
+                                             reservation_id, revision, row[1] if row else None)
         if has_service_desk_storage(connection) and connection.execute(
                 'SELECT 1 FROM service_desk_tickets WHERE device_id=? LIMIT 1', (device_id,),
         ).fetchone():
@@ -772,6 +752,7 @@ def delete_reserved_device(connection, account_id, device_id, revision, related_
         _persist_related_guests(connection, related_updates)
         if active:
             write_advanced_inventory(connection, 'devices', device_id, {})
+        consume_device_reservation(connection, account_id, device_id, verifier)
         connection.execute("DELETE FROM inventory_devices WHERE id=?", (device_id,))
         for ip, (_, allocation) in allocation_updates.items():
             connection.execute(
@@ -801,7 +782,6 @@ def delete_reserved_device(connection, account_id, device_id, revision, related_
                 (json.dumps(attribute_event(connection, account_id, event), ensure_ascii=False),),
             )
 
-        connection.execute("DELETE FROM device_edit_reservations WHERE device_id=?", (device_id,))
         connection.commit()
         return True
     except BaseException:

@@ -30,6 +30,27 @@ async function checkReadout({page}) {
     if (new URL(request.url()).pathname === '/api/devices/ipam/link') linkRequests++;
   });
 
+  for(const fail of [false,true]){
+    await page.evaluate(()=>{switchTab('devices');openDeviceDetailView('inside');selectDeviceDetailsTab('network');});
+    let release,started,finished;const hold=new Promise(r=>release=r),seen=new Promise(r=>started=r),done=new Promise(r=>finished=r);
+    let reads=0;
+    await page.route('**/api/inventory/state',async route=>{
+      if(++reads!==1){await route.continue();return;}
+      const response=await route.fetch();assert.equal(response.status(),200);started();await hold;
+      if(fail)await route.abort('failed');else await route.fulfill({response});finished();
+    });
+    await page.locator('[data-action="open-device-ipam-link"]').click();await seen;
+    await page.keyboard.press('Escape');await page.locator('#modal-container').waitFor({state:'hidden'});
+    await page.evaluate(()=>openDeviceModal());await page.locator('#dev-name').fill('Fictional Unrelated IPAM Draft');
+    await page.locator('#dev-name').focus();
+    release();await done;await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    assert.equal(await page.locator('#dev-name').inputValue(),'Fictional Unrelated IPAM Draft');
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'dev-name');
+    assert.equal(await select.isVisible(),false);
+    assert.equal(linkRequests,0);assert.deepEqual((await state(page)).devices,before.devices);
+    await page.evaluate(()=>closeModal(true));await page.unroute('**/api/inventory/state');
+  }
+
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({width, height: width === 1440 ? 950 : 844});
     for (const theme of ['light', 'dark']) {

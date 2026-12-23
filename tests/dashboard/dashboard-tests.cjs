@@ -194,11 +194,11 @@ async function checkDashboard(session) {
     data: {feature: 'equipment_lifecycle', enabled: true}});
   assert.equal(enabled.status(), 200, await enabled.text());
   const reservation = await context.request.post(address + '/api/devices/edit/start', {headers,
-    data: {deviceId: 'visual-device-4'}});
+    data: {deviceId: 'visual-device-4',reservationVersion:1}});
   assert.equal(reservation.status(), 200, await reservation.text());
-  const revision = (await reservation.json()).revision;
+  const {revision,reservationId} = await reservation.json();
   const saved = await context.request.post(address + '/api/devices/edit/save', {headers,
-    data: {deviceId: 'visual-device-4', revision, record: before.devices.find(item => item.id === 'visual-device-4'),
+    data: {deviceId: 'visual-device-4', revision, reservationId, record: before.devices.find(item => item.id === 'visual-device-4'),
       lifecycle: {warrantyExpiry: '2020-01-01'}}});
   assert.equal(saved.status(), 200, await saved.text());
   await page.reload();

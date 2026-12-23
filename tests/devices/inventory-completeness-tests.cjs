@@ -26,8 +26,8 @@ async function checkInventoryCompleteness({page,context,address}) {
   await page.evaluate(()=>closeModal(true));
   await page.evaluate(()=>openDeviceModal('hardware-scanner'));
   await page.locator('#device-form-tab-hardware').click();
-  assert.equal(await page.locator('#device-detail-printerColour').count(),0);
-  await page.locator('#device-detail-scannerDuplex').selectOption('yes');
+  assert.equal(await page.locator('#device-detail-printer-colour').count(),0);
+  await page.locator('#device-detail-scanner-duplex').selectOption('yes');
   await page.locator('button[form="device-editor-form"][type="submit"]').click();
   await page.locator('#modal-container').waitFor({state:'hidden'});
   const scanner=(await state(page)).devices.find(d=>d.id==='hardware-scanner');
@@ -159,17 +159,17 @@ module.exports={checkInventoryCompleteness};
 async function checkHardwareEditors({page,context,address}){
   const capture=async name=>{if(!process.env.CAFFOOT_CAPTURE_DIR)return;fs.mkdirSync(process.env.CAFFOOT_CAPTURE_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.CAFFOOT_CAPTURE_DIR,name+'.png'),fullPage:true});};
   await page.evaluate(()=>{switchTab('devices');openDeviceModal();});await page.locator('#dev-name').fill('Fictional Custom Port Switch');await page.locator('#dev-type').selectOption('Switch');await page.locator('#dev-mount-type').selectOption('On A Desk');await page.locator('#dev-location').selectOption('Office');await page.locator('#device-form-tab-hardware').click();
-  await page.locator('#device-detail-portCount').fill('10');await page.locator('#device-detail-poe-support').selectOption('some');await page.locator('#device-detail-poe-port-count').fill('3');
+  await page.locator('#device-detail-port-count').fill('10');await page.locator('#device-detail-poe-support').selectOption('some');await page.locator('#device-detail-poe-port-count').fill('3');
   await capture('573-add-custom-port-switch-light-1440');
   await page.locator('button[form="device-editor-form"][type="submit"]').click();await page.locator('#modal-container').waitFor({state:'hidden'});
   let saved=(await state(page)).devices.find(d=>d.name==='Fictional Custom Port Switch');assert.equal(saved.typeDetails.portCount,'10');assert.equal(saved.typeDetails.poePortCount,3);
-  await page.evaluate(id=>openDeviceModal(id),saved.id);await page.locator('#device-form-tab-hardware').click();await page.locator('#device-detail-portCount').fill('0');await page.locator('button[form="device-editor-form"][type="submit"]').click();assert.equal((await state(page)).devices.find(d=>d.id===saved.id).typeDetails.portCount,'10');await page.evaluate(()=>closeModal(true));
-  await page.evaluate(()=>openDeviceModal());await page.locator('#dev-name').fill('Fictional Access Point Draft');await page.locator('#dev-type').selectOption('Switch');await page.locator('#device-form-tab-hardware').click();await page.locator('#device-detail-portCount').fill('17');await page.locator('#device-form-tab-general').click();await page.locator('#dev-type').selectOption('Access Point');await page.locator('#dev-location').selectOption('Office');await page.locator('#device-form-tab-hardware').click();await page.locator('#device-detail-wifiGeneration').selectOption('Wi-Fi 6E');await page.locator('#device-detail-uplinkSpeed').selectOption('2.5 Gbps');await page.locator('#device-detail-powerInput').selectOption('PoE+');
-  await page.locator('#device-form-tab-general').click();await page.locator('#dev-type').selectOption('Switch');await page.locator('#device-form-tab-hardware').click();assert.equal(await page.locator('#device-detail-portCount').inputValue(),'17');await page.locator('#device-form-tab-general').click();await page.locator('#dev-type').selectOption('Access Point');await page.locator('#device-form-tab-hardware').click();assert.equal(await page.locator('#device-detail-wifiGeneration').inputValue(),'Wi-Fi 6E');
+  await page.evaluate(id=>openDeviceModal(id),saved.id);await page.locator('#device-form-tab-hardware').click();await page.locator('#device-detail-port-count').fill('0');await page.locator('button[form="device-editor-form"][type="submit"]').click();assert.equal((await state(page)).devices.find(d=>d.id===saved.id).typeDetails.portCount,'10');await page.evaluate(()=>closeModal(true));
+  await page.evaluate(()=>openDeviceModal());await page.locator('#dev-name').fill('Fictional Access Point Draft');await page.locator('#dev-type').selectOption('Switch');await page.locator('#device-form-tab-hardware').click();await page.locator('#device-detail-port-count').fill('17');await page.locator('#device-form-tab-general').click();await page.locator('#dev-type').selectOption('Access Point');await page.locator('#dev-location').selectOption('Office');await page.locator('#device-form-tab-hardware').click();await page.locator('#device-detail-wifi-generation').selectOption('Wi-Fi 6E');await page.locator('#device-detail-uplink-speed').selectOption('2.5 Gbps');await page.locator('#device-detail-power-input').selectOption('PoE+');
+  await page.locator('#device-form-tab-general').click();await page.locator('#dev-type').selectOption('Switch');await page.locator('#device-form-tab-hardware').click();assert.equal(await page.locator('#device-detail-port-count').inputValue(),'17');await page.locator('#device-form-tab-general').click();await page.locator('#dev-type').selectOption('Access Point');await page.locator('#device-form-tab-hardware').click();assert.equal(await page.locator('#device-detail-wifi-generation').inputValue(),'Wi-Fi 6E');
   await page.locator('button[form="device-editor-form"][type="submit"]').click();await page.locator('#modal-container').waitFor({state:'hidden'});
   saved=(await state(page)).devices.find(d=>d.name==='Fictional Access Point Draft');assert.equal(saved.typeDetails.wifiGeneration,'Wi-Fi 6E');assert.ok(!Object.hasOwn(saved.typeDetails,'portCount'));
   await page.evaluate(id=>openDeviceDetailView(id),saved.id);await page.locator('#device-details-tab-hardware').click();await capture('573-access-point-details-light-1440');await page.evaluate(()=>closeModal(true));
-  await page.evaluate(id=>openDeviceModal(id),saved.id);await page.locator('#device-form-tab-hardware').click();await page.evaluate(()=>caffootSetTheme('dark'));await page.setViewportSize({width:390,height:950});await capture('573-edit-access-point-dark-390');await page.locator('#device-detail-wifiGeneration').selectOption('');await page.locator('button[form="device-editor-form"][type="submit"]').click();await page.locator('#modal-container').waitFor({state:'hidden'});assert.ok(!Object.hasOwn((await state(page)).devices.find(d=>d.id===saved.id).typeDetails,'wifiGeneration'));
+  await page.evaluate(id=>openDeviceModal(id),saved.id);await page.locator('#device-form-tab-hardware').click();await page.evaluate(()=>caffootSetTheme('dark'));await page.setViewportSize({width:390,height:950});await capture('573-edit-access-point-dark-390');await page.locator('#device-detail-wifi-generation').selectOption('');await page.locator('button[form="device-editor-form"][type="submit"]').click();await page.locator('#modal-container').waitFor({state:'hidden'});assert.ok(!Object.hasOwn((await state(page)).devices.find(d=>d.id===saved.id).typeDetails,'wifiGeneration'));
   // Use the existing Device editor rather than inventing separate hardware forms.
   for(const [kind,fields,expected] of [
     ['UPS',{upsRatingVA:'1500',upsRatingW:'900.5'},/1500 VA[\s\S]*900.5 W/],
@@ -180,8 +180,20 @@ async function checkHardwareEditors({page,context,address}){
     await page.evaluate(()=>openDeviceModal());await page.locator('#dev-name').fill('Fictional '+kind+' hardware');
     await page.locator('#dev-type').selectOption(kind);await page.locator('#dev-mount-type').selectOption('Unknown');
     await page.locator('#dev-location').selectOption('Office');await page.locator('#device-form-tab-hardware').click();
+    if(kind==='UPS'||kind==='PDU'){
+      const ids=kind==='UPS'?['ups-rating-va','ups-rating-w']:['pdu-current-rating','pdu-outlet-count'];
+      for(const id of ids)await page.locator('#device-detail-'+id).fill('-1');
+      const beforeInvalid=await state(page);
+      await page.locator('button[form="device-editor-form"][type="submit"]').click();
+      for(const id of ids)assert.equal(await page.locator('#device-detail-'+id).getAttribute('aria-invalid'),'true');
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'device-detail-'+ids[0]);
+      await page.locator('#device-detail-'+ids[0]).fill('1');
+      assert.equal(await page.locator('#device-detail-'+ids[0]).getAttribute('aria-invalid'),null);
+      assert.equal(await page.locator('#device-detail-'+ids[1]).getAttribute('aria-invalid'),'true');
+      assert.deepEqual((await state(page)).devices,beforeInvalid.devices);
+    }
     for(const [key,value] of Object.entries(fields)){
-      const input=page.locator('#device-detail-'+key);
+      const input=page.locator('#device-detail-'+key.replace(/([a-z0-9])([A-Z])/g,'$1-$2').toLowerCase());
       if(await input.evaluate(e=>e.tagName==='SELECT'))await input.selectOption(value);else await input.fill(value);
     }
     await page.locator('button[form="device-editor-form"][type="submit"]').click();await page.locator('#modal-container').waitFor({state:'hidden'});
@@ -194,7 +206,7 @@ async function checkHardwareEditors({page,context,address}){
     await page.setViewportSize({width:390,height:950});await page.evaluate(()=>caffootSetTheme('dark'));
     const panel=page.locator('#device-detail-fields-panel');
     assert.ok(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
-    for(const [key,value] of Object.entries(fields))assert.equal(await page.locator('#device-detail-'+key).inputValue(),value);
+    for(const [key,value] of Object.entries(fields))assert.equal(await page.locator('#device-detail-'+key.replace(/([a-z0-9])([A-Z])/g,'$1-$2').toLowerCase()).inputValue(),value);
     if(process.env.CAFFOOT_AXE_SOURCE){
       await page.addScriptTag({path:process.env.CAFFOOT_AXE_SOURCE});
       const result=await page.evaluate(()=>axe.run('#device-detail-fields-panel',{runOnly:['color-contrast']}));

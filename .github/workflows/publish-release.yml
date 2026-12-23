@@ -6,7 +6,6 @@ on:
   pull_request:
     paths:
       - ".github/workflows/publish-release.yml"
-      - ".github/workflows/v2-release-image.yml"
       - ".github/workflows/backend-tests.yml"
       - ".github/workflows/browser-compat.yml"
       - ".github/workflows/compose-lifecycle.yml"
@@ -47,7 +46,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Only the approved maintainer may publish from main
+      - name: Only Steve may publish from main
         if: github.event_name == 'workflow_dispatch'
         shell: bash
         env:
@@ -60,7 +59,7 @@ jobs:
             exit 1
           fi
           if [[ "$ORIGINAL_ACTOR" != "sdelnevo" || "$TRIGGERING_ACTOR" != "sdelnevo" ]]; then
-            echo "::error::Only the approved Caffoot Lite release maintainer can publish."
+            echo "::error::Only Steve can publish Caffoot Lite."
             exit 1
           fi
 

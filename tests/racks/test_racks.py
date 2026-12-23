@@ -6,14 +6,14 @@ import time
 import unittest
 
 from backend.collection_saves import change_inventory_record, remove_linked_rack_shelf
-from backend.device_saves import create_device, save_reserved_device
+from backend.device_saves import create_device
 from backend.device_catalogue import change_device_catalogue
 from backend.settings_saves import save_inventory_setting
 from backend.inventory import reconstruct_inventory
 from backend.inventory_projection import project_inventory_response
 from backend.history_permissions import visible_change_history
 from backend.schema import initialise_database
-from enabled_inventory import enable_inventory_features
+from enabled_inventory import DeviceReservationFixtures, enable_inventory_features
 
 
 class RackTests(unittest.TestCase):
@@ -35,6 +35,7 @@ class RackTests(unittest.TestCase):
         self.rack = dict(id='rack', name='Network Rack', heightU=12,
                          widthMm=600, depthMm=800, location='Room', type='Free Standing')
         self.save('racks', self.rack)
+        self.reservations = DeviceReservationFixtures(self.database, None)
 
     def inventory(self):
         return reconstruct_inventory(self.database)
@@ -62,15 +63,7 @@ class RackTests(unittest.TestCase):
                     portCount=24 if kind == 'patch' else None)
 
     def reserve(self, identifier, account=1, expiry=None, revision=None):
-        # Set up an existing edit reservation. The application checks its owner,
-        # expiry and original record revision when saving a placement.
-        current = self.database.execute('SELECT revision FROM inventory_devices WHERE id=?',
-                                        (identifier,)).fetchone()[0]
-        self.database.execute('INSERT OR REPLACE INTO device_edit_reservations VALUES(?,?,?,?)',
-                              (identifier, account, int(time.time()) + 300 if expiry is None else expiry,
-                               current if revision is None else revision))
-        self.database.commit()
-        return current
+        return self.reservations.reserve(identifier, account, expiry, revision)
 
     def rejected(self, exception, message, operation, *arguments, **keywords):
         # A rejected change must leave every saved record, reservation and history entry alone.
@@ -111,9 +104,9 @@ class RackTests(unittest.TestCase):
                 candidate = dict(device, rackUStart=start, rackUEnd=start + 1, face=face)
                 arguments = (self.database, 1, 'moving', revision, candidate)
                 if error:
-                    self.rejected(ValueError, error, save_reserved_device, *arguments, section='Racks')
+                    self.rejected(ValueError, error, self.reservations.save, *arguments, section='Racks')
                 else:
-                    self.assertEqual(save_reserved_device(*arguments, section='Racks'), revision + 1)
+                    self.assertEqual(self.reservations.save(*arguments, section='Racks'), revision + 1)
                     device = self.record('devices', 'moving')
                     self.assertEqual((device['rackUStart'], device['rackUEnd'], device['face']),
                                      (start, start + 1, face))
@@ -135,21 +128,21 @@ class RackTests(unittest.TestCase):
             self.rejected(ValueError, 'cannot be newly mounted', create_device,
                           self.database, 1, candidate)
             revision = self.reserve(identifier)
-            save_reserved_device(self.database, 1, identifier, revision, dict(previous, notes='Checked'))
+            self.reservations.save(self.database, 1, identifier, revision, dict(previous, notes='Checked'))
             saved = self.record('devices', identifier)
             self.assertEqual(saved, dict(previous, notes='Checked'))
             revision = self.reserve(identifier)
-            save_reserved_device(self.database, 1, identifier, revision,
+            self.reservations.save(self.database, 1, identifier, revision,
                                  dict(saved, rackUStart=2 + index * 4, rackUEnd=2 + index * 4), section='Racks')
             placed = self.record('devices', identifier)
             revision = self.reserve(identifier)
-            save_reserved_device(self.database, 1, identifier, revision,
+            self.reservations.save(self.database, 1, identifier, revision,
                                  dict(placed, rackId='', mountType='Unknown', face=None,
                                       rackUStart=None, rackUEnd=None, rackUHeight=None), section='Racks')
             detached = self.record('devices', identifier)
             self.assertEqual(detached['mountType'], 'Unknown')
             revision = self.reserve(identifier)
-            self.rejected(ValueError, 'cannot be newly mounted', save_reserved_device,
+            self.rejected(ValueError, 'cannot be newly mounted', self.reservations.save,
                           self.database, 1, identifier, revision, placed, section='Racks')
 
     def test_historical_portable_shelf_can_be_moved_or_removed_individually(self):
@@ -168,33 +161,33 @@ class RackTests(unittest.TestCase):
             self.rejected(ValueError, 'cannot be newly associated', create_device, self.database, 1,
                           dict(record, id='copy-' + identifier, name='copy-' + identifier))
             revision = self.reserve(identifier)
-            save_reserved_device(self.database, 1, identifier, revision, dict(record, notes='Checked'))
+            self.reservations.save(self.database, 1, identifier, revision, dict(record, notes='Checked'))
             saved = self.record('devices', identifier)
             self.assertEqual(saved, dict(record, notes='Checked'))
             self.database.execute("UPDATE organisation_features SET enabled=0 WHERE feature='racks'")
             self.database.commit()
             revision = self.reserve(identifier)
-            self.rejected(PermissionError, 'Hidden Rack placement', save_reserved_device,
+            self.rejected(PermissionError, 'Hidden Rack placement', self.reservations.save,
                           self.database, 1, identifier, revision, dict(saved, rackShelfAccessoryId='new-shelf'))
             hidden = {key: value for key, value in saved.items() if key not in (
                 'mountType', 'rackId', 'rackShelfAccessoryId', 'face', 'rackUStart', 'rackUEnd', 'rackUHeight', 'location')}
-            save_reserved_device(self.database, 1, identifier, revision, dict(hidden, notes='Hidden placement retained'))
+            self.reservations.save(self.database, 1, identifier, revision, dict(hidden, notes='Hidden placement retained'))
             saved = self.record('devices', identifier)
             self.assertEqual(saved['rackShelfAccessoryId'], 'old-shelf')
             self.database.execute("UPDATE organisation_features SET enabled=1 WHERE feature='racks'")
             self.database.commit()
             revision = self.reserve(identifier)
-            save_reserved_device(self.database, 1, identifier, revision, dict(saved, rackShelfAccessoryId='new-shelf'))
+            self.reservations.save(self.database, 1, identifier, revision, dict(saved, rackShelfAccessoryId='new-shelf'))
             moved = self.record('devices', identifier)
             self.assertEqual(moved['rackShelfAccessoryId'], 'new-shelf')
             revision = self.reserve(identifier)
-            save_reserved_device(self.database, 1, identifier, revision,
+            self.reservations.save(self.database, 1, identifier, revision,
                                  dict(moved, mountType='Not Applicable', rackId='', rackShelfAccessoryId=''))
             detached = self.record('devices', identifier)
             self.assertEqual(detached['status'], 'Active')
             self.assertEqual(detached['rackShelfAccessoryId'], '')
             revision = self.reserve(identifier)
-            self.rejected(ValueError, 'cannot be newly associated', save_reserved_device,
+            self.rejected(ValueError, 'cannot be newly associated', self.reservations.save,
                           self.database, 1, identifier, revision, moved)
         self.assertEqual(len(self.inventory()['rackAccessories']), 2)
 
@@ -209,32 +202,32 @@ class RackTests(unittest.TestCase):
             self.rejected(ValueError, 'cannot be newly associated', create_device,
                           self.database, 1, dict(previous, id='new-' + identifier, name='New ' + kind))
             revision = self.reserve(identifier)
-            save_reserved_device(self.database, 1, identifier, revision, dict(previous, notes='Checked'))
+            self.reservations.save(self.database, 1, identifier, revision, dict(previous, notes='Checked'))
             saved = self.record('devices', identifier)
             self.assertEqual(saved, dict(previous, notes='Checked'))
             moved = dict(saved, rackUStart=2 + index * 4, rackUEnd=2 + index * 4)
             revision = self.reserve(identifier, account=2)
-            self.rejected(PermissionError, 'edit permission', save_reserved_device,
+            self.rejected(PermissionError, 'edit permission', self.reservations.save,
                           self.database, 2, identifier, revision, moved, section='Racks')
             revision = self.reserve(identifier, account=3)
-            save_reserved_device(self.database, 3, identifier, revision, moved, section='Racks')
+            self.reservations.save(self.database, 3, identifier, revision, moved, section='Racks')
             placed = self.record('devices', identifier)
             self.assertEqual(placed['rackUStart'], 2 + index * 4)
             self.assertEqual(placed['type'], kind)
             self.database.execute("UPDATE organisation_features SET enabled=0 WHERE feature='racks'")
             self.database.commit()
             revision = self.reserve(identifier)
-            self.rejected(PermissionError, 'Hidden Rack placement', save_reserved_device,
+            self.rejected(PermissionError, 'Hidden Rack placement', self.reservations.save,
                           self.database, 1, identifier, revision, saved)
             hidden = {key: value for key, value in placed.items() if key not in (
                 'mountType', 'rackId', 'face', 'rackUStart', 'rackUEnd', 'rackUHeight', 'location')}
-            save_reserved_device(self.database, 1, identifier, revision, dict(hidden, notes='Hidden placement retained'))
+            self.reservations.save(self.database, 1, identifier, revision, dict(hidden, notes='Hidden placement retained'))
             retained = self.record('devices', identifier)
             self.assertEqual(retained, dict(placed, notes='Hidden placement retained'))
             self.database.execute("UPDATE organisation_features SET enabled=1 WHERE feature='racks'")
             self.database.commit()
             revision = self.reserve(identifier, account=3)
-            save_reserved_device(self.database, 3, identifier, revision,
+            self.reservations.save(self.database, 3, identifier, revision,
                                  dict(retained, rackId='', mountType='Not Applicable', face=None,
                                       rackUStart=None, rackUEnd=None, rackUHeight=None), section='Racks')
             detached = self.record('devices', identifier)
@@ -242,7 +235,7 @@ class RackTests(unittest.TestCase):
             self.assertEqual(detached['status'], 'Active')
             self.assertFalse(detached['rackId'])
             revision = self.reserve(identifier)
-            self.rejected(ValueError, 'cannot be newly associated', save_reserved_device,
+            self.rejected(ValueError, 'cannot be newly associated', self.reservations.save,
                           self.database, 1, identifier, revision, retained, section='Racks')
 
     def test_rack_height_is_validated_without_rewriting_saved_values(self):
@@ -275,15 +268,15 @@ class RackTests(unittest.TestCase):
         for changes in (dict(rackSide=''),dict(face=''),dict(rackUStart=True),dict(rackShelfAccessoryId='missing'),dict(type='UPS'),dict(isVirtual=True)):
             self.rejected(ValueError,'.',create_device,self.database,1,dict(pdu,id='bad',name='Bad',**changes))
         revision=self.reserve('pdu',account=3)
-        self.rejected(PermissionError,'Devices read',save_reserved_device,self.database,3,'pdu',revision,dict(pdu,rackUStart=6,rackUEnd=9),section='Racks')
+        self.rejected(PermissionError,'Devices read',self.reservations.save,self.database,3,'pdu',revision,dict(pdu,rackUStart=6,rackUEnd=9),section='Racks')
         revision=self.reserve('pdu')
-        save_reserved_device(self.database,1,'pdu',revision,dict(pdu,rackUStart=6,rackUEnd=9),section='Racks')
+        self.reservations.save(self.database,1,'pdu',revision,dict(pdu,rackUStart=6,rackUEnd=9),section='Racks')
         self.save('rackAccessories',self.accessory('released','cable_vertical',2,4,side='left'))
         restored=sqlite3.connect(':memory:');self.addCleanup(restored.close);self.database.backup(restored);initialise_database(restored)
         self.assertEqual(reconstruct_inventory(restored),self.inventory())
         revision=self.reserve('pdu')
         unmounted=dict(pdu,mountType='Unknown',rackId='',face=None,rackSide='',rackUStart=None,rackUEnd=None,rackUHeight=None)
-        save_reserved_device(self.database,1,'pdu',revision,unmounted,section='Racks')
+        self.reservations.save(self.database,1,'pdu',revision,unmounted,section='Racks')
         self.assertEqual(self.record('devices','pdu')['pduMountingOrientation'],'Vertical (0U)')
 
     def test_vertical_pdu_existing_accessory_and_edit_boundaries(self):
@@ -301,28 +294,28 @@ class RackTests(unittest.TestCase):
         self.database.execute("INSERT INTO account_permission_overrides VALUES(2,'Devices','edit')")
         self.database.commit()
         revision=self.reserve('rail-device',account=3)
-        self.rejected(ValueError,'overlaps',save_reserved_device,self.database,3,'rail-device',revision,dict(pdu,rackSide='left'),section='Racks')
-        self.rejected(PermissionError,'rack placement',save_reserved_device,self.database,3,'rail-device',revision,dict(pdu,pduMountingOrientation='Horizontal',rackSide=''),section='Racks')
+        self.rejected(ValueError,'overlaps',self.reservations.save,self.database,3,'rail-device',revision,dict(pdu,rackSide='left'),section='Racks')
+        self.rejected(PermissionError,'rack placement',self.reservations.save,self.database,3,'rail-device',revision,dict(pdu,pduMountingOrientation='Horizontal',rackSide=''),section='Racks')
         moved=dict(pdu,face='rear',rackSide='left')
-        save_reserved_device(self.database,3,'rail-device',revision,moved,section='Racks')
-        self.rejected(ValueError,'no longer valid',save_reserved_device,self.database,3,'rail-device',revision,pdu,section='Racks')
+        self.reservations.save(self.database,3,'rail-device',revision,moved,section='Racks')
+        self.rejected(ValueError,'no longer current',self.reservations.save,self.database,3,'rail-device',revision,pdu,section='Racks')
         moved=self.record('devices','rail-device')
         revision=self.reserve('rail-device',account=2)
-        self.rejected(PermissionError,'Racks edit',save_reserved_device,self.database,2,'rail-device',revision,dict(moved,pduMountingOrientation='Horizontal',rackSide=''))
+        self.rejected(PermissionError,'Racks edit',self.reservations.save,self.database,2,'rail-device',revision,dict(moved,pduMountingOrientation='Horizontal',rackSide=''))
         # An unmounted PDU may record orientation with Devices Edit alone.
         standalone=dict(id='spare-pdu',name='Fictional Spare PDU',type='PDU',status='Active',
                         location='Room',primaryIp='',mountType='Unknown')
         create_device(self.database,2,standalone)
         revision=self.reserve('spare-pdu',account=2)
-        save_reserved_device(self.database,2,'spare-pdu',revision,dict(self.record('devices','spare-pdu'),pduMountingOrientation='Vertical (0U)'))
+        self.reservations.save(self.database,2,'spare-pdu',revision,dict(self.record('devices','spare-pdu'),pduMountingOrientation='Vertical (0U)'))
         self.assertEqual(self.record('devices','spare-pdu')['pduMountingOrientation'],'Vertical (0U)')
         # Hidden rack fields, including orientation and rail, must be preserved.
         self.database.execute("UPDATE organisation_features SET enabled=0 WHERE feature='racks'")
         self.database.commit()
         revision=self.reserve('rail-device')
-        self.rejected(PermissionError,'Hidden Rack placement',save_reserved_device,self.database,1,'rail-device',revision,dict(moved,rackSide='right'))
+        self.rejected(PermissionError,'Hidden Rack placement',self.reservations.save,self.database,1,'rail-device',revision,dict(moved,rackSide='right'))
         plain={k:v for k,v in moved.items() if k not in ('mountType','rackId','face','rackSide','rackUStart','rackUHeight','rackUEnd','pduMountingOrientation','location')}
-        save_reserved_device(self.database,1,'rail-device',revision,dict(plain,name='Renamed PDU'))
+        self.reservations.save(self.database,1,'rail-device',revision,dict(plain,name='Renamed PDU'))
         self.assertEqual(self.record('devices','rail-device'),dict(moved,name='Renamed PDU'))
 
     def test_accessory_positions(self):
@@ -420,8 +413,9 @@ class RackTests(unittest.TestCase):
                       *arguments, [dict(choices[0], revision=1), choices[1]])
         self.reserve('spare', account=3)
         self.rejected(ValueError, 'being edited', remove_linked_rack_shelf, *arguments, choices)
-        self.database.execute('DELETE FROM device_edit_reservations')
-        self.database.commit()
+        self.reserve('spare', account=1)
+        self.rejected(ValueError, 'being edited', remove_linked_rack_shelf, *arguments, choices)
+        self.reserve('spare', account=1, expiry=0)
         # A failure while recording the change must undo the whole shelf removal.
         self.database.execute("CREATE TRIGGER reject_history BEFORE INSERT ON inventory_change_history "
                               "BEGIN SELECT RAISE(ABORT, 'history unavailable'); END")
@@ -467,18 +461,18 @@ class RackTests(unittest.TestCase):
         self.assertNotIn('ipAllocations', visible)
         self.assertNotIn('racks', project_inventory_response(self.database, 99, self.inventory()))
         candidate = dict(device, rackUStart=3, rackUEnd=3)
-        for account, expiry, base, error in [(1, None, None, 'no longer valid'),
-                                             (3, 0, None, 'no longer valid'),
+        for account, expiry, base, error in [(1, None, None, 'no longer current'),
+                                             (3, 0, None, 'no longer current'),
                                              (3, None, 9, 'changed since')]:
             self.reserve('switch', account=account, expiry=expiry, revision=base)
-            self.rejected(ValueError, error, save_reserved_device,
+            self.rejected(ValueError, error, self.reservations.save,
                           self.database, 3, 'switch', 0, candidate, section='Racks')
         revision = self.reserve('switch', account=3)
-        self.rejected(PermissionError, 'rack placement', save_reserved_device,
+        self.rejected(PermissionError, 'rack placement', self.reservations.save,
                       self.database, 3, 'switch', revision, dict(candidate, name='Forbidden'), section='Racks')
-        self.assertEqual(save_reserved_device(self.database, 3, 'switch', revision, candidate, section='Racks'), 1)
+        self.assertEqual(self.reservations.save(self.database, 3, 'switch', revision, candidate, section='Racks'), 1)
         self.assertEqual(self.record('devices', 'switch')['rackUStart'], 3)
-        self.rejected(ValueError, 'no longer valid', save_reserved_device,
+        self.rejected(ValueError, 'no longer current', self.reservations.save,
                       self.database, 3, 'switch', revision, candidate, section='Racks')
 
     def test_shared_locations(self):
@@ -532,10 +526,10 @@ class RackTests(unittest.TestCase):
         self.database.execute("UPDATE organisation_features SET enabled=0 WHERE feature='racks'")
         self.database.commit()
         revision = self.reserve('switch')
-        self.rejected(PermissionError, 'Hidden Rack placement', save_reserved_device,
+        self.rejected(PermissionError, 'Hidden Rack placement', self.reservations.save,
                       self.database, 1, 'switch', revision, dict(device, rackUStart=3, rackUEnd=3))
         # A normal Device edit may omit Rack fields when the feature is disabled.
-        save_reserved_device(self.database, 1, 'switch', revision,
+        self.reservations.save(self.database, 1, 'switch', revision,
                              dict(id='switch', name='Renamed', type='Switch', primaryIp='', notes=device['notes'], status='Active'))
         self.assertEqual(self.record('devices', 'switch'), dict(device, name='Renamed'))
         self.assertEqual(self.record('racks', 'rack'), self.rack)

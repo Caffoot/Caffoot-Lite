@@ -15,7 +15,7 @@ body:
     id: version
     attributes:
       label: "Caffoot Lite Version Or Review Commit"
-      description: "Optional. Check My Account > About Caffoot Lite; for an unreleased review build, include the source commit or private image reference without credentials."
+      description: "Optional. Check My Account > About; for an unreleased review build, include the source commit or private image reference without credentials."
       placeholder: "Copy the version or review commit you are using"
     validations:
       required: false

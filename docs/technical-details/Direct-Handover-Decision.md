@@ -10,11 +10,11 @@ through the existing Equipment HTTP handler and Reassign Device controls.
 
 ## Approved Placement And Sequence
 
-| Step | Current interaction and effect |
+| Step | Current Interaction And Effect |
 | --- | --- |
 | Resolve accessories | Associated Equipment uses Return Equipment for real returns or Write Off for missing/broken issued quantities. Each completed action remains a permanent fact. |
 | Open reassignment | Reassign Device in Device Details → Assigned To reuses the reissue form, fixed to the selected canonical Device. The old holder remains until save succeeds. |
-| Choose recipient | Select an eligible Staff Member or Department selection, date and optional note. Eligible Desktop/Laptop/Printer custody may use several equal Departments. |
+| Choose recipient | Choose an eligible Staff Member or the applicable Departments, enter a date and add an optional note. Eligible Desktop/Laptop/Printer custody may use several equal Departments. |
 | Confirm preparation | Applicable working/data-preparation checks start unchecked. Confirm Ready And Reassign supplies explicit preparation confirmation and saves. |
 | Save | The server checks current authority, version, reservation, custody, recipient and accessories, then commits history and any stock custody transfer together. Failure retains the old holder. |
 

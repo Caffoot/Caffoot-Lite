@@ -44,15 +44,15 @@ looking up the Device or its history. Effective feature/MFA rules apply.
 
 `current` contains outstanding issues linked to open custody; `history` retains
 all explicit links, including unresolved accessories on earlier closed periods.
-The projection derives original issue details and actual movements from the
-canonical ledger. Editors also receive `canAdd`, a versioned holder context and
+The response includes the original issue details and recorded movements from the
+stock ledger. Editors also receive `canAdd`, a versioned holder context and
 eligible unlinked `existingIssues`; readers do not receive editing choices.
 Private request hashes, Device notes, credentials and unrelated contacts are not
 included. Employee My Equipment is a separate restricted projection.
 
 ## Atomic Write API
 
-| POST route | Required selection beyond common fields | Resulting operation |
+| POST Route | Required Selection Beyond Common Fields | Resulting Operation |
 | --- | --- | --- |
 | `/api/equipment/issue-and-associate` | `stockItemId`, `version`, `quantity`, `issuedOn`, `note`; optional selected `stockUnitIds` where applicable | Issues Ready stock and links every original issue line in the same transaction. |
 | `/api/equipment/associations` | `issueEntryId`, `version` | Links an existing outstanding accessory issue without moving stock. |
@@ -72,8 +72,7 @@ that movement so the final guarded facts become visible together.
 
 An existing issue must have the submitted version, positive outstanding quantity,
 no canonical Device assignment/shared-custody recipient of its own, a matching
-Staff or eligible Department holder and no earlier association. Registered Device
-issues cannot masquerade as accessory issues. The new-issue route delegates
+Staff or eligible Department holder and no earlier association. An issue for a registered Device cannot be linked as an accessory issue. The new-issue route delegates
 stock validation to `issue_stock_in_transaction`, which does not commit the outer
 operation. All issue entries, links, movement publication and association audit
 commit together or roll back together.
@@ -108,7 +107,7 @@ Accessories never follow a reassigned workstation automatically.
 
 `device_handovers.reassign_device` checks preparation, current custody, recipient,
 revision-derived version, reservations and all outstanding accessories under its
-write lock. Devices-only custody creates no stock facts. Recorded stock custody
+write lock. A Device-only handover creates no stock movement. Recorded stock custody
 also requires IT Assets Edit and transfers the same issued unit through a guarded
 outgoing/incoming pair, with no receipt or held/Ready increase. See the
 [complete sequence and request contract](Direct-Handover-Decision.md).

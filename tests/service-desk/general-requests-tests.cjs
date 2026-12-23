@@ -7,7 +7,7 @@ const {layoutSuite,ticketState,createState} = require('../fixtures/ticket-layout
 async function checkGeneralRequests({page, context, browser, address, errors}) {
   const layout=layoutSuite({
     'employee-general':createState('employee',true),
-    'employee-category-invalid':createState('employee',true,true),
+    'employee-category-invalid':createState('employee',true,2),
     'employee-attachment':createState('employee',true),
     'employee-overview':ticketState('employee','[data-ticket-reply]',{},'personal'),
     'employee-updates':ticketState('employee','[data-ticket-form="messages"] textarea',{},'personal'),
@@ -84,6 +84,12 @@ async function checkGeneralRequests({page, context, browser, address, errors}) {
     const behalf = page.locator('#service-desk-create-form');
     await behalf.waitFor();
     assert.equal(await behalf.locator('[name="ticketKind"]').inputValue(),'general');
+    await page.locator('button[form="service-desk-create-form"]').click();
+    await behalf.locator('.service-desk-field-error').first().waitFor();
+    assert.equal(await behalf.locator('.service-desk-field-error').count(),4);
+    assert.equal(await behalf.locator('[name="categoryId"]').evaluate(field=>field===document.activeElement),true);
+    for(const name of ['categoryId','requesterStaffId','subject','description'])
+      assert.equal(await behalf.locator('[name="'+name+'"]').getAttribute('aria-invalid'),'true');
     await behalf.locator('[name="requesterStaffId"]').selectOption(staff.id);
     await behalf.locator('[name="categoryId"]').selectOption({label:'General Question'});
     await behalf.locator('[name="subject"]').fill('Fictional request on behalf');

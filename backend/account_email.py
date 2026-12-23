@@ -250,25 +250,26 @@ _NOTICE_NEXT = {}
 
 
 def notify_security_change(path, recipients, *, database_path=None):
-    """Report queue admission only; delivery remains optional and untracked."""
+    """Report which notices were accepted for sending, not which arrived."""
     result = {"queued": 0, "coalesced": 0, "notQueued": 0}
     for address in recipients:
-        now = time.monotonic()
         with _NOTICE_LOCK:
+            now = time.monotonic()
             for key in list(_NOTICE_NEXT):
                 if _NOTICE_NEXT[key] <= now:
                     del _NOTICE_NEXT[key]
             if _NOTICE_NEXT.get(address, 0) > now:
                 result["coalesced"] += 1
                 continue
-            # Coalesce frequent security changes into a single Audit Trail prompt.
-            _NOTICE_NEXT[address] = now + 60
-        try:
-            queued = queue_email(path, address, "Caffoot Lite account security notice",
-                                 account_security_text("account-security-notice"),
-                                 database_path=database_path, template_id="account-security-notice")
-        except Exception:
-            queued = False
+            try:
+                queued = queue_email(path, address, "Caffoot Lite account security notice",
+                                     account_security_text("account-security-notice"),
+                                     database_path=database_path, template_id="account-security-notice")
+            except Exception:
+                queued = False
+            # Wait before sending another notice only if this one was accepted for sending.
+            if queued:
+                _NOTICE_NEXT[address] = time.monotonic() + 60
         result["queued" if queued else "notQueued"] += 1
     return result
 
@@ -280,7 +281,7 @@ def role_change_notifications(connection, path, account_ids):
     result = {"smtpConfigured": False, "eligibleAccountCount": 0,
               "accountCount": len(account_ids), "recipientCount": 0,
               "queued": 0, "coalesced": 0, "notQueued": 0,
-              "guidance": "Use Settings → Email/SMTP and verify account email addresses."}
+              "guidance": "Check Email Settings in Settings & Data and verify the email addresses on affected accounts."}
     try:
         recipients = set()
         for account_id in account_ids:

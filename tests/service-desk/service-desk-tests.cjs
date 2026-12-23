@@ -10,7 +10,7 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
     queue:{root:'#ticket-queue-filters',role:'IT editor',source:'interface/screens/service-desk.html',
       required:'#service-desk-search',rules:()=>({'select':{count:4},'[type="reset"]':{text:'Clear Filters'}})},
     equipment:createState('IT editor',false,false,true),
-    'missing-equipment':createState('IT editor',false,true),
+    'missing-equipment':createState('IT editor',false,3),
     'subject-rejected':createState('IT editor',false,true),
     overview:ticketState('IT editor','[data-ticket-start="assign"]',{},'it-details'),
     priority:ticketState('IT editor','[data-ticket-form="priority"] select'),
@@ -36,11 +36,16 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
   await form.waitFor();
   await layout.measure(page,'equipment');
   await page.locator('button[form="service-desk-create-form"]').click();
-  await form.locator('.service-desk-field-error').waitFor();
-  assert.equal(await form.locator('[name="equipment"]').getAttribute('aria-invalid'), 'true');
-  assert.equal(await form.locator('[name="equipment"]').evaluate(field => field === document.activeElement), true);
+  await form.locator('.service-desk-field-error').first().waitFor();
+  assert.equal(await form.locator('.service-desk-field-error').count(),4);
+  for(const name of ['categoryId','equipment','subject','description']){
+    assert.equal(await form.locator('[name="'+name+'"]').getAttribute('aria-invalid'),'true');
+    const ids=await form.locator('[name="'+name+'"]').getAttribute('aria-describedby');
+    assert.ok(ids.split(' ').some(id=>id.startsWith('service-desk-field-error')));
+  }
+  assert.equal(await form.locator('[name="categoryId"]').evaluate(field => field === document.activeElement), true);
   await form.locator('[name="subject"]').fill('Unsaved ticket');
-  assert.equal(await form.locator('.service-desk-field-error').count(), 1);
+  assert.equal(await form.locator('.service-desk-field-error').count(), 3);
   assert.equal(await page.locator('#toast[data-notification-type="error"]:not(.opacity-0)').count(),0);
   await layout.measure(page,'missing-equipment');
   await checkAlignedFields(page,[['[name="ticketKind"]','[name="categoryId"]']]);
@@ -48,10 +53,12 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
   await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
   assert.equal(await form.locator('[name="subject"]').inputValue(), 'Unsaved ticket');
   await form.locator('[name="equipment"]').selectOption('0');
-  assert.equal(await form.locator('.service-desk-field-error').count(), 0);
+  assert.equal(await form.locator('.service-desk-field-error').count(), 2);
   await form.locator('[name="categoryId"]').selectOption({index: 1});
+  assert.equal(await form.locator('.service-desk-field-error').count(),1);
   await form.locator('[name="subject"]').fill('Fictional <img src=x> fault');
   await form.locator('[name="description"]').fill('Original fault description');
+  assert.equal(await form.locator('.service-desk-field-error').count(),0);
   await form.locator('[name="attachments"]').setInputFiles({name: 'original.txt', mimeType: 'text/plain', buffer: Buffer.from('Fictional original file')});
   const createRoute = '**/api/service-desk/it/tickets';
   await page.route(createRoute, route => route.request().method() === 'POST'

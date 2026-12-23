@@ -43,27 +43,10 @@
               <div class="db-allocation-action"><button type="button" data-action="tab-ipam" class="btn btn-outline">View IP Allocations</button></div>
             </div><!-- /interface-template -->
 
-<!-- interface-template:dashboard/status-pill-1 -->
-                <div class="flex items-center justify-between px-3 py-2 rounded-xl {{slot:0}}">
-                    <span class="text-xs font-semibold">{{slot:1}}</span>
-                    <span class="text-sm font-bold">{{slot:2}}</span>
-                </div><!-- /interface-template -->
-
 <!-- interface-template:dashboard/quick-actions-1 -->
               <button type="button" data-action="open-device-modal" class="btn btn-primary">Add Device</button>
               <button type="button" data-action="open-rack-modal" class="btn btn-outline">Add Rack</button>
               <button type="button" data-action="tab-ipam" class="btn btn-outline">Open IPAM</button><!-- /interface-template -->
-
-<!-- interface-template:dashboard/type-rows-1 -->
-                <div class="flex items-center gap-3">
-                    <div class="w-24 text-xs text-slate-600 dark:text-slate-300 truncate" title="{{slot:0}}">{{slot:1}}</div>
-                    <div class="flex-1 h-2 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden"><div class="h-full rounded-full bg-sky-600 dark:bg-sky-400" style="width:{{slot:2}}%"></div></div>
-                    <span class="w-6 text-right text-xs font-bold text-slate-700 dark:text-slate-200">{{slot:3}}</span>
-                </div><!-- /interface-template -->
-
-<!-- interface-template:dashboard/type-rows-2 --><p class="text-sm text-slate-500 dark:text-slate-400">No device data yet.</p><!-- /interface-template -->
-
-<!-- interface-template:dashboard/insight-segment-1 --><div class="dashboard-legend-row"><span class="dashboard-dot {{slot:0}}"></span><span>{{slot:1}}</span><strong>{{slot:2}}</strong><span class="dashboard-muted">{{slot:3}}%</span></div><!-- /interface-template -->
 
 <!-- interface-template:dashboard/network-insights-1 --><div><span class="db-dot {{slot:0}}"></span><span>{{slot:1}}</span><strong>{{slot:2}}</strong></div><!-- /interface-template -->
 
@@ -80,8 +63,9 @@
               <div class="card db-card" data-dashboard-sections="IPAM">
                 <div class="card-head"><span class="iconwrap orange"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-network"></use></svg></span><div><h3>IP Address Utilisation</h3><p class="sub">Allocated or reserved addresses across managed subnets.</p></div></div>
                 <div class="divider"></div>
-                <div class="db-stat-number">{{slot:0}}%</div>
-                <div class="db-bar" role="progressbar" aria-label="IP address utilisation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{slot:1}}"><span style="width:{{slot:2}}%;background:#7197b9"></span></div>
+                <div class="db-stat-number" {{slot:9}}>{{slot:0}}%</div>
+                <div {{slot:10}}><p class="db-muted">Utilisation is not calculated for recorded IPv6 subnets.</p></div>
+                <div class="db-bar" {{slot:9}} role="progressbar" aria-label="IP address utilisation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{slot:1}}"><span style="width:{{slot:2}}%;background:#7197b9"></span></div>
                 <div class="db-legend db-ipam-legend">{{slot:3}}</div>
                 <p class="db-muted">DHCP Pool counts documented dynamic-range slots, not live DHCP leases.</p>
                 {{slot:8}}
@@ -133,6 +117,8 @@
                                         <div class="db-progress-title"><span>{{slot:0}} · {{slot:1}}</span><strong>{{slot:2}}%</strong></div>
                                         <div class="db-bar" role="progressbar" aria-label="{{slot:3}} utilisation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{slot:4}}"><span style="width:{{slot:5}}%;background:#4a9c86"></span></div>
                                     <!-- /interface-template -->
+
+<!-- interface-template:dashboard/record-only-subnet --><div class="db-progress-title"><span>{{slot:0}} · {{slot:1}}</span></div><p class="db-muted">{{slot:2}}</p><!-- /interface-template -->
 
 <!-- interface-template:dashboard/render-dashboard-html-7 --><div class="db-progress-title"><span>{{slot:0}}</span><strong>{{slot:1}} / {{slot:2}}U</strong></div>
                                         <div class="db-bar" role="progressbar" aria-label="{{slot:3}} occupied rack units" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{slot:4}}"><span style="width:{{slot:5}}%;background:{{slot:6}}"></span></div><!-- /interface-template -->
@@ -193,7 +179,7 @@
                                     <div class="db-slimrow" data-dashboard-sections="Devices"><strong>Devices</strong><span class="db-badge">{{slot:10}} tracked</span></div>
                                     <div class="db-slimrow" data-dashboard-sections="IPAM"><strong>Subnets</strong><span class="db-badge">{{slot:11}} configured</span></div>
                                     <div class="db-slimrow" data-dashboard-sections="Racks"><strong>Racks</strong><span class="db-badge">{{slot:12}} configured</span></div>
-                                    <p class="db-muted">Administrator-only Inventory Health warnings appear only when the real checks detect an issue.</p>
+                                    <p class="db-muted">Inventory Health shows warnings to administrators only when it finds a problem.</p>
                                 </div>
                             </div>
                         </div>
@@ -239,7 +225,7 @@
                           </div>
                         </div>
                       </div>
-                      <div class="db-section card db-card">
+                      <div class="db-section card db-card" data-dashboard-report-card>
                         <div class="card-head"><span class="iconwrap"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" width="18"><use href="#i-download"></use></svg></span>
                           <div><h3>Reports &amp; Exports</h3></div></div>
                         <div class="divider"></div>

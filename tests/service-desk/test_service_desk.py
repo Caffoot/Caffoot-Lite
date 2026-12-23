@@ -142,7 +142,9 @@ class ServiceDeskTests(unittest.TestCase):
             self.database.execute('BEGIN IMMEDIATE')
             result = acknowledge_conversation(self.database, self.employee, 'personal', ticket, 'employee-session', {'proof': proof})
         self.assertEqual(result['unreadCount'], 1)
-        self.write(self.owner, 'it', {'body': 'Corrected private note'}, ticket_id=ticket, action='messages', message_id=private)
+        reviewed_note = next(item for item in internal['messages'] if item['id'] == private)
+        self.write(self.owner, 'it', {'body': 'Corrected private note', 'expectedEditedAt': reviewed_note['editedAt']},
+                   ticket_id=ticket, action='messages', message_id=private)
         history = read_ticket(self.database, self.employee, 'personal', ticket, 'history')
         self.assertNotIn('Private technician note', str(history))
         self.assertIn('Private technician note', str(read_ticket(self.database, self.owner, 'it', ticket, 'history')))

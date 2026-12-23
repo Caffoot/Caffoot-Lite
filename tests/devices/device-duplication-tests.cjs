@@ -37,8 +37,8 @@ async function checkDuplication({page,context,address}){
   await layout.measure(page,'rows');
   assert.equal(await page.locator('#modal-content [data-action="create-subnet-from-device"]').count(),0);
   await page.getByRole('button',{name:'Review Devices',exact:true}).click();
-  assert.equal(await page.locator('#duplicate-0-name').getAttribute('aria-invalid'),'true');await layout.measure(page,'error');
-  await page.locator('#duplicate-0-name').fill('Fictional Batch Copy A');await page.locator('#duplicate-1-name').fill('Fictional Batch Copy B');
+  assert.equal(await page.locator('#duplicate-0-name').getAttribute('aria-invalid'),'true');assert.equal(await page.locator('#duplicate-1-name').getAttribute('aria-invalid'),'true');await layout.measure(page,'error');
+  await page.locator('#duplicate-0-name').fill('Fictional Batch Copy A');assert.equal(await page.locator('#duplicate-0-name').getAttribute('aria-invalid'),null);assert.equal(await page.locator('#duplicate-1-name').getAttribute('aria-invalid'),'true');await page.locator('#duplicate-1-name').fill('Fictional Batch Copy B');
   await page.getByRole('button',{name:'Review Devices',exact:true}).click();
   assert.equal((await state(page)).devices.length,before.devices.length);
   await layout.measure(page,'confirmation');
@@ -57,6 +57,42 @@ async function checkDuplication({page,context,address}){
   const after=await state(page),copies=after.devices.filter(row=>row.name.startsWith('Fictional Batch Copy'));
   assert.equal(copies.length,2);assert.ok(copies.every(row=>row.status==='Active'&&!row.serialNumber&&!row.primaryIp&&!row.notes));
   assert.deepEqual(after.devices.find(row=>row.id==='duplicate-source'),original);
+  // A definitive rejection after an uncertain response ends that frozen operation.
+  await open();await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  await page.locator('#duplicate-0-name').fill(original.name);
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  const retryPayloads=[];
+  const countBeforeRetry=(await state(page)).devices.length;
+  await page.route('**/api/devices/duplicate',async route=>{
+    retryPayloads.push(route.request().postDataJSON());
+    if(retryPayloads.length===1){await route.abort('failed');return;}
+    const response=await route.fetch();
+    assert.equal(response.status(),retryPayloads.length===2?400:200,await response.text());
+    await route.fulfill({response});
+  });
+  await page.getByRole('button',{name:'Create Devices',exact:true}).click();
+  await page.locator('#duplication-error').waitFor({state:'visible'});
+  assert.match(await page.locator('#duplication-error').innerText(),/Completion is uncertain/);
+  assert.ok(await page.getByRole('button',{name:'Back',exact:true}).isDisabled());
+  await page.getByRole('button',{name:'Create Devices',exact:true}).click();
+  await page.locator('#duplicate-0-name-error').waitFor({state:'visible'});
+  assert.deepEqual(retryPayloads[0],retryPayloads[1]);
+  assert.equal((await state(page)).devices.length,countBeforeRetry);
+  assert.equal(await page.locator('#duplicate-0-name').inputValue(),original.name);
+  assert.equal(await page.locator('#duplicate-0-name').evaluate(e=>e===document.activeElement),true);
+  await page.locator('#duplicate-0-name').fill('Fictional Corrected Copy');
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  assert.ok(await page.getByText('Fictional Corrected Copy',{exact:true}).isVisible());
+  await page.getByRole('button',{name:'Create Devices',exact:true}).click();
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  await page.unroute('**/api/devices/duplicate');
+  assert.equal(retryPayloads.length,3);
+  assert.equal(retryPayloads[2].rows[0].name,'Fictional Corrected Copy');
+  assert.notEqual(retryPayloads[2].operationId,retryPayloads[1].operationId);
+  const recovered=await state(page);
+  assert.equal(recovered.devices.length,countBeforeRetry+1);
+  assert.equal(recovered.devices.filter(row=>row.name==='Fictional Corrected Copy').length,1);
+  assert.deepEqual(recovered.devices.find(row=>row.id==='duplicate-source'),original);
   // The transport uses the retained Origin/CSRF and duplicate-key guards.
   const denied=await context.request.post(address+'/api/devices/duplicate/preview',{headers:{Origin:address},data:{sourceId:'duplicate-source'}});assert.equal(denied.status(),403);
   const repeated=await context.request.post(address+'/api/devices/duplicate/preview',{headers:{...headers,'Content-Type':'application/json'},data:'{"sourceId":"duplicate-source","sourceId":"duplicate-source"}'});assert.equal(repeated.status(),400);
@@ -96,15 +132,68 @@ async function checkVmAndRetry({page,context,address}){
   await page.evaluate(()=>openDeviceDetailView('batch-host'));await page.locator('summary[data-action="duplicate-device-from-details"]').click();await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();
   await page.getByRole('button',{name:'Review Devices',exact:true}).click();await page.locator('#duplicate-0-name').fill('Fictional Reloaded Copy');
   await page.getByRole('button',{name:'Review Devices',exact:true}).click();
-  let r=await context.request.post(address+'/api/devices/edit/start',{headers,data:{deviceId:'batch-host'}});assert.equal(r.status(),200,await r.text());const reservation=await r.json();
+  let r=await context.request.post(address+'/api/devices/edit/start',{headers,data:{deviceId:'batch-host',reservationVersion:1}});assert.equal(r.status(),200,await r.text());const reservation=await r.json();
   const source=saved.devices.find(row=>row.id==='batch-host');
-  r=await context.request.post(address+'/api/devices/edit/save',{headers,data:{deviceId:'batch-host',revision:reservation.revision,record:{...source,notes:'Changed after review'}}});assert.equal(r.status(),200,await r.text());
+  r=await context.request.post(address+'/api/devices/edit/save',{headers,data:{deviceId:'batch-host',revision:reservation.revision,reservationId:reservation.reservationId,record:{...source,notes:'Changed after review'}}});assert.equal(r.status(),200,await r.text());
   await page.getByRole('button',{name:'Create Devices',exact:true}).click();await page.getByRole('button',{name:'Reload Source',exact:true}).waitFor();
   assert.ok(await page.getByRole('button',{name:'Create Devices',exact:true}).isDisabled());
   await page.getByRole('button',{name:'Reload Source',exact:true}).click();assert.equal(await page.locator('#duplicate-0-name').inputValue(),'Fictional Reloaded Copy');
   await page.getByRole('button',{name:'Review Devices',exact:true}).click();await page.getByRole('button',{name:'Create Devices',exact:true}).click();
   await page.locator('#modal-container').waitFor({state:'hidden'});saved=await state(page);
   assert.equal(saved.devices.filter(row=>row.name==='Fictional Reloaded Copy').length,1);
+  // The source reload may finish after the user intentionally discards the old form.
+  for(const fail of [false,true]){
+    await page.evaluate(()=>openDeviceDetailView('batch-host'));
+    await page.locator('summary[data-action="duplicate-device-from-details"]').click();
+    await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();
+    await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+    await page.locator('#duplicate-0-name').fill('Fictional Discarded Copy');
+    await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+    const current=(await state(page)).devices.find(row=>row.id==='batch-host');
+    let response=await context.request.post(address+'/api/devices/edit/start',{headers,data:{deviceId:'batch-host',reservationVersion:1}});
+    assert.equal(response.status(),200);const edit=await response.json();
+    response=await context.request.post(address+'/api/devices/edit/save',{headers,data:{deviceId:'batch-host',revision:edit.revision,reservationId:edit.reservationId,record:{...current,notes:'Changed '+fail}}});
+    assert.equal(response.status(),200,await response.text());
+    let release,started,finished,posts=0,previews=0;
+    const hold=new Promise(r=>release=r),seen=new Promise(r=>started=r),done=new Promise(r=>finished=r);
+    await page.route('**/api/devices/duplicate',async route=>{posts++;await route.continue();});
+    await page.route('**/api/devices/duplicate/preview',async route=>{
+      if(++previews===1){
+        const response=await route.fetch();assert.equal(response.status(),200);started();await hold;
+        if(fail)await route.abort('failed');else await route.fulfill({response});finished();
+      }else await route.continue();
+    });
+    await page.getByRole('button',{name:'Create Devices',exact:true}).click();
+    const reload=page.getByRole('button',{name:'Reload Source',exact:true});
+    await reload.click();await seen;assert.ok(await reload.isDisabled());
+    await reload.evaluate(el=>el.click());assert.equal(previews,1);
+    await page.getByRole('button',{name:'Cancel',exact:true}).click();
+    await page.getByRole('button',{name:'Discard Changes',exact:true}).click();
+    await page.locator('#modal-container').waitFor({state:'hidden'});
+    if(fail){
+      await page.evaluate(()=>openDeviceDetailView('batch-host'));
+      await page.locator('summary[data-action="duplicate-device-from-details"]').click();
+      await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();
+      await page.locator('#duplicate-count-count').fill('3');
+      await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+      await page.locator('#duplicate-0-name').fill('Fictional New Copy');
+      await page.locator('#duplicate-0-name').focus();
+    }else{
+      await page.evaluate(()=>openDeviceModal());
+      await page.locator('#dev-name').fill('Fictional Different Draft');
+      await page.locator('#dev-name').focus();
+    }
+    release();await done;
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+    assert.equal(posts,1);
+    const field=fail?'#duplicate-0-name':'#dev-name';
+    assert.equal(await page.locator(field).inputValue(),fail?'Fictional New Copy':'Fictional Different Draft');
+    assert.ok(await page.locator(field).evaluate(el=>document.activeElement===el));
+    if(fail)assert.equal(await page.locator('#duplication-error').isVisible(),false);
+    assert.equal((await state(page)).devices.length,saved.devices.length);
+    await page.evaluate(()=>closeModal(true));
+    await page.unroute('**/api/devices/duplicate');await page.unroute('**/api/devices/duplicate/preview');
+  }
   console.log('Explicit VM status/host/drive persistence, uncertain completed-operation reconciliation and stale-source explicit reload with drafts passed.');
 }
 module.exports.checkVmAndRetry=checkVmAndRetry;
@@ -153,10 +242,10 @@ async function checkStaleNetworkDrafts({page,context,address}){
   }
   const drafts=await page.evaluate(()=>duplicationRequestRows());
   const changeSource=async change=>{
-    let r=await context.request.post(address+'/api/devices/edit/start',{headers,data:{deviceId:sourceId}});assert.equal(r.status(),200,await r.text());const reservation=await r.json();
+    let r=await context.request.post(address+'/api/devices/edit/start',{headers,data:{deviceId:sourceId,reservationVersion:1}});assert.equal(r.status(),200,await r.text());const reservation=await r.json();
     const current=await state(page),source=current.devices.find(row=>row.id===sourceId),network=structuredClone(current.batch1.devices[sourceId]);
     if(change)network.networkInterfaces[0].maxSpeed='10 Gbps';
-    r=await context.request.post(address+'/api/devices/edit/save',{headers,data:{deviceId:sourceId,revision:reservation.revision,record:{...source,notes:change?'Specifications changed':'Notes changed'},networking:{details:network,reviews:{}}}});assert.equal(r.status(),200,await r.text());
+    r=await context.request.post(address+'/api/devices/edit/save',{headers,data:{deviceId:sourceId,revision:reservation.revision,reservationId:reservation.reservationId,record:{...source,notes:change?'Specifications changed':'Notes changed'},networking:{details:network,reviews:{}}}});assert.equal(r.status(),200,await r.text());
   };
   await page.getByRole('button',{name:'Review Devices',exact:true}).click();await changeSource(false);
   await page.getByRole('button',{name:'Create Devices',exact:true}).click();await page.getByRole('button',{name:'Reload Source',exact:true}).click();await page.locator('#duplicate-0-name').waitFor();
@@ -271,7 +360,7 @@ async function checkIndependentDuplicationAddresses({page,context,address}) {
 }
 module.exports.checkIndependentDuplicationAddresses=checkIndependentDuplicationAddresses;
 
-async function checkPendingRackAndAddressChoices({page}) {
+async function checkPendingRackAndAddressChoices({page,context,address}) {
   await page.evaluate(()=>{switchTab('devices');openDeviceDetailView('visual-device-2');});
   await page.locator('summary[data-action="duplicate-device-from-details"]').click();
   await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();
@@ -290,6 +379,33 @@ async function checkPendingRackAndAddressChoices({page}) {
   const first=page.locator('#duplicate-0-rackUStart'),second=page.locator('#duplicate-1-rackUStart');
   assert.equal(await first.locator('option[value="8"]').count(),0,'The source position is occupied');
   await first.selectOption('3');
+  const firstTrigger=page.locator('#duplicate-0-rackUStart + .caffoot-select-host button');
+  await firstTrigger.waitFor();
+  assert.match(await firstTrigger.innerText(),/U3/);
+  await page.locator('#duplicate-0-rackId').selectOption('');
+  assert.equal(await first.inputValue(),'');
+  assert.match(await firstTrigger.innerText(),/Select Start U/);
+  assert.equal(await first.locator('option').count(),1);
+  await rack(0);
+  await page.locator('#duplicate-0-name').fill('Fictional Pending One');
+  await page.locator('#duplicate-1-name').fill('Fictional Pending Two');
+  await rack(1);
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  assert.equal(await firstTrigger.getAttribute('aria-invalid'),'true');
+  assert.match(await firstTrigger.getAttribute('aria-describedby'),/search-select-value-.*duplicate-0-rackUStart-error/);
+  assert.ok(await firstTrigger.evaluate(el=>el===document.activeElement));
+  const secondTrigger=page.locator('#duplicate-1-rackUStart + .caffoot-select-host button');
+  assert.equal(await secondTrigger.getAttribute('aria-invalid'),'true');
+  assert.match(await secondTrigger.getAttribute('aria-describedby'),/search-select-value-.*duplicate-1-rackUStart-error/);
+  await open(1);await page.locator('#duplicate-1-mountType').selectOption('On A Desk');
+  assert.equal(await firstTrigger.getAttribute('aria-invalid'),'true');
+  assert.match(await firstTrigger.getAttribute('aria-describedby'),/search-select-value-.*duplicate-0-rackUStart-error/);
+  await open(0);await firstTrigger.click();
+  await page.locator('.caffoot-search-popup:not([hidden])').getByRole('option',{name:/^U3–U3$/}).click();
+  assert.equal(await first.inputValue(),'3');
+  assert.equal(await firstTrigger.getAttribute('aria-invalid'),null);
+  assert.match(await firstTrigger.getAttribute('aria-describedby'),/^search-select-value-\d+$/);
+  await open(1);await page.locator('#duplicate-1-mountType').selectOption('Rack Mounted');
   await rack(1);
   assert.equal(await second.locator('option[value="3"]').count(),0,'The first pending copy occupies U3');
   await second.selectOption('4');
@@ -299,6 +415,7 @@ async function checkPendingRackAndAddressChoices({page}) {
   assert.equal(await first.inputValue(),'');
   assert.equal(await second.inputValue(),'4');
   assert.match(await page.locator('[data-duplicate-row="0"] [data-duplicate-rack-guidance]').textContent(),/Choose another Start U/);
+  assert.equal(await firstTrigger.getAttribute('aria-invalid'),'true');
   const addressRow=async index=>{
     await open(index);
     const direct=page.locator('[data-duplicate-network-row="'+index+'"] #device-address-editor');
@@ -317,9 +434,55 @@ async function checkPendingRackAndAddressChoices({page}) {
     options.some(option=>option.value===ip),ip),false);
   await secondAddress.getByLabel('IP Address',{exact:true}).fill('10.0.10.120');
   assert.equal(await secondAddress.locator('[data-available-address]').isDisabled(),true);
+  const availableTrigger=secondAddress.locator('[data-available-address] + .caffoot-select-host button');
+  await availableTrigger.waitFor();
+  assert.equal(await availableTrigger.isDisabled(),true);
+  await secondAddress.getByLabel('IP Address',{exact:true}).fill('');
+  assert.equal(await availableTrigger.isEnabled(),true);
+  await secondAddress.getByLabel('IP Address',{exact:true}).fill('10.0.10.120');
+  assert.equal(await availableTrigger.isDisabled(),true);
   assert.equal(await secondAddress.getByLabel('IP Address',{exact:true}).inputValue(),'10.0.10.120');
   assert.equal(await page.evaluate(()=>deviceDuplicationDraft.rows[0]._network.networkInterfaces
     .flatMap(row=>row.addresses)[0].address),ip);
+  const mount=page.locator('#duplicate-1-mountType');
+  await mount.selectOption('On A Desk');
+  await page.waitForFunction(()=>document.activeElement?.id==='duplicate-1-mountType');
+  assert.equal(await page.locator('#duplicate-1-name').inputValue(),'Fictional Pending Two');
+  await open(1);await mount.selectOption('Shelf Mounted');
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  assert.equal(await page.locator('#duplicate-1-rackShelfAccessoryId').getAttribute('aria-invalid'),'true');
+  assert.equal(await firstTrigger.getAttribute('aria-invalid'),'true');
+  await page.waitForFunction(()=>!document.querySelector('[data-duplicate-details="1"]').open&&document.activeElement?.matches('#duplicate-0-rackUStart + .caffoot-select-host button'));
+  await open(1);await mount.selectOption('On A Desk');
+  assert.equal(await page.locator('#duplicate-1-rackShelfAccessoryId-error').count(),0);
+  assert.equal(await firstTrigger.getAttribute('aria-invalid'),'true');
+
+  // Exercise real vertical rack placement with the existing side-rail dependency.
+  await page.evaluate(()=>closeModal(true));
+  const session=await(await context.request.get(address+'/api/session')).json(),headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  const record={id:'duplicate-vertical-pdu',name:'Fictional Vertical PDU',type:'PDU',status:'Active',
+    location:'Server Room',primaryIp:'',mountType:'Rack Mounted',rackId:'rack-1',pduMountingOrientation:'Vertical (0U)',
+    face:'front',rackSide:'left',rackUStart:7,rackUHeight:3,rackUEnd:9,typeDetails:{pduType:'Metered'}};
+  const result=await context.request.post(address+'/api/devices/create',{headers,data:{record}});
+  assert.equal(result.status(),200,await result.text());
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>{switchTab('devices');openDeviceDetailView('duplicate-vertical-pdu');});
+  await page.locator('summary[data-action="duplicate-device-from-details"]').click();
+  await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  await page.locator('#duplicate-0-name').fill('Fictional PDU Draft');
+  await open(0);await page.locator('#duplicate-0-rackId').selectOption('rack-1');
+  await page.locator('#duplicate-0-face').selectOption('front');
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  const side=page.locator('#duplicate-0-rackSide'),start=page.locator('#duplicate-0-rackUStart');
+  assert.equal(await side.getAttribute('aria-invalid'),'true');
+  await side.selectOption('right');
+  assert.equal(await side.getAttribute('aria-invalid'),null);
+  const startTrigger=page.locator('#duplicate-0-rackUStart + .caffoot-select-host button');
+  await startTrigger.waitFor();assert.equal(await startTrigger.getAttribute('aria-invalid'),'true');
+  await start.selectOption('1');assert.equal(await startTrigger.getAttribute('aria-invalid'),null);
+  assert.equal(await page.locator('#duplicate-0-name').inputValue(),'Fictional PDU Draft');
+  assert.equal((await state(page)).devices.filter(row=>row.name==='Fictional PDU Draft').length,0);
 }
 module.exports.checkPendingRackAndAddressChoices=checkPendingRackAndAddressChoices;
 
@@ -367,10 +530,16 @@ async function checkSimpleDuplicationAddresses({page}) {
   await second.getByRole('button',{name:'Add IP Address',exact:true}).click();
   const address=second.locator('#device-address-editor [data-network-address]');
   await address.getByLabel('Managed Subnet').selectOption('net-0');
-  const repeatable=address.getByLabel('Choose An Available IP Address');
+  const repeatable=address.locator('select[data-available-address]');
   const remaining=await choices(repeatable);
   assert.ok(remaining.length>0 && !remaining.includes(selected));
-  await repeatable.selectOption(remaining[0]);
+  assert.equal(await repeatable.evaluate(node=>node.inert),true);
+  const repeatableTrigger=address.getByRole('button',{name:'Choose An Available IP Address',exact:true});
+  await repeatableTrigger.scrollIntoViewIfNeeded();
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  await repeatableTrigger.press('Enter');
+  await search.fill(remaining[0]);
+  await search.press('Enter');
   await open(0);
   assert.equal(await first.getByLabel('Subnet',{exact:true}).inputValue(),'net-0');
   await input.fill('');

@@ -44,6 +44,9 @@ class VolumeRecoveryChecks(unittest.TestCase):
             ).split()
             self.assertEqual(label, revision)
             self.assertEqual(user, '10001:10001')
+            self.assertEqual(architecture, os.environ['CAFFOOT_RECOVERY_PLATFORM'])
+            self.assertEqual(image, os.environ[variable])
+            self.assertRegex(image, r'^sha256:[a-f0-9]{64}$')
             inspected_images.append(image)
             print(f'IMAGE {image} {architecture} {label}', flush=True)
         self.published, self.review = inspected_images
@@ -167,6 +170,70 @@ class VolumeRecoveryChecks(unittest.TestCase):
             for key, value in saved.items():
                 self.assertEqual(observed[key], value, f'{category}/{key}')
 
+    def audit_facts(self, image, mount, **options):
+        return json.loads(self.helper(image, mount, 'audit-facts', **options))
+
+    def verify_probe_audit(self, before, after, events, *, enabled_features=()):
+        """Allow only the exact append-only history produced by our own probes."""
+        original, observed = before['history'], after['history']
+        self.assertTrue(observed[:len(original)] == original, 'Original Audit Trail changed')
+        appended = observed[len(original):]
+        self.assertEqual(len(appended), len(events), 'Unexpected probe audit count')
+        sequence = dict(before['sequences'])
+        previous = sequence['inventory_change_history']
+        identities = {'restore-owner': 1, 'reader-enrolled': 4, 'editor': 5,
+                      'disabled': 6, 'staff': 7, 'staff-voluntary': 8}
+        for offset, ((identity, raw), (action, name)) in enumerate(zip(appended, events), 1):
+            self.assertEqual(identity, previous + offset)
+            event = json.loads(raw)
+            self.assertEqual(len(event['changes']), 1)
+            change = event['changes'][0]
+            if action == 'sign_in':
+                self.assertEqual(event['authenticationObservation'], 'sign_in')
+                self.assertEqual((event['actor'], event['actorId'], event['outcome'], event['reason']),
+                                 (name, identities[name], 'Succeeded', 'Sign-in completed'))
+                self.assertEqual((change['kind'], change['action'], change['label'], change['fields']),
+                                 ('Security', 'Signed in', name, []))
+                self.assertEqual(change['recordSubject'], dict(kind='Account', id=str(identities[name]), name=name))
+            elif action == 'sign_in_failed':
+                self.assertEqual(event['authenticationObservation'], 'sign_in_failed')
+                self.assertEqual((event['actor'], event['outcome'], event['reason']),
+                                 ('Unauthenticated', 'Failed', 'Sign-in credentials rejected'))
+                self.assertNotIn('actorId', event)
+                self.assertTrue(event['publicCredentialObservation'])
+                self.assertEqual((change['kind'], change['action'], change['label'], change['fields']),
+                                 ('Security', 'Failed', 'Sign In', []))
+                self.assertEqual(change['recordSubject'], dict(kind='Account', id=str(identities[name]), name=name))
+                self.assertEqual(change['targetAccount'], dict(id=str(identities[name]), username=name))
+            elif action == 'enable_feature':
+                self.assertEqual((event['actor'], event['actorId'], event['outcome'], event['reason']),
+                                 ('restore-owner', 1, 'Succeeded', 'Optional feature setting changed'))
+                self.assertEqual((change['kind'], change['action'], change['label'], change['fields']),
+                                 ('Settings', 'Updated', name, ['Enabled']))
+                self.assertEqual((change['before'], change['after']), ({'enabled': False}, {'enabled': True}))
+                self.assertEqual(change['recordSubject']['id'], 'feature:' + name)
+            else:
+                self.fail('Unsupported expected probe audit action')
+        expected_sequences = [[name, previous + len(events) if name == 'inventory_change_history' else value]
+                              for name, value in before['sequences']]
+        self.assertTrue(after['sequences'] == expected_sequences, 'Unexpected sequence changes')
+        expected_features = [[name, 1 if name in enabled_features else value] for name, value in before['features']]
+        self.assertTrue(after['features'] == expected_features, 'Unexpected feature changes')
+
+    def compare_after_probes(self, image, mount, expected, before, events, *, enabled_features=(),
+                             changed_tables=(), bind=False):
+        """Compare all unaffected rows and files after verified intentional writes."""
+        actual = self.snapshot(image, mount, bind=bind)
+        after = self.audit_facts(image, mount, bind=bind)
+        self.verify_probe_audit(before, after, events, enabled_features=enabled_features)
+        names = {'inventory_change_history', 'sqlite_sequence', *changed_tables}
+        if enabled_features:
+            names.add('organisation_features')
+        expected_tables = dict(expected['tables'])
+        expected_tables.update({name: actual['tables'][name] for name in names})
+        self.compare(actual, dict(expected, tables=expected_tables), after_start=True)
+        return actual, after
+
     def request(self, path, *, status=200, payload=None, session=None, binary=False):
         headers = {'Origin': self.origin}
         if payload is not None:
@@ -214,46 +281,26 @@ class VolumeRecoveryChecks(unittest.TestCase):
         self.certificate = hashlib.sha256(ssl.PEM_cert_to_DER_cert(pem)).hexdigest()
         print(f'TLS SHA-256 {self.certificate}', flush=True)
 
-    def functional(self):
-        self.request('/health')
-        self.request('/api/session', status=401)
-        self.request('/api/login', status=401,
-                     payload={'username': 'restore-owner', 'password': PASSWORD})
-        self.request('/api/login', status=401, payload={
-            'username': 'disabled', 'password': PASSWORD, 'mfa_code': code_at(SECRET, time.time()),
-        })
-        self.active_sessions = []
-        try:
-            for name in ('restore-owner', 'reader-enrolled'):
-                self.active_sessions.append(self.login(name))
-            owner, reader = self.active_sessions
-            def get(path, **options):
-                return self.request(path, session=owner, **options)[0]
-
-            self.assertEqual(get('/api/setup/status')['setupRequired'], False)
-            self.assertEqual(get('/api/settings/email')['host'], '127.0.0.1')
-            self.assertTrue(get('/api/settings/email')['passwordConfigured'])
-            devices = self.request('/api/inventory/devices', session=reader)[0]['devices']
-            self.assertIn('restore-device', {device['id'] for device in devices})
-            self.assertIn('192.0.2.10', get('/api/inventory/ipam')['ipAllocations'])
-            self.assertEqual(self.request('/api/account/photo', session=reader, binary=True)[0], PNG)
-            self.request('/api/settings/email', session=reader, status=403)
-            self.assertIn('restore-rack', {rack['id'] for rack in get('/api/inventory/racks')['racks']})
-        finally:
-            for session in self.active_sessions[:]:
-                self.logout_if_needed(session)
-
-    def record_archive(self, image, mount, snapshot):
-        version = snapshot['version']
-        checksum = self.helper(image, mount, 'save', f'schema{version}')
+    def retain_archive(self, image, mount, role, evidence):
+        """Save the complete archive and independently check its private copy."""
+        self.assertIn(role, ('source', 'candidate'))
+        checksum = self.helper(image, mount, 'save', role)
         self.assertRegex(checksum, r'^[a-f0-9]{64}$')
-        print(f"ARCHIVE schema={version} sha256={checksum} "
-              f"tables={len(snapshot['tables'])} paths={len(snapshot['files'])} "
-              f"python={snapshot['python']} sqlite={snapshot['sqlite']} "
-              f"sidecars={[name for name in snapshot['files'] if name.startswith('caffoot.sqlite3-')]}",
-              flush=True)
+        target = evidence / (role + '.tar')
+        with os.fdopen(os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'wb') as output:
+            subprocess.run(
+                [*DOCKER, 'run', '--rm', '--pull=never', '--network=none', '--user', '0:0',
+                 '--mount', f'type=volume,source={self.backups},target=/backup,readonly',
+                 '--entrypoint', 'python', image, '-c',
+                 "import shutil,sys; f=open(sys.argv[1],'rb'); shutil.copyfileobj(f,sys.stdout.buffer)",
+                 '/backup/' + role + '.tar'],
+                check=True, stdout=output, env=self.env, cwd=self.temporary, timeout=120)
+        with target.open('rb') as saved:
+            self.assertEqual(hashlib.file_digest(saved, 'sha256').hexdigest(), checksum)
+        self.assertEqual(target.stat().st_mode & 0o077, 0)
+        print('PRIVATE ARCHIVE', role, checksum, flush=True)
 
-    def focus_bind(self, saved):
+    def focus_bind(self, saved, baseline_audit):
         parent = Path(tempfile.mkdtemp(prefix=self.name + '-bind-', dir='/tmp'))
         self.addCleanup(parent.rmdir)
         parent.chmod(0o755)
@@ -261,7 +308,7 @@ class VolumeRecoveryChecks(unittest.TestCase):
         directory.mkdir(mode=0o755)
         self.addCleanup(directory.rmdir)
         self.addCleanup(self.clear_bind, directory)
-        self.helper(self.review, directory, 'restore', f"schema{saved['version']}", bind=True)
+        self.helper(self.review, directory, 'restore', "candidate", bind=True)
         self.compare(self.snapshot(self.review, directory, bind=True), saved)
         command = self.compose('bind', self.review, directory, bind=True)
         container = self.start(command, directory, self.review, bind=True)
@@ -281,11 +328,9 @@ class VolumeRecoveryChecks(unittest.TestCase):
         finally:
             self.logout_if_needed(owner)
         self.stop(command, container)
-        after = self.snapshot(self.review, directory, bind=True)
-        expected_tables = dict(saved['tables'])
-        expected_tables.update({name: after['tables'][name]
-                                for name in ('inventory_change_history', 'sqlite_sequence', 'organisation_features')})
-        self.compare(after, dict(saved, tables=expected_tables), after_start=True)
+        self.compare_after_probes(self.review, directory, saved, baseline_audit,
+                                  [('sign_in', 'restore-owner')] + [('enable_feature', feature) for feature in DISABLED],
+                                  enabled_features=DISABLED, bind=True)
         info = directory.stat()
         print(f'BIND PASS: runtime UID/GID 10001:10001, runner-visible UID/GID {info.st_uid}:{info.st_gid}, '
               'exact stopped restore and durable data after re-enabling features', flush=True)

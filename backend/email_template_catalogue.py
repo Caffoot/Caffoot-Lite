@@ -6,7 +6,7 @@ VARIABLES = {
     'recipient_name': ('Recipient Name', 'The account display name, if one is available.'),
     'company_name': ('Company Name', 'Company Name from the shared branding settings.'),
     'ticket_number': ('Ticket Number', 'The ticket reference, such as SD-0048.'),
-    'device_name': ('Device / Asset', 'Name of the authorised equipment linked to the ticket.'),
+    'device_name': ('Device / Asset', 'Name of the authorised equipment linked to the ticket, or General IT Request for a general request.'),
     'ticket_status': ('Ticket Status', 'The status from the approved notification event.'),
     'resolution_note': ('Resolution Note', 'The required employee-visible closure resolution.'),
     'ticket_link': (
@@ -32,8 +32,7 @@ TEMPLATES = {
         'subject': 'Your Caffoot request {{ticket_number}} has been closed',
         'body': (
             '<p>Hello {{employee_name}},</p><p>We have closed your support ticket '
-            '<strong>{{ticket_number}}</strong> relating to '
-            '<strong>{{device_name}}</strong>.</p><p><strong>Resolution:</strong> '
+            '<strong>{{ticket_number}}</strong>.</p><p><strong>Resolution:</strong> '
             '{{resolution_note}}</p><p>If you still need help, you may be able to reopen this ticket in '
             'Caffoot Lite.</p><p>Kind regards,<br>The IT Support Team</p>'
         ),
@@ -56,8 +55,7 @@ TEMPLATES = {
         'event': 'Authorised employee when a ticket is put On Hold',
         'subject': 'Update on your ticket {{ticket_number}} — On Hold',
         'body': (
-            '<p>Hello {{employee_name}},</p><p>Your ticket <strong>{{ticket_number}}</strong> for '
-            '<strong>{{device_name}}</strong> has been placed <strong>On '
+            '<p>Hello {{employee_name}},</p><p>Your ticket <strong>{{ticket_number}}</strong> has been placed <strong>On '
             'Hold</strong>.</p><p><strong>Reason:</strong> {{hold_reason}}</p><p>We will update you when '
             'we are able to continue.</p><p>Kind regards,<br>The IT Support Team</p>'
         ),
@@ -101,7 +99,7 @@ TEMPLATES = {
         'subject': 'Ticket {{ticket_number}} assigned to you',
         'body': (
             '<p>Hello {{technician_name}},</p><p>You have been assigned ticket '
-            '<strong>{{ticket_number}}</strong> concerning <strong>{{device_name}}</strong>.</p><p>Sign in'
+            '<strong>{{ticket_number}}</strong>.</p><p>Sign in'
             ' to Caffoot Lite to view the authorised ticket details.</p>'
         ),
         'variables': ('technician_name', 'ticket_number', 'device_name', 'ticket_link'),
@@ -130,8 +128,7 @@ TEMPLATES = {
         'event': 'Previously assigned technician when a closed ticket is reopened',
         'subject': 'Ticket {{ticket_number}} has been reopened',
         'body': (
-            '<p>Hello {{technician_name}},</p><p>Ticket <strong>{{ticket_number}}</strong> for '
-            '<strong>{{device_name}}</strong> has been reopened.</p><p>Please review the ticket in Caffoot'
+            '<p>Hello {{technician_name}},</p><p>Ticket <strong>{{ticket_number}}</strong> has been reopened.</p><p>Please review the ticket in Caffoot'
             ' Lite.</p>'
         ),
         'variables': ('technician_name', 'ticket_number', 'device_name', 'ticket_link'),
@@ -201,7 +198,6 @@ FICTIONAL_CODE = '12345678'
 SECURITY_NOTICE = (
     'An important account, password, email, MFA, role or permission change occurred. '
     'Active sessions may have ended and MFA may be required before continuing. '
-    'Sign in to your Caffoot Lite installation to review its protected Audit Trail. '
     'Contact your administrator if you did not expect this change.'
 )
 

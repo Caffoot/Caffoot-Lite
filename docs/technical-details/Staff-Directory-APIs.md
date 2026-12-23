@@ -1,6 +1,6 @@
 # Staff Members And Departments Backend APIs
 
-These APIs support Staff Members and Departments in Caffoot Lite v2.2.1, including linked profiles and employment safeguards. Use the [Staff guide](../how-tos/features-and-instructions/v2.2/Staff-Members.md) for interface procedures and the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md) for verification limits.
+These APIs support Staff Members and Departments in Caffoot Lite v2.3.3, including linked profiles and employment safeguards. Use the [Staff guide](../how-tos/features-and-instructions/v2.3.3/Staff-Members.md) for interface procedures and the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md) for verification limits.
 
 ## HTTP Contract
 
@@ -62,8 +62,7 @@ controls continue to use the administrator-only account and role endpoints.
 Issue [#452](https://github.com/Caffoot/Caffoot-Lite/issues/452) shares first name,
 surname and email across linked records. Start-up reconciles safe blanks on schema
 29 in one transaction. A missing name can be filled from either record. A saved
-account email can fill a blank Staff email. A Staff email facing a blank account
-email, or two different nonblank addresses, await an administrator’s decision.
+account email can fill a blank Staff email. An administrator must decide what to do if the Staff email is set but the account email is blank, or if both addresses are set and differ.
 This also applies when restarting on a restored database.
 
 For an edit from Staff, send the normal `revision` and include `resolveProfile`
@@ -119,10 +118,13 @@ new column or schema migration. Linked-account identifiers and security data are
 excluded; unrelated Staff records, account security and Department renaming do not
 invalidate a Staff form. The revision is a comparison value, never an access grant.
 
-The existing form keeps all entered values on conflict, including optional login
-fields. **Refresh Current Details** asks before replacing unsaved entries, then loads
+A conflict leaves the existing form and its permitted entries available for correction.
+A normal form redraw preserves non-sensitive draft values and relevant validation
+feedback, but clears both password fields rather than copying secrets into reconstructed
+markup. Re-enter both passwords before explicitly saving a login.
+**Refresh Current Details** asks before replacing unsaved entries, then loads
 the current saved Staff values and Department choices. Cancelling or a failed refresh
-keeps the form intact. Quick status conflicts offer the same refresh route on Staff
+keeps the current form intact. Cancelling returns keyboard focus to the refresh action; after a successful refresh, focus moves to the refreshed form if the user is still editing there. Quick status conflicts offer the same refresh route on Staff
 Details. Original layouts, controls and button placements are retained; the refresh
 button appears only with conflict feedback.
 
@@ -137,8 +139,8 @@ The following permission-scoped outputs support the directory forms:
   never returns general unlinked archived Departments, Staff records or other
   Departments management information, and cannot be used for mutation.
 - `GET /api/departments` and `GET /api/departments/{id}` additionally include
-  `canDelete`, computed by the server against Staff current and historic
-  Department associations. This is a display hint, **not** authorisation:
+  `canDelete`, computed by the server against current and historical Staff,
+  Device assignment and Stock associations for the Department. This is a display hint, **not** authorisation:
   deletion still performs the original transactional association check.
 - `GET /api/session` retains `can_enter_inventory` with its original meaning,
   and adds `can_enter_workspace` plus the current user's effective
@@ -148,7 +150,7 @@ The following permission-scoped outputs support the directory forms:
 - The signed-in Staff Member form uses the existing POST directory endpoints.
   Optional account creation still requires a verified administrator; Staff
   editing employment status and login status uses the linked-login safeguards described below. The approved two-column
-  layout uses the owner's accepted Cancel / Save Staff Member controls.
+  layout uses the Cancel / Save Staff Member controls Steve accepted.
 
 ## Transaction And Lifecycle Rules
 
@@ -167,14 +169,14 @@ link or audit write rolls back the account and Staff changes together. Unique li
 and the write lock prevent duplicate accounts for one Staff record under concurrency.
 Existing account APIs and responses retain their contracts.
 
-Staff employment status and login status are separate records with coordinated safeguards. Marking Staff **Left Company** disables the linked login and revokes sessions, email proofs and temporary-password change proofs in the same transaction. Equipment and historical records remain. Reactivating Staff leaves the login disabled until an administrator explicitly enables it. A change that would disable the last active administrator is rejected. Startup reconciles older inactive Staff with enabled logins under the same safeguards. See [the employment service](../../backend/staff_employment.py) and [upgrade guidance](../how-tos/features-and-instructions/v2.2/Legacy-Import-and-Docker-Upgrade.md#left-company-linked-login-reconciliation). Account deletion retains Staff through the accepted nullable
+Staff employment status and login status are separate records with coordinated safeguards. Marking Staff **Left Company** disables the linked login and revokes sessions, email proofs and temporary-password change proofs in the same transaction. Equipment and historical records remain. Reactivating Staff leaves the login disabled until an administrator explicitly enables it. A change that would disable the last active administrator is rejected. Startup reconciles older inactive Staff with enabled logins under the same safeguards. See [the employment service](../../backend/staff_employment.py) and [upgrade guidance](../how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#left-company-linked-login-reconciliation). Account deletion retains Staff through the accepted nullable
 link. Archived Departments retain current membership; unchanged archived membership
 can be retained during ordinary profile edits, but new membership is refused.
 Reactivation permits new membership again.
 
 Department deletion checks current Staff references and historical Staff Department
 IDs recorded in the existing audit history, including the former Department when
-membership is removed. Such Departments must be archived instead. Device assignments and stock relationships also protect referenced Departments. The draft correction retrieves the latest `canDelete` value using the existing Department GET before displaying Manage Department from either entry point; the delete request still checks current and historical relationships on the server. See [Device Assignments](Device-Assignments.md); extending a relationship must preserve its current and historical deletion safeguards.
+membership is removed. Such Departments must be archived instead. Device assignments and stock relationships also protect referenced Departments. The application retrieves the latest `canDelete` value using the existing Department GET before displaying Manage Department from either entry point. A duplicate Department name returns HTTP 409 with `code: "duplicate_department_name"`; the editor associates the message with **Department Name**. Other directory conflicts retain their generic response. The delete request still checks current and historical relationships on the server. See [Device Assignments](Device-Assignments.md); extending a relationship must preserve its current and historical deletion safeguards.
 
 ## Static Test References
 

@@ -3,6 +3,7 @@ from contextlib import closing, redirect_stdout
 import io
 import json
 import time
+import hashlib
 from uuid import uuid4
 
 BATCH1_LAN = 'recovery-batch1-lan'
@@ -79,9 +80,7 @@ def seed_batch1_recovery(db, actor):
                    ('Historical DHCP description', json.dumps([{'address':'192.0.2.53'}]), BATCH1_LAN))
         db.execute("""UPDATE inventory_ip_allocations SET record_json=json_set(record_json,
             '$.honeypot', ?) WHERE ip=?""", ('Historical designation text', BATCH1_IPV4))
-        for identity in (BATCH1_ROUTER, BATCH1_GUEST):
-            db.execute('INSERT INTO device_edit_reservations VALUES(?,?,?,?)',
-                       (identity, actor, int(time.time()) + 120, 0))
+
 
     lan_interface, wan_interface, ipv4_id, ipv6_id = (child_id() for _ in range(4))
     networking = {
@@ -99,11 +98,23 @@ def seed_batch1_recovery(db, actor):
         'wanConnections': [dict(id=child_id(), interfaceId=wan_interface, provider='Fictional carrier',
                                 role='primary', assignment='static', visibility='private')],
     }
-    save_reserved_device(db, actor, BATCH1_ROUTER, 0, router, networking={'details': networking, 'reviews': {}})
-    save_reserved_device(db, actor, BATCH1_GUEST, 0, guest, virtual_drives=[
+    from backend.device_edit_reservations import start_device_reservation
+    from backend.sessions import logout_session
+    import secrets
+    session_token=secrets.token_hex(32)
+    with db:
+        db.execute('INSERT INTO account_sessions VALUES(?,?,?,?)',
+                   (hashlib.sha256(session_token.encode('ascii')).hexdigest(),actor,int(time.time())+300,int(time.time())))
+    router_grant=start_device_reservation(db,actor,session_token,BATCH1_ROUTER)
+    save_reserved_device(db, actor, BATCH1_ROUTER, 0, router, session_token=session_token,
+                         reservation_id=router_grant['reservationId'], networking={'details': networking, 'reviews': {}})
+    guest_grant=start_device_reservation(db,actor,session_token,BATCH1_GUEST)
+    save_reserved_device(db, actor, BATCH1_GUEST, 0, guest, session_token=session_token,
+                         reservation_id=guest_grant['reservationId'], virtual_drives=[
         dict(id=child_id(), name='System', capacity=1.5, unit='TB'),
         dict(id=child_id(), purpose='Scratch'),
     ])
+    logout_session(db,session_token)
 
     state = reconstruct_inventory(db)
     saved_lan = next(row for row in state['subnets'] if row['id'] == BATCH1_LAN)

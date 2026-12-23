@@ -1,21 +1,5 @@
 <!-- interface-template:settings/open-device-type-rack-fascia-settings-1 --><div class="p-6 space-y-4"><div class="flex items-center justify-between"><h3 class="font-bold text-lg text-slate-900 dark:text-white">Rack Graphic: {{slot:0}}</h3><button data-action="close-modal" aria-label="Close" class="app-modal-close">Close ×</button></div><p class="text-sm text-slate-600 dark:text-slate-300">Choose a front-panel design for every rack-mounted device of this type. This does not affect inventory or rack placement.</p><label class="block text-sm font-semibold text-slate-900 dark:text-white">Graphic Style<select id="rack-style" class="rack-accessory-field">{{slot:1}}</select></label><div class="flex justify-end gap-2"><button type="button" data-action="open-manage-types" class="rack-secondary caffoot-modal-cancel">Cancel</button><button type="button" data-action="save-rack-fascia-graphic" data-name="{{slot:2}}" class="rack-primary">Save Graphic</button></div></div><!-- /interface-template -->
 
-<!-- interface-template:settings/appearance-panel --><section class="settings-panel settings-appearance"><h3>Appearance</h3><p>Choose how Caffoot Lite looks on this device. Your selection is remembered in this browser.</p><div class="theme-options"><!-- /interface-template -->
-
-<!-- interface-template:settings/help-guides-panel --><section class="settings-panel backup-import-help"><h3>Help & Guides</h3><p>These short topics remain available without the internet. Online links open the v2.3.2 guides. Choose Read full guide to open the detailed instructions in a new tab when online.</p><!-- /interface-template -->
-
-<!-- interface-template:settings/about-summary --><div><h3>Caffoot Lite</h3><strong>Infrastructure, Simplified.</strong><p>For HomeLabs and Small Teams</p><p>People, equipment and support work in one self-hosted application.</p></div></div><!-- /interface-template -->
-
-<!-- interface-template:settings/repository-link --><a href="https://github.com/Caffoot/Caffoot-Lite" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-github" aria-hidden="true"></i> Official GitHub Repository <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><!-- /interface-template -->
-
-<!-- interface-template:settings/user-guides-link --><a href="https://github.com/Caffoot/Caffoot-Lite/blob/4550b2188b82b14049448c84ea326cc57d1825fb/docs/how-tos/features-and-instructions/v2.3.2/README.md" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-book-open" aria-hidden="true"></i> v2.3.2 User Guides <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><!-- /interface-template -->
-
-<!-- interface-template:settings/installation-link --><a href="https://github.com/Caffoot/Caffoot-Lite/blob/4550b2188b82b14049448c84ea326cc57d1825fb/docs/how-tos/features-and-instructions/v2.3.2/Installation.md" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> v2.3.2 Installation Guide <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><!-- /interface-template -->
-
-<!-- interface-template:settings/releases-link --><a href="https://github.com/Caffoot/Caffoot-Lite/releases" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-tag" aria-hidden="true"></i> Release Notes <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a><!-- /interface-template -->
-
-<!-- interface-template:settings/about-offline-note --></div><p class="settings-about-offline">External links require an internet connection. Caffoot Lite uses its central server and SQLite database.</p><!-- /interface-template -->
-
 <!-- interface-template:settings/settings-markup-1 --><div class="settings-screen"><main class="main">
 <div class="header">
 <div><h1>Settings &amp; Data</h1><p>Manage your installation, protect your data and configure optional email.</p></div>
@@ -34,8 +18,9 @@
 <div class="card card-padded">
 <div class="card-head settings-badge-heading"><span class="iconwrap orange"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-database"></use></svg></span><div class="heading-fill"><h3>Back Up Your Docker Data</h3><p class="sub">Protect your saved Docker / SQLite data with a consistent backup.</p></div><span class="mini-tag">Storage-Based</span></div>
 <div class="divider"></div>
+<p class="card-copy">These commands back up the standard <code>/data</code> mount. If your database or TLS files are outside this mount, stop before running this example. Check the <a href="https://github.com/Caffoot/Caffoot-Lite/blob/b839cec1c9ec6356c08606c2074472f248fd821d/docs/how-tos/features-and-instructions/v2.3.3/Installation.md#choose-persistent-storage" target="_blank" rel="noopener noreferrer">installation storage guidance</a> and use a procedure that covers every persistent location and preserves ownership and permissions.</p>
 <ol class="steps">
-<li><span class="step-index">01</span><div><strong>Locate Your Data Mount</strong><p>On a rootful Linux Docker host, check the actual host path mounted at <code>/data</code> and the exact image. If your container has a different name, replace <code>caffoot-lite</code> in both examples. Confirm the mount is your intended installation. Save the image digest and architecture, stack and settings privately.</p>
+<li><span class="step-index">01</span><div><strong>Locate Your Data Mount</strong><p>On a rootful Linux Docker host, check the actual host path mounted at <code>/data</code> and the exact image. If your container has a different name, replace <code>caffoot-lite</code> in both examples. Confirm the mount is your intended installation. Save the matching image digest and architecture, stack or launch options, environment and settings privately.</p>
 <div class="command"><code id="cmd-list">sudo docker inspect --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Type}} {{.Source}}{{end}}{{end}}' caffoot-lite
 sudo docker inspect --format '{{.Config.Image}} {{.Image}}' caffoot-lite</code><button aria-label="Copy data mount and image inspection commands" data-action="settings-screen-copy" data-copy-id="cmd-list" type="button"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-copy"></use></svg> Copy</button></div></div></li>
 <li><span class="step-index">02</span><div><strong>Stop Caffoot Lite Safely</strong><p>Stop the application in Portainer or run <code>sudo docker stop caffoot-lite</code>. Check that no other process is writing to the data. Keep it stopped until the backup is checked.</p></div></li>
@@ -85,6 +70,8 @@ sudo docker inspect --format '{{.Config.Image}} {{.Image}}' caffoot-lite</code><
 <div class="card card-padded">
 <div class="card-head settings-badge-heading"><span class="iconwrap orange"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-mail"></use></svg></span><div class="heading-fill"><h3>Outgoing Email Settings</h3><p class="sub">Configure an optional SMTP server for sending email.</p></div><span class="mini-tag" id="smtp-config-status">Not Configured</span></div>
 <div class="divider"></div>
+<p id="smtp-load-error" data-validation-message role="alert"></p>
+<button type="button" class="btn btn-outline" data-action="retry-smtp-settings" aria-describedby="smtp-load-error" hidden>Retry Loading Email Settings</button>
 <form id="smtp-settings-form">
 <div class="mini-section">SMTP Server</div>
 <div class="form-grid smtp-fields">
@@ -112,14 +99,14 @@ sudo docker inspect --format '{{.Config.Image}} {{.Image}}' caffoot-lite</code><
 </div>
 <p class="muted-note" id="it-support-email-help">Use one shared IT mailbox or an individual administrator’s address. Leave blank to skip new-ticket emails. Staff can still create tickets.</p>
 <div class="form-actions"><button class="btn btn-outline" data-action="reset-smtp-settings" type="button">Discard Changes</button><button class="btn btn-primary" type="submit">Save Email Settings</button></div>
-</form>
+<p data-smtp-feedback role="alert"></p></form>
 </div>
 </div>
 <div class="settings-stack">
 <div class="card card-padded">
 <div class="card-head"><span class="iconwrap green"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-send"></use></svg></span><div><h3>Send A Test Email</h3><p class="sub">Check delivery after configuring your SMTP settings.</p></div></div>
 <div class="divider"></div>
-<form id="smtp-test-form"><label class="setting-field">Recipient Email Address <input aria-label="Test email recipient address" name="recipient" required maxlength="254" placeholder="you@example.com" type="email"/></label><button class="btn btn-outline full-button" type="submit">Send Test Email</button></form>
+<form id="smtp-test-form"><div class="setting-field"><label for="smtp-test-recipient">Recipient Email Address</label><input id="smtp-test-recipient" name="recipient" required maxlength="254" placeholder="you@example.com" type="email"/></div><button class="btn btn-outline full-button" type="submit">Send Test Email</button><p data-smtp-feedback role="alert"></p></form>
 <p class="muted-note">Send a test only after saving your settings. This action contacts the configured mail server; tests are rate-limited.</p>
 </div>
 <div class="card card-padded"><div class="card-head"><span class="iconwrap orange"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-info"></use></svg></span><div><h3>Email Is Optional</h3><p class="sub">The application works without SMTP.</p></div></div><div class="divider"></div><p class="card-copy">Caffoot Lite can still manage inventory and Service Desk tickets when email is unavailable.</p></div>
@@ -225,7 +212,6 @@ sudo docker inspect --format '{{.Config.Image}} {{.Image}}' caffoot-lite</code><
   <p>Select words in the message to use as the link text, or enter an address to use as the text.</p>
   <label for="email-link-address">Link Address</label>
   <input id="email-link-address" class="form-control" type="text" inputmode="url" maxlength="2048" placeholder="https://example.invalid/help" autocomplete="off">
-  <p id="email-link-feedback" class="test-result error" role="alert"></p>
   <div class="email-link-actions">
    <button type="button" class="btn btn-outline" id="email-link-cancel">Cancel</button>
    <button type="button" class="btn btn-primary" id="email-link-confirm">Insert Link</button>
@@ -342,7 +328,7 @@ sudo docker inspect --format '{{.Config.Image}} {{.Image}}' caffoot-lite</code><
       </div>
       <div class="lifecycle-lifespans">{{slot:2}}</div>
     </section>
-    <span id="lifecycle-settings-feedback" class="lifecycle-settings-feedback" data-lifecycle-settings-feedback role="alert" hidden></span>
+    <span id="lifecycle-settings-feedback" class="lifecycle-settings-feedback" data-lifecycle-settings-feedback data-validation-message role="alert" hidden></span>
     <div class="form-actions"><button type="button" class="btn btn-outline" data-action="close-lifecycle-settings">Cancel</button><button class="btn btn-primary" type="submit">Save Settings</button></div>
   </form>
 </div>

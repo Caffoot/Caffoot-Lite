@@ -1,8 +1,8 @@
 # SQLite Database
 
-> **v2.3.2 uses schema 37; v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+> **v2.3.3 uses schema 38; v2.3.2 uses schema 37; v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
-[Find current tables and their responsibilities](#current-tables-and-responsibilities) · [Understand schema 37](#device-duplication-and-personal-inventory-views--schema-37) · [See what a backup must include](#supporting-files-and-backup-boundary)
+[Find current tables and their responsibilities](#current-tables-and-responsibilities) · [Understand schema 38](#device-edit-reservation-ownership--schema-38) · [See what a backup must include](#supporting-files-and-backup-boundary)
 
 ## In Simple Terms
 
@@ -19,11 +19,19 @@ Steve approved the [consolidated IPAM implementation](https://github.com/Caffoot
 
 A group has a trimmed nonblank name (maximum 120 characters, unique by Unicode case folding) and optional description (maximum 500). An addressable subnet may reference one real group through optional `networkGroupId`; omission means ungrouped. Containers, reserved ranges and loopbacks cannot have memberships. Existing `parentId` still means CIDR containment and determines the VLAN domain independently.
 
-New addressable subnets require `gatewayState`: `configured`, `none` or `unknown`. Configured requires a usable IPv4 gateway; the other states omit `gateway`. Existing records without the state retain their stored bytes: a valid gateway reads as configured and an older permitted blank VPN gateway reads as unknown. Invalid legacy data still fails integrity checks. Saving an explicit edit can record the state; rendering and migration do not bulk-convert it.
+New addressable subnets require `gatewayState`: `configured`, `none` or `unknown`. Configured requires a usable gateway in the subnet’s address family (IPv4 or IPv6); the other states omit `gateway`. Existing records without the state retain their stored bytes: a valid gateway reads as configured and an older permitted blank VPN gateway reads as unknown. Invalid legacy data still fails integrity checks. Saving an explicit edit can record the state; rendering and migration do not bulk-convert it.
 
 Group mutations compare the expected group and complete member snapshots inside `BEGIN IMMEDIATE`, recheck IPAM Edit and commit storage and audit together. Deletion removes the group reference from each member, preserving all subnet identities, parent links, VLANs, Devices and allocations. Subnet mutation paths validate group references through live integrity checks. Both subnet save routes compare effective DHCP bounds and the actual excluded gateway, and require reviewed address types if eligibility changes. Releasing a prior gateway's implicit protection requires explicit confirmation tied to the expected subnet. Existing owners and real claims are retained, with conflicting new gateways rejected.
 
 Reconstruction and IPAM/state projections include the collection only for IPAM readers. Device-only accounts do not receive group records or IPAM audit events. Clean Start clears groups and records their removal while preserving existing history. The v1.3.3 importer keeps its original supported format: it rejects new-format group/state fields. Replacement preview discloses affected groups; server-held snapshots are rechecked under the write lock, and confirmed replacement removes the reviewed groups atomically with appended removal events. Matching-image stopped-volume backup/recovery remains the recovery route; schema 33 is not compatible with a schema-32 image.
+
+## Device Edit Reservation Ownership — Schema 38
+
+Schema 38 rebuilds only the child `device_edit_reservations` table, preserving the Device ID, account ID, expiry and base revision of each existing reservation and both deletion cascades. A unique, non-null `reservation_hash` identifies the current acquisition. Both the table constraint and startup validation check the complete stored value: exactly 64 lowercase hexadecimal characters, stored as text, with no embedded NUL character. Existing rows receive unissued verifiers; old browsers cannot use them, but their expiry and other-account exclusion are retained. The existing numbered transaction compares the original four-column projection, validates the constraints and foreign keys and records the migration only after successful checks. Repeated initialisation validates the exact table definition and values; it does not reset reservations or extend their expiry. The supported upgrade is from the published schema 37. Both previous unreleased schema-38 layouts (the earlier five-column reservation table and abandoned Connected Infrastructure draft) are incompatible and are refused without changing the stored data or migration markers. A schema number alone does not identify the database layout. Use the exact matching image and backup provenance; do not relabel or downgrade a database.
+
+[Device edit reservation helpers](../../backend/device_edit_reservations.py) issue an opaque random identity bound to the authenticated session and running server process. Only the verifier is stored; the raw identity and process key are not saved in inventory, browser storage, backups or audit history. A new acquisition for the same account replaces the previous identity, retaining a live row's original base revision and giving the new acquisition five minutes. Another account cannot acquire a live reservation. Save, delete and cancel verify the current identity; a stale attempt cannot use or release its successor. Independent guest, subnet and shelf reviews reject affected live reservations, including the same account, without changing saved records.
+
+The saved expiry still applies after a restart or restoration, but the prior browser's identity cannot be used on the restarted service. Reopen the editor deliberately and review the saved record. Do not launch an older schema-37 application against the upgraded database. Preserve the matching pre-upgrade image and complete backup for rollback. Local schema and disposable restoration tests are not a final matching-image recovery or release acceptance.
 
 ## Device Duplication And Personal Inventory Views — Schema 37
 
@@ -45,7 +53,7 @@ Schema 34 adds the optional Mobile Working location once without rewriting exist
 
 The migration rebuilds `service_desk_tickets` with immutable `ticket_kind` and `requester_account_id`. Existing tickets migrate as equipment tickets without changing IDs, attribution, categories, dependent messages/attachments/closures/read receipts or the AUTOINCREMENT high-water mark. Equipment still requires exactly one canonical equipment reference; general requests require a Staff requester and prohibit equipment, custody and affected-software references. The historical account snapshot does not add a live-account foreign key. The rebuild retains the established foreign-key-safe transaction, post-copy foreign-key/integrity checks and rollback on failure. The **General Question** category is added only if no case-insensitive match exists; existing IDs and custom or hidden matches remain unchanged.
 
-See [Service Desk](Service-Desk-Foundation.md#general-it-requests-and-requester-identity) for access rules and [upgrade and recovery](../how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#rehearse-an-upgrade-from-v231) for the matching-image boundary.
+See [Service Desk](Service-Desk-Foundation.md#general-it-requests-and-requester-identity) for access rules and [upgrade and recovery](../how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#rehearse-an-upgrade-from-v231) for the matching-image boundary.
 
 ## Current Tables And Responsibilities
 
@@ -55,7 +63,7 @@ The following map includes supporting security and reporting storage as well as
 inventory records. JSON means structured text representing an object or list;
 BLOB means stored bytes, such as an image or attachment.
 
-| Tables | Identity, contents and relationships | Defining source |
+| Tables | Identity, Contents And Relationships | Defining Source |
 | --- | --- | --- |
 | `schema_migrations` | Primary key `version`; `applied_at` records each applied migration. | [schema.py](../../backend/schema.py) |
 | `inventory_devices` | Text `id`, case-insensitive unique `name`, JSON `record_json`, non-negative `revision` and unique list position `ordinal`. | [schema.py](../../backend/schema.py) |
@@ -70,7 +78,7 @@ BLOB means stored bytes, such as an image or attachment.
 | `account_roles`, `account_permission_overrides` | Account/role membership and account/section deny/read/edit choices. Account deletion cascades these rows. | [schema.py](../../backend/schema.py) |
 | `account_sessions` | Hashed token primary key, account, expiry and creation time; account deletion cascades. | [schema.py](../../backend/schema.py) |
 | `account_password_change_proofs` | One proof per account, unique token hash, bound account state and expiry; grants password change rather than an application session. | [schema.py](../../backend/schema.py) |
-| `device_edit_reservations` | One reservation per Device, account owner, expiry and base revision. Device/account deletion cascades. | [schema.py](../../backend/schema.py) |
+| `device_edit_reservations` | One reservation per Device, account owner, expiry, base revision and constrained acquisition verifier. Device/account deletion cascades. | [schema.py](../../backend/schema.py), [device_edit_reservations.py](../../backend/device_edit_reservations.py) |
 | `account_profiles` | Account primary key, personal fields, verified-email flag and bounded PNG/JPEG/WebP photo bytes. | [schema.py](../../backend/schema.py) |
 | `account_email_proofs`, `account_email_attempts` | Hashed verify/recover proofs with account, email, expiry, opaque challenge and attempts; separate durable failed-attempt timestamps. | [schema.py](../../backend/schema.py) |
 | `organisation_features` | One Boolean choice for each of Devices, IPAM, Racks, IT Assets, Suppliers and Equipment Lifecycle. | [stock_schema.py](../../backend/stock_schema.py), [equipment_lifecycle_schema.py](../../backend/equipment_lifecycle_schema.py) |
@@ -116,13 +124,14 @@ roll back. Helpers whose names end in `_in_transaction` participate in their
 caller's operation; they must not commit an incomplete outer operation.
 
 `schema.initialise_database` delegates to `_initialise_database`. The latter
-starts a write transaction, rejects a migration version newer than 32, applies
+starts a write transaction, rejects a migration version newer than the supported schema (37), applies
 missing numbered changes and validates retained domain safeguards. It commits
 only when all required work succeeds and rolls back on any `BaseException`.
 From v2.3.0, the server separately uses SQLite's application-owned
 `PRAGMA user_version` to record its release (major × 1,000,000 + minor × 1,000 + patch).
 It revokes saved sessions and changes that header in one write transaction on a
-release change, leaving schema 32 and inventory unchanged. See [Authentication and
+release change. Updating the release marker does not itself change the database
+schema or inventory. See [Authentication and
 Permissions](Authentication-and-Permissions.md#application-release-changes--v230-candidate)
 for the rollback procedure.
 
@@ -130,14 +139,14 @@ Existing schema markers are not proof that every table, index and trigger is
 correct: stock, assignment, association, handover, shared-custody and read-receipt
 validators inspect their actual definitions and relationships.
 
-The schema-29 table rebuild is a special case. The outer initialiser temporarily
-disables foreign-key enforcement before starting the transaction when that
-rebuild is required, and restores it afterwards. `replace_table` copies original
+The table rebuilds in migrations 29 and 35 are special cases. The outer initialiser
+temporarily disables foreign-key enforcement before starting the transaction when
+either rebuild is required, and restores it afterwards. `replace_table` copies original
 columns, compares both directions with `EXCEPT`, preserves the AUTOINCREMENT
 high-water mark and recreates dependent objects. Relationship validation remains
 part of the upgrade. Ordinary request connections enable foreign keys.
 
-| Migration numbers | Continuing compatibility responsibility |
+| Migration Numbers | Continuing Compatibility Responsibility |
 | --- | --- |
 | 1–7 | Migration markers, infrastructure collections, accounts, original grants, sessions and Device reservations/revisions. |
 | 8–10 | Profiles/photos and email proofs. Migration 10 invalidates old proof formats before adding challenges and attempt tracking. |
@@ -160,7 +169,7 @@ been exercised.
 
 ## Inventory Reconstruction And Replacement
 
-[`inventory.reconstruct_inventory`](../../backend/inventory.py) returns the five
+[`inventory.reconstruct_inventory`](../../backend/inventory.py) returns the six
 ordered infrastructure collections, IP allocations and saved top-level settings.
 It does not make a second database. Domain records, accounts and security state
 remain in their own tables.
@@ -197,8 +206,7 @@ without creating additional physical Devices. See
 
 ## Clean Start
 
-[`reset_inventory.py`](../../backend/reset_inventory.py) requires Edit access to
-Devices, IPAM and Racks, then rechecks those grants under its write lock. It
+[`reset_inventory.py`](../../backend/reset_inventory.py) requires an Administrator, enabled Devices, IPAM and Racks with Edit access to each, and deliberate reset confirmation. It rechecks administrator access and the applicable grants under its write lock. It
 clears operational dependencies in order, restores catalogue defaults and
 retains accounts and central Change History. Linked Staff identities remain,
 with directory fields rebuilt from account profiles; unlinked Staff and
@@ -215,7 +223,7 @@ legacy inventory import.
 
 ## Supporting Files And Backup Boundary
 
-Photos, ticket attachments and email-branding logos are database bytes. Private
+The database stores photos, ticket attachments and email-branding logos as binary data. Private
 SMTP settings are in `smtp-settings.json` beside the database; the email-proof
 key is `account-email-secret.key`. TLS certificate/key material is normally in
 `/data/tls`. A complete installation backup must preserve the persistent directory
@@ -223,8 +231,8 @@ and its supporting files, using the installation's external stopped-volume or
 container backup process. An inventory JSON export cannot restore accounts,
 tickets, photos, stock history or these private files.
 
-See the [v2.3.2 installation instructions](../how-tos/features-and-instructions/v2.3.2/Installation.md) and the
-[complete-installation backup procedure](../how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
+See the [v2.3.3 installation instructions](../how-tos/features-and-instructions/v2.3.3/Installation.md) and the
+[complete-installation backup procedure](../how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
 Do not delete persistent storage to reset certificates or repair a database.
 
 ## Existing Checks

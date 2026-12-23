@@ -19,7 +19,7 @@ function layouts() {
   const network=key=>device(invalid(key),{'[data-network-interface]':two,
     '#device-interface-hardware [data-field="mac"]':two});
   const vm=key=>device(key?invalid(key):'#virtual-drive-editor',{
-    '[data-virtual-drive]':key?one:two,'#dev-vmRamGb':one,'#dev-vmVcpu':one,
+    '[data-virtual-drive]':key?one:two,'#dev-vm-ram-gb':one,'#dev-vm-vcpu':one,
     '#device-form-tab-hardware':{count:0,present:1},'#virtual-drive-editor':{css:{marginTop:'20px'}},
     '#virtual-drive-editor .device-review-field > span':{css:{fontSize:'12px',fontWeight:'750'},readable:true}
   });
@@ -53,7 +53,7 @@ function layouts() {
     dns:dns('[data-service-row] [data-field="address"]'),'dns-invalid':dns(invalid('address')),
     'marked-v4':marked,'marked-v6':marked,
     'record-v6':{root:'form[data-form-action="record-ipv6"]',role:'IPAM editor',source:'interface/application.js',
-      required:'[name="ipv6"]',rules:width=>({'label':{title:true,direct:true},'[type="submit"]':primary(width,'Record Address')})},
+      required:'[name="ipv6"]',rules:width=>({'label.ipam-field > span':{count:1,title:true,text:'IPv6 Address'},'[type="submit"]':primary(width,'Record Address')})},
     'assign-v6':ipam('#ip-status:enabled',{'#ip-hostname':one,'#ip-notes':one})
   });
 }
@@ -73,7 +73,17 @@ async function checkSavedDesignationRefresh({page,context,address,tmp,python}) {
     await page.route('**/api/inventory/state',route=>route.fulfill({status:503,json:{error:'Fictional refresh failure'}}));
     const write=page.waitForResponse(response=>response.url().endsWith('/api/ipam/allocation/save')&&response.request().method()==='POST');
     await action.click();assert.equal((await write).status(),200);
-    await page.locator('#modal-content').getByText('Honeypot designation saved. Unable to refresh the latest inventory. Reload the page to see the saved change.',{exact:true}).waitFor();
+    const notice = 'Honeypot designation saved. Unable to refresh the latest inventory. Reload the page to see the saved change.';
+    const notification = page.locator('#toast[role="status"]');
+    await notification.getByText(notice,{exact:true}).waitFor();
+    await page.waitForFunction(()=> {
+      const toast=document.getElementById('toast');
+      return !toast.classList.contains('opacity-0') && Number(getComputedStyle(toast).opacity)>0;
+    });
+    assert.equal(await notification.getAttribute('data-notification-type'),'error');
+    assert.equal(await page.getByText(notice,{exact:true}).count(),1,'One independent saved-change notification');
+    assert.equal(await page.locator('#modal-content').getByText(notice,{exact:true}).count(),0,'No duplicate form message');
+    assert.equal(await page.locator('#modal-content [data-form-error].is-visible, #modal-content [aria-invalid="true"]').count(),0,'A confirmed save does not mark form controls invalid');
     assert.ok(await action.isDisabled());
     await page.evaluate(ip=>{closeModal(true);openIpModal(ip);},ip);
     assert.ok(await page.getByRole('button',{name:caption,exact:true}).isDisabled());
@@ -284,8 +294,8 @@ if (require.main===module) run(async session => {
   const resources = page.locator('#device-form-panel-general #virtual-fields');
   await resources.locator('#virtual-drive-editor').waitFor({state:'visible'});
   assert.equal(await page.locator('#device-form-tab-hardware').isVisible(),false);
-  assert.equal(await resources.locator('#dev-vmVcpu').isVisible(),true);
-  assert.equal(await resources.locator('#dev-vmRamGb').isVisible(),true);
+  assert.equal(await resources.locator('#dev-vm-vcpu').isVisible(),true);
+  assert.equal(await resources.locator('#dev-vm-ram-gb').isVisible(),true);
   await resources.getByRole('button',{name:'Add Virtual Drive'}).click();
   const drive = page.locator('[data-virtual-drive]').first();
   await drive.getByLabel('Name').fill('System');
@@ -307,7 +317,7 @@ if (require.main===module) run(async session => {
   assert.equal(await resources.locator('[data-virtual-drive]').first().getByLabel('Name').inputValue(),'System');
   await layout.measure(page,'saved');
   assert.match(await resources.locator('[data-virtual-drive-summary]').textContent(), /Known total: 1.5 TB.*1 without/);
-  const adapterCount=resources.locator('#dev-vmNicCount');
+  const adapterCount=resources.locator('#dev-vm-nic-count');
   await adapterCount.fill('0');await adapterCount.press('Tab');
   await page.getByRole('tab',{name:'Networking',exact:true}).click();
   const vmAddresses=page.locator('#device-address-editor');
@@ -510,6 +520,9 @@ if (require.main===module) run(async session => {
     assert.deepEqual(after.ipAllocations,{...before.ipAllocations,[ip]:{...before.ipAllocations[ip],notes}});
   }
   await page.evaluate(()=>switchTab('devices'));
+  // The existing saved-view entry read may replace the inventory page before
+  // an opening owns it. Wait for that visit to finish before opening the row.
+  await page.waitForFunction(()=>currentTab==='devices'&&!inventoryViews.loading);
   await page.evaluate(id => openDeviceModal(id),workstation.id);
   await page.locator('#device-form-tab-networking').click();
   assert.deepEqual(await direct.locator('[data-field="address"]').evaluateAll(fields => fields.map(field => field.value)),['10.0.20.201','10.0.20.202']);
@@ -553,15 +566,112 @@ if (require.main===module) run(async session => {
   assert.equal(await shortcutWan.locator('option:checked').textContent(),'Training Secondary Uplink');
   await page.evaluate(() => closeModal(true));
   layout.finish();
-}).then(() => run(checkPrimaryAdapterAndReservedChoices)).then(() => console.log('PASS: interfaces, DHCP-only classification, VM drives, DNS, IPv6 records and accessible honeypot designations')).catch(error => {
+}).then(() => run(checkPrimaryAdapterAndReservedChoices)).then(()=>run(checkRepeatedDeviceValidation)).then(() => console.log('PASS: interfaces, DHCP-only classification, VM drives, DNS, IPv6 records and accessible honeypot designations')).catch(error => {
   console.error(error);
   process.exitCode = 1;
 });
 
+// Verify every independent row and persistent correction without a write.
+async function checkRepeatedDeviceValidation({page,context,address}){
+  const saved=await state(page),submit=()=>page.getByRole('button',{name:'Save Device',exact:true}).click();
+  let writes=0;
+  const count=request=>{if(/\/api\/devices\/(create|edit\/save)$/.test(request.url())&&request.method()==='POST')writes++;};
+  page.on('request',count);
+  const errors=async(field,message)=>{
+    assert.equal(await field.getAttribute('aria-invalid'),'true');
+    const associated=await field.evaluate(control=>(control.getAttribute('aria-describedby')||'').split(/\s+/).map(id=>document.getElementById(id)).filter(h=>h?.localFieldFeedback).map(h=>h.textContent));
+    assert.deepEqual(associated,[message]);
+  };
+  await page.setViewportSize({width:390,height:900});await page.evaluate(()=>caffootSetTheme('dark'));
+  await page.evaluate(()=>{switchTab('devices');openDeviceModal('visual-device-1');});
+  const drives=page.locator('[data-virtual-drive]'),capacity=index=>drives.nth(index).locator('[data-field="capacity"]'),unit=index=>drives.nth(index).locator('[data-field="unit"]');
+  const add=page.getByRole('button',{name:'Add Virtual Drive',exact:true});
+  await add.click();await add.click();
+  await capacity(0).fill('-1');await capacity(1).fill('-1');await unit(0).selectOption('GB');await unit(1).selectOption('GB');
+  await page.locator('#dev-name').fill('');await submit();
+  await page.locator('#dev-name[aria-invalid="true"]').waitFor();
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'dev-name');
+  for(const i of [0,1])await errors(capacity(i),'Enter a positive Virtual Drive capacity.');
+  await capacity(0).fill('-2');await errors(capacity(0),'Enter a positive Virtual Drive capacity.');
+  await page.locator('#dev-name').fill('App-VM-01');assert.equal(await page.locator('#dev-name').getAttribute('aria-invalid'),null);
+  await capacity(0).fill('2');assert.equal(await capacity(0).getAttribute('aria-invalid'),null);
+  await errors(capacity(1),'Enter a positive Virtual Drive capacity.');
+  await add.click();await errors(capacity(1),'Enter a positive Virtual Drive capacity.');
+  assert.equal(await capacity(1).inputValue(),'-1');
+  await capacity(1).fill('3');await unit(0).selectOption('');await unit(1).selectOption('');
+  await submit();for(const i of [0,1])await errors(unit(i),'Select GB or TB for this Virtual Drive.');
+  assert.ok(await unit(0).evaluate(field=>field===document.activeElement));
+  await unit(0).selectOption('GB');assert.equal(await unit(0).getAttribute('aria-invalid'),null);
+  await errors(unit(1),'Select GB or TB for this Virtual Drive.');
+  await capacity(1).fill('');assert.equal(await unit(1).getAttribute('aria-invalid'),null);
+  assert.equal(writes,0);await page.evaluate(()=>closeModal(true));
+  await page.setViewportSize({width:1440,height:950});await page.evaluate(()=>caffootSetTheme('light'));
+  await page.evaluate(()=>openDeviceModal('visual-device-2'));
+  await page.locator('#device-form-tab-hardware').click();
+  const hardware=page.locator('#device-port-groups'),interfaces=page.locator('#device-interface-hardware');
+  for(let i=0;i<2;i++){await hardware.getByRole('button',{name:'Add Port Group',exact:true}).click();await interfaces.getByRole('button',{name:'Add Network Interface',exact:true}).click();}
+  const groups=hardware.locator('[data-network-port-group]'),macs=interfaces.locator('[data-field="mac"]');
+  await groups.nth(0).locator('[data-field="count"]').fill('bad');
+  await groups.nth(1).locator('[data-field="count"]').fill('-1');
+  await macs.nth(0).fill('incorrect');await macs.nth(1).fill('invalid');
+  await page.locator('#device-form-tab-networking').click();
+  const direct=page.locator('#device-address-editor');
+  await direct.getByRole('button',{name:'Add IP Address',exact:true}).click();
+  await direct.getByRole('button',{name:'Add IP Address',exact:true}).click();
+  const added=direct.locator('[data-network-address]');
+  const first=added.nth(await added.count()-2),second=added.last();
+  await first.locator('[data-field="address"]').fill('invalid');await second.locator('[data-field="address"]').fill('10.0.10.40');
+  await submit();
+  for(let i=0;i<2;i++){
+    await errors(groups.nth(i).locator('[data-field="count"]'),'Port group count must be a positive whole number.');
+    await errors(macs.nth(i),'Enter a six-octet MAC address.');
+  }
+  await errors(first.locator('[data-field="address"]'),'Enter a valid IPv4 address.');
+  for(const row of [first,second])await errors(row.locator('[data-field="subnetId"]'),'Select a subnet for this IP address.');
+  // Rerender on the first subnet choice must retain independent errors in other rows/tabs.
+  await page.locator('#device-form-tab-networking').click();
+  await first.locator('[data-field="subnetId"]').selectOption('net-0');
+  assert.equal(await first.locator('[data-field="subnetId"]').getAttribute('aria-invalid'),null);
+  await errors(second.locator('[data-field="subnetId"]'),'Select a subnet for this IP address.');
+  await errors(first.locator('[data-field="address"]'),'Enter a valid IPv4 address.');
+  await errors(macs.nth(1),'Enter a six-octet MAC address.');
+  assert.equal(await groups.nth(0).locator('[data-field="count"]').inputValue(),'bad');
+  await page.locator('#device-form-tab-hardware').click();
+  await groups.nth(0).locator('[data-field="count"]').fill('4');
+  assert.equal(await groups.nth(0).locator('[data-field="count"]').getAttribute('aria-invalid'),null);
+  await errors(groups.nth(1).locator('[data-field="count"]'),'Port group count must be a positive whole number.');
+  await macs.nth(0).fill('00:11:22:33:44:55');
+  assert.equal(await macs.nth(0).getAttribute('aria-invalid'),null);
+  await errors(macs.nth(1),'Enter a six-octet MAC address.');
+  assert.equal(writes,0);await page.evaluate(()=>closeModal(true));
+  const session=await (await context.request.get(address+'/api/session')).json();
+  const response=await context.request.post(address+'/api/devices/create',{headers:{Origin:address,'X-CSRF-Token':session.csrf_token},data:{record:{id:'repeated-wan',name:'Fictional Router',type:'Router',status:'Active',location:'Office',mountType:'On A Desk',primaryIp:''}}});
+  assert.equal(response.status(),200,await response.text());
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>openDeviceModal('repeated-wan'));
+  await page.locator('#device-form-tab-networking').click();
+  await direct.getByRole('button',{name:'Add WAN Connection',exact:true}).click();
+  await direct.getByRole('button',{name:'Add WAN Connection',exact:true}).click();
+  const wan=page.locator('[data-network-wan] [data-field="interfaceId"]');
+  await submit();for(let i=0;i<2;i++)await errors(wan.nth(i),'Select an interface for this WAN Connection.');
+  await page.locator('#device-form-tab-hardware').click();
+  await interfaces.getByRole('button',{name:'Add Network Interface',exact:true}).click();
+  await interfaces.locator('[data-field="name"]').fill('Fictional Uplink');await interfaces.locator('[data-field="name"]').press('Tab');
+  await page.locator('#device-form-tab-networking').click();
+  await wan.nth(0).selectOption({label:'Fictional Uplink'});
+  assert.equal(await wan.nth(0).getAttribute('aria-invalid'),null);
+  await errors(wan.nth(1),'Select an interface for this WAN Connection.');
+  assert.equal(writes,0);
+  const final=await state(page);assert.deepEqual(final.devices.filter(d=>d.id!=='repeated-wan'),saved.devices);
+  assert.deepEqual(final.ipAllocations,saved.ipAllocations);
+  page.off('request',count);await page.evaluate(()=>closeModal(true));
+  console.log('Repeated VM drive, MAC, port count, address/subnet, WAN and native/custom validation, row identity and zero writes passed.');
+}
+
 async function checkPrimaryAdapterAndReservedChoices({page,python,tmp}) {
   await page.evaluate(()=>{switchTab('devices');openDeviceModal('visual-device-1');});
   const tab=key=>page.locator('#device-form-tab-'+key).click();
-  const count=page.locator('#dev-vmNicCount');
+  const count=page.locator('#dev-vm-nic-count');
   const simple=page.locator('[data-primary-adapter] [data-field="assignedInterface"]');
   const editor=page.locator('#device-interface-editor');
   const assertMovedFocus=async(numberEntry=false)=>{
@@ -681,3 +791,5 @@ db.commit()
   assert.ok(!(await state(page)).ipAllocations['10.0.10.205'].deviceId,'Selection does not claim an address');
 }
 module.exports.checkPrimaryAdapterAndReservedChoices=checkPrimaryAdapterAndReservedChoices;
+
+module.exports.checkRepeatedDeviceValidation=checkRepeatedDeviceValidation;

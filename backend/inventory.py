@@ -33,6 +33,10 @@ class ProtectedDeviceConflict(ImportRejected):
     """An inventory replacement would remove or change protected Devices."""
 
 
+class ReviewedInventoryConflict(FileExistsError):
+    """A reviewed inventory write no longer matches the saved records."""
+
+
 def _json(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
@@ -91,13 +95,13 @@ def inspect_export(raw: bytes):
     Metadata is a format gate, not proof that a file was exported by v1.3.3.
     """
     if len(raw) > MAX_BYTES:
-        raise ImportRejected("Export exceeds 10 MiB")
+        raise ImportRejected("Choose an inventory export of 10 MiB or less.")
     try:
         data = json.loads(
             raw, object_pairs_hook=_unique_object, parse_constant=_reject_nonfinite
         )
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise ImportRejected("Invalid JSON export") from exc
+        raise ImportRejected("This file is not a valid JSON export. Check the file or export your inventory again.") from exc
     if not isinstance(data, dict):
         raise ImportRejected("Backup must be a JSON object.")
     _check_keys(data)
@@ -307,7 +311,7 @@ def _write_detached(connection: sqlite3.Connection, data, *, clean_start=False):
             require_legacy_replacement_compatible(connection)
     if not clean_start and (connection.execute("SELECT 1 FROM inventory_devices WHERE json_type(record_json,'$.dhcpReservation') IS NOT NULL LIMIT 1").fetchone() or
             connection.execute("SELECT 1 FROM inventory_ip_allocations WHERE json_extract(record_json,'$.status')='DHCP Reservation' OR json_type(record_json,'$.staticInDhcpPoolConfirmed') IS NOT NULL LIMIT 1").fetchone()):
-        raise ImportRejected('Legacy replacement cannot remove fixed DHCP reservation or in-pool static confirmation data. Use matching-version SQLite recovery.')
+        raise ImportRejected('Import cannot replace saved fixed DHCP reservations or the confirmation for static addresses inside a DHCP pool. To recover this data, restore a complete backup using the matching application version.')
     retained_devices = retain_protected_devices(connection, data.get('devices', []),
                                                  clean_start=clean_start)
     if retained_devices:
@@ -393,7 +397,7 @@ def require_legacy_replacement_compatible(connection):
         SELECT 1 FROM inventory_subnets WHERE instr(json_extract(record_json, '$.cidr'), ':') > 0 LIMIT 1
     """).fetchone()
     if has_active_data or has_ipv6:
-        raise ImportRejected('Legacy replacement cannot remove active Batch 1 inventory. Use matching-version SQLite recovery.')
+        raise ImportRejected('This older inventory export cannot replace existing network or virtual drive records. To recover the installation, restore a complete backup with its matching Caffoot Lite version.')
 
 
 def reconstruct_inventory(connection: sqlite3.Connection):

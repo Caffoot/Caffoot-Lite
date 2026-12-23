@@ -46,7 +46,7 @@ def device_assignment_dependency(connection, device_id, record):
     if record.get('isVirtual') or record.get('virtualHostId') or record.get('type') in ('Virtual Machine', 'Server - Virtual'):
         return 'Virtual machines cannot be physically allocated as equipment.'
     if record.get('type') not in SHARED_DEVICE_TYPES:
-        return 'Initial allocation eligibility for this Device type needs product-owner approval.'
+        return 'This Device type is not eligible for initial allocation.'
     return None
 
 

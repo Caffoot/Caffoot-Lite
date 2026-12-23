@@ -1,4 +1,4 @@
-# Caffoot Lite v2.3.2
+# Caffoot Lite v2.3.3
 
 <a id="caffoot-lite-v22"></a>
 
@@ -12,91 +12,91 @@ Caffoot Lite is free, self-hosted IT asset management and ticketing software tha
 
 *Simplicity in everything.*
 
-Designed for everyday IT management, not large enterprises or data centres. Our [product direction and development principles](CONTRIBUTING.md#who-is-caffoot-lite-for) guide every feature decision.
+Caffoot Lite is designed for everyday IT management, not large enterprises or data centres. Our [product direction and development principles](CONTRIBUTING.md#who-is-caffoot-lite-for) guide every feature decision.
 
-> **Published v2.3.2:** [GitHub release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.3.2) · [Release notes](docs/historical/release-notes/Release-Notes-v2.3.2.md). The Docker image is available for AMD64 and ARM64. Check your host architecture before installing or upgrading.
+> Before installing or upgrading, check [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) and make sure the matching Docker image is available for your host.
 
-**[Visit The Website](https://caffoot.co.uk)** · **[Install v2.3.2](INSTALLATION.md)** · **[Explore The v2.3.2 Guides](docs/how-tos/features-and-instructions/v2.3.2/README.md)** · **[Read The Release Notes](docs/historical/release-notes/Release-Notes-v2.3.2.md)** · **[See The Roadmap](ROADMAP.md)**
+**[Visit The Website](https://caffoot.co.uk)** · **[Install v2.3.3](INSTALLATION.md)** · **[Explore The v2.3.3 Guides](docs/how-tos/features-and-instructions/v2.3.3/README.md)** · **[Read The Release Notes](docs/historical/release-notes/Release-Notes-v2.3.3.md)** · **[See The Roadmap](ROADMAP.md)**
 
-**Already installed?** [Back up, rehearse an upgrade or recover an installation](docs/how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md). Start with the version you already have.
+**Already installed?** [Back up, rehearse an upgrade or recover an installation](docs/how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md). Start with the version you already have.
 
-Caffoot Lite connects Device inventory, IP address management (IPAM) and Network Racks with Staff Members, Departments, equipment custody and stock. Receive a laptop, register it once, issue it with its accessories, handle a support request, then return, prepare and reissue the same Device. Supplier and lifecycle information stay alongside the equipment, while employees see only their eligible equipment and support conversations.
+Caffoot Lite connects Device inventory, IP address management (IPAM) and Network Racks with Staff Members, Departments, equipment assignments and stock. Receive a laptop, register it once, issue it with its accessories, handle a support request, then return, prepare and reissue the same Device. Supplier and lifecycle information stay alongside the equipment, while employees see only the equipment and support conversations they have permission to access.
 
 It runs in Docker with a shared SQLite database, HTTPS, administrator-managed accounts, multi-factor authentication (MFA) and permissions checked by the server. Choose the optional features your organisation needs; switching one off retains its data and permissions. There is no public account registration.
 
-For the changes in this version, see the [v2.3.2 release notes](docs/historical/release-notes/Release-Notes-v2.3.2.md). The [published v2.3.1 release notes](docs/historical/release-notes/Release-Notes-v2.3.1.md) describe the previous release.
+For the changes in this version, see the [v2.3.3 release notes](docs/historical/release-notes/Release-Notes-v2.3.3.md). The [v2.3.2 release notes](docs/historical/release-notes/Release-Notes-v2.3.2.md) describe the previous release.
 
 ## Infrastructure In One Place
 
 - **Devices:** find, filter, create, duplicate and maintain physical equipment and virtual machines. Record hardware, serial numbers, software, locations, host/guest relationships and type-specific details, including physical-server boot storage and ZFS information. Five-minute editing reservations protect a Device from competing edits.
-- **Flexible networking:** save a Device without an address, record eligible basic IPv4 without managed IPAM, or explicitly link a saved basic address to an existing subnet. Enabling IPAM does not silently convert an address.
+- **Flexible Networking:** save a Device without an address, record IPv4 or IPv6 addresses without using IPAM, or link an eligible saved IPv4 address to an existing subnet. Enabling IPAM does not silently convert an address.
 - **IPAM:** manage named LAN, Management and VPN subnets, optional VLANs and address blocks, gateways, allocations, notes and reservations. Preview guided subnet batches and bulk address changes before confirming them.
 - **Network Racks:** document measured enclosures, front/rear elevations, Device placement, horizontal and vertical 0U accessories, shelves and capacity. Review collisions and dependent equipment; print or save a rack view as PDF.
 
 ![Device Inventory in Light Mode with personal views, search, filters and fictional physical and virtual equipment.](docs/how-tos/features-and-instructions/v2.3.2/screenshots/device-inventory-desktop-light.png)
 
-*Device Inventory shows recorded equipment, including Devices without an IP address. These records describe your estate; they are not a live discovery scan.*
+*Device Inventory shows recorded equipment, including Devices without an IP address. These records describe your equipment. Caffoot Lite does not scan your network to find it.*
 
-[Devices](docs/how-tos/features-and-instructions/v2.3.2/Devices.md) · [IPAM](docs/how-tos/features-and-instructions/v2.3.2/IPAM.md) · [Racks](docs/how-tos/features-and-instructions/v2.3.2/Racks.md) · [Optional Features](docs/how-tos/features-and-instructions/v2.3.2/Optional-Features-and-Link-To-IPAM.md)
+[Devices](docs/how-tos/features-and-instructions/v2.3.3/Devices.md) · [IPAM](docs/how-tos/features-and-instructions/v2.3.3/IPAM.md) · [Racks](docs/how-tos/features-and-instructions/v2.3.3/Racks.md) · [Optional Features](docs/how-tos/features-and-instructions/v2.3.3/Optional-Features-and-Link-To-IPAM.md)
 
 ## People, Accounts And Equipment Access
 
-- **Staff Members:** record people with or without logins, their contact details, employment status and permitted equipment/history. Administrators manage linked accounts from Staff Details, resolve profile differences, reset passwords and review eligibility for administrator appointment.
-- **Departments:** maintain independent groups and share eligible Workstation PCs, Laptops or Printers equally across several Departments. Membership grants no application permissions and does not move personal equipment.
-- **Roles and permissions:** combine reusable roles with explicit account overrides. The baseline Staff Member role grants no general inventory access; wider access requires MFA. Section permissions and organisation-wide feature switches are separate.
-- **My Equipment:** linked employees see eligible personally assigned and current Department equipment without gaining the IT inventory, private notes or previous holders' history. Marking a person Left Company disables their linked login and ends sessions while retaining equipment and records; reactivation does not automatically re-enable sign-in.
-- **My Account:** maintain personal details, appearance and security, verify an email address and use configured password recovery. Recovery does not bypass MFA. Administrator-assisted temporary passwords require a personal replacement before workspace access.
+- **Staff Members:** record people with or without logins, their contact details, employment status and the equipment and history you have permission to see. Administrators manage linked accounts from Staff Details, resolve profile differences, reset passwords and check which accounts can be made administrators.
+- **Departments:** maintain independent groups and share eligible Workstation PCs, Laptops or Printers equally across several Departments. Membership does not grant section permissions or move personal equipment. Eligible members can see shared equipment and tickets without gaining access to the full inventory.
+- **Roles And Permissions:** combine reusable roles with explicit account overrides. The baseline Staff Member role grants no general inventory access; wider access requires MFA. Section permissions and organisation-wide feature switches are separate.
+- **My Equipment:** employees with linked accounts can see equipment assigned to them or shared with their Department. This does not give them access to the IT inventory, private notes or previous holders’ history. Marking a person Left Company disables their linked login and ends sessions while retaining equipment and records; reactivation does not automatically re-enable sign-in.
+- **My Account:** maintain personal details, appearance and security, verify an email address and use configured password recovery. Recovery does not bypass MFA. If an administrator gives you a temporary password, replace it before using the application.
 
 ![v2.2 Staff Members directory in the desktop light theme, showing fictional people, Departments, contact details and Linked Login or No Login badges for an administrator.](docs/how-tos/features-and-instructions/v2.2/screenshots/batch-7b/staff-directory-administrator.png)
 
 *An administrator can distinguish a directory record from its optional login. Ordinary directory readers receive a restricted view.*
 
-[Staff Members](docs/how-tos/features-and-instructions/v2.3.2/Staff-Members.md) · [Departments](docs/how-tos/features-and-instructions/v2.3.2/Departments-and-Shared-Equipment.md) · [Accounts, roles and MFA](docs/how-tos/features-and-instructions/v2.3.2/Roles-Section-Permissions-and-MFA.md) · [Assignments and My Equipment](docs/how-tos/features-and-instructions/v2.3.2/Device-Assignments-and-My-Equipment.md)
+[Staff Members](docs/how-tos/features-and-instructions/v2.3.3/Staff-Members.md) · [Departments](docs/how-tos/features-and-instructions/v2.3.3/Departments-and-Shared-Equipment.md) · [Accounts, roles and MFA](docs/how-tos/features-and-instructions/v2.3.3/Roles-Section-Permissions-and-MFA.md) · [Assignments and My Equipment](docs/how-tos/features-and-instructions/v2.3.3/Device-Assignments-and-My-Equipment.md)
 
 ## Stock, Custody And Reuse
 
 Optional **IT Assets** records quantity-based and individually tracked equipment from receipt to final write-off.
 
 - Record deliveries and checks; distinguish **Physically Held**, **Ready To Issue**, **Awaiting Checks** and **Awaiting Preparation**. Physical presence or an unassigned Device does not prove readiness.
-- Register a computer from Ready stock without double counting it. Keep its permanent Device identity through issue, physical return, preparation and reissue.
-- Issue equipment to Staff or Departments, explicitly associate accessories with Device custody, record partial or damaged returns, and account for missing items. Use checked direct handovers when equipment moves between holders without returning to the storeroom.
-- Correct eligible recording errors with an attributed correction that retains the original movement and protects dependent history.
+- Register a computer from Ready stock without counting it twice. Use the same Device record when you issue it, take it back, prepare it and issue it again.
+- Issue equipment to Staff or Departments, record which accessories go with the Device during the assignment, record partial or damaged returns, and account for missing items. Use checked direct handovers when equipment moves between holders without returning to the storeroom.
+- Where a correction is allowed, record what changed without overwriting the original movement or losing related history. The correction shows who made it.
 - Review current balances, category/readiness charts, 30/90-day movement reporting and optional per-item **Low Stock** warnings based on Ready quantities.
 
 ![v2.2 IT Assets Overview in the desktop light theme, showing 9 Physically Held, 9 Ready To Issue, 0 Awaiting Checks / Preparation and 6 Currently Issued, with Last 30 Days reporting, Equipment Distribution and Stock Readiness.](docs/how-tos/features-and-instructions/v2.2/screenshots/website-stock-card-2026-11-29/stock-overview-card-v22.png)
 
 *v2.2 illustration of an unchanged workflow, showing fictional stock totals, Equipment Distribution and Stock Readiness. All 9 physically held units are Ready To Issue; the Last 30 Days reporting period affects movement reporting, not current stock balances.*
 
-[Stock intake](docs/how-tos/features-and-instructions/v2.3.2/IT-Assets-Stock-Intake.md) · [Issue, return and write-off](docs/how-tos/features-and-instructions/v2.3.2/IT-Assets-Issue-Return-and-Write-Off.md) · [Registration and reissue](docs/how-tos/features-and-instructions/v2.3.2/Device-Stock-Registration-and-Reissue.md) · [Accessories and handovers](docs/how-tos/features-and-instructions/v2.3.2/Associated-Equipment.md) · [Corrections](docs/how-tos/features-and-instructions/v2.3.2/IT-Assets-Correct-Movement.md) · [Stock reporting](docs/how-tos/features-and-instructions/v2.3.2/IT-Assets-Dashboard.md)
+[Stock intake](docs/how-tos/features-and-instructions/v2.3.3/IT-Assets-Stock-Intake.md) · [Issue, return and write-off](docs/how-tos/features-and-instructions/v2.3.3/IT-Assets-Issue-Return-and-Write-Off.md) · [Registration and reissue](docs/how-tos/features-and-instructions/v2.3.3/Device-Stock-Registration-and-Reissue.md) · [Accessories and handovers](docs/how-tos/features-and-instructions/v2.3.3/Associated-Equipment.md) · [Corrections](docs/how-tos/features-and-instructions/v2.3.3/IT-Assets-Correct-Movement.md) · [Stock reporting](docs/how-tos/features-and-instructions/v2.3.3/IT-Assets-Dashboard.md)
 
 ## Suppliers And Equipment Lifecycle
 
-- **Suppliers and Purchasing:** maintain companies, categories, locations, contacts and work notes. Record Supplier Issues, updates and contact handovers. Explicitly link Suppliers to Devices and original receipts; supplied quantities describe original supply rather than current stock.
-- **Equipment Lifecycle:** record purchase, first-service and warranty dates, planned replacement dates and configurable warnings/lifespans. A qualifying first stock issue records first service even with Lifecycle off. Warnings help you plan; they do not purchase, retire or replace equipment automatically.
+- **Suppliers And Purchasing:** maintain companies, categories, locations, contacts and work notes. Record Supplier Issues, updates and contact handovers. Explicitly link Suppliers to Devices and original receipts; supplied quantities describe original supply rather than current stock.
+- **Equipment Lifecycle:** record purchase, first-service and warranty dates, planned replacement dates and configurable warnings/lifespans. When a first stock issue qualifies, it records the first date in service even if Equipment Lifecycle is switched off. Warnings help you plan; they do not purchase, retire or replace equipment automatically.
 
-[Suppliers](docs/how-tos/features-and-instructions/v2.3.2/Supplier-Management.md) · [Supplier Issues](docs/how-tos/features-and-instructions/v2.3.2/Supplier-Issues-and-Purchasing.md) · [Supplier links](docs/how-tos/features-and-instructions/v2.3.2/Equipment-Supplier-Integration.md) · [Lifecycle](docs/how-tos/features-and-instructions/v2.3.2/Equipment-Lifecycle.md)
+[Suppliers](docs/how-tos/features-and-instructions/v2.3.3/Supplier-Management.md) · [Supplier Issues](docs/how-tos/features-and-instructions/v2.3.3/Supplier-Issues-and-Purchasing.md) · [Supplier links](docs/how-tos/features-and-instructions/v2.3.3/Equipment-Supplier-Integration.md) · [Lifecycle](docs/how-tos/features-and-instructions/v2.3.3/Equipment-Lifecycle.md)
 
 ## Service Desk, Email And Reporting
 
-- **Employee support:** raise a **General IT Request** in **My Tickets**, even without equipment. Only the requester and authorised IT staff can see it. For equipment support, follow **My Tickets** or permitted **Department Tickets**; shared-ticket warnings explain who can see a reply before you write. Attach permitted files or reopen a returning problem.
-- **IT Service Desk:** use the separately permissioned queue to create and assign tickets, set priority/category, add internal notes or employee-visible updates, pause, resolve and reopen work. Per-account unread indicators track other accounts’ original requests and eligible replies; reading Updates clears only the successfully displayed items for that account.
-- **Privacy and history:** equipment custody and current Department membership govern employee access. Earlier conversations remain with authorised IT when equipment changes hands; a new holder does not inherit another person's conversation.
-- **Activity reporting:** distinguish live workload from tickets created, closures, reopenings, technician activity and average working-time resolution over a selected period. Administrators configure Working Hours, Excluded Dates, Ticket Categories and the installation time zone.
-- **Email and branding:** configure outgoing SMTP and an IT support mailbox; preview, test, save drafts and publish wording for seven Service Desk and three account/security email templates. Share a company name, colours, footer and optional logo. Saving a ticket does not depend on email arriving.
+- **Employee Support:** raise a **General IT Request** in **My Tickets**, even without equipment. Only the requester and authorised IT staff can see it. For equipment support, follow **My Tickets** or permitted **Department Tickets**; shared-ticket warnings explain who can see a reply before you write. Attach permitted files or reopen a returning problem.
+- **IT Service Desk:** if you have Service Desk access, use the IT queue to create and assign tickets, set priority/category, add internal notes or employee-visible updates, pause, resolve and reopen work. Unread indicators are personal. Opening Updates marks only the requests and replies you were able to see as read.
+- **Privacy And History:** what equipment employees hold and which Departments they belong to determine what they can see. Earlier conversations remain with authorised IT when equipment changes hands; a new holder does not inherit another person's conversation.
+- **Activity Reporting:** distinguish live workload from tickets created, closures, reopenings, technician activity and average working-time resolution over a selected period. Administrators configure Working Hours, Excluded Dates, Ticket Categories and the installation time zone.
+- **Email And Branding:** configure outgoing SMTP and an IT support mailbox; preview, test, save drafts and publish wording for seven Service Desk and three account/security email templates. Share a company name, colours, footer and optional logo. Saving a ticket does not depend on email arriving.
 
 ![v2.2 My Tickets in the desktop light theme, showing Alex's saved fictional laptop support request and its ticket reference.](docs/how-tos/features-and-instructions/v2.2/screenshots/batch-7e/personal-ticket-saved.png)
 
 *An employee follows a request for eligible equipment in My Tickets. Technicians handle work in the separate IT Service Desk.*
 
-[Tickets and reporting](docs/how-tos/features-and-instructions/v2.3.2/Service-Desk-Tickets.md) · [Service Desk administration](docs/how-tos/features-and-instructions/v2.3.2/Service-Desk-Administration.md) · [Time zone](docs/how-tos/features-and-instructions/v2.3.2/Service-Desk-Time-Zone.md) · [Email templates and branding](docs/how-tos/features-and-instructions/v2.3.2/Email-Templates-and-Company-Branding.md)
+[Tickets and reporting](docs/how-tos/features-and-instructions/v2.3.3/Service-Desk-Tickets.md) · [Service Desk administration](docs/how-tos/features-and-instructions/v2.3.3/Service-Desk-Administration.md) · [Time zone](docs/how-tos/features-and-instructions/v2.3.3/Service-Desk-Time-Zone.md) · [Email templates and branding](docs/how-tos/features-and-instructions/v2.3.3/Email-Templates-and-Company-Branding.md)
 
 ## History And Everyday Use
 
-**Audit Trail** provides readable, attributed changes, event-time names, permission-filtered details and authorised JSON history export. Record timelines preserve their original identities. Ticket conversations have their own History; an audit export is not a backup.
+**Audit Trail** shows what changed, who made the change and the names in use at the time. You can see only the details your permissions allow. If authorised, you can export the history as JSON. Each record keeps its own timeline. Ticket conversations have their own History; an audit export is not a backup.
 
 The responsive interface supports light/dark themes, independently scrolling desktop navigation, keyboard-accessible **DD/MM/YYYY** date controls and built-in help. Devices, IPAM, Network Racks, IT Assets, Suppliers and Equipment Lifecycle can be enabled independently; Staff and Departments remain core, permission-controlled sections.
 
-[Audit Trail](docs/how-tos/features-and-instructions/v2.3.2/Audit-Trail.md) · [Navigation and dates](docs/how-tos/features-and-instructions/v2.3.2/README.md) · [Connected equipment example](docs/how-tos/features-and-instructions/v2.3.2/Connected-Equipment-Journey.md) · [Connected support example](docs/how-tos/features-and-instructions/v2.3.2/Connected-Service-Desk-Journey.md)
+[Audit Trail](docs/how-tos/features-and-instructions/v2.3.3/Audit-Trail.md) · [Navigation and dates](docs/how-tos/features-and-instructions/v2.3.3/README.md) · [Connected equipment example](docs/how-tos/features-and-instructions/v2.3.3/Connected-Equipment-Journey.md) · [Connected support example](docs/how-tos/features-and-instructions/v2.3.3/Connected-Service-Desk-Journey.md)
 
 *Illustrations use fictional records in Light Mode. Earlier releases are identified where their illustrations are reused. Available navigation and actions depend on enabled features and permissions.*
 
@@ -106,13 +106,13 @@ The responsive interface supports light/dark themes, independently scrolling des
 
 <a id="install-caffoot-lite-v231"></a>
 
-## Install Caffoot Lite v2.3.2
+## Install Caffoot Lite v2.3.3
 
 <a id="prepare-an-isolated-v22-review-instance"></a>
 
-Use **Portainer**, **Docker Compose** or **Docker CLI (`docker run`)** to install from the same image tag, `ghcr.io/caffoot/caffoot-lite:v2.3.2`, after verifying the GitHub release and image availability. The [installation guide](INSTALLATION.md) explains the three methods and the shared time-zone, persistent storage, HTTPS and administrator setup. GitHub source archives are not needed. Developers can use the [separate source-build procedure](docs/how-tos/features-and-instructions/v2.3.2/Installation.md#build-from-source-developers).
+Use **Portainer**, **Docker Compose** or **Docker CLI (`docker run`)** to install from the same image tag, `ghcr.io/caffoot/caffoot-lite:v2.3.3`, after verifying the GitHub release and image availability. The [installation guide](INSTALLATION.md) explains the three methods and the shared time-zone, persistent storage, HTTPS and administrator setup. GitHub source archives are not needed. Developers can use the [separate source-build procedure](docs/how-tos/features-and-instructions/v2.3.3/Installation.md#build-from-source-developers).
 
-**Existing installations must keep their exact `/data` mapping, environment and secrets; never replace a working stack with an empty-volume example.** Use the [upgrade, backup and recovery guide](docs/how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md) for isolated rehearsals. Verify your own isolated upgrade and matching-image recovery before changing your live installation.
+**Existing installations must keep their exact `/data` mapping, environment and secrets; never replace a working stack with an empty-volume example.** Use the [upgrade, backup and recovery guide](docs/how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md) for isolated rehearsals. Verify your own isolated upgrade and matching-image recovery before changing your live installation.
 
 ## Help Build Caffoot Lite
 
@@ -127,11 +127,11 @@ You can contribute by reporting a bug, testing the application, improving a help
 - **[Community Participation Guide](docs/Community-Participation.md)** — find out what labels mean and how to get involved.
 - **[CONTRIBUTING.md](CONTRIBUTING.md)** — the shared naming, documentation, plain-English code-comment and review standards for all contributors, including maintainers.
 
-**Every idea and its decisions belong in its own GitHub issue**, not in a new comment on the future-ideas index. The product owner sets priorities and decides what gets built. Suggesting an improvement is always welcome and never requires a technical specification. Please [report potential security vulnerabilities privately](SECURITY.md), not in public issues.
+**Every idea and its decisions belong in its own GitHub issue**, not in a new comment on the future-ideas index. Steve sets priorities and decides what gets built. Suggesting an improvement is always welcome and never requires a technical specification. Please [report potential security vulnerabilities privately](SECURITY.md), not in public issues.
 
 ## Migrating Your Standalone Inventory
 
-For legacy inventory migration, export a fresh JSON backup using **published Caffoot Lite v1.3.3**. Users of earlier standalone HTML editions must first upgrade to v1.3.3. After setting up your administrator account, go to **Settings & Data → Data & Backups → Import v1.3.3 Inventory**, review the proposed replacement and confirm it. This is a **one-way migration**, not a routine database backup. It does not replace user accounts, MFA or permissions. The [v2.3.2 import instructions](docs/how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#import-legacy-inventory) also explain protected Device conflicts: a replacement cannot change or remove equipment with protected relationships.
+For legacy inventory migration, export a fresh JSON backup using **published Caffoot Lite v1.3.3**. Users of earlier standalone HTML editions must first upgrade to v1.3.3. After creating your administrator account, go to **Settings & Data → Data & Backups → Import v1.3.3 Inventory**, review the proposed replacement and confirm it. This is a **one-way migration**, not a routine database backup. It does not replace user accounts, MFA or permissions. The [v2.3.3 import instructions](docs/how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#import-legacy-inventory) also explain protected Device conflicts: a replacement cannot change or remove equipment with protected relationships.
 
 ## Where Your Data Is Stored
 
@@ -139,18 +139,19 @@ For legacy inventory migration, export a fresh JSON backup using **published Caf
 
 **Existing installations:** Keep your original `/data` mapping when updating, whether it is a named volume or custom host directory. Switching to a different, empty volume does **not** migrate your existing database and can make the application appear empty.
 
-**Optional custom location:** You may replace `caffoot_data:/data` with a host bind mount such as `/srv/caffoot-lite/data:/data`. Give the container's non-root UID/GID `10001:10001` access to the directory. See the [v2.3.2 installation guide](INSTALLATION.md).
+**Optional custom location:** You may replace `caffoot_data:/data` with a host bind mount such as `/srv/caffoot-lite/data:/data`. Give the container access to that directory. On a standard rootful Docker host, the container uses user and group IDs `10001:10001`. Rootless Docker or user namespaces can use different IDs on the host. Follow [Choose Persistent Storage](docs/how-tos/features-and-instructions/v2.3.3/Installation.md#choose-persistent-storage) before changing ownership or permissions.
 
 ## Backups And HTTPS
 
-The authoritative database and HTTPS certificate material live under the persistent Docker `/data` mount (`caffoot.sqlite3`, `tls/`, `account-email-secret.key` when present, and all other installation files). Keep this directory when restarting or recreating the container. Back it up with trusted **external** Docker/volume/file backup tools; for a manual consistent copy, stop the container first. Keep securely protected backups away from the host and verify that they can be restored. No in-app ongoing Docker JSON backup/restore is provided. Inventory or Audit Trail JSON cannot recover accounts, MFA, tickets, attachments, branding, TLS or private email settings.
+The application stores its database and HTTPS certificates in the Docker `/data` mount (`caffoot.sqlite3`, `tls/`, `account-email-secret.key` when present, and all other installation files). Keep this directory when restarting or recreating the container. Back it up with trusted **external** Docker/volume/file backup tools; stop the container first if you make a manual copy. Keep securely protected backups away from the host and verify that they can be restored. Use a complete Docker data backup for recovery, not an in-app JSON export. Inventory or Audit Trail JSON cannot recover accounts, MFA, tickets, attachments, branding, TLS or private email settings.
 
-For direct HTTPS, verify and trust the application certificate before entering credentials. Configure reverse proxies for HTTPS upstream connections, trusted certificates and restricted exposure of the published Docker port. See the [v2.3.2 installation guide](INSTALLATION.md).
+For direct HTTPS, verify and trust the application certificate before entering credentials. Configure reverse proxies for HTTPS upstream connections, trusted certificates and restricted exposure of the published Docker port. See the [v2.3.3 installation guide](INSTALLATION.md).
 
 ## Documentation
 
-- [v2.3.2 user and administrator guides](docs/how-tos/features-and-instructions/v2.3.2/README.md)
-- [v2.3.2 release notes](docs/historical/release-notes/Release-Notes-v2.3.2.md)
+- [v2.3.3 user and administrator guides](docs/how-tos/features-and-instructions/v2.3.3/README.md)
+- [v2.3.3 release notes](docs/historical/release-notes/Release-Notes-v2.3.3.md)
+- [v2.3.2 guides](docs/how-tos/features-and-instructions/v2.3.2/README.md)
 - [Published v2.3.1 guides](docs/how-tos/features-and-instructions/v2.3.1/README.md)
 - [Published v2.2.2 guides](docs/how-tos/features-and-instructions/v2.2.2/README.md)
 - [Releases and version history](https://github.com/Caffoot/Caffoot-Lite/releases)
@@ -163,4 +164,4 @@ For direct HTTPS, verify and trust the application certificate before entering c
 **Version history:** [v2.0](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.0) introduced the Docker/SQLite multi-user edition. [v2.0.1](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.0.1) moved the Docker source to the repository root. v2.0.2 delivered a focused security correction. v2.0.3 updated the documentation, code-reference baseline and existing browser regression coverage without changing the supported inventory data format.
 
 
-[v2.1](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.1) was published on 8 November 2026. [v2.2](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2) was published on 30 November 2026. If you are upgrading an existing installation, read the [upgrade and recovery guide](docs/how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits) for the supported procedures and testing limits. Verify your own data and isolated recovery before relying on a backup.
+[v2.1](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.1) was published on 8 November 2026. [v2.2](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2) was published on 30 November 2026. If you are upgrading an existing installation, read the [upgrade and recovery guide](docs/how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits) for the supported procedures and testing limits. Verify your own data and isolated recovery before relying on a backup.

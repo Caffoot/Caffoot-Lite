@@ -179,20 +179,35 @@ def documentation_centre(data, guides, listing, body, top_anchors, old_heading):
     getting_started = (
         ('installation', 'Installation', '/install/', 'Choose Portainer Stack, Docker Compose or Docker CLI.'),
         ('initial-configuration', 'Initial Configuration', '/documentation/installation/#create-the-initial-administrator-and-first-sign-in', 'Create the first administrator, protect sign-in and choose the features you need.'),
-        ('updating', 'Updating', recovery + '#rehearse-an-upgrade-from-v231', 'Use the matching image and make a verified backup first.'),
+        ('updating', 'Updating', recovery + '#upgrade-an-existing-installation', 'Use the matching image and make a verified backup first.'),
         ('recovery', 'Backup And Restore', recovery + '#back-up-a-complete-installation', 'Back up the complete installation and restore into separate storage.'),
     )
     current = '/documentation/'
+    accounts = current + 'roles-section-permissions-and-mfa/'
     def link_to(url, label):
         return f'<a href="{escape(url)}">{escape(label)}</a>'
 
     start = ''.join(f'<section class="documentation-category" id="{ident}"><h3>{link_to(url, label)}</h3>'
                     f'<p>{escape(description)}</p></section>' for ident, label, url, description in getting_started)
-    features = ''.join(f'<section class="documentation-category" id="{ident}"><h3>{escape(label)}</h3>'
-                       + listing(ids) + '</section>' for ident, label, ids in groups)
-    admin_ids = ('service-desk-administration', 'service-desk-time-zone', 'sign-in-throttling',
-                 'email-templates-and-company-branding', 'audit-trail')
-    covered = {i for _, _, ids in groups for i in ids} | set(admin_ids) | {
+    def guide_card(label, content, ident=None):
+        anchor = f' id="{escape(ident)}"' if ident else ''
+        return f'<section class="documentation-category"{anchor}><h3>{escape(label)}</h3>{content}</section>'
+
+    features = ''.join(guide_card(label, listing(ids), ident) for ident, label, ids in groups)
+    admin_groups = (
+        ('System Administration', ('audit-trail',), (
+            ('Application Settings And Optional Features', current + 'optional-features-and-link-to-ipam/'),
+            ('System Maintenance And Upgrades', recovery + '#upgrade-an-existing-installation'),
+        )),
+        ('Users & Permissions', ('sign-in-throttling',), (
+            ('Create A User Account', accounts + '#create-a-sign-in-account'),
+            ('Roles And Permissions', accounts),
+            ('Set Up Multi-Factor Authentication', accounts + '#set-up-and-use-mfa'),
+        )),
+        ('Service Desk', ('service-desk-administration', 'service-desk-time-zone',
+                          'email-templates-and-company-branding'), ()),
+    )
+    covered = {i for _, _, ids in groups for i in ids} | {i for _, ids, _ in admin_groups for i in ids} | {
         'installation', 'legacy-import-and-docker-upgrade', *category_guides['examples']}
     if covered != set(guides):
         raise ValueError('Incomplete Documentation Centre guide mapping')
@@ -203,23 +218,24 @@ def documentation_centre(data, guides, listing, body, top_anchors, old_heading):
         ('Create A Support Ticket', '/documentation/service-desk-tickets/'),
         ('Manage Stock Movements', '/documentation/it-assets-issue-return-and-write-off/'),
     )
-    task_links = ''.join('<li>' + link_to(url, label) + '</li>' for label, url in tasks)
+    administration = ''.join(guide_card(label, listing(ids, leading_links=links))
+                             for label, ids, links in admin_groups)
+    common_tasks = (guide_card('Common Tasks', listing((), leading_links=tasks)) +
+                    guide_card('Worked Examples', listing(category_guides['examples']), 'examples'))
     centre = (
         '<section id="getting-started"><h2>Getting Started</h2><div class="documentation-categories">' + start + '</div>'
-        '<p>If you cannot sign in, follow the '
-        '<a href="/documentation/roles-section-permissions-and-mfa/#recover-administrator-access">Administrator Account Recovery</a>'
-        ' instructions instead of restoring the installation. For data recovery, follow '
-        f'{link_to(recovery + "#restore-a-complete-installation", "Restore A Complete Installation")}.</p></section>'
+        '<p>If you cannot sign in, start with '
+        f'{link_to(current + "sign-in-throttling/#troubleshoot-without-resetting-the-account", "Sign-In Troubleshooting")}. '
+        'If your password is accepted but your authenticator code is rejected, '
+        f'{link_to("/faq/#faq-answer-authenticator-time", "check time synchronisation")} and try a fresh code before considering a reset. '
+        f'For a forgotten password, use {link_to(accounts + "#recover-your-password-from-sign-in", "email recovery")} if eligible, '
+        'or contact your administrator.</p>'
+        f'<p>{link_to(accounts + "#recover-administrator-access", "Administrator Account Recovery")} is a last resort '
+        'for an authorised Docker host operator when there is exactly one Administrator account, it is active and normal recovery is unavailable. '
+        f'For data recovery, follow {link_to(recovery + "#restore-a-complete-installation", "Restore A Complete Installation")}.</p></section>'
         '<section id="documentation-categories"><h2>Feature Guides</h2><div class="documentation-categories documentation-feature-guides">' + features + '</div></section>'
-        '<section id="administrator-guides"><h2>Administration Guides</h2>'
-        '<ul><li><a href="/documentation/optional-features-and-link-to-ipam/">Application Settings And Optional Features</a></li>'
-        '<li><a href="/documentation/roles-section-permissions-and-mfa/#create-a-sign-in-account">Create A User Account</a></li>'
-        '<li><a href="/documentation/roles-section-permissions-and-mfa/">Roles And Permissions</a></li>'
-        '<li><a href="/documentation/roles-section-permissions-and-mfa/#set-up-and-use-mfa">Set Up Multi-Factor Authentication</a></li>'
-        '<li><a href="/documentation/legacy-import-and-docker-upgrade/#rehearse-an-upgrade-from-v231">System Maintenance And Upgrades</a></li></ul>'
-        + listing(admin_ids) + '</section>'
-        '<section id="start-with-a-task"><h2>Common Tasks</h2><ul>' + task_links + '</ul>'
-        '<div id="examples"><h3>Worked Examples</h3>' + listing(category_guides['examples']) + '</div></section>'
+        '<section id="administrator-guides"><h2>Administration Guides</h2><div class="documentation-categories">' + administration + '</div></section>'
+        '<section id="start-with-a-task"><h2>Common Tasks</h2><div class="documentation-categories">' + common_tasks + '</div></section>'
         '<section id="choose-your-version"><h2>Previous Versions</h2>'
         '<p>Use the version-specific guides on GitHub for older installations.</p>'
         f'<p>{link_to(GITHUB + "tree/main/" + BASE.rstrip("/"), "Browse Previous Versions")}</p></section>'
@@ -268,7 +284,8 @@ def current_guide_title(guide):
         return 'Documentation Centre Link | Caffoot Lite'
     revised_titles = {
         'devices': 'Creating And Managing Devices | Caffoot Lite',
-        'optional-features-and-link-to-ipam': 'Optional Features, IPv4 And IPAM | Caffoot Lite',
+        'optional-features-and-link-to-ipam': ('Optional Features, IPv4 And IPAM | Caffoot Lite'
+            if guide['sourcePath'].startswith(BASE + 'v2.3.2/') else guide['seoTitle']),
     }
     if guide['slug'] in revised_titles:
         return revised_titles[guide['slug']]
@@ -354,6 +371,7 @@ def render(repo, output, *, private_preview=False):
     template = (Path(__file__).parent / 'guide.html').read_text(encoding='utf-8')
     header = source_file('website/site-header.html').read_text(encoding='utf-8').strip()
     footer = source_file('website/site-footer.html').read_text(encoding='utf-8').strip()
+    analytics = source_file('website/site-analytics.html').read_text(encoding='utf-8').strip()
     version = read_website_version(source_file('website/website-version.txt').parent)
 
     def application_facts(text):
@@ -377,12 +395,12 @@ def render(repo, output, *, private_preview=False):
             raise ValueError('Missing or duplicate shared website header')
         # Settle the in-flow mobile invitation and header before the main
         # content can paint. Keep a marker for the desktop panel's footer order.
-        panel = re.compile(r'(<section id="analytics-panel"\s[^>]*>.*?</section>)\s*'
-                           r'<script src="[^"]*assets/privacy\.js" defer></script>', re.S)
+        panel = re.compile(r'<!-- shared-analytics-panel -->\s*'
+                           r'<script src="((?:/|(?:\.\./)*))assets/privacy\.js" defer></script>')
         matches = list(panel.finditer(page))
-        if len(matches) != 1:
-            raise ValueError('Missing or duplicate website privacy panel')
-        invitation = matches[0].group(1)
+        if len(matches) != 1 or '<section id="analytics-panel"' in page:
+            raise ValueError('Missing or duplicate shared website privacy panel')
+        invitation = analytics.replace('@@ROOT@@', matches[0].group(1))
         page = panel.sub(lambda _: '<template id="privacy-panel-position"></template>', page, count=1)
         early = (header + invitation + '<script src="/assets/site-header.js"></script>'
                  '<script src="/assets/privacy.js"></script>')
@@ -459,6 +477,9 @@ def render(repo, output, *, private_preview=False):
     } | {GITHUB+'issues/'+issue for issue in ('525', '526', '532', '534', '538', '231', '319', '574', '576')} | {GITHUB+'commit/b20a323984372f98e732a8ef1a2895dfc246adc5'}
     public_links.update(['https://github.com/Caffoot/Caffoot-Lite/issues/561', 'https://github.com/Caffoot/Caffoot-Lite/releases', 'https://github.com/Caffoot/Caffoot-Lite/pull/553#issuecomment-7521211428', 'https://github.com/Caffoot/Caffoot-Lite/commit/540e28d877351f12317b6d48571cddedc751752f', 'https://github.com/Caffoot/Caffoot-Lite/pull/553#issuecomment-7522817517'])
     public_links.add(GITHUB + 'commit/d69357ec5ce674492f153d4af9e00833bd3064a5')
+    public_links.add('https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html#NetworkNamespacePath=')
+    # Preserve the exact accepted v2.3.3 screenshot provenance.
+    public_links.add(GITHUB + 'blob/9061f79b86d81b3a0275550d74da47826db8c213/docs/how-tos/features-and-instructions/v2.3.3/README.md#screenshot-sources')
     # Explicit provenance links from the accepted v2.3.2 guide snapshot.
     public_links.update(GITHUB + reference for reference in (
         'blob/8791dfbef4d9041783dc92fd233f5e5827862108/docs/how-tos/features-and-instructions/v2.3.1/README.md#screenshot-sources',
@@ -593,6 +614,13 @@ def render(repo, output, *, private_preview=False):
                     source_file(target)
                     t.attrSet(attr, GITHUB + 'blob/ff3b9cfc35b1cc1ff7bb3580ed5aefc1e903043f/' + target)
                     continue
+                if t.type == 'link_open' and v == '2.3.3' and target in {
+                    'docs/development-handovers/v2.3.3-Tests.md',
+                    'docs/historical/development-handovers/v2.3.2.md',
+                } and not fragment:
+                    source_file(target)
+                    t.attrSet(attr, GITHUB + 'blob/' + guide_revision + '/' + target)
+                    continue
                 if t.type == 'link_open' and target == 'docs/development-handovers/evidence/v2.3.2-standards-audit' and not fragment:
                     t.attrSet(attr, GITHUB + 'tree/' + guide_revision + '/' + target)
                     continue
@@ -634,13 +662,16 @@ def render(repo, output, *, private_preview=False):
         if not h1:
             raise ValueError(f'Missing guide heading: {source}')
         top_anchors = html[:h1.start()]
-        if v == '2.3.2':
-            old_source = source.replace('/v2.3.2/', '/v2.3.1/', 1)
+        previous_guide_versions = ('2.3.1', '2.3.2') if v == '2.3.3' else ('2.3.1',) if v == '2.3.2' else ()
+        preserved_anchors = set(anchors[source])
+        for previous_version in previous_guide_versions:
+            old_source = source.replace(f'/v{v}/', f'/v{previous_version}/', 1)
             if old_source in anchors:
-                for alias in sorted(anchors[old_source] - anchors[source] - {'rehearse-an-upgrade-from-v221', 'what-changed-in-v230', 'v230-screenshot-provenance', 'v222-user-and-administrator-guides', 'v230-user-and-administrator-guides', 'install-caffoot-lite-v222', 'install-caffoot-lite-v230', 'personal-details-in-manage-permissions--v222', 'personal-details-in-manage-permissions--v230', 'temporary-sign-in-restrictions--v222', 'temporary-sign-in-restrictions--v230'}):
-                    old_link = archived_guide('2.3.1', old_source) + '#' + alias
+                for alias in sorted(anchors[old_source] - preserved_anchors - {'rehearse-an-upgrade-from-v221', 'what-changed-in-v230', 'v230-screenshot-provenance', 'v222-user-and-administrator-guides', 'v230-user-and-administrator-guides', 'install-caffoot-lite-v222', 'install-caffoot-lite-v230', 'personal-details-in-manage-permissions--v222', 'personal-details-in-manage-permissions--v230', 'temporary-sign-in-restrictions--v222', 'temporary-sign-in-restrictions--v230'}):
+                    old_link = archived_guide(previous_version, old_source) + '#' + alias
                     top_anchors += (f'<p class="historical-bookmark" id="{escape(alias)}">'
-                                    f'<a href="{escape(old_link)}">Read This Section In v2.3.1</a></p>')
+                                    f'<a href="{escape(old_link)}">Read This Section In v{previous_version}</a></p>')
+                    preserved_anchors.add(alias)
         legacy_anchors = {
             '/documentation/guides/': ('v222-user-and-administrator-guides', 'v230-user-and-administrator-guides'),
             '/documentation/installation/': ('install-caffoot-lite-v222', 'install-caffoot-lite-v230'),
@@ -652,8 +683,11 @@ def render(repo, output, *, private_preview=False):
                 top_anchors += f'<a id="{alias}"></a>'
         body = html[h1.end():]
         if page == '/documentation/legacy-import-and-docker-upgrade/':
+            # Link first-time readers to the supported upgrade for the selected guide,
+            # while retaining the version-specific heading ID for existing bookmarks.
             body = re.sub(r'(<h2 id="rehearse-an-upgrade-from-v[0-9]+">)Rehearse An Upgrade From (v[0-9.]+)(</h2>)',
-                          lambda match: match[1] + f'Upgrade From {match[2]} To The Latest Version (v{CURRENT})' + match[3],
+                          lambda match: '<a id="upgrade-an-existing-installation"></a>' +
+                          match[1] + f'Upgrade From {match[2]} To The Latest Version (v{CURRENT})' + match[3],
                           body, count=1)
 
         historical_bookmarks = {
@@ -713,8 +747,10 @@ def render(repo, output, *, private_preview=False):
         body = body.replace('<pre>', '<pre tabindex="0">')
         def a(dest, label, current=False):
             return link(dest, label, current)
-        def listing(ids):
-            return '<ul>' + ''.join('<li>'+a(route(v, guides[i]['slug']), guides[i]['title'], selected is guides[i])+'</li>' for i in ids) + '</ul>'
+        def listing(ids, *, leading_links=()):
+            links = [a(url, label) for label, url in leading_links]
+            links += [a(route(v, guides[i]['slug']), guides[i]['title'], selected is guides[i]) for i in ids]
+            return '<ul>' + ''.join('<li>' + item + '</li>' for item in links) + '</ul>'
         previous_versions = ('<nav class="version-links" aria-label="Documentation Versions">'
                              + a(GITHUB+'tree/main/'+BASE.rstrip('/'), 'Previous Versions') + '</nav>')
         ordered = [i for c in data['categories'] for i in c['guideIds']]

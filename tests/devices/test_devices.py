@@ -12,7 +12,7 @@ from backend.device_assignments import assign_devices, my_equipment, read_assign
 from backend.collection_saves import change_ipam_subnet_and_vlan_records
 from backend.device_catalogue import change_device_catalogue
 from backend.device_handovers import device_handover_context, reassign_device
-from backend.device_saves import DeviceIdentityConflict, create_device, delete_reserved_device, save_reserved_device
+from backend.device_saves import DeviceIdentityConflict, create_device
 from backend.device_stock import device_stock_sources, register_stock_device, reissue_stock_device
 from backend.equipment_associations import add_associated_equipment, read_equipment_associations
 from backend.equipment_lifecycle import project_device_lifecycle
@@ -24,7 +24,7 @@ from backend.shared_devices import manage_departments
 from backend.staff_directory import save_department, save_staff_member
 from backend.stock_circulation import canonical_device_choice, return_stock, stock_issue_records
 from backend.stock_intake import receive_stock, stock_item
-from enabled_inventory import enable_inventory_features
+from enabled_inventory import DeviceReservationFixtures, enable_inventory_features
 
 
 class DeviceTests(unittest.TestCase):
@@ -40,6 +40,7 @@ class DeviceTests(unittest.TestCase):
         self.database.execute("INSERT INTO accounts(id,username,password_hash,mfa_secret,mfa_confirmed) VALUES(2,'reader','unused','unused',1)")
         self.database.execute("INSERT INTO account_permission_overrides VALUES(2,'Devices','read')")
         self.database.commit()
+        self.reservations = DeviceReservationFixtures(self.database, {self.owner: self.token})
 
     def device(self, identity='desktop', **values):
         record = dict(id=identity, name=identity, type='Desktop', status='Active', mountType='Desktop',
@@ -49,12 +50,7 @@ class DeviceTests(unittest.TestCase):
         return next(item for item in reconstruct_inventory(self.database)['devices'] if item['id'] == identity)
 
     def reserve(self, identity, *, account=None, expiry=None, base_revision=None):
-        revision = self.database.execute('SELECT revision FROM inventory_devices WHERE id=?', (identity,)).fetchone()[0]
-        self.database.execute('INSERT OR REPLACE INTO device_edit_reservations VALUES(?,?,?,?)',
-            (identity, self.owner if account is None else account, int(time.time()) + 300 if expiry is None else expiry,
-             revision if base_revision is None else base_revision))
-        self.database.commit()
-        return revision
+        return self.reservations.reserve(identity, self.owner if account is None else account, expiry, base_revision)
 
     def reject_unchanged(self, exception, operation, *arguments, **keywords):
         before = list(self.database.iterdump())
@@ -77,7 +73,7 @@ class DeviceTests(unittest.TestCase):
         self.assertNotIn('vm', active_records(reconstruct_inventory(self.database), 'devices'))
         interface = {'id': 'new-' + uuid4().hex, 'name': 'Management', 'addresses': []}
         revision = self.reserve('vm')
-        save_reserved_device(self.database, self.owner, 'vm', revision, vm,
+        self.reservations.save(self.database, self.owner, 'vm', revision, vm,
                              networking={'details': {'networkInterfaces': [interface]}, 'reviews': {}})
         saved = reconstruct_inventory(self.database)
         vm = next(device for device in saved['devices'] if device['id'] == 'vm')
@@ -114,7 +110,7 @@ class DeviceTests(unittest.TestCase):
             for index, value in enumerate(('12', 12, '12.5') if not whole else ('12', 12)):
                 record = self.device(f'{key}-{index}', type=kind, typeDetails={key:value})
                 revision = self.reserve(record['id'])
-                save_reserved_device(self.database,self.owner,record['id'],revision,dict(record,typeDetails={}))
+                self.reservations.save(self.database,self.owner,record['id'],revision,dict(record,typeDetails={}))
                 self.assertEqual(next(d for d in reconstruct_inventory(self.database)['devices'] if d['id']==record['id'])['typeDetails'],{})
             for value in (0,-1,True,None,'', 'invalid','NaN','Infinity', *([1.5,9007199254740992] if whole else [])):
                 self.reject_unchanged(ValueError,self.device,'bad-'+key,type=kind,typeDetails={key:value})
@@ -135,18 +131,18 @@ class DeviceTests(unittest.TestCase):
                 record = self.device(identity, type=kind, typeDetails=dict(details, legacyNote='Retain'))
                 self.assertEqual(record['typeDetails'], dict(details, legacyNote='Retain'))
                 revision = self.reserve(identity)
-                self.reject_unchanged(PermissionError, save_reserved_device, self.database, 2,
+                self.reject_unchanged(PermissionError, self.reservations.save, self.database, 2,
                                       identity, revision, dict(record, typeDetails={'poeSupport': 'all'}))
-                save_reserved_device(self.database, self.owner, identity, revision, dict(record, notes='Changed'))
+                self.reservations.save(self.database, self.owner, identity, revision, dict(record, notes='Changed'))
         blank = self.device('blank-poe', type='Switch', typeDetails={'portCount': '24'})
         blank_revision = self.reserve('blank-poe')
         for details in ({'portCount': '24', 'poeSupport': None},
                         {'portCount': '24', 'poePortCount': None}):
-            self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+            self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
                                   'blank-poe', blank_revision, dict(blank, typeDetails=details))
         original = self.device('poe', type='Switch', typeDetails={'portCount': '24', 'poeSupport': 'some', 'poePortCount': 8})
         revision = self.reserve('poe')
-        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+        self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
                               'poe', revision, dict(original, type='Desktop'))
         invalid = [{'poeSupport': 'unexpected'}, {'poeSupport': ''}, {'poeSupport': 'all', 'poePortCount': 8},
                    {'poeSupport': 'none', 'poePortCount': 0}]
@@ -156,7 +152,7 @@ class DeviceTests(unittest.TestCase):
                     for total in ('', None, '7', '8', 8.5, True, 'not recorded')]
         for details in invalid:
             with self.subTest(details=details):
-                self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
                                       'poe', revision, dict(original, typeDetails=details))
                 self.reject_unchanged(ValueError, self.device, 'invalid', type='Switch', typeDetails=details)
         self.reject_unchanged(ValueError, self.device, 'unrelated', type='Desktop', typeDetails={'poeSupport': 'all'})
@@ -164,7 +160,7 @@ class DeviceTests(unittest.TestCase):
         legacy = dict(original, typeDetails={'portCount': '10', 'poeSupport': 'legacy', 'poePortCount': -1})
         validate_device_poe(dict(legacy, notes='Changed'), legacy)
         self.assertEqual(safe_device_differences(original, dict(original, typeDetails={'poeSupport': 'none'})), {})
-        save_reserved_device(self.database, self.owner, 'poe', revision,
+        self.reservations.save(self.database, self.owner, 'poe', revision,
                              dict(original, typeDetails={'portCount': '24', 'poeSupport': 'none'}))
         self.assertEqual(next(d for d in reconstruct_inventory(self.database)['devices'] if d['id']=='poe')
                          ['typeDetails'], {'portCount': '24', 'poeSupport': 'none'})
@@ -181,7 +177,7 @@ class DeviceTests(unittest.TestCase):
                            {'poePortCount': 9007199254740992}, {'poePortCount': 10},
                            {'portCount': 3}, {'portCount': ''}, {'poeSupport': 'all'}):
                 details = dict(physical['typeDetails'], **change)
-                self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
                                       physical['id'], revision, dict(physical, typeDetails=details))
                 self.reject_unchanged(ValueError, self.device, 'invalid-'+kind, type=kind, typeDetails=details)
             copy = dict(physical, id='copy-'+kind, name='Copy '+kind)
@@ -194,24 +190,24 @@ class DeviceTests(unittest.TestCase):
             vm_revision = self.reserve(vm['id'])
             for details in ({'poeSupport': 'all'}, {'poeSupport': 'none'}, {'poeSupport': 'some'},
                             {'portCount': '8', 'poeSupport': 'some', 'poePortCount': 2}):
-                self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
                                       vm['id'], vm_revision, dict(vm, typeDetails=details))
                 self.reject_unchanged(ValueError, create_device, self.database, self.owner,
                                       dict(vm, id='invalid-vm-'+kind, name='Invalid virtual '+kind, typeDetails=details))
             if kind == 'Firewall':
-                self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+                self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
                                       vm['id'], vm_revision, dict(vm, typeDetails={'portCount': '8'}))
-            save_reserved_device(self.database, self.owner, vm['id'], vm_revision, dict(vm, notes='Unrelated edit'))
+            self.reservations.save(self.database, self.owner, vm['id'], vm_revision, dict(vm, notes='Unrelated edit'))
         record = self.device('type-change-poe', type='Switch',
                              typeDetails={'portCount': '24', 'poeSupport': 'some', 'poePortCount': 8})
         for kind in ('Layer 3 Switch', 'Router', 'Firewall'):
             revision = self.reserve(record['id'])
             record = dict(record, type=kind)
-            save_reserved_device(self.database, self.owner, record['id'], revision, record)
+            self.reservations.save(self.database, self.owner, record['id'], revision, record)
         revision = self.reserve(record['id'])
-        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+        self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
                               record['id'], revision, dict(record, type='Desktop'))
-        save_reserved_device(self.database, self.owner, record['id'], revision,
+        self.reservations.save(self.database, self.owner, record['id'], revision,
                              dict(record, type='Desktop', typeDetails={'legacyNote': 'Retained after type change'}))
 
     def test_reserved_edit_and_deletion(self):
@@ -219,19 +215,202 @@ class DeviceTests(unittest.TestCase):
         # Wrong owners, expired forms and stale revisions cannot replace a saved Device.
         for options in [dict(account=2), dict(expiry=0), dict(base_revision=99)]:
             revision = self.reserve('desktop', **options)
-            self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+            self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
                                   'desktop', revision, dict(record, name='Rejected'))
         revision = self.reserve('desktop')
-        self.reject_unchanged(PermissionError, save_reserved_device, self.database, 2, 'desktop', revision, record)
-        self.assertEqual(save_reserved_device(self.database, self.owner, 'desktop', revision,
+        self.reject_unchanged(PermissionError, self.reservations.save, self.database, 2, 'desktop', revision, record)
+        self.assertEqual(self.reservations.save(self.database, self.owner, 'desktop', revision,
                          dict(record, name='Renamed desktop', notes='Changed note')), revision + 1)
         saved = reconstruct_inventory(self.database)['devices'][0]
         self.assertEqual((saved['name'], saved['notes']), ('Renamed desktop', 'Changed note'))
         self.assertIsNone(self.database.execute('SELECT 1 FROM device_edit_reservations').fetchone())
         self.reject_unchanged(ValueError, create_device, self.database, self.owner, saved)
         revision = self.reserve('desktop')
-        self.assertTrue(delete_reserved_device(self.database, self.owner, 'desktop', revision))
+        self.assertTrue(self.reservations.delete(self.database, self.owner, 'desktop', revision))
         self.assertEqual(reconstruct_inventory(self.database)['devices'], [])
+
+    def test_exact_reservation_ownership_session_expiry_and_restart(self):
+        from backend.device_edit_reservations import (StaleDeviceReservation, start_device_reservation,
+                                                       cancel_device_reservation)
+        from backend.device_saves import save_reserved_device, delete_reserved_device
+        from backend.sessions import login_session, logout_session
+        record=self.device('ownership')
+        secret,=self.database.execute("SELECT mfa_secret FROM accounts WHERE id=?",(self.owner,)).fetchone()
+        second=login_session(self.database,'owner','Fictional password',mfa_code=code_at(secret,time.time()))
+        self.assertTrue(second)
+        def start(session):
+            return start_device_reservation(self.database,self.owner,session,'ownership')
+        def row():
+            return self.database.execute("SELECT * FROM device_edit_reservations WHERE device_id='ownership'").fetchone()
+        before=int(time.time());first=start(self.token);newer=start(second)
+        self.assertGreaterEqual(newer['expiresAt'],before+300)
+        self.assertLessEqual(newer['expiresAt'],int(time.time())+300)
+        self.assertEqual(first['revision'],newer['revision'])
+        self.assertNotEqual(first['reservationId'],newer['reservationId'])
+        self.assertNotIn(newer['reservationId'],str(row()))
+        current=row()
+        for token,grant in ((self.token,first),(self.token,newer),(second,first)):
+            self.assertEqual(cancel_device_reservation(self.database,self.owner,token,'ownership',grant['reservationId']),
+                             {'status':'not_current'})
+            self.reject_unchanged(StaleDeviceReservation,save_reserved_device,self.database,self.owner,
+                'ownership',0,dict(record,name='Stale'),session_token=token,reservation_id=grant['reservationId'])
+            self.reject_unchanged(StaleDeviceReservation,delete_reserved_device,self.database,self.owner,
+                'ownership',0,session_token=token,reservation_id=grant['reservationId'])
+            self.assertEqual(row(),current)
+        for malformed in ('short',newer['reservationId']+'\x00',newer['reservationId']+'\x00suffix'):
+            self.reject_unchanged(ValueError,save_reserved_device,self.database,self.owner,'ownership',0,
+                                  record,session_token=second,reservation_id=malformed)
+            self.reject_unchanged(ValueError,delete_reserved_device,self.database,self.owner,'ownership',0,
+                                  session_token=second,reservation_id=malformed)
+            self.reject_unchanged(ValueError,cancel_device_reservation,self.database,self.owner,second,
+                                  'ownership',malformed)
+            self.assertEqual(row(),current)
+        self.assertEqual(save_reserved_device(self.database,self.owner,'ownership',0,dict(record,name='Current'),
+                         session_token=second,reservation_id=newer['reservationId']),1)
+        self.assertIsNone(row())
+        third=start(second)
+        self.assertEqual(third['revision'],1)
+        with patch('backend.device_edit_reservations.RESERVATION_KEY',b'x'*32):
+            self.reject_unchanged(StaleDeviceReservation,delete_reserved_device,self.database,self.owner,
+                'ownership',1,session_token=second,reservation_id=third['reservationId'])
+            self.assertEqual(cancel_device_reservation(self.database,self.owner,second,'ownership',third['reservationId']),
+                             {'status':'not_current'})
+        logout_session(self.database,second)
+        self.reject_unchanged(PermissionError,cancel_device_reservation,self.database,self.owner,second,
+                              'ownership',third['reservationId'])
+        with patch('backend.device_edit_reservations.time.time',return_value=third['expiresAt']):
+            self.assertEqual(cancel_device_reservation(self.database,self.owner,self.token,'ownership',third['reservationId']),
+                             {'status':'not_current'})
+            fourth=start(self.token)
+            self.assertEqual(fourth['expiresAt'],third['expiresAt']+300)
+        self.assertTrue(delete_reserved_device(self.database,self.owner,'ownership',1,
+                        session_token=self.token,reservation_id=fourth['reservationId']))
+        self.assertIsNone(row())
+
+    def test_migrated_reservation_has_no_issued_proof_and_keeps_expiry(self):
+        from backend import schema
+        from backend.device_edit_reservations import (start_device_reservation,cancel_device_reservation,
+                                                       StaleDeviceReservation)
+        from backend.device_saves import save_reserved_device,delete_reserved_device
+        db=sqlite3.connect(':memory:')
+        self.addCleanup(db.close)
+        db.execute('PRAGMA foreign_keys=ON')
+        with patch.object(schema,'SCHEMA_VERSION',37):
+            initialise_database(db)
+        enable_inventory_features(db)
+        owner,secret=bootstrap_first_admin(db,'migration-owner','Fictional password')
+        confirm_admin_mfa(db,owner,code_at(secret,time.time()))
+        token=login_session(db,'migration-owner','Fictional password',mfa_code=code_at(secret,time.time()))
+        record=dict(id='migrated-device',name='Fictional migrated Device',type='Desktop',status='Active',
+                    mountType='On A Desk',location='Office',primaryIp='',typeDetails={})
+        create_device(db,owner,record)
+        expiry=int(time.time())+240
+        db.execute("INSERT INTO device_edit_reservations VALUES(?,?,?,?)",(record['id'],owner,expiry,0))
+        db.commit()
+        initialise_database(db)
+        row=db.execute('SELECT * FROM device_edit_reservations').fetchone()
+        self.assertEqual(row[:4],(record['id'],owner,expiry,0))
+        before=list(db.iterdump())
+        # Even revealing the stored verifier would not make it an issued raw proof.
+        self.assertEqual(cancel_device_reservation(db,owner,token,record['id'],row[4]),{'status':'not_current'})
+        for write,args in ((save_reserved_device,(record,)),(delete_reserved_device,())):
+            with self.assertRaises(StaleDeviceReservation):
+                write(db,owner,record['id'],0,*args,session_token=token,reservation_id=row[4])
+            self.assertEqual(list(db.iterdump()),before)
+        initialise_database(db)
+        self.assertEqual(db.execute('SELECT * FROM device_edit_reservations').fetchone(),row)
+        grant=start_device_reservation(db,owner,token,record['id'])
+        self.assertNotEqual(grant['reservationId'],row[4])
+        self.assertEqual(grant['revision'],0)
+        self.assertEqual(cancel_device_reservation(db,owner,token,record['id'],row[4]),{'status':'not_current'})
+        self.assertEqual(cancel_device_reservation(db,owner,token,record['id'],grant['reservationId']),{'status':'released'})
+        self.assertIsNone(db.execute('SELECT 1 FROM device_edit_reservations').fetchone())
+
+    def test_same_account_acquisition_does_not_rebase_stale_review(self):
+        from backend.device_edit_reservations import start_device_reservation, cancel_device_reservation
+        from backend.device_saves import save_reserved_device
+        record=self.device('stale-base')
+        old=start_device_reservation(self.database,self.owner,self.token,'stale-base')
+        # Simulate a saved revision change independently of this original review.
+        self.database.execute("UPDATE inventory_devices SET revision=revision+1 WHERE id='stale-base'")
+        self.database.commit()
+        newer=start_device_reservation(self.database,self.owner,self.token,'stale-base')
+        self.assertNotEqual(old['reservationId'],newer['reservationId'])
+        self.assertEqual(newer['revision'],old['revision'])
+        for attempted in (old['revision'],old['revision']+1):
+            self.reject_unchanged(ValueError,save_reserved_device,self.database,self.owner,'stale-base',attempted,
+                                  record,session_token=self.token,reservation_id=newer['reservationId'])
+        self.assertEqual(cancel_device_reservation(self.database,self.owner,self.token,'stale-base',newer['reservationId']),
+                         {'status':'released'})
+        reviewed=start_device_reservation(self.database,self.owner,self.token,'stale-base')
+        self.assertEqual(reviewed['revision'],old['revision']+1)
+        self.assertEqual(save_reserved_device(self.database,self.owner,'stale-base',reviewed['revision'],record,
+                         session_token=self.token,reservation_id=reviewed['reservationId']),reviewed['revision']+1)
+
+    def test_restored_database_does_not_revive_previous_process_proof(self):
+        import json, subprocess, sys, tempfile
+        from backend.device_edit_reservations import start_device_reservation, cancel_device_reservation
+        self.device('process-proof')
+        original=start_device_reservation(self.database,self.owner,self.token,'process-proof')
+        facts=self.database.execute("SELECT * FROM device_edit_reservations").fetchall()
+        with tempfile.TemporaryDirectory() as folder:
+            path=folder+'/restored.sqlite3'
+            with sqlite3.connect(path) as restored:
+                self.database.backup(restored)
+            script='''
+import json,sqlite3,sys
+from backend.device_edit_reservations import cancel_device_reservation
+from backend.schema import initialise_database
+values=json.load(sys.stdin)
+with sqlite3.connect(values["path"]) as db:
+    db.execute("PRAGMA foreign_keys=ON")
+    initialise_database(db)
+    result=cancel_device_reservation(db,values["account"],values["session"],"process-proof",values["identity"])
+    print(json.dumps(result))
+'''
+            result=subprocess.run([sys.executable,'-c',script],
+                input=json.dumps(dict(path=path,account=self.owner,session=self.token,identity=original['reservationId'])),
+                text=True,capture_output=True,check=True)
+            self.assertEqual(json.loads(result.stdout),{'status':'not_current'})
+            with sqlite3.connect(path) as restored:
+                self.assertEqual(restored.execute("SELECT * FROM device_edit_reservations").fetchall(),facts)
+        self.assertEqual(cancel_device_reservation(self.database,self.owner,self.token,'process-proof',original['reservationId']),
+                         {'status':'released'})
+
+    def test_edit_session_revoked_while_waiting_for_writer_lock(self):
+        import tempfile, threading
+        from backend.device_edit_reservations import start_device_reservation
+        from backend.device_saves import save_reserved_device
+        from backend.sessions import logout_session
+        record=self.device('wait-lock')
+        grant=start_device_reservation(self.database,self.owner,self.token,'wait-lock')
+        with tempfile.TemporaryDirectory() as folder:
+            path=folder+'/fixture.sqlite3'
+            first=sqlite3.connect(path);self.addCleanup(first.close)
+            self.database.backup(first)
+            first.execute('BEGIN IMMEDIATE')
+            entered=threading.Event();outcome=[]
+            def attempt():
+                with sqlite3.connect(path,timeout=5) as second:
+                    second.set_trace_callback(lambda statement: entered.set() if statement=="BEGIN IMMEDIATE" else None)
+                    try:
+                        save_reserved_device(second,self.owner,'wait-lock',0,dict(record,name='Rejected'),
+                                             session_token=self.token,reservation_id=grant['reservationId'])
+                    except Exception as error:
+                        outcome.append(error)
+            worker=threading.Thread(target=attempt)
+            worker.start()
+            self.assertTrue(entered.wait(2))
+            logout_session(first,self.token)
+            worker.join(6)
+            self.assertFalse(worker.is_alive())
+            self.assertEqual(len(outcome),1)
+            self.assertIsInstance(outcome[0],PermissionError)
+            self.assertEqual(first.execute("SELECT name,revision FROM inventory_devices WHERE id='wait-lock'").fetchone(),
+                             ('wait-lock',0))
+            self.assertEqual(first.execute("SELECT * FROM device_edit_reservations").fetchall(),
+                             self.database.execute("SELECT * FROM device_edit_reservations").fetchall())
+            first.close()
 
     def test_dhcp_assignment_preserves_addresses_and_permissions(self):
         network = dict(id='network', name='Office LAN', kind='network', purpose='LAN',
@@ -242,18 +421,18 @@ class DeviceTests(unittest.TestCase):
         revision = self.reserve('desktop')
         cleared = dict(record, primaryIp='', ipReserved=False)
         dynamic = dict(cleared, dhcpAssigned=True, dhcpSubnetId='network')
-        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+        self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
                               'desktop', revision, dynamic)
-        save_reserved_device(self.database, self.owner, 'desktop', revision, cleared)
+        self.reservations.save(self.database, self.owner, 'desktop', revision, cleared)
         revision = self.reserve('desktop')
         for section in ('IPAM', 'Racks'):
-            self.reject_unchanged(PermissionError, save_reserved_device, self.database, self.owner,
+            self.reject_unchanged(PermissionError, self.reservations.save, self.database, self.owner,
                                   'desktop', revision, dynamic, section=section)
-        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+        self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
                               'desktop', revision, dict(dynamic, dhcpAssigned='true'))
-        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+        self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
                               'desktop', revision, dict(dynamic, dhcpSubnetId='missing'))
-        save_reserved_device(self.database, self.owner, 'desktop', revision, dynamic)
+        self.reservations.save(self.database, self.owner, 'desktop', revision, dynamic)
         state = reconstruct_inventory(self.database)
         self.assertIs(state['devices'][0]['dhcpAssigned'], True)
         self.assertEqual(state['devices'][0]['dhcpSubnetId'], 'network')
@@ -265,15 +444,15 @@ class DeviceTests(unittest.TestCase):
         self.database.commit()
         self.device('unlinked', dhcpAssigned=True)
         revision = self.reserve('desktop')
-        self.reject_unchanged(PermissionError, save_reserved_device, self.database, self.owner,
+        self.reject_unchanged(PermissionError, self.reservations.save, self.database, self.owner,
                               'desktop', revision, cleared)
         saved = dict(state['devices'][0], notes='Preserve the hidden network')
-        save_reserved_device(self.database, self.owner, 'desktop', revision, saved)
+        self.reservations.save(self.database, self.owner, 'desktop', revision, saved)
         self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['dhcpSubnetId'], 'network')
         self.database.execute("UPDATE organisation_features SET enabled=1 WHERE feature='ipam'")
         self.database.commit()
         revision = self.reserve('desktop')
-        save_reserved_device(self.database, self.owner, 'desktop', revision, cleared)
+        self.reservations.save(self.database, self.owner, 'desktop', revision, cleared)
         state = reconstruct_inventory(self.database)
         self.assertNotIn('dhcpAssigned', state['devices'][0])
         self.assertNotIn('dhcpSubnetId', state['devices'][0])
@@ -288,7 +467,7 @@ class DeviceTests(unittest.TestCase):
             record = self.device(identity, mountType=mount)
             self.assertEqual(record['mountType'], mount)
             revision = self.reserve(identity)
-            save_reserved_device(self.database, self.owner, identity, revision, dict(record, notes='Edited notes'))
+            self.reservations.save(self.database, self.owner, identity, revision, dict(record, notes='Edited notes'))
             saved = next(item for item in reconstruct_inventory(self.database)['devices'] if item['id'] == identity)
             self.assertEqual(saved['mountType'], mount)
             self.assertEqual(saved['notes'], 'Edited notes')
@@ -306,12 +485,12 @@ class DeviceTests(unittest.TestCase):
                 dict(id=second_id, purpose='Scratch')]
         for bad in (dict(rows[0], capacity=True), dict(rows[0], capacity=float('inf')),
                     dict(rows[0], capacity=0), dict(rows[0], unit='PB'), dict(rows[0], id='forged')):
-            self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+            self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
                                   'guest', revision, guest, virtual_drives=[bad])
-        self.reject_unchanged(PermissionError, save_reserved_device, self.database, self.owner,
+        self.reject_unchanged(PermissionError, self.reservations.save, self.database, self.owner,
                               'guest', revision, guest, 'IPAM', virtual_drives=rows)
         record = dict(guest, typeDetails=dict(vmNicCount=2, vmVcpu=1, vmRamGb=4))
-        save_reserved_device(self.database, self.owner, 'guest', revision, record, virtual_drives=rows)
+        self.reservations.save(self.database, self.owner, 'guest', revision, record, virtual_drives=rows)
         snapshot = reconstruct_inventory(self.database)
         original = active_records(snapshot, 'devices')['guest']['typeDetails']['virtualDrives']
         self.assertEqual([(item.get('capacity'), item.get('unit')) for item in original], [(1.5, 'TB'), (None, None)])
@@ -336,9 +515,9 @@ class DeviceTests(unittest.TestCase):
                               dict(id='physical', name='physical', type='Desktop', location='Office', mountType='Desktop'),
                               virtual_drives=rows)
         revision = self.reserve('guest')
-        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+        self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
                               'guest', revision - 1, saved, virtual_drives=[])
-        save_reserved_device(self.database, self.owner, 'guest', revision, saved, virtual_drives=[])
+        self.reservations.save(self.database, self.owner, 'guest', revision, saved, virtual_drives=[])
         cleared = reconstruct_inventory(self.database)
         self.assertNotIn('guest', active_records(cleared, 'devices'))
         self.assertEqual(next(d for d in cleared['devices'] if d['id']=='guest')['typeDetails']['vmDiskGb'], '0130')
@@ -355,27 +534,27 @@ class DeviceTests(unittest.TestCase):
             self.reject_unchanged(ValueError, create_device, self.database, self.owner,
                                   dict({**guest, **invalid}, id='invalid', name='invalid'))
         revision = self.reserve('guest')
-        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+        self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
                               'guest', revision, dict(guest, virtualHostId=''))
-        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+        self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
                               'guest', revision, dict(guest, status='Retired'))
-        save_reserved_device(self.database, self.owner, 'guest', revision,
+        self.reservations.save(self.database, self.owner, 'guest', revision,
                              dict(guest, status='Powered On'))
         guest = dict(guest, status='Powered On')
         revision = self.reserve('host')
         for change in (dict(host, status='Retired'),
                        dict(host, typeDetails=dict(serverService_Hypervisor=False))):
-            self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+            self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
                                   'host', revision, change)
-        self.reject_unchanged(ValueError, delete_reserved_device, self.database, self.owner,
+        self.reject_unchanged(ValueError, self.reservations.delete, self.database, self.owner,
                               'host', revision)
         # Existing resolutions can only migrate, not unassign or retire.
         for action in ('unassign', 'retire'):
             related = [dict(deviceId='guest', revision=1, record=dict(
                 guest, virtualHostId='', previousVirtualHosts=[dict(hostId='host', action=action)]))]
-            self.reject_unchanged(ValueError, delete_reserved_device, self.database, self.owner,
+            self.reject_unchanged(ValueError, self.reservations.delete, self.database, self.owner,
                                   'host', revision, related_devices=related)
-            self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+            self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
                                   'host', revision, dict(host, status='Retired'), related_devices=related)
         self.reject_unchanged(ValueError, change_device_catalogue, self.database, self.owner,
                               'type', 'rename', 'Server - Physical', 'Former Server', ['host'])
@@ -389,7 +568,7 @@ class DeviceTests(unittest.TestCase):
                               ('legacy', 'legacy', json.dumps(legacy), 99))
         self.database.commit()
         legacy_revision = self.reserve('legacy')
-        save_reserved_device(self.database, self.owner, 'legacy', legacy_revision,
+        self.reservations.save(self.database, self.owner, 'legacy', legacy_revision,
                              dict(legacy, notes='Historical edit'))
         decision = dict(guest, virtualHostId='destination', virtualPlatform='Proxmox VE',
                         previousVirtualHosts=[dict(hostId='host', action='host:destination')],
@@ -399,27 +578,34 @@ class DeviceTests(unittest.TestCase):
                                previousVirtualPlatforms=decision['previousVirtualPlatforms'])
         related = [dict(deviceId='guest', revision=1, record=decision),
                    dict(deviceId='second', revision=0, record=second_decision)]
-        self.reject_unchanged(ValueError, delete_reserved_device, self.database, self.owner,
+        self.reject_unchanged(ValueError, self.reservations.delete, self.database, self.owner,
                               'host', revision, related_devices=related[:1])
-        self.reject_unchanged(ValueError, delete_reserved_device, self.database, self.owner,
+        self.reject_unchanged(ValueError, self.reservations.delete, self.database, self.owner,
                               'host', revision, related_devices=[dict(related[0], revision=99), related[1]])
         for invalid in (dict(decision, virtualHostId='host'), dict(decision, virtualPlatform='KVM'),
                         dict(decision, status='Powered Off'), dict(decision, previousVirtualHosts=[])):
-            self.reject_unchanged(ValueError, delete_reserved_device, self.database, self.owner,
+            self.reject_unchanged(ValueError, self.reservations.delete, self.database, self.owner,
                                   'host', revision, related_devices=[dict(related[0], record=invalid), related[1]])
-        self.assertTrue(delete_reserved_device(self.database, self.owner, 'host', revision,
+        from backend.device_edit_reservations import start_device_reservation, cancel_device_reservation
+        guest_grant=start_device_reservation(self.database,self.owner,self.token,'guest')
+        self.reject_unchanged(ValueError,self.reservations.delete,self.database,self.owner,'host',revision,related_devices=related)
+        self.reject_unchanged(ValueError,self.reservations.save,self.database,self.owner,'host',revision,
+                              dict(host,status='Retired'),related_devices=related)
+        self.assertEqual(cancel_device_reservation(self.database,self.owner,self.token,'guest',guest_grant['reservationId']),
+                         {'status':'released'})
+        self.assertTrue(self.reservations.delete(self.database, self.owner, 'host', revision,
                                               related_devices=related))
         records = {item['id']: item for item in reconstruct_inventory(self.database)['devices']}
         self.assertEqual(records, {'guest': decision, 'second': second_decision,
                                    'destination': destination, 'legacy': dict(legacy, notes='Historical edit')})
         # An individually deleted VM releases its host relationship. A protected
         # or remaining guest still prevents retirement of the destination.
-        self.assertTrue(delete_reserved_device(self.database, self.owner, 'guest', self.reserve('guest')))
+        self.assertTrue(self.reservations.delete(self.database, self.owner, 'guest', self.reserve('guest')))
         revision = self.reserve('destination')
-        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+        self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
                               'destination', revision, dict(destination, status='Retired'))
-        self.assertTrue(delete_reserved_device(self.database, self.owner, 'second', self.reserve('second')))
-        save_reserved_device(self.database, self.owner, 'destination', revision,
+        self.assertTrue(self.reservations.delete(self.database, self.owner, 'second', self.reserve('second')))
+        self.reservations.save(self.database, self.owner, 'destination', revision,
                              dict(destination, status='Retired'))
 
     def test_catalogues_and_dependent_records(self):
@@ -438,7 +624,7 @@ class DeviceTests(unittest.TestCase):
         change_device_catalogue(self.database, self.owner, 'type', 'archive', 'Desktop', '', ['desktop'])
         self.reject_unchanged(ValueError, self.device, 'new')
         record = reconstruct_inventory(self.database)['devices'][0]
-        save_reserved_device(self.database, self.owner, 'desktop', self.reserve('desktop'), dict(record, notes='Allowed existing type'))
+        self.reservations.save(self.database, self.owner, 'desktop', self.reserve('desktop'), dict(record, notes='Allowed existing type'))
         change_device_catalogue(self.database, self.owner, 'type', 'unarchive', 'Desktop', '', ['desktop'])
         for kind, name in [('type', 'Unknown'), ('location', 'Racked')]:
             self.reject_unchanged(ValueError, change_device_catalogue, self.database, self.owner, kind, 'add', '', name, [])
@@ -452,10 +638,10 @@ class DeviceTests(unittest.TestCase):
         for change in [dict(zfsPools=[dict(pool, vdevs=[dict(pool['vdevs'][0], driveCount=1)])]),
                        dict(zfsPools=[pool, pool]), dict(bootStorage=dict(source='pool', poolId='missing'))]:
             candidate = dict(server, typeDetails=dict(details, **change))
-            self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner, 'server', revision, candidate)
-        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner, 'server', revision,
+            self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner, 'server', revision, candidate)
+        self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner, 'server', revision,
                               dict(server, typeDetails=details), lifecycle={'purchaseDate': '2999-01-01'})
-        save_reserved_device(self.database, self.owner, 'server', revision, dict(server, typeDetails=details),
+        self.reservations.save(self.database, self.owner, 'server', revision, dict(server, typeDetails=details),
                              lifecycle=dict(purchaseDate='2020-02-29', warrantyExpiry='2024-02-29'))
         with patch('backend.equipment_lifecycle.utc_today', return_value=date(2024, 2, 29)):
             projected = project_device_lifecycle(self.database, reconstruct_inventory(self.database)['devices'])['devices'][0]
@@ -482,7 +668,7 @@ class DeviceTests(unittest.TestCase):
         self.assertEqual(saved['location'], 'Remote Working')
         self.assertEqual(saved['mountType'], 'Not Applicable')
         revision = self.reserve(old['id'])
-        save_reserved_device(self.database, self.owner, old['id'], revision, dict(saved, location='Unknown'))
+        self.reservations.save(self.database, self.owner, old['id'], revision, dict(saved, location='Unknown'))
         change_device_catalogue(self.database, self.owner, 'location', 'delete', 'Remote Working', '', [])
         initialise_database(self.database)
         self.assertNotIn('Mobile Working', read_shared_location_names(self.database))
@@ -494,9 +680,9 @@ class DeviceTests(unittest.TestCase):
         change_device_catalogue(self.database, self.owner, 'location', 'rename', 'Previous Office', 'New Office', [])
         self.reject_unchanged(ValueError, self.device, 'stale-new', location='Previous Office')
         revision = self.reserve('current')
-        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+        self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
                               'current', revision, dict(old, location='Previous Office'))
-        save_reserved_device(self.database, self.owner, 'current', revision, dict(old, location='New Office'))
+        self.reservations.save(self.database, self.owner, 'current', revision, dict(old, location='New Office'))
         self.assertNotIn('Previous Office', reconstruct_inventory(self.database)['deviceLocations'])
 
     def test_sas_media_across_existing_storage_paths(self):
@@ -508,7 +694,7 @@ class DeviceTests(unittest.TestCase):
             record=self.device('media-'+medium,typeDetails=details)
             self.assertEqual(record['typeDetails'],details)
             revision=self.reserve(record['id'])
-            save_reserved_device(self.database,self.owner,record['id'],revision,dict(record,notes='Unrelated edit'))
+            self.reservations.save(self.database,self.owner,record['id'],revision,dict(record,notes='Unrelated edit'))
             saved=next(d for d in reconstruct_inventory(self.database)['devices'] if d['id']==record['id'])
             self.assertEqual(saved['typeDetails'],details)
             for kind in ('NAS','Laptop','Server - Physical'):
@@ -527,7 +713,7 @@ class DeviceTests(unittest.TestCase):
                 record = self.device(f'simple-{kind}-{index}', type=kind, typeDetails=details)
                 self.assertEqual(record['typeDetails'], details)
                 revision = self.reserve(record['id'])
-                save_reserved_device(self.database, self.owner, record['id'], revision, dict(record, notes='Unrelated edit'))
+                self.reservations.save(self.database, self.owner, record['id'], revision, dict(record, notes='Unrelated edit'))
                 saved = next(d for d in reconstruct_inventory(self.database)['devices'] if d['id'] == record['id'])
                 self.assertEqual(saved['typeDetails'], details)
 
@@ -549,26 +735,26 @@ class DeviceTests(unittest.TestCase):
                         dict(additionalStorage=[dict(additional[0], driveCount=2)]),
                         dict(additionalStorage=[additional[0], additional[0]]),
                         dict(bootStorage=dict(source='pool', poolId='missing'))):
-            self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+            self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
                                   'workstation', revision, dict(workstation, typeDetails=dict(details, **changed)))
         linked = dict(details, bootStorage=dict(source='pool', poolId='pool'))
-        save_reserved_device(self.database, self.owner, 'workstation', revision,
+        self.reservations.save(self.database, self.owner, 'workstation', revision,
                              dict(workstation, typeDetails=linked))
         revision = self.reserve('workstation')
-        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+        self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
                               'workstation', revision, dict(workstation, typeDetails=dict(linked, zfsPools=[])))
         legacy = dict(storage='512', storageUnit='GB', storageType='NVMe SSD')
         laptop = self.device('laptop', type='Laptop', mountType='On A Desk', typeDetails=legacy)
         revision = self.reserve('laptop')
-        self.reject_unchanged(ValueError, save_reserved_device, self.database, self.owner,
+        self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
                               'laptop', revision, dict(laptop, typeDetails=details))
-        save_reserved_device(self.database, self.owner, 'laptop', revision, dict(laptop, notes='Changed'))
+        self.reservations.save(self.database, self.owner, 'laptop', revision, dict(laptop, notes='Changed'))
         stored = next(item for item in reconstruct_inventory(self.database)['devices'] if item['id']=='laptop')
         self.assertEqual(stored['typeDetails'], legacy)
         revision = self.reserve('laptop')
         converted = dict(bootStorage=dict(source='independent', capacityMeaning='recorded',
                                          capacity='512', unit='GB', driveType='NVMe SSD'))
-        save_reserved_device(self.database, self.owner, 'laptop', revision, dict(stored, typeDetails=converted))
+        self.reservations.save(self.database, self.owner, 'laptop', revision, dict(stored, typeDetails=converted))
         stored = next(item for item in reconstruct_inventory(self.database)['devices'] if item['id']=='laptop')
         self.assertEqual(stored['typeDetails'], converted)
         for type in ('NAS', 'Router'):
@@ -596,7 +782,7 @@ class DeviceTests(unittest.TestCase):
                             revision=0, departmentIds=[second['id']]))
         self.assertEqual(my_equipment(self.database, staff['accountId'])['sharedWithMyDepartment'], [])
         self.assertEqual(len(read_assignments(self.database, self.owner, department_id=first['id'])['history']), 1)
-        self.reject_unchanged(DeviceIdentityConflict, save_reserved_device, self.database, self.owner,
+        self.reject_unchanged(DeviceIdentityConflict, self.reservations.save, self.database, self.owner,
                               'printer', self.reserve('printer'), dict(shared, type='Desktop'))
         self.database.execute('DELETE FROM device_edit_reservations')
         self.database.commit()

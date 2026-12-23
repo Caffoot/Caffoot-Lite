@@ -1,8 +1,9 @@
 // Check native role choices and the separate preview/confirmation interface.
 const assert = require('node:assert/strict');
-const {run, checkResponsiveTabStrip} = require('../fixtures/browser-session.cjs');
+const {run, checkResponsiveTabStrip, observePendingValidation} = require('../fixtures/browser-session.cjs');
 
 // Open the linked Staff account through the existing directory controls.
+const checkedAccountTransport=new WeakSet();
 async function openStaffAccount(page,username,tab='personal') {
  await page.locator('#app[aria-busy="false"]').waitFor();
  const close=page.locator('[data-staff-account-modal] [data-action="users-close-editor"]').first();
@@ -18,6 +19,14 @@ async function openStaffAccount(page,username,tab='personal') {
  await page.locator('[data-staff-id]').filter({has:page.getByText('Username: '+username,{exact:true})})
   .getByRole('button',{name:'View Details'}).click();
  const button=page.getByRole('button',{name:'Manage Permissions'});
+ if(!checkedAccountTransport.has(page)){
+ // A rejected connection is not a Staff permission change or a browser parser error.
+ await page.route('**/api/users',route=>route.request().method()==='GET'?route.abort('failed'):route.continue());
+ await button.click();
+ await page.getByText('Unable to load users. Reload the page to try again.',{exact:true}).waitFor();
+ assert.equal(await page.locator('[data-staff-account-modal] [role="dialog"]').count(),0);
+ await page.unroute('**/api/users');checkedAccountTransport.add(page);
+ }
  await button.click();
  await page.locator('[data-staff-account-modal] [role="dialog"]').waitFor();
  await page.locator('[data-account-tab="'+tab+'"]').click();
@@ -48,7 +57,7 @@ async function checkNativePermissions({page}) {
   assert.ok(await page.locator('[data-role-command="create"]').evaluate(button => button === document.activeElement));
 }
 
-const {layoutSuite}=require('../fixtures/ui-layout.cjs');
+const {layoutSuite, checkValidationAppearance}=require('../fixtures/ui-layout.cjs');
 const action={count:1,reachable:true,title:true}, one={count:1};
 function userLayouts() {
   const frame=(root,required,rules,source='interface/screens/users.html')=>({
@@ -90,7 +99,156 @@ function userLayouts() {
   });
 }
 
+// Exercise cause-specific feedback against the actual HTTPS/SQLite application.
+async function checkAccountValidationCorrections({page,context,address}) {
+  await page.evaluate(()=>switchTab('account'));
+  const profileForm=page.locator('#personal-details-form');
+  const firstName=profileForm.locator('[name="firstName"]');
+  const savedName=await firstName.inputValue();
+  const controlCharacter='\u0007';
+  await firstName.fill('Fictional'+controlCharacter+'name');
+  assert.equal((await firstName.inputValue()).codePointAt('Fictional'.length),7);
+  const invalidProfile=page.waitForResponse(r=>r.url()===address+'/api/account/profile'&&r.request().method()==='POST');
+  await profileForm.locator('button[type="submit"]').click();
+  assert.equal((await invalidProfile).status(),400);
+  const profileFeedback=profileForm.locator('#personal-details-form-validation-error');
+  await profileFeedback.waitFor();
+  assert.equal(await profileFeedback.innerText(),'First Name must contain no more than 100 characters and no control characters.');
+  assert.equal(await firstName.evaluate(field=>field===document.activeElement&&field.getAttribute('aria-invalid')==='true'&&field.getAttribute('aria-describedby').includes('personal-details-form-validation-error')),true);
+  await checkValidationAppearance(page,firstName,profileFeedback,{light:'rgb(165, 38, 38)',name:'account-first-name-control-character',capture:false});
+  await firstName.fill('Another\u0007name');
+  assert.equal(await profileFeedback.isVisible(),true);
+  assert.equal((await (await context.request.get(address+'/api/account/profile')).json()).firstName,savedName);
+  const repeatedProfile=page.waitForResponse(r=>r.url()===address+'/api/account/profile'&&r.request().method()==='POST');
+  await observePendingValidation(page,address+'/api/account/profile',()=>profileForm.locator('[type="submit"]').click(),profileFeedback);
+  assert.equal((await repeatedProfile).status(),400);
+  await profileFeedback.waitFor();
+  // Show the genuine still-pending error after a printable edit, not a control glyph.
+  await firstName.fill('Fictional Name');
+  await checkValidationAppearance(page,firstName,profileFeedback,{light:'rgb(165, 38, 38)',name:'account-first-name-awaiting-revalidation'});
+  const corrected=page.waitForResponse(r=>r.url()===address+'/api/account/profile'&&r.request().method()==='POST');
+  await observePendingValidation(page,address+'/api/account/profile',()=>profileForm.locator('[type="submit"]').click(),profileFeedback);
+  assert.equal((await corrected).status(),200);
+  await profileFeedback.waitFor({state:'detached'});
+
+  await page.getByRole('tab',{name:'Security',exact:true}).click();
+  const passwordForm=page.locator('#my-account-password-change-form');
+  const current=passwordForm.locator('[name="currentPassword"]');
+  const next=passwordForm.locator('[name="newPassword"]');
+  const confirmation=passwordForm.locator('[name="confirmPassword"]');
+  const changePassword=page.locator('button[form="my-account-password-change-form"]');
+  const passwordFeedback=passwordForm.locator('.account-form-feedback');
+  let invalidWrites=0;
+  const observeInvalid=request=>{if(request.url()===address+'/api/account/password'&&request.method()==='POST')invalidWrites++;};
+  page.on('request',observeInvalid);
+  await changePassword.click();
+  assert.equal(await passwordFeedback.count(),3);
+  assert.ok(await current.evaluate(field=>field===document.activeElement));
+  for(const field of [current,next,confirmation])assert.equal(await field.getAttribute('aria-invalid'),'true');
+  await current.fill('Fictional incorrect password');
+  assert.equal(await passwordFeedback.count(),2);
+  assert.equal(await current.getAttribute('aria-invalid'),null);
+  assert.equal(await next.getAttribute('aria-invalid'),'true');
+  assert.equal(await confirmation.getAttribute('aria-invalid'),'true');
+  assert.equal(invalidWrites,0);page.off('request',observeInvalid);
+
+  await next.fill('Fictional proposed password');
+  await confirmation.fill('Fictional wrong confirmation');
+  await changePassword.click();
+  assert.equal(await passwordFeedback.innerText(),'The new passwords do not match.');
+  await checkValidationAppearance(page,confirmation,passwordFeedback,{light:'rgb(165, 38, 38)',name:'account-password-confirmation'});
+  await confirmation.fill('Fictional different confirmation');
+  assert.equal(await passwordFeedback.isVisible(),true);
+  await next.fill('Fictional different confirmation');
+  assert.equal(await passwordFeedback.count(),0);
+  const rejectedPassword=page.waitForResponse(r=>r.url()===address+'/api/account/password'&&r.request().method()==='POST');
+  await changePassword.click();
+  assert.equal((await rejectedPassword).status(),400);
+  await passwordFeedback.waitFor();
+  assert.equal(await passwordFeedback.innerText(),'Current password is incorrect');
+  assert.equal(await current.evaluate(field=>field===document.activeElement),true);
+  await checkValidationAppearance(page,current,passwordFeedback,{light:'rgb(165, 38, 38)',name:'account-current-password'});
+  await current.fill('Fictional still incorrect password');
+  assert.equal(await passwordFeedback.isVisible(),true);
+  const repeatedPassword=page.waitForResponse(r=>r.url()===address+'/api/account/password'&&r.request().method()==='POST');
+  await observePendingValidation(page,address+'/api/account/password',()=>changePassword.click(),passwordFeedback);
+  assert.equal((await repeatedPassword).status(),400);
+
+  await page.goto(address+'/inventory');
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>switchTab('users'));
+  await page.locator('[data-action="select-users-section"][data-tab="roles"]').click();
+  const roles=page.locator('.role-catalogue-row');
+  await roles.first().waitFor();
+  const roleCount=await roles.count();
+  await page.locator('[data-role-command="create"]').click();
+  const roleName=page.getByRole('textbox',{name:'Role Name',exact:true});
+  await roleName.fill('staff member');
+  const duplicateRole=page.waitForResponse(r=>r.url()===address+'/api/users/roles/preview'&&r.request().method()==='POST');
+  await page.locator('button[form="role-definition-form"]').click();
+  const response=await duplicateRole;
+  const duplicateMessage='This role name is already in use. Choose a different Role Name.';
+  assert.equal(response.status(),400);
+  assert.equal((await response.json()).error,duplicateMessage);
+  const roleFeedback=page.locator('#role-definition-form .account-form-feedback');
+  await roleFeedback.waitFor();
+  assert.equal(await roleFeedback.innerText(),duplicateMessage);
+  assert.equal(await roleName.evaluate(field=>field===document.activeElement&&field.getAttribute('aria-invalid')==='true'),true);
+  assert.equal(await page.locator('[data-role-command="confirm"]').count(),0);
+  await checkValidationAppearance(page,roleName,roleFeedback,{light:'rgb(165, 38, 38)',name:'role-duplicate-name'});
+  await roleName.fill('STAFF MEMBER');
+  assert.equal(await roleFeedback.isVisible(),true);
+  const repeatedRole=page.waitForResponse(r=>r.url()===address+'/api/users/roles/preview'&&r.request().method()==='POST');
+  await observePendingValidation(page,address+'/api/users/roles/preview',()=>page.locator('button[form="role-definition-form"]').click(),roleFeedback);
+  assert.equal((await repeatedRole).status(),400);
+  await roleFeedback.waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await roles.count(),roleCount);
+  const currentSession=await (await context.request.get(address+'/api/session')).json();
+  const created=await context.request.post(address+'/api/staff-members',{
+    headers:{Origin:address,'X-CSRF-Token':currentSession.csrf_token},
+    data:{firstName:'Fictional',lastName:'Profile',login:{username:'fictional.profile',password:'Fictional test password'}}});
+  assert.equal(created.status(),200,await created.text());
+  await openStaffAccount(page,'fictional.profile','controls');
+  await page.locator('[data-user-editor-operation="reset-password"]').click();
+  const reset=page.locator('#staff-password-reset');
+  await reset.waitFor();
+  let resetWrites=0;
+  const observeReset=request=>{if(request.url()===address+'/api/users/reset-password'&&request.method()==='POST')resetWrites++;};
+  page.on('request',observeReset);
+  await page.locator('button[form="staff-password-reset"]').click();
+  assert.equal(await reset.locator('.account-form-feedback').count(),2);
+  assert.equal(await reset.locator('[name="password"]').getAttribute('aria-invalid'),'true');
+  assert.equal(await reset.locator('[name="confirmation"]').getAttribute('aria-invalid'),'true');
+  assert.ok(await reset.locator('[name="password"]').evaluate(el=>el===document.activeElement));
+  await reset.locator('[name="password"]').fill('Fictional unsaved replacement');
+  assert.equal(await reset.locator('.account-form-feedback').count(),1);
+  assert.equal(await reset.locator('[name="confirmation"]').getAttribute('aria-invalid'),'true');
+  assert.equal(resetWrites,0);
+  await page.keyboard.press('Escape');await reset.waitFor({state:'detached'});page.off('request',observeReset);
+  await page.locator('[data-account-tab="personal"]').click();
+  const administrator=page.locator('#user-editor-profile-form');
+  const administratorName=administrator.locator('[name="firstName"]');
+  const adminFeedback=administrator.locator('[data-profile-error]');
+  const done=page.locator('[data-staff-account-modal] [data-action="users-done-editor"]');
+  await administratorName.fill('Invalid\u0007name');
+  const invalidAdmin=page.waitForResponse(r=>r.url()===address+'/api/users/profile'&&r.request().method()==='POST');
+  await done.click();
+  assert.equal((await invalidAdmin).status(),400);
+  await adminFeedback.waitFor();
+  assert.match(await adminFeedback.innerText(),/^First Name must contain/);
+  await checkValidationAppearance(page,administratorName,adminFeedback,{light:'rgb(165, 38, 38)',name:'administrator-first-name-control-character',capture:false});
+  await administratorName.fill('Corrected');
+  await checkValidationAppearance(page,administratorName,adminFeedback,{light:'rgb(165, 38, 38)',name:'administrator-first-name-awaiting-revalidation'});
+  const savedAdmin=page.waitForResponse(r=>r.url()===address+'/api/users/profile'&&r.request().method()==='POST');
+  await observePendingValidation(page,address+'/api/users/profile',()=>done.click(),adminFeedback);
+  assert.equal((await savedAdmin).status(),200);
+  await administrator.waitFor({state:'detached'});
+  console.log('IC013–IC015 account and role feedback passed in Chromium '+page.context().browser().version()+'.');
+}
+
 async function checkUsersAndPermissions(session) {
+  await checkAccountValidationCorrections(session);
   const layout=userLayouts();
   const {page, context, address} = session;
   await page.evaluate(()=>switchTab('account'));
@@ -180,6 +338,7 @@ async function checkUsersAndPermissions(session) {
   await checkResponsiveTabStrip(page,modal.getByRole('tablist',{name:'Manage Permissions'}),{naturalWrap:true,footer:done});
   await layout.measure(page,'personal');
   await page.locator('#user-display-name').fill('  AdMiN  ');
+  await modal.locator('#user-email').fill('invalid-email');
   await done.click();
   const reservedFeedback=modal.locator('[data-profile-error]');
   await reservedFeedback.waitFor();
@@ -188,9 +347,11 @@ async function checkUsersAndPermissions(session) {
   assert.ok(await modal.locator('#user-display-name').evaluate(el=>el===document.activeElement&&el.getAttribute('aria-invalid')==='true'));
   assert.equal(await done.innerText(),'Save Personal Details & Close Window');
   assert.equal(await page.locator('#user-display-name').inputValue(),'  AdMiN  ');
+  assert.equal(await modal.locator('#user-email').getAttribute('aria-invalid'),'true');
   assert.equal((await profile()).displayName,'');
   await page.locator('#user-display-name').fill('Unsaved reader');
-  await modal.locator('#user-email').fill('invalid-email');
+  assert.equal(await modal.locator('#user-display-name').getAttribute('aria-invalid'),null);
+  assert.equal(await modal.locator('#user-email').getAttribute('aria-invalid'),'true');
   await modal.locator('[data-account-tab="permissions"]').click();
   await layout.measure(page,'permissions');
   await done.click();
@@ -316,4 +477,5 @@ with sqlite3.connect(sys.argv[1]) as db:
 }
 
 module.exports.runNative = () => run(checkNativePermissions);
+module.exports.runValidationCorrections = () => run(checkAccountValidationCorrections);
 if (require.main === module) run(checkUsersAndPermissions).catch(error => {console.error(error); process.exitCode = 1;});

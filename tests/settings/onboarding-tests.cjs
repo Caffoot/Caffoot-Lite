@@ -45,6 +45,13 @@ async function checkOnboarding({page, address, context}) {
   await form.locator('[data-onboarding-reload]').click();
   await page.waitForFunction(()=>document.querySelectorAll('#onboarding-form input:not(:checked)').length===6);
   const endpoint='**/api/settings/onboarding';
+  await page.route(endpoint,route=>route.request().method()==='GET'?route.abort('failed'):route.continue());
+  await form.locator('[data-onboarding-reload]').click();
+  await form.getByText('Unable to load feature choices. Reload the feature choices to try again.',{exact:true}).waitFor();
+  await page.unroute(endpoint);
+  await form.locator('[data-onboarding-reload]').click();
+  await page.waitForFunction(()=>document.querySelector('#onboarding-form [role="status"]')?.textContent==='');
+
   await page.route(endpoint,route=>route.request().method()==='POST'
     ?route.fulfill({status:409,json:{error:'Fictional stale selection'}}):route.continue());
   await form.locator('[type="submit"]').click();

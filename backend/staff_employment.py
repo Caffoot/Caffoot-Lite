@@ -55,6 +55,6 @@ def reconcile_employment_logins(connection):
     administrators = connection.execute('SELECT count(*) FROM accounts WHERE active=1 AND is_admin=1').fetchone()[0]
     if any(admin for _, admin in targets) and administrators <= sum(bool(admin) for _, admin in targets):
         raise RuntimeError('Legacy Left Company logins include the last active administrator. '
-                           'Upgrade stopped without changes; product owner approval is required.')
+                           'Upgrade stopped without changes. Contact your administrator before trying again.')
     for account_id, _ in targets:
         disable_employment_login(connection, account_id)

@@ -8,8 +8,7 @@ The eight permission sections are
 Devices, IPAM, Racks, Staff Members, Departments, IT Assets, Suppliers and Service
 Desk, defined in [`role_policy.py`](../../backend/role_policy.py). Section access,
 organisation feature choices and employee equipment access are separate decisions.
-A browser hiding a control is presentation; the server checks the requested
-operation independently.
+Hiding a control in the browser does not enforce permissions. The server checks each request independently.
 
 `permissions.can_access` combines `feature_enabled` with
 `evaluate_role_policy(...).allows(...)`. Missing or unknown feature choices deny
@@ -87,7 +86,7 @@ does not permit use of the section before the MFA check succeeds.
 Cross-section writers retain their own rules. Device properties require Devices
 Edit; managed address changes require IPAM Edit; placement requires Racks Edit.
 Stock registration/association and custody operations check the relevant combined
-rights. Import and Clean Start require Devices, IPAM and Racks Edit. Employee
+rights. Live legacy import and Clean Start require an Administrator and enabled Devices, IPAM and Racks with Edit access to each. The underlying full-inventory import permission predicate checks those three sections; the HTTP import route separately checks Administrator status. Import requires reviewed replacement confirmation; Clean Start requires deliberate reset confirmation. Employee
 views use current authorised Staff/custody relationships rather than general
 inventory grants. See [Authentication](Authentication-and-Permissions.md) and the
 [code reference](Function-and-Code-Reference.md).
@@ -99,7 +98,7 @@ and transaction boundaries as normal sign-in. A valid password for mandatory but
 unconfirmed MFA produces `status: mfa enrolment required` from `/api/login`, with
 no application session or cookie.
 
-| POST route | JSON fields | Result |
+| POST Route | JSON Fields | Result |
 | --- | --- | --- |
 | `/api/login/mfa/start` | `username`, `password` | Pending `mfaSecret` and `mfaUri`, reusing an existing pending secret. |
 | `/api/login/mfa/confirm` | `username`, `password`, `mfa_code` | Confirms enrolment, records history, revokes sessions/email proofs and requires fresh sign-in. |
@@ -125,7 +124,7 @@ Both require bounded JSON, configured origin, a live MFA-confirmed administrator
 session and its CSRF header. `GET /api/users` supplies role catalogue and
 per-account `accessDetails` from the same policy.
 
-| Action type | Additional fields |
+| Action Type | Additional Fields |
 | --- | --- |
 | `role.create` | `roleKey`, `name`, `grants` |
 | `role.update` | `roleId`, `name`, `enabled`, `grants` |
@@ -198,8 +197,8 @@ session-expiry handling.
 
 ## Backup And Rollback
 
-Use the [v2.3.2 complete-installation recovery instructions](../how-tos/features-and-instructions/v2.3.2/Legacy-Import-and-Docker-Upgrade.md#restore-a-complete-installation)
-or [Recover Administrator Access](../how-tos/features-and-instructions/v2.3.2/Roles-Section-Permissions-and-MFA.md#recover-administrator-access)
+Use the [v2.3.3 complete-installation recovery instructions](../how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#restore-a-complete-installation)
+or [Recover Administrator Access](../how-tos/features-and-instructions/v2.3.3/Roles-Section-Permissions-and-MFA.md#recover-administrator-access)
 if only the administrator sign-in needs recovery. Backups must retain SQLite and
 its supporting SMTP, proof-key and TLS files with the matching application image.
 Rollback requires the complete pre-upgrade directory and matching earlier image.

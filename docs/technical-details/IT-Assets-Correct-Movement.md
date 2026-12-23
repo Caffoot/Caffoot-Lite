@@ -1,6 +1,6 @@
 # IT Assets: Correct Stock Movement
 
-Correct Movement in Caffoot Lite v2.2.1 preserves quantity and permanent-history safeguards. Use the [user guide](../how-tos/features-and-instructions/v2.2/IT-Assets-Correct-Movement.md) for procedures and the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md) for verification limits. The implementation is in [stock_corrections.py](../../backend/stock_corrections.py).
+Correct Movement preserves quantity and permanent-history safeguards in Caffoot Lite v2.3.3. Use the [current user guide](../how-tos/features-and-instructions/v2.3.3/IT-Assets-Correct-Movement.md) for procedures and the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md) for the earlier verification limits. The implementation is in [stock_corrections.py](../../backend/stock_corrections.py).
 
 ## Presentation And Shared Controls
 
@@ -30,11 +30,12 @@ the selection is cleared with an explanation; another eligible issue must be
 explicitly selected. The existing atomic return writer still checks its version,
 outstanding quantity and applicable checks on every submission.
 
-Published v2.2 also includes the final Issue Equipment confirmation required by the same owner decision. It shows equipment identity, quantity and recipient, with **Back To Edit** before saving. See the [issue instructions](../how-tos/features-and-instructions/v2.2/IT-Assets-Issue-Return-and-Write-Off.md#issue-equipment).
+Published v2.2 also includes the final Issue Equipment confirmation required by the same decision from Steve. It shows equipment identity, quantity and recipient, with **Back To Edit** before saving. See the [issue instructions](../how-tos/features-and-instructions/v2.2/IT-Assets-Issue-Return-and-Write-Off.md#issue-equipment).
 
 ## Permanent Journal Contract
 
-The published application uses schema 32. The existing
+The v2.2.2 release used schema 32. Caffoot Lite v2.3.3 retains this journal
+contract remains unchanged under [schema 38](Database.md#device-edit-reservation-ownership--schema-38). The existing
 `it_asset_stock_movements` and `it_asset_stock_entries` tables retain their
 reserved `corrected`, `corrects_entry_id`, `previous_quantity` and
 `corrected_quantity` contract and all immutable-history triggers.

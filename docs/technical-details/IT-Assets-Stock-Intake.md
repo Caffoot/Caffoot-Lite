@@ -1,10 +1,10 @@
 # IT Assets Stock Intake
 
-Receipt and readiness use [stock_intake.py](../../backend/stock_intake.py), the permanent [stock journal](IT-Assets-Foundation.md) and the existing interface module [stock-intake.js](../../interface/stock-intake.js). They create physical stock facts, not managed Device records. Everyday procedures are in the [user guide](../how-tos/features-and-instructions/v2.2/IT-Assets-Stock-Intake.md).
+Receipt and readiness use [stock_intake.py](../../backend/stock_intake.py), the permanent [stock journal](IT-Assets-Foundation.md) and the existing interface module [stock-intake.js](../../interface/stock-intake.js). These operations record what was received and what is ready to issue. They do not create a managed Device record. Everyday procedures are in the [user guide](../how-tos/features-and-instructions/v2.3.3/IT-Assets-Stock-Intake.md).
 
 ## Protected Operations
 
-| Route | Access and result |
+| Route | Access And Result |
 | --- | --- |
 | `GET /api/it-assets/stock` | IT Assets Read; catalogue, genuine balances, receipts and readiness history |
 | `GET /api/it-assets/stock/{id}` | IT Assets Read; item, permitted units, history and current version |
@@ -21,7 +21,7 @@ Receipt and readiness use [stock_intake.py](../../backend/stock_intake.py), the 
 
 The receipt first publishes Awaiting Checks entries. Explicit readiness can append a separate transfer into Ready in the same transaction; Ready cannot exceed the receipt and requires both receipt checks. Original receipt specifications and identifiers are snapshots. Failure rolls back item/unit creation, movements and audit together.
 
-`update_stock_readiness` validates item/version, desired Ready total, checks, reason and nullable `minimumStockLevel`. Individual requests name distinct `readyUnitIds` matching the total. Reversing readiness needs a reason. Device-linked units and returned units awaiting preparation cannot be made Ready by bypassing their dedicated workflow. A minimum-only change creates an attributed audit event rather than a fictitious stock movement.
+`update_stock_readiness` validates item/version, desired Ready total, checks, reason and nullable `minimumStockLevel`. Individual requests name distinct `readyUnitIds` matching the total. Reversing readiness needs a reason. Device-linked units and returned units awaiting preparation cannot be made Ready by bypassing their dedicated workflow. Changing only the minimum records who made the change; it does not record a stock movement.
 
 ## Interface Journey And Projections
 
