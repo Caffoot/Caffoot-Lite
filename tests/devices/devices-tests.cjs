@@ -773,6 +773,22 @@ async function checkDeletionReviewedRevision({page,context,address,python,tmp}){
   console.log('Deletion reviewed revision: intervening saved rename blocks confirmation and write; exact cleanup and unchanged deletion passed.');
 }
 
+// Observe a new notification before releasing a held write. The previous
+// message remains in the DOM even after its toast disappears.
+async function observeHeldCompletionNotification(page){
+  await page.evaluate(()=>{
+    window.heldCompletionNotification?.observer.disconnect();
+    const observation={changed:false};
+    observation.observer=new MutationObserver(()=>{observation.changed=true;});
+    observation.observer.observe(document.querySelector('#toast-message'),{childList:true,characterData:true,subtree:true});
+    window.heldCompletionNotification=observation;
+  });
+}
+
+async function stopHeldCompletionNotification(page){
+  await page.evaluate(()=>window.heldCompletionNotification.observer.disconnect());
+}
+
 // A child save may finish after Escape returns to a retained Device draft or
 // after a different Device is opened. The older result must not own either.
 async function checkChildCompletion({page,context,address,python,tmp}){
@@ -836,9 +852,11 @@ async function checkChildCompletion({page,context,address,python,tmp}){
     const proof=await parent.evaluate(f=>f.editReservation.reservationId),currentRows=rows();
     await parent.evaluate(form=>window.childCompletionParent=form);
     const feedback=await page.locator('[data-device-editor-feedback]').textContent();
+    await observeHeldCompletionNotification(page);
     release();
     const expected=mode==='failure'?'changed':mode==='unknown'?'The result could not be confirmed':isRack?'Rack changes saved.':'Subnet changes saved.';
-    await page.waitForFunction(expected=>document.querySelector('#toast-message').textContent.includes(expected),expected);
+    await page.waitForFunction(expected=>window.heldCompletionNotification.changed&&document.querySelector('#toast-message').textContent.includes(expected),expected);
+    await stopHeldCompletionNotification(page);
     assert.equal(await field.inputValue(),'Newer unsaved '+name);
     assert.equal(await page.evaluate(()=>document.activeElement.id),'dev-name');
     assert.ok(await parent.evaluate(form=>form===window.childCompletionParent));
@@ -927,6 +945,7 @@ async function checkDeletionCompletion({page,context,address,python,tmp},only=nu
     const refreshed=rejected&&!cleanupLoss?page.waitForResponse(r=>r.url().endsWith(cancelPath)&&r.request().method()==='POST'&&r.request().postDataJSON().reservationId===oldProof):null;
     const failRefresh=route=>route.fulfill({status:503,contentType:'text/html',body:'Unavailable'});
     if(readFailure)await page.route('**/api/inventory/state',failRefresh);
+    await observeHeldCompletionNotification(page);
     release();
     if(operation){
       assert.equal(await operation,!rejected);
@@ -935,9 +954,11 @@ async function checkDeletionCompletion({page,context,address,python,tmp},only=nu
     }
     if(refreshed)assert.deepEqual(await (await refreshed).json(),{status:'not_current'});
     await page.waitForFunction(({unknown,failed,readFailure,cleanupLoss})=>{
+      if(!window.heldCompletionNotification.changed)return false;
       const message=document.querySelector('#toast-message').textContent;
       return unknown?message.includes('The result could not be confirmed')&&(!cleanupLoss||message.includes('Unable to confirm that the edit reservation was released')):failed?message.includes('no longer current')&&(!cleanupLoss||message.includes('Unable to confirm that the edit reservation was released')):readFailure?message.includes('Device deleted. Reload the page'):message==='Device deleted.';
     },{unknown,failed:failed,readFailure,cleanupLoss},{timeout:5000});
+    await stopHeldCompletionNotification(page);
     assert.equal(oldCancels,rejected?1:0,'Never cancel a confirmed consumed grant; failed/unknown results release only the original grant');
     assert.equal(requests,1,'No repeated delete');
     assert.equal(starts,1,'No automatic reacquisition');page.off('request',countStart);
@@ -1034,12 +1055,14 @@ async function checkRelatedDeviceCompletion({page,context,address,python,tmp},on
     const failRefresh=route=>route.fulfill({status:503,contentType:'text/html',body:'Unavailable'});
     if(mode==='refresh-failure')await page.route('**/api/inventory/state',failRefresh);
     const settled=(isRack||isQuick)&&(mode==='failure'||mode==='unknown')?page.waitForResponse(r=>r.url().endsWith(cancelPath)&&r.request().postDataJSON().reservationId===proof):null;
+    await observeHeldCompletionNotification(page);
     release();
     if(settled)assert.deepEqual(await (await settled).json(),{status:'not_current'});
     const expected=mode==='success'?(isRack?'Rack placement saved.':isQuick?'Software marked as uninstalled in inventory.':'Device saved.'):
       mode==='refresh-failure'?(isRack?'Rack placement saved. Unable to refresh':isQuick?'Software marked as uninstalled. Reload':'Device saved. Unable to refresh'):
       mode==='unknown'?'The result could not be confirmed':'no longer current';
-    await page.waitForFunction(expected=>document.querySelector('#toast-message').textContent.includes(expected),expected,{timeout:5000});
+    await page.waitForFunction(expected=>window.heldCompletionNotification.changed&&document.querySelector('#toast-message').textContent.includes(expected),expected,{timeout:5000});
+    await stopHeldCompletionNotification(page);
     assert.equal(await page.locator('#toast').getAttribute('data-notification-type'),mode==='success'?'success':'error');
     assert.equal(writes,1);
     assert.equal(starts,1,'No automatic reacquisition');page.off('request',countStart);
