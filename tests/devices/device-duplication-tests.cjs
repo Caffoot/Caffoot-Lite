@@ -400,7 +400,14 @@ async function checkPendingRackAndAddressChoices({page,context,address}) {
   await open(1);await page.locator('#duplicate-1-mountType').selectOption('On A Desk');
   assert.equal(await firstTrigger.getAttribute('aria-invalid'),'true');
   assert.match(await firstTrigger.getAttribute('aria-describedby'),/search-select-value-.*duplicate-0-rackUStart-error/);
-  await open(0);await firstTrigger.click();
+  await open(0);
+  // Finish scrolling the review row before opening the fixed picker, which closes on scroll.
+  await firstTrigger.evaluate(button=>{
+    button.scrollIntoView({block:'nearest',behavior:'instant'});
+    button.focus({preventScroll:true});
+  });
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  await firstTrigger.click();
   await page.locator('.caffoot-search-popup:not([hidden])').getByRole('option',{name:/^U3–U3$/}).click();
   assert.equal(await first.inputValue(),'3');
   assert.equal(await firstTrigger.getAttribute('aria-invalid'),null);
