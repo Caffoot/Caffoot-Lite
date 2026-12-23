@@ -27,6 +27,17 @@ v2.3.0 followed the branch procedure below, retained as a historical reference. 
 
 Approved standalone documentation-only changes may use temporary task branches, deleted after accepted merges. Security-sensitive work still requires private or coordinated preparation when necessary. No changes to existing security, verification, disclosure or publication safeguards are implied.
 
+### Development Recovery Checkpoints
+
+From v2.3.4 onwards, preserve the exact accepted repository state after repository readiness and each completed, tested and accepted development increment. Keep one development branch and one consolidated draft release PR; checkpoint tags are not additional branches or releases.
+
+1. Complete the existing applicable verification and acceptance requirements. Commit and push the coherent increment, including the required documentation and recorded evidence. Identify the exact accepted commit in the existing release PR; distinguish the tested application revision from any subsequent evidence-only commit.
+2. Dave creates and pushes a new Git tag pointing to that exact commit. Use descriptive lower-case names under `checkpoint/`, for example `checkpoint/v2.3.4/01-repository-prepared`. Use the next sequence number for each accepted increment. Never force, move, reuse or overwrite a checkpoint tag.
+3. Alan reads the tag directly from GitHub and verifies that its commit matches the recorded accepted revision. Record the tag, full commit and existing acceptance/evidence links in the release PR. Continue to the next increment only after this readback. If creation or verification fails, record the blocker; do not claim a checkpoint exists or ask Steve to perform routine Git operations.
+4. Retain every checkpoint until the release is successfully published and verified. Do not delete them automatically. Any subsequent deletion, recovery operation that rewrites history, or replacement of a development branch requires Steve's explicit approval. If a development branch is lost or later work must be abandoned, use the last applicable accepted checkpoint as the recovery source, preserving later evidence and checking the restored revision before resuming. Prefer ordinary corrective commits where practicable.
+
+These are repository recovery points only. They are not public release version tags, GitHub Releases, Docker images, website packages or backups of application data. Do not dispatch publication or add a workflow because a checkpoint is created. Keep protected main, existing tests, security safeguards, separate publication approval and the stopped-volume recovery procedure unchanged. Do not publish private material or sensitive security work through checkpoint tags.
+
 ## Application Release Procedure From v2.3.1 Onwards
 
 This is the authoritative sequence for application releases from v2.3.1 onwards, implementing the mandatory repository-readiness rule in [AGENTS.md](../../AGENTS.md#development). The existing security-fix route, protected-main controls, publication safeguards and Steve’s separate approvals remain in force. The shared verifier supports central development status and prepared public installation examples from v2.3.1 onwards. Do not weaken strict publication checks.
