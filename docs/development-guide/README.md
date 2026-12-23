@@ -78,7 +78,7 @@ Use the [root installation page](../../INSTALLATION.md) for version-specific ins
 
 ## Before Making A Change
 
-Follow the [release development branch policy and diagram](../standards/Security-Fixes-and-Releases.md#release-development-branch). All approved application development, documentation, testing and release preparation for a version stay on its temporary version-named branch until the consolidated pull request is approved for merge.
+Follow the [release development branch policy and diagram](../standards/Security-Fixes-and-Releases.md#release-development-branch). From v2.3.4 onwards, develop each approved issue in a focused temporary branch and PR targeting the version-named release branch. Merge only accepted work into that branch, verify the recovery checkpoint and remove the issue branch before proceeding. Integrated release preparation stays on the version branch until the final release PR is approved for merge into main.
 
 Agree any new work with Steve before starting. Read the approved scope for the proposed change, inspect the exact authorised source revision, review the Function Index and relevant tests, and preserve established inventory behaviour, using tagged earlier releases when a compatibility question arises rather than assumptions. Historical audit findings may already have been fixed. Source renaming for clarity is a welcome, separately approved maintenance activity: update every dependent reference, test and guide. [Future requests](https://github.com/Caffoot/Caffoot-Lite/labels/future%20request) are suggestions, not permission to start implementation.
 
