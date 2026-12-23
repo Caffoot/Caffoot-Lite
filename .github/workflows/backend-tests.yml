@@ -1,7 +1,10 @@
 name: Application Backend Tests
 
-# Select the affected application sections for manual development testing.
+# Contributors request only the affected test groups in the commit message.
+# Retain manual selection and complete integrated release verification.
 on:
+  push:
+    branches: ['v*']
   workflow_dispatch:
     inputs:
       sections:
@@ -20,6 +23,7 @@ permissions:
 
 jobs:
   backend-tests:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, 'Backend-Tests:')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,6 +34,7 @@ jobs:
         env:
           SECTIONS: ${{ inputs.sections }}
           RELEASE_VERIFICATION: ${{ inputs.release_verification }}
+          TEST_REQUEST: ${{ github.event_name == 'push' && github.event.head_commit.message || '' }}
         run: python3 scripts/select_test_groups.py backend
       - uses: actions/setup-python@v5
         with:

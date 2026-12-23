@@ -19,6 +19,8 @@ When Steve asks about actual development, or a contributor reports development w
 
 Complete all feasible authorised work before responding. Never end with a vague status update that leaves Steve needing to say “please continue”. State the concrete next action and who must perform it; if a capability limit prevents that action, identify the smallest necessary action immediately. Be definite about verified facts and distinguish any genuinely unverified result from a pass. Do not invent certainty, progress or completion. Preserve the existing distinct approval gates and all approved standards; no additional audit, test or approval gate is created.
 
+**Automatic development verification:** Alan and Dave must request all applicable application test groups in their version-branch commit messages using the existing [automatic test selection](docs/standards/Testing-and-Maintenance.md). Review the resulting GitHub Actions evidence, fix failures within approved scope and request affected checks again. Do not make Steve manually launch routine tests or monitor their execution. Reuse valid results; documentation-only changes need no unrelated application test request. The separate approval for publishing from protected main remains unchanged.
+
 Read the approved GitHub issue, relevant source and tests before changing anything.
 
 **Naming convention:** Refer to Steve by name throughout the repository, including standards, contribution instructions, procedures, approval gates, templates, workflows and development records. Use Steve’s name for both personal and formal project responsibilities. Preserve immutable published history, original historical evidence and unrelated references to ownership or assistants.
