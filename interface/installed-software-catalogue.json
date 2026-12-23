@@ -142,6 +142,20 @@
     {"name": "Immich", "types": ["NAS", "Server - Physical", "Server - Virtual"], "platformContexts": ["nas-apps"]},
     {"name": "PaperCut embedded", "types": ["Printer"], "platformContexts": ["printer"]}
   ],
+  "serverServices": [
+    {"key": "ActiveDirectory", "label": "Active Directory"},
+    {"key": "DNS", "label": "DNS Server"},
+    {"key": "DHCP", "label": "DHCP Server"},
+    {"key": "printserver", "label": "Print Server"},
+    {"key": "BackupSoftware", "label": "Backup Server"},
+    {"key": "serverService_File", "label": "File Server"},
+    {"key": "serverService_Web", "label": "Web Server"},
+    {"key": "serverService_Database", "label": "Database Server"},
+    {"key": "serverService_Hypervisor", "label": "Hypervisor"},
+    {"key": "serverService_RemoteDesktop", "label": "Remote Desktop Services"},
+    {"key": "serverService_Monitoring", "label": "Monitoring Server"},
+    {"key": "serverService_VPN", "label": "VPN Server"}
+  ],
   "legacyLabels": {
     "Swan": "Swan",
     "MicrosoftOffice": "Microsoft Office",

@@ -4,6 +4,8 @@
 
 ## Changes
 
+- The [Device editor and main catalogues](../../how-tos/features-and-instructions/v2.3.4/Devices.md#server-software-and-firmware) now protect software and server services that a Device still uses. Removing an unused choice keeps its name for restoration. Both routes check for duplicate names. If a selection is archived while you edit a Device, you can review the draft without losing your other changes.
+
 ## Installation And Upgrade
 
 Use the [installation instructions](../../how-tos/features-and-instructions/v2.3.4/Installation.md) and [backup, upgrade and recovery instructions](../../how-tos/features-and-instructions/v2.3.4/Legacy-Import-and-Docker-Upgrade.md). Verify the release and matching image before installation or upgrade. Preserve existing storage and settings.
