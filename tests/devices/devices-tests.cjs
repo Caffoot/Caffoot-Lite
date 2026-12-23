@@ -1513,7 +1513,11 @@ async function checkServerSoftwareQuickAdd(session) {
   const save=editor('software').getByRole('button',{name:'Add & Select',exact:true});
   await save.click();
   assert.match(await editor('software').locator('[data-review-create-error]').innerText(),/Enter a name/);
+  await name.fill('  libreOFFICE ');
+  assert.match(await editor('software').locator('[data-review-create-error]').innerText(),/already exists/);
+  assert.equal(await name.getAttribute('aria-invalid'),'true');
   await name.fill('Fictional Coordinated Monitor');
+  assert.equal(await name.getAttribute('aria-invalid'),null);
   const types=editor('software').locator('[data-review-associated-types] input');
   assert.deepEqual(await types.evaluateAll(inputs=>inputs.filter(el=>el.checked).map(el=>el.value)),['Server - Physical']);
   await types.evaluateAll(inputs=>inputs.forEach(el=>el.checked=false));
@@ -1549,6 +1553,8 @@ async function checkServerSoftwareQuickAdd(session) {
   assert.equal(await editor('services').locator('[data-review-associated-types]').count(),0);
   await editor('services').getByRole('button',{name:'Add & Select',exact:true}).click();
   assert.match(await editor('services').locator('[data-review-create-error]').innerText(),/Enter a name/);
+  await editor('services').locator('[data-review-new-name]').fill('  DNS SERVER ');
+  assert.match(await editor('services').locator('[data-review-create-error]').innerText(),/already exists/);
   await editor('services').locator('[data-review-new-name]').fill('Fictional Coordinated Service');
   await editor('services').getByRole('button',{name:'Add & Select',exact:true}).click();
   const service=(await persisted(page,s=>s.settings.serverFunctions?.some(i=>i.label==='Fictional Coordinated Service'),'Quick service')).settings.serverFunctions.find(i=>i.label==='Fictional Coordinated Service');
@@ -1596,6 +1602,63 @@ async function checkServerSoftwareQuickAdd(session) {
   await page.evaluate(()=>openDeviceModal('visual-device-5'));await page.locator('#device-form-tab-software').click();
   assert.ok(await page.locator('[data-device-detail-field="'+monitor.key+'"]').isChecked());
   assert.ok(await page.locator('[data-device-detail-field="'+service.key+'"]').isChecked());
+  // The same confirmation protects saved choices in both managers, even if
+  // the current draft has just unticked them.
+  await page.locator('#device-form-tab-general').click();
+  await page.locator('#dev-name').fill('Fictional unsaved name');
+  await page.locator('#device-form-tab-software').click();
+  for(const [kind,entry,field,button,builtIn,setting,confirm] of [
+    ['software',monitor,'#software-name','#manage-installed-software-button','LibreOffice','installedSoftware','software-custom-confirm-remove'],
+    ['service',service,'#server-service-manager-name-input','#manage-server-services-button','File Server','serverFunctions','server-service-confirm-archive']
+  ]){
+    const manager=page.locator('.device-catalogue-manager');
+    const selected=page.locator('[data-device-detail-field="'+entry.key+'"]');
+    const choice=manager.getByRole('checkbox',{name:entry.label,exact:true});
+    await page.locator(button).click();
+    const input=manager.locator(field);
+    await input.fill(' '+builtIn.toUpperCase()+' ');
+    await manager.locator('[data-action="add-'+kind+'"]').click();
+    assert.equal(await input.getAttribute('aria-describedby'),'catalogue-manager-name-error');
+    assert.ok(await input.evaluate(control=>control===document.activeElement));
+    await input.fill('');
+    assert.match(await manager.locator('#catalogue-manager-name-error').innerText(),/Enter a/);
+    const unused='Fictional unused '+kind;
+    await input.fill(unused);
+    assert.equal(await input.getAttribute('aria-invalid'),null);
+    await manager.locator('[data-action="add-'+kind+'"]').click();
+    const remove=manager.getByRole('button',{name:'Remove '+unused,exact:true});
+    await remove.waitFor();
+    page.once('dialog',dialog=>dialog.accept(builtIn));
+    await manager.getByRole('button',{name:'Rename '+unused,exact:true}).click();
+    assert.match(await manager.locator('#catalogue-manager-name-error').innerText(),/already exists/);
+    await choice.uncheck();
+    await manager.getByRole('button',{name:'Remove '+entry.label,exact:true}).click();
+    assert.match(await page.locator('#modal-content').innerText(),/Fictional Software Server/);
+    await page.locator('[data-action="'+confirm+'"]').click();
+    assert.ok(!(await state(page)).settings[setting].find(row=>row.key===entry.key).archived);
+    await page.getByRole('button',{name:'Cancel',exact:true}).click();
+    assert.equal(await selected.isChecked(),false,kind+' draft selection after Cancel');
+    assert.ok(await page.locator(button).evaluate(control=>control===document.activeElement));
+    await page.locator(button).click();
+    await choice.check();
+    const saved=(await state(page)).settings[setting].find(row=>row.label===unused);
+    await remove.click();
+    await page.locator('[data-action="'+confirm+'"]').click();
+    await page.locator('#device-editor-form').waitFor();
+    assert.ok(await selected.isChecked());
+    assert.equal(await page.locator('#dev-name').inputValue(),'Fictional unsaved name');
+    assert.equal((await state(page)).devices.find(row=>row.id==='visual-device-5').name,'Fictional Software Server');
+    assert.deepEqual((await state(page)).settings[setting].find(row=>row.key===saved.key),{...saved,archived:true});
+    await page.locator(button).click();
+    assert.equal(await remove.count(),0);
+    await input.fill(unused);
+    await manager.locator('[data-action="add-'+kind+'"]').click();
+    assert.match(await manager.locator('#catalogue-manager-name-error').innerText(),/archived/);
+    await manager.getByRole('button',{name:'Done',exact:true}).click();
+    await page.getByRole('button',{name:'Discard Changes',exact:true}).click();
+    assert.equal(await page.locator('#dev-name').inputValue(),'Fictional unsaved name');
+    assert.equal(await page.locator('[data-device-detail-field="'+saved.key+'"]').count(),0);
+  }
   await page.locator('[data-review-search="software"]').fill('no matching current item');
   await open('software').click();await name.fill('Fictional Discarded Selection');await save.click();
   await persisted(page,s=>s.settings.installedSoftware?.some(i=>i.label==='Fictional Discarded Selection'),'Catalogue before discard');
@@ -1877,6 +1940,12 @@ async function checkCatalogues({page}) {
   await page.evaluate(()=>saveCustomSoftwareEntry());
   assert.equal(await page.locator('#software-custom-name').getAttribute('aria-invalid'),'true');
   assert.ok(await page.locator('[data-multi-device-types="software"]').getAttribute('aria-describedby'));
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'software-custom-name');
+  await page.locator('#software-custom-name').fill('  libreOFFICE ');
+  assert.match(await page.locator('#software-custom-error').innerText(),/already exists/);
+  assert.equal(await page.locator('#software-custom-name').getAttribute('aria-invalid'),'true');
+  await page.evaluate(()=>saveCustomSoftwareEntry());
+  assert.match(await page.locator('#software-custom-error').innerText(),/already exists/);
   await page.locator('#software-custom-name').fill('Fictional Software');
   assert.equal(await page.locator('#software-custom-name').getAttribute('aria-invalid'),null);
   assert.ok(await page.locator('[data-multi-device-types="software"]').getAttribute('aria-describedby'));
@@ -1893,11 +1962,16 @@ async function checkCatalogues({page}) {
   const software = (await persisted(page, value => value.settings.installedSoftware?.some(item => item.label === 'Fictional Software'), 'Custom software')).settings.installedSoftware.find(item => item.label === 'Fictional Software');
   await page.evaluate(key => archiveSoftwareCatalogueEntry(key), software.key);
   assert.ok((await state(page)).settings.installedSoftware.find(item => item.key === software.key).archived);
+  assert.equal(await page.evaluate(key=>getDeviceDetailFieldLabel(key,'Desktop'),software.key),software.label);
   await page.evaluate(key => restoreArchivedSoftwareEntry(key), software.key);
   assert.ok(!(await state(page)).settings.installedSoftware.find(item => item.key === software.key).archived);
 
   await page.evaluate(() => openServerServiceEditor());
+  await page.locator('#server-service-name-input').fill('  FILE server ');
+  await page.evaluate(()=>saveServerServiceEntry(''));
+  assert.match(await page.locator('#catalogue-manager-name-error').innerText(),/already exists/);
   await page.locator('#server-service-name-input').fill('Fictional Server Service');
+  assert.equal(await page.locator('#server-service-name-input').getAttribute('aria-invalid'),null);
   await layout.measure(page,'service');
   await page.evaluate(() => saveServerServiceEntry(''));
   const service = (await persisted(page, value => value.settings.serverFunctions?.some(item => item.label === 'Fictional Server Service'), 'Custom server service')).settings.serverFunctions.find(item => item.label === 'Fictional Server Service');
