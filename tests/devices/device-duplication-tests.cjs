@@ -105,8 +105,17 @@ module.exports={checkDuplication};
 async function checkVmAndRetry({page,context,address}){
   const session=await(await context.request.get(address+'/api/session')).json(),headers={Origin:address,'X-CSRF-Token':session.csrf_token};
   const create=async(record,extra={})=>{const r=await context.request.post(address+'/api/devices/create',{headers,data:{record,...extra}});assert.equal(r.status(),200,await r.text());};
+  const title={key:'customSoftware_agent',label:'Fictional VM Agent',deviceTypes:['Server - Virtual']};
+  const desktopTitle={...title,deviceTypes:['Desktop']};
+  const saveSoftware=async(expected,value)=>{
+    const response=await context.request.post(address+'/api/inventory/settings/save',{
+      headers,data:{key:'installedSoftware',expected,value}
+    });
+    assert.equal(response.status(),200,await response.text());
+  };
+  await saveSoftware(null,[title]);
   await create({id:'batch-host',name:'Fictional Batch Host',type:'Server - Physical',status:'Active',location:'Office',mountType:'On A Desk',primaryIp:'',typeDetails:{serverService_Hypervisor:true,hypervisorProduct:'KVM'}});
-  await create({id:'batch-vm',name:'Fictional Source VM',type:'Server - Virtual',isVirtual:true,status:'Powered Off',location:'Office',mountType:'Not Applicable',primaryIp:'',virtualHostId:'batch-host',virtualPlatform:'KVM',typeDetails:{vmVcpu:'2',vmRamGb:'4'}},
+  await create({id:'batch-vm',name:'Fictional Source VM',type:'Server - Virtual',isVirtual:true,status:'Powered Off',location:'Office',mountType:'Not Applicable',primaryIp:'',virtualHostId:'batch-host',virtualPlatform:'KVM',typeDetails:{vmVcpu:'2',vmRamGb:'4',[title.key]:true}},
     {virtualDrives:[{id:'new-'+crypto.randomUUID(),name:'Data',capacity:2,unit:'TB'}]});
   await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();await page.evaluate(()=>{switchTab('devices');openDeviceDetailView('batch-vm');});
   await page.locator('summary[data-action="duplicate-device-from-details"]').click();await page.getByRole('button',{name:'Multiple Devices',exact:true}).click();await page.locator('#duplicate-count-count').fill('2');
@@ -117,15 +126,58 @@ async function checkVmAndRetry({page,context,address}){
   const layout=layoutSuite({vm:{root:'.device-duplication-dialog',required:'#duplicate-0-status-error',role:'Devices editor VM status',source:'interface/application.js',cap:1320}});
   await layout.measure(page,'vm');layout.finish();
   await page.locator('#duplicate-0-status').selectOption('Powered On');await page.locator('[data-duplicate-details="1"] > summary').click();
-  await page.locator('#duplicate-1-status').selectOption('Powered Off');await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  await page.locator('#duplicate-1-status').selectOption('Powered Off');
+  await page.locator('#duplicate-1-serialNumber').fill('VM-002');
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+
+  // Change only the catalogue while the two copies await confirmation.
+  const software=page.locator('#device-duplication-form').getByText(title.label,{exact:true});
+  assert.ok(await software.isVisible());
+  await saveSoftware([title],[desktopTitle]);
+  const before=await state(page);
+  const conflict=page.waitForResponse(response=>response.url()===address+'/api/devices/duplicate');
+  const createButton=page.getByRole('button',{name:'Create Devices',exact:true});
+  await createButton.click();
+  const refusal=await conflict;
+  assert.equal(refusal.status(),409);
+  assert.equal((await refusal.json()).code,'stale_duplication');
+  const reload=page.getByRole('button',{name:'Reload Source',exact:true});
+  await reload.waitFor();
+  assert.ok(await createButton.isDisabled());
+  assert.ok(await page.getByRole('button',{name:'Back',exact:true}).isDisabled());
+  assert.ok(await page.locator('#duplication-error').evaluate(element=>element===document.activeElement));
+  assert.deepEqual(await state(page),before);
+  await reload.click();
+  await page.locator('#duplicate-0-name').waitFor();
+  assert.equal(await software.count(),0);
+  assert.equal(await createButton.count(),0);
+  for(const index of [0,1]){
+    assert.equal(await page.locator('#duplicate-'+index+'-name').inputValue(),'Fictional Explicit VM '+index);
+    assert.equal(await page.locator('#duplicate-'+index+'-status').inputValue(),index?'Powered Off':'Powered On');
+  }
+  assert.equal(await page.locator('#duplicate-1-serialNumber').inputValue(),'VM-002');
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  assert.equal(await software.count(),0);
+  assert.deepEqual(await state(page),before);
   let sent=[];
   await page.route('**/api/devices/duplicate',async route=>{sent.push(route.request().postDataJSON());if(sent.length===1){const response=await route.fetch();assert.equal(response.status(),200,await response.text());await route.abort('failed');}else await route.continue();});
   await page.getByRole('button',{name:'Create Devices',exact:true}).click();await page.locator('#duplication-error').waitFor({state:'visible'});
   assert.match(await page.locator('#duplication-error').innerText(),/Completion is uncertain/);
   assert.ok(await page.getByRole('button',{name:'Back',exact:true}).isDisabled());
+  // The first save completed. Reinstating the title must not change its result on retry.
+  await saveSoftware([desktopTitle],[title]);
+  const committed=await state(page);
   await page.getByRole('button',{name:'Create Devices',exact:true}).click();await page.locator('#modal-container').waitFor({state:'hidden'});
   await page.unroute('**/api/devices/duplicate');assert.equal(sent.length,2);assert.deepEqual(sent[0],sent[1]);
+  const stale=refusal.request().postDataJSON();
+  assert.equal(sent[0].sourceRevision,stale.sourceRevision);
+  assert.notEqual(sent[0].sourceFingerprint,stale.sourceFingerprint);
+  assert.notEqual(sent[0].operationId,stale.operationId);
+  assert.deepEqual(sent[0].rows,stale.rows);
   let saved=await state(page),copies=saved.devices.filter(row=>row.name.startsWith('Fictional Explicit VM'));
+  assert.deepEqual(saved,committed);
+  assert.ok(copies.every(row=>!(title.key in row.typeDetails)));
+  assert.equal(saved.devices.find(row=>row.id==='batch-vm').typeDetails[title.key],true);
   assert.equal(copies.length,2);assert.deepEqual(copies.map(row=>row.status),['Powered On','Powered Off']);
   const drives=copies.map(row=>saved.batch1.devices[row.id].typeDetails.virtualDrives[0]);assert.equal(drives[0].capacity,2);assert.equal(drives[0].unit,'TB');assert.notEqual(drives[0].id,drives[1].id);
   // A source change cannot silently rebase a reviewed operation.
@@ -194,7 +246,7 @@ async function checkVmAndRetry({page,context,address}){
     await page.evaluate(()=>closeModal(true));
     await page.unroute('**/api/devices/duplicate');await page.unroute('**/api/devices/duplicate/preview');
   }
-  console.log('Explicit VM status/host/drive persistence, uncertain completed-operation reconciliation and stale-source explicit reload with drafts passed.');
+  console.log('VM copies, catalogue conflict, retained drafts, explicit source reload and completed retry after a catalogue change passed.');
 }
 module.exports.checkVmAndRetry=checkVmAndRetry;
 
@@ -377,6 +429,16 @@ async function checkPendingRackAndAddressChoices({page,context,address}) {
   };
   await rack(0);
   const first=page.locator('#duplicate-0-rackUStart'),second=page.locator('#duplicate-1-rackUStart');
+  const guidance=page.locator('[data-duplicate-row="0"] [data-duplicate-rack-guidance]');
+  assert.match(await guidance.innerText(),/available starting positions/);
+  const offset=await guidance.evaluate(message=>{
+    const text=document.createRange();
+    text.selectNodeContents(message);
+    const bounds=text.getBoundingClientRect();
+    const height=document.getElementById('duplicate-0-rackUHeight').getBoundingClientRect();
+    return (bounds.top+bounds.bottom-height.top-height.bottom)/2;
+  });
+  assert.ok(Math.abs(offset)<=3,'Rack guidance should be centred beside the U Height control');
   assert.equal(await first.locator('option[value="8"]').count(),0,'The source position is occupied');
   await first.selectOption('3');
   const firstTrigger=page.locator('#duplicate-0-rackUStart + .caffoot-select-host button');
@@ -397,6 +459,8 @@ async function checkPendingRackAndAddressChoices({page,context,address}) {
   const secondTrigger=page.locator('#duplicate-1-rackUStart + .caffoot-select-host button');
   assert.equal(await secondTrigger.getAttribute('aria-invalid'),'true');
   assert.match(await secondTrigger.getAttribute('aria-describedby'),/search-select-value-.*duplicate-1-rackUStart-error/);
+  // Validation focuses the first row before its toggle event closes the second.
+  await page.locator('[data-duplicate-details="1"]:not([open])').waitFor({state:'attached'});
   await open(1);await page.locator('#duplicate-1-mountType').selectOption('On A Desk');
   assert.equal(await firstTrigger.getAttribute('aria-invalid'),'true');
   assert.match(await firstTrigger.getAttribute('aria-describedby'),/search-select-value-.*duplicate-0-rackUStart-error/);

@@ -54,7 +54,10 @@ def source_context(connection, source_id):
         raise DuplicationConflict('The source is unavailable. Reload and review the source.')
     revision = connection.execute('SELECT revision FROM inventory_devices WHERE id=?', (source_id,)).fetchone()[0]
     active = active_records(state, 'devices').get(source_id, {})
-    return state, source, active, revision, digest({'record':source, 'active':active})
+    # Catalogue changes can alter the copies without changing the source Device.
+    specifications = shared_specifications(source, state)
+    fingerprint = digest({'record': source, 'active': active, 'specifications': specifications})
+    return state, source, active, revision, specifications, fingerprint
 
 
 def copied_detail_fields(source, state):
@@ -186,8 +189,7 @@ def preview_duplication(connection, actor, token, payload):
     connection.execute('BEGIN')
     try:
         require_editor(connection, actor, token)
-        state, source, active, revision, fingerprint = source_context(connection, payload['sourceId'])
-        specifications = shared_specifications(source,state)
+        _, source, active, revision, specifications, fingerprint = source_context(connection, payload['sourceId'])
         # Preview carries no custody, notes, source addresses, MAC or private history.
         result = {'sourceId':source['id'], 'sourceName':source['name'], 'sourceRevision':revision,
                   'sourceFingerprint':fingerprint, 'specifications':specifications,
@@ -256,13 +258,12 @@ def duplicate_devices(connection, actor, token, payload):
                     visible.append(identity)
             connection.commit()
             return {'deviceIds':visible, 'completed':True}
-        state, source, active, revision, fingerprint = source_context(connection,payload['sourceId'])
+        state, source, active, revision, specifications, fingerprint = source_context(connection, payload['sourceId'])
         if revision != payload['sourceRevision'] or fingerprint != payload['sourceFingerprint']:
             raise DuplicationConflict('The source changed. Reload it and review the copies again.')
         names = {str(device.get('name') or '').strip().casefold() for device in state['devices']}
         serials = {str(device.get('serialNumber') or '').strip().casefold() for device in state['devices'] if str(device.get('serialNumber') or '').strip()}
         ids = []
-        specifications = shared_specifications(source,state)
         for index,row in enumerate(rows):
             for key,seen in (('name',names),('serialNumber',serials)):
                 value = row[key]

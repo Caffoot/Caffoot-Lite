@@ -875,6 +875,17 @@ form.aligned-record-form .record-form-field > label {
 .device-editor-dialog .device-vm-host-fields .device-review-hint{margin:0}
 .device-editor-dialog .device-network-subnet-guidance p,
 .device-duplication-dialog [data-duplicate-rack-guidance]{margin:0}
+/* Beside Start U, leave room for the label and gap, then centre the text on the control.
+   With a Side Rail field or a single column, the guidance already sits below the controls. */
+@media (min-width:701px) {
+ .device-duplicate-placement > .device-review-field:has(> [data-duplicate-field="rackUStart"]) + [data-duplicate-rack-guidance] {
+   align-self:start;
+   margin-top:calc(1lh + 6px);
+   min-height:42px;
+   display:flex;
+   align-items:center;
+ }
+}
 .device-editor-dialog .device-network-identity-fields:has([data-action="create-subnet-from-device"][hidden]) .device-network-subnet-guidance,
 .device-editor-dialog .device-network-subnet-shortcut:not(:has(> button:not([hidden]))),
 .device-editor-dialog .device-network-identity-fields:not(:has(> .device-review-field:not([hidden]))),
