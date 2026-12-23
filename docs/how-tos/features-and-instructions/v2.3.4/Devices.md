@@ -416,7 +416,13 @@ You need Devices to be enabled, Devices Edit and any required MFA. Open **Add De
 
 *On a wide screen you can see the three panels together. Record the information available for the Device.*
 
-To record an existing title or service, search its picker and tick the applicable item. **Manage Installed Software** and **Manage Server Services** open the existing catalogue managers. Enter a **Software Name** or **Server Service Name**, then select **Add** to add a catalogue entry, or the labelled rename and remove controls on a row. **Done** returns to your Device draft. These controls do not change OS filtering, host eligibility or the safeguards on existing records. Use **Save Device** to keep selections made on the draft.
+To record an existing title or service, search its list and tick the item. Choose **Manage Installed Software** or **Manage Server Services** to change the shared choices. Enter a **Software Name** or **Server Service Name** and select **Add**, or use the rename control beside an entry. Use a unique name of up to 100 characters. Changing capital letters or adding spaces at either end does not make a name unique. Check built-in and archived entries too.
+
+Choose **Done** to return to your draft. Use **Save Device** to keep your selections. Adding or renaming a shared choice saves it separately. Discarding the Device draft leaves that catalogue change in place.
+
+**Remove** opens the same review as the main catalogue. If a Device still uses the entry, choose **Cancel** to return to your draft. Unticking a choice in a draft leaves the saved assignment in place until you save the Device. Check the actual installation or service before changing that assignment. Caffoot Lite checks again when you confirm removal in case someone has just assigned the entry.
+
+For an unused entry, **Remove Software** or **Archive Service** keeps its name for recovery. To bring it back, open **IT → Devices** and choose **Software → Hidden Software** or **Server Services → Archived Services**. Find the entry and choose **Restore**. [Review catalogue changes and saved assignments](#maintain-hardware-software-and-service-catalogues).
 
 ![Manage Installed Software with a visible Software Name field and catalogue actions.](../v2.3.3/screenshots/device-manage-installed-software.png)
 
