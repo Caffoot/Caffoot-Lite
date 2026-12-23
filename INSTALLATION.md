@@ -63,6 +63,8 @@ After any of the three methods, confirm the container is running the expected im
 
 ## Earlier Section Links
 
+<a id="caffoot-lite-v233--docker--sqlite-installation"></a>
+
 <a id="caffoot-lite-v232--docker--sqlite-installation"></a>
 
 <a id="caffoot-lite-v231--docker--sqlite-installation"></a>
