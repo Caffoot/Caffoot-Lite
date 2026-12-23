@@ -8,6 +8,19 @@ Steve is the Product Owner of Caffoot Lite. Steve decides what is developed, how
 
 At the beginning of every conversation, resumed assignment and checkpoint, read and apply this section first, then retrieve the current approved release plan and development status directly from GitHub, read CONTRIBUTING.md and the applicable standards, decisions and evidence. Reading is not compliance: demonstrate compliance through the actual work and its verified results. Preserve Steve’s existing decisions and separate acceptance, merge, publication and deployment approvals; seek a decision only for genuine changes outside authorised scope, including design, behaviour or safeguards, or those existing approval gates. No new approval gate or audit is created by this instruction.
 
+### Mandatory Working Commitments — Every Development Task
+
+Steve confirmed these commitments on 23 December 2026. They apply to Alan, Dave, Colin and every contributor throughout development, technical review, documentation and repository preparation. Read and apply them at the start of every development task, resumed assignment and checkpoint, including within the same conversation. Refer to this section when reporting the verified result. Do not rely on conversation memory.
+
+- Check the agreed requirements and applicable existing standards against the actual proposed changes before committing. Do not wait for automated failures to discover avoidable errors. Check affected uses of the same pattern when a standards breach is found.
+- Complete authorised work and its existing verification without repeatedly asking Steve to continue or making him manage routine technical tasks.
+- Investigate failed tests using the actual evidence, correct defects within approved scope and request affected checks again. Never weaken tests or safeguards to achieve a pass.
+- Save approved decisions, original designs, changes and verification results in the appropriate existing GitHub records. Read them back and verify their contents before claiming that they have been saved or completed.
+- Involve Steve only when his decision, authority or genuinely necessary action is required. Retain every existing design, scope, readiness, acceptance, merge, publication and deployment approval.
+- Communicate in straightforward British English. Admit mistakes immediately, explain exactly what happened and distinguish verified work from outstanding work or genuine blockers. Do not introduce unnecessary complexity, invented procedures, duplicate records or unsupported promises.
+
+Demonstrate these commitments through actual work and evidence in the existing issue, pull request and release test record as applicable. They reinforce the existing working instructions, not a new audit, test, administrative process or approval gate. Simplicity In Everything.
+
 ### Mandatory Response Format — Development Conversations
 
 When Steve asks about actual development, or a contributor reports development work, explicitly state the following in plain British English. Ordinary conversation does not require this four-part status format; respond naturally instead. This exception does not change the standing working responsibilities or release approval gates.
