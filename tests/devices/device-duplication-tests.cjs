@@ -429,6 +429,16 @@ async function checkPendingRackAndAddressChoices({page,context,address}) {
   };
   await rack(0);
   const first=page.locator('#duplicate-0-rackUStart'),second=page.locator('#duplicate-1-rackUStart');
+  const guidance=page.locator('[data-duplicate-row="0"] [data-duplicate-rack-guidance]');
+  assert.match(await guidance.innerText(),/available starting positions/);
+  const offset=await guidance.evaluate(message=>{
+    const text=document.createRange();
+    text.selectNodeContents(message);
+    const bounds=text.getBoundingClientRect();
+    const height=document.getElementById('duplicate-0-rackUHeight').getBoundingClientRect();
+    return (bounds.top+bounds.bottom-height.top-height.bottom)/2;
+  });
+  assert.ok(Math.abs(offset)<=3,'Rack guidance should be centred beside the U Height control');
   assert.equal(await first.locator('option[value="8"]').count(),0,'The source position is occupied');
   await first.selectOption('3');
   const firstTrigger=page.locator('#duplicate-0-rackUStart + .caffoot-select-host button');
@@ -449,6 +459,8 @@ async function checkPendingRackAndAddressChoices({page,context,address}) {
   const secondTrigger=page.locator('#duplicate-1-rackUStart + .caffoot-select-host button');
   assert.equal(await secondTrigger.getAttribute('aria-invalid'),'true');
   assert.match(await secondTrigger.getAttribute('aria-describedby'),/search-select-value-.*duplicate-1-rackUStart-error/);
+  // Validation focuses the first row before its toggle event closes the second.
+  await page.locator('[data-duplicate-details="1"]:not([open])').waitFor({state:'attached'});
   await open(1);await page.locator('#duplicate-1-mountType').selectOption('On A Desk');
   assert.equal(await firstTrigger.getAttribute('aria-invalid'),'true');
   assert.match(await firstTrigger.getAttribute('aria-describedby'),/search-select-value-.*duplicate-0-rackUStart-error/);
