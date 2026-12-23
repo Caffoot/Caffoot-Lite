@@ -1,6 +1,6 @@
 # IT Assets: Correct Stock Movement
 
-Correct Movement preserves quantity and permanent-history safeguards in Caffoot Lite v2.3.3. Use the [current user guide](../how-tos/features-and-instructions/v2.3.3/IT-Assets-Correct-Movement.md) for procedures and the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md) for the earlier verification limits. The implementation is in [stock_corrections.py](../../backend/stock_corrections.py).
+Correct Movement preserves quantity and permanent-history safeguards in Caffoot Lite v2.3.4. Use the [current user guide](../how-tos/features-and-instructions/v2.3.4/IT-Assets-Correct-Movement.md) for procedures and the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md) for the earlier verification limits. The implementation is in [stock_corrections.py](../../backend/stock_corrections.py).
 
 ## Presentation And Shared Controls
 
@@ -34,7 +34,7 @@ Published v2.2 also includes the final Issue Equipment confirmation required by 
 
 ## Permanent Journal Contract
 
-The v2.2.2 release used schema 32. Caffoot Lite v2.3.3 retains this journal
+The v2.2.2 release used schema 32. Caffoot Lite v2.3.4 retains this journal
 contract remains unchanged under [schema 38](Database.md#device-edit-reservation-ownership--schema-38). The existing
 `it_asset_stock_movements` and `it_asset_stock_entries` tables retain their
 reserved `corrected`, `corrects_entry_id`, `previous_quantity` and

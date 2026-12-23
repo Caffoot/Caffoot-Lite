@@ -197,8 +197,8 @@ session-expiry handling.
 
 ## Backup And Rollback
 
-Use the [v2.3.3 complete-installation recovery instructions](../how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#restore-a-complete-installation)
-or [Recover Administrator Access](../how-tos/features-and-instructions/v2.3.3/Roles-Section-Permissions-and-MFA.md#recover-administrator-access)
+Use the [v2.3.4 complete-installation recovery instructions](../how-tos/features-and-instructions/v2.3.4/Legacy-Import-and-Docker-Upgrade.md#restore-a-complete-installation)
+or [Recover Administrator Access](../how-tos/features-and-instructions/v2.3.4/Roles-Section-Permissions-and-MFA.md#recover-administrator-access)
 if only the administrator sign-in needs recovery. Backups must retain SQLite and
 its supporting SMTP, proof-key and TLS files with the matching application image.
 Rollback requires the complete pre-upgrade directory and matching earlier image.

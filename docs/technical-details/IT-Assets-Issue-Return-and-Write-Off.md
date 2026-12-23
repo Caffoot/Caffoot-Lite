@@ -1,6 +1,6 @@
 # IT Assets: Issue, Return And Write Off
 
-[stock_circulation.py](../../backend/stock_circulation.py) implements physical circulation over the immutable [stock journal](IT-Assets-Foundation.md). [stock-intake.js](../../interface/stock-intake.js) supplies the forms, confirmation, summaries and history. All mutations use the stock request boundary, live session/MFA, Origin/CSRF, IT Assets Edit, feature gating and an immediate transaction. Device operations additionally require Devices Edit and respect edit reservations. See the [user instructions](../how-tos/features-and-instructions/v2.3.3/IT-Assets-Issue-Return-and-Write-Off.md) for procedures.
+[stock_circulation.py](../../backend/stock_circulation.py) implements physical circulation over the immutable [stock journal](IT-Assets-Foundation.md). [stock-intake.js](../../interface/stock-intake.js) supplies the forms, confirmation, summaries and history. All mutations use the stock request boundary, live session/MFA, Origin/CSRF, IT Assets Edit, feature gating and an immediate transaction. Device operations additionally require Devices Edit and respect edit reservations. See the [user instructions](../how-tos/features-and-instructions/v2.3.4/IT-Assets-Issue-Return-and-Write-Off.md) for procedures.
 
 ## Issue Equipment
 
