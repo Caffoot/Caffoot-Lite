@@ -343,8 +343,13 @@
       return await readApplicationJson(response,fallback,writes?unknownOutcome:'');
     }catch(failure){
       if([401,403].includes(response.status)){
+        // Remove cached records and check access as before. If a stock read was
+        // rejected but access remains available, wait for the user's retry.
+        const failedRead=path==='stock'||path.startsWith('report?');
         clearStock();
+        if(failedRead)error=failure.message;
         try{await config.refreshAccess();}catch(_){/* Keep access closed when the refresh fails. */}
+        if(failedRead&&canRead())error=failure.message;
         config.redraw();
       }
       throw failure;
@@ -376,7 +381,8 @@
   function enterStock(){
     if(!canRead()){clearStock();return;}
     if(!canEdit()&&['receive','issue','return','writeoff'].includes(tab))tab='overview';
-    if(!loaded&&!loading)void refreshStock();
+    // Redrawing an unsuccessful first load must not start another read.
+    if(!loaded&&!loading&&!error)void refreshStock();
   }
   function renderStock(){
     if(tab!=='issue'||stockContext.association||!canEdit())issueDraft=null;
@@ -534,6 +540,7 @@
     if(action==='cancel-correction'){leaveStockCorrection(closeStockCorrection);return;}
     if(action==='tab'){selectStockTab(button.dataset.tab);return;}
     if(action==='reload'){
+      if(loading)return;
       if(returnCorrection?.refreshRequired&&!correction){if(!pending)void refreshStock();return;}
       leaveStockPage(()=>void refreshStock());return;
     }
@@ -830,7 +837,7 @@
     leaveStockPage(()=>{
       if(/^#it-assets\/receipts\//.test(location.hash))history.replaceState(null,'','#it-assets');
       if(stockContext.association&&next!=='issue')stockContext={};
-      tab=next;error='';config.redraw();document.getElementById('stock-tab-'+tab)?.focus();
+      tab=next;if(loaded)error='';config.redraw();document.getElementById('stock-tab-'+tab)?.focus();
     });
   }
   async function openStockCorrection(entryId,returnForm=null){
@@ -1226,7 +1233,7 @@
     leaveStockPage(()=>{
       stockContext={...context};tab=action;detail=null;selectedRegisteredId=null;
       if(stockContext.association||stockContext.returnSource?.startsWith('unassigned-device:'))loaded=false;
-      config.navigate();if(!loaded&&!loading)void refreshStock();else config.redraw();
+      config.navigate();if(!loaded&&!loading&&!error)void refreshStock();else config.redraw();
     });
   }
   function openDirectHandover(context){
