@@ -266,6 +266,8 @@ All issue/return/preparation/write-off quantities are whole units: positive for 
 | An action disappears | Check independent feature switches, effective Edit permissions and session/MFA status. Read-only access permits viewing, not stock changes. |
 | The connection failed after a save | Review the success message, balances and movement references before starting a new operation. Reuse the same pending confirmation when retrying; do not deliberately create duplicate forms. |
 
+If you corrected an original issue while entering a return and the correction saved but stock could not refresh, select **Reload Stock** beneath the error. Review the retained return details and the refreshed outstanding quantity before choosing **Record Return**. The correction and the return are separate writes; reloading does not repeat either.
+
 Changing stock tabs or leaving a changed issue or return form asks whether to keep editing or discard it. It does not confirm a movement. Cancelling affects the current unsaved form. It does not reverse a return, write-off or other action already saved separately. Notes and history remain subject to their access permissions; ordinary **My Equipment** viewers receive only their safe personal/shared equipment view, not this stock administration interface.
 
 ## Related Guides

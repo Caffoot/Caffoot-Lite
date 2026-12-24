@@ -203,7 +203,7 @@ If no equipment qualifies, you can still create a General IT Request. For a spec
 - **A ticket is in Caffoot Lite but email is missing.** Check your verified address and junk folder. Keep using the ticket to track replies and status. Ask IT to check delivery if you expected an employee-visible update, hold or closure email.
 - **The equipment was returned or moved.** Earlier conversations stay available to authorised IT. A new problem under an eligible new assignment can have its own ticket.
 - **A ticket you expect is missing from the list.** Check both tabs and select **Clear Filters** to show all statuses. If the ticket is still missing, ask IT to check its requester or equipment assignment.
-- **Affected Software is missing or an application is unavailable.** The field appears for the Software / Applications category on a Laptop or Workstation PC. Your administrator may have renamed that category. It uses the Device’s recorded applications. You can choose **Other / Not Listed** or leave the field blank.
+- **Affected Software is missing or an application is unavailable.** The field appears for the Software / Applications category on a Laptop or Workstation PC. Your administrator may have renamed that category. It uses the Device’s recorded applications. If the list could not be loaded, **Affected Software** remains unavailable. Clear and reselect the category or equipment to try the lookup again. After a successful load, choose the recorded application or **Other / Not Listed**. If the optional field is still unavailable, describe the application in the ticket instead.
 
 ## Find Tickets In The IT Queue
 
@@ -336,7 +336,7 @@ On desktop, **Close Ticket** appears at the left of the footer when completion i
 | **Close Ticket** | Select **Close Ticket** and enter a meaningful **Resolution Note**, for example *Reconnected the mapped drive and verified it after sign-in*. Confirm **Close Ticket**. The note is employee-visible and the closure is recorded as a separate resolution attempt. |
 | **Reopen Ticket** | Open the Closed ticket, choose **Reopen Ticket**, and confirm. It returns to **Open** with the same ticket number, previous technician and all earlier closure attempts. |
 
-Use **Cancel** to return to details before submitting. If a reason or resolution note is missing, complete the required field. If your technician no longer appears, check their active account, MFA and equipment access with an administrator.
+Use **Cancel** to return to details before submitting. If the technician lookup fails, the assignment form shows the error and **Cancel**. Choose **Cancel**, then open **Assign Ticket** or **Reassign Ticket** again to try the lookup. No assignment is made by the failed read. When the lookup succeeds but displays **No other authorised technician is available.**, there is no eligible alternative to select; the confirmation is unavailable. Check the technician’s active account, MFA and equipment access with an administrator. If a reason or resolution note is missing, complete the required field.
 
 ## Add A Note, Share An Update Or Manage Files
 

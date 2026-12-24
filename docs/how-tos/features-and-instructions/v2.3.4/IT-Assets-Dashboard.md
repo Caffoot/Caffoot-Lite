@@ -134,7 +134,7 @@ If stock or its report cannot be read when you first open IT Assets, **Stock Cou
 
 <!-- Screenshot provenance: application revision aa1f29198999c01f59e96dc4f7daed2b9189eb2e, isolated fictional inventory, Chromium 151.0.7922.34, 1440 × 950 desktop Light Mode, 24 December 2026. A controlled interruption of the initial Stock read produced the actual error and recovery control. -->
 
-A successfully loaded empty selection has ordinary zero figures or an empty-record message. A failed initial read has neither. If an already loaded view cannot refresh, check the error and reload before relying on the figures. If you have just attempted to save a receipt or movement, check its history before submitting it again. Reloading reads data; it does not record or repeat a stock movement.
+A successfully loaded empty selection has ordinary zero figures or an empty-record message. A failed initial read has neither. If an already loaded view cannot refresh, the previous figures may remain visible. Choose **Reload Stock** beneath the error and wait for the current selected tab to refresh before relying on those figures. If the read fails again, you can retry from the same control. If you have just attempted to save a receipt or movement, check its history before submitting it again. Reloading reads data; it does not record or repeat a stock movement.
 
 ## Troubleshooting
 

@@ -86,7 +86,7 @@ Use this option if you spot a mistake in the issue record when equipment comes b
 
 For example, four keyboards were physically issued to fictional Alex, but five were recorded. With no conflicting dependent history, correct the issue total to four, then record the actual return of four. Saving the correction does not record the return: Alex's outstanding balance remains four until **Record Return** succeeds.
 
-If the corrected issue is no longer eligible, the form explains the change and requires an eligible selection; it does not quietly choose a different issue. If refresh fails, use **Reload Stock** before attempting the return. A retained entered quantity above the refreshed outstanding balance must be corrected.
+If the corrected issue is no longer eligible, the form explains the change and requires an eligible selection; it does not quietly choose a different issue. If the correction has been saved but the subsequent refresh fails, choose **Reload Stock** beneath the error on Return Equipment. The entered return details remain available for review, but you cannot record the return until the refresh succeeds. Check the selected issue and outstanding quantity again; reloading does not repeat the saved correction. A retained entered quantity above the refreshed outstanding balance must be corrected.
 
 **Cancel** and **Escape** return to your entered return details, with confirmation before discarding changed correction fields. Leaving both forms also protects unsaved return details. A blocked or failed correction retains the entered details for review. A saved correction remains saved even if you later cancel the return.
 
@@ -116,7 +116,7 @@ A blocked preview is not an instruction to invent compensating movements. Check 
 
 If another technician changes stock, Device details, assignments or equipment links while the form is open, the save is rejected and requires a fresh preview. Cancel, reload **Movement History**, reopen the original entry and review current information before retrying. The failed operation does not partly change quantities or later records.
 
-If a Device edit reservation blocks a cross-feature correction, let the existing edit finish or be cancelled, then reload. If your session ends or permissions change, sign in and check your effective access before reopening the workflow. A connection failure should be followed by a check of **Correction History** and movement references before starting a separate correction.
+If a Device edit reservation blocks a cross-feature correction, let the existing edit finish or be cancelled, then reload. If your session ends or permissions change, sign in and check your effective access before reopening the workflow. If a save is confirmed but the records cannot be refreshed, use **Reload Stock** beneath the error, then reopen the original movement from **Movement History**. Do not save the correction again. If the save itself could not be confirmed, check **Correction History** and movement references before starting a separate correction.
 
 ![Correct Stock Movement shows a reload-and-preview warning and disabled Save Correction after a concurrent change.](../v2.3.2/screenshots/stock-correction-history-changed-desktop-light.png)
 

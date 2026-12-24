@@ -612,6 +612,40 @@ async function checkStock({page, context, address, python, tmp}) {
   const final = await stock();
   assert.equal(final.movements.find(row => row.entryId === original.entryId).quantity, 2);
   assert.equal(final.movements.find(row => row.entryId === original.entryId).effectiveQuantity, 3);
+  assert.ok(await page.locator('#stock-correction-details h2').evaluate(el=>el===document.activeElement));
+
+  // The correction-return workflow preserves the entered return on a failed
+  // post-save refresh and requires a deliberate read before another write.
+  await page.locator('#stock-tab-return').click();
+  await page.locator('#stock-return-source').selectOption('stock:'+issue.id);
+  await returnForm.locator('[name="returnNote"]').fill('Fictional retained return note');
+  await page.locator('#stock-return-correction button').click();
+  await correction.waitFor();
+  await page.locator('#stock-corrected-quantity').fill('2');
+  await page.locator('#stock-correction-reason').fill('Fictional corrected issue total');
+  await page.waitForFunction(()=>document.getElementById('stock-correction-form')?.dataset.validatedPayload?.includes('"correctedQuantity":2'));
+  const reportMatch=url=>url.pathname==='/api/it-assets/report';
+  let reportReads=0;
+  const rejectReport=route=>{reportReads++;return route.fulfill({status:503,json:{error:'Fictional post-correction report failure'}});};
+  await page.route(reportMatch,rejectReport);
+  const secondCorrection=page.waitForResponse(r=>r.url()===address+'/api/it-assets/corrections'&&r.request().method()==='POST');
+  await submit.focus();await submit.press('Enter');
+  assert.equal((await secondCorrection).status(),200);
+  const reloadStock=page.locator('[data-stock-action="reload"]');
+  await reloadStock.waitFor();await page.waitForFunction(()=>document.activeElement.matches('[data-stock-action="reload"]'));
+  assert.equal(await returnForm.locator('[name="returnNote"]').inputValue(),'Fictional retained return note');
+  assert.ok(await returnForm.locator('[type="submit"]').isDisabled());
+  const beforeReload=await stock();
+  assert.equal(beforeReload.movements.find(row=>row.entryId===original.entryId).effectiveQuantity,2);
+  assert.equal(reportReads,1);
+  await page.unroute(reportMatch,rejectReport);
+  await reloadStock.press('Enter');
+  await page.waitForFunction(()=>document.getElementById('stock-return-refresh')?.textContent.includes('no longer eligible'));
+  assert.equal(await returnForm.locator('[name="returnNote"]').inputValue(),'Fictional retained return note');
+  assert.equal(await page.locator('#stock-return-source').inputValue(),'');
+  assert.ok(await page.locator('#stock-return-source').evaluate(el=>el===document.activeElement));
+  assert.deepEqual(await stock(),beforeReload);
+  console.log('Saved ordinary correction focuses reopened details; failed correction-return refresh focuses Reload Stock, explicit retry retains draft and rechecks eligibility without another write.');
 
   // Receive one ready workstation and verify the actual stock-to-Device draft.
   await page.reload();

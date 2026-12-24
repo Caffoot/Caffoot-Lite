@@ -22,6 +22,8 @@ Staff Members and Departments are core sections and do not depend on the IT Asse
 
 Open **Staff → Departments** to see the list, including **Active** and **Archived** records. The current directory has no search or status-filter control; review the displayed names and status badges. A new installation can show **0 Departments**. Create one only when it represents a real group.
 
+If the directory could not be loaded, choose **Retry** beneath the message. When the read succeeds, the directory returns with the current Department names and statuses. Check your connection and permissions if the read fails again; a failed read is not an empty directory.
+
 Details can show **No Staff Members In This Department** or **No Recorded Activity Available**. Equipment has its own empty and restricted states. A missing permission or failed load is not evidence that there are no members or equipment. Check the selected tab, feature switches and relevant access, then reopen Details to retry.
 
 ![Departments directory showing Fictional Accounts, Fictional IT and Fictional Sales as active, with View Details and Manage actions.](../v2.3.3/screenshots/department-directory.png)

@@ -30,6 +30,8 @@ Collect known work details before starting. Do not enter passwords, recovery cod
 
 **No matching Staff Members.** means nobody matches your search and status filter. Clear the search and choose **All Statuses** before adding another record.
 
+If the directory could not be loaded, select **Retry** beneath that message. The Staff Members list returns when the read succeeds. If the message appears again, check your connection or access and retry rather than adding a duplicate Staff record.
+
 **No Department**, **No Email Recorded** and **Name Not Recorded** describe missing details. Administrators see linked usernames and **Linked Login** or **No Login** beside the Staff status. Account status, authenticator enrolment and assigned roles appear in the administrator’s Caffoot Login card.
 
 ![Staff Members list with a fictional profile illustration beside Morgan Reed and an R initial beside Riley Shaw.](../v2.3.1/screenshots/5fa28db-presentation/473-staff-directory-light-1440.png)
@@ -163,6 +165,8 @@ Use **Left Company** when someone has left, rather than to record a temporary ab
 5. Record the equipment actually returned through the existing [return/write-off](IT-Assets-Issue-Return-and-Write-Off.md) or [handover](Associated-Equipment.md#reassign-a-workstation-directly) workflow. Authorised IT retains the relevant history.
 
 To restore employment eligibility, select **Reactivate** and confirm. Reactivation preserves history and leaves the login disabled. An administrator must then explicitly choose **Enable Login** in **Manage Permissions → Account Controls** if sign-in is appropriate. The server prevents enabling a login or creating a new linked login while the Staff Member remains Left Company. Add/Edit Staff uses the same server policy; changing that form does not bypass it. Staff records have no permanent-delete action.
+
+If **Mark As Left Company** or **Reactivate** is rejected because the record changed elsewhere, choose **Refresh Current Details** beside the status error in Staff Details or Account Controls. Review the saved status and decide whether to use the status action again. Refreshing reads the current details; it does not repeat the rejected change. This is separate from refreshing an edit form, which asks before replacing your unsaved entries.
 
 You cannot mark your own signed-in administrator account as Left Company, and the last active administrator cannot be disabled. If Caffoot Lite blocks the change, keep the records intact and ask the person responsible for your installation to review administrator access. Do not bypass the safeguard.
 

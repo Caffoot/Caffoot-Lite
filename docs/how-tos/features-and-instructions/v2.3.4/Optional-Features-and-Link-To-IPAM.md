@@ -12,6 +12,8 @@ An **optional feature** is an organisation-wide choice. A **permission** decides
 
 A new installation offers **Welcome / Choose Your Features** after the administrator signs in with MFA. **Devices**, **IP Address Management**, **Network Racks**, **Suppliers**, **Equipment Lifecycle** and **IT Assets** all start off. Choose any combination, including none, and select **Save & Continue**. This saves the organisation's choices, not your personal preferences.
 
+Before saving, choose **Reload Saved Choices** beside **Save & Continue** to read the organisation’s saved choices again. This replaces the selections you were reviewing; new selections made while the read is in progress are kept. If the read fails, check your connection and select **Reload Saved Choices** again. Reloading does not save or enable features.
+
 With all six off, the administrator Dashboard shows **Your Workspace** without disabled inventory statistics. Staff Members, Departments, Service Desk and My Account remain available to eligible users. You can change individual choices later in **Settings & Data → Optional Features**. Upgraded installations do not show the one-time form and keep their saved choices.
 
 ![The Your Workspace dashboard with Staff Members, Departments and Service Desk after leaving optional features off.](../v2.3.2/screenshots/first-run-onboarding/workspace-desktop-light.png)
