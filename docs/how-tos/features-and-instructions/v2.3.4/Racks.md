@@ -255,15 +255,18 @@ Correcting a measurement is different from recording a physically replaced enclo
 
 ## Remove An Accessory Or Empty Rack
 
-1. Check the accessory name, rack, face and position. For an unlinked horizontal accessory, choose **Remove from rack** (×) on the elevation. For a vertical accessory, open its editor and choose **Remove Accessory**. Linked shelves use the [separate shelf removal review](#remove-a-shelf-that-holds-devices).
+1. Check the accessory name, rack, face and position. If a shelf holds Devices, use the [separate shelf removal review](#remove-a-shelf-that-holds-devices).
+2. Open the accessory on the elevation or side rail in **Rack View**, or choose **Edit** beside it in **Equipment**. Choose **Remove Accessory** in the editor. For an unlinked horizontal accessory, you can also choose **Remove from rack** (×) directly on the elevation.
+3. In **Remove Rack Accessory?**, check the name. **Keep Accessory** has focus first. **Tab** and **Shift+Tab** move between the two actions. On narrow screens the buttons may appear one above the other.
+   - To cancel, choose **Keep Accessory** or press **Escape**. Focus returns to the control you used to open the confirmation.
+   - To confirm, choose **Remove Accessory**. If you have unsaved changes, choose **Keep Editing** to keep the accessory and your draft, or **Discard Changes** to continue with removal. Caffoot Lite removes only the named accessory from the inventory. You still need to remove the physical equipment separately if required.
+4. To delete a rack, first move or unmount every linked Device, including shelf-associated equipment, and remove or relocate its accessories and rails. A rack with any remaining relationship is protected, including occupants hidden from your account.
+5. In **Rack Settings**, choose **Delete Rack**. Read **Delete empty rack [name]? This cannot be undone.** Cancel retains it; confirm removes only an eligible empty rack.
+6. Check the inventory afterwards. A rejected deletion keeps the saved record. If someone changed the accessory, reopen it and check the latest details before trying again. If the connection drops before the result, refresh and check whether the accessory is still present before retrying.
 
-   **If you cannot see the confirmation after choosing Remove Accessory**, press **Escape** to cancel. Check that the accessory is still listed. Do not confirm a removal you cannot see.
+![Remove Rack Accessory? above the vertical accessory editor, with Keep Accessory focused and Remove Accessory beside it.](screenshots/training-rear-pdu-removal.png)
 
-   In **Remove Rack Accessory?**, check the name before continuing. **Keep Accessory** receives initial focus. Tab and Shift+Tab stay inside the confirmation. Choose **Keep Accessory** or press **Escape** to cancel and return focus to the original control. Choose **Remove Accessory** to confirm. If the editor has unsaved changes, choose **Discard Changes** before removal can continue, or **Keep Editing** to keep the accessory and your draft. Removal deletes only the named record. You still need to remove the physical equipment separately if required. The actions wrap on narrow screens.
-
-2. To delete a rack, first move or unmount every linked Device, including shelf-associated equipment, and remove or relocate its accessories and rails. A rack with any remaining relationship is protected, including occupants hidden from your account.
-3. In **Rack Settings**, choose **Delete Rack**. Read **Delete empty rack [name]? This cannot be undone.** Cancel retains it; confirm removes only an eligible empty rack.
-4. Check the inventory afterwards. A rejected deletion keeps the saved record. If the connection drops before the result, refresh and check whether the accessory is still present before retrying.
+*The confirmation names Training Rear PDU. Choose Keep Accessory to return to the editor and check its saved position.*
 
 ![Edit Vertical Accessory showing the saved Training Rear PDU with 12 outlets, Rear, Right, U1–U12 and a vertical span of 12U.](screenshots/training-rear-pdu-editor.png)
 

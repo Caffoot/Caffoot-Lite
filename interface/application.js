@@ -12422,7 +12422,7 @@ function openIpModal(ip) {
             overlay.setAttribute('aria-labelledby','rack-remove-title');
             overlay.innerHTML=renderInterfaceTemplate("racks/request-rack-accessory-deletion-1",[escapeHtml(accessory.name||rackAccessoryTypeDefinitions[accessory.type]?.label||'accessory')]);
             const previousFocus=document.activeElement;
-            document.body.appendChild(overlay);
+            (document.getElementById('rack-accessory-form')?.closest('#modal-container:not(.hidden)') || document.body).appendChild(overlay);
             const cancel=()=>{overlay.remove();if(previousFocus?.isConnected)previousFocus.focus();};
             overlay.querySelector('#remove-cancel').addEventListener('click',cancel);
             overlay.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();cancel();}});
