@@ -24,7 +24,7 @@
       [/existing stock item/,'existing'],[/stock item description|model|description is required/,'model'],
       [/asset tag/,'assetTag'],[/serial number/,'serialNumber'],
       [/date received/,'receivedOn'],[/date returned/,'returnedOn'],[/date written off/,'writtenOffOn'],
-      [/date issued|issue date/,'issuedOn'],[/date checked|preparation date/,'checkedOn'],
+      [/date issued|issue date|date reassigned/,'issuedOn'],[/date checked|preparation date/,'checkedOn'],
       [/quantity to issue|ready equipment, a valid quantity/,'issueQuantity issueItem recipientId'],
       [/ready equipment/,'issueItem'],[/eligible already issued|already issued equipment/,'existingIssue associationMethod'],
       [/eligible staff member|eligible recipient|recipient selection|non-archived department/,'recipientId recipientKind'],
@@ -67,7 +67,9 @@
       feedback.className='stock-field-error';
       feedback.setAttribute('role','alert');
       const tail=targets.at(-1);
-      (tail.closest('.record-form-field,label')||tail).after(feedback);
+      const dateField=tail.classList.contains('caffoot-uk-date-text')&&tail.closest('.record-form-field');
+      if(dateField)dateField.append(feedback);
+      else (tail.closest('.record-form-field,label')||tail).after(feedback);
       existingFeedback.textContent='';
       releases=targets.map(control=>associateValidationError(control,feedback));
     }else feedback.tabIndex=-1;
