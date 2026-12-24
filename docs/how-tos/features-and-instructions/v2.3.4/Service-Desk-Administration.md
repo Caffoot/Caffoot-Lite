@@ -1,8 +1,10 @@
 # Administer The Service Desk
 
+Help your team receive requests, work on them and keep a reliable history. Start by checking [employee access](#verify-employee-access) and [technician access](#give-a-technician-access). If your team relies on email alerts, [configure the IT support mailbox](#configure-the-it-support-mailbox). Use [Working Hours](#configure-working-hours), [Excluded Dates](#add-or-remove-an-excluded-date) and [Ticket Categories](#manage-ticket-categories) to set up the Service Desk for your organisation. The later sections explain working-time reports, privacy, history and maintenance.
+
 ## Verify Employee Access
 
-1. In **Staff → Staff Members**, open the employee’s record and check that it is active and linked to the correct enabled sign-in account. Review **Department** if the employee needs shared equipment. Keep the account’s existing sign-in and MFA requirements. [Staff Members](Staff-Members.md)
+1. In **Staff → Staff Members**, open the employee’s record. Check that it is active and linked to the correct enabled sign-in account. If the employee needs shared equipment, check their **Department**. Keep the existing sign-in and MFA requirements. [Staff Members](Staff-Members.md)
 2. Verify the real equipment’s current assignment. Assign a personal Device to the employee, or shared equipment to the Department, through the existing equipment workflow where appropriate. Check that **Devices** or **IT Assets** is enabled for that equipment. [Device Assignments](Device-Assignments-and-My-Equipment.md) · [Optional Features](Optional-Features-and-Link-To-IPAM.md)
 3. Ask the employee to sign in as themselves and open **My Equipment**. Confirm the item appears under **Assigned To Me** or **Shared With My Department**. Choose **Report A Problem** and check that **Create Ticket** opens with the equipment selected. Choose **Cancel** to leave the records as they were.
 4. In **My Tickets**, check the appropriate tab and use **Clear Filters** to include Closed tickets. If you are testing a Department assignment, have a current member check an eligible ticket raised by a colleague or by IT. Compare the result with your authorised technician view. The employee can read shared updates and permitted files for that assignment. Internal notes and their files are visible in the authorised IT view.
@@ -20,7 +22,7 @@ Test with two fictional Staff accounts. One raises a [General IT Request](Servic
 
 A personal request stays with the original Staff record and the account linked when it was raised. Unlinking or deactivating either removes personal access. Restoring the same active pair restores access; a replacement login does not inherit it. A request created for Staff without an active linked login remains IT-only. Only that requester can read employee-visible updates and their attachments outside IT. Notes, history and attachments marked for IT stay private to authorised IT staff.
 
-Read or Edit access to the general queue depends on the **Service Desk** section, even without equipment features or grants. Creating requests on behalf of Staff requires **Edit**. Equipment-linked tickets still require the relevant feature, equipment permission and custody rules.
+Access to the general queue depends on **Service Desk Read** or **Edit**, even when equipment features are off. Creating a request for another Staff Member requires **Edit**. Equipment-linked tickets also require the corresponding feature, equipment permission and current custody.
 
 ![IT Service Desk Create Ticket showing General IT Request and Ticket Category above the Requester selector.](../v2.3.2/screenshots/general-it-requests/on-behalf-desktop-light.png)
 
@@ -60,7 +62,7 @@ Read status is saved separately for each account, original ticket and reply mess
 
 For a practical check, use fictional accounts Sam and Dave with the appropriate Service Desk and equipment Read permissions. Have a different authorised account raise a ticket. Verify that Sam and Dave each see one item, that reading Updates clears only Sam's indicator, and that a later eligible reply creates its own unread item. Check the creator sees no indicator for their own submission. Use the account's actual permissions and current equipment access when interpreting results; do not reset receipts or edit ticket records to clear a badge.
 
-If badges seem wrong, clear filters, review all statuses/pages and check equipment access, account status, required MFA and feature switches. If **Updates** reports that items could not be marked read, reopen that tab after resolving connectivity or access problems. Existing message receipts are preserved when original-request receipts are introduced. Clean Start clears both types with their tickets; deleting an account removes that account's receipts and does not mark other accounts read. There is no general notification reset control.
+If badges seem wrong, clear filters and review all ticket statuses and pages. Check equipment access, account status, required MFA and feature switches. If **Updates** reports that items could not be marked read, reopen that tab after resolving connectivity or access problems. Existing message receipts are preserved when original-request receipts are introduced. Clean Start clears both types with their tickets; deleting an account removes that account's receipts and does not mark other accounts read. There is no general notification reset control.
 
 See [New Requests In IT Service Desk](Service-Desk-Tickets.md#recognise-new-requests-in-it-service-desk) and [Employee New Replies](Service-Desk-Tickets.md#recognise-and-read-new-replies).
 
@@ -101,49 +103,85 @@ Employee and technician recipients need an active account, a verified email addr
 2. Match the action to the table above. Check the saved **IT Support Email Address** for a new Staff Member ticket. For a technician alert, check who was assigned at the time of the action and whether the technician still has ticket access. A later reassignment can make a queued reply or reopening alert obsolete. For an employee update, check that the message was deliberately marked visible and that the recipient still has access through the current equipment assignment or the original requester account and Staff link, as applicable.
 3. For account-based recipients, ask them to check and verify their address in **My Account**. Check their Staff record link, active account, Department membership, equipment assignment and effective permissions as applicable. [Employee access checks](#verify-employee-access)
 4. Send an SMTP test and check the destination’s junk folder, filtering and delivery records. If the preview looks right but a live message uses older wording, check the template’s **Published** state. **Saved Draft Ready** means the current draft still needs publishing.
-5. A successful ticket action confirms the change was saved, not that an email arrived. Email is sent separately, the waiting list has a limit, and Caffoot Lite does not confirm delivery for individual tickets or resend failed alerts automatically. After correcting an email problem, check affected tickets in the queue and use a new authorised test ticket or action to verify future delivery.
+5. A successful ticket action confirms the change was saved, not that an email arrived. Caffoot Lite sends email separately, with a limited waiting list. It does not confirm delivery for individual tickets or automatically resend failed alerts. After correcting an email problem, check the affected tickets in the queue. Use a new authorised test ticket or action to verify future delivery.
 
 ## Configure Working Hours
 
-Use an administrator account with its authenticator to open **Settings & Data → Service Desk**. The settings apply across the installation. Set a valid deployment time zone so the calendar can be interpreted in the support team’s local time. [Portainer and Compose time zone instructions](Service-Desk-Time-Zone.md)
+Set the hours your IT team normally works. These hours measure eligible time spent resolving a ticket; they do not stop staff raising tickets outside those hours.
 
-New installations start with **Monday to Friday 09:00–17:00**, **Saturday and Sunday closed** and an empty **Excluded Dates** list.
+**Before You Start:** Sign in as an administrator with your authenticator. The settings apply to the whole installation. Set a valid [installation time zone](Service-Desk-Time-Zone.md) so the calendar follows your team's local time. New installations use Monday to Friday 09:00–17:00, Saturday and Sunday closed, with no excluded dates.
 
-1. Open **Working Hours** and find the day in **Weekly Support Schedule**. Tick the day’s **Open** checkbox if it should contribute working time. Untick it to mark the day **Closed**.
-2. For each open day enter a **Start Time** and a later **End Time** on the same day. Each day has one continuous period. For example, change Wednesday to 08:30–16:30 while leaving the other days at their current times.
-3. Check **Weekly Schedule Preview** and the installation time zone. Choose **Save Working Hours** to save. Correct each invalid day before saving. Each day requiring attention shows its own validation message. Correcting or closing one day clears its local error without removing errors from other days. Choose **Cancel** to restore the last saved schedule. If you leave Settings with an unsaved Service Desk form, confirm whether to keep editing or discard the input; moving away does not save it. If another administrator has saved changes while the form was open, reopen **Service Desk** settings and review their schedule before trying again.
-4. Check the saved values by reopening the settings. Administrators can look in **Audit Trail** for the person and effective time of the save.
+1. Open **Settings & Data → Service Desk → Working Hours**.
+2. Under **Weekly Support Schedule**, tick **Open** for each day your team works. Untick it for closed days.
+3. For every open day, enter a **Start Time** and a later **End Time** on the same day. Each day has one continuous working period. For example, set Wednesday to 08:30–16:30 and leave the other days unchanged.
+4. Check **Weekly Schedule Preview** and the installation time zone. Choose **Save Working Hours**. Each invalid day shows its own message. Correcting the times or closing that day clears its message, without clearing messages for other invalid days.
+5. Reopen the settings and check the saved schedule. Administrators can use **Audit Trail** to check who saved it and when.
+
+**Cancel** discards your unsaved hours and restores the last loaded schedule. It does not fetch newer settings.
+
+**If another administrator changes the calendar:** Your older Working Hours save is refused. Note the changes you intended to make. Leave the Service Desk settings; if prompted, choose **Keep Editing** while you still need to note unsaved entries, or **Discard Changes** when ready to reload. Reopen **Settings & Data → Service Desk → Working Hours**, review the newly loaded schedule, then enter your intended changes if they are still appropriate and choose **Save Working Hours**.
 
 ![Settings & Data showing the Weekly Support Schedule and Weekly Schedule Preview on the Working Hours tab.](../v2.3.3/screenshots/service-desk-working-hours-desktop-light.png)
 
-*An administrator can open or close each day independently and preview the schedule before saving.*
+*Open or close each day independently, then preview the schedule before saving.*
 
-The calendar measures eligible resolution time. People with access to their equipment can submit tickets outside working hours, on closed days and on excluded dates. [Employee ticket instructions](Service-Desk-Tickets.md#raise-a-support-request)
+Staff can submit tickets on closed days, during excluded dates and outside opening hours. For how changes affect measured resolution time, see [Understand Working-Time Measurements](#understand-working-time-measurements).
 
 ## Add Or Remove An Excluded Date
 
-Use **Excluded Dates** for holidays, training days and other one-off closures. A date applies to the entire local date in the installation time zone. For a closure lasting several days, add each date separately.
+Exclude holidays, training days or one-off closures from working-time calculations. Each exclusion covers the whole local date. For a week-long closure, add each date separately.
+
+**Add A Date**
 
 1. Open **Settings & Data → Service Desk → Excluded Dates**.
-2. Under **Add Excluded Date**, choose the **Excluded Date**, enter a short **Reason** such as *Christmas shutdown*, then choose **Add Excluded Date**. Check the date and reason in **Registered Excluded Dates**. Each date can appear once.
-3. To remove a date, choose **Remove** on its row. Review **Remove Excluded Date** and choose **Remove Date** to confirm or **Cancel** to keep the date. Check the list after saving.
+2. In **Add Excluded Date**, choose the **Excluded Date** and enter a short **Reason**, for example *Christmas shutdown*.
+3. Choose **Add Excluded Date**. Check that the date and reason appear in **Registered Excluded Dates**. Each date can appear only once.
+
+**Remove A Date**
+
+1. Find the date in **Registered Excluded Dates** and choose **Remove** on its row.
+2. Review the date and reason in **Remove Excluded Date**. Choose **Remove Date** to confirm, or **Cancel** to leave it unchanged.
+3. Check that the date is no longer listed. If it has been replaced or the calendar has otherwise changed since you reviewed it, follow [Review Changes Made Elsewhere](#review-changes-made-elsewhere) before trying again.
 
 ![An excluded Christmas shutdown date listed with its reason and Remove action.](../v2.3.3/screenshots/service-desk-excluded-dates-desktop-light.png)
 
-*Registered dates appear in chronological order and each retains its reason.*
+*Registered dates appear in chronological order. The reason helps you identify which closure you are reviewing.*
 
 ## Manage Ticket Categories
 
-1. Open **Settings & Data → Service Desk → Ticket Categories**. In **Add Ticket Category**, enter a **Category Name** such as *Remote Access Support* and choose **Add Category**.
-2. Find the category under **Existing Ticket Categories**. Choose **Rename**, edit **Category Name** and choose **Save Category**. Choose **Cancel**, the header close button or Escape to leave the editor. If the name changed, confirm whether to keep editing or discard it. Names must be unique, ignoring case, including hidden categories.
-3. Choose **Hide** and confirm **Hide Category** to withdraw a choice from ticket forms. To bring it back, choose **Restore** and confirm **Restore Category**. Cancelling leaves the category’s current visibility in place.
-4. Open **Create Ticket** to check the active choices. They are alphabetical with **Other / Not Listed** always available at the end. That fixed category cannot be renamed or hidden.
+Give employees and technicians useful choices when reporting a problem. You can retire a choice without losing the classification of earlier tickets. Category names must be unique, ignoring case, including hidden categories.
+
+1. Open **Settings & Data → Service Desk → Ticket Categories**.
+2. To add a choice, enter a **Category Name** in **Add Ticket Category**, for example *Remote Access Support*, then choose **Add Category**.
+3. To rename a choice, find it under **Existing Ticket Categories**. Choose **Rename**, edit **Category Name** and choose **Save Category**. Choose **Cancel** or Escape to leave the editor. If the name has changed, confirm whether to keep editing or discard it.
+4. To withdraw a choice, select **Hide**. Review its name and current status, then confirm **Hide Category**. To bring it back, choose **Restore** and confirm **Restore Category**. **Cancel** keeps the existing status.
+5. Check the status in **Existing Ticket Categories**, then open **Create Ticket** to check the active choices. They appear alphabetically. **Other / Not Listed** is always last and cannot be renamed or hidden.
+
+If a category has changed since you chose Hide or Restore, review the current details before confirming again.
 
 ![The Ticket Categories settings page with alphabetical entries and Rename and Hide actions.](../v2.3.2/screenshots/service-desk-ticket-categories-desktop-light.png)
 
-*Category management affects the shared list used by employees and IT. Existing tickets retain the labels recorded for them. Use the current banner’s instruction to recreate the container when applying an installation time-zone change; restarting alone does not apply a changed setting.*
+*The shared list is used by employees and IT. Earlier tickets retain their original recorded category labels. Follow the current time-zone warning if shown: recreate the container to apply a changed setting, rather than simply restarting it.*
 
-A renamed category keeps the same record. Earlier ticket classifications and their labels stay available, including when an administrator hides a category. Only an authorised technician can correct a submitted ticket’s category. When a correction makes **Affected Software** inapplicable, the prior selection is kept in the ticket history and the active field is cleared. [Correct ticket details](Service-Desk-Tickets.md#review-and-correct-ticket-details)
+Renaming preserves the category's identity. Hiding limits new choices but does not change old tickets. Only an authorised technician can correct a submitted ticket's category. If a correction makes **Affected Software** inapplicable, the previous selection remains in **History** and the active field is cleared. [Correct ticket details](Service-Desk-Tickets.md#review-and-correct-ticket-details)
+
+## Review Changes Made Elsewhere
+
+If another administrator changes the calendar after you review an excluded date, or changes the name or visibility of a category before you confirm Hide or Restore, your older confirmation is refused. The message appears in the confirmation window. Caffoot Lite has not performed the requested action.
+
+1. Choose **Refresh Current Details** in the confirmation window. This closes the old confirmation and displays the current lists. Any unrelated unsaved Working Hours, date or category entries stay in their forms.
+2. Find the date or category again. Check its latest reason, name or status. If the intended change is still appropriate, open a new confirmation and choose the relevant action.
+3. If a refresh fails, keep the original window open and try **Refresh Current Details** again, or choose **Cancel**. A refresh never removes, hides or restores a record automatically.
+
+![Remove Excluded Date showing the reviewed date and reason, a changed-calendar message and Refresh Current Details.](screenshots/service-desk-excluded-date-conflict-desktop-light.png)
+
+*The old date removal is refused. Refresh the list and review the replacement before deciding whether to remove it.*
+
+![Hide Category showing the reviewed category and active status, conflict feedback and Refresh Current Details.](screenshots/service-desk-category-conflict-desktop-light.png)
+
+*If the category has changed, the older confirmation is disabled. Refresh and review the current category before taking another action.*
+
+If the successful date or category refresh loaded a newer schedule while you had unsaved Working Hours, your older schedule still needs a fresh review before saving. Note your intended edits, open **Working Hours** and choose **Cancel** to discard the older draft and restore the newly loaded schedule. Review it before entering and saving your intended hours again. If a Working Hours save is refused without a successful refresh, [reopen the settings as described above](#configure-working-hours).
 
 ## Understand Working-Time Measurements
 
