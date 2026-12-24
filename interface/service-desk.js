@@ -1647,12 +1647,13 @@ window.caffootServiceDesk = (() => {
         footer.innerHTML = closeTicketWindowButton;
         let fields = '', title = label;
         const explanation = '<label class="service-desk-field">Additional Explanation (Optional)<textarea name="explanation" rows="3" maxlength="2000"></textarea></label>';
+        const restoreAssignment=action==='assign'?captureRecoveryFocus():null;
         if (action === 'assign') {
             body.innerHTML = '<p role="status">Loading Technicians…</p>';
             const reassign = !!ticket.technicianId;
             try {
                 const {technicians} = await requestTickets(`tickets/${ticket.id}/technicians`);
-                if (!ticketDialogActive(dialog) || dialog.action !== requestedAction) return;
+                if (!ticketDialogActive(dialog) || dialog.action !== requestedAction) {restoreAssignment(null);return;}
                 fields = ticketSelect('technicianId', reassign ? 'Reassign To' : 'Assign To', 'Select a Technician…',
                     technicians.map(entry => [entry.id, entry.name]));
                 if (reassign) {
@@ -1664,7 +1665,9 @@ window.caffootServiceDesk = (() => {
                 if (ticketDialogActive(dialog) && dialog.action === requestedAction) {
                     body.innerHTML = '<button type="button" class="btn btn-outline" data-ticket-cancel>Cancel</button>';
                     showTicketError(dialog, error.message);
+                    restoreAssignment(body.querySelector('[data-ticket-cancel]'));
                 }
+                restoreAssignment(null);
                 return;
             }
         } else if (action === 'hold') {
@@ -1698,7 +1701,9 @@ window.caffootServiceDesk = (() => {
             form.addEventListener('change', checkAssignment);
             checkAssignment();
         }
-        body.querySelector('select,textarea,button')?.focus();
+        const first=body.querySelector('select,textarea,button');
+        if(restoreAssignment)restoreAssignment(first);
+        else first?.focus();
     }
 
     async function editTicketClassification(dialog, field) {

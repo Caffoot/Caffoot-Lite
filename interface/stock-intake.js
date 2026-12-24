@@ -2,7 +2,7 @@
 'use strict';
 (function(){
   let config=null,items=[],receipts=[],changes=[],tab='overview',detail=null,loaded=false,loading=false;
-  let initialReadPending=false;
+  let initialReadPending=false,viewEpoch=0;
   let error='',receiptMode='new',pending=false,generation=0,detailRequest=0;
   let issues=[],deviceAssignments=[],registeredDevices=[],deviceChoices=[],movements=[],stockContext={},selectedRegisteredId=null,reissueDevices=[];
   let correction=null,correctionRequest=0,correctionTimer,returnCorrection=null;
@@ -357,10 +357,17 @@
       throw failure;
     }
   }
-  async function refreshStock(){
+  async function refreshStock(retry=null){
     if(!canRead()){clearStock();return;}
     if(initialReadPending)return;
     const initialRead=!loaded;
+    const view=viewEpoch,originalTab=tab,restore=retry?captureRecoveryFocus(retry):null;
+    const ownsView=()=>config.isActive()&&view===viewEpoch&&originalTab===tab;
+    let newerDraft=false;
+    const markDraft=event=>{if(event.target.closest('#stock-panel form[data-stock-cancellable="true"]')&&
+      !returnCorrection?.form.contains(event.target)&&!issueDraft?.form.contains(event.target))newerDraft=true;};
+    if(retry)document.addEventListener('input',markDraft,true);
+    const draftStarted=()=>retry&&(newerDraft||(!ownsView()&&[...document.querySelectorAll('#stock-panel form[data-stock-cancellable="true"]')].some(config.hasStockFormChanges)));
     initialReadPending=initialRead;
     const request=++generation;loading=true;
     try{
@@ -375,6 +382,8 @@
         result=stockRead.value;reportResult=reportRead.value;
       }else [result,reportResult]=await Promise.all(reads);
       if(request!==generation||!canRead())return;
+      // A retry must not replace an ordinary form begun after the read started.
+      if(draftStarted())return;
       report=reportResult;reissueDevices=result.reissueDevices||[];items=result.items;receipts=result.receipts;changes=result.readinessChanges;issues=result.issues||[];deviceAssignments=result.deviceAssignments||[];registeredDevices=result.registeredDevices||[];deviceChoices=result.deviceChoices||[];movements=result.movements||[];loaded=true;error='';
       if(returnCorrection){returnCorrection.refreshRequired=false;returnCorrection.form.querySelector('[data-stock-feedback]').textContent='';}
       if(detail){
@@ -392,7 +401,26 @@
     }catch(failure){if(request===generation)error=failure.message;}
     finally{
       if(initialRead)initialReadPending=false;
-      if(initialRead||request===generation){loading=false;config.redraw();}
+      if(initialRead||request===generation){
+        loading=false;
+        if(draftStarted()&&report){
+          // Keep the displayed reporting selection consistent with the retained result.
+          reportDays=report.days;reportCategory=report.category||'';
+        }
+        if(!draftStarted()){
+          const newer=retry?captureNewerRecoveryControl(document.querySelector('.stock-live'),retry):null;
+          config.redraw();
+          newer?.(document.querySelector('.stock-live'));
+          if(retry&&ownsView()){
+            const target=error?document.querySelector('[data-stock-action="reload"]'):
+              document.getElementById(retry.matches('#stock-report-days,#stock-report-category')?retry.id:
+                returnCorrection?'stock-return-source':'stock-tab-'+tab);
+            restore(target);
+          }
+        }
+      }
+      if(retry)document.removeEventListener('input',markDraft,true);
+      restore?.(null);
     }
   }
   function enterStock(){
@@ -558,8 +586,8 @@
     if(action==='tab'){selectStockTab(button.dataset.tab);return;}
     if(action==='reload'){
       if(loading)return;
-      if(returnCorrection?.refreshRequired&&!correction){if(!pending)void refreshStock();return;}
-      leaveStockPage(()=>void refreshStock());return;
+      if(returnCorrection?.refreshRequired&&!correction){if(!pending)void refreshStock(button);return;}
+      leaveStockPage(()=>void refreshStock(button));return;
     }
     if(action==='cancel-handover'){if(!pending&&stockContext.handover){const deviceId=stockContext.handover.deviceId;config.cancelHandover(deviceId,()=>{stockContext={};});}return;}
     if(action==='cancel-stock'||action==='cancel-readiness'){
@@ -639,7 +667,7 @@
     }
     if(event.target.id==='stock-report-days'||event.target.id==='stock-report-category'){
       reportDays=Number(document.getElementById('stock-report-days').value);reportCategory=document.getElementById('stock-report-category').value;
-      void refreshStock();return;
+      void refreshStock(event.target);return;
     }
     if(event.target.closest('#stock-receipt-form,#stock-readiness-form,#stock-issue-form,#stock-return-form,#stock-writeoff-form,#stock-preparation-form,#stock-reissue-form'))hydrateStock();});
   document.addEventListener('reset',event=>{
@@ -840,6 +868,7 @@
   function leaveStockPage(next){
     if(pending)return;
     const finish=()=>{
+      viewEpoch++;
       correction=null;correctionRequest++;clearTimeout(correctionTimer);
       returnCorrection=null;issueDraft=null;
       next();
@@ -857,15 +886,19 @@
       tab=next;if(loaded)error='';config.redraw();document.getElementById('stock-tab-'+tab)?.focus();
     });
   }
-  async function openStockCorrection(entryId,returnForm=null){
+  async function openStockCorrection(entryId,returnForm=null,restore=null){
     const request=++correctionRequest;
     const selected=returnForm?.elements.returnSource.value;
     const result=await stockRequest('corrections/'+entryId);
     if(request!==correctionRequest||!canEdit()||(returnForm&&(!returnForm.isConnected||returnForm.elements.returnSource.value!==selected)))return;
     if(returnForm){returnCorrection={form:returnForm,refreshRequired:false,message:''};returnForm.querySelector('[data-stock-feedback]').textContent='';}
     correction=result;tab='movements';config.redraw();
-    document.querySelector('#stock-correction-details h2')?.focus();
-    document.getElementById('stock-correction-details')?.scrollIntoView({block:'start'});
+    const heading=document.querySelector('#stock-correction-details h2');
+    if(restore)restore(heading);
+    else {
+      heading?.focus();
+      document.getElementById('stock-correction-details')?.scrollIntoView({block:'start'});
+    }
   }
   function stockCorrectionValues(form){
     return {entryId:correction.entryId,version:correction.version,correctedQuantity:form.elements.correctedQuantity.value===''?null:Number(form.elements.correctedQuantity.value),reason:form.elements.correctionReason.value};
@@ -908,6 +941,7 @@
     const body=stockCorrectionValues(form),key=JSON.stringify(body);
     if(form.dataset.validatedPayload!==key){scheduleStockCorrection(form);return;}
     if(form.dataset.operationPayload!==key){form.dataset.operationId=crypto.randomUUID();form.dataset.operationPayload=key;}
+    const restore=captureRecoveryFocus(),view=viewEpoch;
     pending=true;form.dataset.saving='true';
     const controls=[...form.elements].map(control=>[control,control.disabled]);controls.forEach(([control])=>control.disabled=true);
     let saved=false;
@@ -919,17 +953,22 @@
       if(returnCorrection){
         returnCorrection.refreshRequired=true;returnCorrection.message='Correction saved. Quantities and versions have been refreshed. Review the return details before saving.';
         correction=null;correctionRequest++;tab='return';await refreshStock();
-        document.getElementById('stock-return-refresh')?.scrollIntoView({block:'center'});
+        if(config.isActive()&&view===viewEpoch&&tab==='return')
+          restore(document.querySelector(returnCorrection?.refreshRequired?'[data-stock-action="reload"]':'#stock-return-source'));
           if(canEdit())config.notify(returnCorrection?.refreshRequired
           ?'Correction saved. Reload Stock before recording a return.'
           :'Correction saved. Review the refreshed Return Equipment form.');
         return;
       }
-      correction=null;correctionRequest++;await refreshStock();
+      correction=null;correctionRequest++;
+      const refreshed=await refreshStock();
+      if(!config.isActive()||view!==viewEpoch){config.notify('Correction saved.');return;}
       try{
-        await openStockCorrection(entry);
-        config.notify('Correction saved. The original movement and subsequent history are retained.');
+        await openStockCorrection(entry,null,heading=>restore(refreshed?heading:document.querySelector('[data-stock-action="reload"]')));
+        config.notify(refreshed?'Correction saved. The original movement and subsequent history are retained.':
+          'Correction saved, but stock could not be refreshed. Reload Stock before reviewing the latest quantities.');
       }catch(_){
+        restore(document.querySelector('[data-stock-action="reload"]')||document.getElementById('stock-tab-movements'));
         config.notify('Correction saved, but the movement could not be reopened. Reload Stock and open the movement from Movement History.');
       }
     }catch(failure){
@@ -943,6 +982,7 @@
     }finally{
       pending=false;delete form.dataset.saving;controls.forEach(([control,disabled])=>{if(control.isConnected)control.disabled=disabled;});
       if(form.isConnected&&(saved||!form.dataset.validatedPayload))form.querySelector('[type="submit"]').disabled=true;
+      restore(null);
     }
   }
   document.addEventListener('input',event=>{const form=event.target.closest('#stock-correction-form');if(form&&correction)scheduleStockCorrection(form);});

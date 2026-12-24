@@ -210,8 +210,9 @@
       }
       placeEquipmentActions();
     }
-    async function refresh(){
+    async function refresh(trigger=null){
       if(loading)return;
+      const restore=trigger?captureRecoveryFocus(trigger):null;
       loading=true;controls(true);
       try{
         const next=await read();if(!root.isConnected)return;
@@ -221,7 +222,7 @@
         type.value=types.includes(previous)?previous:'';
         error.hidden=true;sections.hidden=false;controls(false);render();
       }catch(err){if(root.isConnected){data={personal:[],department:[]};Object.values(hosts).forEach(host=>host.replaceChildren());sections.hidden=true;error.hidden=false;}}
-      finally{loading=false;}
+      finally{loading=false;restore?.(root.isConnected?(error.hidden?search:trigger):null);}
     }
     function closeDetails(){++detailGeneration;if(dialog.open)dialog.close();dialog.querySelector('[data-equipment-detail-body]').replaceChildren();dialog.querySelector('[data-equipment-detail-report]').replaceChildren();}
     async function openDetails(trigger){
@@ -245,7 +246,7 @@
     }
     search.addEventListener('input',render);type.addEventListener('change',render);kind.addEventListener('change',render);
     clear.addEventListener('click',()=>{search.value=type.value=kind.value='';render();});
-    error.querySelector('[data-equipment-retry]').addEventListener('click',refresh);
+    error.querySelector('[data-equipment-retry]').addEventListener('click',event=>void refresh(event.currentTarget));
     root.addEventListener('click',event=>{
       const trigger=event.target.closest('[data-my-equipment-detail]');
       if(trigger)void openDetails(trigger);
