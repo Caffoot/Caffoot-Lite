@@ -146,9 +146,9 @@ The following permission-scoped outputs support the directory forms:
   never returns general unlinked archived Departments, Staff records or other
   Departments management information, and cannot be used for mutation.
 - `GET /api/departments` and `GET /api/departments/{id}` additionally include
-  `revision` and `canDelete`, computed by the server against current and historical Staff,
-  Device assignment and Stock associations for the Department. This is a display hint, **not** authorisation:
-  deletion still performs the original transactional association check.
+  two separate values:
+  - `revision` is a comparison value derived from the saved Department ID, name, archived status and latest audit event for that Department. It is required on existing-record changes and grants no authorisation.
+  - `canDelete` is a display hint based on current and historical Staff, Device assignment and Stock associations. It is not authorisation; deletion independently rechecks those associations under the write lock.
 - `GET /api/session` retains `can_enter_inventory` with its original meaning,
   and adds `can_enter_workspace` plus the current user's effective
   `directory_permissions` for Staff Members and Departments. The signed-in
