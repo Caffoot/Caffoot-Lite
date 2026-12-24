@@ -4,8 +4,8 @@
 
 ## Changes
 
-- When you [review several Device copies](../../how-tos/features-and-instructions/v2.3.4/Devices.md#review-several-copies-together), a catalogue change that affects their shared specifications stops the whole batch. Choose **Reload Source** to check the new details alongside your retained entries before saving.
-- When placing copies in a rack, the available position count now lines up with **Start U** on wider screens.
+- **Multiple Device Duplication:** Changes to software and server service catalogue settings that affect the new Devices now require a fresh review before creation. Existing form entries are retained.
+- **Multiple Device Duplication:** Corrected the alignment of available rack position guidance alongside the **Start U** control.
 - The [Device editor and main catalogues](../../how-tos/features-and-instructions/v2.3.4/Devices.md#server-software-and-firmware) now protect software and server services that a Device still uses. Removing an unused choice keeps its name for restoration. Both routes check for duplicate names. If a selection is archived while you edit a Device, you can review the draft without losing your other changes.
 
 ## Installation And Upgrade
