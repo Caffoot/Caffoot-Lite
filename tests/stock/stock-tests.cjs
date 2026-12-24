@@ -475,6 +475,13 @@ async function checkStock({page, context, address, python, tmp}) {
   await page.locator('[data-stock-action="report-drill"][data-status="ready"]').first().click();
   assert.equal(await page.locator('#stock-tab-inventory').getAttribute('aria-selected'), 'true');
   assert.match(await page.locator('#stock-panel').innerText(), /Dashboard selection/);
+  assert.match(await page.locator('#stock-panel').innerText(),/Dashboard selection: All Categories · Ready To Issue\./);
+  for(const [status,label] of [['held','Physically Held'],['awaiting','Awaiting Checks Or Preparation'],['issued','Currently Issued'],['all','All Stock'],['low','Items Below Minimum'],['unregistered','Unregistered Quantity Stock'],['registered','Registered Canonical Devices'],['individual','Individually Tracked IT Assets']]){
+    await page.locator('#stock-tab-overview').click();await page.locator('#stock-overview').waitFor();
+    await page.locator('[data-stock-action="report-drill"][data-status="'+status+'"]').first().click();
+    assert.ok((await page.locator('#stock-panel').innerText()).includes('Dashboard selection: All Categories · '+label+'.'),status);
+  }
+
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(() => switchTab('it-assets'));
@@ -675,6 +682,17 @@ async function checkStock({page, context, address, python, tmp}) {
   const sources=await context.request.get(address+'/api/it-assets/device-sources');
   assert.equal(sources.status(),200,await sources.text());
   assert.ok(!(await sources.json()).sources.some(source=>source.id===workstation.id));
+  const beforeReissue=await stock(),reissueChoice=beforeReissue.reissueDevices.find(row=>row.deviceId===device.id);
+  assert.equal(reissueChoice.category,'Desktop');
+  const savedBeforeReissue=await state(page);
+  await page.evaluate(()=>switchTab('it-assets'));
+  await page.locator('#stock-tab-reissue').click();
+  const reissue=page.locator('#stock-reissue-device');
+  await reissue.locator('option[value="'+device.id+'"]').waitFor({state:'attached'});
+  assert.equal(await reissue.locator('option[value="'+device.id+'"]').innerText(),device.name+' · Workstation PC');
+  assert.deepEqual(await stock(),beforeReissue);
+  assert.deepEqual(await state(page),savedBeforeReissue);
+  console.log('Registered Workstation PC offers the public Reissue label with unchanged stored type and eligibility.');
   layout.finish();
 }
 

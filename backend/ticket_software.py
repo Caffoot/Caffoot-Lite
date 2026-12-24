@@ -36,6 +36,20 @@ def employee_installed_software(connection, record):
     ))
 
 
+def recorded_software_label(key):
+    """Describe a previously recorded key without inventing a missing custom name."""
+    if key.startswith('customSoftware_'):
+        return 'Previously Recorded Software (Name Not Recorded)'
+    recorded = key.removeprefix('catalogSoftware_')
+    words = re.sub(r'([A-Z])([A-Z][a-z])', r'\g<1> \g<2>', recorded)
+    words = re.sub(r'([a-z0-9])([A-Z])', r'\g<1> \g<2>', words)
+    words = re.sub(r'[_-]+', ' ', words).strip()
+    acronyms = set('sql ip dns dhcp vpn it vm ram cpu usb os api ssh http https db nas mfa pda tms'.split())
+    return re.sub(r'[A-Za-z][A-Za-z0-9]*',
+                  lambda match: match[0].upper() if match[0].lower() in acronyms
+                  else match[0][:1].upper() + match[0][1:], words) or 'Previously Recorded Field (Name Not Recorded)'
+
+
 def _recorded_choices(connection, record, *, include_orphans):
     catalogue = json.loads(SOFTWARE_CATALOGUE.read_text(encoding='utf-8'))
     row = connection.execute(
@@ -60,7 +74,7 @@ def _recorded_choices(connection, record, *, include_orphans):
     if include_orphans:
         for key in record.keys() | details.keys():
             if key.startswith(('catalogSoftware_', 'customSoftware_')):
-                entries.setdefault(key, key.split('_', 1)[1].replace('_', ' '))
+                entries.setdefault(key, recorded_software_label(key))
     choices = [{'key': key, 'label': label} for key, label in entries.items()
                if key != OTHER_SOFTWARE_KEY and label.strip()
                and (include_orphans or label.strip().casefold() != OTHER_SOFTWARE_LABEL.casefold())

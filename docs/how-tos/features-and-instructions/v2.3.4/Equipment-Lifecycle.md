@@ -58,7 +58,7 @@ All four dates are optional. Enter a valid calendar date. Purchase Date and Orig
 
 **Example.** IT receives a batch of desktops on Monday, registers one as Ready on Tuesday and physically issues it on Wednesday. Its first-service date is Wednesday. If Equipment Lifecycle is off on Wednesday, the date is still recorded. An authorised user can see it after the feature is enabled again.
 
-**Duplicate** opens a new Device record with independent dates. The new Device starts without the source's dates, replacement override or history. **Add Device** and **Duplicate Device** have no lifecycle date fields. Use Edit Device after creating the physical record.
+Choose **Duplicate → Single Device** to open a new Device record with independent dates. The new Device starts without the source's dates, replacement override or history. The Add Device and Single Device duplication forms have no lifecycle date fields. Use Edit Device after creating the physical record.
 
 For example, AST-LAP-014 retains its original first-service date of 05/11/2026 after reissue. With a three-year Laptop lifespan, its replacement falls in 2029 rather than restarting at Sarah’s issue. The fictional purchase date is 03/11/2026 and warranty date is 15/12/2026.
 

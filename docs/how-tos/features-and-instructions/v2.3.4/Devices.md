@@ -68,6 +68,12 @@ Use a saved view to reopen a useful current filter without entering it again. A 
 5. Select another named view to load its saved filter and sort choices and remember that explicit selection. **All Devices** clears the filters and remembers All Devices. **Clear All** does the same while preserving its existing sort behaviour. A fresh session with All Devices selected starts at **Name A–Z**.
 6. Open **Manage Views** to **Rename** or **Delete** one of your views. Deletion asks for confirmation and never deletes Devices. Deleting the selected view selects All Devices and clears its active filters. Deleting another view changes neither the active filters nor selection. **Done** closes the personal list.
 
+In **Overview → Software & Services**, select a recorded software or service name to see the Devices that record it. A renamed entry shows its current catalogue name; an archived entry retains its catalogue name and identity. If an older catalogue entry no longer has a name, you may see a readable description from its older record, or **Previously Recorded Software (Name Not Recorded)** or **Previously Recorded Server Service (Name Not Recorded)**. These captions do not establish which product was installed; different records can have the same caption. Check the matching Devices and actual installations before changing their records.
+
+![Software & Services chart with Microsoft SQL Server, renamed and recorded-only choices, and archived software on Reception-PC.](screenshots/device-software-services-recorded-labels-desktop-light.png)
+
+*This fictional inventory shows two Devices recording Microsoft SQL Server and separate unnamed software records. Select the corresponding chart row to inspect its matching Devices; identical missing-name captions do not establish that the applications are the same.*
+
 Filters you set yourself or open from the Dashboard or another screen are temporary. When you open a filtered list from another screen, it shows **Temporary Filters** instead of restoring your saved view. When you return to Device Inventory normally, Caffoot Lite restores the last saved view you selected. Temporary changes do not update a saved view or remember a new selection until you explicitly choose an action above.
 
 For example, save **Office Workstations** using Workstation PC and Office. Search for a fictional serial during this visit to narrow it temporarily. Choose Update View only if that serial should become part of the saved configuration. Save As New View instead keeps Office Workstations available unchanged. Another account must make its own view, even on the same computer.
@@ -148,13 +154,13 @@ Previously recorded direct rack placements can be managed through Network Racks 
 
 **Duplicate → Single Device** keeps a current mounting choice and starts with the Device Type’s default if the original uses a retired value.
 
-- A copy of a directly rack-mounted printer or scanner starts with **On A Desk** and no rack placement.
-- A copy of an unlinked **Tabletop / Shelf Mounted** Device starts with the current default.
-- A copy of a Device linked to a rack shelf keeps the shelf association, except for laptops and tablets.
+- When you choose **Single Device** for a directly rack-mounted printer or scanner, the new Device starts with **On A Desk** and no rack placement.
+- For an unlinked **Tabletop / Shelf Mounted** Device, the new Device starts with the current default.
+- If the source Device is linked to a rack shelf, the new Device keeps the shelf association, except for laptops and tablets.
 - New or duplicated laptops and tablets have no rack or shelf association.
 - Virtual Machines retain **Not Applicable**.
 
-Check or change the copy’s mounting before selecting **Save Device**. The original Device keeps its recorded mounting.
+Check or change the new Device’s mounting before selecting **Save Device**. The original Device keeps its recorded mounting.
 
 ### Network Racks And Virtual Machines
 
@@ -315,19 +321,23 @@ You need Devices Edit. In **Device Details**, select **Duplicate**, then choose 
 
 ![The Duplicate action in Device Details offers Single Device and Multiple Devices without opening another dialog.](../v2.3.2/screenshots/device-details-duplicate-actions-desktop-light.png)
 
-### Create One Copy In The Existing Editor
+<a id="create-one-copy-in-the-existing-editor"></a>
 
-Choose **Single Device** to use the established full Device editor. Supply a unique Device Name and, if recording an address, a unique unused Primary IP. The copied name, serial number and IP are cleared. In **Networking**, select **Add IP Address** to record a new ordinary address without adding a named interface. Hardware Port Groups are independent of addressing. Review the new record's placement, host and other copied details. Choose **Save Device** to create it or **Back To Details** and discard changes to leave the source unchanged. The existing single-copy defaults and validation are retained.
+### Duplicate A Single Device In The Existing Editor
 
-### Review Several Copies Together
+Choose **Single Device** to use the established full Device editor. Supply a unique Device Name and, if recording an address, a unique unused Primary IP. The copied name, serial number and IP are cleared. In **Networking**, select **Add IP Address** to record a new ordinary address without adding a named interface. Hardware Port Groups are independent of addressing. Review the new record's placement, host and other copied details. Choose **Save Device** to create it or **Back To Details** and discard changes to leave the source unchanged. The existing Single Device defaults and validation apply.
+
+<a id="review-several-copies-together"></a>
+
+### Review Multiple Devices Together
 
 1. Choose **Multiple Devices**. Read the source name and **Shared Specifications**. These are read-only: type, applicable hardware/software, storage, interfaces and active VM drives come from the source. Correct shared specifications in the source's ordinary editor before starting again if needed.
 2. Enter **Number Of Duplicated Devices Required**, a whole number from 1 to 50. It starts at 1. Choose **Review Devices** to open that many rows. No records have been created.
-3. Enter each required **Device Name**, optional **Serial Number** and **Location**. The fields share one row on a wide screen and stack on a narrow one. Names and supplied nonblank serials must be different within the batch and from saved Devices, ignoring surrounding spaces and case. Blank serials remain optional. These checks apply to multiple-copy batches and do not change ordinary editing or Single Device duplication.
-4. Open each row's **Device Details** disclosure for its conditional fields. Choose an allowed **Mounting Method**. For rack-mounted rows, choose the rack, face and **U Height** first, then select an available **Start U**. For a vertical PDU, also choose its side rail and vertical span. If the selected position becomes unavailable, choose another before reviewing. Shelf-mounted rows need an actual shelf. Source rack/shelf/face/U/rail placement is never preselected. Rows are checked against saved occupants and each other.
-5. Each VM row requires an explicit **Device Status** of **Powered On** or **Powered Off**, initially unselected. Review its eligible **Physical Hypervisor Host**. Power is not inferred from the host or copied from the source. Physical copies start **Active**. VM rows cannot receive physical rack placement.
-6. For one managed IPv4 address, select **Subnet** in the row’s details. Use **Choose An Available IP Address** or enter **Primary IP** yourself. Suggestions exclude addresses already saved or entered for another copy. Selecting a suggestion fills the draft only; it does not reserve an address. Use **Add IP Address** for additional addresses or to record an ordinary address when the source has named interfaces. For an additional managed address, select **Managed Subnet**. Choose **DHCP Assigned** only if known. The existing address review safeguards apply. Shared named interface specifications and Hardware Port Groups remain read-only; groups do not require an IP address or a named interface. Source addresses, MAC, DHCP/subnet selection and WAN/provider/circuit details are not copied. An address is optional for otherwise valid copies.
-7. Choose **Review Devices** again. Correct any highlighted fields; feedback remains beside each invalid field until corrected or checked again, including when you edit a different copy. Check every new name, location, status, host, placement and address, and the total. **Back** returns to the rows with drafts retained; a further Back returns to the number choice. Reducing the count omits later rows from creation. Only **Create Devices** saves the confirmed batch.
+3. Enter each required **Device Name**, optional **Serial Number** and **Location**. The fields share one row on a wide screen and stack on a narrow one. Names and supplied nonblank serials must be different within the batch and from saved Devices, ignoring surrounding spaces and case. Blank serials remain optional. These checks apply to **Multiple Devices**. They do not change ordinary editing or **Single Device** duplication.
+4. Open **Device 1 Details**, **Device 2 Details** and so on for each row’s conditional fields. Choose an allowed **Mounting Method**. For rack-mounted rows, choose the rack, face and **U Height** first, then select an available **Start U**. For a vertical PDU, also choose its side rail and vertical span. If the selected position becomes unavailable, choose another before reviewing. Shelf-mounted rows need an actual shelf. Source rack/shelf/face/U/rail placement is never preselected. Rows are checked against saved occupants and each other.
+5. Each VM row requires an explicit **Device Status** of **Powered On** or **Powered Off**, initially unselected. Review its eligible **Physical Hypervisor Host**. Power is not inferred from the host or copied from the source. New physical Devices start **Active**. VM rows cannot receive physical rack placement.
+6. For one managed IPv4 address, select **Subnet** in the row’s details. Use **Choose An Available IP Address** or enter **Primary IP** yourself. Suggestions exclude addresses already saved or entered for another row. Selecting a suggestion fills the draft only; it does not reserve an address. Use **Add IP Address** for additional addresses or to record an ordinary address when the source has named interfaces. For an additional managed address, select **Managed Subnet**. Choose **DHCP Assigned** only if known. The existing address review safeguards apply. Shared named interface specifications and Hardware Port Groups remain read-only; groups do not require an IP address or a named interface. Source addresses, MAC, DHCP/subnet selection and WAN/provider/circuit details are not copied. An address is optional for an otherwise valid new Device.
+7. Choose **Review Devices** again. Correct any highlighted fields; feedback remains beside each invalid field until corrected or checked again, including when you edit a different row. Check every new name, location, status, host, placement and address, and the total. **Back** returns to the rows with drafts retained; a further Back returns to the number choice. Reducing the count omits later rows from creation. Only **Create Devices** saves the confirmed batch.
 8. Choose **Create Devices**. Caffoot Lite saves all the Devices, their related records and their audit history together. If any row fails, nothing in the batch is saved. Your names, serial numbers and other draft entries remain available. Read the error, correct it and review again. If a historical specification is invalid for a new Device, correct it in the source's normal editor before copying.
 
 ![Training Switch A at U3 in Rack A, with 39 available starting positions shown beside Start U and the Management subnet selected.](screenshots/multiple-device-duplicate-rack-position-desktop-light.png)
@@ -336,17 +346,29 @@ Choose **Single Device** to use the established full Device editor. Supply a uni
 
 **Cancel**, the close icon and Escape use the existing changed-draft confirmation. They create nothing.
 
-If the source changes or is deleted, Caffoot Lite stops the whole batch. This can also happen when a [catalogue change](#maintain-equipment-catalogue-choices) affects the software or server services the copies would inherit. For example, someone might change a software title so it applies only to laptops while you are reviewing desktop copies. The original Device still records the software.
+### Recover When The Source Changes
 
-Choose **Reload Source** and wait for the updated details. **Back** cannot skip this step. Check **Shared Specifications** and the names, serial numbers and other choices retained in each row. If the source is no longer available, cancel the batch. Otherwise, choose **Review Devices** and confirm with **Create Devices** only when the new details are correct.
+If the source changes or is deleted while you are reviewing **Multiple Devices**, **Create Devices** is rejected. Nothing in the batch is created. This can also happen when a [catalogue change](#maintain-equipment-catalogue-choices) affects the software or server services the new Devices would inherit. For example, a software title may become available only to laptops while you are reviewing new Workstation PCs. The original Device still records the software.
 
-Compatible per-row addresses, MAC addresses, DHCP choices and WAN inputs remain. If an interface specification changes, its previous inputs remain visible under **Network Inputs Need Review** but are not applied to the changed interface. Review and re-enter applicable inputs in that row’s details. Address approvals are checked again before final confirmation.
+1. Read the message below the reviewed details. The **Reload Source** button appears at the bottom of the dialogue, beside **Create Devices**. **Back** and **Create Devices** are disabled.
+2. Choose **Reload Source** to retrieve the current source. If the source is no longer available, choose **Cancel**. Confirm discarding unsaved changes if prompted.
+3. When the rows return, check **Shared Specifications** and your retained entries. If **Network Inputs Need Review** appears, re-enter any applicable details in that row. Choose **Review Devices**, then **Create Devices** only when everything is correct.
+
+![Duplicate Multiple Devices confirmation shows a source change rejection with Back and Create Devices unavailable and Reload Source beside them.](screenshots/multiple-device-duplication-reload-source-desktop-light.png)
+
+*In this example, a software catalogue change made the shared specifications out of date while two new VMs were being reviewed. Create Devices was rejected. Reload Source appears at the bottom of the dialogue; your entries remain but must be reviewed again.*
+
+<!-- Screenshot provenance: application revision 60ea863da080a1952e77c987af0c846e70eb2605, isolated fictional inventory, Chromium 151.0.7922.34, 1440 × 950 desktop Light Mode, 24 December 2026. Actual HTTP 409 after software catalogue applicability changed while two new VMs were awaiting confirmation. -->
+
+Compatible per-row addresses, MAC addresses, DHCP choices and WAN inputs remain. If an interface specification changes, **Network Inputs Need Review** shows the previous inputs using the same address and WAN terms as the editor. The inputs are not applied to changed interfaces. Review and re-enter the applicable inputs in that row’s details. Address approvals are checked again before final confirmation.
+
+If the source cannot be loaded when first choosing **Multiple Devices**, read the message in the Duplicate menu. Reload the inventory and select an available Device before starting again.
 
 If completion is uncertain after a network failure, keep the dialogue open and retry **Create Devices**. This retries the same request without creating a second batch. If that retry returns a row error, correct the affected field and review the rows again before selecting Create Devices. The next submission uses the corrected details. Current permissions are checked again, including permissions revoked since the first successful save. Resolve access problems with an administrator. If you no longer have access, retrying will not reveal the saved Devices. Do not start a separate new batch merely because the first response was lost.
 
-For example, create two fictional Switch copies named `Training Switch A` and `Training Switch B`. They share the recorded port specifications, but require their own placement and any deliberately entered addressing. Their optional serials can both be blank. Two VM copies instead require an explicit power status for each, even if the source VM is Powered Off.
+For example, create two new fictional Switches named `Training Switch A` and `Training Switch B`. They share the recorded port specifications, but require their own placement and any deliberately entered addressing. Their optional serials can both be blank. Two new VMs instead require an explicit power status for each, even if the source VM is Powered Off.
 
-Each copy has its own storage, interfaces and drives. Its pool and port links refer to records in that copy, not records in the original. Current firmware platform/version fields, ordinary NAS storage specifications and Tape Drive counts are included. Missing recorded capacities remain missing; historical aggregate capacities are not converted into new drives. Per-device licences, custody, supplier/lifecycle/stock links, notes, photos, credentials, history, tickets, honeypot designation and edit reservations are not copied. The original Device and its children remain unchanged.
+Each new Device has its own storage, interfaces and drives. Its pool and port links refer to records in that Device, not records in the original. Current firmware platform/version fields, ordinary NAS storage specifications and Tape Drive counts are included. Missing recorded capacities remain missing; historical aggregate capacities are not converted into new drives. Per-device licences, custody, supplier/lifecycle/stock links, notes, photos, credentials, history, tickets, honeypot designation and edit reservations are not copied. The original Device and its children remain unchanged.
 
 ## Remove Or Retire A Device
 
@@ -376,7 +398,7 @@ You need **Devices Edit**. First record a physical **Server** and, on **General*
 
 ![Virtual Machine Networking shows a fictional address assigned to Virtual Adapter 1.](../v2.3.2/screenshots/virtual-machine-numbered-network-adapter-desktop-light.png)
 
-Use **Add Virtual Drive** for each drive. For example, name the system drive and enter **1.5 TB**; add a second drive of **64 GB**. The known total uses decimal units (1 TB = 1,000 GB). Leave capacity blank if you do not know it; those drives are counted separately. If present, **Historical Virtual Disk Capacity** appears below the resource row. The recorded value may represent GB, a drive count or have an unknown meaning. It is not converted to a new drive. VMs do not have a physical **Hardware** tab. In **Device Details → Overview**, check **Allocated Virtual Hardware** for the recorded drives and resources.
+Use **Add Virtual Drive** for each drive. For example, name the system drive and enter **1.5 TB**; add a second drive of **64 GB**. The known total uses decimal units (1 TB = 1,000 GB). Leave capacity blank if you do not know it; those drives are counted separately. If present, the historical disk value appears below the resource row. It may represent GB, a drive count or have an unknown meaning. It is not converted into a new drive. VMs do not have a physical **Hardware** tab. In **Device Details → Overview**, check **Allocated Virtual Hardware** for the drives and resources. The historical value is labelled **Historical Recorded Virtual Disk Capacity (GB, Drive Count Or Meaning Unknown)**; the same qualification applies when it appears in a previous configuration in **History**.
 
 ![Virtual Machine General tab showing vCPU Count, Allocated RAM, Virtual Network Adapters and two Virtual Drive rows.](../v2.3.3/screenshots/virtual-machine-vcpu-count-desktop-light.png)
 
@@ -475,7 +497,7 @@ Software already saved on this Device remains checked under **Previously recorde
 
 Changing device type or virtual purpose refreshes the related OS, version, software and hardware choices straight away. Incompatible new standard OS/version choices are cleared; saved historical values and Custom entries remain available. Previously recorded values are marked for review and remain until you deliberately replace or remove them. Changing an OS edition or hosting product starts its version choice afresh. Cancel leaves the saved device unchanged.
 
-When adding a physical Device, selecting a Rack can suggest its recorded **Location** from the [shared list](#shared-locations). This does not save the Device draft. You can choose a different area, and later Rack selections will not overwrite that choice. Moving an existing Device keeps its saved Location, and **Duplicate Device** starts with the copied area. If the Rack has no recorded area, choose one normally.
+When adding a physical Device, selecting a Rack can suggest its recorded **Location** from the [shared list](#shared-locations). This does not save the Device draft. You can choose a different area, and later Rack selections will not overwrite that choice. Moving an existing Device keeps its saved Location, and **Duplicate → Single Device** starts with the copied area. If the Rack has no recorded area, choose one normally.
 
 Use the labelled × control or **Close** to leave read-only details. Escape also closes the view and returns keyboard focus to the control that opened it.
 

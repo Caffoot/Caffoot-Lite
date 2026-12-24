@@ -276,5 +276,23 @@ async function checkDashboard(session) {
   layout.finish();
 }
 
+async function checkActivityPublicLabels({page,context,address}) {
+  const session=await(await context.request.get(address+'/api/session')).json();
+  for(const feature of ['suppliers','equipment_lifecycle','it_assets']){
+    const response=await context.request.post(address+'/api/settings/features',{headers:{Origin:address,'X-CSRF-Token':session.csrf_token},data:{feature,enabled:true}});
+    assert.equal(response.status(),200,await response.text());
+  }
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+  const before=await state(page);
+  await page.evaluate(()=>switchTab('dashboard'));
+  await page.getByRole('tab',{name:'Activity & Alerts'}).click();await waitForDashboardTab(page,'activity');
+  for(const label of ['Suppliers','Equipment Lifecycle','IT Assets'])assert.ok((await page.locator('.db-slimrow').allTextContents()).some(text=>text.includes('Updated Settings '+label)),label);
+  assert.equal(await page.locator('.db-slimrow').filter({hasText:/it_assets|equipment_lifecycle/}).count(),0);
+  await page.evaluate(()=>switchTab('audit'));
+  for(const label of ['Suppliers','Equipment Lifecycle','IT Assets'])assert.ok((await page.locator('#main-content').innerText()).includes(label),label);
+  assert.deepEqual(await state(page),before);
+  console.log('Actual feature-setting audit events use recorded public names on Dashboard and Audit Trail; original stored history unchanged.');
+}
+module.exports.checkActivityPublicLabels=checkActivityPublicLabels;
 module.exports.runNative = () => run(checkNativeDashboard);
-if (require.main === module) run(checkDashboard).catch(error => {console.error(error); process.exitCode = 1;});
+if (require.main === module) run(checkDashboard).then(()=>run(checkActivityPublicLabels)).catch(error => {console.error(error); process.exitCode = 1;});

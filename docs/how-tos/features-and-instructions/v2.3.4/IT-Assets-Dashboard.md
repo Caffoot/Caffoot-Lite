@@ -66,7 +66,7 @@ For example, fictional Harbour View Library currently holds 18 keyboards. A writ
 
 With the required Devices access:
 
-1. Choose a current-state card or category row to open the corresponding filtered stock or current-assignment view.
+1. Choose a current-state card or category row to open the corresponding filtered stock or current-assignment view. Check the **Dashboard selection** description for the category and the selected stock state before acting on the results.
 2. Choose **View Stock** under an awaiting-checks attention item to inspect the equipment needing work.
 3. Choose **View Movement History** under **Stock Movements**, or the **Written Off** card, to inspect permitted history for the selected period.
 4. In **Recent Activity**, choose **View Movement** for the exact entry.

@@ -296,13 +296,22 @@ class DeviceDuplicationTests(unittest.TestCase):
         with self.assertRaises(PermissionError):duplicate_devices(self.database,self.owner,'0'*64,payload)
         self.assertEqual(before,self.snapshot())
         changed=copy.deepcopy(payload);changed['sourceFingerprint']='changed'
-        with self.assertRaises(DuplicationConflict):self.save(changed)
+        with self.assertRaisesRegex(DuplicationConflict,r'^The source changed\.$'):self.save(changed)
+        self.assertEqual(before,self.snapshot())
+        with self.assertRaisesRegex(DuplicationRowError,r'^New physical Devices start as Active\.$'):
+            self.save(self.request(status='Maintenance'))
+        self.assertEqual(before,self.snapshot())
         result=self.save(payload);before=self.snapshot()
         self.database.execute("DELETE FROM inventory_devices WHERE id='source'");self.database.commit()
         self.assertEqual(self.save(payload),result)
         after=self.snapshot();self.assertEqual(len(after),len(before)-1)
         self.assertEqual(self.save(payload),result);self.assertEqual(after,self.snapshot())
-        with self.assertRaises(DuplicationConflict):self.save(dict(payload,sourceRevision=99))
+        with self.assertRaisesRegex(DuplicationConflict,r'^This operation identifier was already used\.$'):
+            self.save(dict(payload,sourceRevision=99))
+        with self.assertRaisesRegex(DuplicationConflict,r'^The source Device is unavailable\.$'):self.preview()
+        with self.assertRaisesRegex(DuplicationConflict,r'^The source Device is unavailable\.$'):
+            self.save(dict(payload,operationId=str(uuid4())))
+        self.assertEqual(after,self.snapshot())
         self.database.execute("UPDATE organisation_features SET enabled=0 WHERE feature='devices'");self.database.commit()
         before=self.snapshot()
         with self.assertRaises(PermissionError):self.save(payload)

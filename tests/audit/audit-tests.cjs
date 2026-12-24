@@ -191,6 +191,9 @@ async function checkAudit({page, context, address}) {
       recordSubject:{kind:'Rack Accessory',id:'acc-shelf',name:'rack-archive · Shelf U4 (Front)'},
       before:{type:'shelf',rackId:'rack-archive',face:'front',startU:4}})
   ];
+  const previousPlacement=presentationEvent({kind:'Device',label:'Fictional Historical Device',recordSubject:{kind:'Device',id:'historical-device',name:'Fictional Historical Device'},
+    fields:['type','mountType','rackSide'],before:{type:'Desktop',mountType:'Desktop',rackSide:'left'},
+    after:{type:'Server - Physical',mountType:'Under-Desk Mounted',rackSide:'right'}});
   const staff = presentationEvent({kind:'Staff Member',label:'fictional-staff-reference',recordSubject:undefined,
     fields:['Active'],before:{Active:true},after:{Active:false}});
   staff.reason='Staff directory updated';
@@ -207,7 +210,7 @@ async function checkAudit({page, context, address}) {
   allocation.reason='Initial equipment allocation';
   const movement = presentationEvent({kind:'IT Assets',action:'Issued',label:'Equipment',recordSubject:undefined,
     fields:['Stock Movement'],after:{movementId:18}});
-  const presentationEvents=JSON.parse(JSON.stringify([...samples,staff,setting,feature,batch,allocation,movement]));
+  const presentationEvents=JSON.parse(JSON.stringify([...samples,staff,setting,feature,batch,allocation,movement,previousPlacement]));
   await page.route('**/api/inventory/state',async route=>{
     const response=await route.fetch(), inventory=await response.json();
     await route.fulfill({response,json:{...inventory,changeHistory:presentationEvents}});
@@ -254,6 +257,12 @@ async function checkAudit({page, context, address}) {
     if(forbidden)assert.doesNotMatch(visible,forbidden);
     await page.keyboard.press('Escape');
   }
+  await rows.filter({hasText:'Fictional Historical Device'}).getByRole('button',{name:'View Details'}).click();
+  const placement=page.getByRole('dialog');
+  assert.match(await placement.innerText(),/Type\s+Workstation PC\s+Server\s+Mount Type\s+Free Standing\s+Under A Desk\s+Side Rail\s+Left\s+Right/);
+  await placement.getByText('Technical Details',{exact:true}).click();
+  assert.match(await placement.locator('details').innerText(),/Type\s+Desktop\s+Server - Physical\s+Mount Type\s+Desktop\s+Under-Desk Mounted\s+Side Rail\s+left\s+right/);
+  await page.keyboard.press('Escape');
   const values=await page.evaluate(()=>{
     const staffRow={kind:'Staff Member'};
     const source=(id,name)=>({roles:[{id,name}],sections:{Devices:{sources:[{roleId:id,level:'read'}]}}});

@@ -211,6 +211,25 @@ class DeviceTests(unittest.TestCase):
         self.reject_unchanged(ReviewedInventoryConflict, self.reservations.save, self.database, self.owner,
                               record['id'], self.reserve(record['id']), record)
 
+    def test_recorded_only_ticket_software_names_preserve_keys_and_visibility(self):
+        record = self.device('historical-software')
+        record['typeDetails'] = {'catalogSoftware_microsoft_sql_server': True,
+                                 'catalogSoftware_retired_sql_tool': True,
+                                 'customSoftware_random_a123': True, 'MicrosoftOffice': True}
+        self.database.execute('UPDATE inventory_devices SET record_json=? WHERE id=?',
+                              (json.dumps(record), record['id']))
+        self.database.commit()
+        before = list(self.database.iterdump())
+        self.assertEqual(dict((item['key'], item['label']) for item in
+                              ticket_software_choices(self.database, record['id'])),
+                         {'catalogSoftware_microsoft_sql_server': 'Microsoft SQL Server',
+                          'catalogSoftware_retired_sql_tool': 'Retired SQL Tool',
+                          'customSoftware_random_a123': 'Previously Recorded Software (Name Not Recorded)',
+                          'MicrosoftOffice': 'Microsoft Office', 'other': 'Other / Not Listed'})
+        self.assertEqual(employee_installed_software(self.database, record),
+                         ['Microsoft Office', 'Microsoft SQL Server'])
+        self.assertEqual(list(self.database.iterdump()), before)
+
     def test_optional_physical_hardware_preserves_history_and_rejects_invalid_saves(self):
         from backend.device_hardware import HARDWARE_CHOICES, HARDWARE_NUMBERS, validate_device_hardware
         for key, (kind, choices) in HARDWARE_CHOICES.items():
