@@ -169,5 +169,101 @@ async function checkRecoveryFocus({page,context,address}) {
   assert.equal(await page.locator('#stock-report-days').inputValue(),'30');
   console.log('Loaded Stock delayed retry leaves the newer receipt draft and its focus intact, without mixing report periods.');
 }
-if(require.main===module)run(checkRecoveryFocus).catch(error=>{console.error(error);process.exitCode=1;});
+// A directory retry shares its read with the other directory. If its view changes,
+// the currently focused Retry belongs to the new view, not the old button.
+async function checkDirectoryTransition({page,address,context}){
+  const session=await (await context.request.get(address+'/api/session')).json();
+  const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  const departmentResponse=await context.request.post(address+'/api/departments',{headers,data:{name:'Fictional Recovery Department'}});
+  assert.equal(departmentResponse.status(),200,await departmentResponse.text());
+  const {department}=await departmentResponse.json();
+  const staffResponse=await context.request.post(address+'/api/staff-members',{headers,data:{firstName:'Fictional',lastName:'Recovery Person',departmentId:department.id}});
+  assert.equal(staffResponse.status(),200,await staffResponse.text());
+  const directorySnapshot=async()=>Promise.all(['/api/staff-members','/api/departments'].map(async path=>{
+    const response=await context.request.get(address+path);assert.equal(response.status(),200);return response.json();
+  }));
+  const initialRecords=await directorySnapshot();
+  const go=tab=>page.evaluate(tab=>switchTab(tab),tab);
+  const selector='.staff-live [data-staff-action="directory-retry"]';
+  const endpoints=['/api/staff-members','/api/staff-members/department-choices','/api/departments'];
+  const results=[];
+  async function exercise(from,to,path,success,width,theme,sidebar){
+    await page.setViewportSize({width,height:width===1440?950:844});
+    let attempts=0,writes=0,release,started,completed;
+    const reads=Object.fromEntries(endpoints.map(path=>[path,0]));
+    const held=new Promise(r=>release=r),seen=new Promise(r=>started=r),finished=new Promise(r=>completed=r);
+    const match=url=>url.pathname===path;
+    const track=request=>{
+      const route=new URL(request.url()).pathname;
+      if(endpoints.includes(route)&&request.method()==='GET')reads[route]++;
+      if(endpoints.includes(route)&&request.method()!=='GET')writes++;
+    };
+    const handler=async route=>{
+      if(route.request().method()!=='GET')return route.continue();
+      attempts++;
+      if(attempts===1)return route.fulfill({status:503,json:{error:'Fictional initial directory failure'}});
+      const response=success?await route.fetch():null;
+      if(response)assert.equal(response.status(),200);
+      started();await held;
+      if(success)await route.fulfill({response});
+      else await route.fulfill({status:503,json:{error:'Fictional delayed directory failure'}});
+      completed();
+    };
+    page.on('request',track);await page.route(match,handler);
+    try{
+      await page.goto(address+'/inventory#dashboard');await page.reload();
+      await page.locator('#app[aria-busy="false"]').waitFor();
+      await page.evaluate(theme=>caffootSetTheme(theme),theme);
+      await go(from);
+      const retry=page.locator(selector);await retry.waitFor();
+      await retry.focus();await page.keyboard.press('Enter');await seen;
+      await page.evaluate(()=>{window.originalDirectoryRetry=document.querySelector('.staff-live [data-staff-action="directory-retry"]');});
+      await go(to);await retry.waitFor();
+      assert.ok(await retry.evaluate(el=>el!==window.originalDirectoryRetry&&!window.originalDirectoryRetry.isConnected));
+      assert.ok(await retry.isEnabled());
+      await retry.scrollIntoViewIfNeeded();await retry.focus();
+      assert.ok(await retry.evaluate(el=>{const r=el.getBoundingClientRect();return el===document.activeElement&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}));
+      // Pressing the new Retry while the shared request is still pending does not
+      // start an overlapping read. Ordinary newer sidebar focus must also stay put.
+      await page.keyboard.press('Enter');
+      const nav=page.locator('#sidebar [data-tab="dashboard"]');
+      if(sidebar)await nav.focus();
+      else assert.ok(await retry.evaluate(el=>el===document.activeElement));
+      await page.evaluate(()=>{window.currentDirectoryRoot=document.querySelector('.staff-live');});
+      release();await finished;
+      await page.waitForFunction(()=>!window.currentDirectoryRoot.isConnected);
+      const target=sidebar?nav:success?page.locator('.staff-live h1'):retry;
+      await target.waitFor();
+      const result=await target.evaluate(el=>{
+        const surface=node=>{for(;node;node=node.parentElement){const colour=getComputedStyle(node).backgroundColor;if(colour!=='rgba(0, 0, 0, 0)')return colour;}return 'rgb(255, 255, 255)';};
+        const lum=value=>value.match(/[\d.]+/g).slice(0,3).map(Number).map(c=>c/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4).reduce((sum,c,i)=>sum+c*[.2126,.7152,.0722][i],0);
+        const ratio=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
+        const css=getComputedStyle(el);
+        return {focused:el===document.activeElement,focusVisible:el.matches(':focus-visible'),actual:document.activeElement.tagName,actualId:document.activeElement.id,outline:css.outlineWidth,visible:el.getClientRects().length>0,textRatio:ratio(css.color,surface(el)),focusRatio:ratio(css.outlineColor,surface(el.parentElement))};
+      });
+      if(success){
+        assert.equal(await page.locator('.staff-live h1').innerText(),to==='staff'?'Staff Members':'Departments');
+        await page.locator('.staff-live').getByText(to==='staff'?'Fictional Recovery Person':'Fictional Recovery Department',{exact:true}).first().waitFor();
+        assert.equal(await retry.count(),0);
+      }else assert.ok(await retry.isVisible()&&await retry.isEnabled());
+      assert.deepEqual(reads,Object.fromEntries(endpoints.map(path=>[path,2])));
+      assert.equal(attempts,2);assert.equal(writes,0);
+      results.push({...result,from,to,success,width,theme,sidebar});
+      console.log('Directory transition '+JSON.stringify(results.at(-1))+'; reads '+JSON.stringify(reads)+'; writes '+writes);
+    }finally{release();await page.unroute(match,handler);page.off('request',track);}
+  }
+  for(const [from,to,path] of [['staff','departments','/api/staff-members'],['departments','staff','/api/departments']]){
+    for(const success of [false,true]){
+      for(const width of [1440,390,320])for(const theme of ['light','dark'])
+        await exercise(from,to,path,success,width,theme,false);
+      await exercise(from,to,path,success,390,'light',true);
+    }
+  }
+  assert.equal(results.length,28);
+  assert.deepEqual(results.filter(result=>!result.focused||!result.visible||!result.focusVisible||parseFloat(result.outline)<=0||result.textRatio<4.5||result.focusRatio<3),[],'Current directory retry or heading retains visible focus; newer sidebar focus is preserved.');
+  assert.deepEqual(await directorySnapshot(),initialRecords,'All saved Staff and Department records remain unchanged.');
+  console.log('Cross-directory retry: all 28 cases preserved focus, shared data and read counts; no directory writes.');
+}
+if(require.main===module)run(checkRecoveryFocus).then(()=>run(checkDirectoryTransition)).catch(error=>{console.error(error);process.exitCode=1;});
 module.exports.checkRecoveryFocus=checkRecoveryFocus;
+module.exports.checkDirectoryTransition=checkDirectoryTransition;
