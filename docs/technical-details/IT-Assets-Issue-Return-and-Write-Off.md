@@ -10,7 +10,7 @@
 
 Entries snapshot the original specifications, recipient and unit identity. Their IDs anchor later partial returns. The closing movement and attributed audit commit together. Actor-scoped operation digests allow identical retries and reject changed requests reusing the reference.
 
-`showStockIssueConfirmation` displays the selected equipment, quantity and actual recipient before `submitStockCirculation` writes. Back To Edit preserves the form and reviewed version. The pending guard prevents simultaneous submission. Editing the payload obtains a fresh operation reference; a lost-response retry retains the original. Rejection preserves entries and reports the server explanation.
+`showStockIssueConfirmation` displays the selected equipment, quantity and actual recipient before `submitStockCirculation` writes. Back To Edit preserves the form and reviewed version. The pending guard prevents simultaneous submission. Editing the payload obtains a fresh operation reference; a lost-response retry retains the original. Rejection preserves entries and reports the server explanation. The existing guarded date conversion in `stock_circulation.py` retains its field-specific messages and action-specific date limits. For direct handover, `showStockFormFeedback` also maps Date Reassigned feedback to its visible date control, preserving the recipient, checks and note until a successful save.
 
 ## Return Equipment
 

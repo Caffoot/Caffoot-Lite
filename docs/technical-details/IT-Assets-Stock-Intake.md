@@ -17,7 +17,7 @@ Receipt and readiness use [stock_intake.py](../../backend/stock_intake.py), the 
 
 ## Receipt And Readiness
 
-`receive_stock` validates positive whole quantity, receipt date, checks, optional Supplier text and either new specifications or the selected configuration. Individually tracked receipts contain exactly one unit with optional serial/tag. All quantities and accumulated totals stay within JavaScript's safe integer range.
+`receive_stock` validates positive whole quantity, receipt date, checks, optional Supplier text and either new specifications or the selected configuration. The date must be a string containing a real calendar date in canonical ISO YYYY-MM-DD format. Invalid or non-canonical values return `Enter a valid Date Received` before the receipt can publish its item, movement or audit facts. Ordinary receipt dates retain their existing business rules. Individually tracked receipts contain exactly one unit with optional serial/tag. All quantities and accumulated totals stay within JavaScript's safe integer range.
 
 The receipt first publishes Awaiting Checks entries. Explicit readiness can append a separate transfer into Ready in the same transaction; Ready cannot exceed the receipt and requires both receipt checks. Original receipt specifications and identifiers are snapshots. Failure rolls back item/unit creation, movements and audit together.
 
@@ -25,7 +25,7 @@ The receipt first publishes Awaiting Checks entries. Explicit readiness can appe
 
 ## Interface Journey And Projections
 
-IT Assets navigation opens the stock module, which retrieves the protected projection and renders stock cards, tabular inventory, receipt history and forms. Receive Stock builds the payload only on submission; cancellation does not persist it. Success reloads server data. Rejection retains the form and displays the server explanation. Pending guards and retained operation references prevent duplicate submissions/retries becoming extra receipts.
+IT Assets navigation opens the stock module, which retrieves the protected projection and renders stock cards, tabular inventory, receipt history and forms. Receive Stock builds the payload only on submission; cancellation does not persist it. Success reloads server data. Rejection retains the form and displays the server explanation. `showStockFormFeedback` associates a rejected Date Received message with the visible UK date control, places it inside that field’s wrapper and focuses the control; correcting the field removes its server error. Pending guards and retained operation references prevent duplicate submissions/retries becoming extra receipts.
 
 The module receives the application's existing rights, modal, notification and navigation callbacks through configuration. It clears cached stock when access is denied. Both themes use shared component styles plus [stock.css](../../interface/styles/stock.css).
 

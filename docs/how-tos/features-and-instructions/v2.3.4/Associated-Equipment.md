@@ -98,6 +98,14 @@ Direct reassignment records a prepared Device moving from its current holder str
 6. Choose **Confirm Ready And Reassign** as the explicit confirmation that the Device is ready for its new holder.
 7. Check the new current holder and dated **Reassigned** entry in **Assignment History**. The old assignment closes, the new assignment opens and the same Device identity remains.
 
+If the submitted date is rejected, **Date Reassigned** is outlined in red with an explanation below it. Correct the date, check the retained recipient, preparation checks and note, then choose **Confirm Ready And Reassign** again. The rejected request leaves the current holder and its history unchanged.
+
+![Direct reassignment showing the highlighted Date Reassigned field and its error, with the recipient, checked preparation and note retained.](screenshots/stock-date-reassigned-desktop-light.png)
+
+*In this controlled example, an invalid test date was deliberately submitted while the visible draft remained unchanged. The message beneath Date Reassigned relates to that submitted value, not the 24/12/2026 shown. The current holder has not changed.*
+
+<!-- Screenshot provenance: application revision 710f762618f21d0ad4eb1f535958bb85bf68b588, isolated fictional inventory, Chromium 151.0.7922.34, desktop Light Mode modal capture, 24 December 2026. The actual server rejected a deliberately impossible submitted date; the visible draft remained intact. -->
+
 For Workstation PC, Laptop and physical Server, preparation requires **Checked Working** and **Data Wiped / Reset**. A Printer needs **Cleaned And Checked Working** and confirmation that stored documents, credentials and user data were cleared where applicable; a factory reset is not compulsory for every Printer. Monitor, Keyboard, Mouse and Docking Station require **Cleaned And Checked Working** without a mandatory data wipe. Other equipment requires its displayed working/condition and applicable data-preparation confirmations. These are factual checks, not tick boxes to bypass.
 
 **Cancel** or a rejected save keeps the old holder. If the connection drops before you get a result, check the saved record or its history before trying again. A successful handover saves its new holder, closure of the old assignment, preparation confirmation and applicable stock custody together. For a registered issued Device, **Movement History** shows **Reassigned**, **Currently Issued → Currently Issued**. The handover does not create a storeroom receipt or add Physically Held/Ready stock. Device status, Location, Rack, network details and specifications stay as recorded.

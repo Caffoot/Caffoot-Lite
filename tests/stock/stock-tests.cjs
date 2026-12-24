@@ -64,7 +64,7 @@ async function checkStockReadinessFeedback({page,context,address}, individual=fa
   console.log('Stock readiness: rejection stayed linked to all controls after one check, then corrected submission saved one ready item.');
 }
 
-async function checkStock({page, context, address}) {
+async function checkStock({page, context, address, python, tmp}) {
   const stockFixture=(id,action,extra)=>({
     root:'#stock-'+id+'-form.aligned-record-form',required:'.stock-form-actions',
     role:'IT Assets editor',
@@ -196,15 +196,39 @@ async function checkStock({page, context, address}) {
   await form.locator('[name="conditionChecked"]').check();
   await page.locator('#stock-ready-quantity').fill('3');
   const receiptRoute='**/api/it-assets/receive';
-  await page.route(receiptRoute,route=>route.fulfill({
-    status:400,json:{error:'Enter a valid Date Received'}
-  }));
-  await form.locator('[type="submit"]').click();
-  await feedback.waitFor();
-  assert.equal(await feedback.innerText(),'Enter a valid Date Received');
-  assert.equal(await page.evaluate(()=>document.activeElement.id),'caffoot-uk-stock-received-on');
+  const dump=()=>python('import sqlite3,sys; print(chr(10).join(sqlite3.connect(sys.argv[1]).iterdump()))',[tmp+'/inventory.sqlite3']);
+  // Keep the visible date valid so the real server, not the browser adapter, rejects the altered request.
+  for(const invalidDate of ['2027-02-30','not-a-date']){
+    const before=dump();
+    await page.route(receiptRoute,route=>route.continue({
+      postData:JSON.stringify({...route.request().postDataJSON(),receivedOn:invalidDate})
+    }));
+    const response=page.waitForResponse(r=>r.url()===address+'/api/it-assets/receive'&&r.request().method()==='POST');
+    await form.locator('[type="submit"]').click();
+    const rejected=await response;assert.equal(rejected.status(),400);
+    assert.equal((await rejected.json()).error,'Enter a valid Date Received');
+    await feedback.waitFor();
+    assert.equal(await feedback.innerText(),'Enter a valid Date Received');
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'caffoot-uk-stock-received-on');
+    assert.equal(await receivedDate.getAttribute('aria-invalid'),'true');
+    assert.match(await receivedDate.getAttribute('aria-describedby'),/\bstock-field-error\b/);
+    assert.ok(await receivedDate.evaluate(element=>element.closest('.record-form-field').contains(document.getElementById('stock-field-error'))));
+    const dateBox=await receivedDate.boundingBox(),messageBox=await feedback.boundingBox();
+    assert.ok(Math.abs(dateBox.x-messageBox.x)<2&&messageBox.y>=dateBox.y+dateBox.height,'receipt message stays beneath the date, not the adjacent quantity');
+    assert.equal(await page.locator('#stock-ready-quantity').inputValue(),'3');
+    assert.equal(await page.locator('#stock-quantity').inputValue(),'5');
+    assert.equal(await page.locator('#stock-model').inputValue(),'Fictional Mouse');
+    assert.equal(await receivedDate.inputValue(),savedDate);
+    assert.equal(dump(),before);
+    await page.unroute(receiptRoute);
+  }
+  await checkValidationAppearance(page,receivedDate,feedback,{light:'rgb(137, 32, 32)',name:'stock-date-received'});
+  // Editing the visible date removes the associated error; resubmit the same corrected draft.
+  await receivedDate.fill('29/02/2024');await receivedDate.press('Tab');
+  assert.equal(await feedback.count(),0);
+  assert.equal(await form.locator('input[name="receivedOn"]').inputValue(),'2024-02-29');
+  await receivedDate.fill(savedDate);await receivedDate.press('Tab');
   assert.equal(await page.locator('#stock-ready-quantity').inputValue(),'3');
-  await page.unroute(receiptRoute);
   assert.equal(await page.locator('[data-stock-summary="awaiting"]').innerText(), '2');
   assert.match(await page.locator('.staff-side-stack').innerText(), /Awaiting Checks\s+2/);
   await page.locator('#stock-tab-overview').click();
@@ -426,7 +450,7 @@ async function checkStock({page, context, address}) {
   layout.finish();
 }
 
-async function checkDeviceMovementHistory({page,context,address,browser,tmp}) {
+async function checkDeviceMovementHistory({page,context,address,browser,tmp,python}) {
   const labels={registered:'Device Registered',issued:'Equipment Issued',reassigned:'Device Reassigned',returned:'Equipment Returned',readiness_changed:'Equipment Prepared',written_off:'Equipment Written Off'};
   for(const id of ['history-device','physical-history','poe-switch','department-device']) {
     const response=await context.request.get(address+'/api/equipment/assignments?deviceId='+id);
@@ -473,7 +497,47 @@ async function checkDeviceMovementHistory({page,context,address,browser,tmp}) {
   assert.equal(await region.locator('equipment,actor').count(),0);
   await page.evaluate(()=>closeModal(true));await page.unroute(endpoint);
   const identities=JSON.parse(require('node:fs').readFileSync(require('node:path').join(tmp,'movement-sessions.json')));
-  await page.setViewportSize({width:1440,height:950});await page.evaluate(()=>switchTab('staff'));
+  await page.setViewportSize({width:1440,height:950});await page.evaluate(()=>caffootSetTheme('light'));
+  // Direct reassignment uses the same date feedback mapper and an existing guarded backend parser.
+  await page.evaluate(()=>{switchTab('devices');openDeviceDetailView('history-device');selectDeviceDetailsTab('assigned');});
+  await page.locator('[data-equipment-action="reassign-device"][data-id="history-device"]').click();
+  const handover=page.locator('#stock-reissue-form');await handover.waitFor();
+  const recipient=handover.locator('[name="recipientId"]');
+  await recipient.locator('option[value="'+identities.staffId+'"]').waitFor({state:'attached'});
+  await recipient.selectOption(identities.staffId);
+  await handover.locator('[name="cleanedWorking"]').check();
+  const prepared=handover.locator('[name="dataPreparationConfirmed"]');
+  if(await prepared.count())await prepared.check();
+  await handover.locator('[name="issueNote"]').fill('Fictional reassignment draft');
+  const reassignedDate=handover.locator('.caffoot-uk-date-text');
+  const visibleDate=await reassignedDate.inputValue();
+  const before=python('import sqlite3,sys; print(chr(10).join(sqlite3.connect(sys.argv[1]).iterdump()))',[tmp+'/inventory.sqlite3']);
+  const route='**/api/equipment/reassign';
+  await page.route(route,request=>request.continue({postData:JSON.stringify({...request.request().postDataJSON(),handedOverOn:'2027-02-30'})}));
+  const rejected=page.waitForResponse(r=>r.url()===address+'/api/equipment/reassign'&&r.request().method()==='POST');
+  await handover.locator('[type="submit"]').click();
+  const result=await rejected;assert.equal(result.status(),400);assert.equal((await result.json()).error,'Enter a valid Date Reassigned');
+  const dateFeedback=handover.locator('#stock-field-error');await dateFeedback.waitFor();
+  assert.equal(await dateFeedback.innerText(),'Enter a valid Date Reassigned');
+  assert.equal(await reassignedDate.getAttribute('aria-invalid'),'true');
+  assert.match(await reassignedDate.getAttribute('aria-describedby'),/\bstock-field-error\b/);
+  assert.ok(await reassignedDate.evaluate(el=>el===document.activeElement));
+  assert.equal(await reassignedDate.inputValue(),visibleDate);
+  assert.equal(await handover.locator('[name="issueNote"]').inputValue(),'Fictional reassignment draft');
+  assert.equal(await recipient.inputValue(),identities.staffId);
+  assert.ok(await handover.locator('[name="cleanedWorking"]').isChecked());
+  assert.equal(python('import sqlite3,sys; print(chr(10).join(sqlite3.connect(sys.argv[1]).iterdump()))',[tmp+'/inventory.sqlite3']),before);
+  await page.unroute(route);
+  if(process.env.CAFFOOT_VALIDATION_SCREENSHOTS)await page.locator('.equipment-dialog.stock-live').screenshot({animations:'disabled',path:process.env.CAFFOOT_VALIDATION_SCREENSHOTS+'/stock-date-reassigned-desktop-light.png'});
+  await reassignedDate.fill('29/02/2024');await reassignedDate.press('Tab');
+  assert.equal(await dateFeedback.count(),0);
+  assert.equal(await handover.locator('[name="issueNote"]').inputValue(),'Fictional reassignment draft');
+  await handover.getByRole('button',{name:'Cancel',exact:true}).click();
+  await page.getByRole('button',{name:'Discard Changes',exact:true}).click();
+  await handover.waitFor({state:'hidden'});
+  await page.evaluate(()=>closeModal(true));
+  console.log('Stock: real Date Reassigned rejection focused and preserved the unchanged assignment and draft.');
+  await page.evaluate(()=>switchTab('staff'));
   await page.locator('[data-staff-action="staff-details"][data-id="'+identities.staffId+'"]').click();
   const staff=page.locator('[data-equipment-staff]');await staff.locator('.staff-history-list').first().waitFor();
   assert.equal(await staff.getByRole('region',{name:'Equipment Movement History',exact:true}).count(),0);
