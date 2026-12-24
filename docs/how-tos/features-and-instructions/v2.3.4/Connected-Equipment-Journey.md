@@ -2,7 +2,11 @@
 
 <a id="a-connected-equipment-example--aster-services"></a>
 
-This fictional example shows how common equipment tasks fit together. Follow the linked guides for what to enter, what to check before saving and what to do if you cannot continue. You do not have to follow the example in this order. In your own installation, record only equipment movements and checks that actually happened.
+Two identical laptops arrive at Aster Services. Sam needs to know which one went to Alex, which mouse went with it and whether the laptop is ready for Sarah when Alex hands it back.
+
+[Receive the delivery](#2-receive-the-physical-delivery) · [Register a laptop](#3-register-one-permanent-device) · [Issue it to Alex](#4-issue-to-alex-or-choose-department-custody) · [Pass it on safely](#6-return-and-reissue-or-hand-over-directly)
+
+This is a fictional example. Join it at the step you need. Follow the linked guides for what to enter, what to check before saving and how to recover if you cannot continue. In your own installation, record only movements and checks that actually happened.
 
 Aster Services buys two matching laptops and two mice from **Northlight Technology Ltd**. **Sam Taylor**, the IT technician, records laptop **AST-LAP-014** for **Alex Morgan** in **Accounts**. Later the laptop is prepared for **Sarah Lewis** in **Sales**. Serial `DEMO-AST-014`, usernames and all names/dates below are fictional. Example movements take place during November 2026; the later replacement date is a calculation, not a future movement to record now.
 
@@ -83,6 +87,8 @@ If Alex leaves, an authorised administrator with Staff Members Edit uses **Mark 
 ![Alex’s My Equipment showing his laptop and mouse under Assigned To Me, and the Accounts printer under Shared With My Department.](../v2.3.3/screenshots/journey-alex-my-equipment-current.png)
 
 *The two lists distinguish Alex’s personal issue from equipment that remains assigned to Accounts.*
+
+What if the laptop develops a fault while Alex has it? [Follow Alex and Sam through a support ticket](Connected-Service-Desk-Journey.md) for this same laptop.
 
 ## 6. Return And Reissue, Or Hand Over Directly
 

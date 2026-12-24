@@ -1,10 +1,19 @@
 # Function And Code Reference
 
+Use this guide to follow a user action from the browser through the API to the code that writes to SQLite. Earlier source revisions are linked below. The [Function Index](Function-Index.md) lists individual definitions, source locations, local call sites and callback ownership. Follow its links for signatures and implementation details.
+
+Start with [the entry points](#entry-points-and-ownership) and [how a save works](#shared-request-and-save-sequence). For a particular change, follow the relevant path.
+
+- [Sign-in and recovery](#sign-in-mfa-and-account-recovery) · [Account permissions](#my-account-users-and-roles) · [Staff and Departments](#staff-members-and-departments)
+- [Devices](#devices-hardware-software-and-locations) · [IPAM](#ipam-and-explicit-device-linking) · [Racks](#racks-accessories-shelves-and-printing)
+- [Equipment custody](#device-custody-shared-departments-and-my-equipment) · [Stock](#it-assets-and-registration) · [Suppliers](#suppliers-purchasing-and-equipment-attribution) · [Lifecycle](#equipment-lifecycle)
+- [Service Desk](#service-desk-and-employee-conversations) · [Settings and audit](#settings-branding-audit-and-clean-start) · [Import and storage](#legacy-import-and-persistence)
+
+Check the [existing tests](#current-test-references) against the source revision you’re changing. The dates and versions below tell you which earlier work the evidence covers.
+
 The [pinned Function Index](Function-Index.md#scope-and-how-to-read-this-reference) records definition locations at the source revision named in the index and preserves earlier snapshots. The [v2.3.3 test record](https://github.com/Caffoot/Caffoot-Lite/blob/c8806342fbbbdf28a4f5a0cf61a1d5e5bb94ffd5/docs/development-handovers/v2.3.3-Tests.md) retains the verified development results at their actual revisions. See the [historical acceptance record](../historical/development-handovers/v2.3.3.md) for release evidence. The [earlier IPAM and Service Desk checkpoint](Function-Index.md#corrected-ipam-virtual-drives-and-service-desk--v232) remains historical. The later [Server fieldset correction](https://github.com/Caffoot/Caffoot-Lite/commit/c5a22affe96f80ad45d743148ea99ae8426c56bf) constrains the searchable Device Address control within the DHCP and DNS rows without changing the editor functions or popup behaviour.
 
 > **Historical v2.3.0 source references.** The [#521 naming checkpoint `2803903`](https://github.com/Caffoot/Caffoot-Lite/tree/28039032b91d231854190c6bedfc20413cc5eaf2) and the [shared live JSON validation update](#shared-live-json-field-validation) record the original development evidence. The original v2.3.0 index and reference use the same [application source](https://github.com/Caffoot/Caffoot-Lite/tree/31414de197d3e2282d120ce71ab775067ec58ebe).
-
-Use this guide to follow a user action from the browser through the API to the code that writes to SQLite. Earlier source revisions are linked below. The [Function Index](Function-Index.md) lists individual definitions, source locations, local call sites and callback ownership. Follow its links for signatures and implementation details.
 
 ## Reviewed Writes And Request Feedback
 

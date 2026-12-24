@@ -4,7 +4,7 @@
 
 # v2.3.4 User And Administrator Guides
 
-Use the written steps for the current control names. Earlier version illustrations retain their source references.
+Choose the guide that matches your installed version. Follow the written steps for current control names. Some illustrations come from earlier versions and link to their original files.
 
 <a id="draft-v22-user-and-administrator-guides"></a>
 
@@ -18,7 +18,9 @@ On a fresh installation, the first administrator can [choose the optional featur
 
 - **Set up or upgrade:** [Install Caffoot Lite](Installation.md) or [back up, upgrade or recover an existing installation](Legacy-Import-and-Docker-Upgrade.md).
 - **Record equipment or a network:** [Add a Device](Devices.md#prepare-before-you-add-a-device), [add a subnet](IPAM.md#worked-example-add-one-subnet) or [find space in a Network Rack](Racks.md#find-a-rack-and-read-capacity).
-- **Ask for IT support:** [Raise a General IT Request](Service-Desk-Tickets.md#raise-a-general-it-request).
+- **Need help with equipment?** [Find your equipment](Device-Assignments-and-My-Equipment.md#my-equipment), [report a fault and check the fix](Connected-Service-Desk-Journey.md) or [raise a General IT Request](Service-Desk-Tickets.md#raise-a-general-it-request) for a different problem.
+- **Having trouble signing in?** [Check a rejected authenticator code](Roles-Section-Permissions-and-MFA.md#if-an-authenticator-code-is-rejected), [check how long to wait](Sign-In-Throttling.md#understand-the-wait) or [recover your password](Roles-Section-Permissions-and-MFA.md#recover-your-password-from-sign-in).
+- **Setting up a colleague?** [Add a Staff Member](Staff-Members.md#add-a-person-without-a-login) and [follow a laptop from delivery to reissue](Connected-Equipment-Journey.md).
 - **Manage sign-in and access:** [Create an account, set permissions or manage MFA](Roles-Section-Permissions-and-MFA.md).
 
 ## Move Around The Application

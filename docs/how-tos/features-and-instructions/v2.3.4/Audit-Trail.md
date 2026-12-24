@@ -1,6 +1,10 @@
 # Read The Audit Trail
 
-The Audit Trail helps you establish what changed, who performed the recorded action and when. An affected-record name describes the record at the time of the saved event, not necessarily its current name. This is a read-only view: searching, opening details or viewing a timeline does not edit the original events.
+Use **Audit Trail** to find out who changed a record, what they changed and when. If a Device has since been renamed, the event still shows its name at the time of the change.
+
+[Find an event](#find-an-event) · [Follow one record’s history](#follow-history-by-record) · [Check what gets recorded](#check-recording-coverage)
+
+You can search, open details and read a timeline without changing any event. The view is read-only.
 
 ## Before You Start
 
@@ -146,7 +150,13 @@ Open **View Details**, then expand **Technical Details** to inspect **Original R
 
 The Audit Trail records a rejected credential check from someone who is not signed in as **Failed**, or **Blocked** if rate limits prevented the attempt. It records up to **100 individual entries per fixed UTC 15-minute period** across both groups, plus at most one notice that further attempts were not recorded. The periods start at 00, 15, 30 and 45 minutes past each hour in UTC. Once the limit is reached, further public failures in that period are not individually retained; the marker does not say how many were omitted. The limit survives a restart and does not restrict completed sign-ins or successful security changes. Existing sign-in throttling and email-code attempt limits still operate independently.
 
-Public failures show **Unauthenticated**, without claiming an actor account. For a failed normal sign-in, **Target Account** in Activity Details shows the saved username at the time of the lookup if an account matched, including attempts rejected for an incorrect password, a disabled account or an incorrect MFA code after a correct password. This identifies the targeted account, not the person supplying credentials, and does not count the target as someone who performed an action. **Unknown account** means that lookup recorded no matching account. Older generic events retain their original display; a missing lookup result is not retrospectively labelled Unknown account. Only authorised administrator history views and exports disclose these targets. Blocked attempts and other credential observations do not use this target field. Other events identify an affected account only where it was independently established. Raw submitted usernames, peer addresses, passwords, MFA values, session tokens and email codes are not copied into the new observations. Rejected signed-in password/MFA proofs and rejected valid-challenge email proofs have fixed security-operation descriptions. Expired or replayed proofs, wrong-origin/CSRF requests and general validation errors are not added as credential failures.
+Public failures show **Unauthenticated**. For a failed normal sign-in, check **Target Account** in Activity Details. Only authorised administrators can see these targets in history and exports.
+
+- A saved username identifies the account that matched at the time of the lookup. The password may have been wrong, the account disabled or the MFA code incorrect after a correct password. The name tells you which account was targeted. It cannot tell you who entered the credentials and does not count the target as the person who acted.
+- **Unknown account** means the lookup found no match. Older events keep their original wording. A missing historical lookup is never relabelled **Unknown account**.
+- Blocked attempts and other credential observations do not use this field. Other events identify an affected account only when it was established independently.
+
+These new observations exclude raw submitted usernames, peer addresses, passwords, MFA values, session tokens and email codes. Rejected signed-in password or MFA proofs and rejected email proofs for a valid challenge use fixed security descriptions. Expired or replayed proofs, wrong-origin or CSRF requests and general validation errors do not count as credential failures.
 
 To review these events, select **Security** under **Area** in **All Activity** and open **View Details**. Compare **Performed By**, **Result** and, for rejected normal sign-ins with a lookup result, **Target Account**.
 

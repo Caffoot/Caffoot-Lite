@@ -1,5 +1,7 @@
 # Shared Roles And Account Permissions
 
+[Check section access](#section-permissions) · [Check MFA requirements](#access-and-mfa) · [Trace an administrator’s role change](#administrator-role-operations) · [Review rollback requirements](#backup-and-rollback)
+
 ## Section Permissions
 
 <a id="current-development--section-permissions"></a>

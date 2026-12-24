@@ -1,6 +1,8 @@
 # Staff Members
 
-Staff Members is the directory of people who may hold equipment. Use it to record a person’s contact details, Department and Staff status, review their assigned equipment and, with administrator access, manage their optional login and individual permissions. A person can hold equipment without a Caffoot Lite account.
+A new colleague can receive equipment before they have a login. [Look for their Staff record](#find-a-staff-member) first. If you cannot find one after checking the filters, [add the person](#add-a-person-without-a-login).
+
+Use **Staff Members** to keep contact details, Department and Staff status up to date and to review assigned equipment. An administrator can [link a login](#create-and-link-an-optional-caffoot-login) and manage individual permissions. If someone leaves, [review their equipment and access](#mark-as-left-company-or-reactivate).
 
 | Record | Purpose |
 | --- | --- |
@@ -90,7 +92,15 @@ If **This username is already in use. Please choose another username.** appears 
 
 If the form is redrawn while you keep editing, its password fields are cleared for security. Your other permitted entries and relevant validation feedback remain. Re-enter both password fields before saving a login; do not copy a password into another Staff field to preserve it.
 
-The **Caffoot Login** card shows **Username**, **Account Status**, **Authenticator** and **Assigned Roles**. Select **Manage Permissions** just below Assigned Roles to open the account dialogue. Its four tabs are **Personal Details**, **Roles**, **Permissions** and **Account Controls**. Personal Details displays the read-only **Sign-In Username**. Account Controls brings together employment status, login status and the existing security controls. Switching tabs preserves unsaved personal details; select **Save Personal Details & Close Window** from any tab when details have changed, or **Close Window** when unchanged. The header, tabs and footer action stay visible while the selected content scrolls. **Close** or Escape offers **Keep Editing** or **Discard Changes** when Personal Details changed. Saved role, permission and account changes remain effective. See [Personal Details](Personal-Details.md) for the full save/cancel procedure. See the [account review procedure](Roles-Section-Permissions-and-MFA.md#review-an-account).
+On the **Caffoot Login** card, check **Username**, **Account Status**, **Authenticator** and **Assigned Roles**. Select **Manage Permissions** below **Assigned Roles**.
+
+- **Personal Details** shows the read-only **Sign-In Username**.
+- **Roles** and **Permissions** let you [review the account’s access](Roles-Section-Permissions-and-MFA.md#review-an-account).
+- **Account Controls** brings together employment status, login status and security controls.
+
+Switching tabs keeps your personal edits. The header, tabs and footer stay visible as the contents scroll. From any tab, choose **Save Personal Details & Close Window** if you made changes or **Close Window** if you didn’t.
+
+If you use **Close** or Escape with unsaved personal details, choose **Keep Editing** or **Discard Changes**. Anything you already saved under roles, permissions or account controls stays in effect. See [Personal Details](Personal-Details.md) for the full procedure.
 
 Users with an active linked Staff record can raise [General IT Requests](Service-Desk-Tickets.md#raise-a-general-it-request) in **My Tickets**, even with equipment features off. Current equipment assignment governs equipment-linked tickets in **My Tickets** and **Department Tickets**. Wider IT Service Desk or inventory access requires the relevant section permissions.
 
@@ -187,6 +197,8 @@ In **Add Staff Member** or **Edit Staff Member**, the **Equipment And Ticket Acc
 The [Edit Staff Member example](#edit-staff-and-shared-personal-details) shows the guidance for **Active**.
 
 ![Edit Staff Member for Jordan Rivers with Left Company selected and guidance about retained equipment and unavailable new assignments.](../v2.3.2/screenshots/staff-left-company-guidance-desktop-light.png)
+
+*Jordan’s status is set to **Left Company** in the form. Check the guidance about outstanding equipment before saving.*
 
 ![Staff Details for a staff member who has left the company, showing retained equipment and the message that new assignments are unavailable.](../v2.2/screenshots/milestone-01-native-followups/staff-details-left-company.png)
 

@@ -1,5 +1,7 @@
 # Dependencies And Licences
 
+[Check the runtime](#application-runtime) · [Find browser libraries](#browser-components) · [Check optional services](#installation-and-optional-services) · [Find development tools](#build-test-and-maintenance-tools)
+
 Caffoot Lite is released under the [MIT licence](../../LICENSE). This page explains the main software and services the project uses, why they are needed and how their versions are determined. It distinguishes installed application components from tools used only to build the website or test and release the software.
 
 ## Application Runtime

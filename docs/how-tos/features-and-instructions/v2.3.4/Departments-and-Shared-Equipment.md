@@ -1,6 +1,8 @@
 # Departments And Shared Equipment
 
-Departments group Staff Members and provide a holder for equipment used collectively, such as an Accounts printer. They are simple independent groups, without subdepartments or management trees. Membership is optional and grants no application permissions.
+If everyone in Accounts uses the same printer, [assign it to the Department](#assign-shared-equipment). If Sales starts using it too, [change which Departments share it](#change-which-departments-share-a-device). Keep one Device record for the printer.
+
+A Department groups Staff Members and can hold shared equipment. You can [add a Department](#add-a-department) and [change who belongs to it](#add-change-or-remove-staff-membership). Membership is optional and grants no application permissions. Departments have no subdivisions or management hierarchy.
 
 An eligible Workstation PC, Laptop or Printer can be shared by several Departments in one physical custody period. Every assigned Department has equal access through its existing membership. Personally assigned equipment and standalone IT Asset issues keep their existing recipient rules.
 
@@ -63,6 +65,8 @@ If someone renames, archives or reactivates the Department after you open **Mana
 4. If you cancel or the refresh fails, the previous form and unsaved entries remain. Retry the refresh before making a change.
 
 ![Manage Department showing an unsaved fictional name and the conflict message with Refresh Current Details.](screenshots/department-stale-confirmation-1440-light.png)
+
+*The draft name is still here. Check your edits before using **Refresh Current Details** to replace them.*
 
 The conflict prevents an older confirmation from overwriting or deleting a changed Department. Current and historical associations still independently prevent deletion.
 

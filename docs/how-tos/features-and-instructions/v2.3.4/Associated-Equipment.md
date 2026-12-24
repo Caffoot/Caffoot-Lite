@@ -1,6 +1,8 @@
 # Associated Equipment And Direct Device Handover
 
-Associated Equipment records which accessories belong with a particular Device's assignment. For example, a technician can explicitly link a monitor, keyboard and mouse to a workstation issued to Alex. Equipment issued to the same person or Department is not linked automatically: Alex's other monitor may belong with a different workstation.
+Alex has two monitors. Which one should come back with the workstation? Open [the Device’s accessories](#view-a-devices-accessories) to check which monitor, keyboard and mouse the technician linked to that assignment.
+
+Issuing items to the same person or Department does not link them automatically. [Link equipment that’s already issued](#associate-already-issued-equipment) or [issue and link a Ready item](#issue-and-associate-ready-equipment). Before handing over the workstation, [account for each accessory](#resolve-returned-damaged-or-missing-accessories).
 
 The link records the original equipment issue and the Device’s assignment. The term ‘custody’ means the period during which that assignment is active. It does not create another Asset, copy a Device or issue already-issued equipment again. When the workstation changes hands, its accessories must be accounted for through their existing return or write-off processes.
 

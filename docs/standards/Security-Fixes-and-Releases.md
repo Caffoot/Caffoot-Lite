@@ -1,5 +1,7 @@
 # Security Fixes And Releases — Steve’s Checklist
 
+To report a suspected vulnerability, [follow the private reporting instructions](../../SECURITY.md). For agreed work, [check the branch rules](#release-development-branch), [follow the release procedure](#application-release-procedure-from-v231-onwards) or [find the documentation checks](#mandatory-documentation-checks-for-every-release).
+
 ## In Simple Terms
 
 **Release status:** See [Development Status](../development-guide/Development-Status.md) and [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for the current version and verified availability. The editable `TZ: "Europe/London"` is an approved UK example, not a requirement to use that zone.

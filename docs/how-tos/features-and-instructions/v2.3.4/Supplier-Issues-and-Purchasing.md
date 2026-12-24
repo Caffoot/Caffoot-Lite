@@ -2,6 +2,8 @@
 
 Use Purchasing to track problems with companies you buy from. A Supplier Issue has a title, a main description and a current status. It belongs to the Supplier company for its entire life. You can link the people handling it and keep a dated record of what happened. For an observation that needs no tracked status, use a [Supplier or Contact Note](Supplier-Management.md#record-correct-or-delete-notes).
 
+For example, if a delivery arrives with a damaged monitor, [record an Issue](#record-an-issue). When the Supplier replies, [update the same Issue](#find-and-update-an-existing-issue) so the next person can see what was agreed.
+
 ## What Purchasing Covers
 
 This area is the Supplier directory, Supplier Issues, contacts, notes and their reporting. It does not create purchase orders, budgets, invoices, payment records, approval chains, accounts or automated replenishment. A Billing Issue is a tracked problem category, not an accounting transaction. Keep financial and procurement processing in the organisation's appropriate systems.
@@ -141,5 +143,7 @@ Issue Title is required and allows up to 160 characters. Description and each da
 | A save reports that someone else changed the record | Reopen the latest record and check its fields before reapplying your intended correction. |
 
 ![Desktop light Purchasing Dashboard showing four live summary cards, recent active Issues and the four-status breakdown](../../../development-handovers/evidence/stage-6-6-batch-3/screenshots/purchasing-dashboard-light-1440.png)
+
+*The summary shows two open Issues. The recent list helps you find the Supplier and the Issue to follow up.*
 
 [Connected Example: A Laptop From Supplier And Stock To Its Final Write-Off](Connected-Equipment-Journey.md).

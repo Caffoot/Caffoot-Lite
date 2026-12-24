@@ -8,7 +8,7 @@ MFA means **multi-factor authentication**: signing in with a password and a chan
 
 ## Start With A Task
 
-- **For your own account:** [Change your password](#change-your-password-safely) or [recover it from sign-in](#recover-your-password-from-sign-in).
+- **For your own account:** [Verify your email address](#prepare-verified-email-recovery), [check a save after refreshing](#reload-my-account-safely), [change your password](#change-your-password-safely) or [recover it from sign-in](#recover-your-password-from-sign-in).
 - **For someone else’s account:** [Create a sign-in account](#create-a-sign-in-account), [review it](#review-an-account) or [change a section permission](#set-an-individual-section-override).
 - **For a team:** [Set up reusable roles](#create-and-maintain-roles). Check [the access decisions](#understand-the-three-access-decisions) before granting wider access.
 
@@ -40,7 +40,12 @@ Enabling a feature does not grant permissions. Granting a permission does not en
 | **Read** | View permitted records and information; no authority to change that section |
 | **Edit** | View and change permitted records, subject to the workflow's other permissions and safeguards |
 
-The eight section controls are **Devices**, **IPAM**, **Racks**, **Staff Members**, **Departments**, **IT Assets**, **Suppliers** and **Service Desk**. Racks governs **Network Racks** in navigation. Staff Members, Departments and Service Desk are core functions protected by their own section permissions. Devices, IPAM, Network Racks, IT Assets and Suppliers have independent organisation switches. **Equipment Lifecycle** is the sixth optional feature and uses the applicable equipment permissions rather than a separate section grant. Service Desk permissions govern the IT workspace; employee ticket eligibility is separate. See [Optional Features](Optional-Features-and-Link-To-IPAM.md) and [Service Desk administration](Service-Desk-Administration.md).
+There are eight section controls. Check the one that covers the task.
+
+- **Devices**, **IPAM**, **Racks**, **IT Assets** and **Suppliers** each have an independent organisation switch. **Racks** controls access to **Network Racks** in the menu.
+- **Staff Members**, **Departments** and **Service Desk** are core functions with their own permissions. Service Desk permissions control the IT workspace. An employee’s right to see a ticket is checked separately.
+
+**Equipment Lifecycle** is the sixth optional feature. It uses the relevant equipment permissions and has no separate section grant. See [Optional Features](Optional-Features-and-Link-To-IPAM.md) and [Service Desk administration](Service-Desk-Administration.md).
 
 Forms can involve several sections. Devices Edit does not authorise changing protected IPAM links or rack placement; those actions need the applicable IPAM or Racks authority. IT Assets Edit permits stock operations, while registering or changing an individual Device record also needs Devices Edit and the Devices feature. See [Optional Features And Link To IPAM](Optional-Features-and-Link-To-IPAM.md) and [Device Stock Registration And Reissue](Device-Stock-Registration-and-Reissue.md) for the exact workflows.
 
@@ -359,16 +364,24 @@ The [Security illustration above](#voluntary-enrolment-and-eligible-removal) als
 
 ### Save Your Personal Details In My Account
 
-Open **My Account → Overview → Personal Details**. Edit First Name, Surname, Display Name or Email Address and select **Save Personal Details** to save them. Leave Display Name blank to use your username. Field-specific errors appear at the relevant input; failures that affect the entire save appear once for the form. Moving to another My Account tab or another section does not save your changes. If a Display Name is rejected, follow the [reserved name rules](#reserved-account-names), correct or clear the field, and select **Save Personal Details** again.
+1. Open **My Account → Overview → Personal Details**. Edit **First Name**, **Surname**, **Display Name** or **Email Address**. Leave **Display Name** blank to use your username.
+2. Select **Save Personal Details**. Switching tabs or leaving **My Account** does not save your changes.
+3. Check the saved values. If the save fails, look beside the field or for a message covering the whole form. If **Display Name** was rejected, check the [reserved name rules](#reserved-account-names), correct or clear it and select **Save Personal Details** again.
 
 If you try to leave with changes you haven’t saved, select **Keep Editing** to stay on the form with your entries intact, or **Discard Changes** to continue without saving. Discarding leaves your previously saved details unchanged. If you restore all edited fields to their original values, you can leave without a prompt.
 
 ### Prepare Verified Email Recovery
 
-1. Open **My Account → Overview → Personal Details** and save your optional email address with **Save Personal Details**.
-2. Select **Verify Email**, enter **Current Password** and choose **Send Confirmation Code**.
-3. Enter **Email Confirmation Code (8 Digits)**, retaining any leading zeroes, then select **Verify Email Address**.
-4. Check that the address shows **Verified**. Changing the saved address removes verification. **Cancel** clears verification password/code fields without verifying the address.
+Verify your address while you can still sign in. You’ll need it if you forget your password. Ask your administrator to check outgoing email if your organisation has yet to set it up.
+
+1. Open **My Account → Overview → Personal Details**. Check your optional email address and select **Save Personal Details** if you added or changed it. Changing the saved address removes its verification.
+2. Select **Verify Email**, enter **Current Password** and choose **Send Confirmation Code**. The code field appears after the request.
+3. Check the inbox for the saved address. If you need a new code, check **Current Password** and select **Resend Confirmation Code**. A new code replaces the previous one and clears the code field. Use the code from your latest request.
+4. Enter all eight digits in **Email Confirmation Code (8 Digits)**, including any leading zeroes. Select **Verify Email Address** and check that the address shows **Verified**.
+
+A code works once and expires after 15 minutes. Resending does not reset the limit of five failed confirmations in a rolling 15 minutes. If you reach the limit, wait for earlier failures to fall outside that period before requesting another code. Keep your password and code private.
+
+To stop, select **Cancel**. This clears the password and code fields without verifying the address.
 
 ![My Account Overview with Jamie’s saved email address and an amber Not Verified badge beside Verify Email.](../v2.3.3/screenshots/account-email-not-verified-light.png)
 
@@ -377,6 +390,13 @@ If you try to leave with changes you haven’t saved, select **Keep Editing** to
 ![Verify Email Address form with empty Current Password and eight-digit Email Confirmation Code fields, Resend Confirmation Code, Cancel and Verify Email Address.](../v2.3.2/screenshots/account-email-code-desktop-light.png)
 
 *Current Password and Email Confirmation Code are empty in this example. The confirmation form was captured without sending an email.*
+
+### Reload My Account Safely
+
+If a message asks you to **Reload My Account**, use your browser’s refresh control. First finish any other edits you want to keep. Refreshing can lose unsaved entries. Sign in again if asked, then open **My Account → Overview**.
+
+- **Personal details saved**, **Profile photo saved** or **Email address verified** means the change succeeded but the page could not show all the latest details. Check the saved fields, photo or **Verified** status. You do not need to repeat a confirmed change.
+- If Caffoot Lite **could not confirm** a photo change, check the photo after refreshing before you try again. If you still cannot tell what was saved, stop and ask your administrator for help.
 
 ### Recover Your Password From Sign-In
 

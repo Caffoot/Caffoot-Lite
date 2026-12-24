@@ -4,6 +4,10 @@
 
 [← Guide Index](README.md)
 
+[Find space in a rack](#find-a-rack-and-read-capacity) · [Create a training rack](#worked-example-create-a-training-rack) · [Place a Device](#place-an-existing-rack-mounted-device) · [Adjust a vertical PDU](#place-a-vertical-pdu-device)
+
+If you’re already adding a Device, you can [create its rack and return to the draft](Devices.md#create-a-rack-without-losing-your-device-draft).
+
 ## What Network Racks Records
 
 Use Network Racks to document enclosures, their physical specifications, accessories and recorded equipment positions. A **rack elevation** is a diagram of the equipment at each height. One **U** is one standard rack unit of vertical space. **Start U** is the lowest numbered unit occupied by an item; a 2U item starting at U5 occupies U5–U6. U1 is at the bottom of the diagram.
@@ -175,13 +179,23 @@ For example, open the rear-right control and record **Training Rear PDU** with 1
 
 ## Place A Vertical PDU Device
 
-Use the Device mounting form when the physical PDU already has a Device record. Use **Add Vertical Accessory** for a separate item tracked as a simple accessory. Do not create both records for the same physical PDU.
+If the PDU already has a Device record, use that record. Choose **Add Vertical Accessory** only for a separate item you track as a simple accessory. Recording the same power distribution unit (PDU) both ways would count it twice.
 
-1. Open the PDU in **Devices** and edit its mounting configuration. Choose rack mounting, vertical orientation and the intended rack.
-2. Check the face, side, start position and vertical span. Left and right are as seen from the selected face. Check that the whole span fits and does not overlap another item on that side.
-3. Save the Device and check the elevation and **Device Details → Location**. The PDU uses the side only and does not reduce available central U. To adjust or remove a placement, open the mounted PDU on its side, or edit it through Devices. **Unmount Device** asks for confirmation. It records **Unknown**, clears the rail placement and keeps the Device, orientation and Location Area.
+**To mount the Device, change its orientation or move it to another rack**, you need **Devices Edit** and **Racks Edit** with both features enabled.
 
-From Rack View you need **Racks Edit** and **Devices Read**. Use **Devices Edit** for Device-editor changes; Rack placement changes there also require the relevant Racks access. Cancel or discard a draft to keep the saved placement. If a position is rejected, recheck the current rack and Device records before retrying.
+1. In **Devices**, edit the PDU’s mounting configuration. Choose **Rack Mounted**, vertical orientation and the rack.
+2. Check the face, side, start position and vertical span. Stand facing the selected face to work out left and right. The whole span must fit without overlapping another item on that rail.
+3. Select **Save Device**. Check the elevation and **Device Details → Location**. The PDU uses the side rail and leaves the central U positions free.
+
+**To adjust a PDU on the same rack**, you need **Racks Edit** and **Devices Read**.
+
+1. In **Rack View**, select the mounted PDU on its side rail. Check the **PDU Device** in **Place Existing PDU Device**.
+2. Check **Face**, **Side Rail (Viewed From Face)**, **Vertical Span (U)** and **Start U**. For example, a span of 8 starting at U2 ends at U9.
+3. Select **Save Placement**. Check the PDU on the selected face of the elevation. To leave the saved position alone, select **Cancel** and discard the draft if prompted.
+
+If the position is rejected, check the current rack and Device records before trying again. If the Device is no longer eligible, reopen the placement review.
+
+To remove the placement, choose **Unmount Device** and review the confirmation. Confirming sets the mounting to **Unknown** and clears the rail position. You keep the Device, its orientation and its Location Area.
 
 ![Front rack elevation with Training Rack PDU on the right side rail, beside the central positions and capacity panel.](../v2.3.2/screenshots/rack-front-right-vertical-pdu-device-desktop-light.png)
 

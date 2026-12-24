@@ -2,6 +2,8 @@
 
 The Service Desk uses one installation time zone for working hours, excluded dates and reporting dates. A named time zone follows local clock changes automatically. Ticket creation, updates and the live queue remain available while the time zone needs attention.
 
+Check the prerequisites below, then follow the method you already use to run Caffoot Lite. Choose [Portainer](#update-a-portainer-stack), [Docker Compose](#update-a-docker-compose-installation) or [Docker CLI](#update-a-docker-cli-installation). Afterwards, [check the result](#check-the-result).
+
 ## Before You Start
 
 - You need permission to update the existing Portainer stack, Compose project or Docker CLI container. You also need a Caffoot Lite administrator account to verify the setting in the app.

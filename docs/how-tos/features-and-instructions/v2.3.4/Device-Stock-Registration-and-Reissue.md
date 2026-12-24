@@ -2,9 +2,11 @@
 
 ## What Registration And Reissue Do
 
-Select the **Brand New** button marked **Get From Stock** to register one checked, unregistered computer from stock as an individually managed Device. A Device is the permanent record for a particular machine. That record remains the same even when the machine is returned, prepared and given to a different holder.
+Check whether the computer already has a Device record. A serial number can help you tell two identical laptops apart.
 
-Use **Reissue Existing Device** when that permanent record already exists and the actual machine is held, checked and ready to leave stock. Registration identifies the machine; reissue records its physical issue and new assignment. Keeping these actions separate prevents duplicate Devices and incorrect stock balances.
+**No Device record yet?** [Register one checked, unregistered computer from stock](#register-one-brand-new-device) using the **Brand New** button marked **Get From Stock**. Keep that permanent record when the computer comes back, through preparation and when it goes to someone else.
+
+Use [**Reissue Existing Device**](#reissue-an-existing-ready-device) when that permanent record already exists and the actual machine is held, checked and ready to leave stock. Registration identifies the machine. Reissue records its physical issue and new assignment. Keeping these actions separate prevents duplicate Devices and incorrect stock balances.
 
 ## Choose The Right Route
 

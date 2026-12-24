@@ -14,9 +14,16 @@ IP address management (IPAM) records your networks and address allocations. It d
 
 ## Understand The Records
 
-A **Network Group** is an optional named collection, such as Head Office or Home Lab. It can contain networks with unrelated ranges and has no CIDR, gateway or VLAN. An **IP Address Block** is an optional containing range for IP networks. It has a name and CIDR, but no addresses to assign, gateway or VLAN. A **Subnet / Network** is an addressable network: it has its own name and CIDR, and opens an IPv4 address grid or a list of recorded IPv6 addresses. You can use a subnet on its own or explicitly put it inside a larger block.
+Start with a **Subnet / Network** if you want to record addresses. Give it a name and a range in CIDR notation, such as `192.168.10.0/24`. Open it to see a grid of IPv4 addresses or a list of the IPv6 addresses you’ve recorded.
 
-New subnets need a purpose: **LAN**, **Management** or **VPN**. A VLAN is optional. Every new subnet needs an explicit **Default Gateway** choice: **Gateway Configured**, **No Gateway** or **Not Yet Known**. These choices apply to LAN, Management and VPN alike; no choice is preselected. Existing subnets without a purpose display **Not Assigned** and remain editable without reclassification. The individual IP address grid records **Available**, **Static Address**, **Reserved**, **DHCP Pool** and **DHCP Reservation** states along with an optional hostname and **IPAM Notes**. IPAM notes are about the *address*, not about one particular device.
+Two optional ways to organise networks serve different purposes.
+
+- Use a **Network Group** such as Head Office or Home Lab to keep networks together even if their ranges are unrelated. The group has no CIDR, gateway or VLAN.
+- Use an **IP Address Block** to contain smaller networks within one larger range. Give the block a name and CIDR. It has no gateway, VLAN or addresses of its own to assign. You can put a subnet inside a block or use it on its own.
+
+For each new subnet, choose a purpose (**LAN**, **Management** or **VPN**). A VLAN is optional. For all three purposes, select **Gateway Configured**, **No Gateway** or **Not Yet Known** under **Default Gateway**. There is no default selection. You can still edit older subnets that show **Not Assigned** without choosing a purpose.
+
+The address grid shows **Available**, **Static Address**, **Reserved**, **DHCP Pool** and **DHCP Reservation**. You can add a hostname and **IPAM Notes**. Keep the notes about the address itself so they still make sense if another Device uses it later.
 
 If Caffoot Lite cannot confirm an individual address change, check the saved address or its history before trying again. This also applies when you change only the notes on a Device’s address.
 
@@ -239,7 +246,13 @@ Create a subnet using an IPv6 prefix, for example `2001:db8:20::/64`. In **IP Ad
 
 ## Document DHCP And DNS Servers
 
-Edit a subnet and expand **Optional Details → DHCP And DNS Servers**. **DHCP Servers** and its pool settings are on the left and **DNS Servers** is on the right; on narrow screens they stack. Select **Add DHCP Server** or **Add DNS Server** in the relevant list. You can document a DHCP server without enabling a DHCP pool. For a service that runs on recorded equipment, choose **Device Address** and select its saved address. The equipment can be on another subnet. For an external service choose **External** and record a name or IP address, plus optional notes. Use **Move Up** or **Move Down** to order the entries within each list. If an external entry has neither a name nor an IP address, fill in one of those fields or remove the unused row. Correct an invalid address before saving. In **Organise Networks**, expand the DHCP or DNS count on a subnet to see the recorded servers in order. **Browse IP Addresses** shows those same details without expanding a list. You need IPAM Edit to change the subnet; access to Devices controls whether you can choose or see linked equipment details.
+You need **IPAM Edit** to change the subnet. Your Devices access determines whether you can choose or see linked equipment details. You can record a DHCP server even if the DHCP pool is off.
+
+1. Edit the subnet and expand **Optional Details → DHCP And DNS Servers**. **DHCP Servers** and the pool settings appear on the left and **DNS Servers** on the right. On narrow screens one list follows the other.
+2. Select **Add DHCP Server** or **Add DNS Server** in the appropriate list.
+3. If the service runs on recorded equipment, choose **Device Address** and select its saved address. It can be on a different subnet. For an outside service, choose **External** and enter a name or IP address. Notes are optional.
+4. Use **Move Up** or **Move Down** to put each list in order. Correct invalid addresses. Give any empty external row a name or IP address, or remove it before saving.
+5. After saving, open **Organise Networks** and expand the subnet’s DHCP or DNS count to check the order. **Browse IP Addresses** shows the same details without expanding a list.
 
 These entries document existing services. They do not deploy or change DHCP or DNS, and do not replace the subnet's separate DHCP pool records.
 
@@ -252,6 +265,8 @@ These entries document existing services. They do not deploy or change DHCP or D
 *Choose **Device Address** as the source, then select the recorded address. If a long name is shortened in the field, open the list to see the complete option.*
 
 ![Organise Networks showing a collapsed service count for the Management subnet and the Browse IP Addresses and Edit Subnet actions alongside it.](../v2.3.2/screenshots/organise-networks-services-desktop-light.png)
+
+*Expand the count on the Management row to see the recorded servers. **Edit Subnet** lets you change them.*
 
 ## Mark A Recorded Address As A Honeypot
 

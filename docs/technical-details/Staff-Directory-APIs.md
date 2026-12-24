@@ -1,5 +1,7 @@
 # Staff Members And Departments Backend APIs
 
+[Check a request](#http-contract) · [Trace linked fields](#linked-personal-details) · [Investigate a stale Staff edit](#preventing-stale-staff-edits) · [Check a Department revision](#department-reviewed-revisions)
+
 These APIs support Staff Members and Departments in Caffoot Lite v2.3.4, including linked profiles and employment safeguards. Use the [Staff guide](../how-tos/features-and-instructions/v2.3.4/Staff-Members.md) for interface procedures and the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md) for verification limits.
 
 ## HTTP Contract

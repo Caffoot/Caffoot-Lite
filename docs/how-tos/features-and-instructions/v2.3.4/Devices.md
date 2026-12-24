@@ -10,10 +10,13 @@
 - [Find a Device](#find-equipment-and-understand-your-inventory) or [save a personal view](#save-personal-inventory-views).
 - [Choose how to record a network address](#choose-the-right-address-workflow). Start with one ordinary address; add [more addresses or optional named interfaces](#record-multiple-interfaces-and-addresses) when needed.
 - [Duplicate a Device](#duplicating-devices) or [review documentation gaps](#review-documentation-gaps).
+- [Create a rack from a Device draft](#create-a-rack-without-losing-your-device-draft), [find a VM’s host](#update-a-vms-power-status-or-host) or [check what a change of hypervisor affects](#device-forms-and-hostguest-relationships).
 
 ## What A Device Record Represents
 
-A device can describe a physical server, switch, workstation, printer or another supported type, with its network address, status, location, optional rack position and type-specific hardware/software information. Supported virtual machines have their own host-related details. A Device is the permanent record for a managed piece of equipment. Keep the same record through assignment, return, preparation and reissue. A Device is not a stock balance, a login account, a subnet or a support ticket. The fields depend on the Device Type you choose.
+Keep one Device record for each piece of equipment, from its first assignment through return, preparation and reissue. Stock balances, sign-in accounts, subnets and support tickets have their own records.
+
+Choose the **Device Type** that matches your equipment, such as a server, switch, workstation or printer. That choice determines which details you can enter. You can record the network address, status, location, optional rack position, hardware and software. Supported virtual machines also have host details.
 
 ## Find Equipment And Understand Your Inventory
 
@@ -86,9 +89,19 @@ Choose an available value explicitly and update the view, or select All Devices.
 
 ### Failed Saves, Conflicts And Account Changes
 
-Cancel, the close icon and Escape use the existing changed-draft safeguards. A failed save, rename, delete or selection keeps safe form inputs and the current filter choices and reports one associated field or form error. It does not pretend that a failed selection was remembered.
+Select **Cancel**, use the close icon or press Escape to leave. If you have unsaved changes, check the prompt before discarding them. If a save, rename, deletion or selection fails, read the message beside the field or on the form. You keep your current filters and any entries that are safe to retain. A failed selection does not become your saved choice.
 
-If another session changed your view list, use **Reload Views** before explicitly applying the action again. Your current filters and safe name input remain. Selection and management changes stay blocked until the reload succeeds. If the connection drops before Caffoot Lite confirms your change, reload the list and check whether the view was selected, deleted or added before you retry. Caffoot Lite does not retry adding a view automatically. If Caffoot Lite confirms that a view change was saved but cannot refresh the display, select Reload Views to see the current list. Wait for a pending Manage Views change to finish before renaming or deleting another view. If it cannot read a saved preference, it shows an error without resetting or replacing it. If reloading does not help, ask an administrator to follow the recovery procedure.
+If the list changed in another session, select **Reload Views**. Look for it where the error appeared.
+
+- If the list could not load at all, look below the message in **Device Inventory**.
+- If you can see **Inventory View**, look beside the message in the toolbar.
+- If you are in **Save View**, **Update View**, **Rename View** or **Manage Views**, look with the buttons at the bottom of the window.
+
+Wait for the list to reload. While a reload is required, you cannot select a different view or change the list. Your current filters and any name that can safely be kept remain in place.
+
+**If the connection dropped**, check whether the view was selected, added, renamed, updated or deleted before you try again. Caffoot Lite never repeats an addition automatically. **If the save succeeded but the display did not refresh**, use **Reload Views** to see the saved result. You do not need to save again.
+
+Wait for a change in **Manage Views** to finish before you rename or delete another view. If Caffoot Lite cannot read a saved preference, it reports the problem and leaves the preference intact. If reloading does not help, ask an administrator to follow the recovery procedure.
 
 Inactive accounts keep their preferences, which are usable again only after fresh authorised access. Renaming an account or changing its linked Staff record does not transfer them. Deleting an account removes its preferences; recreating the same username starts without the old views. Personal preferences are not inventory edits or operational audit events, and are not added to the legacy inventory export/import format or to provisional Portable JSON Export & Import.
 
@@ -168,6 +181,16 @@ If Network Racks is disabled, the form hides **Rack Mounted** and uses the first
 
 New VMs do not show physical mounting controls.
 
+### Create A Rack Without Losing Your Device Draft
+
+You need **Devices Edit** and **Racks Edit**, with both features enabled. Check whether the rack already exists before you add it.
+
+1. In **General → Mounting & Rack Configuration**, choose **Rack Mounted**. If the rack is missing, select **+ Create Network Rack**.
+2. [Enter the rack details](Racks.md#worked-example-create-a-training-rack) and select **Save Rack**. If the form reports an error, correct it there. To return without creating a rack, select **Cancel** and confirm discarding any unwanted rack edits if prompted.
+3. Check the Device draft when it reopens. After a successful save, the new rack is selected. Check the location, face and position before you select **Save Device**.
+
+The rack and Device save separately. If you cancel the Device draft, the saved rack stays in **Network Racks**.
+
 ### Read Historical Mounting Values
 
 - **Under-Desk Mounted** now appears as **Under A Desk**, and **Tower / Floor Standing** appears as **Floor Standing**. The saved legacy values are not automatically rewritten.
@@ -205,7 +228,13 @@ Imagine recording *lab-switch-01*, a fictional switch. The example assumes an IP
 
 The application refuses invalid addresses, incompatible rack positions and other relationship errors. Correct each marked field or related group; keyboard focus moves to the first invalid visible control. Separate invalid drive, interface and port entries retain their own feedback until corrected or no longer applicable. Follow the reported relationship checks rather than attempting to force the save. A rejected save is not a successful partial creation. Check the saved record before retrying after an unclear connection failure.
 
-The Network Identity row groups the optional block filter, Subnet and read-only VLAN. You can choose a subnet without first selecting a block. The subnet list shows the network name and address range, such as 192.0.2.0/24. A block with no linked addressable networks explains the empty list; clearing the filter restores standalone networks too. Network Groups help organise networks but do not limit this list. VLAN is read-only. If the selected subnet has no recorded VLAN, the field shows **Not Assigned**. If you have permission and the subnet is missing, use **Create Subnet In IPAM** below VLAN. If more than one IP address is shown, focus a field in the intended managed address first. The single **Create Subnet In IPAM** action appears beneath that address’s VLAN context. **Cancel** returns to the unchanged Device draft. Saving a subnet selects it for that address only, if the address family matches and you are still editing the original Device draft. It does not allocate an IP address; enter or choose one before saving the Device.
+In **Network Identity**, choose a **Subnet** by name and address range, for example 192.0.2.0/24. The block filter is optional. If a block has no linked addressable networks, clear the filter to see the other choices, including standalone networks. Network Groups do not restrict this list. **VLAN** is read-only and shows **Not Assigned** if the subnet has no recorded VLAN.
+
+If you have permission to create a missing subnet, you can do it without leaving your Device draft behind.
+
+1. If there is more than one address, focus a field in the managed address you want to use. The single **Create Subnet In IPAM** action appears below **VLAN** for that address.
+2. Select **Create Subnet In IPAM**. Save the new subnet or choose **Cancel** to return to your unchanged draft.
+3. Check the selected subnet. Saving selects it only for that address, and only if the address family matches and you are still editing the original draft. You still need to enter or choose the IP address before saving the Device.
 
 When the subnet says **Not Yet Known** for its gateway, available addresses reflect recorded inventory only. You may document a known static address, fixed DHCP reservation or DHCP association, but must independently verify the real gateway and DHCP configuration before using an address. Choosing a subnet never invents a gateway or assigns an individual IP to a DHCP Assigned Device.
 
@@ -249,6 +278,8 @@ On a physical Device, open **Hardware → Individual Network Cards & Ports (Opti
 3. Select **Primary IP** for the address the inventory should show. To mark an eligible saved address as a **Honeypot**, use **Honeypot Designation** in **Networking**. Save and check the record in **Device Details → Network**.
 
 ![Hardware tab showing the name, MAC address, port type and maximum speed of a fictional physical interface.](../v2.3.2/screenshots/physical-device-network-interfaces-hardware-desktop-light.png)
+
+*Check the interface name on **Hardware** so you can pick the same port when you record its address.*
 
 ### Record A WAN Connection
 
@@ -299,9 +330,17 @@ Available tabs and fields depend on type, recorded information, enabled features
 3. Change only the permitted fields and select **Save Device**. Before saving, Caffoot Lite checks your access, whether the record has changed and whether linked records are still valid.
 4. Choose **Back To Details** to leave the editor. If prompted, choose **Discard Changes** to abandon unsaved edits and release your own current reservation, or **Keep Editing** to continue.
 
-When fields prevent saving, the editor opens the tab containing the first invalid field and places feedback beside each affected field or related group. Correct the highlighted entries and save again. The rest of your draft stays in the form. A changed record, superseded or expired editing reservation is reported for the whole form. Creating a related Rack, subnet, shelf or Supplier from the editor does not silently start another Device edit or extend its original expiry. Those confirmed related saves remain saved even if the Device edit ends. A later completion does not replace a newer editor or change its selections. If a reply is lost, check the saved related record before retrying. Review and reopen the Device before attempting another Device save.
+If a field prevents you saving, the editor opens the tab with the first error. Check each highlighted field or group, correct the entries and save again. The rest of your draft stays on the form.
 
-If another user already has the reservation, the read-only screen remains available and may show **Currently being edited by [username]**. Another user can edit a *different* device at the same time. Reservations expire after five minutes. Opening the same Device for editing in another window with the same account makes the new editor the current one. The earlier editor cannot save, delete or release the new editor's reservation. If the edit is no longer current, including after a server restart or restoration, check the saved Device and reopen it deliberately before making corrections. An unsaved draft is not a saved change. Navigating or reopening details fetches current saved data.
+If the record changed or your editing reservation expired or was replaced, look for a message covering the whole form. Review the saved Device and reopen it before trying to save again.
+
+Creating a Rack, subnet, shelf or Supplier from the editor does not restart your Device edit or extend its time limit. Each confirmed save of a related record stands even if your Device edit ends. A late response cannot replace a newer editor or change its selections. If you lost the response, check the related record before trying again.
+
+An editing reservation lasts five minutes. If someone else has reserved this Device, you can still read its details and may see **Currently being edited by [username]**. You can both work on different Devices at the same time.
+
+If you open the same Device for editing in a second window with your account, use the newer window. The first window can no longer save, delete or release the newer reservation.
+
+If your edit is no longer current, including after a server restart or restore, check the saved Device and reopen it before making corrections. Navigating away and opening the details again shows saved data. You cannot rely on an unsaved draft.
 
 **Cross-section permissions:** Devices Edit permits ordinary Device fields and eligible basic addresses, but managed-IP changes require IPAM Edit, and Rack movements require Racks Edit. Disabled features cannot be bypassed. If Network Racks is disabled, an existing mounted or shelf-associated Device retains its protected placement and Location Area; unrelated permitted edits remain possible. See [Rack preservation](Optional-Features-and-Link-To-IPAM.md#preserve-devices-when-network-racks-is-off).
 
@@ -320,6 +359,8 @@ A recorded assignment or stock unit protects the Device's type and physical/virt
 You need Devices Edit. In **Device Details**, select **Duplicate**, then choose **Single Device** or **Multiple Devices**. Both create new inventory identities; neither reissues equipment, transfers custody or changes the source. Rack placement and managed address changes also require the existing Racks/IPAM permissions.
 
 ![The Duplicate action in Device Details offers Single Device and Multiple Devices without opening another dialog.](../v2.3.2/screenshots/device-details-duplicate-actions-desktop-light.png)
+
+*Choose **Single Device** or **Multiple Devices** below **Duplicate**. Opening the choices creates no records.*
 
 <a id="create-one-copy-in-the-existing-editor"></a>
 
@@ -398,6 +439,8 @@ You need **Devices Edit**. First record a physical **Server** and, on **General*
 
 ![Virtual Machine Networking shows a fictional address assigned to Virtual Adapter 1.](../v2.3.2/screenshots/virtual-machine-numbered-network-adapter-desktop-light.png)
 
+*This address uses **Virtual Adapter 1**. Check the adapter number as well as the IP address.*
+
 Use **Add Virtual Drive** for each drive. For example, name the system drive and enter **1.5 TB**; add a second drive of **64 GB**. The known total uses decimal units (1 TB = 1,000 GB). Leave capacity blank if you do not know it; those drives are counted separately. If present, the historical disk value appears below the resource row. It may represent GB, a drive count or have an unknown meaning. It is not converted into a new drive. VMs do not have a physical **Hardware** tab. In **Device Details → Overview**, check **Allocated Virtual Hardware** for the drives and resources. The historical value is labelled **Historical Recorded Virtual Disk Capacity (GB, Drive Count Or Meaning Unknown)**; the same qualification applies when it appears in a previous configuration in **History**.
 
 ![Virtual Machine General tab showing vCPU Count, Allocated RAM, Virtual Network Adapters and two Virtual Drive rows.](../v2.3.3/screenshots/virtual-machine-vcpu-count-desktop-light.png)
@@ -406,7 +449,9 @@ Use **Add Virtual Drive** for each drive. For example, name the system drive and
 
 ## Update A VM's Power Status Or Host
 
-Open the VM's details, choose **Edit Device** and use **General**:
+To check where a VM runs, open its **Device Details → Overview**. Under **Physical Host**, select **View Host** to open the physical server’s record. The button appears only when Caffoot Lite can find the linked host. If the host is missing or unassigned, check the actual equipment before changing the record.
+
+To change the VM’s record, open the VM’s own details, choose **Edit Device** and use **General**:
 
 - **Device Status** records the actual power state. **Powered Off** leaves the VM configured on its host and keeps its allocated virtual hardware. It does not retire or detach the VM. Physical Devices still use **Active**, **Maintenance** and **Retired**.
 - To record a migration, select another eligible **Physical Hypervisor Host**. The current host is not a destination; **Keep Current Host** leaves the relationship unchanged. If there is no eligible alternative, the destination selector is not offered for an existing VM. Migration retains previous host history and uses the destination's recorded platform when available, retaining the previous platform in history if it changes.
@@ -432,7 +477,14 @@ If you cancel a Device deletion, a dependency blocks it or the save is rejected,
 
 The editor uses **General**, **Hardware**, **Networking**, **Software & Firmware** and **Notes** where relevant; physical-only controls are unavailable for virtual machines.
 
-For an eligible physical server, **General** shows **This Physical Server Hosts Virtual Machines** immediately beneath its type. Tick it to use **Hypervisor Software/OS** and the optional **Version** control. The ordinary OS card is hidden while hosting is enabled; unticking restores its values. Known host products are offered through this dedicated path. Previously recorded OS/software assignments are retained with an explanation rather than silently removed. When changing recorded hypervisor software, review the affected guest records. When disabling hosting or retiring a host, each current guest must be reassigned to a different eligible host. If none is available, the action is blocked. **Keep Editing** cancels that review. Follow [Remove Hosting, Retire Or Delete A Host](#remove-hosting-retire-or-delete-a-host) for the full procedure. These are inventory changes, not physical VM migration or a change to the guest OS.
+For an eligible physical server, **General** shows **This Physical Server Hosts Virtual Machines** immediately beneath its type. Tick it to use **Hypervisor Software/OS** and the optional **Version** control. The ordinary OS card is hidden while hosting is enabled. Unticking the box restores its values. Known host products are offered through this dedicated path. Previously recorded OS/software assignments are retained with an explanation rather than silently removed.
+
+When you change one recorded **Hypervisor Software/OS** product to another on a server with assigned VMs, select **Save Device**. In **Update Hosted Virtual Machines?**, check the old and new products and each guest in the list.
+
+- Choose **Keep Editing** to return to the form without saving.
+- Choose **Update Records** to continue the save. Check the server and its guests afterwards. The recorded virtualisation platform changes with the host’s product. The guests keep their operating systems and host assignments.
+
+When disabling hosting or retiring a host, each current guest must be reassigned to a different eligible host. If none is available, the action is blocked. **Keep Editing** cancels that review. Follow [Remove Hosting, Retire Or Delete A Host](#remove-hosting-retire-or-delete-a-host) for the full procedure. These are inventory changes, not physical VM migration or a change to the guest OS.
 
 For a VM, choose its purpose, physical host and virtual allocations on **General**. Physical mounting and Hardware controls are hidden. Type-specific choices and saved host relationships remain protected.
 
@@ -535,6 +587,8 @@ Add Port Groups on a physical Switch, Layer 3 Switch, Router or Firewall to reco
 This does not enter or move a Primary IP, create a network interface, or change DHCP or IPAM. If you already record individual Network Interfaces, you can select a saved group on a physical interface. Removing a group clears that association, not the interface or any address.
 
 ![Hardware tab showing separate groups of eight 1 Gbit/s RJ45 ports and two 10 Gbit/s SFP+ ports.](../v2.3.2/screenshots/switch-hardware-port-groups.png)
+
+*The eight RJ45 ports and two faster SFP+ ports form separate groups. Enter the count for each group.*
 
 ## Record Physical Network Ports And PoE
 

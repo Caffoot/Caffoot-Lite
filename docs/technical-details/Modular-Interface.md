@@ -1,5 +1,7 @@
 # Modular Interface
 
+[Find a screen template](#source-and-rendering) · [Trace a callback](#module-loading-and-shared-callbacks) · [Check dialogue behaviour](#navigation-dialogues-and-feedback) · [Check Device and Rack controls](#device-and-rack-compatibility-controls)
+
 > **Current reference:** v2.3.4. Earlier implementation and verification checkpoints remain dated evidence. See [Development Status](../development-guide/Development-Status.md).
 
 The browser application uses HTML templates, plain JavaScript and local stylesheets. [inventory.html](../../inventory.html) is the authenticated shell; [setup.html](../../setup.html) is the sign-in/first-run document. `/`, `/setup`, `/inventory`, `/account` and inventory fragment navigation retain their server-defined entry rules. Being able to load a template or stylesheet does not grant access to the API. See [Frontend And Backend](Frontend-and-Backend.md) for transport and [Function And Code Reference](Function-and-Code-Reference.md) for the connected journeys.

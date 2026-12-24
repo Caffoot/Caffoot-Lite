@@ -1,5 +1,7 @@
 # Device Stock Registration And Reissue
 
+When a computer comes back, look up its Device record before tracing a stock change. [Registration](#registration) gives a new unit its permanent identity. [Reissue](#reissue) uses that same identity for the next holder. See [how the Device editor handles the two paths](#existing-editor-integration).
+
 [device_stock.py](../../backend/device_stock.py) links the stock movement history to the existing Device record. Registration, initial allocation, physical return, reissue and direct handover are separate operations. A Device’s operational status does not tell the application who physically holds it. All five operations use the existing tables rather than creating a second store of Device records.
 
 ## Registration

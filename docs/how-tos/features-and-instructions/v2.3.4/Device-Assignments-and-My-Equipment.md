@@ -1,6 +1,10 @@
 # Device Assignments And My Equipment
 
-An assignment records one Staff Member or one or more Departments using an existing Device during a single physical custody period. Staff Details, Department Details and Device Details read the same saved relationship. My Equipment gives a linked person a limited view of their personal assignments and their Department's shared equipment.
+**Checking your own equipment?** Open [My Equipment](#my-equipment) to see what you hold personally and what you share with your Department. This view shows only the equipment your linked account can access.
+
+**Giving someone a Device?** [Choose the right task](#choose-the-correct-workflow) before changing the record. For an initial assignment, you can start from [Staff Details](#assign-from-staff-details) or [Device Details](#assign-from-device-details).
+
+An assignment tells you who holds a Device during one period of physical custody. The holder can be one Staff Member or one or more Departments. Staff Details, Department Details and Device Details all show the same saved assignment.
 
 The Device remains the authoritative inventory record throughout issue, return and reassignment. Do not create a second Device to change its holder or make it visible to a person.
 
@@ -172,6 +176,8 @@ If the Device or current holder changes while the form is open, reopen **Reassig
 On a narrow screen, scroll inside **Reassign Device** to reach the preparation checks and the **Cancel** and **Confirm Ready And Reassign** buttons.
 
 ![Reassign Device in desktop light mode. The form shows the fictional laptop, the selected new Staff holder and the preparation checks.](../v2.2/screenshots/stage-6-6-batch-1/direct-handover-devices-only-desktop-light.png)
+
+*Check the new holder and complete the preparation checks before you confirm the handover.*
 
 Devices-only handover needs Devices Edit. A Device with recorded stock history also requires IT Assets enabled and IT Assets Edit. Use [Associated Equipment And Direct Handover](Associated-Equipment.md#reassign-a-workstation-directly) for the full missing-accessory scenario and recovery guidance. [Correct Movement](IT-Assets-Correct-Movement.md) handles eligible stock-recording mistakes separately. A new holder can raise a separate ticket after a valid assignment. [Ticket privacy after handover](Service-Desk-Administration.md#what-happens-to-service-desk-tickets-when-equipment-changes-hands)
 
