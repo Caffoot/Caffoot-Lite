@@ -1,16 +1,16 @@
 # IT Assets: Receive Stock And Stock Inventory
 
-> To choose a Supplier or correct a saved receipt’s Supplier link, see [Equipment Supplier Integration](Equipment-Supplier-Integration.md#record-a-supplier-when-equipment-arrives).
-
 ## What Stock Intake Records
 
 Use **Receive Stock** when equipment actually arrives in your organisation's possession. A receipt records what arrived, how many units arrived, when they arrived, the purchasing Supplier if known, and the checks completed. **Stock Inventory** then shows what is physically held, what is ready to issue and what still needs attention.
 
 Receiving ten computers does not create ten managed Devices or assign them to employees. A stock item describes equipment with the same common specification; a Device is the permanent record for one managed machine. To create that individual record from computer stock, use [Register A Device From Stock](Device-Stock-Registration-and-Reissue.md). To give equipment to someone, use [Issue Equipment or Reissue Existing Device](IT-Assets-Issue-Return-and-Write-Off.md).
 
+> To choose a Supplier or correct a saved receipt’s Supplier link, see [Equipment Supplier Integration](Equipment-Supplier-Integration.md#record-a-supplier-when-equipment-arrives).
+
 ## Date Format For Receipts
 
-Enter **Date Received** using UK **DD/MM/YYYY** (for example, **18/11/2026**) or choose the date with the calendar button. If the date is invalid, correct it before saving. Caffoot Lite does not swap the day and month. See [UK Date Entry And Calendar Controls](README.md#uk-date-entry-and-calendar-controls) for keyboard instructions.
+Enter **Date Received** using UK **DD/MM/YYYY** (for example, **18/11/2026**) or choose the date with the calendar button. Caffoot Lite does not swap the day and month. Use the actual delivery date, not the date of a later readiness check. See [UK Date Entry And Calendar Controls](README.md#uk-date-entry-and-calendar-controls) for keyboard instructions.
 
 ## Before You Start
 
@@ -75,11 +75,17 @@ Have the actual equipment, delivery information and any completed checks availab
 9. Review **Receipt Summary**: **New Physical Stock**, **Ready To Issue** and **Awaiting Checks** must describe the actual delivery. These are proposed figures until saved.
 10. Choose **Record Receipt**. On success, the application reports that the stock receipt was recorded and opens **Receipt History**. Check the new entry before recording another delivery.
 
-If the form identifies fields that need correction, focus moves to the first invalid visible control and the other receipt details stay in your draft. Correct each field beside its message. A save failure affecting the whole receipt appears as a form message.
+If a submitted date is rejected, **Date Received** is outlined in red and the message appears immediately below it. Focus moves to the date; the other receipt details stay in your draft. Correct the date, check the receipt summary and choose **Record Receipt** again. The rejected receipt has not changed stock or its history. Other field errors identify the first control needing correction; a failure affecting the whole receipt appears as a form message.
+
+![Receive Stock showing the Date Received error below its highlighted field while quantity and readiness remain in the draft.](screenshots/stock-date-received-desktop-light.png)
+
+*Correct Date Received and check the remaining details before recording the receipt again.*
+
+<!-- Screenshot provenance: application revision 710f762618f21d0ad4eb1f535958bb85bf68b588, isolated fictional inventory, Chromium 151.0.7922.34, 1440 × 950 desktop Light Mode, 24 December 2026. The actual server rejected a deliberately malformed submitted date while the visible draft remained intact. -->
 
 A successful receipt adds every received unit to Physically Held. Only explicitly confirmed units become Ready To Issue; the remainder stays Awaiting Checks. Saving retains the original delivery information and responsible account. It does not create a Device, allocate networking, assign a recipient or change another Device's operational Status.
 
-**Cancel** abandons the unsaved form and returns to Stock Inventory after any unsaved-change confirmation. The same protection applies when leaving a changed receipt for another stock view or section. It cannot reverse a saved receipt. If validation rejects the form, read the message and correct the relevant value; the receipt is saved as a complete operation or not saved at all. If the outcome is uncertain after a connection interruption, inspect Receipt History before starting a new receipt for the same delivery.
+**Cancel** abandons the unsaved form and returns to Stock Inventory after any unsaved-change confirmation. The same protection applies when leaving a changed receipt for another stock view or section. It cannot reverse a saved receipt. A receipt is saved as one complete operation or not at all. If the outcome is uncertain after a connection interruption, inspect Receipt History before starting a new receipt for the same delivery.
 
 ![Receive Stock draft showing two Aster Travel 14 laptops checked Ready, with Northlight selected and delivery reference DEMO-104.](../v2.3.3/screenshots/journey-laptop-receipt-northlight.png)
 
@@ -93,6 +99,8 @@ A successful receipt adds every received unit to Physically Held. Only explicitl
 4. Confirm the checks completed for this delivery and its Checked & Ready To Issue quantity.
 5. Review Receipt Summary and choose **Record Receipt**.
 6. In Receipt History, verify that this is a separate delivery with its own date, quantity, Supplier and account.
+
+If Date Received is rejected, correct it in the existing-item draft and choose **Record Receipt** again. The failed receipt adds no stock.
 
 The existing item's common specifications remain unchanged. Earlier receipts, registered Devices and assignments keep their own identity and history. An identical **New Stock Entry** is rejected with a message directing you to **Receive More Of An Existing Item**. A genuinely different specification needs a new item instead.
 
