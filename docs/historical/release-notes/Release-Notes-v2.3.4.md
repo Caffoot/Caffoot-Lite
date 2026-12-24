@@ -1,0 +1,23 @@
+# Caffoot Lite v2.3.4 — Completion Of Milestone 02
+
+<a id="caffoot-lite-v234--connected-infrastructure"></a>
+
+## Changes
+
+- **IT Assets:** A rejected receipt date now identifies the Date Received field. Direct Device reassignment also identifies a rejected Date Reassigned field. Correct the date and retry without re-entering the other details. No rejected action changes stock or its history.
+
+- **Service Desk Settings:** Removing an excluded date, hiding a category or restoring a category now checks the details you reviewed. If another administrator changes them, refresh the current details and confirm again. Other unsaved settings are retained.
+
+- **Departments:** Renaming, archiving, reactivating and deleting now check that the Department has not changed since you reviewed it. If it has changed, refresh the current details and confirm again. Unsaved names remain available until you choose to refresh. Existing associations and history remain protected.
+
+- **Multiple Device Duplication:** Changes to software and server service catalogue settings that affect the new Devices now require a fresh review before creation. Existing form entries are retained.
+- **Multiple Device Duplication:** Corrected the alignment of available rack position guidance alongside the **Start U** control.
+- The [Device editor and main catalogues](../../how-tos/features-and-instructions/v2.3.4/Devices.md#server-software-and-firmware) now protect software and server services that a Device still uses. Removing an unused choice keeps its name for restoration. Both routes check for duplicate names. If a selection is archived while you edit a Device, you can review the draft without losing your other changes.
+
+## Installation And Upgrade
+
+Use the [installation instructions](../../how-tos/features-and-instructions/v2.3.4/Installation.md) and [backup, upgrade and recovery instructions](../../how-tos/features-and-instructions/v2.3.4/Legacy-Import-and-Docker-Upgrade.md). Verify the release and matching image before installation or upgrade. Preserve existing storage and settings.
+
+## Documentation
+
+See the [user and administrator guides](../../how-tos/features-and-instructions/v2.3.4/README.md). The [v2.3.3 release notes](Release-Notes-v2.3.3.md) describe the previous release.

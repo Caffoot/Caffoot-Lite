@@ -2,6 +2,7 @@
 'use strict';
 (function(){
   let config=null,items=[],receipts=[],changes=[],tab='overview',detail=null,loaded=false,loading=false;
+  let initialReadPending=false,viewEpoch=0;
   let error='',receiptMode='new',pending=false,generation=0,detailRequest=0;
   let issues=[],deviceAssignments=[],registeredDevices=[],deviceChoices=[],movements=[],stockContext={},selectedRegisteredId=null,reissueDevices=[];
   let correction=null,correctionRequest=0,correctionTimer,returnCorrection=null;
@@ -24,7 +25,7 @@
       [/existing stock item/,'existing'],[/stock item description|model|description is required/,'model'],
       [/asset tag/,'assetTag'],[/serial number/,'serialNumber'],
       [/date received/,'receivedOn'],[/date returned/,'returnedOn'],[/date written off/,'writtenOffOn'],
-      [/date issued|issue date/,'issuedOn'],[/date checked|preparation date/,'checkedOn'],
+      [/date issued|issue date|date reassigned/,'issuedOn'],[/date checked|preparation date/,'checkedOn'],
       [/quantity to issue|ready equipment, a valid quantity/,'issueQuantity issueItem recipientId'],
       [/ready equipment/,'issueItem'],[/eligible already issued|already issued equipment/,'existingIssue associationMethod'],
       [/eligible staff member|eligible recipient|recipient selection|non-archived department/,'recipientId recipientKind'],
@@ -67,7 +68,9 @@
       feedback.className='stock-field-error';
       feedback.setAttribute('role','alert');
       const tail=targets.at(-1);
-      (tail.closest('.record-form-field,label')||tail).after(feedback);
+      const dateField=tail.classList.contains('caffoot-uk-date-text')&&tail.closest('.record-form-field');
+      if(dateField)dateField.append(feedback);
+      else (tail.closest('.record-form-field,label')||tail).after(feedback);
       existingFeedback.textContent='';
       releases=targets.map(control=>associateValidationError(control,feedback));
     }else feedback.tabIndex=-1;
@@ -193,9 +196,10 @@
       ${stockCard('Current Stock Details','Manufacturer and Model remain separate from purchasing Supplier provenance.',information.map(([label,value])=>`<div class="info-row"><label>${label}</label><b>${safe(value)}</b></div>`).join(''))}
       ${stockCard(canEdit()?'Update Ready To Issue Quantity':'Read Only','Receipt checks preserve Physically Held. Returned equipment uses the preparation checks below.',canEdit()?edit:individual?stockTable(['Serial Number','Asset Tag','State','Ready'],units,'No Individual Units Recorded'):`<p class="sub">Minimum Stock Level: ${item.minimumStockLevel??'Not Configured'}</p>`)}${renderStockPreparation(item)}${window.caffootServiceDesk?.equipmentPanel('stockItem', item.id)||''}</section>`;
   }
+  const stockReportSelectionLabels={held:'Physically Held',ready:'Ready To Issue',awaiting:'Awaiting Checks Or Preparation',issued:'Currently Issued',all:'All Stock',low:'Items Below Minimum',unregistered:'Unregistered Quantity Stock',registered:'Registered Canonical Devices',individual:'Individually Tracked IT Assets'};
   function renderStockInventory(){
     const rows=items.filter(stockInventoryMatches).map(item=>`<tr><td>${stockButton(safe(stockLabel(item)),'details',item.id)}<div class="sub">${safe(displayStockType(item.category))}${item.trackingMode==='quantity'&&item.minimumStockLevel!==null&&item.balances.readyToIssue<item.minimumStockLevel?' · Low Stock':''}${stockSpecText(item)?' · '+safe(stockSpecText(item)):''}</div></td><td>${item.trackingMode==='individual'?'Individual':'Quantity-Based'}</td><td>${item.balances.physicallyHeld}</td><td>${item.balances.readyToIssue}</td><td>${item.stateBalances.awaitingChecks}</td><td>${item.stateBalances.awaitingPreparation}</td><td>${item.stateBalances.currentlyIssued}</td><td>${item.stateBalances.writtenOff}</td><td>${stockDetailsButton(item.id)}${canEdit()?stockButton('Issue Equipment','issue-item',item.id)+stockButton('Write Off','writeoff-item',item.id):''}</td></tr>`).join('');
-    return `<div class="stock-card-stack">${inventoryFilter?`<div class="section-heading"><p class="sub">Dashboard selection: ${safe(displayStockType(inventoryFilter.category||'All Categories'))} · ${safe(inventoryFilter.status)}. Item totals include their registered units; Device rows show those same units, not additional stock.</p>${stockButton('Clear Dashboard Filters','clear-report-filters')}</div>`:''}${inventoryFilter?.status==='issued'?renderStockAssignments():`<div class="card stock-inventory-table">${stockTable(['Stock Item','Tracking','Physically Held','Ready','Awaiting Checks','Awaiting Preparation','Currently Issued','Written Off','Actions'],rows,'No Stock Received')}</div>${renderStockDetails()}${renderRegisteredStock()}`}</div>`;
+    return `<div class="stock-card-stack">${inventoryFilter?`<div class="section-heading"><p class="sub">Dashboard selection: ${safe(displayStockType(inventoryFilter.category||'All Categories'))} · ${safe(stockReportSelectionLabels[inventoryFilter.status]||'Selected Stock')}. Item totals include their registered units; Device rows show those same units, not additional stock.</p>${stockButton('Clear Dashboard Filters','clear-report-filters')}</div>`:''}${inventoryFilter?.status==='issued'?renderStockAssignments():`<div class="card stock-inventory-table">${stockTable(['Stock Item','Tracking','Physically Held','Ready','Awaiting Checks','Awaiting Preparation','Currently Issued','Written Off','Actions'],rows,'No Stock Received')}</div>${renderStockDetails()}${renderRegisteredStock()}`}</div>`;
   }
   function stockReportNumber(value){return BigInt(value||0).toLocaleString('en-GB');}
   function stockReportMetric(label,key,description,status){
@@ -216,7 +220,7 @@
     const categoryControl=stockSelect('Equipment Category','report-category', [['','All Categories'],...report.categories.map(name=>[name,displayStockType(name)])], '',reportCategory);
     const periodControl=stockSelect('Reporting Period','report-days', [['30','Last 30 Days'],['90','Last 90 Days']], '',String(reportDays));
     const controls=`<div class="card card-padded stock-report-controls">${categoryControl}${periodControl}<div class="sub">${stockDate(report.start)} – ${stockDate(report.end)}<br>Reporting dates affect movements and Written Off. Other figures show current stock.</div></div>`;
-    const metrics=`<div class="stock-report-metrics">${stockReportMetric('Physically Held','physicallyHeld','Ready stock plus stock awaiting checks or preparation.','held')}${stockReportMetric('Ready To Issue','readyToIssue','Checked, available equipment.','ready')}${stockReportMetric('Awaiting Checks Or Preparation','awaitingChecks','Held but unavailable to issue.','awaiting')}${stockReportMetric('Currently Issued','currentlyIssued','Equipment currently with a recipient.','issued')}${stockReportMetric('Written Off','writtenOff',`During the last ${reportDays} days; excluded from held stock.`,'written_off')}${stockReportMetric('Stock Categories','categories','Categories represented in current stock records.','all')}${stockReportMetric('Items Below Minimum','itemsBelowMinimum','Quantity items with Ready To Issue strictly below their own minimum.','low')}</div>`;
+    const metrics=`<div class="stock-report-metrics">${stockReportMetric(stockReportSelectionLabels.held,'physicallyHeld','Ready stock plus stock awaiting checks or preparation.','held')}${stockReportMetric(stockReportSelectionLabels.ready,'readyToIssue','Checked, available equipment.','ready')}${stockReportMetric(stockReportSelectionLabels.awaiting,'awaitingChecks','Held but unavailable to issue.','awaiting')}${stockReportMetric(stockReportSelectionLabels.issued,'currentlyIssued','Equipment currently with a recipient.','issued')}${stockReportMetric('Written Off','writtenOff',`During the last ${reportDays} days; excluded from held stock.`,'written_off')}${stockReportMetric('Stock Categories','categories','Categories represented in current stock records.','all')}${stockReportMetric(stockReportSelectionLabels.low,'itemsBelowMinimum','Quantity items with Ready To Issue strictly below their own minimum.','low')}</div>`;
     const max=report.distribution.reduce((top,row)=>{const size=BigInt(row.physicallyHeld)+BigInt(row.currentlyIssued);return size>top?size:top;},1n);
     const distribution=report.distribution.map(row=>{
       const content=`<span>${safe(displayStockType(row.category))}</span><span class="stock-report-track" aria-hidden="true">${stockReportBar(row.physicallyHeld,max,'stock-report-held')}${stockReportBar(row.currentlyIssued,max,'stock-report-issued')}</span><span>${stockReportNumber(row.physicallyHeld)} / ${stockReportNumber(row.currentlyIssued)}</span>`;
@@ -229,7 +233,7 @@
     const readinessTable=stockReportTable('Stock Readiness',['State','Units'],`<tr><th scope="row">Ready To Issue</th><td>${stockReportNumber(counts.readyToIssue)}</td></tr><tr><th scope="row">Awaiting Checks Or Preparation</th><td>${stockReportNumber(counts.awaitingChecks)}</td></tr>`);
     let classification=stockCard('Held Stock Classification','Individual Device classification needs Devices Read.','<p class="sub">Complete stock totals above include registered Devices. Individual Device records and their separate breakdown are restricted.</p>');
     if(report.classification){
-      classification=stockCard('Held Stock Classification','Each physical unit is counted once.',Object.entries({unregistered:'Unregistered Quantity Stock',registered:'Registered Canonical Devices',individual:'Individually Tracked IT Assets'}).map(([key,label])=>`<button type="button" class="stock-classification-row" data-stock-action="report-drill" data-status="${key}"><span>${label}</span><b>${stockReportNumber(report.classification[key])}</b></button>`).join(''));
+      classification=stockCard('Held Stock Classification','Each physical unit is counted once.',['unregistered','registered','individual'].map(key=>`<button type="button" class="stock-classification-row" data-stock-action="report-drill" data-status="${key}"><span>${stockReportSelectionLabels[key]}</span><b>${stockReportNumber(report.classification[key])}</b></button>`).join(''));
     }
     const kinds={received:'Received',issued:'Issued',returned:'Returned',written_off:'Written Off'};
     const movementMax=report.movements.reduce((top,bucket)=>Object.values(bucket.counts).reduce((value,count)=>BigInt(count)>value?BigInt(count):value,top),1n);
@@ -326,7 +330,7 @@
   function clearStock(){
     error='';issueDraft=null;report=null;inventoryFilter=null;movementFilter=null;
     correction=null;returnCorrection=null;correctionRequest++;clearTimeout(correctionTimer);
-    generation++;detailRequest++;items=[];receipts=[];changes=[];issues=[];deviceAssignments=[];registeredDevices=[];deviceChoices=[];reissueDevices=[];movements=[];stockContext={};selectedRegisteredId=null;detail=null;loaded=false;loading=false;
+    generation++;detailRequest++;items=[];receipts=[];changes=[];issues=[];deviceAssignments=[];registeredDevices=[];deviceChoices=[];reissueDevices=[];movements=[];stockContext={};selectedRegisteredId=null;detail=null;loaded=false;loading=initialReadPending;
   }
   async function stockRequest(path,payload){
     const writes=payload&&path!=='corrections/preview';
@@ -341,19 +345,45 @@
       return await readApplicationJson(response,fallback,writes?unknownOutcome:'');
     }catch(failure){
       if([401,403].includes(response.status)){
+        // Remove cached records and check access as before. If a stock read was
+        // rejected but access remains available, wait for the user's retry.
+        const failedRead=path==='stock'||path.startsWith('report?');
         clearStock();
+        if(failedRead)error=failure.message;
         try{await config.refreshAccess();}catch(_){/* Keep access closed when the refresh fails. */}
+        if(failedRead&&canRead())error=failure.message;
         config.redraw();
       }
       throw failure;
     }
   }
-  async function refreshStock(){
+  async function refreshStock(retry=null,preserveFocus=null){
     if(!canRead()){clearStock();return;}
+    if(initialReadPending)return;
+    const initialRead=!loaded;
+    const view=viewEpoch,originalTab=tab,restore=retry?captureRecoveryFocus(retry):null;
+    const ownsView=()=>config.isActive()&&view===viewEpoch&&originalTab===tab;
+    let newerDraft=false;
+    const markDraft=event=>{if(event.target.closest('#stock-panel form[data-stock-cancellable="true"]')&&
+      !returnCorrection?.form.contains(event.target)&&!issueDraft?.form.contains(event.target))newerDraft=true;};
+    if(retry)document.addEventListener('input',markDraft,true);
+    const draftStarted=()=>retry&&(newerDraft||(!ownsView()&&[...document.querySelectorAll('#stock-panel form[data-stock-cancellable="true"]')].some(config.hasStockFormChanges)));
+    initialReadPending=initialRead;
     const request=++generation;loading=true;
     try{
-      const [result,reportResult]=await Promise.all([stockRequest('stock'),stockRequest('report?days='+reportDays+(reportCategory?'&category='+encodeURIComponent(reportCategory):''))]);
+      const reads=[stockRequest('stock'),stockRequest('report?days='+reportDays+(reportCategory?'&category='+encodeURIComponent(reportCategory):''))];
+      let result,reportResult;
+      if(initialRead){
+        // Wait for both reads and any access checks before offering a retry.
+        // An older rejection must not clear records loaded by a newer attempt.
+        const [stockRead,reportRead]=await Promise.allSettled(reads);
+        if(stockRead.status==='rejected')throw stockRead.reason;
+        if(reportRead.status==='rejected')throw reportRead.reason;
+        result=stockRead.value;reportResult=reportRead.value;
+      }else [result,reportResult]=await Promise.all(reads);
       if(request!==generation||!canRead())return;
+      // A retry must not replace an ordinary form begun after the read started.
+      if(draftStarted())return;
       report=reportResult;reissueDevices=result.reissueDevices||[];items=result.items;receipts=result.receipts;changes=result.readinessChanges;issues=result.issues||[];deviceAssignments=result.deviceAssignments||[];registeredDevices=result.registeredDevices||[];deviceChoices=result.deviceChoices||[];movements=result.movements||[];loaded=true;error='';
       if(returnCorrection){returnCorrection.refreshRequired=false;returnCorrection.form.querySelector('[data-stock-feedback]').textContent='';}
       if(detail){
@@ -369,12 +399,35 @@
       }
       return true;
     }catch(failure){if(request===generation)error=failure.message;}
-    finally{if(request===generation){loading=false;config.redraw();}}
+    finally{
+      if(initialRead)initialReadPending=false;
+      if(initialRead||request===generation){
+        loading=false;
+        if(draftStarted()&&report){
+          // Keep the displayed reporting selection consistent with the retained result.
+          reportDays=report.days;reportCategory=report.category||'';
+        }
+        if(!draftStarted()){
+          const newer=retry||preserveFocus?captureNewerRecoveryControl(document.querySelector('.stock-live'),retry||preserveFocus):null;
+          config.redraw();
+          newer?.(document.querySelector('.stock-live'));
+          if(retry&&ownsView()){
+            const target=error?document.querySelector('[data-stock-action="reload"]'):
+              document.getElementById(retry.matches('#stock-report-days,#stock-report-category')?retry.id:
+                returnCorrection?'stock-return-source':'stock-tab-'+tab);
+            restore(target);
+          }
+        }
+      }
+      if(retry)document.removeEventListener('input',markDraft,true);
+      restore?.(null);
+    }
   }
   function enterStock(){
     if(!canRead()){clearStock();return;}
     if(!canEdit()&&['receive','issue','return','writeoff'].includes(tab))tab='overview';
-    if(!loaded&&!loading)void refreshStock();
+    // Redrawing an unsuccessful first load must not start another read.
+    if(!loaded&&!loading&&!error)void refreshStock();
   }
   function renderStock(){
     if(tab!=='issue'||stockContext.association||!canEdit())issueDraft=null;
@@ -532,8 +585,9 @@
     if(action==='cancel-correction'){leaveStockCorrection(closeStockCorrection);return;}
     if(action==='tab'){selectStockTab(button.dataset.tab);return;}
     if(action==='reload'){
-      if(returnCorrection?.refreshRequired&&!correction){if(!pending)void refreshStock();return;}
-      leaveStockPage(()=>void refreshStock());return;
+      if(loading)return;
+      if(returnCorrection?.refreshRequired&&!correction){if(!pending)void refreshStock(button);return;}
+      leaveStockPage(()=>void refreshStock(button));return;
     }
     if(action==='cancel-handover'){if(!pending&&stockContext.handover){const deviceId=stockContext.handover.deviceId;config.cancelHandover(deviceId,()=>{stockContext={};});}return;}
     if(action==='cancel-stock'||action==='cancel-readiness'){
@@ -613,7 +667,7 @@
     }
     if(event.target.id==='stock-report-days'||event.target.id==='stock-report-category'){
       reportDays=Number(document.getElementById('stock-report-days').value);reportCategory=document.getElementById('stock-report-category').value;
-      void refreshStock();return;
+      void refreshStock(event.target);return;
     }
     if(event.target.closest('#stock-receipt-form,#stock-readiness-form,#stock-issue-form,#stock-return-form,#stock-writeoff-form,#stock-preparation-form,#stock-reissue-form'))hydrateStock();});
   document.addEventListener('reset',event=>{
@@ -646,7 +700,7 @@
   function renderDeviceReissue(){
     const handover=stockContext.handover;
     if(!config.canEditDevices()||(!handover&&!canEdit()))return stockNotice('Reissue Not Available','The required equipment editing rights are needed.');
-    const deviceField=handover?stockField('Device','handoverDevice','text',handover.name,'readonly'):stockSelect('Ready Registered Device','reissueDevice',reissueDevices.length?reissueDevices.map(device=>[device.deviceId,device.name+' · '+device.category]):[['','No Ready Registered Devices']], 'required',stockContext.deviceId);
+    const deviceField=handover?stockField('Device','handoverDevice','text',handover.name,'readonly'):stockSelect('Ready Registered Device','reissueDevice',reissueDevices.length?reissueDevices.map(device=>[device.deviceId,device.name+' · '+displayStockType(device.category)]):[['','No Ready Registered Devices']], 'required',stockContext.deviceId);
     const checks=handover?`<div class="divider"></div><h3>Preparation Checks</h3><label class="stock-check"><input type="checkbox" name="cleanedWorking" required>${safe(handover.preparation.workingCheckLabel)}</label>${handover.preparation.dataConfirmationRequired?'<label class="stock-check"><input type="checkbox" name="dataPreparationConfirmed" required>'+safe(handover.preparation.dataCheckLabel)+'</label>':''}<p class="formhint">Complete the applicable checks before confirming this Device Ready for its new holder.</p>`:'';
     const content=`<div class="staff-fields">${deviceField}
       ${stockSelect(handover?'Recipient Type':'Assign To','recipientKind',[['staff','Staff Member'],['department','Department']], '',stockContext.recipientKind||'staff')}
@@ -814,6 +868,7 @@
   function leaveStockPage(next){
     if(pending)return;
     const finish=()=>{
+      viewEpoch++;
       correction=null;correctionRequest++;clearTimeout(correctionTimer);
       returnCorrection=null;issueDraft=null;
       next();
@@ -828,18 +883,23 @@
     leaveStockPage(()=>{
       if(/^#it-assets\/receipts\//.test(location.hash))history.replaceState(null,'','#it-assets');
       if(stockContext.association&&next!=='issue')stockContext={};
-      tab=next;error='';config.redraw();document.getElementById('stock-tab-'+tab)?.focus();
+      tab=next;if(loaded)error='';config.redraw();document.getElementById('stock-tab-'+tab)?.focus();
     });
   }
-  async function openStockCorrection(entryId,returnForm=null){
+  async function openStockCorrection(entryId,returnForm=null,restore=null){
     const request=++correctionRequest;
     const selected=returnForm?.elements.returnSource.value;
     const result=await stockRequest('corrections/'+entryId);
     if(request!==correctionRequest||!canEdit()||(returnForm&&(!returnForm.isConnected||returnForm.elements.returnSource.value!==selected)))return;
     if(returnForm){returnCorrection={form:returnForm,refreshRequired:false,message:''};returnForm.querySelector('[data-stock-feedback]').textContent='';}
+    const newer=restore?captureNewerRecoveryControl(document.querySelector('.stock-live'),null):null;
     correction=result;tab='movements';config.redraw();
-    document.querySelector('#stock-correction-details h2')?.focus();
-    document.getElementById('stock-correction-details')?.scrollIntoView({block:'start'});
+    const heading=document.querySelector('#stock-correction-details h2');
+    if(restore){restore(heading);newer?.(document.querySelector('.stock-live'));}
+    else {
+      heading?.focus();
+      document.getElementById('stock-correction-details')?.scrollIntoView({block:'start'});
+    }
   }
   function stockCorrectionValues(form){
     return {entryId:correction.entryId,version:correction.version,correctedQuantity:form.elements.correctedQuantity.value===''?null:Number(form.elements.correctedQuantity.value),reason:form.elements.correctionReason.value};
@@ -882,6 +942,7 @@
     const body=stockCorrectionValues(form),key=JSON.stringify(body);
     if(form.dataset.validatedPayload!==key){scheduleStockCorrection(form);return;}
     if(form.dataset.operationPayload!==key){form.dataset.operationId=crypto.randomUUID();form.dataset.operationPayload=key;}
+    const submitControl=form.querySelector('[type="submit"]'),restore=captureRecoveryFocus(),view=viewEpoch;
     pending=true;form.dataset.saving='true';
     const controls=[...form.elements].map(control=>[control,control.disabled]);controls.forEach(([control])=>control.disabled=true);
     let saved=false;
@@ -892,18 +953,23 @@
       if(!canEdit()||!correction){config.notify('Correction saved.');return;}
       if(returnCorrection){
         returnCorrection.refreshRequired=true;returnCorrection.message='Correction saved. Quantities and versions have been refreshed. Review the return details before saving.';
-        correction=null;correctionRequest++;tab='return';await refreshStock();
-        document.getElementById('stock-return-refresh')?.scrollIntoView({block:'center'});
+        correction=null;correctionRequest++;tab='return';await refreshStock(null,submitControl);
+        if(config.isActive()&&view===viewEpoch&&tab==='return')
+          restore(document.querySelector(returnCorrection?.refreshRequired?'[data-stock-action="reload"]':'#stock-return-source'));
           if(canEdit())config.notify(returnCorrection?.refreshRequired
           ?'Correction saved. Reload Stock before recording a return.'
           :'Correction saved. Review the refreshed Return Equipment form.');
         return;
       }
-      correction=null;correctionRequest++;await refreshStock();
+      correction=null;correctionRequest++;
+      const refreshed=await refreshStock(null,submitControl);
+      if(!config.isActive()||view!==viewEpoch){config.notify('Correction saved.');return;}
       try{
-        await openStockCorrection(entry);
-        config.notify('Correction saved. The original movement and subsequent history are retained.');
+        await openStockCorrection(entry,null,heading=>restore(refreshed?heading:document.querySelector('[data-stock-action="reload"]')));
+        config.notify(refreshed?'Correction saved. The original movement and subsequent history are retained.':
+          'Correction saved, but stock could not be refreshed. Reload Stock before reviewing the latest quantities.');
       }catch(_){
+        restore(document.querySelector('[data-stock-action="reload"]')||document.getElementById('stock-tab-movements'));
         config.notify('Correction saved, but the movement could not be reopened. Reload Stock and open the movement from Movement History.');
       }
     }catch(failure){
@@ -917,6 +983,7 @@
     }finally{
       pending=false;delete form.dataset.saving;controls.forEach(([control,disabled])=>{if(control.isConnected)control.disabled=disabled;});
       if(form.isConnected&&(saved||!form.dataset.validatedPayload))form.querySelector('[type="submit"]').disabled=true;
+      restore(null);
     }
   }
   document.addEventListener('input',event=>{const form=event.target.closest('#stock-correction-form');if(form&&correction)scheduleStockCorrection(form);});
@@ -1224,7 +1291,7 @@
     leaveStockPage(()=>{
       stockContext={...context};tab=action;detail=null;selectedRegisteredId=null;
       if(stockContext.association||stockContext.returnSource?.startsWith('unassigned-device:'))loaded=false;
-      config.navigate();if(!loaded&&!loading)void refreshStock();else config.redraw();
+      config.navigate();if(!loaded&&!loading&&!error)void refreshStock();else config.redraw();
     });
   }
   function openDirectHandover(context){

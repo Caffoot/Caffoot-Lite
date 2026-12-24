@@ -5,8 +5,72 @@ from datetime import datetime, timezone
 
 from .inventory import ReviewedInventoryConflict, SETTINGS, read_shared_location_names
 from .permissions import can_access
+from .ticket_software import SOFTWARE_CATALOGUE, built_in_software_names
 
 SOFTWARE_SERVICE_NAME_MAX_LENGTH = 100
+
+
+def validate_catalogue_change(connection, key, previous, value):
+    """Check the submitted choices against the catalogue and Devices under the write lock."""
+    if not isinstance(value, list) or not isinstance(previous, list):
+        raise ValueError("Invalid software or server service catalogue.")
+    catalogue = json.loads(SOFTWARE_CATALOGUE.read_text(encoding="utf-8"))
+    defaults = (built_in_software_names(catalogue) if key == "installedSoftware" else
+                {item["key"]: item["label"] for item in catalogue["serverServices"]})
+    saved = {item["key"]: item for item in previous if isinstance(item, dict) and isinstance(item.get("key"), str)}
+    if len(saved) != len(previous):
+        raise ValueError("Check the existing catalogue keys before saving.")
+    proposed = {}
+    for item in value:
+        if not isinstance(item, dict) or not isinstance(item.get("key"), str) or not item["key"].strip():
+            raise ValueError("Invalid catalogue entry.")
+        if item["key"] in proposed:
+            raise ValueError("A catalogue entry cannot appear twice.")
+        if "archived" in item and not isinstance(item["archived"], bool):
+            raise ValueError("Invalid catalogue archive setting.")
+        proposed[item["key"]] = item
+
+    # A Device may have been saved since the user opened the confirmation.
+    # Older installations also stored selections directly on the Device.
+    removed = saved.keys() - proposed.keys()
+    archiving = {code for code, item in proposed.items()
+                 if item.get("archived") and not saved.get(code, {}).get("archived")}
+    if removed or archiving:
+        affected = removed | archiving
+        for (record,) in connection.execute("SELECT record_json FROM inventory_devices"):
+            device = json.loads(record)
+            details = device.get("typeDetails") or {}
+            if any(device.get(code) is True or details.get(code) is True for code in affected):
+                raise ReviewedInventoryConflict(
+                    "A Device still uses this entry. Review the latest assignments before removing it.")
+    if removed:
+        raise ValueError("Archive unused entries to keep them available for restoration.")
+
+    # Keep original suggestions reserved even when a user has changed their labels.
+    names = {}
+    for code, label in defaults.items():
+        names.setdefault(label.strip().lower(), set()).add(code)
+    for code, item in proposed.items():
+        label = item.get("label")
+        if isinstance(label, str):
+            names.setdefault(label.strip().lower(), set()).add(code)
+    for code, item in proposed.items():
+        old = saved.get(code, {})
+        label = item.get("label")
+        renamed = not old or label != old.get("label")
+        restoring = old.get("archived") and not item.get("archived")
+        if old and renamed and (old.get("archived") or item.get("archived")):
+            raise ValueError("Keep the recorded name when archiving or restoring an entry.")
+        if not renamed and not restoring:
+            continue
+        if not isinstance(label, str) or not label.strip():
+            raise ValueError("Enter a software or server service name.")
+        # The browser counts two character positions for some symbols.
+        if renamed and len(label.encode("utf-16-le", errors="surrogatepass")) // 2 > SOFTWARE_SERVICE_NAME_MAX_LENGTH:
+            raise ValueError("Software and service names must be 100 characters or fewer.")
+        if names[label.strip().lower()] - {code}:
+            raise ValueError("That catalogue name already exists. Choose a different name.")
+
 
 # Managed hardware, software and device options belong to Devices.
 def save_inventory_setting(connection, account_id, key, value, *, expected=None, reviewed=False):
@@ -22,7 +86,8 @@ def save_inventory_setting(connection, account_id, key, value, *, expected=None,
         row = connection.execute(
             "SELECT value_json FROM inventory_settings WHERE key=?", (key,)
         ).fetchone()
-        if reviewed and key != "deviceLocations" and expected != (json.loads(row[0]) if row else None):
+        previous = json.loads(row[0]) if row else None
+        if reviewed and key != "deviceLocations" and expected != previous:
             raise ReviewedInventoryConflict("This catalogue has changed. Review the latest entries before saving.")
         if key == "deviceLocations":
             # Older clients can add names, but cannot bypass dependency-aware rename/delete.
@@ -39,20 +104,9 @@ def save_inventory_setting(connection, account_id, key, value, *, expected=None,
                 names.append(name)
             value = names
             encoded = json.dumps(value, ensure_ascii=False, allow_nan=False)
-        if key in ("installedSoftware", "serverFunctions") and isinstance(value, list):
-            previous = json.loads(row[0]) if row else []
-            # Leave existing names untouched when saving other catalogue changes.
-            # New or renamed entries must use the same limit as the browser forms.
-            previous = previous if isinstance(previous, list) else []
-            for item in value:
-                if not isinstance(item, dict) or not isinstance(item.get("label"), str):
-                    continue
-                if (len(item["label"].encode("utf-16-le", errors="surrogatepass")) // 2 >
-                        SOFTWARE_SERVICE_NAME_MAX_LENGTH and not any(
-                            isinstance(old, dict) and old.get("key") == item.get("key") and
-                            old.get("label") == item["label"] for old in previous)):
-                    raise ValueError("Software and service names must be 100 characters or fewer.")
-        if row is None or json.loads(row[0]) != value:
+        if key in ("installedSoftware", "serverFunctions"):
+            validate_catalogue_change(connection, key, previous if row else [], value)
+        if row is None or previous != value:
             connection.execute(
                 "INSERT INTO inventory_settings(key,value_json) VALUES(?,?) "
                 "ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json",

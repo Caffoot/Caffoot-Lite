@@ -688,7 +688,7 @@ function hierarchyValidateTypes(subnets) {
             if(id)recordKind='Account';
           }
           if(!name&&kind==='Settings'&&reason==='Optional feature setting changed'){
-            const featureNames={it_assets:'IT Assets',equipment_lifecycle:'Equipment Lifecycle',suppliers:'Suppliers'};
+            const featureNames={devices:'Devices',ipam:'IPAM',racks:'Racks',it_assets:'IT Assets',equipment_lifecycle:'Equipment Lifecycle',suppliers:'Suppliers'};
             if(Object.hasOwn(featureNames,originalLabel)){
               name=featureNames[originalLabel];source='Friendly feature name for recorded identifier';
             }
@@ -970,6 +970,11 @@ function hierarchyValidateTypes(subnets) {
           if(Array.isArray(value))return value.length?'Recorded list':'Empty list (recorded)';
           if(auditValueObject(value))return Object.keys(value).length?'Recorded group':'Empty group (recorded)';
           if(path.length===1&&!technical){
+            if(row?.kind==='Device'&&typeof value==='string'){
+              if(key==='type')return publicDeviceTypeName(value);
+              if(key==='mountType')return publicDeviceMountName(value);
+              if(key==='rackSide'&&['left','right'].includes(value))return value==='left'?'Left':'Right';
+            }
             if(key==='type'&&row?.recordKind==='Rack Accessory')return auditAccessoryType(value)||String(value);
             if(key==='face'&&['Rack','Device'].includes(row?.kind)&&['front','rear'].includes(value))return value==='rear'?'Rear':'Front';
             if(key==='side'&&row?.recordKind==='Rack Accessory'&&['left','right'].includes(value))return value==='left'?'Left':'Right';
@@ -1818,7 +1823,7 @@ function hierarchyValidateTypes(subnets) {
                 ? [...container.querySelectorAll('.subnav,.tabs,.audit-tabs,.intelligence-tabs')].map(strip=>strip.scrollLeft) : [];
             const deviceDesign=activeDeviceDetailsTab==='overview'?'devices':activeDeviceDetailsTab==='inventory'?'device-inventory':'device-management';
             const design = {devices:deviceDesign, audit:'audit-trail', account:'my-account',equipment:'device-inventory',
-                'service-desk':'service-desk-queue','my-tickets':'service-desk-queue'}[currentTab] || currentTab;
+                'service-desk':'service-desk-queue','my-tickets':'service-desk-queue',purchasing:location.hash==='#purchasing/issues'?'suppliers':'purchasing'}[currentTab] || currentTab;
             document.getElementById('interface-page-style').textContent = interfaceStyles.get(design);
             // replace the view once, avoiding an extra DOM teardown.
             let html = '';
@@ -2165,7 +2170,7 @@ function hierarchyValidateTypes(subnets) {
                   const when=new Date(entry.at);
                   const time=Number.isNaN(when.getTime())?'Date unavailable':when.toLocaleString('en-GB');
                   const changes=Array.isArray(entry.changes)?entry.changes:[];
-                  const description=changes.slice(0,3).map(c=>[c.action||'Changed',c.kind||'record',c.label||''].join(' ')).join(' · ')||'Inventory saved without item-level changes.';
+                  const description=changes.slice(0,3).map((c,index)=>[c.action||'Changed',c.kind||'record',auditRecordPresentation(c,entry.reason,index).label].join(' ')).join(' · ')||'Inventory saved without item-level changes.';
                   const kindText=`${entry.reason||''} ${changes.map(c=>c.kind||'').join(' ')}`.toLowerCase();
                   const kind=/device/.test(kindText)?'devices':/ipam|subnet|ip address|allocation|vlan/.test(kindText)?'network':/rack|accessory|mount/.test(kindText)?'racks':'other';
                   return renderInterfaceTemplate("dashboard/dashboard-activity-timeline-html-1",[kind,escapeHtml(entry.reason||'Inventory saved'),escapeHtml(description),escapeHtml(time)]);
@@ -2524,7 +2529,7 @@ function hierarchyValidateTypes(subnets) {
                     if (occupancy.accessory) {
                         if(occupancy.isTopSlot){
                             const a=occupancy.accessory, kind=rackAccessoryTypeDefinitions[a.type]||rackAccessoryTypeDefinitions.blank;
-                            rackSlotsHtml+=renderInterfaceTemplate("racks/rack-slots-html-1",[escapeHtml(a.id),a.face==='rear'?'rear':'front',u,escapeHtml(currentRack.id),a.heightU*40,escapeHtml(a.name||kind.label),kind.label,a.heightU,a.face,a.face==='rear'?'rear':'front',a.heightU===1?`U${a.startU}`:`U${a.startU}–${a.startU+a.heightU-1}`,escapeHtml(a.name||kind.label),escapeHtml(kind.label),escapeHtml(a.id),escapeHtml(a.name||kind.label),escapeHtml(a.id),escapeHtml(a.name||kind.label)]);
+                            rackSlotsHtml+=renderInterfaceTemplate("racks/rack-slots-html-1",[escapeHtml(a.id),a.face==='rear'?'rear':'front',u,escapeHtml(currentRack.id),a.heightU*40,escapeHtml(a.name||kind.label),kind.label,a.heightU,a.face==='rear'?'Rear':'Front',a.face==='rear'?'rear':'front',a.heightU===1?`U${a.startU}`:`U${a.startU}–${a.startU+a.heightU-1}`,escapeHtml(a.name||kind.label),escapeHtml(kind.label),escapeHtml(a.id),escapeHtml(a.name||kind.label),escapeHtml(a.id),escapeHtml(a.name||kind.label)]);
                         }
                         continue;
                     }
@@ -2534,7 +2539,7 @@ function hierarchyValidateTypes(subnets) {
                         const end = parseInt(dev.rackUEnd || dev.rackUStart);
                         const span = Math.abs(end - start) + 1;
                         const isRear = dev.face === 'rear';
-                        rackSlotsHtml += renderInterfaceTemplate("racks/rack-slots-html-2",[escapeHtml(dev.id),isRear?'rear':'front',u,escapeHtml(currentRack.id),span*40,escapeHtml(dev.name),escapeHtml(publicDeviceTypeName(dev.type)),escapeHtml(dev.primaryIp||'No IP'),span,dev.face||'front',isRear?'rear':'front',span===1?`U${start}`:`U${start}–${end}`,escapeHtml(dev.name),escapeHtml(publicDeviceTypeName(dev.type||'Device')),escapeHtml(dev.primaryIp||'No IP recorded'),escapeHtml(dev.id),escapeHtml(currentRack.id),start,escapeHtml(dev.name),escapeHtml(dev.id),escapeHtml(dev.name)]);
+                        rackSlotsHtml += renderInterfaceTemplate("racks/rack-slots-html-2",[escapeHtml(dev.id),isRear?'rear':'front',u,escapeHtml(currentRack.id),span*40,escapeHtml(dev.name),escapeHtml(publicDeviceTypeName(dev.type)),escapeHtml(dev.primaryIp||'No IP'),span,isRear?'Rear':'Front',isRear?'rear':'front',span===1?`U${start}`:`U${start}–${end}`,escapeHtml(dev.name),escapeHtml(publicDeviceTypeName(dev.type||'Device')),escapeHtml(dev.primaryIp||'No IP recorded'),escapeHtml(dev.id),escapeHtml(currentRack.id),start,escapeHtml(dev.name),escapeHtml(dev.id),escapeHtml(dev.name)]);
                     }
                     continue;
                 } else {
@@ -2893,7 +2898,7 @@ function hierarchyValidateTypes(subnets) {
             const validRackIds = deviceMountFilter ? new Set(appState.racks.map(r => String(r.id))) : null;
             const filtered = appState.devices.filter(d =>
                 (!deviceOsFilter || getEffectiveDevicePlatform(d) === deviceOsFilter) &&
-                (!deviceServiceFilter || d.typeDetails?.[deviceServiceFilter] === true) &&
+                (!deviceServiceFilter || deviceUsesCatalogueEntry(d,deviceServiceFilter)) &&
                 (!deviceMissingFilter || matchesDeviceDocumentationReason(d, deviceMissingFilter)) &&
                 (!deviceTypeFilter || d.type === deviceTypeFilter) &&
                 (!deviceStatusFilter || recordedDeviceStatus(d) === deviceStatusFilter) &&
@@ -3052,10 +3057,7 @@ function hierarchyValidateTypes(subnets) {
                 error.closest('form').clearLocalFieldFeedback?.();
                 const message=types.some(t=>items.some(x=>!x.model&&!existing.includes(x)&&x.type===t&&x.manufacturer.toLowerCase()===name.toLowerCase()))?'This manufacturer already has a custom association for a selected device type.':'';
                 if (message) {
-                    const typesGroup = message === 'Select at least one device type.'
-                        ? document.querySelector('[data-multi-device-types="manufacturers"]') : null;
-                    showHardwareCatalogueFieldFeedback(error, typesGroup?.querySelector('input:not(:disabled)') || field,
-                        message, typesGroup, message==='This manufacturer already has a custom association for a selected device type.'?false:null);
+                    showHardwareCatalogueFieldFeedback(error, field, message, null, false);
                     return;
                 }
             }
@@ -3351,8 +3353,16 @@ function hierarchyValidateTypes(subnets) {
             return renderInterfaceTemplate("device-management/source-models",[items.length,items.filter(item=>item.devices>0).length,items.filter(item=>item.sources.has('Custom')).length,rows,formatInventoryCount(items.length, 'model') + ' shown',options(makers),options(types,true),'',0,hidden]);
         }
         const builtInSoftwareSuggestions = installedSoftwareCatalogue.suggestions;
+        const builtInSoftwareEntries = builtInSoftwareSuggestions.map(item=>({
+            key:createBuiltInSoftwareCatalogueKey(item.name),label:item.name,deviceTypes:item.types
+        }));
+        function getSoftwareCatalogueEntry(key){
+            const entry=getConfiguredSoftwareCatalogueEntries().find(item=>item.key===key)||
+                builtInSoftwareEntries.find(item=>item.key===key);
+            return entry?.archived?null:entry;
+        }
         function openSoftwareCatalogueEditor(key='') {
-            const entry=getConfiguredSoftwareCatalogueEntries().find(x=>x.key===key)||builtInSoftwareSuggestions.filter(x=>createBuiltInSoftwareCatalogueKey(x.name)===key).map(x=>({key,label:x.name,deviceTypes:x.types}))[0];
+            const entry=getSoftwareCatalogueEntry(key);
             if(key&&!entry)return;
             const types=[...new Set([...(appState.deviceTypes||[]),...builtInSoftwareSuggestions.flatMap(x=>x.types),...getConfiguredSoftwareCatalogueEntries().flatMap(x=>x.deviceTypes||[])])].sort();
             const selected=new Set(entry?.deviceTypes||[]);
@@ -3366,18 +3376,27 @@ function hierarchyValidateTypes(subnets) {
               'data-form-action="software"');
             rememberModalForm();
         }
+        async function saveCatalogueEntries(field,entries,successMessage=''){
+            const previous=appState[field],ownsDialog=captureModalOpening(true);
+            // A draft can reopen while the request is pending. Only apply a confirmed archive.
+            const saved=await settingsPersistenceBridge.save(field,{successMessage,proposed:entries});
+            if(saved&&saved.refreshed===false&&appState[field]===previous)appState[field]=entries;
+            // A late response must not close or replace a Device draft the user has returned to.
+            return saved&&ownsDialog();
+        }
         async function saveCustomSoftwareEntry(key=''){
-            const name=String(document.getElementById('software-custom-name')?.value||'').trim();
+            const field=document.getElementById('software-custom-name');
+            const name=field.value.trim();
             const types=[...document.querySelectorAll('input[name="software-custom-type"]:checked')].map(x=>x.value);
             const entries=getConfiguredSoftwareCatalogueEntries().map(x=>({...x}));
             const current=entries.find(x=>x.key===key);
-            const duplicate=entries.some(x=>x.key!==key&&String(x.label||'').trim().toLowerCase()===name.toLowerCase())||builtInSoftwareSuggestions.some(x=>x.name.toLowerCase()===name.toLowerCase()&&createBuiltInSoftwareCatalogueKey(x.name)!==key);
-            const nameError=!name?'Enter a software name.':name.length>SOFTWARE_SERVICE_NAME_MAX_LENGTH?`Name must be ${SOFTWARE_SERVICE_NAME_MAX_LENGTH} characters or fewer.`:duplicate?'That software name already exists.':'';
+            const currentMessage=()=>catalogueManagerNameError(field.value.trim(),key,'software');
+            const nameError=currentMessage();
             if(nameError||!types.length){
                 const feedback=document.getElementById('software-custom-error');
                 const form=feedback.closest('form');
-                const invalid=[],field=form.querySelector('#software-custom-name'),group=form.querySelector('[data-multi-device-types="software"]');
-                if(nameError)invalid.push({field,message:nameError,corrected:()=>!duplicate&&!!field.value.trim()&&field.value.trim().length<=SOFTWARE_SERVICE_NAME_MAX_LENGTH});
+                const invalid=[],group=form.querySelector('[data-multi-device-types="software"]');
+                if(nameError)invalid.push({field,message:nameError,currentMessage});
                 if(!types.length)invalid.push({field:group.querySelector('input[name="software-custom-type"]'),message:'Choose at least one device type for this software.',extraControls:[group],corrected:()=>!!group.querySelector('input:checked')});
                 showCatalogueLocalErrors(feedback,invalid);return;
             }
@@ -3385,48 +3404,50 @@ function hierarchyValidateTypes(subnets) {
             if(current)Object.assign(current,{label:name,deviceTypes:types});
             else if(key){const builtin=builtInSoftwareSuggestions.find(x=>createBuiltInSoftwareCatalogueKey(x.name)===key);if(!builtin)return;entries.push({key,label:name,deviceTypes:types});}
             else entries.push({key:'customSoftware_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,8),label:name,deviceTypes:types});
-            const previous=appState.installedSoftware;appState.installedSoftware=entries;
-            if(!await settingsPersistenceBridge.save('installedSoftware', {successMessage:'Custom software saved.'})){appState.installedSoftware=previous;return;}
+            if(!await saveCatalogueEntries('installedSoftware',entries,'Custom software saved.'))return;
             closeModal(true);renderContent();
         }
+        function deviceUsesCatalogueEntry(device,key){
+            return device.typeDetails?.[key]===true||device[key]===true;
+        }
         function confirmSoftwareCatalogueRemoval(key){
-            const entry=getConfiguredSoftwareCatalogueEntries().find(x=>x.key===key&&!x.archived)||builtInSoftwareSuggestions.filter(x=>createBuiltInSoftwareCatalogueKey(x.name)===key).map(x=>({key,label:x.name,deviceTypes:x.types}))[0];
+            const entry=getSoftwareCatalogueEntry(key);
             if(!entry)return;
-            const users=appState.devices.filter(d=>d.typeDetails?.[key]===true||d[key]===true);
+            const users=appState.devices.filter(device=>deviceUsesCatalogueEntry(device,key));
             const count=users.length;
             const names=users.slice(0,5).map(d=>escapeHtml(d.name||d.hostname||d.id||'Unnamed device')).join(', ');
             openModal(renderInterfaceTemplate("device-management/confirm-software-catalogue-removal-1",[])+escapeHtml(entry.label)+'</strong> from available software choices? '+formatInventoryCount(count, 'device')+(count===1?' has':' have')+' this software recorded. '+(count?'This software is in use by '+names+(count>5?' and '+(count-5)+' more':'')+' and cannot be removed until those assignments are updated.':'This unused software can be removed from available choices; its catalogue record will be retained for recovery.')+renderInterfaceTemplate("device-management/confirm-software-catalogue-removal-2",[])+escapeHtml(key)+'" class="h-11 px-4 rounded-xl bg-rose-700 hover:bg-rose-800 text-white">Remove Software</button></div></div>');
         }
         async function archiveSoftwareCatalogueEntry(key){
-            const previous=appState.installedSoftware;
-            const entry=getConfiguredSoftwareCatalogueEntries().find(x=>x.key===key&&!x.archived)||builtInSoftwareSuggestions.filter(x=>createBuiltInSoftwareCatalogueKey(x.name)===key).map(x=>({key,label:x.name,deviceTypes:x.types}))[0];
+            const entry=getSoftwareCatalogueEntry(key);
             if(!entry)return;
-            const assigned=appState.devices.filter(d=>d.typeDetails?.[key]===true||d[key]===true);
+            const assigned=appState.devices.filter(device=>deviceUsesCatalogueEntry(device,key));
             if(assigned.length){showToast('Software is assigned to '+assigned.slice(0,3).map(d=>d.name||d.hostname||d.id||'unnamed device').join(', ')+(assigned.length>3?' and others':'')+' and cannot be removed.','error');return;}
             const saved=getConfiguredSoftwareCatalogueEntries();
-            appState.installedSoftware=saved.some(x=>x.key===key)?saved.map(x=>x.key===key?{...x,archived:true}:x):[...saved,{...entry,archived:true}];
-            if(!await settingsPersistenceBridge.save('installedSoftware', {successMessage:'Software removed from available choices. Existing records preserved.'})){appState.installedSoftware=previous;return;}
+            const entries=saved.some(x=>x.key===key)?saved.map(x=>x.key===key?{...x,archived:true}:x):[...saved,{...entry,archived:true}];
+            if(!await saveCatalogueEntries('installedSoftware',entries,'Software removed from available choices. Existing records preserved.'))return;
             closeModal(true);renderContent();
         }
         async function restoreArchivedSoftwareEntry(key){
-            const previous=appState.installedSoftware;
             const entry=getConfiguredSoftwareCatalogueEntries().find(x=>x.key===key&&x.archived);
             if(!entry)return;
-            if(getAvailableSoftwareCatalogueEntries().some(x=>x.key!==key&&String(x.label||'').trim().toLowerCase()===String(entry.label||'').trim().toLowerCase())){showToast('Another available software entry already uses that name. Rename it before restoring this one.','error');return;}
-            appState.installedSoftware=getConfiguredSoftwareCatalogueEntries().map(x=>x.key===key?{...x,archived:false}:x);
-            if(!await settingsPersistenceBridge.save('installedSoftware', {successMessage:'Software restored to available choices.'})){appState.installedSoftware=previous;return;}
+            if(catalogueNameInUse(entry.label,key,'software')){
+                showToast('That software name already exists. Resolve the name conflict before restoring this entry.','error');return;
+            }
+            const entries=getConfiguredSoftwareCatalogueEntries().map(x=>x.key===key?{...x,archived:false}:x);
+            if(!await saveCatalogueEntries('installedSoftware',entries,'Software restored to available choices.'))return;
             renderContent();
         }
         function renderSoftwareCatalogueHtml(){
             const configured=getConfiguredSoftwareCatalogueEntries();
-            const builtins=builtInSoftwareSuggestions.map(x=>{const key=createBuiltInSoftwareCatalogueKey(x.name);const override=configured.find(y=>y.key===key);return {name:override?.label||x.name,key,types:override?.deviceTypes||x.types,source:'built-in',archived:!!override?.archived,count:0};});
-            const names=new Set(builtins.map(x=>x.name.toLowerCase()));
-            const custom=configured.filter(x=>!x.archived&&!builtInSoftwareSuggestions.some(y=>createBuiltInSoftwareCatalogueKey(y.name)===x.key)&&!names.has(String(x.label||'').toLowerCase())).map(x=>({name:x.label,key:x.key,types:Array.isArray(x.deviceTypes)?x.deviceTypes:[],source:'configured',count:appState.devices.filter(d=>d.typeDetails?.[x.key]===true||d[x.key]===true).length}));
-            const archived=configured.filter(x=>x.archived);
-            const items=[...builtins.filter(x=>!x.archived),...custom].map(x=>{
-                const option=getAvailableSoftwareCatalogueEntries().find(o=>o.key===x.key||String(o.label||'').toLowerCase()===x.name.toLowerCase());
-                return {...x,configured:!!option,count:option?appState.devices.filter(d=>d.typeDetails?.[option.key]===true||d[option.key]===true).length:0};
-            }).sort((a,b)=>a.name.localeCompare(b.name));
+            const archived=configured.filter(item=>item.archived);
+            // Earlier catalogues can contain two keys with the same label. Keep both manageable.
+            const entries=[...configured,...builtInSoftwareEntries.filter(item=>!configured.some(saved=>saved.key===item.key))];
+            const items=entries.filter(item=>!item.archived).map(item=>({
+                name:item.label,key:item.key,types:Array.isArray(item.deviceTypes)?item.deviceTypes:[],
+                source:builtInSoftwareEntries.some(seed=>seed.key===item.key)?'built-in':'configured',
+                count:appState.devices.filter(device=>deviceUsesCatalogueEntry(device,item.key)).length
+            })).sort((a,b)=>a.name.localeCompare(b.name));
             const types=[...new Set([...items.flatMap(x=>x.types),...(appState.deviceTypes||[])])].sort((a,b)=>a.localeCompare(b));
             const rows=items.map(item=>renderCatalogueRecord(
                 `data-software-row="${escapeHtml(item.name.toLowerCase())}" data-software-types="${escapeHtml('|'+item.types.join('|')+'|')}" data-software-used="${item.count}" data-software-source="${item.source}"`,item.name,item.source==='built-in'?'Built-in':'Custom',
@@ -3439,15 +3460,11 @@ function hierarchyValidateTypes(subnets) {
             const typeOptions=types.map(type=>`<option value="${escapeHtml(type)}">${escapeHtml(publicDeviceTypeName(type))}</option>`).join('');
             return renderInterfaceTemplate("device-management/source-software",[items.length,items.filter(item=>item.count>0).length,archived.length,rows,formatInventoryCount(items.length, 'software option') + ' shown','',typeOptions,archivedRows,archived.length]);
         }
-        async function enableSuggestedSoftware(name){
-            const suggestion=builtInSoftwareSuggestions.find(x=>x.name===name);
-            if(!suggestion)return;
-            if(getConfiguredSoftwareCatalogueEntries().some(x=>x.label.toLowerCase()===name.toLowerCase())){showToast('This software is already configured.');return;}
-            const snapshot=JSON.stringify(appState);
-            const key='customSoftware_'+Date.now().toString(36);
-            appState.installedSoftware=[...getConfiguredSoftwareCatalogueEntries(),{key,label:suggestion.name,deviceTypes:suggestion.types}];
-            if(!await settingsPersistenceBridge.save('installedSoftware', {successMessage:suggestion.name+' is now available on compatible device forms.'})){const previous=JSON.parse(snapshot);Object.keys(appState).forEach(k=>delete appState[k]);Object.assign(appState,previous);return;}
-            switchTab('devices');
+        function enableSuggestedSoftware(name){
+            const key=createBuiltInSoftwareCatalogueKey(name);
+            if(!builtInSoftwareEntries.some(item=>item.key===key))return;
+            if(!getSoftwareCatalogueEntry(key))return showToast('Use Restore in the Software catalogue to make this entry available again.');
+            openSoftwareCatalogueEditor(key);
         }
         function filterSoftwareCatalogue(){
             const query=(document.getElementById('software-search')?.value||'').trim().toLowerCase();
@@ -3477,24 +3494,23 @@ function hierarchyValidateTypes(subnets) {
         }
         async function saveServerServiceEntry(key){
             const field=document.getElementById('server-service-name-input'), label=String(field?.value||'').trim();
-            const check=value=>catalogueManagerNameError(value,[...getConfiguredServerServiceCatalogueEntries(),...builtInServerServiceSuggestions],key,'server service');
+            const check=value=>catalogueManagerNameError(value,key,'server service');
             const validation=check(label);if(validation)return showCatalogueManagerNameError(field,validation,check);
-            const old=appState.serverFunctions;
             const items=getConfiguredServerServiceCatalogueEntries().map(x=>({...x}));
             if(key){const entry=items.find(x=>x.key===key&&!x.archived);if(entry)entry.label=label;
                 else {const builtin=builtInServerServiceSuggestions.find(x=>x.key===key);if(!builtin)return;items.push({...builtin,label});}}
             else items.push({key:'customServerFunction_'+Date.now().toString(36),label});
-            appState.serverFunctions=items;
-            if(!await settingsPersistenceBridge.save('serverFunctions', {successMessage:'Server service saved.'})){appState.serverFunctions=old;return;}
+            if(!await saveCatalogueEntries('serverFunctions',items,'Server service saved.'))return;
             closeModal(true);renderContent();
         }
         async function restoreArchivedServerService(key){
             const entry=getConfiguredServerServiceCatalogueEntries().find(x=>x.key===key&&x.archived);
             if(!entry)return;
-            if(getAvailableServerServiceCatalogueEntries().some(x=>x.key!==key&&String(x.label||'').trim().toLowerCase()===String(entry.label||'').trim().toLowerCase())){showToast('Another available server service already uses that name. Rename it before restoring this one.','error');return;}
-            const previous=appState.serverFunctions;
-            appState.serverFunctions=previous.map(x=>x.key===key?{...x,archived:false}:x);
-            if(!await settingsPersistenceBridge.save('serverFunctions', {successMessage:'Server service restored. Existing device assignments preserved.'})){appState.serverFunctions=previous;return;}
+            if(catalogueNameInUse(entry.label,key,'server service')){
+                showToast('That server service name already exists. Resolve the name conflict before restoring this entry.','error');return;
+            }
+            const entries=getConfiguredServerServiceCatalogueEntries().map(x=>x.key===key?{...x,archived:false}:x);
+            if(!await saveCatalogueEntries('serverFunctions',entries,'Server service restored. Existing device assignments preserved.'))return;
             renderContent();
         }
         function renderServerServicesCatalogueHtml(){
@@ -3502,12 +3518,12 @@ function hierarchyValidateTypes(subnets) {
             const active=getAvailableServerServiceCatalogueEntries();
             const archived=saved.filter(x=>x.archived).sort((a,b)=>String(a.label||'').localeCompare(String(b.label||''),undefined,{sensitivity:'base'}));
             const rows=active.map(item=>{
-                const count=appState.devices.filter(device=>device.typeDetails?.[item.key]===true||device[item.key]===true).length;
+                const count=appState.devices.filter(device=>deviceUsesCatalogueEntry(device,item.key)).length;
                 return renderCatalogueRecord(`data-service-row="${escapeHtml(item.label.toLowerCase())}"`,item.label,saved.some(entry=>entry.key===item.key)?'Custom':'Built-in',`${count} devices with service enabled`,
                     renderCatalogueButton('View Devices','device-intelligence-drilldown',`data-kind="service" data-value="${escapeHtml(item.key)}"`)+renderCatalogueButton('Manage','server-catalog-edit',`data-name="${escapeHtml(item.key)}"`)+renderCatalogueButton('Remove','server-catalog-remove',`data-name="${escapeHtml(item.key)}"`));
             }).join('');
             const archivedRows=archived.map(item=>renderCatalogueRecord('',item.label,'Archived','Preserved on existing device records',renderCatalogueButton('Restore','server-catalog-restore',`data-name="${escapeHtml(item.key)}"`))).join('');
-            return renderInterfaceTemplate("device-management/source-services",[active.length,active.filter(item=>appState.devices.some(device=>device.typeDetails?.[item.key]===true||device[item.key]===true)).length,archived.length,rows,formatInventoryCount(active.length, 'service') + ' shown','','',archivedRows,archived.length]);
+            return renderInterfaceTemplate("device-management/source-services",[active.length,active.filter(item=>appState.devices.some(device=>deviceUsesCatalogueEntry(device,item.key))).length,archived.length,rows,formatInventoryCount(active.length, 'service') + ' shown','','',archivedRows,archived.length]);
         }
         function renderDevicesHTML() {
             if(activeDeviceDetailsTab==='inventory'&&inventoryViews.loading)return '<p role="status">Loading your inventory views…</p>';
@@ -3545,17 +3561,20 @@ function hierarchyValidateTypes(subnets) {
             // Software & Services and Data Quality screen components.
             const renderDeviceInsightChart=kind=>{
                 const counts=new Map();
+                const recordedKeys=kind==='software'?[...getDeviceSoftwareCatalogueEntries(),
+                    ...getConfiguredServerServiceCatalogueEntries(),...builtInServerServiceSuggestions].map(item=>item.key):[];
                 appState.devices.forEach(device=>{
                     const details=device.typeDetails&&typeof device.typeDetails==='object'?device.typeDetails:{};
                     const values=kind==='os'?[getEffectiveDevicePlatform(device)]:
-                        Object.entries(details).filter(([key,value])=>value===true&&!['serialPort','usbPort'].includes(key)).map(([key])=>key);
+                        [...new Set([...Object.keys(details),...recordedKeys])].filter(key=>
+                            !['serialPort','usbPort'].includes(key)&&deviceUsesCatalogueEntry(device,key));
                     if(kind==='software'&&!values.length)return;
                     values.forEach(value=>counts.set(value,(counts.get(value)||0)+1));
                 });
                 const groups=[...counts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
                 const max=Math.max(1,...groups.map(([,count])=>count));
                 return groups.length?groups.map(([key,count])=>{
-                    const label=kind==='os'?key:(builtInServerServiceSuggestions.find(service=>service.key===key)?.label||key);
+                    const label=kind==='os'?key:getDeviceDetailFieldLabel(key);
                     const action=kind==='os'
                         ?`data-action="device-os-drilldown" data-os="${escapeHtml(key)}"`
                         :`data-action="device-intelligence-drilldown" data-kind="service" data-value="${escapeHtml(key)}"`;
@@ -3576,7 +3595,7 @@ function hierarchyValidateTypes(subnets) {
                 const archived=getConfiguredSoftwareCatalogueEntries().filter(x=>x.archived);
                 const affected=appState.devices.map(device=>({
                     device,
-                    software:archived.filter(entry=>device.typeDetails?.[entry.key]===true||device[entry.key]===true)
+                    software:archived.filter(entry=>deviceUsesCatalogueEntry(device,entry.key))
                 })).filter(x=>x.software.length);
                 if(!affected.length)return '<div class="intelligence-overview-box" style="margin-top:0"><span>No devices have archived software recorded.</span></div>';
                 return renderInterfaceTemplate("device-management/render-archived-software-2",[affected.sort((a,b)=>String(a.device.name||'').localeCompare(String(b.device.name||''))).map(x=>renderInterfaceTemplate("device-management/render-archived-software-1",[escapeHtml(String(x.device.id)),escapeHtml(String(x.device.name||'Unnamed Device')),x.software.map(entry=>escapeHtml(String(entry.label||entry.key))).join(', ')])).join('')]);
@@ -3592,11 +3611,11 @@ function hierarchyValidateTypes(subnets) {
                                 const groups=[...counts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
                                 const max=Math.max(1,...groups.map(g=>g[1]));
                                 return renderInterfaceTemplate("devices/render-devices-html-3",[field==='type'?'orange':'',field==='type'?'#i-box':'#i-network',heading,field==='type'?'Equipment classification across your inventory.':'Physical areas associated with your devices.',groups.length?groups.map(([name,count])=>{const label=field==='type'?publicDeviceTypeName(name):name;return renderInterfaceTemplate("devices/render-devices-html-2",[field,escapeHtml(name),escapeHtml(label),formatInventoryCount(count,'device'),escapeHtml(label),count,field==='type'?'orange':'blue',(count/max)*100]);}).join(''):'<p class="intelligence-empty">No devices recorded yet.</p>']);
-                            }).join(''),deviceIntelligenceTab==='hardware'?'':'hidden',[['Manufacturers','manufacturer','i-box','orange'],['Models','model','i-grid',''],['Mounting Methods','mountType','i-rack','']].map(([label,field,icon,tone])=>renderHardwareMetric(label,field,icon,tone)).join(''),renderHardwareChart('manufacturer','orange'),renderHardwareChart('model'),renderHardwareChart('mountType','green'),deviceIntelligenceTab==='os'?'':'hidden',renderDeviceInsightChart('os'),deviceIntelligenceTab==='software'?'':'hidden',renderDeviceInsightChart('software'),renderArchivedSoftware(),deviceIntelligenceTab==='quality'?'':'hidden',renderDeviceQualityCards(),activeDeviceDetailsTab==='inventory'?'':'hidden',escapeHtml(deviceSearchTerm),deviceAssignmentFilter===''?'selected':'',deviceAssignmentFilter==='assigned'?'selected':'',deviceAssignmentFilter==='unassigned'?'selected':'',getUniqueDeviceTypes().sort((a,b)=>publicDeviceTypeName(a).localeCompare(publicDeviceTypeName(b),'en-GB',{sensitivity:'base'})).map(t=>`<option value="${escapeHtml(t)}" ${deviceTypeFilter === t ? 'selected' : ''}>${escapeHtml(publicDeviceTypeName(t))}</option>`).join(''),[...new Set(['Active','Maintenance','Retired','Powered On','Powered Off',...appState.devices.map(recordedDeviceStatus)])].map(v=>`<option value="${escapeHtml(v)}" ${deviceStatusFilter===v?'selected':''}>${escapeHtml(deviceStatusLabel(v))}</option>`).join(''),[...new Set(appState.devices.map(d=>d.location||'Unknown'))].sort((a,b)=>a.localeCompare(b)).map(v=>`<option value="${escapeHtml(v)}" ${deviceLocationFilter===v?'selected':''}>${escapeHtml(v)}</option>`).join(''),deviceMountFilter==='racked'?'selected':'',deviceMountFilter==='unracked'?'selected':'',(deviceOsFilter || deviceServiceFilter || deviceMissingFilter || deviceHardwareFilter)?'':'hidden',escapeHtml(deviceOsFilter?'Operating System: '+deviceOsFilter:deviceServiceFilter?'Software / Service: '+deviceServiceFilter:deviceMissingFilter?({ip:'Network Address Not Recorded',type:'Device Type Not Recorded',location:'Location Not Established','needs-attention':'Needs Attention'}[deviceMissingFilter]||'Data Quality'):deviceHardwareFilter?({manufacturer:'Manufacturer',model:'Model',mountType:'Mounting Method'}[deviceHardwareFilter.field]||'Hardware')+': '+deviceHardwareFilter.value:''),getVisibleDevices().length,appState.devices.length,[['name-asc','Name A–Z'],['name-desc','Name Z–A'],['type-asc','Type A–Z'],['type-desc','Type Z–A'],['location-asc','Location A–Z'],['location-desc','Location Z–A'],['ip-asc','IP Address ↑'],['ip-desc','IP Address ↓']].map(([value,label])=>`<option value="${value}" ${deviceSort === value ? 'selected' : ''}>${label}</option>`).join(''),getVisibleDevices().map(d => {
+                            }).join(''),deviceIntelligenceTab==='hardware'?'':'hidden',[['Manufacturers','manufacturer','i-box','orange'],['Models','model','i-grid',''],['Mounting Methods','mountType','i-rack','']].map(([label,field,icon,tone])=>renderHardwareMetric(label,field,icon,tone)).join(''),renderHardwareChart('manufacturer','orange'),renderHardwareChart('model'),renderHardwareChart('mountType','green'),deviceIntelligenceTab==='os'?'':'hidden',renderDeviceInsightChart('os'),deviceIntelligenceTab==='software'?'':'hidden',renderDeviceInsightChart('software'),renderArchivedSoftware(),deviceIntelligenceTab==='quality'?'':'hidden',renderDeviceQualityCards(),activeDeviceDetailsTab==='inventory'?'':'hidden',escapeHtml(deviceSearchTerm),deviceAssignmentFilter===''?'selected':'',deviceAssignmentFilter==='assigned'?'selected':'',deviceAssignmentFilter==='unassigned'?'selected':'',getUniqueDeviceTypes().sort((a,b)=>publicDeviceTypeName(a).localeCompare(publicDeviceTypeName(b),'en-GB',{sensitivity:'base'})).map(t=>`<option value="${escapeHtml(t)}" ${deviceTypeFilter === t ? 'selected' : ''}>${escapeHtml(publicDeviceTypeName(t))}</option>`).join(''),[...new Set(['Active','Maintenance','Retired','Powered On','Powered Off',...appState.devices.map(recordedDeviceStatus)])].map(v=>`<option value="${escapeHtml(v)}" ${deviceStatusFilter===v?'selected':''}>${escapeHtml(deviceStatusLabel(v))}</option>`).join(''),[...new Set(appState.devices.map(d=>d.location||'Unknown'))].sort((a,b)=>a.localeCompare(b)).map(v=>`<option value="${escapeHtml(v)}" ${deviceLocationFilter===v?'selected':''}>${escapeHtml(v)}</option>`).join(''),deviceMountFilter==='racked'?'selected':'',deviceMountFilter==='unracked'?'selected':'',(deviceOsFilter || deviceServiceFilter || deviceMissingFilter || deviceHardwareFilter)?'':'hidden',escapeHtml(deviceOsFilter?'Operating System: '+deviceOsFilter:deviceServiceFilter?'Software / Service: '+getDeviceDetailFieldLabel(deviceServiceFilter):deviceMissingFilter?({ip:'Network Address Not Recorded',type:'Device Type Not Recorded',location:'Location Not Established','needs-attention':'Needs Attention'}[deviceMissingFilter]||'Data Quality'):deviceHardwareFilter?({manufacturer:'Manufacturer',model:'Model',mountType:'Mounting Method'}[deviceHardwareFilter.field]||'Hardware')+': '+deviceHardwareFilter.value:''),getVisibleDevices().length,appState.devices.length,[['name-asc','Name A–Z'],['name-desc','Name Z–A'],['type-asc','Type A–Z'],['type-desc','Type Z–A'],['location-asc','Location A–Z'],['location-desc','Location Z–A'],['ip-asc','IP Address ↑'],['ip-desc','IP Address ↓']].map(([value,label])=>`<option value="${value}" ${deviceSort === value ? 'selected' : ''}>${label}</option>`).join(''),getVisibleDevices().map(d => {
                                     const rack = appState.racks.find(r => String(r.id) === String(d.rackId));
                                     const isUnknownLocation = !d.location || d.location === 'Unknown' || !getUniqueDeviceLocations().includes(d.location);
                                     const locText = isUnknownLocation ? 'Unknown' : d.location;
-                                    return renderInterfaceTemplate("devices/render-devices-html-4",[escapeHtml(d.id),escapeHtml(d.name),escapeHtml(d.serialNumber ? 'S/N '+d.serialNumber : rack ? rack.name+' · '+(d.face||'front') : publicDeviceMountName(d.mountType,d.rackShelfAccessoryId) || 'Not in rack'),d.type==='Server - Virtual'?'vm':'',escapeHtml(publicDeviceTypeName(d.type)),escapeHtml(locText),'',escapeHtml(recordedPrimaryIp(d,'None')),d.status === 'Retired' ? 'retired' : ['Maintenance','Powered Off'].includes(d.status) ? 'maintenance' : '',escapeHtml(deviceStatusLabel(recordedDeviceStatus(d))),escapeHtml([d.manufacturer,d.model].filter(Boolean).join(' ') || '—'),escapeHtml(d.id),assignSupplier ?
+                                    return renderInterfaceTemplate("devices/render-devices-html-4",[escapeHtml(d.id),escapeHtml(d.name),escapeHtml(d.serialNumber ? 'S/N '+d.serialNumber : rack ? rack.name+' · '+(d.face==='rear'?'Rear':'Front') : publicDeviceMountName(d.mountType,d.rackShelfAccessoryId) || 'Not in rack'),d.type==='Server - Virtual'?'vm':'',escapeHtml(publicDeviceTypeName(d.type)),escapeHtml(locText),'',escapeHtml(recordedPrimaryIp(d,'None')),d.status === 'Retired' ? 'retired' : ['Maintenance','Powered Off'].includes(d.status) ? 'maintenance' : '',escapeHtml(deviceStatusLabel(recordedDeviceStatus(d))),escapeHtml([d.manufacturer,d.model].filter(Boolean).join(' ') || '—'),escapeHtml(d.id),assignSupplier ?
                                         `<td class="equipment-supplier-select"><input type="checkbox" data-select-device-supplier="${escapeHtml(d.id)}" aria-label="Select ${escapeHtml(d.name)}"></td>` : '',renderDeviceDocumentationReasons(d)]);
                                 }).join(''),getVisibleDevices().length === 0 ? renderInterfaceTemplate("devices/render-devices-html-5",[appState.devices.length?'No matching devices':'Your inventory is empty',appState.devices.length?'Try another search or remove your filters.':'Add your first device to get started.',appState.devices.length?'clear-device-filters':'open-device-modal',appState.devices.length?'Clear Search And Filters':'Add Device',appState.devices.length?'':'btn btn-primary',assignSupplier?8:7]) : '','hidden','',
                 assignSupplier ? '<button type="button" class="btn btn-outline" id="assign-device-supplier" disabled>Assign Supplier</button>' : '',
@@ -3697,7 +3716,7 @@ function hierarchyValidateTypes(subnets) {
                 const names=list.filter(item=>operation==='add'||item!==oldName).map(item=>({label:item,key:item}));
                 const reserved=kind==='location'?['unknown','blank','racked','__caffoot_create_location__']:['unknown'];
                 const check=value=>reserved.includes(value.toLowerCase())&&(operation==='add'||value.toLowerCase()!==oldName?.toLowerCase())
-                    ?'That name is reserved. Choose a different name.':catalogueManagerNameError(value,names,null,kind==='type'?'device type':'location');
+                    ?'That name is reserved. Choose a different name.':catalogueManagerNameError(value,null,kind==='type'?'device type':'location',names);
                 const validation=check(name);if(validation){showCatalogueManagerNameError(field,validation,check);return;}
             }
             if(operation!=='add' && (isProtectedDeviceTypeOrLocation(kind,oldName)||!list.includes(oldName))){showToast('This entry cannot be changed.','error');return;}
@@ -5593,13 +5612,14 @@ function openIpModal(ip) {
         }
         // Keep the live device form (including unsaved input values) while managing options.
         let deviceOptionsReturnContent = null;
-        function preserveDeviceFormDuringOptionsDialog() {
+        function preserveDeviceFormDuringOptionsDialog(picker='') {
             if (deviceOptionsReturnContent) return;
             const content = document.getElementById('modal-content');
             if (!content?.querySelector('form[data-device-form="true"]')) return;
             captureDeviceDetailFieldValues();
-            deviceOptionsReturnContent = document.createDocumentFragment();
-            while (content.firstChild) deviceOptionsReturnContent.appendChild(content.firstChild);
+            const draft=document.createDocumentFragment();
+            deviceOptionsReturnContent={draft,picker,trigger:document.activeElement};
+            while(content.firstChild)draft.appendChild(content.firstChild);
         }
         // Compare current field values with the initial form, not merely whether a field was touched.
         const modalFormSnapshots = new WeakMap();
@@ -5764,10 +5784,15 @@ function openIpModal(ip) {
                 captureInstalledSoftwareSelections();
                 captureServerServiceSelections();
                 const content = document.getElementById('modal-content');
-                content.replaceChildren(deviceOptionsReturnContent);
-                deviceOptionsReturnContent = null;
-                refreshDeviceDetailFields();
-                content.querySelector('form[data-device-form="true"]')?.querySelector('input,select,textarea')?.focus();
+                const {draft,picker,trigger}=deviceOptionsReturnContent;
+                content.replaceChildren(draft);
+                deviceOptionsReturnContent=null;
+                content.classList.add('device-review-container');
+                document.getElementById('modal-container').classList.add('device-review-overlay');
+                if(picker)refreshDeviceCataloguePickers(content.querySelector('#device-editor-form'),picker);
+                else refreshDeviceDetailFields();
+                if(content.contains(trigger))trigger.focus({preventScroll:true});
+                else content.querySelector('[role="tab"][aria-selected="true"]')?.focus();
                 return;
             }
             const dismissedSupplier=!!document.querySelector('#modal-container:not(.hidden) [data-supplier-dialog]');
@@ -6709,8 +6734,10 @@ function openIpModal(ip) {
         // Use the current managed labels, including renamed software and server functions.
         function getDeviceDetailFieldLabel(key, type) {
             if (deviceTypeDetailGroups[String(type || '').toLowerCase().trim()] === 'router' && key === 'networkConnection') return 'WAN Connection Method';
-            const managed = [...getConfiguredServerServiceCatalogueEntries(), ...builtInServerServiceSuggestions, ...getAvailableSoftwareCatalogueEntries()].find(item => item.key === key);
-            return ({softwarePlatform:'Operating System',softwareVersion:'OS Version',windowsLicence:'Windows Licence'})[key] || managed?.label || deviceDetailFieldLabels[key] || key;
+            const managed = [...getConfiguredServerServiceCatalogueEntries(), ...builtInServerServiceSuggestions, ...getDeviceSoftwareCatalogueEntries()].find(item => item.key === key);
+            const fieldLabels={softwarePlatform:'Operating System',softwareVersion:'OS Version',windowsLicence:'Windows Licence'};
+            return (Object.hasOwn(fieldLabels,key)?fieldLabels[key]:null) || managed?.label ||
+                (Object.hasOwn(deviceDetailFieldLabels,key)?deviceDetailFieldLabels[key]:recordedDeviceFieldLabel(key));
         }
         function buildDeviceDetailRows(device, field) {
             const details = device.typeDetails && typeof device.typeDetails === 'object' ? device.typeDetails : {};
@@ -6777,7 +6804,7 @@ function openIpModal(ip) {
             const tabletHistory=d.type==='Tablet'?historicalTabletHardwareFields
                 .filter(key=>deviceDetails[key]!==undefined&&deviceDetails[key]!==null&&deviceDetails[key]!=='')
                 .map(key=>field(getDeviceDetailFieldLabel(key,'Tablet'),deviceDetails[key])).join(''):'';
-            const historyRows = historicalSnapshots.map((snapshot,index)=>renderInterfaceTemplate("devices/history-rows-1",[safe(snapshot.type||'Previous Type'),index+1,Object.entries(snapshot.details||{}).map(([key,value])=>field(getDeviceDetailFieldLabel(key,snapshot.type),typeof value==='boolean'?(value?'Yes':'No'):value)).join('')])).join('')+
+            const historyRows = historicalSnapshots.map((snapshot,index)=>renderInterfaceTemplate("devices/history-rows-1",[safe(publicDeviceTypeName(snapshot.type)||'Previous Type'),index+1,Object.entries(snapshot.details||{}).map(([key,value])=>field(getDeviceDetailFieldLabel(key,snapshot.type),typeof value==='boolean'?(value?'Yes':'No'):hardwareDetailValue(key,value))).join('')])).join('')+
                 (scannerHistory?'<details open class="rounded-xl border border-slate-300 dark:border-slate-600 p-3"><summary class="cursor-pointer font-semibold">Previously Recorded Printer Fields</summary><dl class="device-details-layout-grid mt-3">'+scannerHistory+'</dl></details>':'')+
                 (tabletHistory?'<details open class="rounded-xl border border-slate-300 dark:border-slate-600 p-3"><summary class="cursor-pointer font-semibold">Previously Recorded Tablet Hardware</summary><dl class="device-details-layout-grid mt-3">'+tabletHistory+'</dl></details>':'');
             // List hosted guests without editing their saved records, including older host links.
@@ -6800,8 +6827,8 @@ function openIpModal(ip) {
                     : '';
             const isVirtualDevice = isRecordedVirtualMachine(d);
             const virtualHardware = isVirtualDevice ? section('Allocated Virtual Hardware', 'fa-microchip',
-                renderInterfaceTemplate("devices/section-2",[field(deviceDetailFieldLabels.vmVcpu, deviceDetails.vmVcpu) + field('Allocated RAM (GB)', deviceDetails.vmRamGb) +
-                field('Historical Recorded Virtual Disk Capacity (GB, Drive Count Or Meaning Unknown)', deviceDetails.vmDiskGb) + field('Virtual Network Adapters', deviceDetails.vmNicCount)]) +
+                renderInterfaceTemplate("devices/section-2",[field(deviceDetailFieldLabels.vmVcpu, deviceDetails.vmVcpu) + field(deviceDetailFieldLabels.vmRamGb, deviceDetails.vmRamGb) +
+                field(deviceDetailFieldLabels.vmDiskGb, deviceDetails.vmDiskGb) + field(deviceDetailFieldLabels.vmNicCount, deviceDetails.vmNicCount)]) +
                 virtualDrivesDetails(d), false, 'These are the VM’s own allocated resources, not physical host hardware.', true) : '';
             const hardware = field('Manufacturer', d.manufacturer) + field('Model', d.model) + field('Serial Number', d.serialNumber);
             const rackRows = (d.type==='PDU'?field('Mounting Orientation',d.pduMountingOrientation||'Not Recorded'):'')+(isVerticalPduDevice(d)&&mounted?field('Side Rail',d.rackSide==='left'?'Left (0U)':'Right (0U)'):'')+(d.rackShelfAccessoryId ? field('Rack Shelf',getRackShelfLocation(d)) : mounted ? field('Rack', rack.name) + field('Face', String(d.face || 'front').toLowerCase() === 'rear' ? 'Rear' : 'Front') + field('Start U', Number.isFinite(uStart) && uStart > 0 ? uStart : 'Not Assigned') + field(isVerticalPduDevice(d)?'Vertical Span (U)':'U Height', (Number(d.rackUHeight) || (uEnd-uStart+1) || 1) + 'U')+(isVerticalPduDevice(d)?field('Central Rack Units','0U'):'') : '');
@@ -7031,7 +7058,7 @@ function openIpModal(ip) {
                 renderDeviceDuplication();
             } catch(error) {
                 if (ownsOpening() && menu.isConnected && menu.open) {
-                    feedback.textContent=error.message;
+                    feedback.textContent=error.code==='stale_duplication'?error.message+' Reload the inventory and select an available Device.':error.message;
                     feedback.hidden=false;
                     button.disabled=false;
                     button.focus();
@@ -7233,16 +7260,19 @@ function openIpModal(ip) {
                 row._network=next;
             }
         }
+        const networkAddressModeLabels={managed:'Managed',basic:'Basic',upstream:'WAN Upstream','interface-local':'IPv6 Link-Local'};
+        const wanConnectionValueLabels={primary:'Primary',secondary:'Secondary',static:'Static',dynamic:'Dynamic',public:'Public',private:'Private'};
         function duplicationNetworkReview(row,index) {
             const previous=row._networkReview||[],basic=row._basicNetworkReview;
+            const reservationLabels=Object.fromEntries(deviceAddressReservationOptions);
             const subnetName=id=>appState.subnets.find(subnet=>subnet.id===id)?.name||'Unavailable Subnet';
             if(!previous.length&&!basic&&!row._wanReview?.length)return '';
             const lines=previous.map(item=>[item.name||'Interface',item.mac?'MAC Address: '+item.mac:'',
                 item.dhcpAssigned?'DHCP Assigned':'',item.dhcpSubnetId?'DHCP Subnet: '+subnetName(item.dhcpSubnetId):'',
-                ...item.addresses.map(address=>[address.address,'IPv'+address.family,address.mode,
-                    address.subnetId?'Subnet: '+subnetName(address.subnetId):'',address.reservation,
+                ...item.addresses.map(address=>[address.address,'IPv'+address.family,networkAddressModeLabels[address.mode]||address.mode,
+                    address.subnetId?'Subnet: '+subnetName(address.subnetId):'',address.reservation?(reservationLabels[address.reservation]||address.reservation):'',
                     address.id===item.primaryAddressId?'Primary IP':''].filter(Boolean).join(' · '))].filter(Boolean).join(' — '));
-            for(const wan of row._wanReview||[])lines.push(['WAN Connection',wan.provider,wan.method,wan.role,wan.assignment,wan.visibility].filter(Boolean).join(' · '));
+            for(const wan of row._wanReview||[])lines.push(['WAN Connection',wan.provider,wan.method,wanConnectionValueLabels[wan.role]||wan.role,wanConnectionValueLabels[wan.assignment]||wan.assignment,wanConnectionValueLabels[wan.visibility]||wan.visibility].filter(Boolean).join(' · '));
             if(basic)lines.push([basic.primaryIp,basic.dhcpAssigned?'DHCP Assigned':'',basic.dhcpSubnetId?subnetName(basic.dhcpSubnetId):''].filter(Boolean).join(' · '));
             return '<section class="device-review-panel" data-duplicate-network-review="'+index+'"><h3>Device '+(index+1)+' Network Inputs Need Review</h3>'+
                 '<p>Shared interface specifications changed. These previous inputs are retained here but have not been applied to changed interfaces. Review the current specifications and enter any applicable inputs in Device '+(index+1)+' Details before continuing.</p><ul>'+
@@ -7265,7 +7295,7 @@ function openIpModal(ip) {
                 body+='<section class="device-review-panel"><h3>Confirm '+formatInventoryCount(draft.count,'New Device')+'</h3><ol>'+duplicationRequestRows().map(row=>{
                     const rack=appState.racks.find(item=>item.id===row.rackId),host=appState.devices.find(item=>item.id===row.virtualHostId),shelf=appState.rackAccessories.find(item=>item.id===row.rackShelfAccessoryId);
                     const addresses=row.networking?.details.networkInterfaces?.flatMap(item=>item.addresses.map(value=>value.address))||[];
-                    return '<li><strong>'+escapeHtml(row.name)+'</strong> — '+escapeHtml([row.serialNumber,row.location,row.status||'Active',publicDeviceMountName(row.mountType),rack?.name,shelf?.name,shelf?.face,shelf?.startU?'Shelf U'+shelf.startU:'',row.face,row.rackUStart?'U'+row.rackUStart+' · '+row.rackUHeight+'U':'',row.rackSide,host?.name,row.primaryIp,row.dhcpAssigned?'DHCP Assigned':'',...addresses,...(row.networking?.details.networkInterfaces?.some(item=>item.dhcpAssigned)?['DHCP Assigned']:[])].filter(Boolean).join(' · '))+'</li>';
+                    return '<li><strong>'+escapeHtml(row.name)+'</strong> — '+escapeHtml([row.serialNumber,row.location,row.status||'Active',publicDeviceMountName(row.mountType),rack?.name,shelf?.name,shelf?.face==='rear'?'Rear':shelf?.face==='front'?'Front':shelf?.face,shelf?.startU?'Shelf U'+shelf.startU:'',row.face==='rear'?'Rear':row.face==='front'?'Front':row.face,row.rackUStart?'U'+row.rackUStart+' · '+row.rackUHeight+'U':'',row.rackSide==='left'?'Left':row.rackSide==='right'?'Right':row.rackSide,host?.name,row.primaryIp,row.dhcpAssigned?'DHCP Assigned':'',...addresses,...(row.networking?.details.networkInterfaces?.some(item=>item.dhcpAssigned)?['DHCP Assigned']:[])].filter(Boolean).join(' · '))+'</li>';
                 }).join('')+'</ol><p>Nothing is created until you select Create Devices. All rows are saved together.</p></section>';
                 actions='<button type="button" class="btn btn-outline" data-duplicate-back>Back</button><button type="submit" class="btn btn-primary">Create Devices</button>';
             }
@@ -7273,7 +7303,7 @@ function openIpModal(ip) {
             const form=document.getElementById('device-duplication-form');
             if(draft.step==='rows') updateDuplicationRackPositions(form);
             if(draft.step==='number'){const count=form.querySelector('[data-duplicate-field="count"]');count.min='1';count.max='50';count.step='1';count.oninput=()=>{draft.count=count.value;duplicationValidation(form);};}
-            form.querySelector('[data-duplicate-back]')?.addEventListener('click',()=>{if(draft.blocked)return duplicationError('Reload the source before reviewing again.');captureDuplicationNetwork();draft.step=draft.step==='confirm'?'rows':'number';renderDeviceDuplication();});
+            form.querySelector('[data-duplicate-back]')?.addEventListener('click',()=>{if(draft.blocked)return duplicationError('Choose Reload Source and review the new Devices again.');captureDuplicationNetwork();draft.step=draft.step==='confirm'?'rows':'number';renderDeviceDuplication();});
             form.addEventListener('input',event=>{
                 const key=event.target.dataset.duplicateField,index=event.target.closest('[data-duplicate-row]')?.dataset.duplicateRow;
                 if(key&&index!==undefined){draft.rows[Number(index)][key]=['rackUStart','rackUHeight'].includes(key)?(event.target.value===''?'':Number(event.target.value)):event.target.value;duplicationValidation(form);}
@@ -7295,7 +7325,7 @@ function openIpModal(ip) {
             }));
             form.onsubmit=async event=>{
                 event.preventDefault();if(form.dataset.saving==='true')return;
-                if(draft.blocked)return duplicationError('Reload the source before reviewing again.');
+                if(draft.blocked)return duplicationError('Choose Reload Source and review the new Devices again.');
                 if(draft.step==='number'){
                     const count=Number(draft.count);if(!Number.isInteger(count)||count<1||count>50)return duplicationError('Enter a whole number from 1 to 50.',null,'count');
                     draft.count=count;while(draft.rows.length<count)draft.rows.push(newDuplicationRow(preview));draft.step='rows';renderDeviceDuplication();return;
@@ -7323,7 +7353,7 @@ function openIpModal(ip) {
                     if(error.outcomeUnknown||!error.status){
                         draft.uncertain=true;
                         duplicationError('Completion is uncertain. Retry Create Devices to reconcile the same operation.');
-                    }else if(error.status===409){duplicationError(error.message+' Your drafts are retained. Reload the source before reviewing again.');
+                    }else if(error.status===409){duplicationError(error.message+' Your entries are retained. Choose Reload Source and review the new Devices again.');
                         const reload=document.createElement('button');reload.type='button';reload.className='btn btn-outline';reload.textContent='Reload Source';
                         reload.onclick=async()=>{
                             if(reload.disabled)return;
@@ -7334,7 +7364,7 @@ function openIpModal(ip) {
                                 const fresh=await deviceDuplicationBridge.post('/api/devices/duplicate/preview',{sourceId:preview.sourceId});
                                 if(!ownsReload())return;
                                 reconcileDuplicationNetworks(draft,fresh);draft.preview=fresh;draft.blocked=false;draft.operationId=crypto.randomUUID();draft.uncertain=false;draft.payload=null;draft.step='rows';renderDeviceDuplication();
-                            }catch(error){if(ownsReload())duplicationError(error.message);}
+                            }catch(error){if(ownsReload())duplicationError(error.code==='stale_duplication'?error.message+' Cancel if the source is no longer available.':error.message);}
                             finally{if(ownsReload())reload.disabled=false;}
                         };
                         form.querySelector('.device-review-footer').append(reload);draft.blocked=true;
@@ -7393,7 +7423,7 @@ function openIpModal(ip) {
                     draft.rackId = '';
                     draft.rackUStart = 1;
                     draft.location = source.location === 'Racked' ? '' : (source.location || '');
-                    draft.editorWarning = 'No free rack slot was found. Select another rack position or change the mounting choice before saving the copy.';
+                    draft.editorWarning = 'No free rack slot was found. Select another rack position or change the mounting choice before saving the new Device.';
                 }
             }
             deviceFormDraft = draft;
@@ -7417,20 +7447,7 @@ function openIpModal(ip) {
         // be edited without changing device types or deleting historical device values.
         const legacyServerServiceFieldKeys = ['SwanServer','SQLServer','TMSServer','printserver','keriserver','ActiveDirectory','AntivirusSoftware','DNS','DHCP','ExchangeServer','BackupSoftware','PlanetDB','SystemsDatabaseBackEndTables','PDASystem'];
         // Shared starter catalogue; existing custom keys and per-device selections stay intact.
-        const builtInServerServiceSuggestions = [
-            {key:'ActiveDirectory',label:'Active Directory'},
-            {key:'DNS',label:'DNS Server'},
-            {key:'DHCP',label:'DHCP Server'},
-            {key:'printserver',label:'Print Server'},
-            {key:'BackupSoftware',label:'Backup Server'},
-            {key:'serverService_File',label:'File Server'},
-            {key:'serverService_Web',label:'Web Server'},
-            {key:'serverService_Database',label:'Database Server'},
-            {key:'serverService_Hypervisor',label:'Hypervisor'},
-            {key:'serverService_RemoteDesktop',label:'Remote Desktop Services'},
-            {key:'serverService_Monitoring',label:'Monitoring Server'},
-            {key:'serverService_VPN',label:'VPN Server'}
-        ];
+        const builtInServerServiceSuggestions = installedSoftwareCatalogue.serverServices;
         function getConfiguredServerServiceCatalogueEntries() {
             return Array.isArray(appState.serverFunctions) ? appState.serverFunctions : [];
         }
@@ -7443,9 +7460,10 @@ function openIpModal(ip) {
         }
         function getAvailableServerServiceFieldKeys() { return getAvailableServerServiceCatalogueEntries().map(x=>x.key); }
         function openServerServiceManager() {
-            preserveDeviceFormDuringOptionsDialog();
-            const items=getConfiguredServerServiceCatalogueEntries().filter(item=>!deviceOptionsReturnContent||deviceOptionsReturnContent.querySelector('#dev-type')?.value!=='Server - Physical'||item.key!=='serverService_Hypervisor');
-            openModal(renderInterfaceTemplate("device-management/open-server-service-manager-3",[items.map(x=>renderInterfaceTemplate("device-management/open-server-service-manager-2",[deviceOptionsReturnContent ? renderInterfaceTemplate("device-management/open-server-service-manager-1",[escapeHtml(x.key),deviceDetailFormValues[x.key]===true?'checked':'',escapeHtml(x.label)]) : escapeHtml(x.label),escapeHtml(x.key),escapeHtml(x.label),escapeHtml(x.key),escapeHtml(x.label)])).join(''),deviceOptionsReturnContent ? '' : '<button type="button" data-action="open-manage-types" class="btn btn-outline h-11">Back To Types</button>']));
+            preserveDeviceFormDuringOptionsDialog('services');
+            const items=getConfiguredServerServiceCatalogueEntries().filter(item=>!item.archived&&
+                (deviceOptionsReturnContent?.draft.querySelector('#dev-type')?.value!=='Server - Physical'||item.key!=='serverService_Hypervisor'));
+            openModal(renderInterfaceTemplate("device-management/open-server-service-manager-3",[items.map(x=>renderInterfaceTemplate("device-management/open-server-service-manager-2",[deviceOptionsReturnContent ? renderInterfaceTemplate("device-management/open-server-service-manager-1",[escapeHtml(x.key),isDeviceSoftwareSelected(x.key,deviceDetailFormValues,deviceEditorSoftwareSource)?'checked':'',escapeHtml(x.label)]) : escapeHtml(x.label),escapeHtml(x.key),escapeHtml(x.label),escapeHtml(x.key),escapeHtml(x.label)])).join(''),deviceOptionsReturnContent ? '' : '<button type="button" data-action="open-manage-types" class="btn btn-outline h-11">Back To Types</button>']));
         }
         function captureServerServiceSelections() {
             if(!deviceOptionsReturnContent)return;
@@ -7472,45 +7490,54 @@ function openIpModal(ip) {
                 control.removeAttribute('data-catalogue-name-invalid');
                 delete control.clearCatalogueNameError;
             };
-            const recheck=()=>{if(check&&!check(control.value.trim()))clear();};
+            const recheck=()=>{
+                const current=check(control.value.trim());
+                if(!current)clear();
+                else if(current!==hint.textContent)hint.textContent=current;
+            };
             control.clearCatalogueNameError=clear;
             if(check)control.addEventListener('input',recheck);
             control.focus();
         }
-        function catalogueManagerNameError(name,items,key,type) {
+        function catalogueNameInUse(name,key,type,items) {
+            const entries=items||(type==='software'
+                ? [...getConfiguredSoftwareCatalogueEntries(),...builtInSoftwareEntries]
+                : [...getConfiguredServerServiceCatalogueEntries(),...builtInServerServiceSuggestions]);
+            const normalised=String(name||'').trim().toLowerCase();
+            return entries.some(item=>item.key!==key&&String(item.label||'').trim().toLowerCase()===normalised);
+        }
+        function catalogueManagerNameError(name,key,type,items) {
             if(!name||name.length>SOFTWARE_SERVICE_NAME_MAX_LENGTH)
                 return `Enter a ${type} name (up to ${SOFTWARE_SERVICE_NAME_MAX_LENGTH} characters).`;
-            if(items.some(item=>item.label.toLowerCase()===name.toLowerCase()&&item.key!==key))
-                return `That ${type} already exists.`;
+            if(catalogueNameInUse(name,key,type,items))
+                return items?`That ${type} already exists.`:`That ${type} name already exists. Check the catalogue, including archived entries.`;
             return '';
         }
         async function updateServerServiceCatalogue(action,key='',trigger=null) {
             captureServerServiceSelections();
             const items=getConfiguredServerServiceCatalogueEntries().map(x=>({...x}));
             const old=items.find(x=>x.key===key);
-            if(action!=='add'&&!old)return;
+            if(action!=='add'&&(!old||old.archived))return;
             const name=action==='add'?document.getElementById('server-service-manager-name-input'):null;
             const entered=action==='add'?name?.value:action==='rename'?prompt('Rename server service:',old.label):'';
             if(action!=='delete' && entered===null)return;
             const label=String(entered||'').trim();
-            const check=value=>catalogueManagerNameError(value,items,key,'server service');
+            const check=value=>catalogueManagerNameError(value,key,'server service');
             const message=action==='delete'?'':check(label);
             if(message){showCatalogueManagerNameError(name||trigger,message,name?check:null);return;}
             if(action==='delete'){confirmServerServiceArchive(key);return;}
-            const snapshot=JSON.stringify(appState);
             if(action==='add'){
                 const id='customServerFunction_'+Date.now().toString(36);
                 items.push({key:id,label});
             }else if(action==='rename')old.label=label;
             else return;
-            appState.serverFunctions=items;
-            if(!await settingsPersistenceBridge.save('serverFunctions')){const prior=JSON.parse(snapshot);Object.keys(appState).forEach(k=>delete appState[k]);Object.assign(appState,prior);return;}
+            if(!await saveCatalogueEntries('serverFunctions',items))return;
             openServerServiceManager();
         }
         function confirmServerServiceArchive(key){
             const entry=getAvailableServerServiceCatalogueEntries().find(x=>x.key===key);
             if(!entry)return;
-            const users=appState.devices.filter(d=>d.typeDetails?.[key]===true||d[key]===true);
+            const users=appState.devices.filter(device=>deviceUsesCatalogueEntry(device,key));
             const count=users.length;
             const names=users.slice(0,5).map(d=>escapeHtml(d.name||d.hostname||d.id||'Unnamed device')).join(', ');
             openModal(renderInterfaceTemplate("device-management/confirm-server-service-archive-1",[])+escapeHtml(entry.label)+'</strong>? It will no longer be available for new assignments. '+formatInventoryCount(count, 'device')+(count===1?' currently has':' currently have')+' this service recorded. Historical records will be preserved. '+(count?'Removal is blocked while assigned to: '+names+(count>5?' and '+(count-5)+' more':'')+'.':'')+renderInterfaceTemplate("device-management/confirm-server-service-archive-2",[])+escapeHtml(key)+'" class="h-11 px-4 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-semibold">Archive Service</button></div></div>');
@@ -7518,12 +7545,11 @@ function openIpModal(ip) {
         async function archiveServerService(key){
             const entry=getAvailableServerServiceCatalogueEntries().find(x=>x.key===key);
             if(!entry)return;
-            const assigned=appState.devices.filter(d=>d.typeDetails?.[key]===true||d[key]===true);
+            const assigned=appState.devices.filter(device=>deviceUsesCatalogueEntry(device,key));
             if(assigned.length){showToast('Service is assigned to '+assigned.slice(0,3).map(d=>d.name||d.hostname||d.id||'unnamed device').join(', ')+(assigned.length>3?' and others':'')+' and cannot be removed.','error');return;}
-            const previous=appState.serverFunctions;
             const saved=getConfiguredServerServiceCatalogueEntries();
-            appState.serverFunctions=saved.some(x=>x.key===key)?saved.map(x=>x.key===key?{...x,archived:true}:x):[...saved,{...entry,archived:true}];
-            if(!await settingsPersistenceBridge.save('serverFunctions', {successMessage:'Server service archived. Existing records preserved.'})){appState.serverFunctions=previous;return;}
+            const entries=saved.some(x=>x.key===key)?saved.map(x=>x.key===key?{...x,archived:true}:x):[...saved,{...entry,archived:true}];
+            if(!await saveCatalogueEntries('serverFunctions',entries,'Server service archived. Existing records preserved.'))return;
             closeModal(true);renderContent();
         }
         // Hardware suggestions are advisory: typed values remain authoritative.
@@ -7763,9 +7789,10 @@ function openIpModal(ip) {
         }
         function getConfiguredSoftwareCatalogueFieldKeys(){return getConfiguredSoftwareCatalogueEntries().map(x=>x.key);}
         function openConfiguredSoftwareCatalogueManager(){
-            preserveDeviceFormDuringOptionsDialog();
-            const items=getConfiguredSoftwareCatalogueEntries().filter(item=>!deviceOptionsReturnContent||!isDeviceEditorHypervisorProduct(item));
-            openModal(renderInterfaceTemplate("device-management/open-configured-software-catalogue-manager-3",[items.map(x=>renderInterfaceTemplate("device-management/open-configured-software-catalogue-manager-2",[deviceOptionsReturnContent ? renderInterfaceTemplate("device-management/open-configured-software-catalogue-manager-1",[escapeHtml(x.key),deviceDetailFormValues[x.key]===true?'checked':'',escapeHtml(x.label)]) : escapeHtml(x.label),escapeHtml(x.key),escapeHtml(x.label),escapeHtml(x.key),escapeHtml(x.label)])).join(''),deviceOptionsReturnContent ? '' : '<button type="button" data-action="open-manage-types" class="btn btn-outline h-11">Back To Types</button>']));
+            preserveDeviceFormDuringOptionsDialog('software');
+            const items=getConfiguredSoftwareCatalogueEntries().filter(item=>!item.archived&&
+                (!deviceOptionsReturnContent||!isDeviceEditorHypervisorProduct(item)));
+            openModal(renderInterfaceTemplate("device-management/open-configured-software-catalogue-manager-3",[items.map(x=>renderInterfaceTemplate("device-management/open-configured-software-catalogue-manager-2",[deviceOptionsReturnContent ? renderInterfaceTemplate("device-management/open-configured-software-catalogue-manager-1",[escapeHtml(x.key),isDeviceSoftwareSelected(x.key,deviceDetailFormValues,deviceEditorSoftwareSource)?'checked':'',escapeHtml(x.label)]) : escapeHtml(x.label),escapeHtml(x.key),escapeHtml(x.label),escapeHtml(x.key),escapeHtml(x.label)])).join(''),deviceOptionsReturnContent ? '' : '<button type="button" data-action="open-manage-types" class="btn btn-outline h-11">Back To Types</button>']));
         }
         function captureInstalledSoftwareSelections(){
             if(!deviceOptionsReturnContent)return;
@@ -7777,26 +7804,24 @@ function openIpModal(ip) {
             captureInstalledSoftwareSelections();
             const items=getConfiguredSoftwareCatalogueEntries().map(x=>({...x}));
             const old=items.find(x=>x.key===key);
-            if(action!=='add'&&!old)return;
+            if(action!=='add'&&(!old||old.archived))return;
             const name=action==='add'?document.getElementById('software-name'):null;
             const entered=action==='add'?name?.value:action==='rename'?prompt('Rename software:',old.label):'';
             if(action!=='delete'&&entered===null)return;
             const label=String(entered||'').trim();
             const check=value=>deviceOptionsReturnContent&&isDeviceEditorHypervisorProduct(value)
                 ? 'Configure hypervisor products using the hosting controls on General.'
-                : catalogueManagerNameError(value,items,key,'software');
+                : catalogueManagerNameError(value,key,'software');
             const message=action==='delete'?'':check(label);
             if(message){showCatalogueManagerNameError(name||trigger,message,name?check:null);return;}
-            if(action==='delete'&&!confirm(`Remove "${old.label}" from software options? Existing device details will be retained.`))return;
-            const snapshot=JSON.stringify(appState);
+            if(action==='delete')return confirmSoftwareCatalogueRemoval(key);
             if(action==='add')items.push({key:'customSoftware_'+Date.now().toString(36),label});
             else if(action==='rename')old.label=label;
-            else items.splice(items.findIndex(x=>x.key===key),1);
-            appState.installedSoftware=items;
-            if(!await settingsPersistenceBridge.save('installedSoftware')){const prior=JSON.parse(snapshot);Object.keys(appState).forEach(k=>delete appState[k]);Object.assign(appState,prior);return;}
+            else return;
+            if(!await saveCatalogueEntries('installedSoftware',items))return;
             openConfiguredSoftwareCatalogueManager();
         }
-        const deviceDetailFieldLabels = {vmVcpu:'vCPU Count',poeSupport:'PoE Support',poePortCount:'Number Of PoE Ports (Optional)',"portCount":"Number Of Ports","networkCard":"Network Card","networkConnection":"Network Connection Method","printerColour":"Printer Colour Type","printerDesign":"Printer Design Type","windowsLicence":"Windows Licence","os":"Operating System","processor":"Processor","graphics":"Graphics Card","memory":"Memory Size","memoryUnit":"Memory Unit","storage":"Storage Size","storageUnit":"Storage Unit","storageType":"Storage Type (Optional)","raid":"RAID Type","driveCount":"Number Of Hard Drives","handsetCount":"Number Of Handsets","powerOutlets":"UPS Power Outlets","serialPort":"UPS Serial Port","usbPort":"UPS USB Port","Swan":"Swan","MicrosoftOffice":"Microsoft Office","Planet":"Planet","SpindleSoftware":"Spindle Software","Preactor":"Preactor","RedLionApp":"Red Lion App","SalesBase":"Sales Base","HelpDesk":"Help Desk","ProductionITHelpDeskDashboards":"Production I T Help Desk Dashboards","PDA":"P D A","TMS":"T M S","PhoneBook":"Phone Book","EasyLabel":"Easy Label","SwanServer":"Swan Server","SQLServer":"S Q L Server","TMSServer":"T M S Server","printserver":"printserver","keriserver":"keriserver","ActiveDirectory":"Active Directory","AntivirusSoftware":"Antivirus Software","DNS":"D N S","DHCP":"D H C P","ExchangeServer":"Exchange Server","BackupSoftware":"Backup Software","PlanetDB":"Planet D B","SystemsDatabaseBackEndTables":"Systems Database Back End Tables","PDASystem":"P D A System"};
+        const deviceDetailFieldLabels = {vmVcpu:'vCPU Count',vmRamGb:'Allocated RAM (GB)',vmNicCount:'Virtual Network Adapters',hypervisorProduct:'Hypervisor Software/OS',hypervisorVersion:'Hypervisor Version',vmDiskGb:'Historical Recorded Virtual Disk Capacity (GB, Drive Count Or Meaning Unknown)',poeSupport:'PoE Support',poePortCount:'Number Of PoE Ports (Optional)',"portCount":"Number Of Ports","networkCard":"Network Card","networkConnection":"Network Connection Method","printerColour":"Printer Colour Type","printerDesign":"Printer Design Type","windowsLicence":"Windows Licence","os":"Operating System","processor":"Processor","graphics":"Graphics Card","memory":"Memory Size","memoryUnit":"Memory Unit","storage":"Storage Size","storageUnit":"Storage Unit","storageType":"Storage Type (Optional)","raid":"RAID Type","driveCount":"Number Of Hard Drives","handsetCount":"Number Of Handsets","powerOutlets":"UPS Power Outlets","serialPort":"UPS Serial Port","usbPort":"UPS USB Port","Swan":"Swan","MicrosoftOffice":"Microsoft Office","Planet":"Planet","SpindleSoftware":"Spindle Software","Preactor":"Preactor","RedLionApp":"Red Lion App","SalesBase":"Sales Base","HelpDesk":"Help Desk","ProductionITHelpDeskDashboards":"Production I T Help Desk Dashboards","PDA":"P D A","TMS":"T M S","PhoneBook":"Phone Book","EasyLabel":"Easy Label","SwanServer":"Swan Server","SQLServer":"S Q L Server","TMSServer":"T M S Server","printserver":"printserver","keriserver":"keriserver","ActiveDirectory":"Active Directory","AntivirusSoftware":"Antivirus Software","DNS":"D N S","DHCP":"D H C P","ExchangeServer":"Exchange Server","BackupSoftware":"Backup Software","PlanetDB":"Planet D B","SystemsDatabaseBackEndTables":"Systems Database Back End Tables","PDASystem":"P D A System"};
         const deviceTypeDetailGroups = {
             'switch':'switch','router':'router','firewall':'network','print servers':'network',
             'printer':'printer','scanner':'scanner',
@@ -7824,6 +7849,7 @@ function openIpModal(ip) {
         const optionalPhysicalHardwareFields = new Set(['wifiGeneration','uplinkSpeed','powerInput','pduType','scannerType','scannerDocumentSize','scannerAdf','scannerDuplex',...optionalHardwareNumbers]);
         function hardwareDetailValue(key,value) {
             if(key==='storageType')return storageMediumLabel(value);
+            if(key==='poeSupport')return ({none:'No PoE Ports',all:'All Ports Support PoE',some:'Some Ports Support PoE'})[value]||value;
             if(['scannerAdf','scannerDuplex'].includes(key))return value==='yes'?'Yes':value==='no'?'No':value;
             const unit={upsRatingVA:'VA',upsRatingW:'W',pduCurrentRating:'A'}[key];
             return unit?String(value)+' '+unit:value;
@@ -7859,7 +7885,7 @@ function openIpModal(ip) {
             const active=configured.filter(x=>!x.archived);
             const known=new Set(configured.map(x=>String(x.label||'').trim().toLowerCase()));
             const overriddenKeys=new Set(configured.map(x=>x.key));
-            return [...active,...builtInSoftwareSuggestions.filter(x=>!overriddenKeys.has(createBuiltInSoftwareCatalogueKey(x.name))&&!known.has(x.name.toLowerCase())).map(x=>({key:createBuiltInSoftwareCatalogueKey(x.name),label:x.name,deviceTypes:x.types,builtin:true}))].sort((a,b)=>String(a.label||'').localeCompare(String(b.label||''),undefined,{sensitivity:'base'}));
+            return [...active,...builtInSoftwareEntries.filter(item=>!overriddenKeys.has(item.key)&&!known.has(item.label.toLowerCase())).map(item=>({...item,builtin:true}))].sort((a,b)=>String(a.label||'').localeCompare(String(b.label||''),undefined,{sensitivity:'base'}));
         }
         function isSoftwareHiddenForDeviceType(name,type){return (appState.softwareTypeExclusions||{})[name]?.includes(type)===true;}
         async function toggleSoftwareForDeviceType(name,type){
@@ -7925,12 +7951,23 @@ function openIpModal(ip) {
         function isDeviceSoftwareSelected(key,values={},device=null) {
             return Object.hasOwn(values,key) ? values[key]===true : device?.[key]===true;
         }
+        // Older records can retain a catalogue key after its name is no longer available.
+        // A generated custom key contains no recoverable product name. Never invent one.
+        function recordedDeviceFieldLabel(key) {
+            if(key.startsWith('customSoftware_'))return 'Previously Recorded Software (Name Not Recorded)';
+            if(key.startsWith('customServerFunction_'))return 'Previously Recorded Server Service (Name Not Recorded)';
+            const recorded=key.replace(/^(catalogSoftware_|serverService_)/,'');
+            const words=recorded.replace(/([A-Z])([A-Z][a-z])/g,'$1 $2').replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/[_-]+/g,' ').trim();
+            const acronyms={sql:'SQL',ip:'IP',dns:'DNS',dhcp:'DHCP',vpn:'VPN',it:'IT',vm:'VM',ram:'RAM',cpu:'CPU',usb:'USB',os:'OS',api:'API',ssh:'SSH',http:'HTTP',https:'HTTPS',db:'DB',nas:'NAS',mfa:'MFA',pda:'PDA',tms:'TMS'};
+            const label=words.replace(/[A-Za-z][A-Za-z0-9]*/g,word=>Object.hasOwn(acronyms,word.toLowerCase())?acronyms[word.toLowerCase()]:word[0].toUpperCase()+word.slice(1));
+            return label||'Previously Recorded Field (Name Not Recorded)';
+        }
         function getDeviceSoftwareCatalogueEntries(device=null,values={}) {
             const entries=getConfiguredSoftwareCatalogueEntries().map(item=>({...item}));
-            for(const seed of builtInSoftwareSuggestions){const key=createBuiltInSoftwareCatalogueKey(seed.name);if(!entries.some(item=>item.key===key))entries.push({key,label:seed.name,deviceTypes:seed.types,builtin:true});}
+            for(const seed of builtInSoftwareEntries)if(!entries.some(item=>item.key===seed.key))entries.push({...seed,builtin:true});
             for(const key of legacySoftwareFieldKeys)if(!entries.some(item=>item.key===key))entries.push({key,label:installedSoftwareCatalogue.legacyLabels[key]});
             for(const key of new Set([...Object.keys(device||{}),...Object.keys(values)])){
-                if(/^(catalogSoftware_|customSoftware_)/.test(key)&&!entries.some(item=>item.key===key))entries.push({key,label:key.replace(/^(catalogSoftware_|customSoftware_)/,'').replace(/_/g,' ')});
+                if(/^(catalogSoftware_|customSoftware_)/.test(key)&&!entries.some(item=>item.key===key))entries.push({key,label:recordedDeviceFieldLabel(key)});
             }
             return entries;
         }
@@ -7990,7 +8027,10 @@ function openIpModal(ip) {
         }
         function renderDeviceEditorRetainedSoftware(type, values) {
             const suggestions=new Set(getDeviceSoftwareSuggestions(type,values).map(item=>item.key));
-            const retained=getDeviceSoftwareCatalogueEntries(deviceEditorSoftwareSource,values).filter(item=>isDeviceSoftwareSelected(item.key,values,deviceEditorSoftwareSource)&&!suggestions.has(item.key));
+            const recorded=document.getElementById('device-editor-form')?.dataset.deviceId?deviceEditorSoftwareSource:null;
+            const retained=getDeviceSoftwareCatalogueEntries(deviceEditorSoftwareSource,values).filter(item=>
+                isDeviceSoftwareSelected(item.key,values,deviceEditorSoftwareSource)&&!suggestions.has(item.key)&&
+                (!item.archived||recorded&&deviceUsesCatalogueEntry(recorded,item.key)));
             return retained.length ? '<div class="device-review-quiet" data-retained-software '+(retained.some(isDeviceEditorHypervisorProduct)?'data-retained-hypervisor-software':'')+'><p><strong>Previously recorded — review</strong></p><p>These selections are outside the current suggestions. They stay recorded until you untick them.</p><div class="device-review-checklist">'+retained.map(item=>renderInterfaceTemplate("devices/choices-1",[escapeHtml(item.key),'checked',escapeHtml(item.label)])).join('')+'</div></div>' : '';
 
         }
@@ -8272,6 +8312,38 @@ function openIpModal(ip) {
             });
         }
 
+        function refreshDeviceCataloguePickers(form,changedPicker='') {
+            const recorded=form.dataset.deviceId?deviceEditorSoftwareSource:null;
+            const type=form.querySelector('#dev-type').value;
+            const removed=[];
+            for(const [picker,entries,selector] of [
+                ['software',getConfiguredSoftwareCatalogueEntries(),'#device-form-installed-software-fields'],
+                ['services',getConfiguredServerServiceCatalogueEntries(),'#server-services-fields']
+            ]){
+                let refresh=picker===changedPicker;
+                for(const {key,label,archived} of entries){
+                    if(!archived||!isDeviceSoftwareSelected(key,deviceDetailFormValues,deviceEditorSoftwareSource))continue;
+                    if(recorded&&deviceUsesCatalogueEntry(recorded,key))continue;
+                    // The separate hosting control on General needs an explicit decision.
+                    if(type==='Server - Physical'&&key==='serverService_Hypervisor')continue;
+                    deviceDetailFormValues[key]=false;
+                    removed.push(label);
+                    refresh=true;
+                }
+                if(!refresh)continue;
+                // Keep the live draft. Reading the detached checkboxes would undo the manager selections.
+                const fields=form.querySelector(selector);
+                const query=fields.querySelector('[data-review-search]').value;
+                const editor=fields.querySelector('[data-review-create]:not([hidden])');
+                fields.innerHTML=renderInlineDevicePicker(picker,type,deviceDetailFormValues);
+                if(editor)fields.querySelector('[data-review-create]').replaceWith(editor);
+                syncDeviceSoftwareEditorLayout();
+                const search=fields.querySelector('[data-review-search]');
+                search.value=query;
+                search.dispatchEvent(new Event('input',{bubbles:true}));
+            }
+            return removed.length?'Removed archived choices from this draft ('+removed.join(', ')+'). Review Software & Firmware and save the Device again.':'';
+        }
         function renderInlineDevicePicker(kind,type,values={}) {
             const software=kind==='software', label=software?'Software':'Server Service';
             const entries=(software?getDeviceSoftwareSuggestions(type,values):
@@ -8376,6 +8448,14 @@ function openIpModal(ip) {
             const panel=document.querySelector('#modal-content form[data-device-form="true"] [data-review-create="'+kind+'"]');
             if(!panel||panel.hidden)return;
             const input=panel.querySelector('[data-review-new-name]'),error=panel.querySelector('[data-review-create-error]');
+            const software=kind==='software';
+            const nameError=()=>{
+                const name=input.value.trim();
+                if(!name||name.length>SOFTWARE_SERVICE_NAME_MAX_LENGTH)return `Enter a name of ${SOFTWARE_SERVICE_NAME_MAX_LENGTH} characters or fewer.`;
+                if(catalogueNameInUse(name,'',software?'software':'server service'))
+                    return 'That catalogue item already exists. Check the catalogue, including archived entries.';
+                return '';
+            };
             const fail=(message, scope=input)=>{
                 panel.clearQuickAddFeedback?.();
                 const field=scope?.matches('input')?scope:scope?.querySelector('input');
@@ -8391,24 +8471,26 @@ function openIpModal(ip) {
                     error.tabIndex=-1;
                     focusDeviceQuickAddControl(error);
                 }
+                const recheck=()=>{
+                    const current=scope===input?nameError():scope.querySelector('input:checked')?'':message;
+                    if(!current)panel.clearQuickAddFeedback();
+                    else if(current!==error.textContent)error.textContent=current;
+                };
+                scope?.addEventListener('input',recheck);
                 panel.clearQuickAddFeedback=()=>{
+                    scope?.removeEventListener('input',recheck);
                     release?.();
                     error.hidden=true;
                 };
             };
             const label=String(input?.value||'').trim();
-            if(!label||label.length>SOFTWARE_SERVICE_NAME_MAX_LENGTH)return fail(`Enter a name of ${SOFTWARE_SERVICE_NAME_MAX_LENGTH} characters or fewer.`);
-            const software=kind==='software';
+            const message=nameError();
+            if(message)return fail(message);
             if(software && isDeviceEditorHypervisorProduct(label))return showDeviceEditorFeedback('Configure hypervisor products using the hosting controls on General.','device-hosting-enabled');
             const currentType=document.getElementById('dev-type')?.value||'';
             const knownTypes=new Set(getUniqueDeviceTypes());
             const types=software?[...panel.querySelectorAll('[data-review-associated-types="software"] input:checked')].map(x=>x.value).filter(t=>knownTypes.has(t)):[];
             if(software&&!types.length)return fail('Choose at least one device type for this software.',panel.querySelector('[data-review-associated-types="software"]'));
-            const duplicates=software?[
-              ...getConfiguredSoftwareCatalogueEntries().map(x=>x.label),
-              ...builtInSoftwareSuggestions.map(x=>x.name)
-            ]:[...getConfiguredServerServiceCatalogueEntries(),...builtInServerServiceSuggestions].map(x=>x.label);
-            if(duplicates.some(x=>String(x||'').trim().toLowerCase()===label.toLowerCase()))return fail('That catalogue item already exists. Select it from the list.');
             const button=panel.querySelector('[data-action="device-inline-quick-save"]');
             if(button?.disabled)return;
             if(button)button.disabled=true;
@@ -8425,7 +8507,7 @@ function openIpModal(ip) {
                     else showNotification(message,'error');
                 }});
                 if (!result) {
-                    appState[field]=previous;
+                    if(appState[field]===next)appState[field]=previous;
                     return;
                 }
                 applySavedCatalogueSelection(panel,result,label,()=>{
@@ -8857,10 +8939,10 @@ function openIpModal(ip) {
             const recordedTabletFields=type==='Tablet'&&!virtual&&(section==='all'||section==='hardware')&&deviceEditorSoftwareSource?.type==='Tablet'
                 ? historicalTabletHardwareFields.filter(key=>{const value=deviceEditorSoftwareSource.typeDetails?.[key];return value!==undefined&&value!==null&&value!=='';}) : [];
             const historicalTabletEditor=recordedTabletFields.length?'<details class="rounded-xl border border-slate-300 dark:border-slate-600 p-3" id="device-tablet-recorded-hardware"><summary class="cursor-pointer font-semibold">Previously Recorded Hardware</summary><div class="device-review-form-grid mt-3">'+recordedTabletFields.map(key=>renderInterfaceTemplate("devices/render-device-detail-fields-4",[escapeHtml(deviceFieldDomKey(key)),escapeHtml(getDeviceDetailFieldLabel(key,'Tablet')),escapeHtml(deviceFieldDomKey(key)),escapeHtml(key),'text','',escapeHtml(String(values[key]??''))])).join('')+'</div></details>':'';
-            if(section==='installed'||section==='services'||section==='software')keys.sort((a,b)=>String(getAvailableServerServiceCatalogueEntries().find(x=>x.key===a)?.label||getAvailableSoftwareCatalogueEntries().find(x=>x.key===a)?.label||deviceDetailFieldLabels[a]||a).localeCompare(String(getAvailableServerServiceCatalogueEntries().find(x=>x.key===b)?.label||getAvailableSoftwareCatalogueEntries().find(x=>x.key===b)?.label||deviceDetailFieldLabels[b]||b),undefined,{sensitivity:'base'}));
+            if(section==='installed'||section==='services'||section==='software')keys.sort((a,b)=>getDeviceDetailFieldLabel(a,type).localeCompare(getDeviceDetailFieldLabel(b,type),undefined,{sensitivity:'base'}));
             if (!keys.length) return '<p class="text-sm text-slate-600 dark:text-slate-300">'+(type ? 'No additional fields for this device type.' : 'Select a device type above to display its additional fields.')+'</p>';
             return '<div class="device-review-form-grid">'+keys.map(key=>{
-                const label=(deviceTypeDetailGroups[String(type||'').toLowerCase().trim()]==='router'&&key==='networkConnection')?'WAN Connection Method':(getAvailableServerServiceCatalogueEntries().find(x=>x.key===key)?.label||getAvailableSoftwareCatalogueEntries().find(x=>x.key===key)?.label||deviceDetailFieldLabels[key]||key);
+                const label=getDeviceDetailFieldLabel(key,type);
                 const value=values[key]??'';
                 if(key==='poeSupport')return `<div class="device-review-field"><label class="form-label" for="device-detail-poe-support">PoE Support</label><select id="device-detail-poe-support" data-device-detail-field="poeSupport" aria-describedby="device-poe-help" class="w-full border rounded-xl px-3 py-2 text-sm dark:bg-slate-700">${[['','Not Recorded'],['none','No PoE Ports'],['all','All Ports Support PoE'],['some','Some Ports Support PoE']].map(([key,label])=>`<option value="${key}" ${value===key?'selected':''}>${label}</option>`).join('')}</select><p id="device-poe-help" class="device-review-quiet">Power supplied by ports, not received. Saving clears the PoE count unless Some Ports Support PoE is selected.</p></div>`;
                 if(key==='poePortCount')return `<div class="device-review-field" data-device-poe-count ${values.poeSupport==='some'?'':'hidden'}><label class="form-label" for="device-detail-poe-port-count">Number Of PoE Ports (Optional)</label><input id="device-detail-poe-port-count" data-device-detail-field="poePortCount" type="number" min="1" step="1" ${values.poeSupport==='some'?'':'disabled'} value="${escapeHtml(String(value))}" aria-describedby="device-poe-count-help" class="w-full border rounded-xl px-3 py-2 text-sm dark:bg-slate-700"><p id="device-poe-count-help" class="device-review-quiet">Leave blank if unknown. An entered count must be a positive whole number below the recorded total number of ports.</p></div>`;
@@ -10401,7 +10483,7 @@ function openIpModal(ip) {
         }
 
         function networkAddressMarkup(row, primary, fixedMode = false, interfaceOptions = null, interfaceId = '', adapterCount = null) {
-            const modes = [['managed','Managed'],['basic','Basic'],['upstream','WAN Upstream'],['interface-local','IPv6 Link-Local']];
+            const modes = Object.entries(networkAddressModeLabels);
             const family = Number(row.family);
             return '<fieldset class="form-section-card" data-network-address="' + escapeHtml(row.id) + '">' +
                 '<legend>IP Address</legend><div class="device-review-form-grid">' +
@@ -11065,7 +11147,7 @@ function openIpModal(ip) {
                     ? ' · ' + [intf.mac,intf.portType,intf.maxSpeed].filter(Boolean).map(escapeHtml).join(' · ') : '') +
                 (intf.dhcpAssigned ? '<div>DHCP Assigned</div>' : '') +
                 intf.addresses.map(a => '<div>' + escapeHtml(a.address) + ' · ' +
-                    escapeHtml({managed:'Managed',basic:'Basic',upstream:'WAN Upstream','interface-local':'IPv6 Link-Local'}[a.mode]) +
+                    escapeHtml(networkAddressModeLabels[a.mode]) +
                     (a.id === active.primaryAddressId ? ' · Primary IP' : '') +
                     (active.honeypots?.[a.id]===a.address ? ' · '+honeypotShield()+' Honeypot' : '') +
                     (a.reservation ? ' · ' + (a.reservation === 'dhcp' ? 'DHCP Reservation' : 'Reserved') : '') +
@@ -11073,7 +11155,7 @@ function openIpModal(ip) {
                         ' <button class="btn btn-outline" type="button" data-action="open-device-ipam-link" data-id="' +
                         escapeHtml(device.id) + '" data-address-id="' + escapeHtml(a.id) + '">Link To IPAM</button>' : '') + '</div>').join('') + '</li>');
             const wans = (active.wanConnections || []).map(wan => '<li>' +
-                [active.networkInterfaces.find(row => row.id === wan.interfaceId)?.name,wan.provider,wan.method,...[wan.role,wan.assignment,wan.visibility].map(value => value && value[0].toUpperCase() + value.slice(1))].filter(Boolean).map(escapeHtml).join(' · ') + '</li>');
+                [active.networkInterfaces.find(row => row.id === wan.interfaceId)?.name,wan.provider,wan.method,...[wan.role,wan.assignment,wan.visibility].map(value => value && (wanConnectionValueLabels[value] || value[0].toUpperCase() + value.slice(1)))].filter(Boolean).map(escapeHtml).join(' · ') + '</li>');
             return '<section class="device-details-section device-review-panel full"><h3>' +
                 (active.networkInterfaces.some(row => row.name !== null) ? 'Network Interfaces' : 'IP Addresses') + '</h3>' +
                 (rows.length ? '<ul>' + rows.join('') + '</ul>' : '<p>No interfaces recorded.</p>') +
@@ -11322,22 +11404,6 @@ function openIpModal(ip) {
             // Rack mounting is controlled independently by the device mounting type.
         }
 
-        // Only catalogue-recognised keys can be removed automatically; unknown legacy
-        // and custom keys are retained so historical backups remain recoverable.
-        // Only populated, recognised fields that are not valid for the destination
-        // are archived. Unknown legacy fields remain untouched for backup compatibility.
-        function findObsoleteDeviceFieldsForTypeChange(oldType, newType, details, virtual=false) {
-            const known = new Set([...Object.values(deviceDetailFieldProfiles).flat(), ...legacySoftwareFieldKeys,
-                ...legacyServerServiceFieldKeys, ...getAvailableServerServiceFieldKeys(),
-                ...getConfiguredSoftwareCatalogueFieldKeys(), ...getAvailableSoftwareCatalogueEntries().map(item=>item.key),
-                'softwarePlatform','softwareVersion','windowsLicence','poeSupport','poePortCount']);
-            const allowed = new Set([...getDetailFieldsForDeviceType(newType,virtual),'os']);
-            if (['computer','server'].includes(deviceTypeDetailGroups[String(newType||'').toLowerCase().trim()])) {
-                allowed.add('softwarePlatform'); allowed.add('softwareVersion'); allowed.add('windowsLicence');
-            }
-            return Object.keys(details||{}).filter(key=>known.has(key)&&!allowed.has(key)&&
-                details[key]!==''&&details[key]!==null&&details[key]!==undefined&&details[key]!==false);
-        }
         function requestHypervisorGuestReassignment(hostName, guests, hostId) {
             if (document.getElementById('hypervisor-selection-dialog')) return Promise.resolve(null);
             return new Promise(resolve => {
@@ -11507,6 +11573,12 @@ function openIpModal(ip) {
                 return showDeviceEditorFeedback('Choose a valid Device Status.','dev-status');
             const notes = document.getElementById('dev-notes').value.trim();
             let typeDetails = captureDeviceDetailFieldValues();
+            const catalogueMessage=refreshDeviceCataloguePickers(owningForm);
+            if(catalogueMessage)return showDeviceEditorFeedback(catalogueMessage,null);
+            if(type==='Server - Physical'&&typeDetails.serverService_Hypervisor===true&&
+                !(originalDevice&&deviceUsesCatalogueEntry(originalDevice,'serverService_Hypervisor'))&&
+                getConfiguredServerServiceCatalogueEntries().some(item=>item.key==='serverService_Hypervisor'&&item.archived))
+                return showDeviceEditorFeedback('The Hypervisor service is archived. Untick hosting or restore the service before saving.','device-hosting-enabled');
             // A new tablet does not inherit computer-only fields from a different draft type.
             if(type==='Tablet'&&!originalDevice&&deviceEditorSoftwareSource?.type!=='Tablet')
                 for(const key of historicalTabletHardwareFields)delete typeDetails[key];
@@ -14292,9 +14364,14 @@ void (async () => {
       if(grant&&(error.outcomeUnknown||error.code==='stale_device_reservation'||/changed since editing began/i.test(error.message)))
         form.editReservationBlocked=true;
       const reportError=message=>{
+        if(error.status===409&&!error.code){
+          captureDeviceDetailFieldValues();
+          const catalogueMessage=refreshDeviceCataloguePickers(form);
+          if(catalogueMessage)return showDeviceEditorFeedback(catalogueMessage,null);
+        }
         if(!showDeviceEditorFeedback(message))showToast(message,'error');
       };
-      if(reservedWriteStarted)await reconcileInventoryWriteFailure(error,ownsForm,reportError);
+      if(reservedWriteStarted||error.status===409&&!error.code)await reconcileInventoryWriteFailure(error,ownsForm,reportError);
       else if(ownsForm())reportError(error.message);
       else if(error.outcomeUnknown)showNotification(error.message,'error');
       return false;
@@ -14478,9 +14555,12 @@ void (async () => {
   let onboardingDraft=null;
   let onboardingError='';
   let onboardingSaving=false;
-  async function loadOnboardingChoices(){
+  async function readOnboardingChoices(){
     const fallback='Unable to load feature choices. Reload the feature choices to try again.';
-    const result=await readApplicationJson(await fetchApplicationResponse('/api/settings/onboarding',{cache:'no-store'},fallback),fallback);
+    return readApplicationJson(await fetchApplicationResponse('/api/settings/onboarding',{cache:'no-store'},fallback),fallback);
+  }
+  async function loadOnboardingChoices(){
+    const result=await readOnboardingChoices();
     onboardingPending=!result.onboarding.complete;
     onboardingChoices=result.onboarding.features;
   }
@@ -14526,9 +14606,33 @@ void (async () => {
     })();
   });
   document.addEventListener('click',event=>{
-    if(!event.target.closest('[data-onboarding-reload]')||!sessionIsAdmin)return;
-    void loadOnboardingChoices().then(()=>{onboardingDraft=null;onboardingError='';renderContent();})
-      .catch(error=>{onboardingError=error.message;renderContent();});
+    const control=event.target.closest('[data-onboarding-reload]');
+    if(!control||!sessionIsAdmin||onboardingSaving||control.dataset.loading)return;
+    const form=control.form,restore=captureRecoveryFocus(control);
+    let changed=false;
+    const newerDraft=()=>{changed=true;};
+    form.addEventListener('input',newerDraft);
+    control.dataset.loading='true';
+    const ownsView=()=>currentTab==='dashboard'&&form.isConnected&&!onboardingSaving;
+    void readOnboardingChoices().then(result=>{
+      if(!ownsView()||changed)return;
+      onboardingPending=!result.onboarding.complete;
+      onboardingChoices=result.onboarding.features;
+      onboardingDraft=null;onboardingError='';
+      if(onboardingPending&&form.querySelector('input.switch')){
+        for(const input of form.querySelectorAll('input.switch'))input.checked=onboardingChoices[input.name]===true;
+        form.querySelector('[role="status"]').textContent='';
+        restore(form.querySelector('input.switch'));
+      }else{
+        renderContent();
+        restore(document.querySelector('#onboarding-form input.switch,#dashboard-core-heading,#main-content h1'));
+      }
+    }).catch(error=>{
+      if(!ownsView())return;
+      onboardingError=error.message;
+      form.querySelector('[role="status"]').textContent=onboardingError;
+      restore(control);
+    }).finally(()=>{form.removeEventListener('input',newerDraft);delete control.dataset.loading;restore(null);});
   });
   let featureSettingsPending=false;
   async function hydrateOptionalFeatureSettings(root){
@@ -14686,7 +14790,7 @@ void (async () => {
   },true);
 
   settingsPersistenceBridge = {
-    async save(key, {reportError = showToast, successMessage = ''} = {}) {
+    async save(key, {reportError = showToast, successMessage = '', proposed = appState[key]} = {}) {
       if (!editPermissions.Devices || pendingSave) {
         reportError('Devices edit permission required or another save is in progress.','error');
         return false;
@@ -14695,7 +14799,7 @@ void (async () => {
       try {
         let value;
         try {
-          value = structuredClone(appState[key]);
+          value = structuredClone(proposed);
           await postInventory('/api/inventory/settings/save',{key,value,expected:reviewedInventorySettings[key]??null});
         } catch(error) {
           reportError(error.message,'error');
@@ -15689,7 +15793,7 @@ void (async () => {
     const next=event.key==='ArrowRight'?(index+1)%4:event.key==='ArrowLeft'?(index+3)%4:event.key==='Home'?0:event.key==='End'?3:null;
     if(next!==null){event.preventDefault();selectAccountTab(tabs[next],true);}
   });
-  function updateUserWorkspace(preserveProfile=true){
+  function updateUserWorkspace(preserveProfile=true,focusClose=true){
     if(!staffAccountEditor)return;
     const {layer,accountId}=staffAccountEditor;
     const user=users.find(item=>item.id===accountId);
@@ -15717,7 +15821,7 @@ void (async () => {
     selectAccountTab(staffAccountEditor.tab||'personal');
     syncUserWorkspaceCloseLabel();
     layer.querySelector('.users-modal-scroll').scrollTop=scroll;
-    layer.querySelector('[data-action="users-close-editor"]')?.focus({preventScroll:true});
+    if(focusClose)layer.querySelector('[data-action="users-close-editor"]')?.focus({preventScroll:true});
   }
   function openUserWorkspace(accountId,trigger){
     if(currentTab!=='staff'||staffAccountEditor||!trigger.isConnected)return;
@@ -15906,12 +16010,19 @@ void (async () => {
     if(event.key==='Escape'&&staffAccountEditor&&!event.defaultPrevented){event.preventDefault();requestUserWorkspaceClose();}
   });
   let signedInUsername = '';
-  async function loadCentralUsers(preserveProfile=true) {
+  async function loadCentralUsers(preserveProfile=true,recovery=null) {
     const fallback='Unable to load users. Reload the page to try again.';
     const data=await readApplicationJson(await fetchApplicationResponse('/api/users',{cache:'no-store'},fallback),fallback);
     users=data.users;roleCatalogue=data.roles;
     if (currentTab === 'users') renderContent();
-    updateUserWorkspace(preserveProfile);
+    if(recovery){
+      const {origin,restore,control}=recovery;
+      if(staffAccountEditor?.layer!==origin||!control.isConnected)return;
+      const newer=captureNewerRecoveryControl(origin,control);
+      updateUserWorkspace(preserveProfile,false);
+      restore(origin.querySelector('[data-staff-action="staff-status"]')||origin.querySelector('[data-account-tab="controls"]'));
+      newer(origin);
+    }else updateUserWorkspace(preserveProfile);
   }
   async function changeCentralUser(path,payload) {
     await postInventory(path,payload);
@@ -16421,7 +16532,7 @@ void (async () => {
         .then(()=>showToast('Example command copied. Verify your actual data mount.'))
         .catch(()=>showToast('Clipboard unavailable. Select and copy the command manually.','error'));
     }else if(action==='settings-screen-guidance'){
-      window.open('https://github.com/Caffoot/Caffoot-Lite/blob/b839cec1c9ec6356c08606c2074472f248fd821d/docs/how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation','_blank','noopener,noreferrer');
+      window.open('https://github.com/Caffoot/Caffoot-Lite/blob/38aebc018c43a67b2d0444faaa19caee780aa005/docs/how-tos/features-and-instructions/v2.3.4/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation','_blank','noopener,noreferrer');
     }else if(action==='retry-smtp-settings'){
       void loadSmtpSettings(true);
     }else if(action==='reset-smtp-settings'){
@@ -16619,12 +16730,13 @@ void (async () => {
       redraw:()=>renderContent(),notify:(message,type)=>showToast(message,type)
     });
     window.caffootStaffDirectory.configure({
-      isActive:()=>currentTab==='departments',rights:sessionDirectoryPermissions,admin:sessionIsAdmin,csrf:csrfToken,
+      isActive:()=>currentTab==='departments',isDirectoryActive:()=>['staff','departments'].includes(currentTab),rights:sessionDirectoryPermissions,admin:sessionIsAdmin,csrf:csrfToken,
       canReadDevices:()=>!!permissions.Devices,canReadAssets:()=>!!permissions['IT Assets'],canEditAssets:()=>!!editPermissions['IT Assets'],
       canReadHistory:()=>inventorySectionAccess(),openStaff:()=>switchTab('staff'),
       accountList:()=>users||[],accountMfaLabel,reloadAccounts:async()=>{if(sessionIsAdmin)await loadCentralUsers();},
+      reloadStatusAccount:async(origin,restore,control)=>{if(sessionIsAdmin)await loadCentralUsers(true,{origin,restore,control});},
       remember:rememberForm,hasChanges:formHasChanges,leave:leaveDraftForms,
-      redraw:()=>renderContent(),notify:(message,type)=>showToast(message,type),
+      redraw:()=>{if(['staff','departments'].includes(currentTab))renderContent();},notify:(message,type)=>showToast(message,type),
       manageLogin:(accountId,trigger)=>{
         if(!sessionIsAdmin)return;
         const ownsOpening=captureModalOpening();
@@ -16639,7 +16751,7 @@ void (async () => {
       redraw:()=>{if(isSupplierPage(currentTab))renderContent();},
       notify:(message,type)=>showToast(message,type)
     });
-    window.caffootStockIntake.configure({equipmentChanged:()=>window.caffootStaffDirectory.equipmentChanged(),csrf:csrfToken,canRead:()=>!!permissions['IT Assets'],
+    window.caffootStockIntake.configure({isActive:()=>currentTab==='it-assets',equipmentChanged:()=>window.caffootStaffDirectory.equipmentChanged(),csrf:csrfToken,canRead:()=>!!permissions['IT Assets'],
       canEdit:()=>!!editPermissions['IT Assets'],suppliersEnabled:()=>suppliersEnabled,canEditDevices:()=>!!editPermissions.Devices,refreshAccess:refreshStockAccess,
       navigate:()=>{closeModal(true);switchTab('it-assets');},viewDevice:id=>openDeviceDetailView(id),
       viewAssociations:id=>{closeModal(true);enterWorkspaceTab('devices',false);openDeviceDetailView(id);selectDeviceDetailsTab('associated');},

@@ -51,10 +51,13 @@ def source_context(connection, source_id):
     state = reconstruct_inventory(connection)
     source = next((device for device in state['devices'] if device['id'] == source_id), None)
     if source is None:
-        raise DuplicationConflict('The source is unavailable. Reload and review the source.')
+        raise DuplicationConflict('The source Device is unavailable.')
     revision = connection.execute('SELECT revision FROM inventory_devices WHERE id=?', (source_id,)).fetchone()[0]
     active = active_records(state, 'devices').get(source_id, {})
-    return state, source, active, revision, digest({'record':source, 'active':active})
+    # Catalogue changes can alter the copies without changing the source Device.
+    specifications = shared_specifications(source, state)
+    fingerprint = digest({'record': source, 'active': active, 'specifications': specifications})
+    return state, source, active, revision, specifications, fingerprint
 
 
 def copied_detail_fields(source, state):
@@ -186,8 +189,7 @@ def preview_duplication(connection, actor, token, payload):
     connection.execute('BEGIN')
     try:
         require_editor(connection, actor, token)
-        state, source, active, revision, fingerprint = source_context(connection, payload['sourceId'])
-        specifications = shared_specifications(source,state)
+        _, source, active, revision, specifications, fingerprint = source_context(connection, payload['sourceId'])
         # Preview carries no custody, notes, source addresses, MAC or private history.
         result = {'sourceId':source['id'], 'sourceName':source['name'], 'sourceRevision':revision,
                   'sourceFingerprint':fingerprint, 'specifications':specifications,
@@ -246,7 +248,7 @@ def duplicate_devices(connection, actor, token, payload):
         receipt = connection.execute('SELECT request_digest,result_ids FROM device_duplication_operations WHERE account_id=? AND operation_id=?', (actor,payload['operationId'])).fetchone()
         if receipt:
             if receipt[0] != request_digest:
-                raise DuplicationConflict('This operation identifier was already used. Reload and review the operation.')
+                raise DuplicationConflict('This operation identifier was already used.')
             ids = json.loads(receipt[1])
             visible = []
             for identity in ids:
@@ -256,13 +258,12 @@ def duplicate_devices(connection, actor, token, payload):
                     visible.append(identity)
             connection.commit()
             return {'deviceIds':visible, 'completed':True}
-        state, source, active, revision, fingerprint = source_context(connection,payload['sourceId'])
+        state, source, active, revision, specifications, fingerprint = source_context(connection, payload['sourceId'])
         if revision != payload['sourceRevision'] or fingerprint != payload['sourceFingerprint']:
-            raise DuplicationConflict('The source changed. Reload it and review the copies again.')
+            raise DuplicationConflict('The source changed.')
         names = {str(device.get('name') or '').strip().casefold() for device in state['devices']}
         serials = {str(device.get('serialNumber') or '').strip().casefold() for device in state['devices'] if str(device.get('serialNumber') or '').strip()}
         ids = []
-        specifications = shared_specifications(source,state)
         for index,row in enumerate(rows):
             for key,seen in (('name',names),('serialNumber',serials)):
                 value = row[key]
@@ -281,7 +282,7 @@ def duplicate_devices(connection, actor, token, payload):
             if _is_vm(source) and row.get('status') not in ('Powered On', 'Powered Off'):
                 raise DuplicationRowError(index,'status','Choose Powered On or Powered Off.')
             if not _is_vm(source) and 'status' in row:
-                raise DuplicationRowError(index,'status','Physical copies start as Active.')
+                raise DuplicationRowError(index,'status','New physical Devices start as Active.')
             if _is_vm(source):
                 host = next((device for device in state['devices'] if device['id'] == record.get('virtualHostId')), None)
                 if host:

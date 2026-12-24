@@ -1,6 +1,6 @@
 # Modular Interface
 
-> **Current reference:** v2.3.3. Earlier implementation and verification checkpoints remain dated evidence. See [Development Status](../development-guide/Development-Status.md).
+> **Current reference:** v2.3.4. Earlier implementation and verification checkpoints remain dated evidence. See [Development Status](../development-guide/Development-Status.md).
 
 The browser application uses HTML templates, plain JavaScript and local stylesheets. [inventory.html](../../inventory.html) is the authenticated shell; [setup.html](../../setup.html) is the sign-in/first-run document. `/`, `/setup`, `/inventory`, `/account` and inventory fragment navigation retain their server-defined entry rules. Being able to load a template or stylesheet does not grant access to the API. See [Frontend And Backend](Frontend-and-Backend.md) for transport and [Function And Code Reference](Function-and-Code-Reference.md) for the connected journeys.
 
@@ -86,4 +86,4 @@ Same-tab printing remains an opt-in trial through `/inventory?rack-print=same-ta
 
 ## Static Test References
 
-[Template integrity tests](../../tests/release/test_template_integrity.py) check packaging/template relationships. Feature `.cjs` files under [tests](../../tests/) contain UI scenarios; the existing workflow selects full Chromium groups and a smaller Firefox group set, with a separate WebKit job for the retained native-select checks. Browser fixtures abort external fonts/CDN requests, so those checks cannot establish external presentation delivery. No test result, screenshot acceptance, screen-reader acceptance or native Safari acceptance follows from this static reference.
+[Template integrity tests](../../tests/release/test_template_integrity.py) check named templates, their includes and the existing call forms in all interface JavaScript files. At the #658 correction, 297 distinct literal targets, two alternative catalogue targets, four Users Overview icons and one included Device Inventory page account for all 304 named templates; no missing target was found. The checks resolve these known references, not arbitrary JavaScript expressions or runtime reachability. An uncovered definition is not evidence that it can be deleted. Feature `.cjs` files under [tests](../../tests/) contain UI scenarios; the existing workflow selects full Chromium groups and a smaller Firefox group set, with a separate WebKit job for the retained native-select checks. Browser fixtures abort external fonts/CDN requests, so those checks cannot establish external presentation delivery. No test result, screenshot acceptance, screen-reader acceptance or native Safari acceptance follows from this static reference.

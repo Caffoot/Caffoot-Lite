@@ -20,7 +20,7 @@ from .device_hardware import validate_device_hardware
 from .equipment_lifecycle import (UNCHANGED_LIFECYCLE, require_selectable_device_type,
                                   write_device_lifecycle)
 from .equipment_suppliers import device_supplier_values, write_device_supplier
-from .inventory import reconstruct_inventory, shared_location_names
+from .inventory import ReviewedInventoryConflict, reconstruct_inventory, shared_location_names
 from .normalisation_validation import validate_normalisation_devices
 from .permissions import can_access, feature_enabled
 from .device_edit_reservations import (active_device_reservation, consume_device_reservation,
@@ -254,6 +254,26 @@ def _persist_related_guests(connection, updates):
     return changes
 
 
+def validate_device_catalogue_selections(record, previous, state):
+    """Under the write lock, allow archived choices only on Devices that already recorded them."""
+    details = record.get("typeDetails") if isinstance(record.get("typeDetails"), dict) else {}
+    saved = previous.get("typeDetails") if isinstance(previous.get("typeDetails"), dict) else {}
+    for catalogue in ("installedSoftware", "serverFunctions"):
+        for entry in state.get(catalogue) or []:
+            if not isinstance(entry, dict) or not entry.get("archived"):
+                continue
+            key = entry.get("key")
+            if not isinstance(key, str) or not key:
+                continue
+            # Older Devices can store a selection directly on the record.
+            if saved.get(key) is True or previous.get(key) is True:
+                continue
+            if details.get(key) is True or record.get(key) is True:
+                raise ReviewedInventoryConflict(
+                    "A selected software title or server service has been archived. "
+                    "Review your selections before saving the Device again.")
+
+
 def validate_device_location(record, previous, state):
     """Keep an unchanged location and check new choices against the saved catalogue."""
     location = record.get("location")
@@ -335,6 +355,7 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
             if (rack_placement_changed and
                     not can_access(connection, account_id, "Racks", edit=True)):
                 raise PermissionError("Racks edit permission required for rack placement changes")
+        validate_device_catalogue_selections(record, previous, candidate)
         validate_device_location(record, previous, candidate)
         require_selectable_device_type(connection, record.get('type'), previous.get('type'))
         _validate_device_identity_change(connection, previous, record)
@@ -515,6 +536,7 @@ def create_device_in_transaction(connection, account_id, record, *, address_revi
     if (record.get("rackId") or record.get("mountType") == "Rack Mounted") and not can_access(
             connection, account_id, "Racks", edit=True):
         raise PermissionError("Racks edit permission required")
+    validate_device_catalogue_selections(record, {}, candidate)
     validate_device_location(record, {}, candidate)
     if any(device.get("id") == record["id"] for device in candidate["devices"]):
         raise ValueError("Device identifier already exists")

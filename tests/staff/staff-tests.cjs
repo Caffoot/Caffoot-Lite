@@ -231,13 +231,63 @@ with sqlite3.connect(sys.argv[1]) as db:
   page.once('dialog', dialog => dialog.dismiss());
   await refresh.click();
   assert.equal(await page.locator('#staff-form-job-title').inputValue(), 'Unsaved engineer');
+  let releaseEdit,seenEdit,doneEdit;
+  const heldEdit=new Promise(r=>releaseEdit=r),startedEdit=new Promise(r=>seenEdit=r),finishedEdit=new Promise(r=>doneEdit=r);
+  const delayedEdit=async route=>{if(route.request().method()!=='GET')return route.continue();seenEdit();await heldEdit;await route.continue();doneEdit();};
+  await page.route(staffPath,delayedEdit);
+  page.once('dialog',dialog=>dialog.accept());
+  await refresh.click();await startedEdit;
+  const job=page.locator('#staff-form-job-title');
+  await job.fill('Fictional newer unsaved edit');
+  releaseEdit();await finishedEdit;await page.waitForFunction(()=>!document.querySelector('[data-staff-action="staff-refresh"]').disabled);
+  assert.equal(await job.inputValue(),'Fictional newer unsaved edit');
+  assert.ok(await job.evaluate(el=>el===document.activeElement));
+  await page.unroute(staffPath,delayedEdit);
   page.once('dialog', dialog => dialog.accept());
   await refresh.click();
   await page.waitForFunction(() => document.querySelector('#staff-form-job-title')?.value === 'Current engineer');
   await page.locator('#staff-record-form button[type="submit"]').click();
   await page.getByRole('heading', {name: 'Morgan Reed', exact: true}).waitFor();
   // Employment changes require confirmation; reactivation never silently enables the linked login.
-  const status = page.locator('[data-staff-action="staff-status"]');
+  const status = page.locator('.staff-live [data-staff-action="staff-status"]');
+  async function checkStaleStatus(scope,expected,late=false){
+    const staffBefore=(await (await context.request.get(staffPath)).json()).staffMember;
+    const changed=await context.request.post(staffPath,{headers:{Origin:address,'X-CSRF-Token':session.csrf_token},
+      data:{revision:staffBefore.revision,jobTitle:staffBefore.jobTitle==='Current engineer'?'Fictional current role':'Current engineer'}});
+    assert.equal(changed.status(),200,await changed.text());
+    const action=scope.locator('[data-staff-action="staff-status"]');
+    assert.equal(await action.innerText(),expected);
+    const reject=async()=>{
+      page.once('dialog',dialog=>dialog.accept());
+      const response=page.waitForResponse(r=>r.url()===staffPath&&r.request().method()==='POST');
+      await action.click();assert.equal((await response).status(),409);
+      await scope.locator('[data-staff-action="staff-refresh"]').waitFor();
+    };
+    await reject();
+    const retry=scope.locator('[data-staff-action="staff-refresh"]');
+    if(late){
+      let release,seen,done;const held=new Promise(r=>release=r),started=new Promise(r=>seen=r),finished=new Promise(r=>done=r);
+      const handler=async route=>{if(route.request().method()!=='GET')return route.continue();seen();await held;await route.continue();done();};
+      await page.route(staffPath,handler);
+      await retry.focus();await retry.press('Enter');await started;
+      await page.evaluate(()=>switchTab('dashboard'));
+      const newer=page.locator('#dashboard-tab-overview');await newer.focus();
+      await page.evaluate(()=>{window.staffNewView=document.querySelector('#main-content').firstElementChild;});
+      release();await finished;await page.waitForTimeout(300);
+      assert.ok(await newer.evaluate(el=>el===document.activeElement));
+      assert.ok(await page.evaluate(()=>window.staffNewView===document.querySelector('#main-content').firstElementChild));
+      await page.unroute(staffPath,handler);
+      await page.evaluate(()=>switchTab('staff'));await action.waitFor();await reject();
+    }
+    await retry.focus();await retry.press('Enter');
+    await page.waitForFunction(()=>document.activeElement.matches('[data-staff-action="staff-status"]'));
+    assert.equal(await action.innerText(),expected);assert.equal(await retry.count(),0);
+    const retained=(await (await context.request.get(staffPath)).json()).staffMember;
+    assert.equal(retained.active,staffBefore.active);
+    console.log('Stale '+expected+' refresh restores status control, without a new status write.');
+  }
+  await page.setViewportSize({width:1440,height:950});await page.evaluate(()=>caffootSetTheme('light'));
+  await checkStaleStatus(page.locator('.staff-live'),'Mark As Left Company',true);
   page.once('dialog', dialog => dialog.dismiss());
   await status.click();
   assert.equal(await status.innerText(), 'Mark As Left Company');
@@ -247,12 +297,26 @@ with sqlite3.connect(sys.argv[1]) as db:
   });
   await status.click();
   await page.getByRole('button', {name: 'Reactivate', exact: true}).waitFor();
+  await page.setViewportSize({width:320,height:844});await page.evaluate(()=>caffootSetTheme('dark'));
+  await checkStaleStatus(page.locator('.staff-live'),'Reactivate');
+  await page.setViewportSize({width:1440,height:950});await page.evaluate(()=>caffootSetTheme('light'));
   page.once('dialog', async dialog => {
     assert.match(dialog.message(), /login stays disabled/);
     await dialog.accept();
   });
   await status.click();
   await page.getByRole('button', {name: 'Mark As Left Company', exact: true}).waitFor();
+  await page.locator('[data-staff-action="manage-login"]').click();
+  const account=page.locator('[data-staff-account-modal]');
+  const personal=account.locator('#user-editor-profile-form [name="displayName"]');
+  await personal.fill('Fictional unsaved account name');
+  await account.locator('[data-account-tab="controls"]').click();
+  await checkStaleStatus(account,'Mark As Left Company');
+  await account.locator('[data-account-tab="personal"]').click();
+  assert.equal(await personal.inputValue(),'Fictional unsaved account name');
+  await account.locator('[data-action="users-close-editor"]').click();
+  await page.locator('[data-action="users-discard-editor"]').click();
+  await account.waitFor({state:'detached'});
   const users = await (await context.request.get(address + '/api/users')).json();
   assert.equal(users.users.find(user => user.id === saved.accountId).active, false);
   // Model an existing disagreement between the Staff record and linked account.

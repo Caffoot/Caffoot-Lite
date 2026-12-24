@@ -18,7 +18,7 @@
 <div class="card card-padded">
 <div class="card-head settings-badge-heading"><span class="iconwrap orange"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-database"></use></svg></span><div class="heading-fill"><h3>Back Up Your Docker Data</h3><p class="sub">Protect your saved Docker / SQLite data with a consistent backup.</p></div><span class="mini-tag">Storage-Based</span></div>
 <div class="divider"></div>
-<p class="card-copy">These commands back up the standard <code>/data</code> mount. If your database or TLS files are outside this mount, stop before running this example. Check the <a href="https://github.com/Caffoot/Caffoot-Lite/blob/b839cec1c9ec6356c08606c2074472f248fd821d/docs/how-tos/features-and-instructions/v2.3.3/Installation.md#choose-persistent-storage" target="_blank" rel="noopener noreferrer">installation storage guidance</a> and use a procedure that covers every persistent location and preserves ownership and permissions.</p>
+<p class="card-copy">These commands back up the standard <code>/data</code> mount. If your database or TLS files are outside this mount, stop before running this example. Check the <a href="https://github.com/Caffoot/Caffoot-Lite/blob/38aebc018c43a67b2d0444faaa19caee780aa005/docs/how-tos/features-and-instructions/v2.3.4/Installation.md#choose-persistent-storage" target="_blank" rel="noopener noreferrer">installation storage guidance</a> and use a procedure that covers every persistent location and preserves ownership and permissions.</p>
 <ol class="steps">
 <li><span class="step-index">01</span><div><strong>Locate Your Data Mount</strong><p>On a rootful Linux Docker host, check the actual host path mounted at <code>/data</code> and the exact image. If your container has a different name, replace <code>caffoot-lite</code> in both examples. Confirm the mount is your intended installation. Save the matching image digest and architecture, stack or launch options, environment and settings privately.</p>
 <div class="command"><code id="cmd-list">sudo docker inspect --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Type}} {{.Source}}{{end}}{{end}}' caffoot-lite
@@ -296,6 +296,7 @@ sudo docker inspect --format '{{.Config.Image}} {{.Image}}' caffoot-lite</code><
         <p class="card-copy" data-support-confirm-description></p>
         <label class="service-desk-field" data-support-rename hidden>Category Name<input type="text" name="name" maxlength="90"></label>
         <p data-support-confirm-error role="alert" hidden></p>
+        <button type="button" class="btn btn-outline" data-support-refresh hidden>Refresh Current Details</button>
         <div class="service-desk-form-actions"><button type="button" class="btn btn-outline" data-support-cancel>Cancel</button>
           <button type="submit" class="btn btn-primary" data-support-confirm-button></button>
         </div>

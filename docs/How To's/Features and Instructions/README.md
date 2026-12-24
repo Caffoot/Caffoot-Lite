@@ -1,5 +1,11 @@
 # Caffoot Lite — Versioned Guides
 
+<a id="v234--connected-infrastructure"></a>
+
+## v2.3.4 — Completion Of Milestone 02
+
+Read the [v2.3.4 guides](../../how-tos/features-and-instructions/v2.3.4/README.md), [installation instructions](../../how-tos/features-and-instructions/v2.3.4/Installation.md) and [release notes](../../historical/release-notes/Release-Notes-v2.3.4.md). Verify availability on [GitHub Releases][github-releases] before using the installation examples.
+
 ## v2.3.3 — Bug Fixes And Corrections
 
 Read the [v2.3.3 guides](../../how-tos/features-and-instructions/v2.3.3/README.md), [installation instructions](../../how-tos/features-and-instructions/v2.3.3/Installation.md) and [release notes](../../historical/release-notes/Release-Notes-v2.3.3.md). Verify availability on [GitHub Releases][github-releases] before using the installation examples.

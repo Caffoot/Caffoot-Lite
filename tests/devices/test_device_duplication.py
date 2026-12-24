@@ -8,8 +8,9 @@ from uuid import uuid4
 import test_devices
 from backend.advanced_inventory_storage import active_records, write_advanced_inventory
 from backend.device_duplication import (preview_duplication, duplicate_devices, DuplicationConflict,
-                                        DuplicationRowError, shared_specifications)
-from backend.inventory import reconstruct_inventory
+                                        DuplicationRowError)
+from backend.inventory import ReviewedInventoryConflict, reconstruct_inventory
+from backend.settings_saves import save_inventory_setting
 
 
 class DeviceDuplicationTests(unittest.TestCase):
@@ -222,19 +223,95 @@ class DeviceDuplicationTests(unittest.TestCase):
         payload=self.request();payload['rows'][0]['name']=' SOURCE '
         with self.assertRaises(DuplicationRowError):self.save(payload)
 
+    def assert_catalogue_conflict(self, payload):
+        before = self.snapshot()
+        with patch('backend.device_duplication.create_device_in_transaction') as create:
+            with self.assertRaisesRegex(DuplicationConflict, 'The source changed'):
+                self.save(payload)
+            create.assert_not_called()
+        self.assertEqual(self.snapshot(), before)
+        fresh = self.preview(payload['sourceId'])
+        self.assertEqual(fresh['sourceRevision'], payload['sourceRevision'])
+        self.assertNotEqual(fresh['sourceFingerprint'], payload['sourceFingerprint'])
+        return fresh
+
+    def test_software_applicability_reload_and_completed_retry(self):
+        title = dict(key='customSoftware_example', label='Fictional Toolkit', deviceTypes=['Desktop'])
+        save_inventory_setting(self.database, self.owner, 'installedSoftware', [title])
+        details = {'customSoftware_example': True, 'processor': 'Recorded CPU'}
+        self.device('source', typeDetails=details)
+        preview = self.preview()
+        self.assertEqual(preview['specifications']['typeDetails'], details)
+        payload = self.request(preview, count=2)
+
+        laptop = dict(title, deviceTypes=['Laptop'])
+        save_inventory_setting(self.database, self.owner, 'installedSoftware', [laptop],
+                               expected=[title], reviewed=True)
+        fresh = self.assert_catalogue_conflict(payload)
+        self.assertEqual(fresh['specifications']['typeDetails'], {'processor': 'Recorded CPU'})
+        reviewed = self.request(fresh, count=2)
+        result = self.save(reviewed)
+        copies = [device for device in reconstruct_inventory(self.database)['devices']
+                  if device['id'] in result['deviceIds']]
+        self.assertEqual([item['typeDetails'] for item in copies], [{'processor': 'Recorded CPU'}] * 2)
+
+        # The completed request must still return its receipt after the title applies again.
+        save_inventory_setting(self.database, self.owner, 'installedSoftware', [title])
+        self.assertEqual(self.preview()['specifications']['typeDetails'], details)
+        before = self.snapshot()
+        self.assertEqual(self.save(reviewed), result)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_built_in_exclusions_only_block_changed_copies(self):
+        self.device('source', typeDetails={'catalogSoftware_libreoffice': True})
+        preview = self.preview()
+        self.assertTrue(preview['specifications']['typeDetails']['catalogSoftware_libreoffice'])
+        payload = self.request(preview)
+        save_inventory_setting(self.database, self.owner, 'softwareTypeExclusions', {'LibreOffice': ['Desktop']})
+        fresh = self.assert_catalogue_conflict(payload)
+        self.assertNotIn('catalogSoftware_libreoffice', fresh['specifications']['typeDetails'])
+        save_inventory_setting(self.database, self.owner, 'softwareTypeExclusions', {'LibreOffice': ['Laptop']})
+        self.assert_catalogue_conflict(self.request(fresh))
+        self.assertEqual(self.preview()['sourceFingerprint'], preview['sourceFingerprint'])
+        self.assertEqual(len(self.save(payload)['deviceIds']), 1)
+
+    def test_server_service_archive_respects_recorded_selections(self):
+        # Older Devices also stored choices directly on the record.
+        self.device('source', type='Server - Physical', DNS=True, typeDetails={'DHCP': False})
+        preview = self.preview()
+        self.assertEqual(preview['specifications']['typeDetails'], {'DNS': True, 'DHCP': False})
+        before = self.snapshot()
+        with self.assertRaises(ReviewedInventoryConflict):
+            save_inventory_setting(self.database, self.owner, 'serverFunctions',
+                                   [dict(key='DNS', label='DNS Server', archived=True)])
+        self.assertEqual(self.snapshot(), before)
+        save_inventory_setting(self.database, self.owner, 'serverFunctions',
+                               [dict(key='DHCP', label='DHCP Server', archived=True)])
+        fresh = self.assert_catalogue_conflict(self.request(preview))
+        self.assertEqual(fresh['specifications']['typeDetails'], {'DNS': True})
+
     def test_source_changes_retry_and_revoked_permissions(self):
         self.device('source')
         payload=self.request();before=self.snapshot()
         with self.assertRaises(PermissionError):duplicate_devices(self.database,self.owner,'0'*64,payload)
         self.assertEqual(before,self.snapshot())
         changed=copy.deepcopy(payload);changed['sourceFingerprint']='changed'
-        with self.assertRaises(DuplicationConflict):self.save(changed)
+        with self.assertRaisesRegex(DuplicationConflict,r'^The source changed\.$'):self.save(changed)
+        self.assertEqual(before,self.snapshot())
+        with self.assertRaisesRegex(DuplicationRowError,r'^New physical Devices start as Active\.$'):
+            self.save(self.request(status='Maintenance'))
+        self.assertEqual(before,self.snapshot())
         result=self.save(payload);before=self.snapshot()
         self.database.execute("DELETE FROM inventory_devices WHERE id='source'");self.database.commit()
         self.assertEqual(self.save(payload),result)
         after=self.snapshot();self.assertEqual(len(after),len(before)-1)
         self.assertEqual(self.save(payload),result);self.assertEqual(after,self.snapshot())
-        with self.assertRaises(DuplicationConflict):self.save(dict(payload,sourceRevision=99))
+        with self.assertRaisesRegex(DuplicationConflict,r'^This operation identifier was already used\.$'):
+            self.save(dict(payload,sourceRevision=99))
+        with self.assertRaisesRegex(DuplicationConflict,r'^The source Device is unavailable\.$'):self.preview()
+        with self.assertRaisesRegex(DuplicationConflict,r'^The source Device is unavailable\.$'):
+            self.save(dict(payload,operationId=str(uuid4())))
+        self.assertEqual(after,self.snapshot())
         self.database.execute("UPDATE organisation_features SET enabled=0 WHERE feature='devices'");self.database.commit()
         before=self.snapshot()
         with self.assertRaises(PermissionError):self.save(payload)

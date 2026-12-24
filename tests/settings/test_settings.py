@@ -11,7 +11,7 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
-from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
+from backend.accounts import bootstrap_first_admin, confirm_admin_mfa, hash_password
 from backend.collection_saves import change_ipam_subnet_and_vlan_records
 from backend.device_saves import create_device
 from backend.email_templates import email_template_state, mutate_email_templates, read_email_branding, sample_email
@@ -39,6 +39,7 @@ class SettingsTests(unittest.TestCase):
         initialise_database(self.database)
         enable_inventory_features(self.database)
         self.owner, secret = bootstrap_first_admin(self.database, 'owner', 'Fictional password')
+        self.secret = secret
         confirm_admin_mfa(self.database, self.owner, code_at(secret, time.time()))
         self.token = login_session(self.database, 'owner', 'Fictional password', mfa_code=code_at(secret, time.time()))
 
@@ -61,6 +62,31 @@ class SettingsTests(unittest.TestCase):
                 save_feature_setting(self.database, self.owner, self.token, payload)
         with self.assertRaises(PermissionError):
             save_feature_setting(self.database, self.owner, '0' * 64, dict(feature='devices', enabled=True))
+
+    def test_all_existing_optional_features_keep_the_same_write_rules(self):
+        features = ('devices', 'ipam', 'racks', 'suppliers', 'equipment_lifecycle', 'it_assets')
+        self.assertEqual(set(read_feature_settings(self.database, self.owner)), set(features))
+        for feature in features:
+            with self.subTest(feature=feature):
+                before = read_feature_settings(self.database, self.owner)
+                enabled = save_feature_setting(self.database, self.owner, self.token,
+                                               dict(feature=feature, enabled=True))
+                self.assertEqual(enabled, dict(before, **{feature: True}))
+                saved = list(self.database.iterdump())
+                with self.assertRaisesRegex(ValueError, 'Disabling a feature requires confirmation'):
+                    save_feature_setting(self.database, self.owner, self.token,
+                                         dict(feature=feature, enabled=False))
+                self.assertEqual(list(self.database.iterdump()), saved)
+                disabled = save_feature_setting(self.database, self.owner, self.token,
+                                                dict(feature=feature, enabled=False, confirmDisable=True))
+                self.assertEqual(disabled, dict(before, **{feature: False}))
+                restored = save_feature_setting(self.database, self.owner, self.token,
+                                                dict(feature=feature, enabled=before[feature], confirmDisable=True))
+                self.assertEqual(restored, before)
+        saved = list(self.database.iterdump())
+        with self.assertRaisesRegex(ValueError, 'Invalid feature setting'):
+            save_feature_setting(self.database, self.owner, self.token, dict(feature='unknown', enabled=True))
+        self.assertEqual(list(self.database.iterdump()), saved)
 
     def test_duplicate_request_fields_preserve_route_contracts(self):
         # All live request hooks reject duplicates, including in nested objects.
@@ -226,7 +252,8 @@ class SettingsTests(unittest.TestCase):
             save_lifecycle_settings(self.database, self.owner, self.token, payload)
         support = save_service_desk_settings(self.database, self.owner, self.token, dict(action='add-category', name='Fictional category'))
         category = next(item for item in support['categories'] if item['name'] == 'Fictional category')
-        save_service_desk_settings(self.database, self.owner, self.token, dict(action='hide-category', id=category['id']))
+        save_service_desk_settings(self.database, self.owner, self.token, dict(action='hide-category', id=category['id'],
+                     previousName=category['name'], previousHidden=bool(category['hidden'])))
         with self.assertRaises(ValueError):
             save_service_desk_settings(self.database, self.owner, self.token, dict(action='add-category', name='Fictional category'))
 
@@ -255,7 +282,98 @@ class SettingsTests(unittest.TestCase):
         self.assertEqual(saved_calendar['workingHours'][0]['end'], '16:00')
         with self.assertRaises(FileExistsError):
             save_service_desk_settings(self.database, self.owner, self.token, request)
-        save_service_desk_settings(self.database, self.owner, self.token, dict(action='add-date', date='2027-01-01', reason='Closed'))
+        saved_exclusion = save_service_desk_settings(self.database, self.owner, self.token, dict(action='add-date', date='2027-01-01', reason='Closed'))
         self.assertIn({'date': '2027-01-01', 'reason': 'Closed'}, read_service_desk_settings(self.database, self.owner)['excludedDates'])
-        save_service_desk_settings(self.database, self.owner, self.token, dict(action='remove-date', date='2027-01-01'))
+        save_service_desk_settings(self.database, self.owner, self.token, dict(action='remove-date', date='2027-01-01', calendarRevision=saved_exclusion['calendarRevision']))
         self.assertNotIn({'date': '2027-01-01', 'reason': 'Closed'}, read_service_desk_settings(self.database, self.owner)['excludedDates'])
+
+    def test_reviewed_excluded_date_removal_refuses_replacement(self):
+        def save(**payload):
+            return save_service_desk_settings(self.database, self.owner, self.token, payload)
+
+        day = '2027-01-02'
+        first = save(action='add-date', date=day, reason='Original closure')
+        original = dict(action='remove-date', date=day, calendarRevision=first['calendarRevision'])
+        save(**original)
+        replacement = save(action='add-date', date=day, reason='Replacement closure')
+        before = list(self.database.iterdump())
+        with self.assertRaises(FileExistsError):
+            save(**original)
+        self.assertEqual(list(self.database.iterdump()), before)
+        self.assertEqual(replacement['excludedDates'], [{'date': day, 'reason': 'Replacement closure'}])
+        for payload in [dict(action='remove-date', date=day),
+                        dict(original, calendarRevision=True), dict(original, calendarRevision='3'),
+                        dict(original, calendarRevision=None), dict(original, calendarRevision=0)]:
+            with self.subTest(payload=payload), self.assertRaises(ValueError):
+                save(**payload)
+            self.assertEqual(list(self.database.iterdump()), before)
+        save(action='remove-date', date=day, calendarRevision=replacement['calendarRevision'])
+        restored = save(action='add-date', date=day, reason='Original closure')
+        before = list(self.database.iterdump())
+        with self.assertRaises(FileExistsError):
+            save(**original)
+        self.assertEqual(list(self.database.iterdump()), before)
+        removed = save(action='remove-date', date=day, calendarRevision=restored['calendarRevision'])
+        self.assertEqual(removed['excludedDates'], [])
+        self.assertGreater(removed['calendarRevision'], restored['calendarRevision'])
+
+    def test_reviewed_category_visibility_refuses_intervening_changes(self):
+        def save(**payload):
+            return save_service_desk_settings(self.database, self.owner, self.token, payload)
+
+        def category(result):
+            return next(item for item in result['categories'] if item['id'] == identity)
+
+        added = save(action='add-category', name='Fictional support')
+        identity = next(item['id'] for item in added['categories'] if item['name'] == 'Fictional support')
+        original_hide = dict(action='hide-category', id=identity, previousName='Fictional support', previousHidden=False)
+        renamed = category(save(action='rename-category', id=identity, previousName='Fictional support', name='Fictional revised'))
+        before = list(self.database.iterdump())
+        with self.assertRaises(FileExistsError):
+            save(**original_hide)
+        self.assertEqual(list(self.database.iterdump()), before)
+        current_hide = dict(original_hide, previousName=renamed['name'])
+        for payload in [dict(action='hide-category', id=identity),
+                        dict(current_hide, previousHidden=0), dict(current_hide, previousName=None)]:
+            with self.subTest(payload=payload), self.assertRaises(ValueError):
+                save(**payload)
+            self.assertEqual(list(self.database.iterdump()), before)
+        hidden = category(save(**current_hide))
+        self.assertTrue(hidden['hidden'])
+        before = list(self.database.iterdump())
+        with self.assertRaises(FileExistsError):
+            save(**current_hide)
+        self.assertEqual(list(self.database.iterdump()), before)
+        reviewed_restore = dict(action='restore-category', id=identity, previousName=hidden['name'], previousHidden=True)
+        renamed_again = category(save(action='rename-category', id=identity, previousName=hidden['name'], name='Fictional final'))
+        self.assertTrue(renamed_again['hidden'])
+        before = list(self.database.iterdump())
+        with self.assertRaises(FileExistsError):
+            save(**reviewed_restore)
+        self.assertEqual(list(self.database.iterdump()), before)
+        current_restore = dict(reviewed_restore, previousName=renamed_again['name'])
+        visible = category(save(**current_restore))
+        self.assertFalse(visible['hidden'])
+        before = list(self.database.iterdump())
+        with self.assertRaises(FileExistsError):
+            save(**current_restore)
+        self.assertEqual(list(self.database.iterdump()), before)
+        with self.assertRaises(ValueError):
+            save(action='hide-category', id=OTHER_TICKET_CATEGORY_ID, previousName='Other / Not Listed', previousHidden=False)
+        with self.assertRaises(PermissionError):
+            save_service_desk_settings(self.database, self.owner, '0' * 64, dict(current_hide, previousName=visible['name']))
+        self.assertEqual(list(self.database.iterdump()), before)
+
+        calendar = save(action='add-date', date='2027-01-03', reason='Fictional closure')
+        self.database.execute('INSERT INTO accounts(id,username,password_hash,mfa_secret,mfa_confirmed) VALUES(2,?,?,?,1)',
+                              ('reader', hash_password('Fictional reader password'), self.secret))
+        self.database.commit()
+        reader = login_session(self.database, 'reader', 'Fictional reader password', mfa_code=code_at(self.secret, time.time()))
+        self.assertEqual(session_account(self.database, reader), 2)
+        before = list(self.database.iterdump())
+        for payload in [dict(action='remove-date', date='2027-01-03', calendarRevision=calendar['calendarRevision']),
+                        dict(action='hide-category', id=identity, previousName=visible['name'], previousHidden=False),
+                        dict(action='restore-category', id=identity, previousName=visible['name'], previousHidden=False)]:
+            with self.subTest(payload=payload), self.assertRaises(PermissionError):
+                save_service_desk_settings(self.database, 2, reader, payload)
+            self.assertEqual(list(self.database.iterdump()), before)

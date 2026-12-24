@@ -1513,7 +1513,11 @@ async function checkServerSoftwareQuickAdd(session) {
   const save=editor('software').getByRole('button',{name:'Add & Select',exact:true});
   await save.click();
   assert.match(await editor('software').locator('[data-review-create-error]').innerText(),/Enter a name/);
+  await name.fill('  libreOFFICE ');
+  assert.match(await editor('software').locator('[data-review-create-error]').innerText(),/already exists/);
+  assert.equal(await name.getAttribute('aria-invalid'),'true');
   await name.fill('Fictional Coordinated Monitor');
+  assert.equal(await name.getAttribute('aria-invalid'),null);
   const types=editor('software').locator('[data-review-associated-types] input');
   assert.deepEqual(await types.evaluateAll(inputs=>inputs.filter(el=>el.checked).map(el=>el.value)),['Server - Physical']);
   await types.evaluateAll(inputs=>inputs.forEach(el=>el.checked=false));
@@ -1549,6 +1553,8 @@ async function checkServerSoftwareQuickAdd(session) {
   assert.equal(await editor('services').locator('[data-review-associated-types]').count(),0);
   await editor('services').getByRole('button',{name:'Add & Select',exact:true}).click();
   assert.match(await editor('services').locator('[data-review-create-error]').innerText(),/Enter a name/);
+  await editor('services').locator('[data-review-new-name]').fill('  DNS SERVER ');
+  assert.match(await editor('services').locator('[data-review-create-error]').innerText(),/already exists/);
   await editor('services').locator('[data-review-new-name]').fill('Fictional Coordinated Service');
   await editor('services').getByRole('button',{name:'Add & Select',exact:true}).click();
   const service=(await persisted(page,s=>s.settings.serverFunctions?.some(i=>i.label==='Fictional Coordinated Service'),'Quick service')).settings.serverFunctions.find(i=>i.label==='Fictional Coordinated Service');
@@ -1596,6 +1602,80 @@ async function checkServerSoftwareQuickAdd(session) {
   await page.evaluate(()=>openDeviceModal('visual-device-5'));await page.locator('#device-form-tab-software').click();
   assert.ok(await page.locator('[data-device-detail-field="'+monitor.key+'"]').isChecked());
   assert.ok(await page.locator('[data-device-detail-field="'+service.key+'"]').isChecked());
+  // The same confirmation protects saved choices in both managers, even if
+  // the current draft has just unticked them.
+  await page.locator('#device-form-tab-general').click();
+  await page.locator('#dev-name').fill('Fictional unsaved name');
+  await page.locator('#device-form-tab-software').click();
+  const archivedInDraft=[];
+  for(const [kind,entry,field,button,builtIn,setting,confirm] of [
+    ['software',monitor,'#software-name','#manage-installed-software-button','LibreOffice','installedSoftware','software-custom-confirm-remove'],
+    ['service',service,'#server-service-manager-name-input','#manage-server-services-button','File Server','serverFunctions','server-service-confirm-archive']
+  ]){
+    const manager=page.locator('.device-catalogue-manager');
+    const selected=page.locator('[data-device-detail-field="'+entry.key+'"]');
+    const choice=manager.getByRole('checkbox',{name:entry.label,exact:true});
+    await page.locator(button).click();
+    const input=manager.locator(field);
+    await input.fill(' '+builtIn.toUpperCase()+' ');
+    await manager.locator('[data-action="add-'+kind+'"]').click();
+    assert.equal(await input.getAttribute('aria-describedby'),'catalogue-manager-name-error');
+    assert.ok(await input.evaluate(control=>control===document.activeElement));
+    await input.fill('');
+    assert.match(await manager.locator('#catalogue-manager-name-error').innerText(),/Enter a/);
+    const unused='Fictional unused '+kind;
+    await input.fill(unused);
+    assert.equal(await input.getAttribute('aria-invalid'),null);
+    await manager.locator('[data-action="add-'+kind+'"]').click();
+    const remove=manager.getByRole('button',{name:'Remove '+unused,exact:true});
+    await remove.waitFor();
+    page.once('dialog',dialog=>dialog.accept(builtIn));
+    await manager.getByRole('button',{name:'Rename '+unused,exact:true}).click();
+    assert.match(await manager.locator('#catalogue-manager-name-error').innerText(),/already exists/);
+    await choice.uncheck();
+    await manager.getByRole('button',{name:'Remove '+entry.label,exact:true}).click();
+    assert.match(await page.locator('#modal-content').innerText(),/Fictional Software Server/);
+    await page.locator('[data-action="'+confirm+'"]').click();
+    assert.ok(!(await state(page)).settings[setting].find(row=>row.key===entry.key).archived);
+    await page.getByRole('button',{name:'Cancel',exact:true}).click();
+    assert.equal(await selected.isChecked(),false,kind+' draft selection after Cancel');
+    assert.ok(await page.locator(button).evaluate(control=>control===document.activeElement));
+    await page.locator(button).click();
+    await choice.check();
+    const saved=(await state(page)).settings[setting].find(row=>row.label===unused);
+    await manager.getByRole('checkbox',{name:unused,exact:true}).check();
+    archivedInDraft.push(saved.key);
+    await remove.click();
+    await page.locator('[data-action="'+confirm+'"]').click();
+    await page.locator('#device-editor-form').waitFor();
+    assert.ok(await selected.isChecked());
+    assert.equal(await page.locator('#dev-name').inputValue(),'Fictional unsaved name');
+    assert.equal((await state(page)).devices.find(row=>row.id==='visual-device-5').name,'Fictional Software Server');
+    assert.deepEqual((await state(page)).settings[setting].find(row=>row.key===saved.key),{...saved,archived:true});
+    await page.locator(button).click();
+    assert.equal(await remove.count(),0);
+    await input.fill(unused);
+    await manager.locator('[data-action="add-'+kind+'"]').click();
+    assert.match(await manager.locator('#catalogue-manager-name-error').innerText(),/archived/);
+    await manager.getByRole('button',{name:'Done',exact:true}).click();
+    await page.getByRole('button',{name:'Discard Changes',exact:true}).click();
+    assert.equal(await page.locator('#dev-name').inputValue(),'Fictional unsaved name');
+    assert.equal(await page.locator('[data-device-detail-field="'+saved.key+'"]').count(),0);
+  }
+  const saveServer=async()=>{
+    const response=page.waitForResponse(result=>result.url().endsWith('/api/devices/edit/save'));
+    await page.locator('#device-editor-form').evaluate(form=>form.requestSubmit());
+    return response;
+  };
+  const savedServer=async()=>(await state(page)).devices.find(device=>device.id==='visual-device-5');
+  assert.equal((await saveServer()).status(),200);
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  const afterArchive=await savedServer();
+  assert.equal(afterArchive.name,'Fictional unsaved name');
+  for(const key of archivedInDraft)assert.ok(!afterArchive[key]&&!afterArchive.typeDetails[key]);
+  for(const key of [monitor.key,service.key])assert.equal(afterArchive.typeDetails[key],true);
+  await page.evaluate(()=>openDeviceModal('visual-device-5'));
+  await page.locator('#device-form-tab-software').click();
   await page.locator('[data-review-search="software"]').fill('no matching current item');
   await open('software').click();await name.fill('Fictional Discarded Selection');await save.click();
   await persisted(page,s=>s.settings.installedSoftware?.some(i=>i.label==='Fictional Discarded Selection'),'Catalogue before discard');
@@ -1607,6 +1687,45 @@ async function checkServerSoftwareQuickAdd(session) {
   const stored=await state(page);
   const discarded=stored.settings.installedSoftware.find(i=>i.label==='Fictional Discarded Selection');
   assert.ok(discarded);assert.notEqual(stored.devices.find(d=>d.id==='visual-device-5').typeDetails[discarded.key],true);
+  // Another tab can archive both choices without changing the Device revision.
+  await page.evaluate(()=>openDeviceModal('visual-device-5'));
+  await page.locator('#dev-name').fill('Fictional Software Server');
+  await page.locator('#device-form-tab-software').click();
+  await page.locator('[data-device-detail-field="'+discarded.key+'"]').check();
+  await open('services').click();
+  await editor('services').locator('[data-review-new-name]').fill('Fictional temporary service');
+  await editor('services').getByRole('button',{name:'Add & Select',exact:true}).click();
+  await page.locator('.device-software-quick-row').waitFor({state:'hidden'});
+  const temporary=(await state(page)).settings.serverFunctions.find(item=>item.label==='Fictional temporary service');
+  assert.ok(await page.locator('[data-device-detail-field="'+temporary.key+'"]').isChecked());
+  await page.locator('[data-review-search="software"]').fill('Fictional');
+  const other=await context.newPage();
+  await other.goto(address);
+  await other.locator('#app[aria-busy="false"]').waitFor();
+  await other.evaluate(()=>switchTab('devices'));
+  await other.evaluate(key=>archiveSoftwareCatalogueEntry(key),discarded.key);
+  await other.evaluate(key=>archiveServerService(key),temporary.key);
+  await other.close();
+  const refused=await saveServer();
+  assert.equal(refused.status(),409);
+  const feedback=page.locator('[data-device-editor-feedback]:visible');
+  await feedback.waitFor();
+  for(const item of [discarded,temporary]){
+    assert.ok((await feedback.innerText()).includes(item.label));
+    assert.equal(await page.locator('[data-device-detail-field="'+item.key+'"]').count(),0);
+  }
+  assert.ok(await feedback.evaluate(control=>control===document.activeElement));
+  assert.deepEqual(await savedServer(),afterArchive);
+  assert.equal(await page.locator('#dev-name').inputValue(),'Fictional Software Server');
+  assert.equal(await page.locator('[data-review-search="software"]').inputValue(),'Fictional');
+  const retry=await saveServer();
+  assert.equal(retry.status(),200);
+  assert.equal(retry.request().postDataJSON().reservationId,refused.request().postDataJSON().reservationId);
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  const retried=await savedServer();
+  assert.equal(retried.name,'Fictional Software Server');
+  for(const key of [discarded.key,temporary.key])assert.ok(!retried[key]&&!retried.typeDetails[key]);
+  for(const key of [monitor.key,service.key])assert.equal(retried.typeDetails[key],true);
   await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(()=>openDeviceModal('visual-device-1'));
   await page.locator('#device-form-tab-software').click();
@@ -1854,6 +1973,18 @@ async function checkCatalogues({page}) {
   await layout.measure(page,'manufacturer');
   await page.evaluate(() => saveHardwareManufacturer());
   await persisted(page, value => value.settings.hardwareCatalogue?.some(item => item.manufacturer === 'Fictional Manufacturer' && item.type === 'Desktop'), 'Manufacturer association');
+  // The earlier empty-selection check is separate from the duplicate-name feedback.
+  await page.evaluate(()=>openHardwareManufacturerManager());
+  await page.locator('#manufacturer-name').fill('Fictional Manufacturer');
+  await page.locator('input[name="catalogue-manufacturer-device-type"][value="Desktop"]').check();
+  const beforeDuplicate=(await state(page)).settings.hardwareCatalogue;
+  await page.evaluate(()=>saveHardwareManufacturer());
+  assert.equal(await page.locator('#manufacturer-error').innerText(),'This manufacturer already has a custom association for a selected device type.');
+  assert.equal(await page.locator('#manufacturer-name').getAttribute('aria-invalid'),'true');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'manufacturer-name');
+  assert.equal(await page.locator('[data-multi-device-types="manufacturers"]').getAttribute('aria-describedby'),null);
+  assert.deepEqual((await state(page)).settings.hardwareCatalogue,beforeDuplicate);
+  await page.evaluate(()=>closeModal(true));
   await page.evaluate(() => openHardwareModelManager());
   const type = page.locator('#model-device-type');
   assert.ok(await type.isDisabled());
@@ -1877,6 +2008,12 @@ async function checkCatalogues({page}) {
   await page.evaluate(()=>saveCustomSoftwareEntry());
   assert.equal(await page.locator('#software-custom-name').getAttribute('aria-invalid'),'true');
   assert.ok(await page.locator('[data-multi-device-types="software"]').getAttribute('aria-describedby'));
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'software-custom-name');
+  await page.locator('#software-custom-name').fill('  libreOFFICE ');
+  assert.match(await page.locator('#software-custom-error').innerText(),/already exists/);
+  assert.equal(await page.locator('#software-custom-name').getAttribute('aria-invalid'),'true');
+  await page.evaluate(()=>saveCustomSoftwareEntry());
+  assert.match(await page.locator('#software-custom-error').innerText(),/already exists/);
   await page.locator('#software-custom-name').fill('Fictional Software');
   assert.equal(await page.locator('#software-custom-name').getAttribute('aria-invalid'),null);
   assert.ok(await page.locator('[data-multi-device-types="software"]').getAttribute('aria-describedby'));
@@ -1893,11 +2030,16 @@ async function checkCatalogues({page}) {
   const software = (await persisted(page, value => value.settings.installedSoftware?.some(item => item.label === 'Fictional Software'), 'Custom software')).settings.installedSoftware.find(item => item.label === 'Fictional Software');
   await page.evaluate(key => archiveSoftwareCatalogueEntry(key), software.key);
   assert.ok((await state(page)).settings.installedSoftware.find(item => item.key === software.key).archived);
+  assert.equal(await page.evaluate(key=>getDeviceDetailFieldLabel(key,'Desktop'),software.key),software.label);
   await page.evaluate(key => restoreArchivedSoftwareEntry(key), software.key);
   assert.ok(!(await state(page)).settings.installedSoftware.find(item => item.key === software.key).archived);
 
   await page.evaluate(() => openServerServiceEditor());
+  await page.locator('#server-service-name-input').fill('  FILE server ');
+  await page.evaluate(()=>saveServerServiceEntry(''));
+  assert.match(await page.locator('#catalogue-manager-name-error').innerText(),/already exists/);
   await page.locator('#server-service-name-input').fill('Fictional Server Service');
+  assert.equal(await page.locator('#server-service-name-input').getAttribute('aria-invalid'),null);
   await layout.measure(page,'service');
   await page.evaluate(() => saveServerServiceEntry(''));
   const service = (await persisted(page, value => value.settings.serverFunctions?.some(item => item.label === 'Fictional Server Service'), 'Custom server service')).settings.serverFunctions.find(item => item.label === 'Fictional Server Service');
@@ -2656,9 +2798,7 @@ async function checkPhysicalPoeScope({page,context,address}) {
     return {raidZero:inspect('NAS',{raid:0}),raidNumber:inspect('NAS',{raid:1}),raidLegacy:inspect('NAS',{raid:'Historical RAID'}),
       storageZero:inspect('Desktop',{storageType:0},true),storageLegacy:inspect('Desktop',{storageType:'Historical SSD'},true),
       physicalRouter:inspect('Router',{portCount:8}),virtualRouter:inspect('Router',{portCount:8},true),virtualFirewall:inspect('Firewall',{},true),
-      otherTypes:['Desktop','NAS','Printer','UPS'].map(type=>inspect(type,{})),
-      eligible:findObsoleteDeviceFieldsForTypeChange('Switch','Router',{portCount:'24',poeSupport:'some',poePortCount:8}),
-      excluded:findObsoleteDeviceFieldsForTypeChange('Router','Desktop',{portCount:'24',poeSupport:'some',poePortCount:8})};
+      otherTypes:['Desktop','NAS','Printer','UPS'].map(type=>inspect(type,{}))};
   });
   assert.equal(rendered.raidZero.raid.options.includes('0'),false);assert.equal(rendered.raidZero.raid.value,'');
   assert.ok(rendered.raidNumber.raid.options.includes('1'));assert.equal(rendered.raidNumber.raid.value,'');
@@ -2668,7 +2808,68 @@ async function checkPhysicalPoeScope({page,context,address}) {
   assert.equal(rendered.physicalRouter.port.value,'8');assert.equal(rendered.virtualRouter.port.value,'');
   assert.equal(rendered.virtualRouter.poe,false);assert.equal(rendered.virtualFirewall.poe,false);assert.equal(rendered.virtualFirewall.port,null);
   assert.ok(rendered.otherTypes.every(item=>!item.poe&&item.port===null));
-  assert.deepEqual(rendered.eligible,[]);assert.deepEqual(rendered.excluded.sort(),['poePortCount','poeSupport','portCount']);
+  // A new draft retains compatible physical fields, excludes unsupported ones,
+  // and restores the original entries when switching back before saving.
+  await page.evaluate(()=>{switchTab('devices');openDeviceModal();});
+  await page.locator('#device-editor-form').waitFor();
+  await page.locator('#dev-type').selectOption('Switch');
+  await page.locator('#device-form-tab-hardware').click();
+  await page.locator('#device-detail-port-count').fill('24');
+  await page.locator('#device-detail-poe-support').selectOption('some');
+  await page.locator('#device-detail-poe-port-count').fill('8');
+  await page.locator('#device-form-tab-general').click();
+  await page.locator('#dev-type').selectOption('Router');
+  await page.locator('#device-form-tab-hardware').click();
+  assert.equal(await page.locator('#device-detail-port-count').inputValue(),'24');
+  assert.equal(await page.locator('#device-detail-poe-support').inputValue(),'some');
+  assert.equal(await page.locator('#device-detail-poe-port-count').inputValue(),'8');
+  await page.locator('#device-form-tab-general').click();
+  await page.locator('#dev-type').selectOption('Desktop');
+  await page.locator('#device-form-tab-hardware').click();
+  for(const field of ['port-count','poe-support','poe-port-count'])
+    assert.equal(await page.locator('#device-detail-'+field).count(),0);
+  await page.locator('#device-form-tab-general').click();
+  await page.locator('#dev-type').selectOption('Router');
+  await page.locator('#device-form-tab-hardware').click();
+  assert.equal(await page.locator('#device-detail-port-count').inputValue(),'24');
+  assert.equal(await page.locator('#device-detail-poe-support').inputValue(),'some');
+  assert.equal(await page.locator('#device-detail-poe-port-count').inputValue(),'8');
+  await page.evaluate(()=>closeModal(true));
+
+  // Existing records have locked classification controls. Alter the DOM in
+  // this disposable test to exercise the live submit guard, not an unused helper.
+  await page.evaluate(()=>{switchTab('devices');openDeviceModal('poe-switch');});
+  const existing=page.locator('#device-editor-form');
+  await existing.waitFor();
+  await page.waitForFunction(()=>!!document.getElementById('device-editor-form')?.editReservation);
+  assert.equal(await page.locator('#dev-type').isDisabled(),true);
+  assert.equal(await page.locator('#dev-deployment').isDisabled(),true);
+  const beforeIdentity=(await state(page)).devices;
+  let identityWrites=0;
+  const observedWrite=request=>{
+    if(request.method()==='POST'&&request.url().endsWith('/api/devices/edit/save'))identityWrites++;
+  };
+  page.on('request',observedWrite);
+  for(const [type,deployment] of [['Router','physical'],['Desktop','physical'],['Switch','virtual']]){
+    await existing.evaluate((form,[type,deployment])=>{
+      form.querySelector('#dev-type').value=type;
+      form.querySelector('#dev-deployment').value=deployment;
+      form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+    },[type,deployment]);
+    const feedback=page.locator('[data-device-editor-feedback]');
+    await feedback.getByText('Device identity cannot be changed. Create a new device instead.',{exact:true}).waitFor();
+    assert.equal(await existing.isVisible(),true);
+    assert.deepEqual((await state(page)).devices,beforeIdentity);
+    assert.equal(identityWrites,0);
+  }
+  page.off('request',observedWrite);
+  await existing.evaluate(form=>{
+    form.querySelector('#dev-type').value='Switch';
+    form.querySelector('#dev-deployment').value='physical';
+  });
+  await page.evaluate(()=>closeModal(true));
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  console.log('Actual Device editor: compatible draft PoE fields retained, unsupported fields excluded, recorded type and deployment changes rejected before save.');
   const session=await(await context.request.get(address+'/api/session')).json();
   const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
   for(const type of ['Router','Firewall']) {

@@ -318,6 +318,7 @@ window.caffootServiceDesk = (() => {
         const rename = dialog.querySelector('[name="name"]');
         const confirmError = dialog.querySelector('[data-support-confirm-error]');
         const confirmButton = dialog.querySelector('[data-support-confirm-button]');
+        const refreshButton = dialog.querySelector('[data-support-refresh]');
         let settings, hoursRevision, saving = false, confirmation;
 
         function showSupportFeedback(message, error = false) {
@@ -331,6 +332,13 @@ window.caffootServiceDesk = (() => {
             readSupportWeek(hoursForm, summary);
             hoursRevision = settings.calendarRevision;
             config.remember(hoursForm);
+        }
+
+        function updateSupportTimezone() {
+            warning.hidden = Boolean(settings.timezone);
+            warning.textContent = 'Set a valid time zone (TZ) in your deployment configuration, then recreate the Caffoot Lite container. You can still use tickets, but reports and working-time calculations are unavailable until the time zone is set.';
+            section.querySelector('[data-support-timezone-description]').textContent = settings.timezone
+                ? `Installation Time Zone — ${settings.timezone}` : 'Installation Time Zone — Unavailable';
         }
 
         async function saveSupportSettings(payload, message, form, updateForm) {
@@ -369,6 +377,10 @@ window.caffootServiceDesk = (() => {
                 } else if (dialog.open) {
                     confirmError.textContent = error.message;
                     confirmError.hidden = false;
+                    if (error.status === 409 && ['remove-date', 'hide-category', 'restore-category'].includes(payload.action)) {
+                        refreshButton.hidden = false;
+                        confirmButton.disabled = true;
+                    }
                     confirmError.tabIndex = -1;
                     confirmError.focus();
                 } else {
@@ -390,10 +402,7 @@ window.caffootServiceDesk = (() => {
             return;
         }
         if (!section.isConnected) return;
-        warning.hidden = Boolean(settings.timezone);
-        warning.textContent = 'Set a valid time zone (TZ) in your deployment configuration, then recreate the Caffoot Lite container. You can still use tickets, but reports and working-time calculations are unavailable until the time zone is set.';
-        section.querySelector('[data-support-timezone-description]').textContent = settings.timezone
-            ? `Installation Time Zone — ${settings.timezone}` : 'Installation Time Zone — Unavailable';
+        updateSupportTimezone();
         updateSupportHours();
         renderSupportLists(section, settings);
         section.querySelectorAll('[data-support-form]:not([data-support-form="working-hours"])').forEach(config.remember);
@@ -478,9 +487,13 @@ window.caffootServiceDesk = (() => {
                 'hide-category':['Hide Category', 'The category will be removed from new ticket selections. Existing tickets retain it.', 'Hide Category', 'Category hidden.'],
                 'restore-category':['Restore Category', 'The category will appear in new ticket selections again.', 'Restore Category', 'Category restored.']
             }[action];
-            confirmation = {action, category, date:button.dataset.date, success};
+            const exclusion = settings.excludedDates.find(entry => entry.date === button.dataset.date);
+            confirmation = {action, category:category ? {...category} : null, date:button.dataset.date,
+                calendarRevision:settings.calendarRevision, success};
             dialog.querySelector('h3').textContent = title;
-            dialog.querySelector('[data-support-confirm-description]').textContent = description;
+            const reviewed = exclusion ? exclusion.date.split('-').reverse().join('/') + ' — ' + exclusion.reason :
+                category && !isRename ? category.name + ' — ' + (category.hidden ? 'Hidden' : 'Active') : '';
+            dialog.querySelector('[data-support-confirm-description]').textContent = reviewed ? reviewed + '. ' + description : description;
             rename.closest('label').hidden = !isRename;
             rename.disabled = !isRename;
             rename.required = isRename;
@@ -488,6 +501,8 @@ window.caffootServiceDesk = (() => {
             config.clearSettingsFeedback(dialog.querySelector('form'));
             config.remember(dialog.querySelector('form'));
             confirmError.hidden = true;
+            refreshButton.hidden = true;
+            confirmButton.disabled = false;
             confirmButton.textContent = buttonLabel;
             dialog.showModal();
             if (isRename) rename.select();
@@ -499,11 +514,49 @@ window.caffootServiceDesk = (() => {
         };
         dialog.addEventListener('cancel', event => { event.preventDefault(); dismiss(); });
         dialog.querySelector('[data-support-cancel]').addEventListener('click', dismiss);
+        refreshButton.addEventListener('click', async () => {
+            if (saving || refreshButton.hidden) return;
+            saving = true;
+            section.setAttribute('aria-busy', 'true');
+            const reviewed = confirmation;
+            try {
+                const {serviceDesk} = await withPendingFormControls(dialog.querySelector('form'),
+                    () => requestServiceDesk('/api/settings/service-desk'));
+                if (!section.isConnected || !dialog.open || confirmation !== reviewed) return;
+                const hoursDirty = config.hasChanges(hoursForm);
+                const hoursUnchanged = JSON.stringify(settings.workingHours) === JSON.stringify(serviceDesk.workingHours);
+                if (hoursUnchanged && hoursRevision === settings.calendarRevision) hoursRevision = serviceDesk.calendarRevision;
+                settings = serviceDesk;
+                if (!hoursDirty) updateSupportHours();
+                updateSupportTimezone();
+                renderSupportLists(section, settings);
+                dialog.close();
+                const currentCategory = reviewed.category && settings.categories.find(item => item.id === reviewed.category.id);
+                const rowAction = currentCategory ? section.querySelector(`[data-id="${currentCategory.id}"][data-support-action="${currentCategory.hidden ? 'restore' : 'hide'}-category"]`) :
+                    reviewed.date && section.querySelector(`[data-date="${reviewed.date}"][data-support-action="remove-date"]`);
+                const fallback = reviewed.category ? section.querySelector('[data-support-form="add-category"] [name="name"]') :
+                    section.querySelector('[data-support-form="add-date"] .caffoot-uk-date-text, [data-support-form="add-date"] input[type=date]:not([aria-hidden=true])');
+                (rowAction || fallback)?.focus();
+                showSupportFeedback('Current settings loaded. Review the record before confirming again.');
+            } catch (error) {
+                if (section.isConnected && dialog.open && confirmation === reviewed) {
+                    confirmError.textContent = error.message + ' Refresh the current details before confirming again.';
+                    confirmError.hidden = false;
+                }
+            } finally {
+                saving = false;
+                section.removeAttribute('aria-busy');
+            }
+        });
         dialog.querySelector('form').addEventListener('submit', async event => {
             event.preventDefault();
-            const {action, category, date, success} = confirmation;
+            if (saving || confirmButton.disabled) return;
+            const {action, category, date, calendarRevision, success} = confirmation;
             const payload = category ? {action, id:category.id} : {action, date};
             if (action === 'rename-category') Object.assign(payload, {name:rename.value, previousName:category.name});
+            if (action === 'remove-date') payload.calendarRevision = calendarRevision;
+            if (action === 'hide-category' || action === 'restore-category')
+                Object.assign(payload, {previousName:category.name, previousHidden:Boolean(category.hidden)});
             await saveSupportSettings(payload, success, dialog.querySelector('form'), () => {
                 dialog.close();
                 const nextAction = action === 'hide-category' ? 'restore-category' : action === 'restore-category' ? 'hide-category' : action;
@@ -1594,12 +1647,13 @@ window.caffootServiceDesk = (() => {
         footer.innerHTML = closeTicketWindowButton;
         let fields = '', title = label;
         const explanation = '<label class="service-desk-field">Additional Explanation (Optional)<textarea name="explanation" rows="3" maxlength="2000"></textarea></label>';
+        const restoreAssignment=action==='assign'?captureRecoveryFocus():null;
         if (action === 'assign') {
             body.innerHTML = '<p role="status">Loading Technicians…</p>';
             const reassign = !!ticket.technicianId;
             try {
                 const {technicians} = await requestTickets(`tickets/${ticket.id}/technicians`);
-                if (!ticketDialogActive(dialog) || dialog.action !== requestedAction) return;
+                if (!ticketDialogActive(dialog) || dialog.action !== requestedAction) {restoreAssignment(null);return;}
                 fields = ticketSelect('technicianId', reassign ? 'Reassign To' : 'Assign To', 'Select a Technician…',
                     technicians.map(entry => [entry.id, entry.name]));
                 if (reassign) {
@@ -1611,7 +1665,9 @@ window.caffootServiceDesk = (() => {
                 if (ticketDialogActive(dialog) && dialog.action === requestedAction) {
                     body.innerHTML = '<button type="button" class="btn btn-outline" data-ticket-cancel>Cancel</button>';
                     showTicketError(dialog, error.message);
+                    restoreAssignment(body.querySelector('[data-ticket-cancel]'));
                 }
+                restoreAssignment(null);
                 return;
             }
         } else if (action === 'hold') {
@@ -1645,7 +1701,9 @@ window.caffootServiceDesk = (() => {
             form.addEventListener('change', checkAssignment);
             checkAssignment();
         }
-        body.querySelector('select,textarea,button')?.focus();
+        const first=body.querySelector('select,textarea,button');
+        if(restoreAssignment)restoreAssignment(first);
+        else first?.focus();
     }
 
     async function editTicketClassification(dialog, field) {

@@ -238,6 +238,10 @@ html.dark .service-desk-settings [data-support-confirm-error] { color: #ffb7b3; 
 .service-desk-settings .note svg { flex: 0 0 18px; width: 18px; height: 18px; }
 .support-settings-dialog { margin: auto; width: min(29rem, calc(100% - 2rem)); color: var(--ink); background: var(--white); }
 .support-settings-dialog::backdrop { background: rgb(12 23 36 / 62%); }
+.support-settings-dialog [data-support-confirm-description] { overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+    .support-settings-dialog [data-support-refresh] { min-height: 44px; }
+}
 
 @media (max-width: 900px) {
     .support-hours-layout { grid-template-columns: 1fr; }

@@ -27,7 +27,7 @@ def validate_advanced_inventory_storage(connection):
             LEFT JOIN {parent} AS base ON base.{key}=active.identity
             WHERE base.{key} IS NULL LIMIT 1
         ''').fetchone():
-            raise RuntimeError('Batch 1 inventory contains an orphaned record')
+            raise RuntimeError('Advanced inventory details refer to a missing inventory record')
 
 
 def has_advanced_inventory_schema(connection):
@@ -42,7 +42,7 @@ def read_advanced_inventory(connection, collection):
 
 def write_advanced_inventory(connection, collection, identity, details):
     if not connection.in_transaction:
-        raise RuntimeError('Batch 1 changes require an inventory transaction')
+        raise RuntimeError('Advanced inventory changes require an inventory transaction')
     table, _, _ = ADVANCED_INVENTORY_TABLES[collection]
     if not details:
         connection.execute(f'DELETE FROM {table} WHERE identity=?', (identity,))

@@ -1,7 +1,235 @@
 // Check receipt controls, exact stock summaries and accessible report drill-downs.
 const assert = require('node:assert/strict');
 const {run, state, observePendingValidation} = require('../fixtures/browser-session.cjs');
-const {layoutSuite, checkAlignedFields, checkValidationAppearance} = require('../fixtures/ui-layout.cjs');
+const {layoutSuite, checkAlignedFields, checkValidationAppearance, checkControlAppearance} = require('../fixtures/ui-layout.cjs');
+
+// The first read and its report must wait for a deliberate retry after failure.
+async function checkStockInitialRecovery({page,context,address,tmp,python}) {
+  const session=await (await context.request.get(address+'/api/session')).json();
+  const enabled=await context.request.post(address+'/api/settings/features',{
+    headers:{Origin:address,'X-CSRF-Token':session.csrf_token},data:{feature:'it_assets',enabled:true}
+  });
+  assert.equal(enabled.status(),200,await enabled.text());
+  const dump=()=>python('import sqlite3,sys; print(chr(10).join(sqlite3.connect(sys.argv[1]).iterdump()))',[tmp+'/inventory.sqlite3']);
+  const panel=page.locator('#stock-panel');
+  const failed=panel.getByRole('heading',{name:'Stock Could Not Be Loaded',exact:true});
+  const reload=panel.getByRole('button',{name:'Reload Stock',exact:true});
+  for(const [endpoint,status] of [['stock',0],['report',503],['stock',403]]) {
+    await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+    let attempts=0,allow=false,delay=false,writes=0;
+    const reads={stock:0,report:0};
+    const before=dump();
+    const match=url=>url.pathname==='/api/it-assets/'+endpoint;
+    const track=request=>{
+      const path=new URL(request.url()).pathname;
+      if(path==='/api/it-assets/stock')reads.stock++;
+      if(path==='/api/it-assets/report')reads.report++;
+      if(path.startsWith('/api/it-assets/')&&request.method()!=='GET')writes++;
+    };
+    page.on('request',track);
+    await page.route(match,async route=>{
+      attempts++;
+      if(delay)await new Promise(resolve=>setTimeout(resolve,450));
+      if(allow||attempts>3)await route.continue();
+      else if(status===0)await route.abort('failed');
+      else await route.fulfill({status,json:{error:'Stock information could not be loaded. Try again.'}});
+    });
+    const checkFailure=async count=>{
+      await failed.waitFor();
+      assert.equal(await reload.count(),1);
+      assert.equal(await panel.locator('[role="alert"]').count(),1);
+      assert.equal(await panel.getByRole('heading',{name:'Loading Stock',exact:true}).count(),0);
+      assert.equal(await panel.locator('#stock-report-days,#stock-receipt-form,.stock-inventory-table').count(),0);
+      await page.waitForTimeout(400);
+      assert.equal(attempts,count,endpoint+' must not retry without the user');
+      assert.deepEqual(reads,{stock:count,report:count});
+    };
+    await page.evaluate(()=>switchTab('it-assets'));
+    await checkFailure(1);
+    if(endpoint==='stock'&&status===0){
+      await checkControlAppearance(page,{reload},'Stock initial recovery');
+      await page.addScriptTag({path:process.env.CAFFOOT_AXE_SOURCE||require.resolve('axe-core/axe.min.js')});
+      for(const width of [1440,390,320])for(const theme of ['light','dark']){
+        await page.setViewportSize({width,height:950});await page.evaluate(theme=>caffootSetTheme(theme),theme);
+        await reload.scrollIntoViewIfNeeded();
+        assert.ok(await reload.evaluate(el=>{
+          const box=el.getBoundingClientRect(),hit=document.elementFromPoint(box.x+box.width/2,box.y+box.height/2);
+          return box.left>=0&&box.right<=innerWidth&&el.contains(hit);
+        }),width+' '+theme+' recovery action reachable');
+        assert.ok(await failed.isVisible());
+        const contrast=await page.evaluate(()=>axe.run('#stock-panel',{runOnly:['color-contrast']}));
+        assert.deepEqual(contrast.violations,[],width+' '+theme+' Stock recovery contrast');
+        console.log('Stock recovery contrast '+width+'/'+theme+': '+contrast.passes.length+' passing rules, '+contrast.incomplete.length+' incomplete.');
+      }
+      await page.setViewportSize({width:1440,height:950});await page.evaluate(()=>caffootSetTheme('light'));
+      await page.evaluate(()=>window.scrollTo(0,0));
+      if(process.env.CAFFOOT_VALIDATION_SCREENSHOTS)await page.screenshot({animations:'disabled',path:process.env.CAFFOOT_VALIDATION_SCREENSHOTS+'/stock-initial-load-recovery-desktop-light.png'});
+    }
+    await page.locator('#stock-tab-inventory').click();
+    await checkFailure(1);
+    await page.evaluate(()=>switchTab('dashboard'));
+    await page.evaluate(()=>switchTab('it-assets'));
+    await checkFailure(1);
+    await reload.focus();await reload.press('Enter');
+    await checkFailure(2);
+    delay=true;allow=true;
+    await reload.click();
+    // A second activation during the outstanding request must not start another read.
+    await reload.evaluate(button=>button.click());
+    await panel.getByRole('heading',{name:'No Stock Received',exact:true}).waitFor();
+    assert.equal(await failed.count(),0);
+    assert.equal(await reload.count(),0);
+    await page.locator('#stock-tab-overview').click();
+    await panel.locator('#stock-report-days').waitFor();
+    assert.ok(await panel.getByText('No stock categories recorded.',{exact:true}).isVisible());
+    assert.equal(attempts,3);assert.deepEqual(reads,{stock:3,report:3});assert.equal(writes,0);assert.equal(dump(),before);
+    await page.unroute(match);page.off('request',track);
+    console.log('Stock initial '+endpoint+' ('+(status||'transport')+'): one attempt, stable error through tabs/navigation, one failed deliberate retry, one successful retry, empty data and unchanged SQLite.');
+  }
+}
+
+// A first-load pair owns its recovery until both reads and access checks finish.
+async function checkStockDelayedRecovery({page,context,address,tmp,python}) {
+  const dump=()=>python('import sqlite3,sys; print(chr(10).join(sqlite3.connect(sys.argv[1]).iterdump()))',[tmp+'/inventory.sqlite3']);
+  const panel=page.locator('#stock-panel');
+  const reload=panel.getByRole('button',{name:'Reload Stock',exact:true});
+  const failure=panel.getByRole('heading',{name:'Stock Could Not Be Loaded',exact:true});
+  // Exercise both endpoint orderings, then a real access withdrawal while loading.
+  for(const [early,lateStatus,revoke] of [['stock',403,false],['report',401,false],['stock',403,true]]){
+    await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+    const before=dump(),reads={stock:0,report:0};
+    let writes=0,accessChecks=0,releaseLate,releaseAccess,startLate,startAccess;
+    const lateGate=new Promise(resolve=>releaseLate=resolve);
+    const accessGate=new Promise(resolve=>releaseAccess=resolve);
+    const lateStarted=new Promise(resolve=>startLate=resolve);
+    const accessStarted=new Promise(resolve=>startAccess=resolve);
+    const readsMatch=url=>['/api/it-assets/stock','/api/it-assets/report'].includes(url.pathname);
+    const sessionMatch=url=>url.pathname==='/api/session';
+    const track=request=>{if(new URL(request.url()).pathname.startsWith('/api/it-assets/')&&request.method()!=='GET')writes++;};
+    page.on('request',track);
+    await page.route(readsMatch,async route=>{
+      const endpoint=new URL(route.request().url()).pathname.split('/').at(-1);
+      if(++reads[endpoint]!==1)return route.continue();
+      if(endpoint===early)return route.fulfill({status:503,json:{error:'Stock information could not be loaded. Try again.'}});
+      startLate();await lateGate;
+      if(revoke)return route.continue();
+      return route.fulfill({status:lateStatus,json:{error:'Stock access could not be confirmed. Try again.'}});
+    });
+    await page.route(sessionMatch,async route=>{
+      accessChecks++;startAccess();await accessGate;return route.continue();
+    });
+    try{
+      const first=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/it-assets/'+early&&r.status()===503);
+      await page.evaluate(()=>switchTab('it-assets'));
+      await lateStarted;await first;
+      const pending=async()=>{
+        await page.evaluate(()=>{switchTab('dashboard');switchTab('it-assets');});
+        await panel.getByRole('heading',{name:'Loading Stock',exact:true}).waitFor();
+        assert.equal(await reload.count(),0);
+        assert.equal(await failure.count(),0);
+        assert.equal(await panel.locator('#stock-report-days,#stock-receipt-form,.stock-inventory-table').count(),0);
+        await page.waitForTimeout(200);
+        assert.deepEqual(reads,{stock:1,report:1});
+      };
+      await pending();
+      let afterWithdrawal=null;
+      if(revoke){
+        // Disable the feature through the real administrator API while the other read is held.
+        const session=await(await context.request.get(address+'/api/session')).json();
+        const result=await context.request.post(address+'/api/settings/features',{
+          headers:{Origin:address,'X-CSRF-Token':session.csrf_token},data:{feature:'it_assets',enabled:false,confirmDisable:true}
+        });
+        assert.equal(result.status(),200,await result.text());
+        afterWithdrawal=dump();
+      }
+      const late=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/it-assets/'+(early==='stock'?'report':'stock')&&r.status()===lateStatus);
+      releaseLate();await late;await accessStarted;
+      await pending();
+      assert.equal(accessChecks,1);
+      releaseAccess();
+      if(revoke){
+        await page.getByRole('heading',{name:'IT Assets Not Available',exact:true}).waitFor();
+        assert.equal(await page.locator('#sidebar [data-tab="it-assets"]').isVisible(),false);
+        assert.equal(await reload.count(),0);
+        assert.equal(await page.locator('#stock-panel,#stock-report-days,#stock-return-form').count(),0);
+        assert.equal((await context.request.get(address+'/api/it-assets/stock')).status(),403);
+        assert.equal((await context.request.get(address+'/api/it-assets/report?days=30')).status(),403);
+        await page.waitForTimeout(200);
+        assert.deepEqual(reads,{stock:1,report:1});
+        assert.equal(dump(),afterWithdrawal);
+        console.log('Stock delayed access: actual feature withdrawal was authoritative; cached data unavailable, both endpoints denied, no retry or stock write.');
+      }else{
+        await failure.waitFor();assert.equal(await reload.count(),1);
+        await page.waitForTimeout(200);assert.deepEqual(reads,{stock:1,report:1});
+        await reload.focus();await reload.press('Enter');
+        await panel.locator('#stock-report-days').waitFor();
+        await page.locator('#stock-tab-inventory').click();
+        await panel.locator('[data-stock-action="details"]').filter({hasText:'Fictional History Laptop'}).waitFor();
+        await panel.locator('[data-stock-action="registered-details"]').filter({hasText:'Fictional History Laptop'}).waitFor();
+        assert.equal(await reload.count(),0);
+        assert.equal(await failure.count(),0);
+        await page.waitForTimeout(200);
+        assert.deepEqual(reads,{stock:2,report:2});
+        assert.equal(dump(),before);
+        console.log('Stock delayed '+early+' failure / sibling '+lateStatus+': no retry before either read or access refresh settled; one deliberate successful recovery of populated stock; unchanged SQLite.');
+      }
+      assert.equal(writes,0);
+    }finally{
+      releaseLate();releaseAccess();
+      await page.unroute(readsMatch);await page.unroute(sessionMatch);page.off('request',track);
+    }
+  }
+}
+
+// Enter Stock through an existing Device action and retain the selected original issue.
+async function checkStockWorkflowRecovery({page,context,browser,address,tmp,python}) {
+  const dump=()=>python('import sqlite3,sys; print(chr(10).join(sqlite3.connect(sys.argv[1]).iterdump()))',[tmp+'/inventory.sqlite3']);
+  const before=dump();
+  let reads=0,allow=false;
+  const match=url=>url.pathname==='/api/it-assets/report';
+  await page.route(match,async route=>{
+    reads++;
+    if(allow||reads>2)await route.continue();
+    else await route.fulfill({status:503,json:{error:'Stock information could not be loaded. Try again.'}});
+  });
+  const enter=async()=>{
+    await page.evaluate(()=>{switchTab('devices');openDeviceDetailView('history-device');selectDeviceDetailsTab('assigned');});
+    const action=page.locator('#device-details-panel-assigned [data-equipment-action="return-device-stock"]');
+    await action.waitFor();
+    const source=await action.getAttribute('data-id');
+    await action.click();return source;
+  };
+  const source=await enter();
+  const panel=page.locator('#stock-panel');
+  const failed=panel.getByRole('heading',{name:'Stock Could Not Be Loaded',exact:true});
+  const reload=panel.getByRole('button',{name:'Reload Stock',exact:true});
+  await failed.waitFor();await page.waitForTimeout(400);
+  assert.equal(reads,1);assert.equal(await panel.locator('#stock-return-form').count(),0);
+  assert.equal(await enter(),source);
+  await failed.waitFor();await page.waitForTimeout(400);
+  assert.equal(reads,1);assert.equal(await reload.count(),1);
+  allow=true;await reload.click();
+  const form=panel.locator('#stock-return-form');
+  await form.waitFor();assert.equal(await form.locator('[name="returnSource"]').inputValue(),source);
+  assert.equal(await failed.count(),0);assert.equal(reads,2);
+  await form.locator('[name="returnNote"]').fill('Fictional unsaved return note');
+  await page.locator('#stock-tab-overview').click();
+  await page.getByRole('button',{name:'Keep Editing',exact:true}).click();
+  assert.equal(await form.locator('[name="returnNote"]').inputValue(),'Fictional unsaved return note');
+  assert.equal(dump(),before);
+  await page.unroute(match);
+  const identities=JSON.parse(require('node:fs').readFileSync(tmp+'/movement-sessions.json','utf8'));
+  for(const role of ['movement-reader','movement-denied']){
+    const restricted=await browser.newContext({ignoreHTTPSErrors:true});
+    await restricted.addCookies([{name:identities.cookie,value:identities[role],url:address}]);
+    for(const endpoint of ['stock','report?days=30']){
+      const response=await restricted.request.get(address+'/api/it-assets/'+endpoint);
+      assert.equal(response.status(),role==='movement-reader'?200:403);
+    }
+    await restricted.close();
+  }
+  console.log('Stock workflow recovery: actual Device Return Equipment action, retained selected populated issue, draft discard protection and unchanged SQLite; actual Stock/report read permissions checked.');
+}
 
 async function checkStockReadinessFeedback({page,context,address}, individual=false) {
   const session=await (await context.request.get(address+'/api/session')).json();
@@ -64,7 +292,7 @@ async function checkStockReadinessFeedback({page,context,address}, individual=fa
   console.log('Stock readiness: rejection stayed linked to all controls after one check, then corrected submission saved one ready item.');
 }
 
-async function checkStock({page, context, address}) {
+async function checkStock({page, context, address, python, tmp}) {
   const stockFixture=(id,action,extra)=>({
     root:'#stock-'+id+'-form.aligned-record-form',required:'.stock-form-actions',
     role:'IT Assets editor',
@@ -196,15 +424,39 @@ async function checkStock({page, context, address}) {
   await form.locator('[name="conditionChecked"]').check();
   await page.locator('#stock-ready-quantity').fill('3');
   const receiptRoute='**/api/it-assets/receive';
-  await page.route(receiptRoute,route=>route.fulfill({
-    status:400,json:{error:'Enter a valid Date Received'}
-  }));
-  await form.locator('[type="submit"]').click();
-  await feedback.waitFor();
-  assert.equal(await feedback.innerText(),'Enter a valid Date Received');
-  assert.equal(await page.evaluate(()=>document.activeElement.id),'caffoot-uk-stock-received-on');
+  const dump=()=>python('import sqlite3,sys; print(chr(10).join(sqlite3.connect(sys.argv[1]).iterdump()))',[tmp+'/inventory.sqlite3']);
+  // Keep the visible date valid so the real server, not the browser adapter, rejects the altered request.
+  for(const invalidDate of ['2027-02-30','not-a-date']){
+    const before=dump();
+    await page.route(receiptRoute,route=>route.continue({
+      postData:JSON.stringify({...route.request().postDataJSON(),receivedOn:invalidDate})
+    }));
+    const response=page.waitForResponse(r=>r.url()===address+'/api/it-assets/receive'&&r.request().method()==='POST');
+    await form.locator('[type="submit"]').click();
+    const rejected=await response;assert.equal(rejected.status(),400);
+    assert.equal((await rejected.json()).error,'Enter a valid Date Received');
+    await feedback.waitFor();
+    assert.equal(await feedback.innerText(),'Enter a valid Date Received');
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'caffoot-uk-stock-received-on');
+    assert.equal(await receivedDate.getAttribute('aria-invalid'),'true');
+    assert.match(await receivedDate.getAttribute('aria-describedby'),/\bstock-field-error\b/);
+    assert.ok(await receivedDate.evaluate(element=>element.closest('.record-form-field').contains(document.getElementById('stock-field-error'))));
+    const dateBox=await receivedDate.boundingBox(),messageBox=await feedback.boundingBox();
+    assert.ok(Math.abs(dateBox.x-messageBox.x)<2&&messageBox.y>=dateBox.y+dateBox.height,'receipt message stays beneath the date, not the adjacent quantity');
+    assert.equal(await page.locator('#stock-ready-quantity').inputValue(),'3');
+    assert.equal(await page.locator('#stock-quantity').inputValue(),'5');
+    assert.equal(await page.locator('#stock-model').inputValue(),'Fictional Mouse');
+    assert.equal(await receivedDate.inputValue(),savedDate);
+    assert.equal(dump(),before);
+    await page.unroute(receiptRoute);
+  }
+  await checkValidationAppearance(page,receivedDate,feedback,{light:'rgb(137, 32, 32)',name:'stock-date-received'});
+  // Editing the visible date removes the associated error; resubmit the same corrected draft.
+  await receivedDate.fill('29/02/2024');await receivedDate.press('Tab');
+  assert.equal(await feedback.count(),0);
+  assert.equal(await form.locator('input[name="receivedOn"]').inputValue(),'2024-02-29');
+  await receivedDate.fill(savedDate);await receivedDate.press('Tab');
   assert.equal(await page.locator('#stock-ready-quantity').inputValue(),'3');
-  await page.unroute(receiptRoute);
   assert.equal(await page.locator('[data-stock-summary="awaiting"]').innerText(), '2');
   assert.match(await page.locator('.staff-side-stack').innerText(), /Awaiting Checks\s+2/);
   await page.locator('#stock-tab-overview').click();
@@ -223,6 +475,13 @@ async function checkStock({page, context, address}) {
   await page.locator('[data-stock-action="report-drill"][data-status="ready"]').first().click();
   assert.equal(await page.locator('#stock-tab-inventory').getAttribute('aria-selected'), 'true');
   assert.match(await page.locator('#stock-panel').innerText(), /Dashboard selection/);
+  assert.match(await page.locator('#stock-panel').innerText(),/Dashboard selection: All Categories · Ready To Issue\./);
+  for(const [status,label] of [['held','Physically Held'],['awaiting','Awaiting Checks Or Preparation'],['issued','Currently Issued'],['all','All Stock'],['low','Items Below Minimum'],['unregistered','Unregistered Quantity Stock'],['registered','Registered Canonical Devices'],['individual','Individually Tracked IT Assets']]){
+    await page.locator('#stock-tab-overview').click();await page.locator('#stock-overview').waitFor();
+    await page.locator('[data-stock-action="report-drill"][data-status="'+status+'"]').first().click();
+    assert.ok((await page.locator('#stock-panel').innerText()).includes('Dashboard selection: All Categories · '+label+'.'),status);
+  }
+
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(() => switchTab('it-assets'));
@@ -353,6 +612,40 @@ async function checkStock({page, context, address}) {
   const final = await stock();
   assert.equal(final.movements.find(row => row.entryId === original.entryId).quantity, 2);
   assert.equal(final.movements.find(row => row.entryId === original.entryId).effectiveQuantity, 3);
+  assert.ok(await page.locator('#stock-correction-details h2').evaluate(el=>el===document.activeElement));
+
+  // The correction-return workflow preserves the entered return on a failed
+  // post-save refresh and requires a deliberate read before another write.
+  await page.locator('#stock-tab-return').click();
+  await page.locator('#stock-return-source').selectOption('stock:'+issue.id);
+  await returnForm.locator('[name="returnNote"]').fill('Fictional retained return note');
+  await page.locator('#stock-return-correction button').click();
+  await correction.waitFor();
+  await page.locator('#stock-corrected-quantity').fill('2');
+  await page.locator('#stock-correction-reason').fill('Fictional corrected issue total');
+  await page.waitForFunction(()=>document.getElementById('stock-correction-form')?.dataset.validatedPayload?.includes('"correctedQuantity":2'));
+  const reportMatch=url=>url.pathname==='/api/it-assets/report';
+  let reportReads=0;
+  const rejectReport=route=>{reportReads++;return route.fulfill({status:503,json:{error:'Fictional post-correction report failure'}});};
+  await page.route(reportMatch,rejectReport);
+  const secondCorrection=page.waitForResponse(r=>r.url()===address+'/api/it-assets/corrections'&&r.request().method()==='POST');
+  await submit.focus();await submit.press('Enter');
+  assert.equal((await secondCorrection).status(),200);
+  const reloadStock=page.locator('[data-stock-action="reload"]');
+  await reloadStock.waitFor();await page.waitForFunction(()=>document.activeElement.matches('[data-stock-action="reload"]'));
+  assert.equal(await returnForm.locator('[name="returnNote"]').inputValue(),'Fictional retained return note');
+  assert.ok(await returnForm.locator('[type="submit"]').isDisabled());
+  const beforeReload=await stock();
+  assert.equal(beforeReload.movements.find(row=>row.entryId===original.entryId).effectiveQuantity,2);
+  assert.equal(reportReads,1);
+  await page.unroute(reportMatch,rejectReport);
+  await reloadStock.press('Enter');
+  await page.waitForFunction(()=>document.getElementById('stock-return-refresh')?.textContent.includes('no longer eligible'));
+  assert.equal(await returnForm.locator('[name="returnNote"]').inputValue(),'Fictional retained return note');
+  assert.equal(await page.locator('#stock-return-source').inputValue(),'');
+  assert.ok(await page.locator('#stock-return-source').evaluate(el=>el===document.activeElement));
+  assert.deepEqual(await stock(),beforeReload);
+  console.log('Saved ordinary correction focuses reopened details; failed correction-return refresh focuses Reload Stock, explicit retry retains draft and rechecks eligibility without another write.');
 
   // Receive one ready workstation and verify the actual stock-to-Device draft.
   await page.reload();
@@ -423,10 +716,21 @@ async function checkStock({page, context, address}) {
   const sources=await context.request.get(address+'/api/it-assets/device-sources');
   assert.equal(sources.status(),200,await sources.text());
   assert.ok(!(await sources.json()).sources.some(source=>source.id===workstation.id));
+  const beforeReissue=await stock(),reissueChoice=beforeReissue.reissueDevices.find(row=>row.deviceId===device.id);
+  assert.equal(reissueChoice.category,'Desktop');
+  const savedBeforeReissue=await state(page);
+  await page.evaluate(()=>switchTab('it-assets'));
+  await page.locator('#stock-tab-reissue').click();
+  const reissue=page.locator('#stock-reissue-device');
+  await reissue.locator('option[value="'+device.id+'"]').waitFor({state:'attached'});
+  assert.equal(await reissue.locator('option[value="'+device.id+'"]').innerText(),device.name+' · Workstation PC');
+  assert.deepEqual(await stock(),beforeReissue);
+  assert.deepEqual(await state(page),savedBeforeReissue);
+  console.log('Registered Workstation PC offers the public Reissue label with unchanged stored type and eligibility.');
   layout.finish();
 }
 
-async function checkDeviceMovementHistory({page,context,address,browser,tmp}) {
+async function checkDeviceMovementHistory({page,context,address,browser,tmp,python}) {
   const labels={registered:'Device Registered',issued:'Equipment Issued',reassigned:'Device Reassigned',returned:'Equipment Returned',readiness_changed:'Equipment Prepared',written_off:'Equipment Written Off'};
   for(const id of ['history-device','physical-history','poe-switch','department-device']) {
     const response=await context.request.get(address+'/api/equipment/assignments?deviceId='+id);
@@ -473,7 +777,47 @@ async function checkDeviceMovementHistory({page,context,address,browser,tmp}) {
   assert.equal(await region.locator('equipment,actor').count(),0);
   await page.evaluate(()=>closeModal(true));await page.unroute(endpoint);
   const identities=JSON.parse(require('node:fs').readFileSync(require('node:path').join(tmp,'movement-sessions.json')));
-  await page.setViewportSize({width:1440,height:950});await page.evaluate(()=>switchTab('staff'));
+  await page.setViewportSize({width:1440,height:950});await page.evaluate(()=>caffootSetTheme('light'));
+  // Direct reassignment uses the same date feedback mapper and an existing guarded backend parser.
+  await page.evaluate(()=>{switchTab('devices');openDeviceDetailView('history-device');selectDeviceDetailsTab('assigned');});
+  await page.locator('[data-equipment-action="reassign-device"][data-id="history-device"]').click();
+  const handover=page.locator('#stock-reissue-form');await handover.waitFor();
+  const recipient=handover.locator('[name="recipientId"]');
+  await recipient.locator('option[value="'+identities.staffId+'"]').waitFor({state:'attached'});
+  await recipient.selectOption(identities.staffId);
+  await handover.locator('[name="cleanedWorking"]').check();
+  const prepared=handover.locator('[name="dataPreparationConfirmed"]');
+  if(await prepared.count())await prepared.check();
+  await handover.locator('[name="issueNote"]').fill('Fictional reassignment draft');
+  const reassignedDate=handover.locator('.caffoot-uk-date-text');
+  const visibleDate=await reassignedDate.inputValue();
+  const before=python('import sqlite3,sys; print(chr(10).join(sqlite3.connect(sys.argv[1]).iterdump()))',[tmp+'/inventory.sqlite3']);
+  const route='**/api/equipment/reassign';
+  await page.route(route,request=>request.continue({postData:JSON.stringify({...request.request().postDataJSON(),handedOverOn:'2027-02-30'})}));
+  const rejected=page.waitForResponse(r=>r.url()===address+'/api/equipment/reassign'&&r.request().method()==='POST');
+  await handover.locator('[type="submit"]').click();
+  const result=await rejected;assert.equal(result.status(),400);assert.equal((await result.json()).error,'Enter a valid Date Reassigned');
+  const dateFeedback=handover.locator('#stock-field-error');await dateFeedback.waitFor();
+  assert.equal(await dateFeedback.innerText(),'Enter a valid Date Reassigned');
+  assert.equal(await reassignedDate.getAttribute('aria-invalid'),'true');
+  assert.match(await reassignedDate.getAttribute('aria-describedby'),/\bstock-field-error\b/);
+  assert.ok(await reassignedDate.evaluate(el=>el===document.activeElement));
+  assert.equal(await reassignedDate.inputValue(),visibleDate);
+  assert.equal(await handover.locator('[name="issueNote"]').inputValue(),'Fictional reassignment draft');
+  assert.equal(await recipient.inputValue(),identities.staffId);
+  assert.ok(await handover.locator('[name="cleanedWorking"]').isChecked());
+  assert.equal(python('import sqlite3,sys; print(chr(10).join(sqlite3.connect(sys.argv[1]).iterdump()))',[tmp+'/inventory.sqlite3']),before);
+  await page.unroute(route);
+  if(process.env.CAFFOOT_VALIDATION_SCREENSHOTS)await page.locator('.equipment-dialog.stock-live').screenshot({animations:'disabled',path:process.env.CAFFOOT_VALIDATION_SCREENSHOTS+'/stock-date-reassigned-desktop-light.png'});
+  await reassignedDate.fill('29/02/2024');await reassignedDate.press('Tab');
+  assert.equal(await dateFeedback.count(),0);
+  assert.equal(await handover.locator('[name="issueNote"]').inputValue(),'Fictional reassignment draft');
+  await handover.getByRole('button',{name:'Cancel',exact:true}).click();
+  await page.getByRole('button',{name:'Discard Changes',exact:true}).click();
+  await handover.waitFor({state:'hidden'});
+  await page.evaluate(()=>closeModal(true));
+  console.log('Stock: real Date Reassigned rejection focused and preserved the unchanged assignment and draft.');
+  await page.evaluate(()=>switchTab('staff'));
   await page.locator('[data-staff-action="staff-details"][data-id="'+identities.staffId+'"]').click();
   const staff=page.locator('[data-equipment-staff]');await staff.locator('.staff-history-list').first().waitFor();
   assert.equal(await staff.getByRole('region',{name:'Equipment Movement History',exact:true}).count(),0);
@@ -496,13 +840,57 @@ async function checkDeviceMovementHistory({page,context,address,browser,tmp}) {
   }
   console.log('Device movements: canonical ordinary/physical return, empty, source order, labels, escaped history, mobile keyboard scrolling, both themes and scoped contrast passed');
 }
+// A later keyboard focus must survive both the stock refresh and the reopened movement.
+async function checkStockCorrectionNewerFocus({page,address,context}){
+  const session=await (await context.request.get(address+'/api/session')).json();
+  const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  const enabled=await context.request.post(address+'/api/settings/features',{headers,data:{feature:'it_assets',enabled:true}});
+  assert.equal(enabled.status(),200);
+  const receipt=await context.request.post(address+'/api/it-assets/receive',{headers,data:{
+    operationId:require('node:crypto').randomUUID(),item:{category:'Mouse',trackingMode:'quantity',manufacturer:'Fictional',model:'Fictional Focus Mouse',sharedSpecifications:{}},
+    quantity:5,readyQuantity:0,receivedOn:new Date().toISOString().slice(0,10),checks:{itemsChecked:false,conditionChecked:false}
+  }});
+  assert.equal(receipt.status(),200,await receipt.text());
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>switchTab('it-assets'));await page.locator('#stock-report-days').waitFor();
+  const tab=page.locator('#stock-tab-movements');await tab.click();
+  await page.locator('[data-stock-action="correct-movement"]').first().click();
+  const form=page.locator('#stock-correction-form');
+  await form.locator('[name="correctedQuantity"]').fill('4');
+  await form.locator('[name="correctionReason"]').fill('Fictional receipt correction');
+  await page.waitForFunction(()=>document.getElementById('stock-correction-form')?.dataset.validatedPayload?.includes('"correctedQuantity":4'));
+  let release,started,done,reads=0;
+  const held=new Promise(r=>release=r),seen=new Promise(r=>started=r),finished=new Promise(r=>done=r);
+  const reportMatch=url=>url.pathname==='/api/it-assets/report';
+  const handler=async route=>{reads++;const response=await route.fetch();started();await held;await route.fulfill({response});done();};
+  await page.route(reportMatch,handler);
+  const submit=form.locator('[type="submit"]');
+  const saved=page.waitForResponse(r=>r.url()===address+'/api/it-assets/corrections'&&r.request().method()==='POST');
+  await submit.focus();await submit.press('Enter');assert.equal((await saved).status(),200);await seen;
+  await tab.focus();release();await finished;
+  await page.waitForFunction(()=>document.getElementById('stock-correction-details')?.textContent.includes('5 → 4'));
+  assert.ok(await tab.evaluate(el=>el===document.activeElement));
+  assert.equal(reads,1);
+  const data=await (await context.request.get(address+'/api/it-assets/stock')).json();
+  assert.ok(data.movements.some(row=>row.kind==='received'&&row.quantity===5&&row.effectiveQuantity===4));
+  await page.unroute(reportMatch,handler);
+  console.log('Delayed post-correction refresh and reopened movement retain newer Movement History focus; one saved correction.');
+}
+
 async function prepareSwitchMovements(session) {
   session.python(require('node:fs').readFileSync(require('node:path').join(__dirname,'../fixtures/switch_movement_inventory.py'),'utf8'),[session.tmp,session.credentials.secret]);
 }
 
 module.exports.checkStock = checkStock;
-if (require.main === module) run(checkStockReadinessFeedback).then(()=>run(session=>checkStockReadinessFeedback(session,true))).then(()=>run(checkStock)).then(()=>run(checkDeviceMovementHistory,{prepare:prepareSwitchMovements})).catch(error => {console.error(error); process.exitCode = 1;});
+if (require.main === module) run(checkStockInitialRecovery).then(()=>run(checkStockDelayedRecovery,{prepare:prepareSwitchMovements})).then(()=>run(checkStockWorkflowRecovery,{prepare:prepareSwitchMovements})).then(()=>run(checkStockReadinessFeedback)).then(()=>run(session=>checkStockReadinessFeedback(session,true))).then(()=>run(checkStock)).then(()=>run(checkStockCorrectionNewerFocus)).then(()=>run(checkDeviceMovementHistory,{prepare:prepareSwitchMovements})).catch(error => {console.error(error); process.exitCode = 1;});
 
 module.exports.checkDeviceMovementHistory=checkDeviceMovementHistory;
 
 module.exports.checkStockReadinessFeedback=checkStockReadinessFeedback;
+
+module.exports.checkStockInitialRecovery=checkStockInitialRecovery;
+module.exports.checkStockWorkflowRecovery=checkStockWorkflowRecovery;
+
+module.exports.checkStockDelayedRecovery=checkStockDelayedRecovery;
+
+module.exports.checkStockCorrectionNewerFocus=checkStockCorrectionNewerFocus;

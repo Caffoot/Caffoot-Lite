@@ -288,7 +288,13 @@ def receive_stock(connection, actor, token, payload):
         ready = stock_quantity(payload["readyQuantity"], "Checked & Ready To Issue")
         checks = stock_checks(payload["checks"])
         received = payload["receivedOn"]
-        if not isinstance(received, str) or date.fromisoformat(received).isoformat() != received:
+        if not isinstance(received, str):
+            raise ValueError("Enter a valid Date Received")
+        try:
+            valid = date.fromisoformat(received).isoformat() == received
+        except ValueError:
+            valid = False
+        if not valid:
             raise ValueError("Enter a valid Date Received")
         if ready > quantity or (ready and not all(checks.values())):
             raise ValueError("Ready quantity requires both checks and cannot exceed the received quantity")

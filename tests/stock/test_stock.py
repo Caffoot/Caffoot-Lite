@@ -91,6 +91,43 @@ class StockTests(unittest.TestCase):
         self.assertEqual(sum(int(bucket['counts']['received']) for bucket in report['movements']), 6)
         self.assertEqual(self.database.execute('PRAGMA foreign_key_check').fetchall(), [])
 
+    def test_receipt_date_validation_keeps_field_name_and_rejects_atomically(self):
+        invalid = ['2027-02-30', '2026-13-01', '2026-02-29', 'not-a-date',
+                   '2026-2-11', '20260211', '2026-W01-1', '', None, 20260211, True, []]
+
+        def reject_dates(payload):
+            for value in invalid:
+                before = list(self.database.iterdump())
+                with self.subTest(value=value, existing='stockItemId' in payload):
+                    with self.assertRaisesRegex(ValueError, '^Enter a valid Date Received$'):
+                        receive_stock(self.database, self.owner, self.token, dict(payload, receivedOn=value))
+                    self.assertEqual(list(self.database.iterdump()), before)
+
+        new = self.receipt_payload()
+        reject_dates(new)
+        before = list(self.database.iterdump())
+        with self.assertRaises(PermissionError):
+            receive_stock(self.database, self.owner, '0' * 64, dict(new, receivedOn='2027-02-30'))
+        self.assertEqual(list(self.database.iterdump()), before)
+        # A corrected canonical leap date saves on the same reviewed operation; no rejected receipt exists.
+        first = receive_stock(self.database, self.owner, self.token, dict(new, receivedOn='2024-02-29'))
+        self.assertEqual(self.database.execute(
+            'SELECT event_date FROM it_asset_stock_movements WHERE id=?', (first['receiptId'],)).fetchone(),
+            ('2024-02-29',))
+        item = stock_item(self.database, first['stockItemId'])
+        existing = dict(operationId=uuid4().hex, stockItemId=item['id'], configurationKey=item['configurationKey'],
+                        quantity=2, readyQuantity=0, receivedOn=self.today, checks=dict(itemsChecked=False, conditionChecked=False))
+        reject_dates(existing)
+        # Ordinary receipts do not gain a future-date prohibition from other Stock workflows.
+        corrected = dict(existing, receivedOn='2099-12-31')
+        second = receive_stock(self.database, self.owner, self.token, corrected)
+        self.assertEqual(receive_stock(self.database, self.owner, self.token, corrected), second)
+        self.assertEqual(self.database.execute(
+            'SELECT event_date FROM it_asset_stock_movements WHERE id=?', (second['receiptId'],)).fetchone(),
+            ('2099-12-31',))
+        self.assertEqual(stock_item(self.database, item['id'])['balances']['physicallyHeld'], 7)
+        self.assertEqual(self.database.execute("SELECT count(*) FROM it_asset_stock_movements WHERE kind='received'").fetchone(), (2,))
+
     def test_individual_identity_readiness_and_protected_journal(self):
         receipt = receive_stock(self.database, self.owner, self.token,
                                dict(self.receipt_payload(tracking='individual', quantity=1, ready=0), serialNumber='SERIAL-1'))

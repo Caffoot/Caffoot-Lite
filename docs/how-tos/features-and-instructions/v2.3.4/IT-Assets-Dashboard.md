@@ -1,0 +1,159 @@
+# IT Assets Overview And Low Stock Warnings
+
+The IT Assets **Overview** brings together the organisation's current equipment balances, preparation backlog, stock movements and optional Low Stock warnings. It helps a technician answer practical questions: what is held, what can be issued now, which items need checks and which quantity-based items are below their configured minimum?
+
+The dashboard reports the existing stock records; opening it does not receive, issue, prepare or write off equipment. Use its links to reach the established stock workflows when you need to act.
+
+![IT Assets Overview showing mixed stock, readiness, low-stock information and the 90-day movement report.](../v2.3.3/screenshots/stock-mixed-dashboard-90-days-current.png)
+
+*Overview summarises current stock and movements. What you can see or do depends on your permissions.*
+
+## Before You Start
+
+- An administrator must enable **IT Assets** under **Settings & Data → Optional Features → Additional Features**.
+- Effective **IT Assets Read** is required to view the Overview. **IT Assets Edit** is required for the stock-changing actions reached from it.
+- **Devices Read** and the independently enabled **Devices** feature are needed for identifiable Device details and the separate held-stock classification. Stock-changing Device work additionally requires the relevant Edit permissions.
+- Receipts, returns and preparation must have been recorded through their appropriate workflows. A Device being unassigned, imported or Retired does not by itself make it held or Ready stock.
+
+The switch and permissions are separate. The built-in **IT Staff** role defaults to IT Assets Edit as well as Devices/IPAM/Racks Edit, but an individual's effective access can differ because of role configuration, explicit overrides or feature switches. Existing access is preserved on upgrade; ordinary new accounts do not automatically gain IT Staff membership or inventory administration. See [Roles And Permissions](Roles-Section-Permissions-and-MFA.md).
+
+## Open And Read The Overview
+
+1. Choose **IT → IT Assets**. **Overview** is the first/default tab. From another stock tab, choose **Overview** to return.
+2. Once the stock figures appear (see [Recover From A Failed Load](#recover-from-a-failed-load) if they do not), start with **Physically Held**, **Ready To Issue**, **Awaiting Checks Or Preparation** and **Currently Issued**. These are current-state figures for the selected equipment category.
+3. Check **Items Below Minimum** for quantity-based items whose Ready balance is below their own optional threshold.
+4. Review **Equipment Distribution**, **Stock Readiness** and, if permitted, **Held Stock Classification** to understand the same stock figures in context.
+5. Read **Attention Required**, **Stock Movements** and **Recent Activity** for outstanding checks, Low Stock details and dated activity.
+
+| Figure | How To Interpret It |
+| --- | --- |
+| **Physically Held** | Ready equipment plus equipment Awaiting Checks or Awaiting Preparation. Issued and written-off quantities are excluded. |
+| **Ready To Issue** | Held equipment which has passed its applicable checks and is available for issue. It is part of Physically Held, not an extra quantity. |
+| **Awaiting Checks Or Preparation** | Held equipment unavailable for issue until the relevant receipt or return-preparation checks are completed. |
+| **Currently Issued** | Equipment still outstanding with its current Staff Member or Department recipient. |
+| **Written Off** | Effective write-off quantities within the selected reporting period, not all historical write-offs or current physical stock. |
+| **Stock Categories** | Categories represented in the current stock records for the selection. It counts categories, not units. |
+| **Items Below Minimum** | The number of qualifying quantity-based stock items, not the number of missing units or a procurement quantity. |
+
+If the cards show 25 Physically Held, 15 Ready and ten Awaiting Checks Or Preparation, there are 25 held units altogether. Adding the Ready and awaiting figures explains the held figure; adding all three would count the same equipment twice.
+
+![Empty IT Assets Overview before any stock has been received.](../v2.2/screenshots/batch-7c/stock-empty.png)
+
+*Before the first receipt, this example has no stock. Check filters and history before repeating a delivery. The combined stock total is now labelled Awaiting Checks Or Preparation; individual stock states are separate.*
+
+![Stock Inventory showing the keyboard totals and the Stock Item Details section.](../v2.3.3/screenshots/stock-low-stock-details-1440.png)
+
+*The minimum stock level compares the Ready count with the threshold, not the total quantity physically held.*
+
+![IT Assets Overview showing mixed stock, readiness, low-stock information and the 90-day movement report.](../v2.3.3/screenshots/stock-mixed-dashboard-90-days-current.png)
+
+*Overview summarises current stock and movements. What you can see or do depends on your permissions.*
+
+## Choose A Category And Reporting Period
+
+1. Set **Equipment Category** to the category you want to inspect, or keep **All Categories**.
+2. Set **Reporting Period** to **Last 30 Days** or **Last 90 Days**. The date range appears alongside the controls.
+3. Review the refreshed selection. The category applies to the stock and activity selection. The period applies to **Stock Movements**, **Recent Activity** and the **Written Off** card.
+4. Keep the distinction between current balances and activity over time: changing the period does not turn Physically Held, Ready or Currently Issued into historical snapshots.
+
+The reporting window includes today and the preceding 29 or 89 UTC calendar dates. It uses recorded business dates, rather than the time you opened the page. Movement reports use corrected quantities but keep each movement on its original recorded date. A correction entered today for a receipt from two months ago affects the reporting interval containing that receipt's date. Direct Device reassignment is shown in its custody history; it does not invent a new physical stock receipt or appear as a fresh stock issue in the movement totals.
+
+For example, fictional Harbour View Library currently holds 18 keyboards. A write-off 45 days ago appears in **Last 90 Days** but not **Last 30 Days**. Switching between those periods does not change the current 18 held keyboards. A filter with no qualifying activity can show an empty movement table while current stock remains positive.
+
+## Use Charts And Open The Underlying Records
+
+**Equipment Distribution** compares Physically Held and Currently Issued by category. **Stock Readiness** shows how Ready and awaiting equipment make up Physically Held. Each chart has a corresponding expandable **Data Table** containing exact values; use these tables if the chart colours or shapes are difficult to read. Keyboard users can focus the table summary and open it with Enter or Space.
+
+With the required Devices access:
+
+1. Choose a current-state card or category row to open the corresponding filtered stock or current-assignment view. Check the **Dashboard selection** description for the category and the selected stock state before acting on the results.
+2. Choose **View Stock** under an awaiting-checks attention item to inspect the equipment needing work.
+3. Choose **View Movement History** under **Stock Movements**, or the **Written Off** card, to inspect permitted history for the selected period.
+4. In **Recent Activity**, choose **View Movement** for the exact entry.
+5. Read the selection explanation above the destination table. Choose **Clear Dashboard Filters** to return that table to its full existing view. The Overview's own category/period selectors remain separate controls.
+
+**Held Stock Classification**, when permitted, distinguishes **Unregistered Quantity Stock**, **Registered Canonical Devices** and **Individually Tracked IT Assets**. These categories describe how your held equipment is recorded, not extra stock. If you register one of ten desktops, it moves into the registered category but **Physically Held** stays at ten. If you then issue it, **Physically Held** drops to nine. A stock item total can already include its registered units, so do not add the separate Device rows to that total.
+
+### Empty Selections And Saving
+
+**No stock categories recorded.**, **No equipment is physically held.** and **No Data For This Selection** describe different parts of the report. **No items below minimum or awaiting checks in this selection.** means no attention rows for that selection; it does not certify that every physical item has been inspected. Use All Categories and both permitted reporting periods when investigating missing activity. The category/period selectors refresh reporting; there is no reporting Save or Cancel and they make no stock changes. A failed load is not a zero-stock result.
+
+![Read-only Stock Inventory showing USB Keyboard details, 50 physically held and eight Ready, and View Details for the registered Device.](../v2.3.3/screenshots/stock-reader-details-current.png)
+
+*Read-only viewers can inspect the balances and the registered Device without seeing updates or preparation controls.*
+
+## Configure An Optional Minimum Stock Level
+
+The warning compares each quantity-based stock item's own **Ready To Issue** total with its own optional **Minimum Stock Level**. It does not compare the organisation total or Physically Held against one global threshold.
+
+1. With **IT Assets Edit**, open **IT Assets → Stock Inventory**.
+2. Find the quantity-based item and choose **View / Update**.
+3. In **Update Ready To Issue Quantity**, locate **Minimum Stock Level (Optional)**.
+4. Enter a non-negative whole number, or leave the field blank to have no minimum. Keep the readiness quantity unchanged if you are only setting the minimum; a threshold does not make equipment Ready.
+5. Choose **Save Readiness Change**.
+6. Return to **Overview** and check **Items Below Minimum** and **Attention Required** for the relevant category. Stock Inventory also marks a qualifying item **Low Stock**.
+
+A blank minimum means no warning. Zero is a configured minimum; a valid non-negative Ready balance cannot fall below zero. Individually tracked stock items do not have this quantity-threshold warning.
+
+| Item Setting And Balance | Result |
+| --- | --- |
+| Minimum 10; Ready 8 | **Low Stock**; this item contributes one to **Items Below Minimum**. |
+| Minimum 10; Ready 10 | No warning: equality is sufficient. |
+| No minimum; Ready 0 | No Low Stock warning. |
+| Minimum 10; Physically Held 16; Ready 8 | **Low Stock**: unchecked or unprepared held equipment cannot satisfy the Ready threshold. |
+
+A warning offers **View / Update** for an editor or **View Details** for a read-only viewer. Use the existing receipt or preparation workflow for the actual stock situation. The warning does not place an order, reserve stock, send equipment to a recipient or automatically confirm checks.
+
+![Stock Inventory filtered to the low-stock keyboard and showing Clear Dashboard Filters.](../v2.3.3/screenshots/stock-filtered-stock-list-1440.png)
+
+*The filtered list shows the low-stock result. Clear Dashboard Filters takes you back to the full list.*
+
+## Permissions, Complete Totals And Privacy
+
+IT Assets-only viewers receive complete organisation-wide stock totals and correct Low Stock calculations, including registered equipment. Removing Devices Read must not make a genuinely low item appear sufficient or make held stock disappear from an aggregate.
+
+You can see those totals without seeing individual Device names or histories, a count of Devices alone, or the three-part **Held Stock Classification** breakdown. For IT Assets-only viewers, aggregate cards/category displays are informational, while authorised stock-item warnings can still open their stock details. The separate individual Device list is permission-filtered and need not account for every unit included in the complete aggregate.
+
+Read-only access offers no stock-changing controls. Changing a feature switch or permission does not erase records; subsequent requests apply the current access rules. **My Equipment** remains a separate safe personal/shared view, not access to organisation-wide stock reporting.
+
+![IT Assets-only Overview with complete totals and restricted Device classification guidance.](../v2.2/screenshots/batch-7c/assets-only-protected.png)
+
+*IT Assets Read without Devices Read receives complete aggregate totals, but cannot see Device names, the held-stock breakdown or links to individual Devices. The combined stock total is now labelled Awaiting Checks Or Preparation; individual stock states are separate.*
+
+## Recover From A Failed Load
+
+If stock or its report cannot be read when you first open IT Assets, **Stock Could Not Be Loaded** appears beneath the Stock tabs instead of the figures or forms. It does not mean you have no equipment. The application waits for you to retry; changing tabs or returning to IT Assets does not start another read while this initial error remains.
+
+1. Read the message. Check your connection and, if access is mentioned, your sign-in and IT Assets permissions.
+2. Choose **Reload Stock**, immediately below the message.
+3. Wait for the selected tab's figures or form to appear. If the read fails again, the message and **Reload Stock** remain available. Retry when the problem has been resolved.
+
+![IT Assets Overview showing Stock Could Not Be Loaded and Reload Stock beneath the tabs, with no stock figures displayed.](screenshots/stock-initial-load-recovery-desktop-light.png)
+
+*When the stock records cannot be loaded, choose Reload Stock beneath the message to try again. No stock movement is recorded by reloading.*
+
+<!-- Screenshot provenance: application revision aa1f29198999c01f59e96dc4f7daed2b9189eb2e, isolated fictional inventory, Chromium 151.0.7922.34, 1440 × 950 desktop Light Mode, 24 December 2026. A controlled interruption of the initial Stock read produced the actual error and recovery control. -->
+
+A successfully loaded empty selection has ordinary zero figures or an empty-record message. A failed initial read has neither. If an already loaded view cannot refresh, the previous figures may remain visible. Choose **Reload Stock** beneath the error and wait for the current selected tab to refresh before relying on those figures. If the read fails again, you can retry from the same control. If you have just attempted to save a receipt or movement, check its history before submitting it again. Reloading reads data; it does not record or repeat a stock movement.
+
+## Troubleshooting
+
+| What Seems Wrong | What To Check |
+| --- | --- |
+| Held stock is higher than Ready | The difference is equipment Awaiting Checks Or Preparation. Inspect the backlog and complete only work actually done. |
+| A large held balance still shows **Low Stock** | The warning uses this item's Ready total, not all held equipment or another item's availability. |
+| No warning appears at the exact minimum | Equality is not Low Stock. Warnings require Ready to be strictly below the configured minimum. |
+| **Items Below Minimum** is a small number despite a larger shortage | The indicator counts qualifying items, not units needed. Read each warning's Ready and Minimum figures. |
+| Written Off changes when the period changes | It is an activity measure within that period. Current held/Ready/issued cards are snapshots. |
+| Recent Activity does not list every movement | It shows up to six recent authorised entries within the selected period and category. Use **Movement History** for the fuller permitted record. |
+| Device rows or classification are absent | Check enabled Devices and Devices Read. Complete aggregate stock totals remain available through IT Assets Read. |
+| A filtered table omits expected records | Read its dashboard-selection explanation and choose **Clear Dashboard Filters**; also check the Overview category selection. |
+| Stock fails to load | Follow [Recover From A Failed Load](#recover-from-a-failed-load). Check your session and effective permissions if needed. |
+
+## Related Guides
+
+[Receive Stock And Stock Inventory](IT-Assets-Stock-Intake.md) · [Issue, Return And Write Off](IT-Assets-Issue-Return-and-Write-Off.md) · [Device Registration And Reissue](Device-Stock-Registration-and-Reissue.md) · [Correct Stock Movement](IT-Assets-Correct-Movement.md).
+
+[← Guide Index](README.md)
+
+[Connected Example: A Laptop From Supplier And Stock To Its Final Write-Off](Connected-Equipment-Journey.md).

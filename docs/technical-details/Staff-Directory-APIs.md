@@ -1,6 +1,6 @@
 # Staff Members And Departments Backend APIs
 
-These APIs support Staff Members and Departments in Caffoot Lite v2.3.3, including linked profiles and employment safeguards. Use the [Staff guide](../how-tos/features-and-instructions/v2.3.3/Staff-Members.md) for interface procedures and the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md) for verification limits.
+These APIs support Staff Members and Departments in Caffoot Lite v2.3.4, including linked profiles and employment safeguards. Use the [Staff guide](../how-tos/features-and-instructions/v2.3.4/Staff-Members.md) for interface procedures and the [v2.2 release acceptance record](../historical/development-handovers/v2.2.md) for verification limits.
 
 ## HTTP Contract
 
@@ -16,8 +16,8 @@ the database write lock. Read responses use one database snapshot.
 | `/api/staff-members/{id}` | View Staff | Edit supplied Staff fields/status |
 | `/api/staff-members/{id}/login` | Unavailable | Administrator creates login for unlinked Staff |
 | `/api/departments` | List/search Departments | Create Department |
-| `/api/departments/{id}` | View Department | Rename, archive or reactivate |
-| `/api/departments/{id}/delete` | Unavailable | Delete only if never associated; body `{}` |
+| `/api/departments/{id}` | View Department | Rename, archive or reactivate with reviewed revision |
+| `/api/departments/{id}/delete` | Unavailable | Delete only if never associated; body `{"revision":"…"}` |
 
 Lists accept `query` (up to 100 characters), `limit` (1–100, default 100) and
 `offset` (0–1000000, default 0). Staff search matches a literal substring of the
@@ -41,12 +41,11 @@ Text is trimmed, rejects control characters and has these character limits:
 names 100 each, email 254, job title 120, telephone 100, Location 200 and Department
 name 120. Email uses the existing optional account-profile email validator.
 Booleans must be real JSON booleans. Unknown and duplicate JSON keys are rejected.
-Department payloads accept only `name` and `archived`.
+Department creation accepts only `name` and `archived`. Existing-record updates accept these fields and require the reviewed `revision`; deletion accepts only that revision.
 
 Missing records return 404 after permission checks. Invalid values return 400,
 unsupported content types 415, denied writes 403 and unauthenticated reads 401.
-Duplicate identities/names, already-linked Staff and unsafe Department associations
-return a generic 409 without database or account details. Saved replies return 200.
+Duplicate Staff identities, already-linked Staff and unsafe Department associations return a generic 409 without database or account details. Duplicate Department names and stale Department edits have specific conflict codes. Saved replies return 200.
 
 Staff responses include directory fields, the stable Staff ID and a saved `revision`.
 Verified administrators also receive nullable `accountId` and linked `username`
@@ -128,6 +127,14 @@ keeps the current form intact. Cancelling returns keyboard focus to the refresh 
 Details. Original layouts, controls and button placements are retained; the refresh
 button appears only with conflict feedback.
 
+## Department Reviewed Revisions
+
+For [#652](https://github.com/Caffoot/Caffoot-Lite/issues/652#issuecomment-8025315653), existing Department rename, archive, reactivate and delete requests require the 64-character lowercase hexadecimal `revision` returned by the reviewed Department read. Creation and successful non-deletion saves return the saved revision. The deletion response remains `{"id":"…","deleted":true}`. Creation must not supply a revision. Older request bodies without a revision, including an empty delete body, now return HTTP 400 rather than applying an unreviewed change.
+
+The server compares the reviewed revision with the saved Department ID, name, archived flag and latest audit event for that Department inside the existing write transaction, after session and Edit checks. Changes back to previously saved values still invalidate an older revision; unrelated Department or Staff changes do not. A revision grants no access. A mismatch returns HTTP 409 with `code: "stale_department_edit"`; no row or successful audit event is written. Deletion independently checks all current and historical associations under the same lock. No routes, role rights or schema 38 tables change.
+
+The editor uses the values originally displayed, not a refreshed directory cache, for each request and confirmation. The conflict appears within Manage Department with **Refresh Current Details**. The form keeps unsaved text; explicitly confirming refresh replaces it with the current saved values, status and deletion eligibility. Cancelling or a failed refresh leaves the previous form intact. Successful refresh focuses Department Name. The user must review and explicitly save or confirm the intended action again; no request is automatically replayed.
+
 ## Directory Presentation Projections
 
 The following permission-scoped outputs support the directory forms:
@@ -139,9 +146,9 @@ The following permission-scoped outputs support the directory forms:
   never returns general unlinked archived Departments, Staff records or other
   Departments management information, and cannot be used for mutation.
 - `GET /api/departments` and `GET /api/departments/{id}` additionally include
-  `canDelete`, computed by the server against current and historical Staff,
-  Device assignment and Stock associations for the Department. This is a display hint, **not** authorisation:
-  deletion still performs the original transactional association check.
+  two separate values:
+  - `revision` is a comparison value derived from the saved Department ID, name, archived status and latest audit event for that Department. It is required on existing-record changes and grants no authorisation.
+  - `canDelete` is a display hint based on current and historical Staff, Device assignment and Stock associations. It is not authorisation; deletion independently rechecks those associations under the write lock.
 - `GET /api/session` retains `can_enter_inventory` with its original meaning,
   and adds `can_enter_workspace` plus the current user's effective
   `directory_permissions` for Staff Members and Departments. The signed-in
@@ -169,14 +176,14 @@ link or audit write rolls back the account and Staff changes together. Unique li
 and the write lock prevent duplicate accounts for one Staff record under concurrency.
 Existing account APIs and responses retain their contracts.
 
-Staff employment status and login status are separate records with coordinated safeguards. Marking Staff **Left Company** disables the linked login and revokes sessions, email proofs and temporary-password change proofs in the same transaction. Equipment and historical records remain. Reactivating Staff leaves the login disabled until an administrator explicitly enables it. A change that would disable the last active administrator is rejected. Startup reconciles older inactive Staff with enabled logins under the same safeguards. See [the employment service](../../backend/staff_employment.py) and [upgrade guidance](../how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#left-company-linked-login-reconciliation). Account deletion retains Staff through the accepted nullable
+Staff employment status and login status are separate records with coordinated safeguards. Marking Staff **Left Company** disables the linked login and revokes sessions, email proofs and temporary-password change proofs in the same transaction. Equipment and historical records remain. Reactivating Staff leaves the login disabled until an administrator explicitly enables it. A change that would disable the last active administrator is rejected. Startup reconciles older inactive Staff with enabled logins under the same safeguards. See [the employment service](../../backend/staff_employment.py) and [upgrade guidance](../how-tos/features-and-instructions/v2.3.4/Legacy-Import-and-Docker-Upgrade.md#left-company-linked-login-reconciliation). Account deletion retains Staff through the accepted nullable
 link. Archived Departments retain current membership; unchanged archived membership
 can be retained during ordinary profile edits, but new membership is refused.
 Reactivation permits new membership again.
 
 Department deletion checks current Staff references and historical Staff Department
 IDs recorded in the existing audit history, including the former Department when
-membership is removed. Such Departments must be archived instead. Device assignments and stock relationships also protect referenced Departments. The application retrieves the latest `canDelete` value using the existing Department GET before displaying Manage Department from either entry point. A duplicate Department name returns HTTP 409 with `code: "duplicate_department_name"`; the editor associates the message with **Department Name**. Other directory conflicts retain their generic response. The delete request still checks current and historical relationships on the server. See [Device Assignments](Device-Assignments.md); extending a relationship must preserve its current and historical deletion safeguards.
+membership is removed. Such Departments must be archived instead. Device assignments and stock relationships also protect referenced Departments. The application retrieves the latest `canDelete` value using the existing Department GET before displaying Manage Department from either entry point. A duplicate Department name returns HTTP 409 with `code: "duplicate_department_name"`; the editor associates the message with **Department Name**. Unsafe association conflicts retain their generic response. The delete request still checks current and historical relationships on the server. See [Device Assignments](Device-Assignments.md); extending a relationship must preserve its current and historical deletion safeguards.
 
 ## Static Test References
 

@@ -50,6 +50,30 @@
       <table class="device-table" role="table"><thead role="rowgroup"><tr role="row">${headings.map(label => `<th scope="col" role="columnheader">${label}</th>`).join('')}</tr></thead>
       <tbody role="rowgroup"${id ? ` id="${id}"` : ''}>${rows || emptyRow(headings.length, empty)}</tbody></table></div></div>`;
   }
+  // Keep the focused action inside its own table after keyboard navigation or
+  // a narrower window. Do not change focus or scroll an unrelated table.
+  function revealFocusedSupplierTableAction() {
+    const control = document.activeElement;
+    if (!control?.matches('button[data-supplier-action]')) return;
+    const scroll = control.closest('.supplier-live .device-table-scroll');
+    if (!scroll || !control.getClientRects().length) return;
+    const style = getComputedStyle(control);
+    const outline = (parseFloat(style.outlineWidth) || 0) + Math.max(0, parseFloat(style.outlineOffset) || 0);
+    const bounds = control.getBoundingClientRect();
+    if (bounds.top - outline < 0 || bounds.bottom + outline > innerHeight)
+      control.scrollIntoView({block:'center', inline:'nearest', behavior:'instant'});
+    const button = control.getBoundingClientRect(), region = scroll.getBoundingClientRect();
+    const left = region.left + scroll.clientLeft + outline;
+    const right = region.left + scroll.clientLeft + scroll.clientWidth - outline;
+    if (button.right > right) scroll.scrollLeft += button.right - right;
+    else if (button.left < left) scroll.scrollLeft -= left - button.left;
+  }
+  window.addEventListener('resize', () => requestAnimationFrame(revealFocusedSupplierTableAction));
+  document.addEventListener('focusin', event => {
+    if (event.target.closest('.supplier-live .device-table-scroll button[data-supplier-action]'))
+      requestAnimationFrame(revealFocusedSupplierTableAction);
+  });
+
   function emptyRow(columns, message) {
     return `<tr><td colspan="${columns}"><div class="department-empty">${safe(message)}</div></td></tr>`;
   }
@@ -368,7 +392,7 @@
       : '#suppliers' + (identity ? '/' + identity + '/' + (view === 'issues' ? 'notes/issues' : view) : '');
     if (location.hash !== hash) history.pushState(null, '', hash);
   }
-  async function show(identity, view = 'overview', navigate = true, focus = '', reload = false) {
+  async function show(identity, view = 'overview', navigate = true, focus = '', reload = false, restore = null) {
     if (navigate) writeRoute(identity, view);
     if (identity !== supplierId) {
       if (identity) statusFilter = issueCategoryFilter = '';
@@ -384,6 +408,7 @@
       if (focus) document.getElementById(focus)?.focus({preventScroll: true});
       return;
     }
+    const returnFocus=restore||(focus?captureRecoveryFocus():null);
     const generation = ++requestId;
     supplier = directory = purchasing = null;
     loading = true;
@@ -392,7 +417,7 @@
     try {
       const path = identity ? '/' + identity : {dashboard: '/dashboard', 'all-issues': '/issues'}[view] || '';
       const data = await request(api + path);
-      if (generation !== requestId) return;
+      if (generation !== requestId) {returnFocus?.(null);return;}
       if (identity) {
         supplier = data;
         if (tab === 'equipment' && !data.equipment) {
@@ -408,13 +433,14 @@
       if (data.issueCategories && !data.issueCategories.some(item => item.id === Number(issueCategoryFilter)))
         issueCategoryFilter = '';
     } catch (failure) {
-      if (generation !== requestId) return;
+      if (generation !== requestId) {returnFocus?.(null);return;}
       error = failure.message;
     }
-    if (generation !== requestId) return;
+    if (generation !== requestId) {returnFocus?.(null);return;}
     loading = false;
     config.redraw();
-    if (focus) document.getElementById(focus)?.focus();
+    if (restore) returnFocus(document.querySelector(error?'[data-supplier-action="retry"]':'#supplier-page-heading'));
+    else if (focus) returnFocus(document.getElementById(focus));
     return !error;
   }
 
@@ -1100,7 +1126,11 @@
         issueCategoryFilter = '';
         void show(null, 'all-issues', true, 'supplier-page-heading');
         break;
-      case 'retry': void show(supplierId, notesView === 'issues' ? 'issues' : tab, false); break;
+      case 'retry': {
+        const restore=captureRecoveryFocus(target);
+        void show(supplierId, notesView === 'issues' ? 'issues' : tab, false, '', true, restore).finally(()=>restore(null));
+        break;
+      }
       case 'notes-view': {
         const view = target.dataset.id;
         void show(supplierId, view, true, 'supplier-view-' + view);
