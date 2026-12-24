@@ -127,25 +127,31 @@ On a narrow screen, scroll the movement table horizontally. Keyboard users can f
 
 *The current heading is Fictional History Laptop. Its older registration row still shows History Laptop, the name recorded at the time.*
 
-![Returned Device with no current holder and separate Equipment Prepared and Equipment Returned rows in Equipment Movement History.](../../../development-handovers/evidence/history-racks-poe/after-physical-history-light-1440.png)
+![Unassigned printer with no Device assignment history and separate Equipment Prepared and Equipment Returned entries.](screenshots/returned-printer.png)
 
-*This returned Device is unassigned, but its preparation and return are still recorded.*
+*Fictional Returned Printer is Unassigned. No Device assignment is recorded. Equipment Movement History shows separate entries for Equipment Returned and Equipment Prepared on 9 December.*
 
 Staff Details shows a person's current equipment and corresponding history. Department Details → Equipment shows each Device shared with that Department, plus any outstanding IT Assets issued to it. Staff personal assignments remain in Staff Details. With independent IT Assets access, genuine stock movements appear alongside the original relationships. Hidden stock information must not be interpreted as an absence of stock history.
 
 Devices with assignment history are protected against ordinary deletion and inventory replacements that would remove those relationships. The administrator’s separate Clean Start operation clears those records and their history along with the rest of the operational data. [Clean Start](Service-Desk-Administration.md#clear-operational-data-with-clean-start)
 
-![Read-only AST-LAP-014 Assigned To with current Sarah and ended Alex custody and dated movement history.](../v2.2/screenshots/batch-7d/read-only-current-and-history.png)
+Follow AST-LAP-014 through the November return and reissue. Compare the editor and reader views while Sarah holds it, then check the history after retirement.
 
-*Devices/IT Assets Read can review AST-LAP-014’s current Sarah custody and earlier Alex history, without assignment, return, write-off or editing controls.*
+![AST-LAP-014 Assigned To showing Alex Morgan as the current holder and the separate movement history.](screenshots/laptop-alex-assignment.png)
 
-![Retired and Unassigned AST-LAP-014 showing Sarah and Alex’s closed assignments and a separate write-off entry.](../v2.3.3/screenshots/journey-retired-laptop-final-custody.png)
+*Sam registered AST-LAP-014 on 4 November and issued it to Alex on 5 November. Assignment History shows who holds it. Equipment Movement History also shows registration.*
 
-*The damaged return and later retirement preserve both former assignments. Retirement does not erase the physical return or write-off.*
+![AST-LAP-014 Assigned To showing Sarah Lewis as the current holder and Alex Morgan’s closed assignment.](screenshots/sarah-custody.png)
 
-![AST-LAP-014 Assigned To showing Alex Morgan as the current holder and the separate movement history.](../v2.3.3/screenshots/journey-alex-current-custody.png)
+*Alex returned AST-LAP-014 on 12 November. After preparation, Sam issued it to Sarah on 13 November. Alex’s assignment stays in history.*
 
-*Alex now holds the same registered laptop. Assignment History and Equipment Movement History remain separate.*
+![Read-only AST-LAP-014 Assigned To with current Sarah and ended Alex custody and dated movement history.](screenshots/sarah-read-only.png)
+
+*With Devices Read and IT Assets Read, you can see the same assignments on 13 November. You cannot reassign, return, write off or edit the laptop.*
+
+![Retired and Unassigned AST-LAP-014 showing Sarah and Alex’s closed assignments and a separate write-off entry.](screenshots/retired-history.png)
+
+*Both assignments have ended. The 26 November write-off stays in Equipment Movement History after the separate change to Retired.*
 
 ## Physical Return, Reissue And Direct Handover
 
@@ -183,11 +189,7 @@ Devices-only handover needs Devices Edit. A Device with recorded stock history a
 
 ![Device Details showing current custody, an ended assignment and Movement History after direct handover.](../v2.3.3/screenshots/device-current-custody-and-movement-history.png)
 
-*This separate direct handover changes the holder without returning the Device to stock. The ended assignment remains visible in history.*
-
-![AST-LAP-014 Assigned To showing Sarah Lewis as the current holder and Alex Morgan’s closed assignment.](../v2.3.3/screenshots/journey-sarah-current-custody.png)
-
-*After the physical return and preparation, Sarah holds the same laptop. Alex’s assignment remains in history.*
+*In the 21 December handover example, Fictional History Laptop passes from Morgan Reed to Ellis River without a stock return. The earlier assignment remains visible.*
 
 ## My Equipment
 
@@ -239,11 +241,13 @@ Only the permitted Device name/type, manufacturer/model, serial number, recorded
 
 ### Example: A Partial Return And Department Move
 
-This example is fictional. **Priya Shah** in Accounts holds one laptop and two quantity-tracked adapters. Accounts holds a shared printer. Assigned To Me shows Priya's laptop and **Quantity: 2** adapters; Shared With My Department shows the printer.
+For this return exercise, **Priya Shah** in Accounts holds a laptop and two quantity-tracked adapters personally. In the shared printer example in the Departments guide, Accounts holds the adapters. Accounts holds a shared printer. Assigned To Me shows Priya's laptop and **Quantity: 2** adapters; Shared With My Department shows the printer.
 
 IT records one adapter's actual return. Priya's next My Equipment request shows one outstanding adapter, rather than the original two. If Priya moves to Sales, the Accounts printer disappears from the shared list. The remaining adapter and laptop stay personally assigned to Priya, and the printer remains assigned to Accounts. Nothing is duplicated or physically returned by the membership change.
 
 Marking Priya **Left Company** disables her linked login, revokes its sessions/proofs and removes self-service equipment visibility while retaining outstanding assignments for authorised IT staff. **Reactivate** alone does not enable the login. IT records actual return, write-off or handover separately. [Linked account security](Roles-Section-Permissions-and-MFA.md#employment-status-and-linked-login-security)
+
+The following historical examples show the equipment each person can see. In the membership example Priya starts with no personal equipment. The adapter return above is a separate exercise.
 
 ![Employee-safe equipment Details with recorded hardware fields and Close and Report A Problem.](../v2.2/screenshots/batch-7e/employee-safe-device-details.png)
 
@@ -257,17 +261,23 @@ Marking Priya **Left Company** disables her linked login, revokes its sessions/p
 
 *Priya is now in Sales. The unchanged Accounts printer is absent; AST-LAP-016 is a separately recorded personal first issue. Membership did not move the Accounts printer or confer an IT role. The illustrated equipment view is historical. Current controls and brief labels use the capitalisation shown in the steps above.*
 
+![Employee-safe AST-LAP-016 Details with Windows 11 Pro and recorded Google Chrome, without private IT fields.](../v2.2/screenshots/batch-7e/employee-recorded-software.png)
+
+*Priya’s permitted Details shows recorded Windows and Google Chrome names for her current AST-LAP-016. Private IT notes are excluded. The illustrated equipment view is historical. Current controls and brief labels use the capitalisation shown in the steps above.*
+
+![Earlier Equipment Details showing an unavailable equipment message after Priya lost Accounts membership.](../v2.2/screenshots/batch-7e/r2-equipment-details-denied.png)
+
+*After Priya moves from Accounts to Sales, the Accounts printer is no longer available to her. Opening Details from an older list checks current access and displays the unavailable message; refresh the list to see current equipment.*
+
 ![Sarah’s My Equipment showing current AST-LAP-015 and its outstanding associated keyboards.](../v2.2/screenshots/batch-7e/sarah-current-equipment.png)
 
-*Sarah’s current list contains independent AST-LAP-015 and its explicit keyboard issue. Retired/written-off AST-LAP-014 and its former holders’ IT history are not employee equipment. The illustrated equipment view is historical. Current controls and brief labels use the capitalisation shown in the steps above.*
+*Sarah’s current list contains independent AST-LAP-015 and its explicit keyboard issue. Sarah has no current issue of AST-LAP-014. Other holders’ IT history stays private. The illustrated equipment view is historical. Current controls and brief labels use the capitalisation shown in the steps above.*
 
 ![Employee-safe USB Keyboards Details showing outstanding quantity two and safe equipment fields.](../v2.2/screenshots/batch-7e/employee-safe-asset-quantity.png)
 
 *The employee asset summary shows only Sarah’s outstanding quantity and safe identity fields, not full stock totals, Supplier details or movement history. The illustrated equipment view is historical. Current controls and brief labels use the capitalisation shown in the steps above.*
 
-![Employee-safe AST-LAP-016 Details with Windows 11 Pro and recorded Google Chrome, without private IT fields.](../v2.2/screenshots/batch-7e/employee-recorded-software.png)
-
-*Priya’s permitted Details shows recorded Windows and Google Chrome names for her current AST-LAP-016. Private IT notes are excluded. The illustrated equipment view is historical. Current controls and brief labels use the capitalisation shown in the steps above.*
+In this earlier handover exercise Alex has a Northlight laptop and Office Mouse. Resolve the mouse before handing the laptop to Accounts. Here the laptop goes to the Department instead of returning to stock for Sarah.
 
 ![Alex’s My Equipment with personal laptop and mouse and shared Accounts printer.](../v2.2/screenshots/batch-7c/alex-before-handover.png)
 
@@ -276,10 +286,6 @@ Marking Priya **Left Company** disables her linked login, revokes its sessions/p
 ![Alex’s refreshed My Equipment list with AST-LAP-014 shared with Accounts after the real personal-to-Department handover.](../v2.2/screenshots/batch-7e/r1-alex-department-equipment.png)
 
 *In this alternative handover example, AST-LAP-014 moves from Alex to Accounts. Alex remains an Accounts member, so the refreshed list shows it under Shared With My Department rather than Assigned To Me. The illustrated equipment view is historical. Current controls and brief labels use the capitalisation shown in the steps above.*
-
-![Earlier Equipment Details showing an unavailable equipment message after Priya lost Accounts membership.](../v2.2/screenshots/batch-7e/r2-equipment-details-denied.png)
-
-*After Priya moves from Accounts to Sales, the Accounts printer is no longer available to her. Opening Details from an older list checks current access and displays the unavailable message; refresh the list to see current equipment.*
 
 ## Troubleshooting And Recovery
 

@@ -26,9 +26,9 @@ For example, change fictional colleague Morgan Reed’s display name to “Morga
 
 Saving details never changes the sign-in username, grants access or bypasses account security. My Account retains its own existing save controls.
 
-![Manage Permissions showing Personal Details, Surname and Close Window with no unsaved edits.](../v2.3.2/screenshots/manage-permissions-clean-desktop-light.png)
+![Manage morgan.reed showing Personal Details with a blank Display Name and Close Window.](screenshots/morgan-profile.png)
 
-*Close Window is shown before any edits. After a change, use Save Personal Details & Close Window.*
+*Check the sign-in username morgan.reed before editing. Close Window changes to Save Personal Details & Close Window when you change a field.*
 
 ## Cancel Personal Edits
 
@@ -39,17 +39,17 @@ Select **Close** (the window close control) or press Escape. When personal detai
 
 Escape in a nested role or password dialogue acts on that dialogue first. Mandatory session termination still takes precedence; a personal draft cannot keep an ended session open. Unsaved drafts are held in the open dialogue, not a recovery store; do not rely on them surviving page reload or session termination.
 
-![Unsaved Personal Details offering Keep Editing and Discard Changes.](../v2.3.3/screenshots/unsaved-personal-details-current.png)
+![Unsaved Personal Details for morgan.reed with Keep Editing focused and Discard Changes available.](screenshots/unsaved-personal-details.png)
 
-*Keep Editing returns to the draft, where you can save it. Discard Changes closes without saving the personal edits; separately saved account changes are unaffected.*
+*Keep Editing has focus and returns to Morgan’s draft. Discard Changes abandons the personal edits. Account changes saved separately remain in effect.*
 
 ## Choose A Display Name
 
 Display Name is optional. A new or changed value must follow the [reserved account name rules](Roles-Section-Permissions-and-MFA.md#reserved-account-names). For example, `Support` is reserved, while `Morgan — Support` is allowed. If **This name is reserved. Please choose another.** appears, the dialogue stays open with your draft: correct Display Name and select **Save Personal Details & Close Window** again. You may keep an existing reserved display name unchanged while editing other fields, or replace it with an allowed name or a blank value. Changing only its capitalisation still counts as a change. Sign-In Username remains read-only; ordinary first names and surnames are unaffected.
 
-![Manage Permissions on Personal Details, showing a reserved-name error beneath Display Name and Save Personal Details & Close Window.](../v2.3.3/screenshots/administrator-reserved-display-name.png)
+![Manage morgan.reed with Support rejected under Display Name and the draft retained.](screenshots/morgan-reserved.png)
 
-*The dialogue keeps your draft after rejecting the reserved name. Correct Display Name or leave it blank, then select Save Personal Details & Close Window.*
+*Support is reserved. Enter Morgan — Support or leave Display Name blank, then select Save Personal Details & Close Window.*
 
 ## Correct A Problem
 

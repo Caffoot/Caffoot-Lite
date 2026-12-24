@@ -8,7 +8,7 @@ This changes a recorded quantity, not what physically happened. Use [Return Equi
 
 ![Correct Stock Movement form showing original receipt details, corrected quantity and required reason beside a calculated Before and After stock-impact table, with Cancel and Save Correction actions at the bottom.](../../../development-handovers/evidence/stock-corrections/complete-correction-form-light-1440.png)
 
-*A fictional receipt correction from 20 to 18. The original record and preview remain visible together. The current form describes the corrected stock movement and the supplier details that are kept.*
+*This separate mouse receipt changes from 20 to 18. The held balance falls from 16 to 14. The original record and preview remain visible together. The current form describes the corrected stock movement and the supplier details that are kept.*
 
 ## Before You Start
 
@@ -45,9 +45,9 @@ A successful save appends the correction and updates calculated balances togethe
 
 ![A stock correction preview shows original receipt 20, proposed quantity 10, Before and After balances and Ready To Save.](../v2.3.2/screenshots/stock-correction-ready-to-save-desktop-light.png)
 
-*The original receipt remains twenty. This preview proposes effective quantity ten with a reason and before/after balances; Save Correction is still required. The current form describes the corrected stock movement and the supplier details that are kept.*
+*Here four USB mice have already been issued. Reducing the receipt from 20 to ten would leave six held, four Ready and two awaiting checks. Review the reason before saving.*
 
-[Full historical capture: 20-to-10 correction preview.](../v2.2/screenshots/batch-7d/correction-twenty-to-ten.png)
+[Historical keyboard example with a proposed reduction from 20 to ten.](../v2.2/screenshots/batch-7d/correction-twenty-to-ten.png)
 
 ## Worked Example: Correct A Receipt Before It Is Used
 
@@ -69,11 +69,13 @@ All data is fictional. Harbour View Library received ten keyboards, but the tech
 
 If 12 keyboards had already been checked or issued from that receipt, reducing it to ten could make the intervening history impossible. A current apparent surplus from a later delivery does not repair that earlier inconsistency. The correction is blocked rather than rewriting the later checks, issues or assignments.
 
+Compare the unused keyboard receipt above with the USB mouse preview. The mice already had checks and an issue, so only six remain in stock.
+
 ![Stock Movement History shows a receipt originally recorded as 20, its effective quantity 10 and a separate attributed correction.](../v2.3.2/screenshots/stock-movement-original-and-correction-history-desktop-light.png)
 
-*The original receipt remains 20 and its effective quantity is 10. The separate correction retains its actor, reason and original entry reference.*
+*The USB mouse receipt still shows 20 originally received. The correction leaves ten effective units, four issued and six held. The separate correction retains its actor, reason and original entry reference.*
 
-[Full historical capture: attributed correction and original movement history.](../v2.2/screenshots/batch-7d/correction-attributed-history.png)
+[Historical keyboard example showing the corrections from 20 to 19 and then to ten.](../v2.2/screenshots/batch-7d/correction-attributed-history.png)
 
 ## Correct An Issue While Returning Equipment
 
@@ -106,11 +108,11 @@ Caffoot Lite checks every later movement in the order it was saved, not by the d
 
 A blocked preview is not an instruction to invent compensating movements. Check whether you selected the wrong original entry or entered the difference instead of the correct total. If the supported correction is still irreconcilable with recorded history, stop and give the administrator the movement and entry references, factual evidence and exact explanation. Do not delete records, alter the database or use fictitious receipts/returns to bypass the safeguard.
 
-![Stock Impact Before Saving showing that a proposed correction is blocked by a later movement.](../v2.3.3/screenshots/stock-correction-dependent-blocked-1440.png)
+![Stock Impact Before Saving showing why a reduction from 50 keyboards to one is blocked.](screenshots/receipt-correction-blocked.png)
 
-*The proposed amount would invalidate later movements. Review the actual records instead of adding a compensating receipt or deleting the original movement.*
+*IT has already issued eight of the 50 USB keyboards received on 24 December. Reducing the receipt to one would leave an impossible balance, so the correction is blocked.*
 
-[Full historical capture: blocked correction with dependent movements.](../v2.2/screenshots/batch-7d/correction-dependent-history-blocked.png)
+[Historical example of a blocked change to the separate training keyboard receipt.](../v2.2/screenshots/batch-7d/correction-dependent-history-blocked.png)
 
 ## Cancel, Stale Data And Recovery
 
@@ -124,7 +126,7 @@ If a Device edit reservation blocks a cross-feature correction, let the existing
 
 *A separately saved interim correction invalidates the earlier preview. The stale Save Correction is rejected and the user must review the refreshed history.*
 
-[Full historical capture: rejection after a concurrent correction.](../v2.2/screenshots/batch-7d/correction-stale-rejected.png)
+[Historical training keyboard example showing rejection after a concurrent correction.](../v2.2/screenshots/batch-7d/correction-stale-rejected.png)
 
 ## What This Form Cannot Correct
 

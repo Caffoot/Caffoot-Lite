@@ -175,7 +175,7 @@ Choose a new username for the first administrator. Exact names such as `admin`, 
 
 ![Create Your Administrator showing a red reserved-name error just below the focused Username field.](../v2.3.3/screenshots/setup-username-validation.png)
 
-*Choose a different username. The error remains beside Username while the name is reserved.*
+*This attempt used the reserved name admin. Choose a different username before continuing.*
 
 ## Create The Initial Administrator And First Sign-In
 

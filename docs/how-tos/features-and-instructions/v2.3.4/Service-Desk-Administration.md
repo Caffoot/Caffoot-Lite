@@ -16,6 +16,8 @@ Start with the people who need help and the technicians who reply. [Check employ
 
 Employees do not need general access to inventory, the staff directory or the Service Desk to use these personal views. An active linked Staff record lets the employee open **My Tickets**, even with Devices and IT Assets off. Current assignment determines equipment ticket access; General IT Requests follow the requester rules below. If the equipment picker is empty, correct a genuine assignment through the existing workflow where appropriate. [Employee instructions](Service-Desk-Tickets.md#raise-a-support-request)
 
+This shared Reception-PC example concerns Morgan Reed in Purchasing. The personal and Department examples use separate installations, so a ticket number can appear against different equipment.
+
 ![Employee Department Tickets showing Shared With My Department and Created By beneath the requester’s name in the Requester column.](../v2.3.3/screenshots/department-tickets-with-creator.png)
 
 *Department Tickets shows the current shared requests for the selected Department. Created By identifies who recorded the ticket.*
@@ -43,9 +45,9 @@ Sign in as an administrator using your authenticator. Check that the prospective
 
 Ordinary Staff use their active Staff account link for eligible personal requests and tickets for equipment they can access. They need no Service Desk, general inventory or Staff Directory grant for that access. The separate Service Desk permission governs the wider technician queue. [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md) · [Optional Features](Optional-Features-and-Link-To-IPAM.md)
 
-![Manage Permissions for fictional Morgan Reed, with the Permissions tab showing section overrides and effective access, including Service Desk.](../v2.3.2/screenshots/manage-permissions-section-permissions-desktop-light.png)
+![Morgan’s Permissions tab with inherited access, overrides and effective permissions for each section.](screenshots/staff-permissions.png)
 
-*Use the Permissions tab to review the inherited, override and effective Service Desk level alongside equipment access.*
+*All overrides are set to Inherit. Morgan has No Access to each listed section, including Suppliers and Service Desk.*
 
 ## Verify A Technician’s Access
 
@@ -81,9 +83,9 @@ The **Ticket Created** email alerts IT when an employee raises a General IT Requ
 5. Under **Send A Test Email**, enter your IT mailbox in **Recipient Email Address** and select **Send Test Email**. Check the mailbox and its junk folder. A successful connection test means your mail server accepted the test for sending. It can still take time to reach the mailbox. Wait at least 30 seconds between tests.
 6. Use the [Ticket Created template instructions](Email-Templates-and-Company-Branding.md#edit-and-publish-ticket-created) to review or publish the wording. In a test installation with a mailbox you control, have a Staff Member create one ticket for a personal item and one for a shared Department item. Check the references in the IT mailbox and open each link with an authorised technician account. Creating a ticket from **IT → Service Desk** creates a queue entry without that alert.
 
-![Email Settings with an example IT Support Email Address beneath Sender Identity.](../../../development-handovers/evidence/service-desk-notifications/email-settings-desktop-light.png)
+![Outgoing Email Settings with the SMTP server, sender, IT Support Email Address and test email controls.](screenshots/email-settings.png)
 
-*The mailbox field uses the existing outgoing email configuration and Save Email Settings button. This earlier figure uses Service Desk Notifications; the current heading is Service Desk Email Notifications and its capability status reads Configuration Of SMTP Is Required.*
+*Enter the shared mailbox under Service Desk Email Notifications, then choose Save Email Settings. Notifications require a configured SMTP server.*
 
 ## Check Which Service Desk Emails Are Sent
 
@@ -249,13 +251,13 @@ The employee **Create Ticket** warning applies to every Department-assigned Devi
 
 *Priya is now in Sales. The unchanged Accounts printer is absent; AST-LAP-016 is a separately recorded personal first issue. Membership did not move the Accounts printer or confer an IT role. These equipment examples preserve the original scenario. Current brief labels include Assigned To Me and Shared With My Department.*
 
+![AST-LAP-014 with no current association and one Optical Mouse returned by Alex, retained in Association History.](screenshots/mouse-history.png)
+
+*In the November return example, Sam can still see Alex’s Optical Mouse issue of 5 November and its return and preparation on 12 November. Nothing remains outstanding.*
+
 ![Employee ticket window showing the former personal ticket is not available, without its historical content.](../v2.2/screenshots/batch-7e/former-personal-ticket-unavailable.png)
 
-*Alex’s old AST-LAP-014 ticket is unavailable after that custody ended. An old reference does not grant employee access to retained IT history or the next holder’s records.*
-
-![IT-only AST-LAP-014 Associated Equipment showing no current association and retained historical Office Mouse issue and return.](../v2.2/screenshots/batch-7e/it-only-former-accessory-history.png)
-
-*Sam’s authorised IT view retains the former mouse association after AST-LAP-014 custody ends. The current association is empty; the old mouse belongs to historical IT records, not Sarah’s or Alex’s employee equipment access.*
+*In the alternative handover to Accounts, Alex’s personal SD-0001 is unavailable after that custody ends. Access to the shared laptop does not restore access to the old ticket.*
 
 ![Alex’s refreshed My Equipment list with AST-LAP-014 shared with Accounts after the real personal-to-Department handover.](../v2.2/screenshots/batch-7e/r1-alex-department-equipment.png)
 

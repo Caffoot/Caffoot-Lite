@@ -210,9 +210,6 @@ async function checkOverview(page) {
     const rackId = await page.evaluate(() => appState.racks[0].id);
     await openRack(page, rackId);
     assert.match(await page.locator('.rack-elev-bottom').innerText(), /^Not Recorded • Total Height:/);
-    await page.getByRole('tab', {name: 'Rack Settings'}).click();
-    const location = page.locator('.rack-editor-grid > div').filter({has: page.locator('dt').filter({hasText: /^Location$/})});
-    assert.equal(await location.locator('dd').innerText(), 'Not Recorded');
   } finally {
     await page.evaluate(location => { appState.racks[0].location = location; }, recordedLocation);
   }
@@ -936,6 +933,56 @@ async function checkRackViewport({page,context,address}) {
   console.log('Rack viewport and native drag autoscroll: bottom/top visible boundaries, resize, U1 keyboard and scroll preservation passed');
 }
 
+// The page can fit while the selector still crosses the card edge.
+async function checkRackFaceControls(page) {
+  for (const [width, height] of [[320, 700], [390, 844], [420, 844], [421, 844], [1440, 950]]) {
+    await page.setViewportSize({width, height});
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(value => caffootSetTheme(value), theme);
+      for (const tab of ['equipment', 'view']) {
+        await page.locator(`[data-action="select-rack-tab"][data-tab="${tab}"]`).click();
+        const group = page.locator(tab === 'equipment' ? '.rack-card-head .rack-face-control' : '.rack-elev-top .rack-face-control');
+        await group.waitFor();
+        await group.scrollIntoViewIfNeeded();
+        const context = `${tab} ${width}px ${theme}`;
+        for (const face of ['rear', 'front']) {
+          const button = group.locator(`[data-action="rack-face-${face}"]`);
+          const layout = await group.evaluate(control => {
+            const header = control.parentElement.getBoundingClientRect();
+            const box = control.getBoundingClientRect();
+            const heading = control.previousElementSibling.getBoundingClientRect();
+            const buttons = [...control.querySelectorAll('button')].map(button => {
+              const r = button.getBoundingClientRect();
+              return {label: button.innerText, fits: r.left >= box.left && r.right <= box.right &&
+                r.top >= box.top && r.bottom <= box.bottom && button.scrollWidth <= button.clientWidth,
+                reachable: button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))};
+            });
+            return {buttons, pageWidth: document.documentElement.scrollWidth,
+              inside: box.left >= header.left && box.right <= header.right && box.top >= header.top &&
+                box.bottom <= header.bottom && box.left >= 0 && box.right <= innerWidth &&
+                box.top >= 0 && box.bottom <= innerHeight,
+              below: box.top >= heading.bottom, beside: box.left >= heading.right};
+          });
+          const detail = context + ' ' + JSON.stringify(layout);
+          assert.equal(layout.pageWidth, width, detail);
+          assert.ok(layout.inside && layout.buttons.every(b => b.fits && b.reachable), detail);
+          assert.deepEqual(layout.buttons.map(b => b.label), ['Front', 'Rear'], detail);
+          if (width <= 420) assert.ok(layout.below, detail);
+          if (width === 1440 || (tab === 'equipment' && width === 421)) assert.ok(layout.beside, detail);
+          if (face === 'rear') await button.click();
+          else await button.press('Enter');
+          await group.locator(`.${face}[aria-pressed="true"]:focus`).waitFor();
+          assert.equal(await group.locator('[aria-pressed="true"]').count(), 1, context);
+          if (face === 'front') {
+            assert.ok(await button.evaluate(b => b.matches(':focus-visible') &&
+              getComputedStyle(b).outlineStyle === 'solid' && parseFloat(getComputedStyle(b).outlineWidth) >= 2), context);
+          }
+        }
+      }
+    }
+  }
+}
+
 // Check the full Rack page, not the intentionally scrollable elevation or table.
 async function checkRackLayout(session) {
   const {page,context,address}=session;
@@ -1022,10 +1069,58 @@ async function checkRackLayout(session) {
     await page.setViewportSize({width, height: 700});
     assert.equal(await header.evaluate(element => getComputedStyle(element).flexWrap), wrap, `Rack header at ${width}px`);
   }
+  await openRack(page, rackId);
+  await checkRackFaceControls(page);
   await page.setViewportSize({width: 1440, height: 950});
   await page.evaluate(() => caffootSetTheme('light'));
   await openRack(page, rackId);
   assert.deepEqual(overflowing, [], 'Full Rack page must fit the viewport');
+
+  // Check the Equipment editor as well as Rack View. Focus alone can pass behind another layer.
+  await page.getByRole('tab', {name: 'Equipment', exact: true}).click();
+  const trigger = page.locator('#rack-accessory-remove-button');
+  const name = page.locator('#rack-accessory-form [name="name"]');
+  const before = savedRecords(await state(page));
+  const equipment = page.locator('section[aria-label="Mounted equipment"]');
+  for (const id of ['horizontal-front', 'vertical-front', 'blocker-front']) {
+    await equipment.locator(`[data-action="edit-rack-accessory"][data-id="${id}"]`).click();
+    await trigger.click();
+    assert.equal(await page.locator('#remove-confirm strong').innerText(), accessoryById(before, id).name);
+    await page.locator('#remove-cancel').click();
+    assert.ok(await trigger.evaluate(button => document.activeElement === button));
+    if (id !== 'blocker-front') await closeEditor(page);
+  }
+  // Keep the cable manager draft first, then explicitly discard it to finish removal.
+  await name.fill('Unsaved cable manager');
+  for (const action of ['Keep Editing', 'Discard Changes']) {
+    await trigger.click();
+    await page.locator('#remove-accept').click();
+    await page.getByRole('button', {name: action, exact: true}).click();
+    if (action === 'Keep Editing') {
+      assert.equal(await name.inputValue(), 'Unsaved cable manager');
+      assert.deepEqual(savedRecords(await state(page)), before);
+    }
+  }
+  await page.locator('#modal-container').waitFor({state: 'hidden'});
+  const after = await state(page);
+  assert.deepEqual(after.rackAccessories, before.rackAccessories.filter(item => item.id !== 'blocker-front'));
+  assert.deepEqual(after.devices, before.devices);
+  assert.deepEqual(after.racks, before.racks);
+
+  // A change after opening the confirmation must protect the newer record and leave the editor open.
+  const pdu = accessoryById(after, 'vertical-front');
+  await equipment.locator(`[data-action="edit-rack-accessory"][data-id="${pdu.id}"]`).click();
+  await trigger.click();
+  await post(context, address, '/api/inventory/record/save', {
+    collection: 'rackAccessories', id: pdu.id, expectedRecord: pdu, record: {...pdu, name: 'Updated PDU'}
+  });
+  const updated = savedRecords(await state(page));
+  const response = page.waitForResponse(reply => reply.url() === address + '/api/inventory/record/delete');
+  await page.locator('#remove-accept').click();
+  assert.equal((await response).status(), 409);
+  await page.waitForFunction(() => document.activeElement.id === 'rack-accessory-remove-button');
+  assert.equal(await name.inputValue(), pdu.name);
+  assert.deepEqual(savedRecords(await state(page)), updated);
 }
 
 async function checkPrinting(page, context, rackId) {
@@ -1219,6 +1314,11 @@ async function checkAccessAndReservations(session, rackId) {
     assert.equal(await readerPage.locator('[data-action="place-rack-item"]:visible').count(), 0);
     assert.equal(await readerPage.locator('[data-action="add-vertical-rack-accessory"]:visible').count(), 0);
     assert.ok(!await readerPage.evaluate(() => rackPersistenceBridge.canEdit()));
+    assert.equal(await readerPage.locator('[data-action="delete-rack-accessory"]:visible').count(), 0);
+    const panel = (await state(page)).rackAccessories.find(item => item.rackId === rackId && item.type === 'patch');
+    await post(reader, address, '/api/inventory/record/delete',
+      {collection: 'rackAccessories', id: panel.id, expectedRecord: panel}, false);
+    assert.deepEqual(accessoryById(await state(page), panel.id), panel);
     const visible = await state(readerPage);
     assert.ok(!('devices' in visible));
     assert.ok(!JSON.stringify(visible).includes('rack-test-fixed'));
@@ -1251,6 +1351,16 @@ async function checkRemoval(page, rackId, accessories) {
   await page.evaluate(id => deleteRack(id), rackId);
   assert.match(await page.locator('#toast-message').innerText(), /remove mounted devices and accessories first/);
   assert.deepEqual(savedRecords(await state(page)), before);
+  const confirmation = {
+    root: '#remove-confirm[role="alertdialog"][aria-modal="true"] > div', required: '#rack-remove-title',
+    role: 'Rack accessory removal', source: 'interface/screens/racks.html', cap: 448, gutter: 16,
+    rules: () => ({
+      '#rack-remove-title': {text: 'Remove Rack Accessory?', reachable: true},
+      '#remove-cancel': {...rackAction, text: 'Keep Accessory', contrast: true},
+      '#remove-accept': {...rackAction, text: 'Remove Accessory', contrast: true}
+    })
+  };
+  const layout = layoutSuite({direct: confirmation, editor: confirmation});
   // Exercise the confirmation directly from the rack and from the vertical accessory editor.
   for (const accessory of [accessories.panel, accessories.rail]) {
     await openRack(page, rackId, accessory.face);
@@ -1266,6 +1376,7 @@ async function checkRemoval(page, rackId, accessories) {
     const unchanged = savedRecords(await state(page));
     await trigger.press('Enter');
     await keep.waitFor();
+    await layout.measure(page, nested ? 'editor' : 'direct');
     assert.ok(await keep.evaluate(button => button === document.activeElement));
     for (const [key, target] of [
       ['Tab', remove], ['Tab', keep], ['Shift+Tab', remove], ['Shift+Tab', keep]
@@ -1286,10 +1397,14 @@ async function checkRemoval(page, rackId, accessories) {
     await page.keyboard.press('Tab');
     assert.ok(await remove.evaluate(button => button === document.activeElement));
     await page.keyboard.press('Enter');
-    await persisted(page, inventory => !accessoryById(inventory, accessory.id), 'Confirmed accessory removal');
+    const saved = await persisted(page, inventory => !accessoryById(inventory, accessory.id), 'Confirmed accessory removal');
+    assert.deepEqual(saved.rackAccessories, unchanged.rackAccessories.filter(item => item.id !== accessory.id));
+    assert.deepEqual(saved.devices, unchanged.devices);
+    assert.deepEqual(saved.racks, unchanged.racks);
     await page.waitForFunction(id => !appState.rackAccessories.some(item => item.id === id), accessory.id);
     await page.locator('#modal-container').waitFor({state: 'hidden'});
   }
+  layout.finish();
   for (const id of ['rack-test-moving', 'rack-test-fixed']) {
     const original = deviceById(await state(page), id);
     await page.evaluate(id => unassignDevice(id), id);
@@ -1396,7 +1511,7 @@ async function checkRacks(session) {
   session.python(`
 import json, sqlite3, sys
 with sqlite3.connect(sys.argv[1]) as db:
-    rack = {'id': 'legacy-height', 'name': 'Historical Rack', 'heightU': sys.argv[2]}
+    rack = {'id': 'legacy-height', 'name': 'Historical Rack', 'heightU': sys.argv[2], 'location': ''}
     db.execute("INSERT INTO inventory_racks VALUES (?,?,?)", (rack['id'], json.dumps(rack), 100))
 `, [path.join(session.tmp, 'inventory.sqlite3'), height]);
   await session.page.reload();
@@ -1406,6 +1521,10 @@ with sqlite3.connect(sys.argv[1]) as db:
   assert.match(await footer.innerText(), /Old <height>U/);
   assert.equal(await footer.locator('height').count(), 0);
   assert.equal((await state(session.page)).racks.find(rack => rack.id === 'legacy-height').heightU, height);
+  // Rack Settings refreshes inventory, so use the saved legacy blank location here.
+  await session.page.getByRole('tab', {name: 'Rack Settings'}).click();
+  const location = session.page.locator('.rack-editor-grid > div').filter({has: session.page.locator('dt').filter({hasText: /^Location$/})});
+  assert.equal(await location.locator('dd').innerText(), 'Not Recorded');
 }
 
 async function checkRackFieldFeedback(page) {

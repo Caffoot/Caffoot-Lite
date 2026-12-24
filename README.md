@@ -10,7 +10,7 @@
 
 Who has the spare laptop? Is it ready to issue? What happened to the fault the last user reported?
 
-Caffoot Lite keeps your equipment records and support tickets together. You host it yourself and keep control of your data. Follow [a laptop from delivery to reissue](docs/how-tos/features-and-instructions/v2.3.4/Connected-Equipment-Journey.md) or [see how Alex reports a flickering screen](docs/how-tos/features-and-instructions/v2.3.4/Connected-Service-Desk-Journey.md).
+Caffoot Lite keeps your equipment records and support tickets together. You host it yourself and keep control of your data. Follow [a laptop from delivery to reissue](docs/how-tos/features-and-instructions/v2.3.4/Connected-Equipment-Journey.md). If Alex keeps the laptop instead, [see how Alex reports a flickering screen](docs/how-tos/features-and-instructions/v2.3.4/Connected-Service-Desk-Journey.md).
 
 *Simplicity in everything.*
 
@@ -51,9 +51,9 @@ For the changes in this version, see the [v2.3.4 release notes](docs/historical/
 - **My Equipment:** employees with linked accounts can see equipment assigned to them or shared with their Department. This does not give them access to the IT inventory, private notes or previous holders’ history. Marking a person Left Company disables their linked login and ends sessions while retaining equipment and records; reactivation does not automatically re-enable sign-in.
 - **My Account:** maintain personal details, appearance and security, verify an email address and use configured password recovery. Recovery does not bypass MFA. If an administrator gives you a temporary password, replace it before using the application.
 
-![v2.2 Staff Members directory in the desktop light theme, showing fictional people, Departments, contact details and Linked Login or No Login badges for an administrator.](docs/how-tos/features-and-instructions/v2.2/screenshots/batch-7b/staff-directory-administrator.png)
+![Staff Members directory showing Linked Login and No Login badges to an administrator.](docs/how-tos/features-and-instructions/v2.3.4/screenshots/staff-directory.png)
 
-*An administrator can distinguish a directory record from its optional login. Ordinary directory readers receive a restricted view.*
+*In this example Alex is still employed and has a linked login. An administrator can distinguish a directory record from its optional login. Ordinary directory readers receive a restricted view.*
 
 [Staff Members](docs/how-tos/features-and-instructions/v2.3.4/Staff-Members.md) · [Departments](docs/how-tos/features-and-instructions/v2.3.4/Departments-and-Shared-Equipment.md) · [Accounts, roles and MFA](docs/how-tos/features-and-instructions/v2.3.4/Roles-Section-Permissions-and-MFA.md) · [Assignments and My Equipment](docs/how-tos/features-and-instructions/v2.3.4/Device-Assignments-and-My-Equipment.md)
 
@@ -67,9 +67,9 @@ Optional **IT Assets** records quantity-based and individually tracked equipment
 - Where a correction is allowed, record what changed without overwriting the original movement or losing related history. The correction shows who made it.
 - Review current balances, category/readiness charts, 30/90-day movement reporting and optional per-item **Low Stock** warnings based on Ready quantities.
 
-![v2.2 IT Assets Overview in the desktop light theme, showing 9 Physically Held, 9 Ready To Issue, 0 Awaiting Checks / Preparation and 6 Currently Issued, with Last 30 Days reporting, Equipment Distribution and Stock Readiness.](docs/how-tos/features-and-instructions/v2.2/screenshots/website-stock-card-2026-11-29/stock-overview-card-v22.png)
+![IT Assets Overview showing 45 units held, three ready to issue, 42 awaiting checks or preparation and eight issued.](docs/how-tos/features-and-instructions/v2.3.4/screenshots/stock-overview.png)
 
-*v2.2 illustration of an unchanged workflow, showing fictional stock totals, Equipment Distribution and Stock Readiness. All 9 physically held units are Ready To Issue; the Last 30 Days reporting period affects movement reporting, not current stock balances.*
+*On 24 December, IT received 50 USB keyboards and issued eight. The 45 units held are the remaining 42 keyboards, two mice and one laptop. Only the mice and laptop are Ready. Last 30 Days filters movements. The stock balances are current.*
 
 [Stock intake](docs/how-tos/features-and-instructions/v2.3.4/IT-Assets-Stock-Intake.md) · [Issue, return and write-off](docs/how-tos/features-and-instructions/v2.3.4/IT-Assets-Issue-Return-and-Write-Off.md) · [Registration and reissue](docs/how-tos/features-and-instructions/v2.3.4/Device-Stock-Registration-and-Reissue.md) · [Accessories and handovers](docs/how-tos/features-and-instructions/v2.3.4/Associated-Equipment.md) · [Corrections](docs/how-tos/features-and-instructions/v2.3.4/IT-Assets-Correct-Movement.md) · [Stock reporting](docs/how-tos/features-and-instructions/v2.3.4/IT-Assets-Dashboard.md)
 
@@ -90,7 +90,7 @@ Optional **IT Assets** records quantity-based and individually tracked equipment
 
 ![v2.2 My Tickets in the desktop light theme, showing Alex's saved fictional laptop support request and its ticket reference.](docs/how-tos/features-and-instructions/v2.2/screenshots/batch-7e/personal-ticket-saved.png)
 
-*An employee follows a request for eligible equipment in My Tickets. Technicians handle work in the separate IT Service Desk.*
+*In this earlier v2.2 example, Alex tracks a keyboard fault on AST-LAP-014 under SD-0001. The flickering screen in the support guide has its own ticket, SD-0048.*
 
 [Tickets and reporting](docs/how-tos/features-and-instructions/v2.3.4/Service-Desk-Tickets.md) · [Service Desk administration](docs/how-tos/features-and-instructions/v2.3.4/Service-Desk-Administration.md) · [Time zone](docs/how-tos/features-and-instructions/v2.3.4/Service-Desk-Time-Zone.md) · [Email templates and branding](docs/how-tos/features-and-instructions/v2.3.4/Email-Templates-and-Company-Branding.md)
 

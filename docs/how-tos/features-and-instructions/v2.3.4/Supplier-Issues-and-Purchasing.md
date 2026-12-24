@@ -33,7 +33,7 @@ On a narrow screen, each row in Recent Supplier Issues shows its details beneath
 
 ![Purchasing Dashboard with Northlight supplier totals and recent Mouse delivery query.](../v2.2/screenshots/batch-7c/purchasing-journey.png)
 
-*The connected journey has one active Supplier Issue. Purchasing totals concern Suppliers and their Issues, not an employee Service Desk queue.*
+*Northlight Technology Ltd has one Mouse delivery query In Progress and none Open. This is the Purchasing Dashboard, separate from employee support tickets.*
 
 ![Narrow light Supplier Issues page with Back To Purchasing Dashboard and Manage Issue Categories above the stacked filters and independently scrolling table.](screenshots/supplier-issues-narrow-light.png)
 
@@ -58,7 +58,7 @@ You need Suppliers Edit. First check the company's Issues list for an existing r
 
 ![Add Supplier Issue showing a completed draft with a selected category and contact.](../v2.3.3/screenshots/supplier-issue-add-populated.png)
 
-*The Issue has not been submitted. Its category is managed separately, and the draft does not alter stock or Service Desk tickets.*
+*Northlight Equipment’s paperwork is missing. The draft selects Jo Patel and Delivery Documentation. It has no effect on stock or Service Desk tickets.*
 
 ## Find And Update An Existing Issue
 
@@ -93,7 +93,7 @@ Caffoot Lite does not send automatic notifications about these changes. Keep you
 
 ![Supplier Issue Details with Jo Patel, the dated update and an unobstructed Save Issue Changes button.](../v2.3.2/screenshots/supplier-issue-dated-update-and-actions-desktop-light.png)
 
-*Saved In Progress Issue with a dated update. The status belongs to Supplier work; it is separate from employee tickets and stock.*
+*A different delivery is short of two mice. This In Progress issue has Jo Patel as its contact and No Category. The update records what Jo checked.*
 
 ![Supplier Issue Details with Kim Cooper selected, the name of the person who corrected the update and the Save Issue Changes button.](../v2.3.2/screenshots/supplier-issue-contact-handover-and-actions-desktop-light.png)
 
@@ -101,7 +101,7 @@ Caffoot Lite does not send automatic notifications about these changes. Keep you
 
 ![Northlight Supplier Issues list with In Progress Mouse delivery query, Kim Cooper and retired Delivery Documentation category.](../v2.2/screenshots/batch-7c/supplier-issues.png)
 
-*The saved Issue remains linked to its retired category and Kim. Status and category filters narrow this Supplier list.*
+*Back at Northlight Technology Ltd, the dashboard’s Mouse delivery query has Kim as its contact. It keeps Delivery Documentation after that category is retired. The filters here include all statuses and categories.*
 
 ## Manage Issue Categories
 
@@ -126,7 +126,7 @@ Issue Title is required and allows up to 160 characters. Description and each da
 
 ![Supplier Issue Details showing a red changed-record error and the retained unsaved description.](../v2.3.3/screenshots/supplier-issue-stale-save.png)
 
-*A newer save makes this draft out of date. The application rejects the save and retains the draft so you can compare it with the latest record.*
+*In the Northlight Equipment paperwork example, another save has changed the Issue. The application rejects the older draft and retains it for comparison.*
 
 ## Review Retention And Audit
 
@@ -144,6 +144,6 @@ Issue Title is required and allows up to 160 characters. Description and each da
 
 ![Desktop light Purchasing Dashboard showing four live summary cards, recent active Issues and the four-status breakdown](../../../development-handovers/evidence/stage-6-6-batch-3/screenshots/purchasing-dashboard-light-1440.png)
 
-*The summary shows two open Issues. The recent list helps you find the Supplier and the Issue to follow up.*
+*This separate dashboard has two Open Issues and one In Progress. Check the recent list to see which Supplier to contact.*
 
 [Connected Example: A Laptop From Supplier And Stock To Its Final Write-Off](Connected-Equipment-Journey.md).

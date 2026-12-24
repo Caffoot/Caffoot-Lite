@@ -49,7 +49,7 @@ All four dates are optional. Enter a valid calendar date. Purchase Date and Orig
 
 ![Workshop Laptop Hardware editor scrolled to Equipment Lifecycle, with purchase, first-service and warranty dates and an unsaved Manual Replacement Override.](../v2.3.2/screenshots/device-lifecycle-manual-replacement-override-desktop-light.png)
 
-*This fictional draft shows the example dates and a manual replacement override. Choose **Use Calculated Date** to preview the calculated replacement date again, or leave without saving to discard the example. The current explanation describes the replacement date as entered rather than calculated.*
+*This separate Workshop Laptop draft overrides the replacement date to 05/11/2030. Choose **Use Calculated Date** to preview the calculated replacement date again, or leave without saving to discard the example. The current explanation describes the replacement date as entered rather than calculated.*
 
 ## Record First Service From Stock
 
@@ -64,11 +64,11 @@ Choose **Duplicate → Single Device** to open a new Device record with independ
 
 For example, AST-LAP-014 retains its original first-service date of 05/11/2026 after reissue. With a three-year Laptop lifespan, its replacement falls in 2029 rather than restarting at Sarah’s issue. The fictional purchase date is 03/11/2026 and warranty date is 15/12/2026.
 
-![Reissue Existing Device showing a future first-service date rejected while Equipment Lifecycle is off.](../v2.3.3/screenshots/stock-first-service-future-rejected-lifecycle-off.png)
+![Reissue Existing Device rejecting 24/12/2026 as a future first-service date for AST-LAP-016. Morgan Reed is selected.](../v2.3.3/screenshots/stock-first-service-future-rejected-lifecycle-off.png)
 
-*Turning off Equipment Lifecycle does not permit a future first-service date. Correct the date before saving the reissue.*
+*This draft for Morgan was entered before 24 December 2026. That issue date was still in the future, so AST-LAP-016 stayed in stock. First-service checks apply with Equipment Lifecycle off.*
 
-For example, after a valid first issue of AST-LAP-016 to Priya on 27/11/2026 while Lifecycle is off, re-enable Lifecycle and check that **Original In Service Date** is 27/11/2026.
+In the separate membership example, after a valid first issue of AST-LAP-016 to Priya on 27/11/2026 while Lifecycle is off, re-enable Lifecycle and check that **Original In Service Date** is 27/11/2026.
 
 ## Use The IT Dashboard
 
@@ -86,13 +86,9 @@ For example, after a valid first issue of AST-LAP-016 to Priya on 27/11/2026 whi
 
 With a 90-day warranty warning, a warranty expiring in exactly 90 days appears under **Warranty Expiring Soon**. One expiring in 91 days appears when it reaches the threshold. A zero-day replacement period shows replacements due today and still shows overdue dates. An old expired warranty can continue to appear for an in-use Device. Review the record and confirm its warranty before deciding what action to take.
 
-![Desktop light Lifecycle Dashboard showing the four warning counters, filters and a retired historical row](../../../development-handovers/evidence/stage-4-batch-44-corrected/lifecycle/dashboard-light-1440.png)
+![Lifecycle Dashboard with two warranties expiring soon, one expired and two retired Devices listed for reference.](screenshots/lifecycle-retired.png)
 
-*The Dashboard with Include Retired Devices selected. The Former Reception PC appears in the list for historical review.*
-
-![Lifecycle Dashboard with warning counters, named date-boundary examples and Include Retired showing historical AST-LAP-014.](../v2.2/screenshots/batch-7d/lifecycle-boundaries-and-retired.png)
-
-*Named warranty examples distinguish yesterday, today, day 90 and day 91 under the 90-day rule. Include Retired with All Conditions retains AST-LAP-014 and its 15/12 warranty for historical review, while Retired Devices stay outside the four active counters.*
+*With **Include Retired Devices** selected on 24 December 2026, the active warranties ending today and on day 90 count as expiring soon. Yesterday’s counts as expired. Day 91 falls outside the warning period. The retired AST-LAP-014 and Former Reception PC appear for reference and add nothing to the counters.*
 
 ## Enable And Configure Equipment Lifecycle
 
@@ -114,9 +110,13 @@ With a 90-day warranty warning, a warranty expiring in exactly 90 days appears u
 
 To turn off Lifecycle, return to the card, switch it off and confirm. The Lifecycle Settings entry, Equipment Lifecycle date controls and Dashboard tab are hidden until re-enabled. Settings and dates are retained. Authorised stock transactions continue to capture eligible first-service dates.
 
-![Lifecycle Settings showing warranty and replacement warning days, per-type lifespans, Save Settings and Cancel.](../v2.2/screenshots/batch-7d/lifecycle-settings.png)
+![Lifecycle Settings with separate warranty and replacement warnings set to 90 days.](screenshots/lifecycle-warnings.png)
 
-*Administrator settings keep independent default 90-day warning periods and per-type lifespans. A blank lifespan is different from a numeric year count. This view makes no settings change.*
+*Set each warning period independently. Each Device type's lifespan is measured in years.*
+
+![Device lifespans with Save Settings and Cancel at the end of the form.](screenshots/lifecycle-lifespans.png)
+
+*Leave a lifespan blank if the number of years is unknown. Choose Save Settings to apply changes or Cancel to leave them unchanged.*
 
 ## Archive Or Restore A Device Type
 

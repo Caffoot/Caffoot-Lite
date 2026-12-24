@@ -39,11 +39,11 @@ The issue and association save together. For example, issue a keyboard for an Ac
 
 ![Add Equipment draft showing one Optical Mouse to associate with Alex Morgan’s issued laptop.](../v2.3.3/screenshots/journey-associate-mouse-alex-draft.png)
 
-*With Issue And Associate selected, choose the Ready item and check the recipient. This example is still a draft; no equipment has been issued or associated.*
+*Alex already holds the laptop. This draft would issue one of the two Ready mice to Alex and link it to that assignment.*
 
-![Associated Equipment for AST-LAP-014 showing one saved Optical Mouse association and the retained history.](../v2.3.3/screenshots/journey-associated-mouse-alex-saved.png)
+![Associated Equipment for AST-LAP-014 showing one saved Optical Mouse association and the retained history.](screenshots/laptop-mouse-associated.png)
 
-*The saved association links Alex’s issued mouse to the laptop. Its original issue remains a separate record.*
+*Sam issued and linked one Optical Mouse on 5 November. Alex holds one mouse and one remains Ready.*
 
 ## Associate Already Issued Equipment
 
@@ -84,7 +84,7 @@ Partial returns leave the remaining quantity outstanding with its original holde
 
 Every explicitly associated outstanding accessory must be resolved before a prepared Device can be reissued from stock or reassigned directly, including accessories linked during a former assignment. Real accessory actions are separate saved events: cancelling a later workstation handover does not undo them.
 
-![AST-LAP-014 current Alex custody with outstanding-accessory handover protection.](../v2.2/screenshots/batch-7d/handover-blocked-by-accessory.png)
+![AST-LAP-014 current Alex custody with outstanding-accessory handover protection.](screenshots/laptop-handover-blocked.png)
 
 *Alex still holds the laptop. Outstanding associated equipment prevents direct reassignment until each accessory is resolved; changing a person’s Department does not resolve it.*
 
@@ -118,11 +118,11 @@ To reassign a Device directly, you need **Devices Edit**. If the Device has stoc
 
 ![Reassignment Details for AST-LAP-014 with current-holder protection and preparation checks.](../v2.2/screenshots/batch-7d/direct-handover-checks.png)
 
-*This separate direct-handover draft leaves Sarah as current holder until the complete save succeeds. Working and data-preparation checks are mandatory. It is cancelled, so no new handover is recorded.*
+*In this alternative, Sarah keeps the laptop beyond 26 November. Cancelling the handover leaves her as holder. A handover requires the working and data-preparation checks.*
 
 ![Device Details showing current custody, an ended assignment and Movement History after direct handover.](../v2.3.3/screenshots/device-current-custody-and-movement-history.png)
 
-*This separate direct handover changes the holder without returning the Device to stock. The ended assignment remains visible in history.*
+*In the 21 December handover example, Fictional History Laptop passes from Morgan Reed to Ellis River without a stock return. The earlier assignment remains visible.*
 
 ## Relationship And Cancellation Limits
 

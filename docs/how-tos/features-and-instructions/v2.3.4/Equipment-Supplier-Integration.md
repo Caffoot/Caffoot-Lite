@@ -49,15 +49,15 @@ If **+ Add Supplier** is missing but company choices are available, ask a collea
 
 **Example.** Receive 50 USB keyboards from Northlight Technology Ltd. If Dockland Equipment Ltd later delivers 25 identical keyboards, use **Receive More Of An Existing Item** and choose Dockland for the second receipt. Each supplier belongs to its own delivery. Both receipts can add to the same pooled stock item.
 
-![Desktop light stock receiving form showing Dockland Equipment Ltd selected between Date Received and Receipt Notes](../../../development-handovers/evidence/stage-4-batch-43/images/receipt-details-light-1440.png)
+![Receive More Of An Existing Item with 25 USB keyboards from Dockland Equipment Ltd.](screenshots/dockland-delivery.png)
 
-*Receipt Details for a second delivery of the same stock item. The receipt checks, summary and Record Receipt action remain in the receiving form. The combined stock total is now labelled Awaiting Checks Or Preparation; individual stock states are separate.*
+*Dockland supplied this second delivery. All 25 keyboards will await checks if you record the receipt as shown.*
 
 With Suppliers switched off, **Supplier (Optional)** still accepts text on the receiving form. Existing confirmed associations and original receipt facts are retained. If a chosen company becomes unavailable before saving, review the error and select another available company or record text. **Issue Equipment** and **Get From Stock** continue to use their existing stock workflows without a Supplier selection. No receipt is inferred for the unit being issued or registered.
 
-![Receipt History showing the receipt of two Northlight Aster Travel 14 laptops, its date, recorded actor, Supplier and readiness changes.](../v2.2/screenshots/batch-7c/receipt-history.png)
+![Receipt History showing two Aster Travel 14 laptops received from Northlight Technology Ltd by sam.taylor on 03/11/2026, both Ready.](screenshots/aster-receipt.png)
 
-*The original two-laptop receipt is saved with its checks, date, Sam and Supplier. Later associations and readiness history are separate records. The combined stock total is now labelled Awaiting Checks Or Preparation; individual stock states are separate.*
+*Sam received two Aster Travel 14 laptops from Northlight Technology Ltd on 3 November. Both passed the checks. This is the first receipt, before Sam records the mice.*
 
 ## Assign A Supplier To Existing Devices
 
@@ -73,7 +73,7 @@ An administrator needs Devices Edit with Devices and Suppliers enabled. An ordin
 
 *Select the Devices, then choose Assign Supplier to review the assignment before saving.*
 
-**Example.** You find a purchase order listing three independently purchased laptops from Northlight Technology Ltd. Search for the three Device Names, select the matching records and confirm the same Supplier. If you change the search before choosing **Assign Supplier**, check the selection again.
+**Example.** You find a purchase order listing two independently purchased laptops from Northlight Technology Ltd. Search for the two Device Names, select the matching records and confirm the same Supplier. If you change the search before choosing **Assign Supplier**, check the selection again.
 
 ![Assign Supplier confirmation for two selected Devices with Northlight explicitly selected.](../v2.2/screenshots/batch-7c/bulk-device-supplier.png)
 
@@ -99,17 +99,17 @@ You need IT Assets Edit while IT Assets and Suppliers are enabled. Use the origi
 
 Only individual deliveries can be corrected here. A row in Stock Inventory can represent several deliveries, each with a different Supplier. Supplier assignment does not change any Physically Held, Ready To Issue or issued quantities.
 
-![Remove Supplier Association confirmation retaining the original two-laptop receipt.](../v2.2/screenshots/batch-7c/receipt-supplier-removal.png)
+![Remove Supplier Association confirmation for one selected receipt.](screenshots/remove-receipt-supplier.png)
 
-*Removing this one current association retains the original Northlight receipt text and delivery facts. It is not deletion or a stock adjustment.*
+*In this separate exercise Sam checks the Aster laptop receipt after recording both items on delivery DEMO-104. Confirm Removal affects the selected link only.*
 
-![Receipt History showing two received laptops, the original Northlight name, No Supplier Association and Link Supplier.](../v2.3.2/screenshots/receipt-after-supplier-unlink.png)
+![Two Aster receipts with No Supplier Association against the two laptops and the Northlight link intact for the two mice.](screenshots/aster-unlinked.png)
 
-*The current link is removed while Northlight remains the original receipt Supplier text. The receipt quantity, checks and date are unchanged.*
+*The laptop row keeps the original Supplier name and shows No Supplier Association. The mouse receipt remains linked. All four units are still Ready.*
 
-![Assign Supplier confirmation for two selected receipts with Northlight selected.](../v2.2/screenshots/batch-7c/receipt-multiple-assignment.png)
+![Assign Supplier confirmation for two selected receipts with Northlight selected.](screenshots/assign-receipt-supplier.png)
 
-*Two receipt associations are proposed together for restoration to Northlight. Each original Supplier string and physical delivery stays recorded.*
+*For a bulk review, Sam selects both receipts. Confirm Assignment would restore the laptop link and keep the mouse receipt with Northlight. The original text and quantities stay unchanged.*
 
 ## Review What A Supplier Provided
 
@@ -125,7 +125,7 @@ You need **Suppliers Read**. You also need **Devices Read** or **IT Assets Read*
 
 ![Desktop light Supplied Equipment table showing a Laptop and a receipt for 50 keyboards, with an Equipment Type filter and View actions](../../../development-handovers/evidence/stage-4-batch-43/images/supplied-equipment-light-1440.png)
 
-*The two visible records contribute 51 units. On a narrow screen, scroll sideways within the table to reach View Device or View Receipt. Tab and Shift+Tab bring the focused action into view.*
+*Meeting Room Laptop Renamed contributes one unit and the USB keyboard receipt contributes 50. On a narrow screen, scroll sideways within the table to reach View Device or View Receipt. Tab and Shift+Tab bring the focused action into view.*
 
 A delivery keeps its original quantity after issue, return, preparation or write-off. The list shows an explicitly linked Device even when it is retired. Linking or correcting a receipt changes the company that gets credit for that original quantity. Removing the link removes the receipt from the current Supplier list and total while preserving its history.
 
@@ -141,7 +141,7 @@ Registration does not automatically copy a receipt's Supplier association onto i
 
 ![Northlight Supplied Equipment with original fifty-keyboard receipt, independent Device and stock-derived Device, without double counting.](../v2.2/screenshots/batch-7c/supplier-original-fifty-one.png)
 
-*For this association demonstration, Northlight is linked to the original fifty-keyboard receipt, independent AST-LAP-015 and stock-derived AST-LAP-014. The original-supply metric is 51: the stock-derived Device adds no extra receipt quantity.*
+*In a separate three-row example, Northlight supplied 50 keyboards and independent AST-LAP-015. Stock-derived AST-LAP-014 adds a row but no extra unit. The original supply total is still 51.*
 
 ![Northlight Supplier Overview for a Suppliers-only reader, without Supplied Equipment or equipment metric.](../v2.2/screenshots/batch-7c/supplier-reader-protected-equipment.png)
 

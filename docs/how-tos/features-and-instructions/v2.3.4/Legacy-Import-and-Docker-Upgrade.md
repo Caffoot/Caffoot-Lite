@@ -79,9 +79,9 @@ An existing Device can have Staff or Department assignment history, a handover, 
 
 If the reviewed backup changes or omits any protected Device, Caffoot Lite rejects the entire replacement. **Backup Import Could Not Continue** lists each affected Device, **changed in the backup** or **missing from the backup**, and its protected relationship types. For example, the Reception Desktop could be missing from a backup while a renamed Workshop Laptop could conflict with its Lifecycle record. The dialogue confirms that no inventory or associated records have changed. Replacement can also be rejected at confirmation if someone records a new relationship after your preview. Caffoot Lite checks your permissions and the protected relationships again when you confirm. A preview does not reserve any records or guarantee the import will succeed. A rejected import saves none of its proposed replacement, and invalid or expired reviews must be started again from the original file.
 
-![Backup Import Could Not Continue lists a missing Reception Desktop with a Supplier association and a changed Workshop Laptop with a Lifecycle record.](../../../development-handovers/evidence/stage-6-2/04-protected-import-rejection.png)
+![Backup Import Could Not Continue lists a missing Reception Desktop with a Supplier association and a changed Workshop Laptop with a Lifecycle record.](screenshots/protected-import.png)
 
-*Both conflicts appear in the same rejection. Keep the original backup and review the file and mounting choices before starting again.*
+*This separate import would omit a protected desktop and change a protected laptop. Both conflicts stop replacement. Keep the original backup and review the file and mounting choices.*
 
 | What You See | What To Check |
 | --- | --- |

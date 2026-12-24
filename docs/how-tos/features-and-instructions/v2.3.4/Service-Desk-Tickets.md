@@ -18,6 +18,8 @@ For example, Morgan asks how to set up workshop email without choosing a laptop.
 
 IT staff with **Service Desk Edit** can also open **IT Service Desk → Create Ticket**, choose **General IT Request** and select an active Staff member as **Requester**. The ticket records the requester separately from the IT user who created it. If the Staff member has no active linked login at creation, the request stays IT-only; adding a login later does not expose it.
 
+These fictional installations number their tickets independently. Several examples start at SD-0001. Check the requester, equipment and subject with the number. For one continuous case, follow Alex’s SD-0048 in the linked support guide.
+
 ![Create Ticket in My Tickets showing General IT Request, subject, description and an optional attachment without equipment fields.](../v2.3.2/screenshots/general-it-requests/personal-request-desktop-light.png)
 
 *Use General IT Request for questions or help that do not need an equipment record.*
@@ -62,7 +64,7 @@ Keep the reference shown after you submit. A new personal or Department request 
 
 ![My Tickets showing reference SD-0001 linked to the fictional Reception PC, marked Open, Medium and Unassigned.](../v2.3.2/screenshots/employee-saved-equipment-ticket-desktop-light.png)
 
-*The saved request has one ticket reference and starts Open, Medium and Unassigned. My Tickets follows Alex’s eligible current equipment access.*
+*Alex Reader’s personal Reception-PC request starts Open, Medium and Unassigned. My Tickets follows Alex’s current access.*
 
 ![Create Ticket warns that the original equipment is no longer available and asks for another Device or IT Asset. Create Ticket is unavailable while no replacement is selected.](../v2.3.2/screenshots/employee-stale-equipment-ticket-replacement-desktop-light.png)
 
@@ -94,11 +96,7 @@ A physical return, reassignment, write-off or reissue ends the previous employee
 
 ![Employee Department Tickets showing Shared With My Department and Created By beneath the requester’s name in the Requester column.](../v2.3.3/screenshots/department-tickets-with-creator.png)
 
-*Department Tickets shows the current shared requests for the selected Department. Created By identifies who recorded the ticket.*
-
-![Department Tickets with All Tickets selected, a named technician, an unread badge and Created By beneath the requester’s name in the Requester column.](../v2.3.3/screenshots/department-ticket-assigned-unread.png)
-
-*An In Progress ticket can show both its assigned technician and unread replies. Created By identifies who recorded it.*
+*Morgan Reed’s Purchasing desktop request concerns a shared Reception-PC. The ticket starts Open and Unassigned. Created By identifies who recorded it.*
 
 In a ticket list or **Overview**, **Created By** is the person who opened the ticket. **Requester** is separate and may name someone else. A photograph, when available, belongs to the person beside it. Names remain visible; initials are used when no eligible photograph is available.
 
@@ -122,15 +120,19 @@ If your Department membership or equipment custody changes, the same existing ac
 
 *The sidebar and tab count tickets with unread replies. The badge by the ticket tells you how many replies on that ticket are unread.*
 
-![Employee Ticket Details Overview with an unread badge still visible on Updates.](../v2.3.3/screenshots/employee-overview-retains-unread.png)
+![Morgan Reed’s Overview for SD-0001 on Reception-PC, with Hardware / Physical Damage selected and one unread reply on Updates.](screenshots/display-fault-employee.png)
 
-*Opening Overview does not acknowledge an unread reply. The badge stays on Updates.*
+*Morgan reported a flickering display on the shared Purchasing desktop. Opening Overview leaves the technician’s reply unread. The badge stays on Updates.*
 
 ![Employee Updates showing a technician’s question and the Reply To IT field.](../v2.3.3/screenshots/employee-updates-it-question.png)
 
 *Opening Updates marks this employee’s successfully loaded replies as read. Other eligible accounts keep their own unread state.*
 
-A later IT reply creates a new unread state for Alex even though he previously acknowledged Updates. Counts follow current eligible tickets and each account’s read receipts.
+![Department Tickets with All Tickets selected, a named technician, an unread badge and Created By beneath the requester’s name in the Requester column.](../v2.3.3/screenshots/department-ticket-assigned-unread.png)
+
+*Compare this assigned request with the Open example. All Tickets includes In Progress requests. This viewer still has an unread update. Created By still identifies who opened it.*
+
+A later IT reply gives Morgan a new unread badge even after Morgan has read Updates. Counts follow current eligible tickets and each account’s read receipts.
 
 ## Reply To IT Or Reopen A Ticket
 
@@ -148,17 +150,17 @@ Switching between the ticket tabs keeps your unsent reply and selected attachmen
 
 If **Send Reply** is rejected because the ticket has since closed, review its current details and reopen it before retrying. If a file is rejected, choose a valid file or send the reply without it.
 
-![Employee Updates showing a technician’s question and the Reply To IT field.](../v2.3.3/screenshots/employee-updates-it-question.png)
-
-*Updates shows the shared conversation and the reply form for an active ticket.*
-
 ![Employee Updates showing the sent reply, a fictional text attachment and Reply To IT.](../v2.3.3/screenshots/employee-ticket-updates-current.png)
 
-*The reply and attachment are available to the current permitted Department audience. Reply To IT remains available on this active ticket.*
+*In this separate attachment example, Morgan has sent a reply with display-note.txt. Eligible Department members can see both. Reply To IT remains available while the ticket is active.*
+
+![Employee Updates showing a technician’s question and the Reply To IT field.](../v2.3.3/screenshots/employee-updates-it-question.png)
+
+*In the earlier example about unread replies, the technician asks about the external display. Use Reply To IT to answer.*
 
 ![Closed ticket Updates showing a rejected reply in red and Reopen Ticket in place of the reply form.](../v2.3.3/screenshots/employee-closed-ticket-stale-reply.png)
 
-*The technician closed the ticket while the employee was writing. The attempted reply was rejected; choose Reopen Ticket to continue the conversation.*
+*In a separate exercise, Morgan asked IT to check the display and cable. The technician replaced the cable and closed the ticket while Morgan was writing a reply. The reply was rejected. Choose Reopen Ticket if the problem continues.*
 
 ![Reopened ticket History showing its earlier assignment, update and closure, followed by the reopen.](../v2.3.3/screenshots/employee-reopened-ticket-retained-history.png)
 
@@ -174,7 +176,7 @@ If **Send Reply** is rejected because the ticket has since closed, review its cu
 
 ![A Department ticket opened from an email link after the employee signs in.](../../../development-handovers/evidence/service-desk-notifications/department-email-link.png)
 
-*A signed-in Department member sees the ticket in the Department Tickets view. Access follows the current equipment assignment and membership.*
+*The email link here opens a different Department request about a Reception Printer. Access depends on current membership and equipment access.*
 
 ## Who Can See A Ticket?
 
@@ -245,11 +247,11 @@ Authorised technicians use **IT → Service Desk** with effective **Service Desk
 
 ![Service Desk Ticket Queue showing two new fictional tickets with one unread original request each and Created By beneath the requester’s name in the Requester column.](../v2.3.3/screenshots/it-queue-unread-original-requests-current.png)
 
-*Each new request adds one unread item to its ticket. An attachment to that request does not count as a separate unread item.*
+*In this two-request queue, each new request adds one unread item. An attachment does not count as another reply.*
 
 ![IT Ticket Updates for Reception-PC showing the original request, a staff-visible update with a text file, and a separate internal IT note.](../v2.3.3/screenshots/it-ticket-updates-original-visible-file-internal-note.png)
 
-*Updates keeps employee-visible replies and attachments separate from internal notes. The original request remains in the conversation.*
+*In this separate example, the technician shares display-check.txt with the employee. Only IT can see the note about trying another cable.*
 
 For example, Alex raises a laptop ticket. Sam and Dave can both read that equipment's tickets. Each sees one unread item. When Sam reads Updates, Sam's original-request indicator clears; Dave's remains until Dave reads it. If Dave raises a separate ticket, it creates an original-request unread item for Sam, but none for Dave. Internal IT notes are eligible only in authorised IT views; employee indicators retain their existing reply-only behaviour described in [Recognise And Read New Replies](#recognise-and-read-new-replies).
 
@@ -263,13 +265,13 @@ Each request checks current permissions, equipment features and custody. Ask an 
 
 For an IT Asset ticket, the ticket heading combines its name and recorded category when both are available. **Equipment & Requester** in the IT view and **Linked Equipment** in the employee view show **Equipment Type** separately. If the category is missing, the heading uses the name alone and the separate field shows **Not Recorded**. Device tickets retain their existing equipment identification.
 
-![IT Service Desk ticket Overview for a fictional keyboard, with Keyboard in the Device / Asset header and as the separate Equipment Type.](../v2.3.1/screenshots/4d5a5f7-viewport/502-it-ticket-light-1440.png)
+![Ticket for Board showing Keyboard as the Equipment Type and Peripherals / Accessories as the Ticket Category.](screenshots/ticket-keyboard.png)
 
-*The IT ticket shows the asset's name and recorded category without changing its original link.*
+*For this separate keyboard request, Board is the asset name, Keyboard is the Equipment Type and Peripherals / Accessories is the Ticket Category.*
 
 In **Updates**, the original request shows its creator and each reply or note shows its own author. Current profile photographs appear only in ticket views you can already access. A former Staff Member is shown by name and initials. This does not make internal IT notes or attachments visible to employees.
 
-![Service Desk Updates showing the morgan.reed original request and a separate reply from the fictional IT owner, with the recorded author beside each.](../v2.3.1/screenshots/4d5a5f7-viewport/473-ticket-conversation-light-1440.png)
+![Service Desk Updates showing the morgan.reed original request and a separate reply from the fictional IT owner, with the recorded author beside each.](screenshots/ticket-authors.png)
 
 *Each conversation entry identifies its own author. A photograph never replaces the name.*
 
@@ -284,7 +286,7 @@ With **Service Desk Read** or **Edit**, open **IT → Service Desk**. The report
 
 ![Service Desk showing Current Workload, a Custom Date Range, activity totals and Technician Activity.](../../../development-handovers/evidence/milestone-01-service-desk-corrections/restored-populated-dates.png)
 
-*From and To select the reporting period for Service Desk Activity and Technician Activity. Current Workload remains live.*
+*In this separate report for 27 November 2026, Alex Morgan is a technician. Four tickets were created, two closures recorded and one ticket reopened. The average resolution time is one hour. Current Workload remains live.*
 
 ### What The Figures Count
 
@@ -309,7 +311,7 @@ For either IT ticket type, correct each invalid field beside its message. Keyboa
 
 ![Create Ticket with Equipment-Linked Ticket and the empty Ticket Category side by side, followed by Reception-PC, Subject, Description and Attachments.](../v2.3.2/screenshots/it-create-equipment-linked-ticket-desktop-light.png)
 
-*The integrated Create Ticket form starts with no category selected.*
+*This unsaved form has Reception-PC selected. For the printer example, select Printer-015 instead. Choose the category before saving.*
 
 If no authorised equipment is available, **Create Ticket** defaults to **General IT Request**. To report a problem against equipment, check the real record and your equipment access before reopening the form. A failed load is shown separately.
 
@@ -324,13 +326,13 @@ The ticket number and subject form the primary heading. **Device / Asset** appea
 
 If a colleague changes the ticket while a technician action is open, the application reloads the current details and shows a conflict message. Review the latest status or classification before trying again.
 
-![IT Ticket Details Overview showing a linked Device, creator and requester information, and the current footer actions.](../v2.3.3/screenshots/it-ticket-overview-linked-device.png)
+![Technician Overview for SD-0001 showing Hardware / Physical Damage, creator morgan, requester Morgan Reed and two unread items.](screenshots/display-fault-technician.png)
 
-*Overview shows the linked equipment and distinguishes who created the ticket from who requested help.*
+*This is the technician’s view of Morgan’s display fault from the unread reply example. Created By shows the account morgan. The requester is Morgan Reed. The two unread items are Morgan’s original request and reply.*
 
 ![Ticket History for Reception-PC showing attributed ticket events and a recorded attachment removal.](../v2.3.3/screenshots/it-ticket-history-lifecycle-and-file-removal.png)
 
-*History records who changed the ticket and removed an attachment. Removing a file does not erase the earlier ticket activity.*
+*In this separate example, History shows who removed display-inspection.txt and who closed the ticket. The earlier update remains.*
 
 ## Assign, Pause, Resolve Or Reopen A Ticket
 
@@ -369,7 +371,7 @@ Files must be genuine PNG, JPEG, PDF, TXT, DOCX or XLSX. Each file may be up to 
 
 ![Ticket Details on the Updates tab, with an internal draft in Add Ticket Update and Save & Close Window available.](../v2.3.2/screenshots/ticket-update-save-and-close-desktop-light.png)
 
-*Save the draft and close the ticket window with Save & Close Window.*
+*For this separate virtual machine request, Save & Close Window saves the draft and closes the window. The ticket stays open.*
 
 [Historical v2.2.2 Ticket Updates screenshot](../v2.2.2/screenshots/service-desk-ticket-updates.png) (previous Close Window label; not current instructions).
 
