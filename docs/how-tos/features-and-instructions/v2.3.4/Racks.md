@@ -53,15 +53,15 @@ Focus the elevation and use the keyboard to reach lower units, including **U1**.
 
 ![Read-only Rack Inventory with Training Rack, its 12U height, Training Equipment Room, 5 occupied numbered U, two mounted Devices and four accessories.](../v2.2/screenshots/batch-7a/racks-inventory.png)
 
-*Rack Inventory records enclosure dimensions and occupied numbered U across both faces.*
+*In this earlier Rack Inventory example, the Training Rack in the Training Equipment Room has five occupied numbered U across both faces.*
 
 ![Read-only Training Rack Front showing saved equipment and capacity without placement controls.](screenshots/training-rack-front.png)
 
-*Racks Read lets you inspect saved placements and available capacity without moving equipment.*
+*This separate example shows a Training Rack in the Server Room. With Racks Read, you can see the switch at U9 and the shelf at U6 on the front face.*
 
 ![Read-only Training Rack Rear showing the patch panel and right-hand 0U PDU.](screenshots/training-rack-rear.png)
 
-*The rear view identifies the patch panel and the right-hand rail as seen from this face.*
+*The rear of the same Server Room rack has a patch panel at U10 and a 0U PDU on the right-hand rail.*
 
 ## Choose How The Device Is Installed
 

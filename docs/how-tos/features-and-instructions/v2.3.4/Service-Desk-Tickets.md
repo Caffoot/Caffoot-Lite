@@ -263,9 +263,9 @@ Each request checks current permissions, equipment features and custody. Ask an 
 
 For an IT Asset ticket, the ticket heading combines its name and recorded category when both are available. **Equipment & Requester** in the IT view and **Linked Equipment** in the employee view show **Equipment Type** separately. If the category is missing, the heading uses the name alone and the separate field shows **Not Recorded**. Device tickets retain their existing equipment identification.
 
-![IT ticket for Board with Keyboard shown as the equipment type.](screenshots/ticket-keyboard.png)
+![Ticket for Board showing Keyboard as the Equipment Type and Peripherals / Accessories as the Ticket Category.](screenshots/ticket-keyboard.png)
 
-*The ticket shows the asset’s name and its recorded category together.*
+*The heading shows the asset’s name and equipment type together. Ticket Category describes the type of support request.*
 
 In **Updates**, the original request shows its creator and each reply or note shows its own author. Current profile photographs appear only in ticket views you can already access. A former Staff Member is shown by name and initials. This does not make internal IT notes or attachments visible to employees.
 

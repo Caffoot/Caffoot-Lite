@@ -88,9 +88,9 @@ With the required Devices access:
 
 **No stock categories recorded.**, **No equipment is physically held.** and **No Data For This Selection** describe different parts of the report. **No items below minimum or awaiting checks in this selection.** means no attention rows for that selection; it does not certify that every physical item has been inspected. Use All Categories and both permitted reporting periods when investigating missing activity. The category/period selectors refresh reporting; there is no reporting Save or Cancel and they make no stock changes. A failed load is not a zero-stock result.
 
-![Read-only Stock Inventory showing USB Keyboard details, 50 physically held and eight Ready, and View Details for the registered Device.](screenshots/keyboard-read-only.png)
+![Read-only USB Keyboard details showing 50 held and eight ready, followed by a separate table of registered Devices.](screenshots/keyboard-read-only.png)
 
-*Read-only viewers can inspect the balances and the registered Device without seeing updates or preparation controls.*
+*The keyboard balances are read-only. The separate Registered Devices In Stock History table lists AST-LAP-014, a laptop unrelated to the keyboards.*
 
 ## Configure An Optional Minimum Stock Level
 
@@ -130,11 +130,11 @@ Read-only access offers no stock-changing controls. Changing a feature switch or
 
 *The viewer sees the same totals for All Categories, including the three units ready to issue.*
 
-![Restricted Held Stock Classification and a Low Stock warning with View Details.](screenshots/stock-restricted-classification.png)
+![Restricted Held Stock Classification, a Low Stock warning with View Details and the Stock Movements chart.](screenshots/stock-restricted-classification.png)
 
 *The Device breakdown is hidden. The viewer can still open the stock item from the warning.*
 
-![Stock Movements and permitted Recent Activity for an IT Assets-only viewer.](screenshots/stock-restricted-activity.png)
+![Recent Activity showing six entries available to an IT Assets-only viewer.](screenshots/stock-restricted-activity.png)
 
 *Recent Activity shows the entries this viewer can inspect. Individual Device details remain private.*
 

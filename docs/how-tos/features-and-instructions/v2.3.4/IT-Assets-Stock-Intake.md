@@ -141,9 +141,9 @@ The receiving form requires Model / Description (up to 120 characters), a recogn
 
 You cannot edit shared specifications or change how this stock is tracked from this screen. Correct a supported movement quantity through its specialised workflow and a Supplier association through Receipt History; ask your administrator to review other mistakes and give them the receipt reference.
 
-![Read-only Stock Inventory showing USB Keyboard details, 50 physically held and eight Ready, and View Details for the registered Device.](screenshots/keyboard-read-only.png)
+![Read-only USB Keyboard details showing 50 held and eight ready, followed by a separate table of registered Devices.](screenshots/keyboard-read-only.png)
 
-*Read-only viewers can inspect the balances and the registered Device without seeing updates or preparation controls.*
+*The keyboard balances are read-only. The separate Registered Devices In Stock History table lists AST-LAP-014, a laptop unrelated to the keyboards.*
 
 ![Stock Inventory showing two held laptops and AST-LAP-014 listed separately under Registered Devices In Stock History.](../v2.3.3/screenshots/journey-registered-laptop-two-held.png)
 

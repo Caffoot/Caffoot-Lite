@@ -112,7 +112,7 @@ To turn off Lifecycle, return to the card, switch it off and confirm. The Lifecy
 
 ![Lifecycle Settings with separate warranty and replacement warnings set to 90 days.](screenshots/lifecycle-warnings.png)
 
-*Set each warning period independently. The lifespan below each Device type is measured in years.*
+*Set each warning period independently. Each Device type's lifespan is measured in years.*
 
 ![Device lifespans with Save Settings and Cancel at the end of the form.](screenshots/lifecycle-lifespans.png)
 
