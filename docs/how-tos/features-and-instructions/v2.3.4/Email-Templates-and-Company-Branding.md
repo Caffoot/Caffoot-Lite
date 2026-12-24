@@ -2,6 +2,8 @@
 
 Use **Email Templates** to change the words and formatting in seven Service Desk notifications and three account and security emails. Use **Company Branding** to give supported emails a shared company name, colours, footer and optional logo. Changing wording never changes notification events, recipients, access rules or required system-managed ticket/security details. [Approved Service Desk events and recipients](Service-Desk-Administration.md#check-which-service-desk-emails-are-sent)
 
+[Set up outgoing email](#configure-outgoing-email-smtp) · [Try the Ticket Created example](#edit-and-publish-ticket-created) · [Change the logo](#upload-replace-or-remove-a-logo) · [Send a test](#send-a-test-through-your-smtp-service)
+
 When validation identifies a particular subject, body, recipient or branding entry, correct the field or related group before trying again. The live preview uses the same validation wording without moving your focus. Other save and delivery failures remain separate. Saving a draft still does not publish it.
 
 ## Configure Outgoing Email (SMTP)
@@ -151,6 +153,8 @@ For the sign-in and recovery steps, see [Roles, Section Permissions And MFA](Rol
 5. If the logo is rejected, check the format, file size and image dimensions. The maximum image size is 16,777,216 pixels in total. Renaming a different image format to `.png` or `.jpg` will not change its contents. Try exporting a new PNG or JPEG from your image editor and choose it again.
 
 ![Maplebrook’s fictional PNG logo in the shared branding preview, displayed at 180 by 72 pixels.](../v2.3.2/screenshots/email-company-branding-logo-desktop-light.png)
+
+*Use the preview to check how the logo sits with your company colours before saving.*
 
 ## Send A Test Through Your SMTP Service
 

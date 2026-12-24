@@ -1,6 +1,10 @@
 # Supplier Management
 
-Suppliers holds the companies your organisation buys from. A company can have several offices and contacts, one shared company address and separate notes about the company or individual people. Supplier access is independent of Devices and IT Assets. Open **Purchasing → Suppliers** from the workspace sidebar. Supplier Details provides **Overview**, **Locations**, **Contacts** and **Notes & Issues**. If you can read an enabled equipment section, **Supplied Equipment** and the **Supplier Equipment** Overview metric also appear. See [Supplier Issues And Purchasing](Supplier-Issues-and-Purchasing.md) for the tracked Issues workflow.
+Open **Purchasing → Suppliers** in the sidebar. [Search for the company](#find-a-supplier) before you [add a Supplier](#add-and-correct-a-supplier). If the company has a second office, [add a location](#manage-locations-and-the-company-address) to the same record. You can keep one shared company address and [several contacts](#manage-contacts).
+
+In Supplier Details, use **Overview**, **Locations**, **Contacts** and **Notes & Issues**. You can keep separate notes about the company and individual people. To follow a problem through to resolution, see [Supplier Issues And Purchasing](Supplier-Issues-and-Purchasing.md).
+
+Supplier access is independent of Devices and IT Assets. If you can read an enabled equipment section, you’ll also see **Supplied Equipment** and the **Supplier Equipment** figure on **Overview**.
 
 ## Enable Suppliers And Set Access
 
@@ -95,6 +99,8 @@ Initial categories include Hardware, Software, Licensing, Networking, Telecommun
 5. Review **Contacts At This Location**. The list includes company-wide people and people explicitly assigned to this location. Use a contact's name or **View** to open the same Contact Details record used elsewhere.
 
 ![Add Location with Training Office and a fictional Leeds address in the shared address layout.](../v2.3.2/screenshots/supplier-add-location-desktop-light.png)
+
+*Training Office is a location for the same Supplier. Check the Leeds address before choosing **Add Location**.*
 
 The current primary location is protected from individual permanent deletion. A location with contacts linked directly to it is also protected. See [Archive, Reactivate Or Delete](#archive-reactivate-or-delete).
 

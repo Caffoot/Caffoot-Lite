@@ -4,6 +4,8 @@
 
 Use **Receive Stock** when equipment actually arrives in your organisation's possession. A receipt records what arrived, how many units arrived, when they arrived, the purchasing Supplier if known, and the checks completed. **Stock Inventory** then shows what is physically held, what is ready to issue and what still needs attention.
 
+[Record the first delivery](#record-the-first-receipt) · [Receive more of the same item](#receive-more-of-an-existing-item) · [Finish the checks later](#complete-receipt-checks-later) · [Correct a mistake](#check-history-and-resolve-mistakes)
+
 Receiving ten computers does not create ten managed Devices or assign them to employees. A stock item describes equipment with the same common specification; a Device is the permanent record for one managed machine. To create that individual record from computer stock, use [Register A Device From Stock](Device-Stock-Registration-and-Reissue.md). To give equipment to someone, use [Issue Equipment or Reissue Existing Device](IT-Assets-Issue-Return-and-Write-Off.md).
 
 > To choose a Supplier or correct a saved receipt’s Supplier link, see [Equipment Supplier Integration](Equipment-Supplier-Integration.md#record-a-supplier-when-equipment-arrives).

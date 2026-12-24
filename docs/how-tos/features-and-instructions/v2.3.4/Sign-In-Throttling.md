@@ -2,6 +2,8 @@
 
 # Temporary Sign-In Restrictions — v2.3.4
 
+If you see **Sign-In Temporarily Restricted**, wait for the time shown before trying again. Using another browser with the same username and IP address won’t shorten the wait. You can [check how the time is worked out](#understand-the-wait) or [get help if you still cannot sign in](#troubleshoot-without-resetting-the-account).
+
 ## Sign In And Read The Feedback
 
 You need your existing Caffoot Lite username, password and any required authenticator. No administrator permission or special setting is needed to see sign-in feedback. An administrator creates your login; there is no public registration. MFA means multi-factor authentication: an authenticator code checks your identity alongside your password.

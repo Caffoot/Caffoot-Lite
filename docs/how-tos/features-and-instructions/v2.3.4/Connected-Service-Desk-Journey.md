@@ -1,95 +1,216 @@
-# A Connected Service Desk Example: Aster Services
+# Report A Laptop Problem And Follow Your Ticket
+
+<a id="a-connected-service-desk-example-aster-services"></a>
 
 <a id="a-connected-service-desk-example--aster-services"></a>
 
-At fictional **Aster Services**, **Alex Morgan** in **Accounts** uses laptop **AST-LAP-014**, issued by technician **Sam Taylor** in the [Connected Equipment Journey](Connected-Equipment-Journey.md). While the laptop is assigned to Alex, its display flickers after waking. The ticket number below is illustrative: use the number your installation actually returns.
+Alex wakes the laptop and the screen flickers. By the time Sam from IT comes over, it’s stopped.
 
-This example follows an equipment-linked ticket. For help not tied to equipment, follow [Raise A General IT Request](Service-Desk-Tickets.md#raise-a-general-it-request) instead.
+To report a problem like this, find your laptop in **My Equipment** and select **Report A Problem**. Once you send the report, you can use the ticket number to read IT’s reply and tell them whether the fix worked.
 
-## Prepare Access And Protect The Conversation
+[Report the problem](#find-your-laptop) · [Pick up the ticket in IT](#pick-up-the-ticket-in-it) · [Reply to IT](#reply-to-it) · [Reopen the ticket](#if-the-problem-comes-back)
 
-Alex needs an enabled sign-in account linked to an active Staff Member record, AST-LAP-014 currently assigned to Alex, and Devices enabled. Alex completes any required MFA; no general Devices, directory or Service Desk grant is needed for this employee view. Sam needs **Service Desk Edit**, effective **Devices Read**, Devices enabled and the required enrolled MFA to work on this Device ticket. Job title, Department membership and the IT Staff role name do not give Sam access by themselves.
+In this example, Alex Morgan works in Accounts at the fictional Aster Services. Sam Taylor issued laptop **AST-LAP-014** to Alex in the [Connected Equipment Journey](Connected-Equipment-Journey.md). Use your own equipment and ticket number as you follow along.
 
-An administrator separately configures SMTP and **IT Support Email Address** for new employee-ticket alerts. Account-based notification recipients need verified saved addresses and current ticket access. Neither a missing email nor a failed delivery removes a saved ticket. [Access and notification checks](Service-Desk-Administration.md) · [SMTP setup](Email-Templates-and-Company-Branding.md#configure-outgoing-email-smtp)
+If you need help with something unrelated to equipment, [raise a General IT Request](Service-Desk-Tickets.md#raise-a-general-it-request).
 
-Use a factual problem description and a harmless sample file only if needed. Never include passwords, MFA/recovery codes, personal records or sensitive screenshots. Internal technical observations belong in an internal IT note. If following this example with Department equipment, first read the confidentiality warning: Departments that share the Device now, or are added to the same assignment later, may see reports, replies and files that employees are allowed to view. All Departments are equal; there is no private primary Department.
+<a id="prepare-access-and-protect-the-conversation"></a>
 
-## 1. Identify The Equipment
+<a id="1-identify-the-equipment"></a>
 
-1. Alex signs in and opens **My Equipment** from the employee navigation, or **My Account → Overview → Open My Equipment**.
-2. Under **Assigned To Me**, find AST-LAP-014. Use **Search Equipment** or **Details** if necessary to distinguish it from another laptop.
-3. If it is absent, stop the request and ask IT to check Alex's account link and actual assignment. Do not choose someone else's equipment as a substitute.
+## Find Your Laptop
 
-Expected result: Alex sees permitted equipment information, without gaining general inventory or earlier-holder access. Shared Department equipment instead appears under **Shared With My Department**. [My Equipment](Device-Assignments-and-My-Equipment.md#my-equipment)
+You’ll need an enabled account linked to your active Staff Member record. IT must have enabled **Devices** and assigned the laptop to you. You don’t need general access to Devices, the staff directory or Service Desk.
 
-## 2. Open Report A Problem
+1. Sign in and complete any required multi-factor authentication (MFA).
+2. Open **Workspace → My Equipment** in the sidebar or go to **My Account → Overview → Open My Equipment**.
+3. Look under **Assigned To Me**. Alex finds **AST-LAP-014**. If two laptops look alike, use **Search Equipment** or open **Details** to check which is yours.
 
-1. On the AST-LAP-014 row select **Report A Problem**.
-2. In **Create Ticket**, check the preselected **Device / Asset**. The action uses the same form as **My Tickets → Create Ticket**.
-3. If you can no longer report a problem for the equipment, ask IT to check the assignment before you reopen the form. **Cancel**, the header close button or Escape leaves without creating a ticket. If prompted, choose whether to keep editing or discard the draft.
+**Can’t find it?** Check **Shared With My Department** for shared equipment. If the laptop is missing, stop and ask IT to check your account link and the assignment. Don’t choose someone else’s laptop. You can only see the equipment details your assignment allows. [See what appears in My Equipment](Device-Assignments-and-My-Equipment.md#my-equipment).
 
-Expected result: the form identifies the intended laptop. For a Department Device or its explicitly associated outstanding accessory, the warning appears before entering report details and files. [Create form and shared warning](Service-Desk-Tickets.md#raise-a-support-request)
+<a id="2-open-report-a-problem"></a>
 
-## 3. Submit A Support Request
+## Start A Ticket And Check Who Can See It
 
-1. Select a suitable **Ticket Category**; use **Other / Not Listed** if no current category fits. The category starts empty. This hardware problem does not need Affected Software. For a **Software / Applications** request about an eligible Laptop or Workstation PC, that optional picker offers recorded applications and **Other / Not Listed**.
-2. Enter **Subject:** `AST-LAP-014 display flickers after waking`. In **Description**, write: `After waking the laptop, the display flickers for about a minute. It started this morning and happens on battery and mains power.` Employee limits are 120 and 3,000 characters respectively.
-3. If needed, use **Attachment (Optional)** for a genuine PNG, JPEG, PDF, TXT, DOCX or XLSX, up to 10 MB per file and 100 MB retained per ticket. Keep confidential content out of it.
-4. Choose **Create Ticket** and retain the returned reference, for example `SD-0048`. If validation rejects a field/file, correct it; ticket and original attachment save together. If you lose your connection and are not sure the ticket was saved, look for it before submitting another.
+![My Equipment lists AST-LAP-014 and an optical mouse under Assigned To Me. Each row has its own Report A Problem button.](../v2.3.3/screenshots/journey-alex-my-equipment-current.png)
 
-Expected result: a saved **Open**, **Medium**, **Unassigned** ticket appears in **My Tickets** for this personal assignment. A shared request appears in **Department Tickets**, including for its creator. **Open** is the initial status filter; use **Clear Filters** when locating other statuses. Ticket creation remains available outside Working Hours. [Find and review tickets](Service-Desk-Tickets.md#find-and-review-your-tickets)
+*Both rows have a **Report A Problem** button. Alex uses the one beside **AST-LAP-014**.*
 
-## 4. Understand The IT Notification
+1. On the laptop’s row, select **Report A Problem**.
+2. In **Create Ticket**, check that **Ticket Type** is **Equipment-Linked Ticket** and **Device / Asset** shows the right laptop. Starting from **My Tickets → Create Ticket** opens the same form, but you choose the equipment yourself.
 
-After successful employee-facing creation, Caffoot Lite can queue **Ticket Created** to the configured single IT support mailbox. The alert contains the reference, initial Open status and authenticated IT ticket link, not Alex's subject, description or attachments. Sam signs in with the required permissions to open it. The link itself grants no access.
+**Using shared equipment?** Read **Department Ticket — Confidentiality Warning** before you type or attach anything. You’ll see it for a shared Device or an accessory that’s still on loan and explicitly linked to that Device. Authorised staff in every Department sharing that Device can see the report, employee-visible replies and permitted files. This includes Departments added later to the same assignment. All these Departments have equal access. There’s no private primary Department.
 
-If SMTP is unavailable or the mailbox is blank, Sam can still find the saved ticket in the queue. An IT-created ticket does not send this new-ticket alert. A successful SMTP test only establishes acceptance of that test for sending; it does not verify Alex's saved address or prove account recovery eligibility. [Notification events and recipients](Service-Desk-Administration.md#check-which-service-desk-emails-are-sent)
+Keep passwords, MFA codes, recovery codes, personal records and sensitive screenshots out of tickets and files. IT staff should put private technical observations in a separate internal note.
 
-## 5. Open And Assign The Ticket
+If the laptop becomes unavailable, ask IT to check the assignment before opening the form again.
 
-1. Sam signs in with MFA and opens **IT → Service Desk → Ticket Queue**. Search the reference in **Search Tickets**; use **Clear Filters** for the default Open queue or **Status → All Tickets** for other statuses.
-2. Select the reference or **Open Details**. Review **Overview** for the actual problem and equipment.
-3. Choose **Assign Ticket**, select Sam in **Assign To**, and confirm **Assign Ticket**. **Cancel** makes no assignment. A rejected/stale action requires checking the latest ticket and permissions before retrying.
+**Changed your mind?** To leave without creating a ticket, select **Cancel**, use the close button at the top or press **Escape**. If asked, choose **Keep Editing** to return to the draft or **Discard Changes** to leave.
 
-Expected result: the same ticket becomes **In Progress** and assigned to Sam. Self-assignment generates no assignment email. Assignment is not a **Work Started** action: the report waits for genuine support work. [Technician actions](Service-Desk-Tickets.md#assign-pause-resolve-or-reopen-a-ticket)
+[See the form and the shared equipment warning](Service-Desk-Tickets.md#raise-a-support-request).
 
-## 6. Record The Support Update
+<a id="3-submit-a-support-request"></a>
 
-1. After performing an appropriate real diagnostic step, Sam opens **Updates → Add Ticket Update**.
-2. Enter a factual message such as `I checked the external display connection. Please tell me whether the built-in screen still flickers after the next wake.` Select **Make Update Visible To Employee** deliberately, then select the orange **Save & Close Window** button to save the update and close the window.
-3. Reopen the ticket to check the saved update. Keep sensitive diagnostics in a separate note with that visibility box clear. Files inherit their parent update's visibility. An internal note is never an employee notification or employee unread reply; authorised IT accounts can count other technicians’ internal notes.
+## Tell IT What Happened
 
-Expected result: Alex can read the visible update; an eligible verified Alex account may receive **Ticket Update** email. The first support update that qualifies counts once towards Sam's **Work Started** total. Further updates on the same attempt do not increase that total. [Updates and attachment safeguards](Service-Desk-Tickets.md#add-a-note-share-an-update-or-manage-files)
+Sam needs to know when the flicker starts and how long it lasts. Alex can describe both without guessing what’s broken.
 
-## 7. Read The Reply And Respond
+1. Choose a **Ticket Category**. It starts blank. Alex chooses **Hardware / Physical Damage**. If no category fits, choose **Other / Not Listed**. [Reporting a software problem?](#if-the-problem-is-with-an-application)
+2. Enter a **Subject** of up to 120 characters. Alex writes *AST-LAP-014 display flickers after waking*.
+3. In **Description**, use up to 3,000 characters. Alex writes *After waking the laptop, the display flickers for about a minute. It started this morning and happens on battery and mains power.*
+4. Alex skips **Attachment (Optional)**. If a file helps, attach a genuine PNG, JPEG, PDF, TXT, DOCX or XLSX file. The limit is 10 MB per file and 100 MB for all files kept on the ticket. Use only a harmless sample if you’re following the example.
+5. Select **Create Ticket**. You can do this outside **Working Hours**. Keep the number in the confirmation. Alex gets **SD-0048**.
 
-1. Alex sees an unread-ticket number by **My Tickets**, the applicable tab, and an unread-reply count by the ticket reference. The menu and tab badges count tickets with unread replies. The badge beside a ticket counts its unread replies, independently of list filters and pages.
-2. Open the ticket. **Overview** and **History** leave unread replies unread. Select **Updates** and read the successfully loaded conversation. Only the replies loaded in that view are marked as read, and only for Alex.
-3. In **Reply To IT**, enter `The built-in screen still flickers after waking with the external cable disconnected`, then choose **Send Reply**. An eligible current assignee can receive the Employee Reply alert.
+![Create Ticket with AST-LAP-014 selected, Hardware / Physical Damage chosen and Alex’s description of the flicker filled in.](screenshots/alex-report-laptop-problem.png)
 
-Expected result: Alex's acknowledged counts clear; Sam and any other authorised account retain their own independent read state. If the conversation fails to load, nothing is marked as read. Replies that arrive after the conversation loads remain unread until you open **Updates** again. Your own replies do not count as unread. If the ticket closed meanwhile, reopen it before an employee reply/file can be added. [Unread behaviour](Service-Desk-Tickets.md#recognise-and-read-new-replies)
+*The laptop is already selected. Alex tells Sam the screen flickers on both battery and mains power.*
 
-## 8. Resolve With A Visible Note
+The ticket starts **Open**, with **Medium** priority and **Unassigned** under **Assigned To**. Alex finds it in **My Tickets**. Shared equipment tickets appear in **Department Tickets**, even when you raised them yourself. Each tab starts with **Open** selected. Choose **Clear Filters** to see all statuses, then enter the number in **Search Tickets**.
 
-1. After the actual repair and checks, Sam opens the ticket and chooses **Close Ticket**. If it is On Hold, first use **Resume Ticket** to restore its previous Open/In Progress status.
-2. In **Resolution Note**, enter a clear explanation of the work that you can share with the employee, for example `Replaced the faulty display cable and checked three wake cycles with Alex; no flicker returned.` Do not record a repair that did not happen.
-3. Confirm **Close Ticket**. **Cancel** leaves it open; an empty resolution note is rejected.
+**Did it save?** The ticket and its original attachment save together. If the form rejects the request, correct the highlighted field or replace or remove the rejected file. If you lose the connection, [check your tickets](Service-Desk-Tickets.md#find-and-review-your-tickets) before submitting again.
 
-Expected result: status becomes **Closed**. The note is employee-visible, retained with this closure attempt and eligible for the closure notification. The actual closer receives **Tickets Closed** credit; Sam's earlier Work Started remains one. If closing is the first action that qualifies as support work, the required visible resolution note can count towards both totals for the technician. There is no need to add a separate update. [Working-time rules](Service-Desk-Administration.md#understand-working-time-measurements)
+Waiting for IT? [See how to read and answer a reply](#reply-to-it).
 
-## 9. Reopen If The Problem Returns
+<a id="5-open-and-assign-the-ticket"></a>
 
-1. While Alex still has eligible access, open the Closed ticket and choose **Reopen Ticket**, then confirm. **Cancel** keeps it Closed.
-2. Review its **Open** status, retained technician and earlier resolution note/history. Use **Updates → Reply To IT → Send Reply** to describe the returning problem.
-3. Sam finds it in the shared queue; reopening may notify the retained technician if still eligible. The next update that qualifies as support work, or closing the ticket directly, can count towards **Work Started** for the new attempt. Reopening alone does not count as work started.
+## Pick Up The Ticket In IT
 
-Expected result: one ticket number, with a fresh resolution attempt and earlier completed measurements preserved. After the equipment later leaves Alex's physical custody in the equipment journey, Alex and a new holder do not inherit employee access to each other's earlier-custody conversation. Authorised IT retain it. [Mandatory handover explanation](Service-Desk-Administration.md#what-happens-to-service-desk-tickets-when-equipment-changes-hands)
+Sam can pick up the ticket even if [the email alert](#who-gets-an-email) never arrives. To work on this laptop ticket, Sam needs MFA enrolment, **Service Desk Edit** and at least **Devices Read**. **Devices** must be enabled. Check your effective permissions, as a job title, Department or the **IT Staff** role name alone won’t give you access.
 
-## 10. Review Reporting And Recorded History
+1. Sign in with MFA and open **IT → Service Desk → Ticket Queue**.
+2. In the IT queue, **Clear Filters** restores the default **Open** list. For other statuses, choose **Status → All Tickets**. Enter the number in **Search Tickets**.
+3. Select **SD-0048** or **Open Details**. Check the problem and laptop on **Overview**.
+4. Select **Assign Ticket**. To take the ticket yourself, choose your own account in **Assign To** and confirm with **Assign Ticket**. **Cancel** leaves the assignment unchanged.
 
-1. Sam uses **Service Desk Activity → Reporting Period** for the equipment Sam has permission to see. **Current Workload** stays live while period counts use the configured installation time zone.
-2. One creation, closure, reopening, second closure and second reopening within the period gives **1 Tickets Created**, **2 Closure Events**, **2 Tickets Reopened**, and current status Open. It is still one unique ticket. **Technician Activity → Work Started / Tickets Closed** credits the technician who started or closed each attempt, regardless of who was assigned the ticket.
-3. Read **Average Resolution Time** as eligible working time, excluding holds and exclusions. If there are no completed closures in the selected reporting period, a dash is displayed; a genuine zero displays **0h 0m**; an incomplete measurement, including one missing time zone history, is unavailable. Missing/invalid TZ leaves ordinary ticket operations available.
-4. Review ticket **History** for attributed permitted changes and **Updates** for the conversation. The separate application **Audit Trail** records the administrative and inventory changes it supports, not every ticket conversation or application action. A JSON audit export cannot restore an installation.
+![Assign Ticket for SD-0048 with sam.taylor selected in Assign To and the ticket still Open.](screenshots/sam-assign-ticket.png)
 
-[Reporting Examples](Service-Desk-Tickets.md#what-the-figures-count) · [Audit Trail Coverage](Audit-Trail.md#check-recording-coverage) · [User Guides](README.md)
+*Sam selects **sam.taylor**. The ticket stays **Open** until Sam confirms with **Assign Ticket**.*
+
+The ticket now shows **In Progress** with Sam under **Assigned To**. If the action fails or someone has changed the ticket, check the latest details and your permissions before trying again. [Check technician access](Service-Desk-Administration.md).
+
+<a id="6-record-the-support-update"></a>
+
+## Ask Alex To Check The Screen
+
+Sam checks the external display connection. Only Alex has seen the flicker so far.
+
+1. Open **Updates**. Under **Add Ticket Update**, type your message in **Update**. Sam writes *I checked the external display connection. Next time you wake the laptop, does the built-in screen still flicker with the external display cable disconnected?*
+2. Tick **Make Update Visible To Employee** so Alex can read it. Any files you attach have the same visibility as the message.
+3. Select the orange **Save & Close Window** button. Find the ticket under **In Progress** and check the saved message in **Updates**.
+
+![Sam’s question on SD-0048 with Make Update Visible To Employee ticked and Save & Close Window available.](screenshots/sam-share-ticket-update.png)
+
+*With the box ticked, Alex can read the question. **Save & Close Window** saves the message and leaves the ticket **In Progress**.*
+
+**Need to make a private note?** Write it separately and leave **Make Update Visible To Employee** unticked. This is the default. An internal note doesn’t email Alex or count as an unread reply for Alex. It can count as unread for other authorised technicians.
+
+[Check who can read an update or download a file](Service-Desk-Tickets.md#add-a-note-share-an-update-or-manage-files).
+
+<a id="7-read-the-reply-and-respond"></a>
+
+## Reply To IT
+
+Alex spots a number beside **My Tickets**. The sidebar and tab numbers count tickets with unread replies across all pages and filters. The number beside **SD-0048** counts unread replies on that ticket.
+
+1. Open **My Tickets**. If the list still shows only **Open** tickets, select **Clear Filters**. Sam has already moved this one to **In Progress**.
+2. Select the ticket number, then **Updates**. Reading **Overview** or **History** leaves the replies unread.
+3. In **Reply To IT**, Alex writes *The built-in screen still flickers after waking with the external cable disconnected.* Select **Send Reply**.
+
+![Alex’s Updates tab for SD-0048 shows Sam’s question above the answer in Reply To IT and the Send Reply button.](screenshots/alex-reply-to-it.png)
+
+*Alex can read Sam’s question while writing the answer. **Send Reply** keeps both messages on the same ticket.*
+
+Only the replies that load successfully in **Updates** are marked as read for you. Your own replies don’t count. Sam and other readers keep their own counts. If the conversation fails to load, nothing is marked as read. If the badge doesn’t clear or a new reply arrives, open **Updates** again.
+
+If the ticket has closed and you still need help, [reopen it](#if-the-problem-comes-back) before replying or adding a file. [More about unread replies](Service-Desk-Tickets.md#recognise-and-read-new-replies).
+
+<a id="8-resolve-with-a-visible-note"></a>
+
+## Close The Ticket And Explain The Fix
+
+Sam finds a faulty display cable and replaces it. Alex wakes the laptop three times. The screen stays steady.
+
+1. Open the ticket. If it’s **On Hold**, select **Resume Ticket** and confirm. The ticket returns to its previous status, **Open** or **In Progress**.
+2. Select **Close Ticket**. The employee can read the **Resolution Note**, so describe only the work you actually did and what you checked.
+3. Sam enters *Replaced the faulty display cable and checked three wake cycles with Alex. No flicker returned.* You can’t leave the note blank.
+4. Confirm with **Close Ticket**. To leave the ticket open, select **Cancel** instead.
+
+![Close Ticket for SD-0048 with a Resolution Note about replacing the cable and testing the screen three times.](screenshots/sam-close-ticket.png)
+
+*Sam tells Alex which part was replaced and how they checked the fix. Alex can read the note once Sam selects **Close Ticket**.*
+
+The status changes to **Closed**. The ticket keeps the note with this repair, even if the problem comes back.
+
+<a id="9-reopen-if-the-problem-returns"></a>
+
+## If The Problem Comes Back
+
+While Alex still has access, the same ticket lets Sam see what’s already been tried.
+
+1. In **My Tickets**, choose **Ticket Status → Closed** and open **SD-0048**.
+2. Check the number before you go any further. In the employee view, there’s no confirmation step. To leave the ticket closed, select **Close Window**.
+3. Select **Reopen Ticket**. Check that the status is **Open** and Sam is still assigned. The previous note and **History** are still there.
+4. Open **Updates**, describe what’s happened in **Reply To IT** and select **Send Reply**. Sam can find the ticket in the shared queue again.
+
+If you’re reopening it from the IT queue, select **Reopen Ticket** and confirm, or select **Cancel** to leave it closed. [See the technician actions](Service-Desk-Tickets.md#assign-pause-resolve-or-reopen-a-ticket).
+
+**When the laptop changes hands**, Alex loses employee access to the old conversation. The next holder can’t read Alex’s ticket, and Alex can’t read the new holder’s tickets. Authorised IT staff keep the history. [Check how a handover affects access](Service-Desk-Administration.md#what-happens-to-service-desk-tickets-when-equipment-changes-hands).
+
+## If The Problem Is With An Application
+
+Alex didn’t need to name any software for a flickering screen. If you choose **Software / Applications** for an eligible Laptop or Workstation PC, **Affected Software (Optional)** lets you choose an application recorded on that Device. Choose **Other / Not Listed** if yours is missing, or leave the field blank.
+
+<a id="4-understand-the-it-notification"></a>
+
+## Who Gets An Email?
+
+A missing email or failed delivery doesn’t remove a saved ticket. Check the ticket in Caffoot Lite. An email link still requires you to sign in with the right access.
+
+| What Happens | Who Can Receive The Email |
+| --- | --- |
+| Alex creates the ticket | The single IT support mailbox can receive **Ticket Created** with the number, initial **Open** status and a link to the IT ticket. The subject, description and attached files stay out of this alert. Tickets created by IT don’t trigger it. |
+| Sam takes the ticket | There’s no email when you assign a ticket to yourself. |
+| Sam shares an update or closes the ticket | Alex can receive **Ticket Update** with the message or **Ticket Closed** with the resolution note. |
+| Alex replies or reopens the ticket | Sam can receive **Employee Reply** as the current technician and **Ticket Reopened** if still assigned and eligible. |
+
+For the first alert, an administrator must [set up outgoing email (SMTP)](Email-Templates-and-Company-Branding.md#configure-outgoing-email-smtp) and enter the **IT Support Email Address**. If SMTP is unavailable or the address is blank, use the queue.
+
+For emails sent to individual accounts, the recipient needs a verified email address saved on the account and current access to the ticket. A successful SMTP test only means the mail server accepted that test for sending. It doesn’t verify Alex’s address or show whether Alex can recover the account. [Check notification rules and recipients](Service-Desk-Administration.md#check-which-service-desk-emails-are-sent).
+
+<a id="10-review-reporting-and-recorded-history"></a>
+
+## How One Ticket Can Have Two Closures
+
+In **Service Desk Activity**, Sam chooses a **Reporting Period**. The report covers tickets Sam can see and uses the installation’s time zone. **Current Workload** always shows what’s outstanding now.
+
+Suppose Alex reports the fault, Sam closes the ticket and Alex reopens it. Sam closes it a second time and Alex reopens it again. Here’s how that one ticket counts if it all happens in the same period.
+
+| Tickets Created | Closure Events | Tickets Reopened | Current Status |
+| --- | --- | --- | --- |
+| 1 | 2 | 2 | Open |
+
+### Who Gets Credit For The Work?
+
+Under **Technician Activity**, the figures follow the people who did the work. Each attempt runs from creation or reopening to closure. Reopening keeps the earlier measurements.
+
+- **Work Started** counts the first new IT update in each attempt, whether internal or shared. Sam’s question counts once. Assignment, the move to **In Progress**, reopening and further updates in the same attempt don’t count.
+- **Tickets Closed** credits whoever closes the ticket. After the first repair, Sam has one start and one closure.
+- If you close a new or reopened ticket before anyone adds an IT update, the required visible resolution note counts for both totals. There’s no need to write a separate update.
+
+[See more reporting examples](Service-Desk-Tickets.md#what-the-figures-count).
+
+### What Does The Time Mean?
+
+**Average Resolution Time** uses working time for attempts closed during the period. It excludes time on hold, time outside working hours and excluded dates.
+
+- A dash with no closures means there’s nothing to average.
+- **0h 0m** can be a genuine result when no working time elapsed.
+- A dash with an explanation means at least one measurement is incomplete, for example because the time zone history is missing. The closure still counts.
+
+If the installation’s time zone (`TZ`) is missing or invalid, period reports and working-time calculations are unavailable. You can still use tickets and **Current Workload**. Ask your administrator to check the time zone. [Check how working time is measured](Service-Desk-Administration.md#understand-working-time-measurements).
+
+## Check The Ticket History
+
+**History** shows the changes you have permission to see, who made them and when. Open **Updates** to read the conversation. The separate **Audit Trail** covers specific administrative and inventory changes. It doesn’t record every action or copy every ticket conversation. A JSON audit export can’t restore an installation.
+
+[Check what the Audit Trail records](Audit-Trail.md#check-recording-coverage) · [Browse the user guides](README.md)

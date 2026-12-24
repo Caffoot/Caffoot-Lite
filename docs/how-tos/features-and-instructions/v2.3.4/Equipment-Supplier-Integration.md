@@ -2,6 +2,8 @@
 
 A purchasing Supplier is the company that provided equipment. A Manufacturer identifies who made it. For example, a laptop manufactured by Dell might be purchased from Northlight Technology Ltd. Record Dell under Manufacturer and Northlight Technology Ltd under Supplier.
 
+[Add a Supplier to one Device](#record-a-supplier-on-one-device) · [Record a purchase on receipt](#record-a-supplier-when-equipment-arrives) · [Check what a Supplier provided](#review-what-a-supplier-provided)
+
 ## Enable Suppliers And Check Access
 
 1. An administrator signs in using an authenticator and opens **Settings & Data → Optional Features**.

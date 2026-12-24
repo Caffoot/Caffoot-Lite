@@ -2,6 +2,11 @@
 
 Thank you for helping improve Caffoot Lite. Whether you report a problem, suggest a feature, improve a guide or write code, you're welcome here. The same standards apply to maintainers and community contributors.
 
+- Found a possible security problem? [Report it privately](SECURITY.md). Keep sensitive details out of public issues.
+- Want to suggest a change? [Check the scope with Steve](#start-with-an-agreed-scope) before you start.
+- Improving a guide? Read the [writing standard](AGENTS.md#documentation-writing-standard) and [what each guide needs to cover](#mandatory-long-form-user-and-administrator-guides).
+- Preparing a contribution? [Check the affected work](#focused-development-checks-and-final-regression) and [prepare your pull request](#before-opening-a-pull-request).
+
 ## Who Is Caffoot Lite For?
 
 Caffoot Lite is designed for small businesses with up to 50 employees and home lab enthusiasts. It helps them document and manage their infrastructure, equipment and everyday work without the cost or complexity of an enterprise management platform. Large enterprises and data centres are not our target market. The employee figure describes our intended audience, not a software-enforced limit.
@@ -22,7 +27,9 @@ Read this section before reviewing a feature request, agreeing a design or start
 
 ## Start With An Agreed Scope
 
-For v2.3.4, see the [current test record](docs/development-handovers/v2.3.4-Tests.md) and [provisional development plan](https://github.com/Caffoot/Caffoot-Lite/issues/638). For v2.3.3 acceptance and verification evidence, see the [historical acceptance record](docs/historical/development-handovers/v2.3.3.md). For release information and verified public availability, see [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases). To contribute, start with the [roadmap](ROADMAP.md) and [Development Status](docs/development-guide/Development-Status.md) to see what is published and what is planned.
+Start with the [roadmap](ROADMAP.md) and [Development Status](docs/development-guide/Development-Status.md). Check [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) to find out which versions you can download.
+
+For v2.3.4, see the [provisional development plan](https://github.com/Caffoot/Caffoot-Lite/issues/638) and [current test record](docs/development-handovers/v2.3.4-Tests.md). The [historical acceptance record](docs/historical/development-handovers/v2.3.3.md) covers acceptance and verification for v2.3.3.
 
 Before making changes to the code or documentation, read the [project working instructions](AGENTS.md) and the [development guide](docs/development-guide/README.md). Familiarise yourself with the relevant code, tests and decisions already agreed for the work.
 

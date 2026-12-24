@@ -6,6 +6,8 @@
 - **Respond as IT:** [Find a ticket in the IT queue](#find-tickets-in-the-it-queue), then [assign, pause, resolve or reopen it](#assign-pause-resolve-or-reopen-a-ticket).
 - **Not sure who can see a ticket?** Check [ticket visibility](#who-can-see-a-ticket) before including private information.
 
+For an illustrated example, [follow one laptop ticket from the first report to the fix](Connected-Service-Desk-Journey.md). Your ticket number and the categories your team uses may differ.
+
 ## Raise A General IT Request
 
 1. Open **My Tickets** from **My Account** or the sidebar and select **Create Ticket**. You need an active login linked to your Staff record, not assigned equipment.
@@ -132,14 +134,19 @@ A later IT reply creates a new unread state for Alex even though he previously a
 
 ## Reply To IT Or Reopen A Ticket
 
+Before sending a reply, check who can read it. Everyone with access to the ticket can see employee replies. On a Department ticket, other authorised current members can also download the attachments.
+
+**If the problem has come back**, check the number of the **Closed** ticket first. In the employee view, **Reopen Ticket** in the details footer acts immediately. There is no second confirmation. Reopen it before replying or adding a file.
+
+An employee who still has access through the personal or Department assignment can reopen the ticket, even if a colleague or IT created it. The ticket returns to **Open** with the same number and technician. You keep the replies, resolution notes and closure history.
+
 1. Open **Ticket Details → Updates**, or choose **Reply To IT** from **Overview** or **History** on an active ticket.
 2. Enter your reply under **Reply To IT**. Write up to 3,000 characters. For example, *The printer still leaves a grey mark after replacing the toner*. Add a permitted file using **Attachment (Optional)** if it helps. Select **Send Reply** to add the message to the conversation.
 3. Choose an attachment’s filename in **Updates** to download it. A link can stop working if the file is removed, you leave the Department or the equipment changes hands.
-4. If the ticket is **Closed** and the issue returns, select **Reopen Ticket** in the details footer before replying or adding a file. Any employee who can currently access the ticket through the applicable personal or Department assignment can do this, including for a colleague’s or IT’s ticket. It returns to **Open** with the same ticket number and technician. Previous replies, resolution notes and closure history stay with it.
 
 Switching between the ticket tabs keeps your unsent reply and selected attachment while you still have access. **Close Window**, the header close button or Escape does not send a reply. If the draft changed, choose **Keep Editing** to return or **Discard Changes** to leave without sending. An unchanged or fully reverted draft needs no discard confirmation.
 
-For Department tickets, other authorised current members can read your replies and download their attachments. Employee replies are shared with the ticket’s audience. If **Send Reply** is rejected because the ticket has since closed, review its current details and reopen it before retrying. If a file is rejected, choose a valid file or send the reply without it.
+If **Send Reply** is rejected because the ticket has since closed, review its current details and reopen it before retrying. If a file is rejected, choose a valid file or send the reply without it.
 
 ![Employee Updates showing a technician’s question and the Reply To IT field.](../v2.3.3/screenshots/employee-updates-it-question.png)
 
@@ -248,7 +255,11 @@ For example, Alex raises a laptop ticket. Sam and Dave can both read that equipm
 
 Tickets already present also contribute an original-request unread item for eligible IT accounts until acknowledged. Previously saved message receipts remain intact. Original submissions are counted separately from reply messages; no extra reply is created. Status-only changes and edits do not create new unread items. A reply arriving after a loaded conversation snapshot stays unread until you load Updates again.
 
-If the conversation fails to load, its original request is unavailable, or the window changes before display, no acknowledgement is made. If you see **Unable to mark items as read**, reopen **Updates** after checking your connection. Badges refresh on return, navigation, relevant successful ticket actions, acknowledgement and every 30 seconds while the application is visible; background refresh does not read conversations. Account-specific receipts survive signing out and restarting. Changes to permissions, equipment features or current custody are rechecked when each request is made; ask an administrator to check access rather than widening it just to remove a badge.
+If you see **Unable to mark items as read**, check your connection and reopen **Updates**. Nothing is marked as read if the conversation fails to load, the original request is unavailable or the window changes before the conversation appears.
+
+Badges update when you return, move between screens, complete relevant ticket actions or mark items as read. They also refresh every 30 seconds while the application is visible. This background check does not read conversations. Your own read status survives signing out and restarting.
+
+Each request checks current permissions, equipment features and custody. Ask an administrator to check your access if necessary. Do not widen access just to clear a badge.
 
 For an IT Asset ticket, the ticket heading combines its name and recorded category when both are available. **Equipment & Requester** in the IT view and **Linked Equipment** in the employee view show **Equipment Type** separately. If the category is missing, the heading uses the name alone and the separate field shows **Not Recorded**. Device tickets retain their existing equipment identification.
 
@@ -336,7 +347,11 @@ On desktop, **Close Ticket** appears at the left of the footer when completion i
 | **Close Ticket** | Select **Close Ticket** and enter a meaningful **Resolution Note**, for example *Reconnected the mapped drive and verified it after sign-in*. Confirm **Close Ticket**. The note is employee-visible and the closure is recorded as a separate resolution attempt. |
 | **Reopen Ticket** | Open the Closed ticket, choose **Reopen Ticket**, and confirm. It returns to **Open** with the same ticket number, previous technician and all earlier closure attempts. |
 
-Use **Cancel** to return to details before submitting. If the technician lookup fails, the assignment form shows the error and **Cancel**. Choose **Cancel**, then open **Assign Ticket** or **Reassign Ticket** again to try the lookup. No assignment is made by the failed read. When the lookup succeeds but displays **No other authorised technician is available.**, there is no eligible alternative to select; the confirmation is unavailable. Check the technician’s active account, MFA and equipment access with an administrator. If a reason or resolution note is missing, complete the required field.
+Select **Cancel** to return to details before submitting. If you cannot assign the ticket, check what the form shows.
+
+- **An error and Cancel** mean the technician list failed to load. No assignment was made. Choose **Cancel**, then open **Assign Ticket** or **Reassign Ticket** to try the lookup again.
+- **No other authorised technician is available.** The list loaded, but there is no eligible alternative. You cannot confirm a change. Ask an administrator to check the technician’s active account, MFA and equipment access.
+- **A missing reason or resolution note** means you need to complete the required field.
 
 ## Add A Note, Share An Update Or Manage Files
 

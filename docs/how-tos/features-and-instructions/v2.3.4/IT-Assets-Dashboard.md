@@ -1,8 +1,10 @@
 # IT Assets Overview And Low Stock Warnings
 
-The IT Assets **Overview** brings together the organisation's current equipment balances, preparation backlog, stock movements and optional Low Stock warnings. It helps a technician answer practical questions: what is held, what can be issued now, which items need checks and which quantity-based items are below their configured minimum?
+You need a laptop for a new starter. Two are in stock. Is either ready to issue? Open **IT Assets → Overview** to check how many you hold, how many are ready and how many still need checks.
 
-The dashboard reports the existing stock records; opening it does not receive, issue, prepare or write off equipment. Use its links to reach the established stock workflows when you need to act.
+[Choose a category and period](#choose-a-category-and-reporting-period) · [Check the movements behind a chart](#use-charts-and-open-the-underlying-records) · [Set a Low Stock warning for quantity-based items](#configure-an-optional-minimum-stock-level)
+
+Opening the dashboard leaves stock unchanged. Follow its links to receive, issue, prepare or write off equipment. If the figures do not load, [recover the dashboard](#recover-from-a-failed-load) before treating a missing figure as zero.
 
 ![IT Assets Overview showing mixed stock, readiness, low-stock information and the 90-day movement report.](../v2.3.3/screenshots/stock-mixed-dashboard-90-days-current.png)
 

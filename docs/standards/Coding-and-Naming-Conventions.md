@@ -1,5 +1,7 @@
 # Coding And Naming Conventions
 
+[Name JavaScript and HTML elements](#javascript-and-html) · [Name Python code](#python) · [Write interface text](#user-facing-ui-text) · [Check forms](#form-layout-and-responsive-behaviour) · [Update the references](#documentation-and-function-index)
+
 ## In Simple Terms
 
 A contributor should be able to search for an identifier and understand what it does. **Meaningful names, consistent UI wording and accurate documentation are mandatory contribution standards for all future Caffoot Lite development**, whether a change comes from the product team or the community. See [CONTRIBUTING.md](../../CONTRIBUTING.md) and the [source-pinned Function Index](../technical-details/Function-Index.md).

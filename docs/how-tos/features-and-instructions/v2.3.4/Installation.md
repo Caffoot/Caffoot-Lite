@@ -6,9 +6,13 @@
 
 <a id="install-an-isolated-v22-review-instance"></a>
 
-Install a new copy of Caffoot Lite v2.3.4 with **Portainer**, **Docker Compose** or **Docker CLI**. Choose one method. All three use the same Docker image. Confirm v2.3.4 is listed on [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) and the image is available for your host before using the examples. Otherwise use the [v2.3.3 installation guide](../v2.3.3/Installation.md). GitHub source archives are not needed. A container is the running application; an image is the packaged application it starts from. A Docker volume or bind mount holds persistent data outside that replaceable container. If you point the container at empty storage, it starts a new installation. It does not copy an existing one.
+**Before you start**, confirm that v2.3.4 appears on [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) and that the matching image is available for your host. For v2.3.3, use the [v2.3.3 installation guide](../v2.3.3/Installation.md).
 
-Already running Caffoot Lite? Use the [upgrade and recovery guide](Legacy-Import-and-Docker-Upgrade.md) instead of a new-install example. For a new installation, check the prerequisites and persistent storage before choosing [Portainer](#portainer), [Docker Compose](#docker-compose) or [Docker CLI](#docker-cli). The examples use the same image and share the HTTPS, first-administrator and backup steps.
+Already running Caffoot Lite? Follow the [upgrade and recovery guide](Legacy-Import-and-Docker-Upgrade.md). **Pointing a container at empty storage starts a new installation. It does not copy your existing data.**
+
+For a new installation, check the [prerequisites](#prerequisites-and-preparation) and [choose persistent storage](#choose-persistent-storage). Then follow just one method. [Portainer](#portainer), [Docker Compose](#docker-compose) and [Docker CLI](#docker-cli) use the same image and share the HTTPS, first-administrator and backup steps. You do not need a GitHub source archive.
+
+Docker starts the running application (a **container**) from a package (an **image**). A volume or bind mount keeps your data outside the container so that you can replace the container without replacing the data.
 
 ## Decide Which Procedure Applies
 

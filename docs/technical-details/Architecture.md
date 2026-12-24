@@ -1,5 +1,7 @@
 # Architecture
 
+[Follow a browser request](#a-request-through-the-application) · [Find the components](#the-implemented-pieces) · [Check where data lives](#persistence-and-deployment)
+
 > **v2.3.4 starts with schema 38. v2.3.3 uses [schema 38](Database.md#device-edit-reservation-ownership--schema-38); v2.3.2 uses [schema 37](Database.md#device-duplication-and-personal-inventory-views--schema-37). v2.3.1 uses schema 32.** The earlier schema 33 changes covered IPAM organisation. See [Batch 1 networking and virtual drives](Function-and-Code-Reference.md#batch-1-advanced-networking-and-virtual-drives) and [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
 ## In Simple Terms

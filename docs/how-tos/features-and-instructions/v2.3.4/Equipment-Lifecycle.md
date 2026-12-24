@@ -1,6 +1,8 @@
 # Equipment Lifecycle
 
-Equipment Lifecycle helps IT staff review warranty cover and plan replacements for physical equipment already recorded in Caffoot Lite. Dates stay with the same Device through moves, returns and reissues. The dates and Dashboard warnings are informational. Device status, rack placement and IP allocations continue to use their existing controls.
+Is a laptop still under warranty? [Check its dates](#review-or-update-a-device) before arranging a repair. To plan replacements across your equipment, [open the IT Dashboard](#use-the-it-dashboard).
+
+**Equipment Lifecycle** uses existing physical Device records. The dates stay with each Device through moves, returns and reissues. A date or warning does not change the Device status, rack placement or IP allocations. Use the usual controls for those changes.
 
 ## Who Can Use Equipment Lifecycle
 

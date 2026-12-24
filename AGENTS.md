@@ -21,6 +21,8 @@ Steve confirmed these commitments on 23 December 2026. They apply to Alan, Dave,
 
 Demonstrate these commitments through actual work and evidence in the existing issue, pull request and release test record as applicable. They reinforce the existing working instructions, not a new audit, test, administrative process or approval gate. Simplicity In Everything.
 
+When work changes what people see or do in the application or on the website, Dave or Colin must show Steve the relevant original rendered screenshots in the handover. Alan must do the same when asking Steve for acceptance. In each case, show the images directly or give clearly labelled links to the exact revision. Explain what each image demonstrates and which visual states remain unverified. Reuse genuine captures with their provenance and preserve original designs and mock-ups. Avoid duplicate captures. Only Steve can accept the visual result, even when automated checks pass and Alan has reviewed the images. This adds no approval step.
+
 ### Mandatory Response Format — Development Conversations
 
 When Steve asks about actual development, or a contributor reports development work, explicitly state the following in plain British English. Ordinary conversation does not require this four-part status format; respond naturally instead. This exception does not change the standing working responsibilities or release approval gates.
@@ -93,6 +95,15 @@ Before documentation acceptance, review every affected current-version guide in 
 Maintain current installation/configuration, help links, README, release notes, architecture and contribution guidance. Keep published historical guides and compatibility URLs valid. Use Git history for completed internal development records, not duplicated active registers. Preserve dependencies of automated checks and release tooling. Do not make destructive changes without Steve’s approval.
 
 ### Documentation Writing Standard
+
+Apply the four published principles of **BS ISO 24495-1:2023 — Plain language: Governing principles and guidelines** to all current and future public-facing documentation, including repository instructions, guides, Help, website content and technical references. Adapt the detail to the reader.
+
+- **Relevant:** write for the intended reader and their task. Give the ordinary task and required information first; separate optional specialist details without removing necessary facts or safeguards.
+- **Findable:** use predictable headings, logical task order, short steps, descriptive links and clear navigation so readers can locate the information they need.
+- **Understandable:** use familiar British English, direct instructions, concise sentences and paragraphs, and explain necessary technical terms where they affect a decision. Retain exact approved control names, Title Case and product terminology.
+- **Usable:** guide readers through the actual approved workflow, explain prerequisites, warnings, expected results and safe recovery at the relevant point, and check that the instructions enable the intended reader to complete the task. Evaluate and refine the guidance through the existing documentation review and reader feedback where available; do not treat a readability score or automated test as proof of usability.
+
+See [ISO 24495-1:2023](https://www.iso.org/standard/78907.html), the [British Standards Institution](https://knowledge.bsigroup.com/products/plain-language-governing-principles-and-guidelines) and the [International Plain Language Federation](https://www.iplfederation.org/advancing-standards). We adopt the published principles without claiming formal conformity, certification or a review of the full licensed standard.
 
 - Where useful, structure a task as **Before You Start**, **Instructions**, **Check The Result** and **Advanced Information**. Lead with the goal and the everyday steps. Explain unfamiliar terms when they affect a decision.
 - Put prerequisites and warnings before the step they govern. Use short steps and the exact control names. Explain how to recognise success, recover safely or know when to stop.

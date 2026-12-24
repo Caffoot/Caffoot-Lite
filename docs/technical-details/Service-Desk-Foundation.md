@@ -1,6 +1,10 @@
 # Service Desk
 
-Service Desk stores support conversations and controls which ones technicians, individual users and Department members can see. v2.3.1 supports equipment-linked tickets. v2.3.2 also supports General IT Requests, introduced in schema 35. [service_desk.py](../../backend/service_desk.py) owns ticket projections and transaction-bound operations; [service-desk.js](../../interface/service-desk.js) integrates queues, details and forms with the shared shell. There is no separate Service Desk feature switch.
+To check who can read a ticket, start with [the access checks](#permission-and-request-boundaries). For equipment, check the current assignment. For a [General IT Request](#general-it-requests-and-requester-identity), check the requester recorded when the ticket was created. There is no separate Service Desk feature switch.
+
+[service_desk.py](../../backend/service_desk.py) selects the ticket data each reader may see and handles changes inside database transactions. [service-desk.js](../../interface/service-desk.js) connects the queues, details and forms to the shared interface. v2.3.1 supports equipment tickets. v2.3.2 adds General IT Requests in schema 35.
+
+[Trace a reply](#employee-tickets) · [Check unread counts](#unread-counts-and-conversation-receipts) · [Check email delivery](#notification-delivery) · [Check reporting dates](#calendar-settings-and-activity-reporting)
 
 In published v2.2.2, the editable IT Ticket Details footer saves an ordinary update with **Close Window**. In v2.3.2, its label is **Save & Close Window** when a valid technician update is pending, including when another ticket tab is selected; with no pending update it remains **Close Window**. The existing save and draft handling are unchanged. Employee **Send Reply** and ticket lifecycle actions remain explicit. The interface retains authorised drafts across ticket tabs and distinguishes a failed write from a successful write followed by a failed refresh. Access or revision errors require fresh ticket details; the draft is not a grant of permission.
 
@@ -14,9 +18,14 @@ Attachments belong to messages. Their bytes live in SQLite, which lets Clean Sta
 
 ## Permission And Request Boundaries
 
-The existing effective **Service Desk** section supports Read and Edit. Ordinary-account grants start empty, including upgrades with historical IT Staff memberships. The existing roles and per-user overrides govern access to the technician scope. Technician access to equipment-linked tickets also needs the equipment feature to be enabled and effective Read access to that section. General tickets require the appropriate Service Desk permission only.
+Check the technician’s effective **Service Desk** Read or Edit permission, including roles and individual overrides. Ordinary accounts start with no grants, even when an upgrade retains historical IT Staff memberships.
 
-Employee access requires a live account and a linked active Staff record. For equipment tickets, each query checks the stored assignment against the current Staff or Department identity. Staff joins and departures change membership without changing the ticket's stored assignment. For stock issues, the ledger balance for the issue must have stayed above zero since the ticket was created. This closes the privacy boundary at a full return even when a later correction adds an outstanding quantity back to the same issue. [Audience filter](../../backend/service_desk_access.py)
+- For a General IT Request, the appropriate Service Desk permission is enough.
+- For an equipment ticket, the equipment feature must also be on and the technician must have effective Read access to that section.
+
+For employee access, check the live account and linked active Staff record. Each equipment query compares the ticket’s saved assignment with the current Staff or Department identity. Joining or leaving a Department changes membership without rewriting the ticket.
+
+For a stock issue, [the audience filter](../../backend/service_desk_access.py) checks that the outstanding balance stayed above zero from ticket creation onwards. A full return ends access through that issue. Even if a later correction brings the balance back above zero, it does not reopen the old conversation to the employee.
 
 The HTTPS handler puts reads in a consistent database snapshot and locks writes before authorisation and changes. Read and mutation paths use the existing session and origin checks, and mutations require session-bound CSRF proof. Requests use the `/api/service-desk/` prefix with `personal`, `department` or `it` scopes. The same scope filter checks list results, counts, searches, ticket details, message and attachment resources, history and writes. Private fields have a separate history column, and attachment bytes inherit access from their parent message. [HTTPS handler](../../backend/server.py) · [Ticket readers and writers](../../backend/service_desk.py)
 

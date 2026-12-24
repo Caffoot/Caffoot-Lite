@@ -1,10 +1,19 @@
 # IT Assets Dashboard And Stock Reporting
 
-IT Assets reporting in v2.2 was introduced under [issue #396](https://github.com/Caffoot/Caffoot-Lite/issues/396). It extends IT Assets with an Overview tab using the existing application shell, stock cards, controls, tables and light/dark conventions. The separate application-wide Dashboard and stock writers are retained.
+When stock figures look different, check whether you’re comparing the quantity held now with movements over a period. **IT Assets → Overview** reports both. The application-wide Dashboard is separate.
+
+The Overview tab introduced in v2.2 under [issue #396](https://github.com/Caffoot/Caffoot-Lite/issues/396) uses the shared application layout, stock cards, controls, tables and light and dark themes. The existing stock writers remain in place.
 
 `GET /api/it-assets/report?days=30` (or `90`, with an optional recorded `category`) uses the existing authenticated stock request boundary. Reads run within its consistent database transaction. Unknown, repeated or invalid filters are rejected. IT Assets Read and its enabled feature are required, including for administrators. Existing session, MFA and account checks apply.
 
-`backend/stock_reporting.py:read_stock_report` reuses journal-derived item balances and canonical stock projections. It counts registered units once, includes standalone returned Devices and older outstanding assignments, and preserves the difference between current possession and historical movements. Written Off and movement buckets use persisted business dates, inclusive of today and the preceding 29/89 days. Effective corrected quantities replace original quantities in these reports; compensation records are not counted again. Direct handovers change custody without adding physical issues to the movement chart. Counts are returned as decimal text to preserve large totals in JavaScript.
+`backend/stock_reporting.py:read_stock_report` uses balances from the journal and the shared stock records.
+
+- **Current stock** counts registered units once and includes standalone returned Devices and older outstanding assignments.
+- **Written Off and movements** use saved business dates. The 30-day period includes today and the previous 29 days. The 90-day period includes today and the previous 89 days.
+- **Corrections** replace the original quantities in the report. The report does not count the compensating entries again.
+- **Direct handovers** change custody without adding a physical issue to the movement chart.
+
+The API returns counts as decimal text so JavaScript preserves large totals.
 
 Low Stock applies only to quantity-based items with an explicitly configured minimum, and only when their complete Ready To Issue total is strictly below that minimum. Equality, absent minimums and individual tracking do not warn. Existing View / Update remains the minimum/readiness editor.
 

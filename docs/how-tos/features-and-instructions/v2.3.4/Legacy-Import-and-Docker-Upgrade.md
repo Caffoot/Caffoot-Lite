@@ -98,15 +98,19 @@ If the reviewed backup changes or omits any protected Device, Caffoot Lite rejec
 
 ## Rehearse An Upgrade From v2.3.3
 
-On a release change, existing sessions end. Sign in again and complete MFA where required. Restarting the same release is not itself a sign-out. If the password is accepted but the authenticator code is rejected, follow the [authenticator time checks](Roles-Section-Permissions-and-MFA.md#if-an-authenticator-code-is-rejected) before treating it as an upgrade problem or attempting recovery. A restore with an older matching image is a separate recovery operation; do not assume restored sessions were revoked. Follow the [administrator session and recovery safeguards](../../../technical-details/Authentication-and-Permissions.md#application-release-changes--v230-candidate).
-
 Use this procedure to rehearse the v2.3.3-to-v2.3.4 upgrade before changing a live installation. For another starting version, use its matching published guidance and verify your path separately. Confirm [v2.3.4 availability](https://github.com/Caffoot/Caffoot-Lite/releases), verify the target image revision and architecture, and keep the matching source image.
+
+Changing release ends existing sessions. Sign in again and complete MFA if required. If your password works but your authenticator code fails, [check the time on your devices](Roles-Section-Permissions-and-MFA.md#if-an-authenticator-code-is-rejected) before attempting recovery or assuming the upgrade failed.
+
+Restarting the same release does not itself sign you out. If you restore a backup with its older matching image, do not assume the restored sessions have ended. Follow the [administrator session and recovery safeguards](../../../technical-details/Authentication-and-Permissions.md#application-release-changes--v230-candidate).
 
 1. Record the v2.3.3 image digest, actual `/data` mapping, stack settings, trusted HTTPS identity and organisation time zone. Retain the matching image and follow [Back Up A Complete Installation](#back-up-a-complete-installation).
 2. [Restore the complete stopped backup](#restore-a-complete-installation) into separate test storage. Confirm that the review stack cannot reach live storage or send live email. Check that the copy runs with the original image before changing it.
 3. Change only the image in the isolated stack to the verified v2.3.4 image. Retain the test mount, environment and HTTPS settings. Do not replace the stack with an empty-storage example.
-4. Confirm that the v2.3.4 image reports the schema specified for the release. Check database integrity, trusted HTTPS, sign-in and MFA, existing optional-feature choices and that first-run onboarding does not reappear. Confirm representative active and historical inventory, Device interfaces, rack placements, permissions, tickets, conversations, attachments and [Audit Trail](Audit-Trail.md) entries against the restored v2.3.3 baseline. Include the [saved-view and duplication recovery checks](#version-and-recovery-limits). Restart or recreate the test container with the same data mount. Check that your restored records are still there and note what you checked.
-5. If anything differs unexpectedly, stop and retain the test copy and logs privately. For rollback, restore the complete pre-upgrade snapshot into a clean target using the exact v2.3.3 image that wrote the snapshot and its saved settings. Do not run the earlier image against data written by v2.3.4.
+4. Check the schema against the release instructions. Check database integrity, trusted HTTPS, sign-in and MFA. Your optional features should keep their settings and first-run onboarding should stay closed.
+5. Compare the test copy with your restored v2.3.3 records. Check representative active and historical inventory, Device interfaces, rack placements, permissions, tickets, conversations, attachments and [Audit Trail](Audit-Trail.md) entries. Include the [saved-view and duplication recovery checks](#version-and-recovery-limits).
+6. Restart or recreate the test container with the same data mount. Check that your restored records are still there and note what you checked.
+7. If anything differs unexpectedly, stop and retain the test copy and logs privately. For rollback, restore the complete pre-upgrade snapshot into a clean target using the exact v2.3.3 image that wrote the snapshot and its saved settings. Do not run the earlier image against data written by v2.3.4.
 
 ## Upgrade A Live v2.3.3 Installation
 
@@ -166,7 +170,11 @@ Reactivation later leaves the login disabled. An administrator must first reacti
 
 ## Back Up A Complete Installation
 
-Use this example for a Docker installation that keeps its database and TLS files under their default locations in `/data`, whether it was started with Portainer, Docker Compose or Docker CLI. Practise on an isolated installation first. Check the actual settings and mount before using the commands. It backs up the complete stopped `/data` mount, whether you chose a Docker-managed named volume or your own host directory. You need authorised SSH or terminal access to the Linux Docker host, standard rootful Docker and GNU tar. Use the actual container name if you changed `caffoot-lite`. Before relying on this example, check whether your database or TLS files are stored outside `/data`. If they are, stop before running these examples. [Identify the configured locations](Installation.md#choose-persistent-storage) and use a backup and restore procedure that covers every persistent location and preserves its ownership and permissions. This example does not back up files outside `/data`. For rootless Docker or remapped users, use a backup tool that preserves your installation’s ownership and permissions.
+Practise on an isolated installation first. This example backs up the whole **stopped** `/data` mount, whether you use Portainer, Docker Compose or Docker CLI. It covers both a Docker-managed named volume and your own host folder.
+
+**Check where your database and TLS files actually live before running any command.** This example assumes their default locations. If either is outside `/data`, stop. The archive will miss those files. [Identify every persistent location](Installation.md#choose-persistent-storage) and use a backup and restore procedure that preserves the files, ownership and permissions in all of them.
+
+You need authorised SSH or terminal access to the Linux Docker host, standard rootful Docker and GNU tar. For rootless Docker or remapped users, choose a tool that preserves your installation’s ownership and permissions. Check your settings and mount. Replace `caffoot-lite` with your actual container name if you changed it.
 
 ### 1. Find Your Data And Save Your Settings
 
@@ -179,7 +187,13 @@ IMAGE_ID=$(sudo docker inspect --format '{{.Image}}' caffoot-lite)
 sudo docker image inspect --format '{{.Architecture}} {{json .RepoDigests}}' "$IMAGE_ID"
 ```
 
-The first command shows `volume` or `bind` followed by the actual host directory. A named volume may have a Portainer stack prefix. The second shows the configured image and exact local image ID. The final command uses that ID to show the image architecture and recorded repository digests. If there is no repository digest, retain the exact local image and record its ID; do not substitute a tag for the missing digest. Save these details and the matching image digest and architecture with a private copy of your stack, environment settings, `TZ`, addresses, ports and any secrets. If you use a reverse proxy, back up its configuration and TLS credentials separately. Keep access to the exact matching image; a version tag alone is not proof of identity.
+Check all three results before you stop the container.
+
+1. Look for `volume` or `bind` and the actual host directory. A named volume may include the Portainer stack prefix.
+2. Record the configured image and its exact local image ID.
+3. Check the architecture and repository digests for that ID. If there is no digest, keep the exact local image and record its ID. A version tag alone cannot identify the image reliably.
+
+Keep access to that matching image. Store these details, including the digest when available and the architecture, with a private copy of your stack, environment settings, `TZ`, addresses, ports and secrets. If you use a reverse proxy, back up its configuration and TLS credentials separately.
 
 ### 2. Stop And Back Up
 
@@ -224,7 +238,9 @@ A readable archive is not proof of recovery. Practise the [restore procedure](#r
 
 ## Restore A Complete Installation
 
-Restore the entire archive with its matching image and saved stack settings. Restoring returns the installation to the date of the backup. Preserve the original installation and archive. Practise on an isolated host or separate endpoint first; never extract over your only working data or mix old and newer databases.
+**A restore takes you back to the date of the backup.** Keep the original installation and archive intact. Practise on an isolated host or separate endpoint first. Never extract over your only working data or mix older and newer databases.
+
+Restore the whole archive with the matching image and saved stack settings.
 
 These examples use standard rootful Linux Docker and the archive created above with the database in its default location. If your saved configuration points to a database or TLS files outside `/data`, stop here and use the recovery procedure for those locations as well. Run the commands in the same terminal so that the archive path and selected destination remain available for extraction. Replace the example backup path with your actual archive filename:
 
@@ -297,7 +313,11 @@ Use the exact matching image, the restored mount, the correct `TZ` and your save
 - **Docker Compose:** use a copy of the saved Compose file. For Option A, map `caffoot_data:/data` to the restored external volume as shown above. For Option B, map the restored directory to `/data`. Start the saved file with an unused project name for an isolated rehearsal.
 - **Docker CLI:** use the saved container options with the exact matching image. Replace the former data mount with `--mount type=volume,src=caffoot-restored,dst=/data` for Option A or `--mount type=bind,src=/srv/caffoot-restored/data,dst=/data` for Option B. Use your actual restored volume or directory.
 
-The examples assume the database and TLS files are inside the verified data mount. If you changed those paths, also restore the complete protected files and mappings described in the [installation storage guidance](Installation.md#choose-persistent-storage) before starting the container. For an isolated rehearsal, use a separate host or non-conflicting container/stack name, ports and endpoint, and prevent unintended outgoing email. Never reuse a live endpoint or data mount. Keep HTTPS identity and trust consistent with the intended endpoint; check the certificate fingerprint against your trusted record before signing in. If safe isolation and trusted HTTPS cannot both be established, stop.
+Before starting the container, check the database and TLS paths. These examples assume both are inside the verified data mount. If you changed them, restore the other protected files and mappings in the [installation storage guidance](Installation.md#choose-persistent-storage) too.
+
+For a rehearsal, isolate the copy on a separate host or use a non-conflicting container or stack name, ports and endpoint. Prevent unintended outgoing email. **Never reuse a live endpoint or data mount.**
+
+Check that the HTTPS identity and trust match the intended endpoint. Compare the certificate fingerprint with your trusted record before signing in. Stop if you cannot establish both safe isolation and trusted HTTPS.
 
 Check that the container becomes healthy, sign in with your existing account and MFA, and verify representative inventory, rack positions, permissions, staff, tickets, attachments and settings. Restart with the same data mount and check that your records are still there. If setup appears instead of your existing accounts, stop and check the mount; do not initialise a new database. If the image or schema is wrong, stop and use the exact matching image. Keep the original archive and data until recovery is verified.
 

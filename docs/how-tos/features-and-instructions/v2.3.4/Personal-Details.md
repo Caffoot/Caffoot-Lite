@@ -2,6 +2,10 @@
 
 # Personal Details In Manage Permissions — v2.3.4
 
+Use **Manage Permissions** to correct a colleague’s details. For your own name, photo or email, use [My Account](Roles-Section-Permissions-and-MFA.md#save-your-personal-details-in-my-account).
+
+Changing a saved email address removes its verification. The account owner will need to [verify the new address](Roles-Section-Permissions-and-MFA.md#prepare-verified-email-recovery).
+
 ## Before You Start
 
 Sign in as an administrator with access to Staff Members. Open **Staff Members**, find the person, select **View Details**, then **Manage Permissions** in their **Caffoot Login** card. The person must already have a linked login. The dialogue has **Personal Details**, **Roles**, **Permissions** and **Account Controls** tabs.
@@ -20,7 +24,7 @@ The optional profile photograph is managed in **My Account → Overview → Pers
 
 For example, change fictional colleague Morgan Reed’s display name to “Morgan — Support”, review the **Roles** tab, then select **Save Personal Details & Close Window**. The display name saves before the dialogue closes; reviewing Roles does not itself save personal details.
 
-Changing an email address removes its previous verification. The account owner must verify the new address through My Account. Saving details never changes the sign-in username, grants access or bypasses account security. My Account retains its own existing save controls.
+Saving details never changes the sign-in username, grants access or bypasses account security. My Account retains its own existing save controls.
 
 ![Manage Permissions showing Personal Details, Surname and Close Window with no unsaved edits.](../v2.3.2/screenshots/manage-permissions-clean-desktop-light.png)
 

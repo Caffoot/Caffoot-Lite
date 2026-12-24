@@ -1,6 +1,10 @@
 # Administer The Service Desk
 
-Help your team receive requests, work on them and keep a reliable history. Start by checking [employee access](#verify-employee-access) and [technician access](#give-a-technician-access). If your team relies on email alerts, [configure the IT support mailbox](#configure-the-it-support-mailbox). Use [Working Hours](#configure-working-hours), [Excluded Dates](#add-or-remove-an-excluded-date) and [Ticket Categories](#manage-ticket-categories) to set up the Service Desk for your organisation. The later sections explain working-time reports, privacy, history and maintenance.
+Start with the people who need help and the technicians who reply. [Check employee access](#verify-employee-access), [give a technician access](#give-a-technician-access) and [check what the technician can do](#verify-a-technicians-access). You can follow [one illustrated ticket](Connected-Service-Desk-Journey.md) from both sides.
+
+- **Email alerts** — [configure the IT support mailbox](#configure-the-it-support-mailbox) or [trace a missing email](#troubleshoot-missing-ticket-email).
+- **Requests** — [set up Ticket Categories](#manage-ticket-categories) and [check who can see tickets after a handover](#what-happens-to-service-desk-tickets-when-equipment-changes-hands).
+- **Reports** — check [Working Hours](#configure-working-hours) and [Excluded Dates](#add-or-remove-an-excluded-date) before you [interpret working times](#understand-working-time-measurements).
 
 ## Verify Employee Access
 
@@ -95,7 +99,12 @@ The table identifies the intended recipient and content of each eligible email, 
 | IT closes a ticket | The currently authorised employee audience: required resolution note and secure link. |
 | An employee or technician reopens a ticket | The retained technician: reopening alert, if still eligible. The ticket returns to Open and remains in the shared queue even if that technician is unavailable. |
 
-Employee and technician recipients need an active account, a verified email address and current ticket access. Employee access also requires an active linked Staff record. Equipment tickets follow current assignment; General IT Requests follow the original requester account and Staff link. For Department equipment, eligible current members may receive separate emails. Duplicate addresses are suppressed within the same event. Verification of an email address is required for account-based notifications, not for authorised access to the ticket inside Caffoot Lite. Previous equipment assignments and former Department memberships give no access. The mail contains a ticket link, and readers must complete sign-in and any required MFA. Ticket files remain inside the protected ticket.
+Before expecting an employee or technician to receive an email, check that they have an active account, a verified email address and access to the ticket now. An employee also needs an active linked Staff record. They can still read an authorised ticket in Caffoot Lite without verifying their email address.
+
+- **Equipment tickets** follow the current assignment. For shared equipment, eligible current Department members may receive individual emails. Previous assignments or former membership give no access.
+- **General IT Requests** follow the original requester account and Staff link.
+
+Caffoot Lite sends only one copy per address for each event. The email links to the ticket. To read it, sign in and complete any required MFA. Files stay inside the protected ticket.
 
 ## Troubleshoot Missing Ticket Email
 

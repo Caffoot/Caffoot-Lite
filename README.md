@@ -8,9 +8,9 @@
 
 **Free, open-source IT management software for small businesses with up to 50 employees and home lab enthusiasts.**
 
-Your infrastructure. Your users. Your data.
+Who has the spare laptop? Is it ready to issue? What happened to the fault the last user reported?
 
-Caffoot Lite is free, self-hosted IT asset management and ticketing software that helps you manage your infrastructure, people, equipment and everyday IT support in one place.
+Caffoot Lite keeps your equipment records and support tickets together. You host it yourself and keep control of your data. Follow [a laptop from delivery to reissue](docs/how-tos/features-and-instructions/v2.3.4/Connected-Equipment-Journey.md) or [see how Alex reports a flickering screen](docs/how-tos/features-and-instructions/v2.3.4/Connected-Service-Desk-Journey.md).
 
 *Simplicity in everything.*
 
@@ -18,11 +18,13 @@ Caffoot Lite is designed for everyday IT management, not large enterprises or da
 
 > Before installing or upgrading, check [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) and make sure the matching Docker image is available for your host.
 
-**[Visit The Website](https://caffoot.co.uk)** · **[Install v2.3.4](INSTALLATION.md)** · **[Explore The v2.3.4 Guides](docs/how-tos/features-and-instructions/v2.3.4/README.md)** · **[Read The Release Notes](docs/historical/release-notes/Release-Notes-v2.3.4.md)** · **[See The Roadmap](ROADMAP.md)**
+**[Visit The Website](https://caffoot.co.uk)** · **[Read The v2.3.4 Installation Guide](INSTALLATION.md)** · **[Explore The v2.3.4 Guides](docs/how-tos/features-and-instructions/v2.3.4/README.md)** · **[Read The Release Notes](docs/historical/release-notes/Release-Notes-v2.3.4.md)** · **[See The Roadmap](ROADMAP.md)**
 
 **Already installed?** [Back up, rehearse an upgrade or recover an installation](docs/how-tos/features-and-instructions/v2.3.4/Legacy-Import-and-Docker-Upgrade.md). Start with the version you already have.
 
-Caffoot Lite connects Device inventory, IP address management (IPAM) and Network Racks with Staff Members, Departments, equipment assignments and stock. Receive a laptop, register it once, issue it with its accessories, handle a support request, then return, prepare and reissue the same Device. Supplier and lifecycle information stay alongside the equipment, while employees see only the equipment and support conversations they have permission to access.
+You can record a Device, its network address in IP address management (IPAM) and its position in **Network Racks**. Link it to a Supplier, track its working life and issue it with accessories to a Staff Member or Department.
+
+Keep the same Device record when the equipment comes back. Once you’ve checked it, you can issue it again. Employees see only the equipment and conversations they have permission to access.
 
 It runs in Docker with a shared SQLite database, HTTPS, administrator-managed accounts, multi-factor authentication (MFA) and permissions checked by the server. Choose the optional features your organisation needs; switching one off retains its data and permissions. There is no public account registration.
 

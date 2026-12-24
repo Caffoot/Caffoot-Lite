@@ -4,7 +4,10 @@
 
 ## Choose The Features Your Organisation Uses
 
-Caffoot Lite lets an administrator decide which areas the whole organisation uses. You can record Devices without managing subnets, manage IP addresses without a Device inventory, or document Network Racks independently. **IT Assets** has its own switch for equipment stock and circulation. **Suppliers** has an independent switch for Supplier Management. Turning an area off retains its records so that you can use it again later.
+If you only need a list of equipment, you can use **Devices** on its own. You can also manage IP addresses without a Device inventory or document **Network Racks** independently. **IT Assets** controls stock and circulation. **Suppliers** controls Supplier Management. Switching a feature off keeps its records for later.
+
+- **Setting up Caffoot Lite?** [Choose your first features](#first-run-onboarding) or [enable another feature later](#enable-a-feature). You need an administrator account to change these choices for everyone.
+- **Recording an address?** [Compare basic and managed addresses](#understand-basic-and-managed-ip-addresses) before you [link a saved address to IPAM](#deliberately-link-a-saved-basic-address).
 
 An **optional feature** is an organisation-wide choice. A **permission** decides what a particular account may read or change. Both must allow the action. For example, enabling IPAM does not give a Staff Member access to it, and a saved IPAM Edit permission cannot override the organisation's decision to disable IPAM.
 
