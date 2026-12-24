@@ -475,6 +475,13 @@ async function checkStock({page, context, address, python, tmp}) {
   await page.locator('[data-stock-action="report-drill"][data-status="ready"]').first().click();
   assert.equal(await page.locator('#stock-tab-inventory').getAttribute('aria-selected'), 'true');
   assert.match(await page.locator('#stock-panel').innerText(), /Dashboard selection/);
+  assert.match(await page.locator('#stock-panel').innerText(),/Dashboard selection: All Categories · Ready To Issue\./);
+  for(const [status,label] of [['held','Physically Held'],['awaiting','Awaiting Checks Or Preparation'],['issued','Currently Issued'],['all','All Stock'],['low','Items Below Minimum'],['unregistered','Unregistered Quantity Stock'],['registered','Registered Canonical Devices'],['individual','Individually Tracked IT Assets']]){
+    await page.locator('#stock-tab-overview').click();await page.locator('#stock-overview').waitFor();
+    await page.locator('[data-stock-action="report-drill"][data-status="'+status+'"]').first().click();
+    assert.ok((await page.locator('#stock-panel').innerText()).includes('Dashboard selection: All Categories · '+label+'.'),status);
+  }
+
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(() => switchTab('it-assets'));

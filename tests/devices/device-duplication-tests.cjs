@@ -6,7 +6,7 @@ async function checkDuplication({page,context,address}){
   const session=await(await context.request.get(address+'/api/session')).json();
   const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
   const create=async record=>{const r=await context.request.post(address+'/api/devices/create',{headers,data:{record}});assert.equal(r.status(),200,await r.text());};
-  await create({id:'duplicate-source',name:'Fictional Source With A Long Descriptive Name',type:'Switch',status:'Maintenance',location:'Office',mountType:'On A Desk',primaryIp:'',notes:'Private notes',serialNumber:'Original serial',typeDetails:{portCount:8,networkConnection:'Ethernet'}});
+  await create({id:'duplicate-source',name:'Fictional Source With A Long Descriptive Name',type:'Switch',status:'Maintenance',location:'Office',mountType:'On A Desk',primaryIp:'',notes:'Private notes',serialNumber:'Original serial',typeDetails:{portCount:8,networkConnection:'Ethernet',poeSupport:'some',poePortCount:2}});
   await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();await page.evaluate(()=>{switchTab('devices');activeDeviceDetailsTab='inventory';renderContent();});
   const before=await state(page),original=before.devices.find(row=>row.id==='duplicate-source');
   const layout=layoutSuite({
@@ -31,6 +31,7 @@ async function checkDuplication({page,context,address}){
   assert.equal(await page.locator('#dev-status').inputValue(),singleStatus);
   await page.evaluate(()=>closeModal(true));
   await open();await layout.measure(page,'number');
+  assert.match(await page.locator('.device-review-facts').innerText(),/PoE Support\s+Some Ports Support PoE/);
   await page.locator('#duplicate-count-count').fill('0');await page.getByRole('button',{name:'Review Devices',exact:true}).click();
   assert.equal(await page.locator('#duplicate-count-count').getAttribute('aria-invalid'),'true');
   await page.locator('#duplicate-count-count').fill('2');await page.getByRole('button',{name:'Review Devices',exact:true}).click();
@@ -663,6 +664,10 @@ async function checkPendingRackAndAddressChoices({page,context,address}) {
   await start.selectOption('1');assert.equal(await startTrigger.getAttribute('aria-invalid'),null);
   assert.equal(await page.locator('#duplicate-0-name').inputValue(),'Fictional PDU Draft');
   assert.equal((await state(page)).devices.filter(row=>row.name==='Fictional PDU Draft').length,0);
+  await page.getByRole('button',{name:'Review Devices',exact:true}).click();
+  assert.match(await page.locator('#device-duplication-form').innerText(),/Rack B · Front · U1 · 3U · Right/);
+  assert.equal((await state(page)).devices.filter(row=>row.name==='Fictional PDU Draft').length,0);
+
 }
 module.exports.checkPendingRackAndAddressChoices=checkPendingRackAndAddressChoices;
 
