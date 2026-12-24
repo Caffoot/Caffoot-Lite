@@ -79,7 +79,7 @@ If a submitted date is rejected, **Date Received** is outlined in red and the me
 
 ![Receive Stock showing the Date Received error below its highlighted field while quantity and readiness remain in the draft.](screenshots/stock-date-received-desktop-light.png)
 
-*Correct Date Received and check the remaining details before recording the receipt again.*
+*In this controlled example, an invalid test date was deliberately submitted while the visible draft remained unchanged. The message beneath Date Received illustrates where feedback appears and what is retained; it does not mean that 24/12/2026 is invalid.*
 
 <!-- Screenshot provenance: application revision 710f762618f21d0ad4eb1f535958bb85bf68b588, isolated fictional inventory, Chromium 151.0.7922.34, 1440 × 950 desktop Light Mode, 24 December 2026. The actual server rejected a deliberately malformed submitted date while the visible draft remained intact. -->
 

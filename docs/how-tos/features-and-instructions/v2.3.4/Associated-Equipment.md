@@ -102,7 +102,7 @@ If the submitted date is rejected, **Date Reassigned** is outlined in red with a
 
 ![Direct reassignment showing the highlighted Date Reassigned field and its error, with the recipient, checked preparation and note retained.](screenshots/stock-date-reassigned-desktop-light.png)
 
-*Correct the reassignment date before confirming again. The current holder has not changed.*
+*In this controlled example, an invalid test date was deliberately submitted while the visible draft remained unchanged. The message beneath Date Reassigned relates to that submitted value, not the 24/12/2026 shown. The current holder has not changed.*
 
 <!-- Screenshot provenance: application revision 710f762618f21d0ad4eb1f535958bb85bf68b588, isolated fictional inventory, Chromium 151.0.7922.34, desktop Light Mode modal capture, 24 December 2026. The actual server rejected a deliberately impossible submitted date; the visible draft remained intact. -->
 
