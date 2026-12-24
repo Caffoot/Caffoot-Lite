@@ -139,13 +139,13 @@ Role editor validation identifies the affected name, status or grants when the e
 
 See [Personal Details](Personal-Details.md) for field limits, examples, cancellation, error handling and screenshots.
 
-![Manage Permissions showing Staff Member selected, IT Staff unchecked and Close Window.](../v2.3.2/screenshots/manage-permissions-roles-desktop-light.png)
+![Morgan’s Roles tab with Staff Member selected and IT Staff unchecked.](screenshots/staff-roles.png)
 
-*Morgan’s saved membership: protected Staff Member selected, IT Staff unchecked. This is not a subsequent membership change.*
+*Morgan currently has only the protected Staff Member role.*
 
-![The Permissions tab showing inherited and effective permissions for a fictional Staff Member, with Close Window.](../v2.3.2/screenshots/manage-permissions-section-permissions-desktop-light.png)
+![Morgan’s Permissions tab with inherited access, overrides and effective permissions for each section.](screenshots/staff-permissions.png)
 
-*Morgan’s inherited and effective No Access example, including the separate Suppliers and Service Desk grants. This is not a later access-change result.*
+*All overrides are set to Inherit. Morgan has No Access to each listed section, including Suppliers and Service Desk.*
 
 ## Assign Or Remove An Additional Role
 
@@ -158,9 +158,9 @@ See [Personal Details](Personal-Details.md) for field limits, examples, cancella
 
 Staff Member cannot be removed. An additional role may be assigned before MFA enrolment, but cannot be used to bypass enrolment. Removing a role does not automatically remove an enrolled authenticator or erase individual overrides.
 
-![Review Access Change showing one affected fictional account and before-and-after role and section access.](../v2.3.2/screenshots/role-membership-impact-desktop-light.png)
+![Review Access Change comparing Morgan’s current permissions with the proposed IT Staff role.](screenshots/review-role-change.png)
 
-*This preview shows the effect of proposing the IT Staff role for Morgan’s account. Scroll to review the full effects and reach Cancel or Confirm Change. This example was cancelled.*
+*Review the changes before choosing Confirm Change. This example was cancelled.*
 
 ## Set An Individual Section Override
 
@@ -227,9 +227,9 @@ Account controls are separate from role previews. Check the account identity bef
 
 You cannot disable, demote or delete your own signed-in administrator account, and the last active administrator is protected. Deleting a login does not delete its Staff directory identity or return its equipment; review those separately in the [Staff lifecycle](Staff-Members.md). These controls do not provide an administrator bypass for a forgotten password or authenticator.
 
-![Account Controls for a fictional Staff Member, showing Disable Login, Make Administrator requirements, Reset Password, Delete User and Close Window.](../v2.3.2/screenshots/account-controls-administrator-eligibility-desktop-light.png)
+![Morgan’s Account Controls with an enrolled authenticator, unverified email and Make Administrator unavailable.](screenshots/staff-account-controls.png)
 
-*Morgan’s initial Active employment/login controls; promotion unavailable. This is not Alex’s later eligibility or offboarding result.*
+*Morgan needs to verify the email address before an administrator can promote this account.*
 
 ![Account Controls for Alex Morgan: login Disabled, employment Active and Enable Login available.](../v2.3.2/screenshots/account-disabled-login.png)
 
@@ -263,7 +263,7 @@ If **Make Administrator** stays disabled, check the guidance beside it. If an em
 
 On a fresh installation, the first administrator can finish setup before outgoing email is configured. They must still enrol their authenticator. After configuring outgoing email, they can verify their address in **My Account → Overview → Personal Details**. Existing administrators keep their access if an address is missing or loses verification. The warning below their email settings explains how to restore eligibility for password recovery. Outgoing email remains optional for everyday operation, and the protected [host-only first-administrator recovery procedure](#recover-administrator-access) remains available to the system operator when its conditions are met.
 
-![Account Controls for Alex Morgan: Authenticator Enrolled, Email Address Verified and Make Administrator available.](../v2.3.2/screenshots/account-eligible-administrator.png)
+![Alex Morgan’s Account Controls with an enrolled authenticator, verified email and Make Administrator available.](screenshots/administrator-eligible.png)
 
 *Alex meets the requirements. No promotion has been applied.*
 
@@ -283,7 +283,7 @@ Use an assisted reset when a non-administrator needs a temporary password. You n
 
 Caffoot Lite records the administrator, affected account and change in the audit trail. Passwords and authenticator values stay out of the audit record.
 
-![Reset Password with empty temporary password fields, Before Continuing and both actions.](../v2.3.3/screenshots/staff-reset-password-current.png)
+![Reset Password with empty temporary password fields, Before Continuing and both actions.](screenshots/staff-reset-password.png)
 
 *Read Before Continuing before entering a temporary password. No password has been reset.*
 
@@ -387,7 +387,7 @@ To stop, select **Cancel**. This clears the password and code fields without ver
 
 *The amber Not Verified badge appears beside Verify Email. Saving Personal Details does not verify an address.*
 
-![Verify Email Address form with empty Current Password and eight-digit Email Confirmation Code fields, Resend Confirmation Code, Cancel and Verify Email Address.](../v2.3.2/screenshots/account-email-code-desktop-light.png)
+![Verify Email Address form with empty Current Password and eight-digit Email Confirmation Code fields, Resend Confirmation Code, Cancel and Verify Email Address.](screenshots/email-confirmation.png)
 
 *Current Password and Email Confirmation Code are empty in this example. The confirmation form was captured without sending an email.*
 

@@ -104,9 +104,9 @@ Initial categories include Hardware, Software, Licensing, Networking, Telecommun
 
 The current primary location is protected from individual permanent deletion. A location with contacts linked directly to it is also protected. See [Archive, Reactivate Or Delete](#archive-reactivate-or-delete).
 
-![Supplier Locations showing Main Office and Leeds Branch with their current actions.](../v2.2/screenshots/batch-7c/supplier-locations.png)
+![Northlight’s Main Office and Leeds Branch with Jo Patel listed at both locations.](screenshots/supplier-locations.png)
 
-*Northlight has a Main Office and Leeds Branch. Jo is a company-wide contact; the Main Office has protected deletion rules.*
+*Jo is a company-wide contact. The Main Office has protected deletion rules.*
 
 ## Manage Contacts
 

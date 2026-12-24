@@ -108,9 +108,9 @@ After a successful equipment assignment, change of shared Departments, reassignm
 
 If a panel could not load, reopen Details to retry. Check your access before interpreting a missing count or panel. Devices and IT Assets follow their own switches: disabling one hides its information without removing relationships or preventing authorised use of the other.
 
-![Department Details Equipment tab showing a fictional Department's outstanding dock quantity and genuine issue and return history](../../../development-handovers/evidence/stock-circulation/screenshots/department-equipment-light-1440.png)
+![Shared Equipment for Fictional Workshop with the issue and return history for its docks.](screenshots/department-shared-docks.png)
 
-*The dock remains assigned to the Department once; the history records its original issue and partial return. Personally assigned Staff equipment is excluded from this view. The current heading is Shared Equipment.*
+*The Department received three docks and returned one. Two remain assigned to the Department.*
 
 ![Accounts Department Staff Members tab listing Alex and Priya with current eligibility.](../v2.2/screenshots/batch-7d/department-staff-members.png)
 

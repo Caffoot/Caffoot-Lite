@@ -106,9 +106,9 @@ Caffoot Lite checks every later movement in the order it was saved, not by the d
 
 A blocked preview is not an instruction to invent compensating movements. Check whether you selected the wrong original entry or entered the difference instead of the correct total. If the supported correction is still irreconcilable with recorded history, stop and give the administrator the movement and entry references, factual evidence and exact explanation. Do not delete records, alter the database or use fictitious receipts/returns to bypass the safeguard.
 
-![Stock Impact Before Saving showing that a proposed correction is blocked by a later movement.](../v2.3.3/screenshots/stock-correction-dependent-blocked-1440.png)
+![Stock Impact Before Saving showing why a reduction from 50 keyboards to one is blocked.](screenshots/receipt-correction-blocked.png)
 
-*The proposed amount would invalidate later movements. Review the actual records instead of adding a compensating receipt or deleting the original movement.*
+*The proposed quantity would invalidate a later movement. Check the original receipt and subsequent movements before correcting the figure.*
 
 [Full historical capture: blocked correction with dependent movements.](../v2.2/screenshots/batch-7d/correction-dependent-history-blocked.png)
 

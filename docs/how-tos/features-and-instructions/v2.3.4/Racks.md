@@ -45,7 +45,7 @@ If the entire rack fits on your screen, you can see it without scrolling inside 
 
 Focus the elevation and use the keyboard to reach lower units, including **U1**. Scroll cues reflect the actual rendered overflow and update after resizing. During a drag, keep the pointer near the visible top or bottom edge to scroll the elevation. If the page is partly scrolled, use the part of the elevation visible on screen. Re-rendering keeps the elevation's scroll position within its current limits. Existing placement validation still rejects collisions and out-of-range positions; an expanded view does not create more rack capacity or change saved placements.
 
-![Full front elevation for a fictional 18U rack, with capacity and available positions.](../v2.3.3/screenshots/rack-18u-front-current.png)
+![Full front elevation for a fictional 18U rack, with capacity and available positions.](screenshots/rack-front-elevation.png)
 
 *The front elevation shows the recorded units. On a shorter screen, scroll within the elevation to reach the lower positions.*
 
@@ -55,11 +55,11 @@ Focus the elevation and use the keyboard to reach lower units, including **U1**.
 
 *Rack Inventory records enclosure dimensions and occupied numbered U across both faces.*
 
-![Read-only Training Rack Front showing saved equipment and capacity without placement controls.](../v2.3.3/screenshots/rack-front-read-only-current.png)
+![Read-only Training Rack Front showing saved equipment and capacity without placement controls.](screenshots/training-rack-front.png)
 
 *Racks Read lets you inspect saved placements and available capacity without moving equipment.*
 
-![Read-only Training Rack Rear showing the patch panel and right-hand 0U PDU.](../v2.3.3/screenshots/rack-rear-read-only-current.png)
+![Read-only Training Rack Rear showing the patch panel and right-hand 0U PDU.](screenshots/training-rack-rear.png)
 
 *The rear view identifies the patch panel and the right-hand rail as seen from this face.*
 
@@ -107,7 +107,7 @@ For example, a 1U *training-switch-01* at Front U10 occupies U10 alone. A 2U *tr
 
 Caffoot Lite checks that you can still edit the Device and that its record has not changed. If someone else is editing it, the record has changed or the new position overlaps equipment (including equipment you cannot see), the original placement is kept. If the move saves but the view cannot refresh, reload and check the saved position before trying again.
 
-![Place Device / Horizontal Accessory with an existing Device, Front, Start U11 and the recorded 1U height.](../v2.3.3/screenshots/rack-device-placement-current.png)
+![Place Device / Horizontal Accessory with an existing Device, Front, Start U11 and the recorded 1U height.](screenshots/rack-device-placement.png)
 
 *Choose the position on the selected face. The height comes from the Device, and this draft has not been saved.*
 
@@ -153,7 +153,7 @@ If removal is rejected by type/mounting validation or a protected relationship, 
 6. Open an existing accessory to use **Edit Horizontal Accessory Placement**. Review its type, Name, Face, Start U, Height and any port count, then **Save Changes**. Use **Cancel**, the header close button or Escape to leave the editor. For changed fields, **Keep Editing** retains the draft; **Discard Changes** leaves the saved placement unchanged.
 7. Dragging a supported horizontal accessory to a valid new position saves immediately on drop, subject to the same collision checks. Devices resting on a shelf derive its current position; they do not acquire separate U slots when the shelf moves.
 
-![Horizontal Accessory draft showing a 24-port patch panel at Front U1 and a height of 1U.](../v2.3.3/screenshots/rack-accessory-placement-current.png)
+![Horizontal Accessory draft showing a 24-port patch panel at Front U1 and a height of 1U.](screenshots/rack-patch-panel.png)
 
 *A horizontal patch panel takes up central U space on its selected face. This proposed placement has not been saved.*
 

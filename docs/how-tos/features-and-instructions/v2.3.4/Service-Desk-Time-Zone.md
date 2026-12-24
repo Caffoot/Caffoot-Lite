@@ -60,7 +60,7 @@ Use the saved `docker run` command for your existing installation. Do not use th
 
 *Check Installation Time Zone in the preview after applying the deployment setting.*
 
-![Administrator warning in Working Hours when the deployment time zone is missing.](../v2.3.3/screenshots/service-desk-missing-time-zone-desktop-light.png)
+![Administrator warning in Working Hours when the deployment time zone is missing.](screenshots/service-desk-missing-zone.png)
 
 *Set a valid IANA zone in the deployment configuration and recreate the service to clear this warning.*
 

@@ -30,9 +30,9 @@ SMTP is the outgoing mail service. Obtain its server, port, transport and relay/
 
 A successful test means SMTP accepted that test message for sending. It does not verify anyone's saved account email address, issue an account recovery code, or establish recovery eligibility. The person verifies their own saved address through **My Account**. Recovery separately requires an active eligible account, a verified saved address and the applicable MFA. A fictional template code cannot verify or recover an account.
 
-![Email Settings showing SMTP server, connection security, sender identity, IT Support Email Address and the test-email controls.](../../../development-handovers/evidence/service-desk-notifications/email-settings-desktop-light.png)
+![Outgoing Email Settings with the SMTP server, sender, IT Support Email Address and test email controls.](screenshots/email-settings.png)
 
-*Configure the outgoing server and sender, save the settings, then send a test to a mailbox you control. The earlier figure uses Service Desk Notifications and Configured SMTP Required; the current labels are Service Desk Email Notifications and Configuration Of SMTP Is Required.*
+*Save the outgoing server and sender details before sending a test to a mailbox you control.*
 
 ## Open Email Templates
 
@@ -100,9 +100,13 @@ A variable is a token in double braces. For example, `{{ticket_number}}` becomes
 4. Look for **Published** or **Published Default**. **Published Default** means the built-in wording is active. If another administrator changes the template while you are editing it, Caffoot Lite stops you from overwriting that newer version. Reopen Email Templates, check their changes and apply yours again if needed.
 5. If you choose another template or leave Email Templates while you have unsaved edits, Caffoot Lite asks whether to discard them. Cancel the prompt to stay with those edits. Saved drafts remain available.
 
-![Ticket Closed with Saved Draft Ready, the updated subject and Closed status in the live email preview, and Publish enabled.](../v2.3.3/screenshots/email-template-saved-draft-desktop-light.png)
+![Ticket Closed with Saved Draft Ready, the revised subject and the sample resolution.](screenshots/ticket-closed-draft.png)
 
-*The saved Ticket Closed draft shows the updated subject and the sample resolution. Select Publish only when the wording is ready to use.*
+*Check the subject and sample message. The saved draft leaves the published wording unchanged.*
+
+![Lower part of the Ticket Closed preview with Closed status and Publish available.](screenshots/ticket-closed-publish.png)
+
+*Scroll down to check the ticket details. Choose Publish only when the wording is ready to use.*
 
 ## Edit And Publish Ticket Created
 
@@ -140,7 +144,7 @@ For the sign-in and recovery steps, see [Roles, Section Permissions And MFA](Rol
 5. Check **Shared Branding Preview**. It updates as you work and uses a fictional support email. Choose **Save Company Branding** to apply the settings to supported outgoing emails. Individual template wording and draft status stay as saved.
 6. Return to **Email Templates** to check how the saved branding looks on an account email. To discard changes before saving, leave the section and confirm that you want to discard your unsaved changes.
 
-![Company Branding with Maplebrook Ltd as the header, colour controls, the shared footer and the sample preview.](../v2.3.2/screenshots/email-company-branding-desktop-light.png)
+![Company Branding with Maplebrook Ltd as the header, colour controls, the shared footer and the sample preview.](screenshots/company-branding.png)
 
 *The preview uses the company name as the heading before a logo is selected.*
 

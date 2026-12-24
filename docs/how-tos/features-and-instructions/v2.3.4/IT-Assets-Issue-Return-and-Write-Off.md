@@ -156,15 +156,15 @@ Operational Status, IP, Rack, Location and existing history remain unchanged.
 Disabling IT Assets retains the existing Devices-only controls and denies stock
 returns without changing saved stock or Device records.
 
-![Return Equipment draft showing a registered laptop entering Awaiting Preparation, with no Ready or damaged units.](../v2.3.3/screenshots/registered-laptop-return-before-preparation.png)
+![Return Equipment draft for AST-LAP-014 from Alex, with none Ready or damaged.](screenshots/laptop-return.png)
 
-*This separate example shows a physical return before preparation. It is not an unassignment and does not by itself make the laptop Ready.*
+*Recording this physical return puts the laptop into Awaiting Preparation. Complete the preparation checks before issuing it again.*
 
-![Return Equipment draft showing five returned keyboards: three Ready and two damaged.](../v2.3.3/screenshots/stock-partial-return-five-three-two-1440.png)
+![Return Equipment for Training Operations with five keyboards returned, three ready and two damaged.](screenshots/keyboard-partial-return.png)
 
-*Five of the eight outstanding keyboards are proposed for return. If saved, three stay outstanding; two of the five returned units are written off as damaged.*
+*Recording this return would leave three of the eight keyboards outstanding. Two of the five returned keyboards would be written off.*
 
-![Return Equipment showing a future Date Returned error next to the date and confirmation of physical return.](../v2.3.3/screenshots/stock-unassigned-device-future-return-rejected.png)
+![Return Equipment showing a future Date Returned error next to the date and confirmation of physical return.](screenshots/unassigned-return-date.png)
 
 *An unassigned Device has no recorded issue to close. A future date is rejected; nothing has been returned or recorded in this example.*
 
@@ -189,13 +189,13 @@ If the applicable preparation has not been completed and confirmed, leave the eq
 
 The original receipt-readiness controls cannot bypass returned-equipment checks. Receipt guidance remains in [Receive Stock And Stock Inventory](IT-Assets-Stock-Intake.md).
 
-![Prepare Returned Equipment draft showing the working and data preparation checks selected for the laptop.](../v2.3.3/screenshots/registered-laptop-preparation-confirmed-checks-draft.png)
+![Prepare Returned Equipment draft showing the working and data preparation checks selected for the laptop.](screenshots/laptop-preparation.png)
 
 *After the checks are complete, confirming preparation can make the existing unit Ready without adding another unit or creating a Device.*
 
-![Laptop stock readiness editor showing one unregistered Ready unit, one returned registered unit and the registered-Device readiness safeguard.](../v2.2/screenshots/batch-7c/returned-device-readiness-protection.png)
+![Travel 14 readiness form rejecting two Ready units because the maximum is one.](screenshots/laptop-readiness-limit.png)
 
-*The returned registered Device cannot be made Ready by increasing the stock item’s receipt-readiness total. Its own Prepare Returned Equipment checks are required; this out-of-range draft is discarded. The combined stock total is now labelled Awaiting Checks Or Preparation; individual stock states are separate.*
+*Only one laptop can be made Ready here. Use Prepare Returned Equipment for the returned registered laptop.*
 
 If you leave a changed preparation form before saving, choose **Keep Editing** to retain the checks or **Discard Changes** to leave without recording preparation. Navigation does not make equipment Ready.
 
@@ -222,9 +222,9 @@ Write-off history is permanent. A genuine write-off has no general reactivation 
 
 For one missing mouse from an outstanding quantity of three, the result is two still outstanding and one written off. Physically Held and Ready do not increase: the missing mouse never came back. A physically returned broken mouse follows the return-and-damage procedure instead. See [Associated Equipment](Associated-Equipment.md) for a complete leaving-day handover example.
 
-![Return Equipment draft showing one registered laptop marked damaged and a reason for its write-off.](../v2.3.3/screenshots/registered-laptop-damaged-return-draft.png)
+![Return Equipment with one damaged AST-LAP-014 returned by Sarah and none Ready.](screenshots/laptop-damaged-return.png)
 
-*This draft records a physically returned, damaged laptop: one returned, none Ready. Use the separate Write Off route for equipment that never came back.*
+*This draft proposes writing off the returned laptop. Use the separate Write Off route for equipment that never came back.*
 
 ![Retired and Unassigned AST-LAP-014 showing Sarah and Alex’s closed assignments and a separate write-off entry.](../v2.3.3/screenshots/journey-retired-laptop-final-custody.png)
 

@@ -40,9 +40,9 @@ If the directory could not be loaded, select **Retry** beneath that message. The
 
 *The directory keeps the name visible whether it displays a profile photograph or an initial.*
 
-![Non-administrator Staff Members directory showing names, Departments, job titles, employment status and View Details, without login badges or Edit.](../v2.2/screenshots/batch-7b/staff-directory-non-administrator.png)
+![Staff Members directory with employment status and View Details, without login badges or Edit.](screenshots/staff-directory-reader.png)
 
-*Staff Members Read view after Alex’s employment change: employment status is visible, while linked usernames, login badges and editing actions are absent.*
+*A reader can see that Alex has left the company. Linked usernames and login badges are hidden.*
 
 An active Staff Member with a linked active login can show their current profile photograph in the directory. Otherwise the row shows an initial and the recorded name. For former Staff Members, the initial remains even if a photograph had previously been uploaded.
 
@@ -184,9 +184,9 @@ For example, fictional Alex leaves with a laptop and two adapters recorded again
 
 During an upgrade, Caffoot Lite disables enabled logins linked to Staff who have left or were marked inactive, ends their sessions and cancels outstanding codes and temporary-password changes. If that would leave no active administrator, startup stops and reverses those changes. Verify your own isolated upgrade and matching-image recovery before changing production. The recorded recovery tests cover local AMD64 source builds, not Raspberry Pi, Portainer or ARM64 recovery. See [upgrade safeguards](Legacy-Import-and-Docker-Upgrade.md#left-company-linked-login-reconciliation).
 
-![Alex Morgan Staff Details showing Left Company, Disabled Caffoot Login, MFA and roles retained, Reactivate, outstanding AC-LAP-07 and its assignment history.](../v2.2/screenshots/batch-7b/staff-left-company-retained.png)
+![Alex Morgan marked Left Company with a disabled login and AC-LAP-07 still assigned.](screenshots/staff-left-company.png)
 
-*Saved offboarding result: Alex is Left Company, the linked login is Disabled and AC-LAP-07 remains assigned. No equipment return has been recorded.*
+*Alex’s roles, MFA enrolment and assignment history remain on record. The laptop stays assigned until someone records its return.*
 
 From Alex’s Staff Details, the browser-native confirmation reads **“Mark As Left Company Alex Morgan? Any linked login will be disabled and active sessions ended. Equipment, tickets and history are retained.”** The Add/Edit Staff form instead asks **“Mark As Left Company? Any linked login will be disabled and active sessions ended. Equipment, tickets and history are retained.”** Read the actual wording and choose Cancel if the change is unintended.
 

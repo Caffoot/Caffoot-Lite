@@ -86,13 +86,9 @@ For example, after a valid first issue of AST-LAP-016 to Priya on 27/11/2026 whi
 
 With a 90-day warranty warning, a warranty expiring in exactly 90 days appears under **Warranty Expiring Soon**. One expiring in 91 days appears when it reaches the threshold. A zero-day replacement period shows replacements due today and still shows overdue dates. An old expired warranty can continue to appear for an in-use Device. Review the record and confirm its warranty before deciding what action to take.
 
-![Desktop light Lifecycle Dashboard showing the four warning counters, filters and a retired historical row](../../../development-handovers/evidence/stage-4-batch-44-corrected/lifecycle/dashboard-light-1440.png)
+![Lifecycle Dashboard with two warranties expiring soon, one expired and two retired Devices listed for reference.](screenshots/lifecycle-retired.png)
 
-*The Dashboard with Include Retired Devices selected. The Former Reception PC appears in the list for historical review.*
-
-![Lifecycle Dashboard with warning counters, named date-boundary examples and Include Retired showing historical AST-LAP-014.](../v2.2/screenshots/batch-7d/lifecycle-boundaries-and-retired.png)
-
-*Named warranty examples distinguish yesterday, today, day 90 and day 91 under the 90-day rule. Include Retired with All Conditions retains AST-LAP-014 and its 15/12 warranty for historical review, while Retired Devices stay outside the four active counters.*
+*Today and day 90 both count as expiring soon. Yesterday counts as expired. Day 91 falls outside the warning period. Include Retired Devices shows the Former Reception PC and AST-LAP-014 without counting either in the warnings.*
 
 ## Enable And Configure Equipment Lifecycle
 
@@ -114,9 +110,13 @@ With a 90-day warranty warning, a warranty expiring in exactly 90 days appears u
 
 To turn off Lifecycle, return to the card, switch it off and confirm. The Lifecycle Settings entry, Equipment Lifecycle date controls and Dashboard tab are hidden until re-enabled. Settings and dates are retained. Authorised stock transactions continue to capture eligible first-service dates.
 
-![Lifecycle Settings showing warranty and replacement warning days, per-type lifespans, Save Settings and Cancel.](../v2.2/screenshots/batch-7d/lifecycle-settings.png)
+![Lifecycle Settings with separate warranty and replacement warnings set to 90 days.](screenshots/lifecycle-warnings.png)
 
-*Administrator settings keep independent default 90-day warning periods and per-type lifespans. A blank lifespan is different from a numeric year count. This view makes no settings change.*
+*Set each warning period independently. The lifespan below each Device type is measured in years.*
+
+![Device lifespans with Save Settings and Cancel at the end of the form.](screenshots/lifecycle-lifespans.png)
+
+*Leave a lifespan blank if the number of years is unknown. Choose Save Settings to apply changes or Cancel to leave them unchanged.*
 
 ## Archive Or Restore A Device Type
 

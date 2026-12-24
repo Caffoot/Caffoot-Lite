@@ -47,9 +47,9 @@ Open **Settings & Data → Optional Features**. The cards are grouped as follows
 | Additional Features | **Equipment Lifecycle** | Physical Device dates, warranty and replacement warnings and lifespan settings in [Equipment Lifecycle](Equipment-Lifecycle.md) |
 | Additional Features | **IT Assets** | Stock receipts, inventory, readiness checks, equipment issue and return, write-offs and related stock reporting |
 
-![Optional Features showing Devices, IP Address Management, Network Racks, Suppliers, Equipment Lifecycle and IT Assets enabled.](../v2.2/screenshots/batch-7a/optional-six-feature-cards.png)
+![Optional Features with all six features enabled.](screenshots/optional-features.png)
 
-*All six Optional Features are enabled in this fictional example; enabling a feature does not grant account permissions.*
+*Each account still needs permission to use the features enabled here.*
 
 ### Feature Access And Retained Information
 

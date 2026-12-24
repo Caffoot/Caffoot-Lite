@@ -6,9 +6,9 @@ You need a laptop for a new starter. Two are in stock. Is either ready to issue?
 
 Opening the dashboard leaves stock unchanged. Follow its links to receive, issue, prepare or write off equipment. If the figures do not load, [recover the dashboard](#recover-from-a-failed-load) before treating a missing figure as zero.
 
-![IT Assets Overview showing mixed stock, readiness, low-stock information and the 90-day movement report.](../v2.3.3/screenshots/stock-mixed-dashboard-90-days-current.png)
+![IT Assets Overview with Last 90 Days selected, 45 units held, eight issued and one item below minimum.](screenshots/stock-ninety-days.png)
 
-*Overview summarises current stock and movements. What you can see or do depends on your permissions.*
+*Three of the 45 held units are ready to issue. The remaining 42 need checks or preparation.*
 
 ## Before You Start
 
@@ -39,17 +39,17 @@ The switch and permissions are separate. The built-in **IT Staff** role defaults
 
 If the cards show 25 Physically Held, 15 Ready and ten Awaiting Checks Or Preparation, there are 25 held units altogether. Adding the Ready and awaiting figures explains the held figure; adding all three would count the same equipment twice.
 
-![Empty IT Assets Overview before any stock has been received.](../v2.2/screenshots/batch-7c/stock-empty.png)
+![IT Assets Overview before the first receipt, with zero balances and empty charts.](screenshots/stock-empty-overview.png)
 
-*Before the first receipt, this example has no stock. Check filters and history before repeating a delivery. The combined stock total is now labelled Awaiting Checks Or Preparation; individual stock states are separate.*
+*This example has no stock. Check the category and reporting period before investigating a missing delivery.*
 
-![Stock Inventory showing the keyboard totals and the Stock Item Details section.](../v2.3.3/screenshots/stock-low-stock-details-1440.png)
+![Empty attention list, movement report and Recent Activity before the first receipt.](screenshots/stock-empty-activity.png)
 
-*The minimum stock level compares the Ready count with the threshold, not the total quantity physically held.*
+*Check Movement History before entering a delivery again.*
 
-![IT Assets Overview showing mixed stock, readiness, low-stock information and the 90-day movement report.](../v2.3.3/screenshots/stock-mixed-dashboard-90-days-current.png)
+![USB Keyboard details with 50 held, eight ready and a minimum stock level of ten.](screenshots/keyboard-minimum.png)
 
-*Overview summarises current stock and movements. What you can see or do depends on your permissions.*
+*Only eight keyboards are ready to issue. That is below the minimum of ten even though 50 are physically held.*
 
 ## Choose A Category And Reporting Period
 
@@ -76,11 +76,19 @@ With the required Devices access:
 
 **Held Stock Classification**, when permitted, distinguishes **Unregistered Quantity Stock**, **Registered Canonical Devices** and **Individually Tracked IT Assets**. These categories describe how your held equipment is recorded, not extra stock. If you register one of ten desktops, it moves into the registered category but **Physically Held** stays at ten. If you then issue it, **Physically Held** drops to nine. A stock item total can already include its registered units, so do not add the separate Device rows to that total.
 
+![Held Stock Classification, Attention Required and the Stock Movements chart for the last 90 days.](screenshots/stock-movements.png)
+
+*Scroll down to see which items need attention. Choose View Movement History to check the entries behind the chart.*
+
+![Recent Activity showing six entries with View Movement actions.](screenshots/stock-recent-activity.png)
+
+*Choose View Movement beside a row to inspect that entry.*
+
 ### Empty Selections And Saving
 
 **No stock categories recorded.**, **No equipment is physically held.** and **No Data For This Selection** describe different parts of the report. **No items below minimum or awaiting checks in this selection.** means no attention rows for that selection; it does not certify that every physical item has been inspected. Use All Categories and both permitted reporting periods when investigating missing activity. The category/period selectors refresh reporting; there is no reporting Save or Cancel and they make no stock changes. A failed load is not a zero-stock result.
 
-![Read-only Stock Inventory showing USB Keyboard details, 50 physically held and eight Ready, and View Details for the registered Device.](../v2.3.3/screenshots/stock-reader-details-current.png)
+![Read-only Stock Inventory showing USB Keyboard details, 50 physically held and eight Ready, and View Details for the registered Device.](screenshots/keyboard-read-only.png)
 
 *Read-only viewers can inspect the balances and the registered Device without seeing updates or preparation controls.*
 
@@ -118,9 +126,17 @@ You can see those totals without seeing individual Device names or histories, a 
 
 Read-only access offers no stock-changing controls. Changing a feature switch or permission does not erase records; subsequent requests apply the current access rules. **My Equipment** remains a separate safe personal/shared view, not access to organisation-wide stock reporting.
 
-![IT Assets-only Overview with complete totals and restricted Device classification guidance.](../v2.2/screenshots/batch-7c/assets-only-protected.png)
+![IT Assets Read without Devices Read showing all 45 held units and eight issued over the same selection.](screenshots/stock-restricted-totals.png)
 
-*IT Assets Read without Devices Read receives complete aggregate totals, but cannot see Device names, the held-stock breakdown or links to individual Devices. The combined stock total is now labelled Awaiting Checks Or Preparation; individual stock states are separate.*
+*The viewer sees the same totals for All Categories, including the three units ready to issue.*
+
+![Restricted Held Stock Classification and a Low Stock warning with View Details.](screenshots/stock-restricted-classification.png)
+
+*The Device breakdown is hidden. The viewer can still open the stock item from the warning.*
+
+![Stock Movements and permitted Recent Activity for an IT Assets-only viewer.](screenshots/stock-restricted-activity.png)
+
+*Recent Activity shows the entries this viewer can inspect. Individual Device details remain private.*
 
 ## Recover From A Failed Load
 

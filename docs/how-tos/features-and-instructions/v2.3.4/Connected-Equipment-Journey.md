@@ -38,13 +38,21 @@ Sam needs **Devices Edit**, **IT Assets Edit** and **Suppliers Edit**, with conf
 
 The laptop stock now has two Physically Held and two Ready units; the separate mice item has its own two. No Device or employee assignment exists yet. **Cancel** before saving abandons the proposed receipt; a saved receipt remains in history. [Receive Stock and readiness](IT-Assets-Stock-Intake.md)
 
-![Receive Stock draft showing two Aster Travel 14 laptops checked Ready, with Northlight selected and delivery reference DEMO-104.](../v2.3.3/screenshots/journey-laptop-receipt-northlight.png)
+![Receive Stock draft for two Aster Travel 14 laptops from Northlight with delivery reference DEMO-104.](screenshots/laptop-delivery.png)
 
-*The linked supplier and receipt checks are visible before saving. This draft has not yet added the two laptops to stock.*
+*Check the supplier, delivery reference and quantity against the delivery paperwork.*
 
-![An individually tracked mouse receipt draft showing a fictional serial number, asset tag, quantity one and receipt checks.](../v2.3.3/screenshots/journey-individual-mouse-receipt-current.png)
+![Both receipt checks completed for two laptops with Record Receipt available.](screenshots/laptop-delivery-checks.png)
 
-*This is an unsaved example for a single mouse tracked by identity. It is separate from the two quantity-based mice in the walkthrough.*
+*Both laptops are ready to issue. The draft adds them to stock only when you choose Record Receipt.*
+
+![Receive Stock with one individually tracked mouse, a serial number and an asset tag.](screenshots/mouse-identity.png)
+
+*This single mouse is tracked by identity. The two mice in the walkthrough use quantity-based tracking.*
+
+![Receipt checks selected for one mouse with one unit ready to issue.](screenshots/mouse-checks.png)
+
+*Both checks are complete. Choose Record Receipt to add the mouse to stock.*
 
 ## 3. Register One Permanent Device
 
@@ -103,11 +111,11 @@ For this example, Alex's laptop and mouse physically return on **12/11/2026**.
 
 Do not perform both alternatives for the same physical event. A recording mistake belongs in **Correct Movement** where supported; never invent a receipt or return to repair a displayed balance. Individual Device quantity changes are unsupported. [Return/preparation](IT-Assets-Issue-Return-and-Write-Off.md#return-equipment) · [Direct handover](Associated-Equipment.md#reassign-a-workstation-directly) · [Quantity corrections](IT-Assets-Correct-Movement.md)
 
-![Return Equipment draft showing one AST-LAP-014 returned by Alex, with none Ready or damaged.](../v2.3.3/screenshots/journey-alex-laptop-return.png)
+![Return Equipment draft for AST-LAP-014 from Alex, with none Ready or damaged.](screenshots/laptop-return.png)
 
-*The proposed physical return puts the laptop into Awaiting Preparation. It is not an unassignment or an immediate return to Ready.*
+*Recording this physical return puts the laptop into Awaiting Preparation. Complete the preparation checks before issuing it again.*
 
-![Registered laptop stock details showing the Prepare Returned Equipment draft with the working and data-preparation checks selected.](../v2.3.3/screenshots/journey-laptop-preparation.png)
+![Registered laptop stock details showing the Prepare Returned Equipment draft with the working and data-preparation checks selected.](screenshots/laptop-preparation.png)
 
 *Complete both checks before recording preparation. This makes the existing laptop Ready without adding another unit or Device record.*
 
@@ -125,9 +133,9 @@ A warning is information for review. It sends no automated renewal request and d
 
 For example, AST-LAP-014 retains its original first-service date of 05/11/2026 after reissue. With a three-year Laptop lifespan, its replacement falls in 2029 rather than restarting at Sarah’s issue. The fictional purchase date is 03/11/2026 and warranty date is 15/12/2026.
 
-![Lifecycle Dashboard with warning counters, named date-boundary examples and Include Retired showing historical AST-LAP-014.](../v2.2/screenshots/batch-7d/lifecycle-boundaries-and-retired.png)
+![Lifecycle Dashboard with two warranties expiring soon, one expired and two retired Devices listed for reference.](screenshots/lifecycle-retired.png)
 
-*Named warranty examples distinguish yesterday, today, day 90 and day 91 under the 90-day rule. Include Retired with All Conditions retains AST-LAP-014 and its 15/12 warranty for historical review, while Retired Devices stay outside the four active counters.*
+*Today and day 90 both count as expiring soon. Yesterday counts as expired. Day 91 falls outside the warning period. Include Retired Devices shows the Former Reception PC and AST-LAP-014 without counting either in the warnings.*
 
 ## 8. Record A Genuine End Of Use
 
@@ -141,9 +149,9 @@ Suppose the laptop later suffers irreparable damage and physically comes back on
 
 [Write-Off And Retention](IT-Assets-Issue-Return-and-Write-Off.md#write-off-equipment) · [Device Management](Devices.md) · [Retired Lifecycle Review](Equipment-Lifecycle.md#use-the-it-dashboard)
 
-![Return Equipment showing Sarah’s AST-LAP-014, one damaged unit proposed for write-off and none Ready.](../v2.3.3/screenshots/journey-sarah-damaged-return.png)
+![Return Equipment with one damaged AST-LAP-014 returned by Sarah and none Ready.](screenshots/laptop-damaged-return.png)
 
-*The laptop has been physically returned damaged. This draft proposes writing off the returned unit; it does not add usable stock.*
+*This draft proposes writing off the returned laptop. Use the separate Write Off route for equipment that never came back.*
 
 ![Retired and Unassigned AST-LAP-014 showing Sarah and Alex’s closed assignments and a separate write-off entry.](../v2.3.3/screenshots/journey-retired-laptop-final-custody.png)
 

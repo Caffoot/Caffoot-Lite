@@ -49,9 +49,9 @@ If **+ Add Supplier** is missing but company choices are available, ask a collea
 
 **Example.** Receive 50 USB keyboards from Northlight Technology Ltd. If Dockland Equipment Ltd later delivers 25 identical keyboards, use **Receive More Of An Existing Item** and choose Dockland for the second receipt. Each supplier belongs to its own delivery. Both receipts can add to the same pooled stock item.
 
-![Desktop light stock receiving form showing Dockland Equipment Ltd selected between Date Received and Receipt Notes](../../../development-handovers/evidence/stage-4-batch-43/images/receipt-details-light-1440.png)
+![Receive More Of An Existing Item with 25 USB keyboards from Dockland Equipment Ltd.](screenshots/dockland-delivery.png)
 
-*Receipt Details for a second delivery of the same stock item. The receipt checks, summary and Record Receipt action remain in the receiving form. The combined stock total is now labelled Awaiting Checks Or Preparation; individual stock states are separate.*
+*Dockland supplied this second delivery. All 25 keyboards will await checks if you record the receipt as shown.*
 
 With Suppliers switched off, **Supplier (Optional)** still accepts text on the receiving form. Existing confirmed associations and original receipt facts are retained. If a chosen company becomes unavailable before saving, review the error and select another available company or record text. **Issue Equipment** and **Get From Stock** continue to use their existing stock workflows without a Supplier selection. No receipt is inferred for the unit being issued or registered.
 
@@ -99,15 +99,15 @@ You need IT Assets Edit while IT Assets and Suppliers are enabled. Use the origi
 
 Only individual deliveries can be corrected here. A row in Stock Inventory can represent several deliveries, each with a different Supplier. Supplier assignment does not change any Physically Held, Ready To Issue or issued quantities.
 
-![Remove Supplier Association confirmation retaining the original two-laptop receipt.](../v2.2/screenshots/batch-7c/receipt-supplier-removal.png)
+![Remove Supplier Association confirmation for one selected receipt.](screenshots/remove-receipt-supplier.png)
 
-*Removing this one current association retains the original Northlight receipt text and delivery facts. It is not deletion or a stock adjustment.*
+*Removing the link preserves the original supplier text and delivery details. Stock quantities stay the same.*
 
 ![Receipt History showing two received laptops, the original Northlight name, No Supplier Association and Link Supplier.](../v2.3.2/screenshots/receipt-after-supplier-unlink.png)
 
 *The current link is removed while Northlight remains the original receipt Supplier text. The receipt quantity, checks and date are unchanged.*
 
-![Assign Supplier confirmation for two selected receipts with Northlight selected.](../v2.2/screenshots/batch-7c/receipt-multiple-assignment.png)
+![Assign Supplier confirmation for two selected receipts with Northlight selected.](screenshots/assign-receipt-supplier.png)
 
 *Two receipt associations are proposed together for restoration to Northlight. Each original Supplier string and physical delivery stays recorded.*
 

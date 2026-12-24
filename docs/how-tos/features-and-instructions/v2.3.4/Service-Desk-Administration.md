@@ -43,9 +43,9 @@ Sign in as an administrator using your authenticator. Check that the prospective
 
 Ordinary Staff use their active Staff account link for eligible personal requests and tickets for equipment they can access. They need no Service Desk, general inventory or Staff Directory grant for that access. The separate Service Desk permission governs the wider technician queue. [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md) · [Optional Features](Optional-Features-and-Link-To-IPAM.md)
 
-![Manage Permissions for fictional Morgan Reed, with the Permissions tab showing section overrides and effective access, including Service Desk.](../v2.3.2/screenshots/manage-permissions-section-permissions-desktop-light.png)
+![Morgan’s Permissions tab with inherited access, overrides and effective permissions for each section.](screenshots/staff-permissions.png)
 
-*Use the Permissions tab to review the inherited, override and effective Service Desk level alongside equipment access.*
+*All overrides are set to Inherit. Morgan has No Access to each listed section, including Suppliers and Service Desk.*
 
 ## Verify A Technician’s Access
 
@@ -81,9 +81,9 @@ The **Ticket Created** email alerts IT when an employee raises a General IT Requ
 5. Under **Send A Test Email**, enter your IT mailbox in **Recipient Email Address** and select **Send Test Email**. Check the mailbox and its junk folder. A successful connection test means your mail server accepted the test for sending. It can still take time to reach the mailbox. Wait at least 30 seconds between tests.
 6. Use the [Ticket Created template instructions](Email-Templates-and-Company-Branding.md#edit-and-publish-ticket-created) to review or publish the wording. In a test installation with a mailbox you control, have a Staff Member create one ticket for a personal item and one for a shared Department item. Check the references in the IT mailbox and open each link with an authorised technician account. Creating a ticket from **IT → Service Desk** creates a queue entry without that alert.
 
-![Email Settings with an example IT Support Email Address beneath Sender Identity.](../../../development-handovers/evidence/service-desk-notifications/email-settings-desktop-light.png)
+![Outgoing Email Settings with the SMTP server, sender, IT Support Email Address and test email controls.](screenshots/email-settings.png)
 
-*The mailbox field uses the existing outgoing email configuration and Save Email Settings button. This earlier figure uses Service Desk Notifications; the current heading is Service Desk Email Notifications and its capability status reads Configuration Of SMTP Is Required.*
+*Enter the shared mailbox under Service Desk Email Notifications, then choose Save Email Settings. Notifications require a configured SMTP server.*
 
 ## Check Which Service Desk Emails Are Sent
 

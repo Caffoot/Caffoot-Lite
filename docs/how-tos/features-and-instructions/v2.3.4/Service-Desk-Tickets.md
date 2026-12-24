@@ -263,13 +263,13 @@ Each request checks current permissions, equipment features and custody. Ask an 
 
 For an IT Asset ticket, the ticket heading combines its name and recorded category when both are available. **Equipment & Requester** in the IT view and **Linked Equipment** in the employee view show **Equipment Type** separately. If the category is missing, the heading uses the name alone and the separate field shows **Not Recorded**. Device tickets retain their existing equipment identification.
 
-![IT Service Desk ticket Overview for a fictional keyboard, with Keyboard in the Device / Asset header and as the separate Equipment Type.](../v2.3.1/screenshots/4d5a5f7-viewport/502-it-ticket-light-1440.png)
+![IT ticket for Board with Keyboard shown as the equipment type.](screenshots/ticket-keyboard.png)
 
-*The IT ticket shows the asset's name and recorded category without changing its original link.*
+*The ticket shows the asset’s name and its recorded category together.*
 
 In **Updates**, the original request shows its creator and each reply or note shows its own author. Current profile photographs appear only in ticket views you can already access. A former Staff Member is shown by name and initials. This does not make internal IT notes or attachments visible to employees.
 
-![Service Desk Updates showing the morgan.reed original request and a separate reply from the fictional IT owner, with the recorded author beside each.](../v2.3.1/screenshots/4d5a5f7-viewport/473-ticket-conversation-light-1440.png)
+![Service Desk Updates showing the morgan.reed original request and a separate reply from the fictional IT owner, with the recorded author beside each.](screenshots/ticket-authors.png)
 
 *Each conversation entry identifies its own author. A photograph never replaces the name.*
 
