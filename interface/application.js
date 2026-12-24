@@ -6820,8 +6820,8 @@ function openIpModal(ip) {
                     : '';
             const isVirtualDevice = isRecordedVirtualMachine(d);
             const virtualHardware = isVirtualDevice ? section('Allocated Virtual Hardware', 'fa-microchip',
-                renderInterfaceTemplate("devices/section-2",[field(deviceDetailFieldLabels.vmVcpu, deviceDetails.vmVcpu) + field('Allocated RAM (GB)', deviceDetails.vmRamGb) +
-                field('Historical Recorded Virtual Disk Capacity (GB, Drive Count Or Meaning Unknown)', deviceDetails.vmDiskGb) + field('Virtual Network Adapters', deviceDetails.vmNicCount)]) +
+                renderInterfaceTemplate("devices/section-2",[field(deviceDetailFieldLabels.vmVcpu, deviceDetails.vmVcpu) + field(deviceDetailFieldLabels.vmRamGb, deviceDetails.vmRamGb) +
+                field(deviceDetailFieldLabels.vmDiskGb, deviceDetails.vmDiskGb) + field(deviceDetailFieldLabels.vmNicCount, deviceDetails.vmNicCount)]) +
                 virtualDrivesDetails(d), false, 'These are the VM’s own allocated resources, not physical host hardware.', true) : '';
             const hardware = field('Manufacturer', d.manufacturer) + field('Model', d.model) + field('Serial Number', d.serialNumber);
             const rackRows = (d.type==='PDU'?field('Mounting Orientation',d.pduMountingOrientation||'Not Recorded'):'')+(isVerticalPduDevice(d)&&mounted?field('Side Rail',d.rackSide==='left'?'Left (0U)':'Right (0U)'):'')+(d.rackShelfAccessoryId ? field('Rack Shelf',getRackShelfLocation(d)) : mounted ? field('Rack', rack.name) + field('Face', String(d.face || 'front').toLowerCase() === 'rear' ? 'Rear' : 'Front') + field('Start U', Number.isFinite(uStart) && uStart > 0 ? uStart : 'Not Assigned') + field(isVerticalPduDevice(d)?'Vertical Span (U)':'U Height', (Number(d.rackUHeight) || (uEnd-uStart+1) || 1) + 'U')+(isVerticalPduDevice(d)?field('Central Rack Units','0U'):'') : '');
@@ -7051,7 +7051,7 @@ function openIpModal(ip) {
                 renderDeviceDuplication();
             } catch(error) {
                 if (ownsOpening() && menu.isConnected && menu.open) {
-                    feedback.textContent=error.message;
+                    feedback.textContent=error.code==='stale_duplication'?error.message+' Reload the inventory and select an available Device.':error.message;
                     feedback.hidden=false;
                     button.disabled=false;
                     button.focus();
@@ -7253,16 +7253,19 @@ function openIpModal(ip) {
                 row._network=next;
             }
         }
+        const networkAddressModeLabels={managed:'Managed',basic:'Basic',upstream:'WAN Upstream','interface-local':'IPv6 Link-Local'};
+        const wanConnectionValueLabels={primary:'Primary',secondary:'Secondary',static:'Static',dynamic:'Dynamic',public:'Public',private:'Private'};
         function duplicationNetworkReview(row,index) {
             const previous=row._networkReview||[],basic=row._basicNetworkReview;
+            const reservationLabels=Object.fromEntries(deviceAddressReservationOptions);
             const subnetName=id=>appState.subnets.find(subnet=>subnet.id===id)?.name||'Unavailable Subnet';
             if(!previous.length&&!basic&&!row._wanReview?.length)return '';
             const lines=previous.map(item=>[item.name||'Interface',item.mac?'MAC Address: '+item.mac:'',
                 item.dhcpAssigned?'DHCP Assigned':'',item.dhcpSubnetId?'DHCP Subnet: '+subnetName(item.dhcpSubnetId):'',
-                ...item.addresses.map(address=>[address.address,'IPv'+address.family,address.mode,
-                    address.subnetId?'Subnet: '+subnetName(address.subnetId):'',address.reservation,
+                ...item.addresses.map(address=>[address.address,'IPv'+address.family,networkAddressModeLabels[address.mode]||address.mode,
+                    address.subnetId?'Subnet: '+subnetName(address.subnetId):'',address.reservation?(reservationLabels[address.reservation]||address.reservation):'',
                     address.id===item.primaryAddressId?'Primary IP':''].filter(Boolean).join(' · '))].filter(Boolean).join(' — '));
-            for(const wan of row._wanReview||[])lines.push(['WAN Connection',wan.provider,wan.method,wan.role,wan.assignment,wan.visibility].filter(Boolean).join(' · '));
+            for(const wan of row._wanReview||[])lines.push(['WAN Connection',wan.provider,wan.method,wanConnectionValueLabels[wan.role]||wan.role,wanConnectionValueLabels[wan.assignment]||wan.assignment,wanConnectionValueLabels[wan.visibility]||wan.visibility].filter(Boolean).join(' · '));
             if(basic)lines.push([basic.primaryIp,basic.dhcpAssigned?'DHCP Assigned':'',basic.dhcpSubnetId?subnetName(basic.dhcpSubnetId):''].filter(Boolean).join(' · '));
             return '<section class="device-review-panel" data-duplicate-network-review="'+index+'"><h3>Device '+(index+1)+' Network Inputs Need Review</h3>'+
                 '<p>Shared interface specifications changed. These previous inputs are retained here but have not been applied to changed interfaces. Review the current specifications and enter any applicable inputs in Device '+(index+1)+' Details before continuing.</p><ul>'+
@@ -7293,7 +7296,7 @@ function openIpModal(ip) {
             const form=document.getElementById('device-duplication-form');
             if(draft.step==='rows') updateDuplicationRackPositions(form);
             if(draft.step==='number'){const count=form.querySelector('[data-duplicate-field="count"]');count.min='1';count.max='50';count.step='1';count.oninput=()=>{draft.count=count.value;duplicationValidation(form);};}
-            form.querySelector('[data-duplicate-back]')?.addEventListener('click',()=>{if(draft.blocked)return duplicationError('Reload the source before reviewing again.');captureDuplicationNetwork();draft.step=draft.step==='confirm'?'rows':'number';renderDeviceDuplication();});
+            form.querySelector('[data-duplicate-back]')?.addEventListener('click',()=>{if(draft.blocked)return duplicationError('Choose Reload Source and review the new Devices again.');captureDuplicationNetwork();draft.step=draft.step==='confirm'?'rows':'number';renderDeviceDuplication();});
             form.addEventListener('input',event=>{
                 const key=event.target.dataset.duplicateField,index=event.target.closest('[data-duplicate-row]')?.dataset.duplicateRow;
                 if(key&&index!==undefined){draft.rows[Number(index)][key]=['rackUStart','rackUHeight'].includes(key)?(event.target.value===''?'':Number(event.target.value)):event.target.value;duplicationValidation(form);}
@@ -7315,7 +7318,7 @@ function openIpModal(ip) {
             }));
             form.onsubmit=async event=>{
                 event.preventDefault();if(form.dataset.saving==='true')return;
-                if(draft.blocked)return duplicationError('Reload the source before reviewing again.');
+                if(draft.blocked)return duplicationError('Choose Reload Source and review the new Devices again.');
                 if(draft.step==='number'){
                     const count=Number(draft.count);if(!Number.isInteger(count)||count<1||count>50)return duplicationError('Enter a whole number from 1 to 50.',null,'count');
                     draft.count=count;while(draft.rows.length<count)draft.rows.push(newDuplicationRow(preview));draft.step='rows';renderDeviceDuplication();return;
@@ -7343,7 +7346,7 @@ function openIpModal(ip) {
                     if(error.outcomeUnknown||!error.status){
                         draft.uncertain=true;
                         duplicationError('Completion is uncertain. Retry Create Devices to reconcile the same operation.');
-                    }else if(error.status===409){duplicationError(error.message+' Your drafts are retained. Reload the source before reviewing again.');
+                    }else if(error.status===409){duplicationError(error.message+' Your entries are retained. Choose Reload Source and review the new Devices again.');
                         const reload=document.createElement('button');reload.type='button';reload.className='btn btn-outline';reload.textContent='Reload Source';
                         reload.onclick=async()=>{
                             if(reload.disabled)return;
@@ -7354,7 +7357,7 @@ function openIpModal(ip) {
                                 const fresh=await deviceDuplicationBridge.post('/api/devices/duplicate/preview',{sourceId:preview.sourceId});
                                 if(!ownsReload())return;
                                 reconcileDuplicationNetworks(draft,fresh);draft.preview=fresh;draft.blocked=false;draft.operationId=crypto.randomUUID();draft.uncertain=false;draft.payload=null;draft.step='rows';renderDeviceDuplication();
-                            }catch(error){if(ownsReload())duplicationError(error.message);}
+                            }catch(error){if(ownsReload())duplicationError(error.code==='stale_duplication'?error.message+' Cancel if the source is no longer available.':error.message);}
                             finally{if(ownsReload())reload.disabled=false;}
                         };
                         form.querySelector('.device-review-footer').append(reload);draft.blocked=true;
@@ -7413,7 +7416,7 @@ function openIpModal(ip) {
                     draft.rackId = '';
                     draft.rackUStart = 1;
                     draft.location = source.location === 'Racked' ? '' : (source.location || '');
-                    draft.editorWarning = 'No free rack slot was found. Select another rack position or change the mounting choice before saving the copy.';
+                    draft.editorWarning = 'No free rack slot was found. Select another rack position or change the mounting choice before saving the new Device.';
                 }
             }
             deviceFormDraft = draft;
@@ -7811,7 +7814,7 @@ function openIpModal(ip) {
             if(!await saveCatalogueEntries('installedSoftware',items))return;
             openConfiguredSoftwareCatalogueManager();
         }
-        const deviceDetailFieldLabels = {vmVcpu:'vCPU Count',poeSupport:'PoE Support',poePortCount:'Number Of PoE Ports (Optional)',"portCount":"Number Of Ports","networkCard":"Network Card","networkConnection":"Network Connection Method","printerColour":"Printer Colour Type","printerDesign":"Printer Design Type","windowsLicence":"Windows Licence","os":"Operating System","processor":"Processor","graphics":"Graphics Card","memory":"Memory Size","memoryUnit":"Memory Unit","storage":"Storage Size","storageUnit":"Storage Unit","storageType":"Storage Type (Optional)","raid":"RAID Type","driveCount":"Number Of Hard Drives","handsetCount":"Number Of Handsets","powerOutlets":"UPS Power Outlets","serialPort":"UPS Serial Port","usbPort":"UPS USB Port","Swan":"Swan","MicrosoftOffice":"Microsoft Office","Planet":"Planet","SpindleSoftware":"Spindle Software","Preactor":"Preactor","RedLionApp":"Red Lion App","SalesBase":"Sales Base","HelpDesk":"Help Desk","ProductionITHelpDeskDashboards":"Production I T Help Desk Dashboards","PDA":"P D A","TMS":"T M S","PhoneBook":"Phone Book","EasyLabel":"Easy Label","SwanServer":"Swan Server","SQLServer":"S Q L Server","TMSServer":"T M S Server","printserver":"printserver","keriserver":"keriserver","ActiveDirectory":"Active Directory","AntivirusSoftware":"Antivirus Software","DNS":"D N S","DHCP":"D H C P","ExchangeServer":"Exchange Server","BackupSoftware":"Backup Software","PlanetDB":"Planet D B","SystemsDatabaseBackEndTables":"Systems Database Back End Tables","PDASystem":"P D A System"};
+        const deviceDetailFieldLabels = {vmVcpu:'vCPU Count',vmRamGb:'Allocated RAM (GB)',vmNicCount:'Virtual Network Adapters',hypervisorProduct:'Hypervisor Software/OS',hypervisorVersion:'Hypervisor Version',vmDiskGb:'Historical Recorded Virtual Disk Capacity (GB, Drive Count Or Meaning Unknown)',poeSupport:'PoE Support',poePortCount:'Number Of PoE Ports (Optional)',"portCount":"Number Of Ports","networkCard":"Network Card","networkConnection":"Network Connection Method","printerColour":"Printer Colour Type","printerDesign":"Printer Design Type","windowsLicence":"Windows Licence","os":"Operating System","processor":"Processor","graphics":"Graphics Card","memory":"Memory Size","memoryUnit":"Memory Unit","storage":"Storage Size","storageUnit":"Storage Unit","storageType":"Storage Type (Optional)","raid":"RAID Type","driveCount":"Number Of Hard Drives","handsetCount":"Number Of Handsets","powerOutlets":"UPS Power Outlets","serialPort":"UPS Serial Port","usbPort":"UPS USB Port","Swan":"Swan","MicrosoftOffice":"Microsoft Office","Planet":"Planet","SpindleSoftware":"Spindle Software","Preactor":"Preactor","RedLionApp":"Red Lion App","SalesBase":"Sales Base","HelpDesk":"Help Desk","ProductionITHelpDeskDashboards":"Production I T Help Desk Dashboards","PDA":"P D A","TMS":"T M S","PhoneBook":"Phone Book","EasyLabel":"Easy Label","SwanServer":"Swan Server","SQLServer":"S Q L Server","TMSServer":"T M S Server","printserver":"printserver","keriserver":"keriserver","ActiveDirectory":"Active Directory","AntivirusSoftware":"Antivirus Software","DNS":"D N S","DHCP":"D H C P","ExchangeServer":"Exchange Server","BackupSoftware":"Backup Software","PlanetDB":"Planet D B","SystemsDatabaseBackEndTables":"Systems Database Back End Tables","PDASystem":"P D A System"};
         const deviceTypeDetailGroups = {
             'switch':'switch','router':'router','firewall':'network','print servers':'network',
             'printer':'printer','scanner':'scanner',
@@ -10461,7 +10464,7 @@ function openIpModal(ip) {
         }
 
         function networkAddressMarkup(row, primary, fixedMode = false, interfaceOptions = null, interfaceId = '', adapterCount = null) {
-            const modes = [['managed','Managed'],['basic','Basic'],['upstream','WAN Upstream'],['interface-local','IPv6 Link-Local']];
+            const modes = Object.entries(networkAddressModeLabels);
             const family = Number(row.family);
             return '<fieldset class="form-section-card" data-network-address="' + escapeHtml(row.id) + '">' +
                 '<legend>IP Address</legend><div class="device-review-form-grid">' +
@@ -11125,7 +11128,7 @@ function openIpModal(ip) {
                     ? ' · ' + [intf.mac,intf.portType,intf.maxSpeed].filter(Boolean).map(escapeHtml).join(' · ') : '') +
                 (intf.dhcpAssigned ? '<div>DHCP Assigned</div>' : '') +
                 intf.addresses.map(a => '<div>' + escapeHtml(a.address) + ' · ' +
-                    escapeHtml({managed:'Managed',basic:'Basic',upstream:'WAN Upstream','interface-local':'IPv6 Link-Local'}[a.mode]) +
+                    escapeHtml(networkAddressModeLabels[a.mode]) +
                     (a.id === active.primaryAddressId ? ' · Primary IP' : '') +
                     (active.honeypots?.[a.id]===a.address ? ' · '+honeypotShield()+' Honeypot' : '') +
                     (a.reservation ? ' · ' + (a.reservation === 'dhcp' ? 'DHCP Reservation' : 'Reserved') : '') +
@@ -11133,7 +11136,7 @@ function openIpModal(ip) {
                         ' <button class="btn btn-outline" type="button" data-action="open-device-ipam-link" data-id="' +
                         escapeHtml(device.id) + '" data-address-id="' + escapeHtml(a.id) + '">Link To IPAM</button>' : '') + '</div>').join('') + '</li>');
             const wans = (active.wanConnections || []).map(wan => '<li>' +
-                [active.networkInterfaces.find(row => row.id === wan.interfaceId)?.name,wan.provider,wan.method,...[wan.role,wan.assignment,wan.visibility].map(value => value && value[0].toUpperCase() + value.slice(1))].filter(Boolean).map(escapeHtml).join(' · ') + '</li>');
+                [active.networkInterfaces.find(row => row.id === wan.interfaceId)?.name,wan.provider,wan.method,...[wan.role,wan.assignment,wan.visibility].map(value => value && (wanConnectionValueLabels[value] || value[0].toUpperCase() + value.slice(1)))].filter(Boolean).map(escapeHtml).join(' · ') + '</li>');
             return '<section class="device-details-section device-review-panel full"><h3>' +
                 (active.networkInterfaces.some(row => row.name !== null) ? 'Network Interfaces' : 'IP Addresses') + '</h3>' +
                 (rows.length ? '<ul>' + rows.join('') + '</ul>' : '<p>No interfaces recorded.</p>') +
