@@ -30,6 +30,8 @@ Returning, preparing or writing off a managed Device also requires enabled **Dev
 
 Open **IT → IT Assets**. **Overview** opens first. Choose **Stock Inventory** to inspect balances, or the **Issue Equipment**, **Return Equipment**, **Write Off** and **Movement History** tabs for the procedures below. **Receive Stock**, **Receipt History** and, with the relevant permissions, **Reissue Existing Device** support the related workflows. On a narrow screen, scroll the tab row or wide tables sideways. The tab row also supports the arrow keys, Home and End when a tab has keyboard focus. Read-only users can inspect permitted inventory and history; editing forms are unavailable.
 
+If **Stock Could Not Be Loaded** appears beneath the tabs instead of the chosen form, choose **Reload Stock** below the message. Wait for the form to load, then check the selected equipment and recipient before continuing. This also applies when opening Stock from a Device or Staff equipment action. See [Recover From A Failed Load](IT-Assets-Dashboard.md#recover-from-a-failed-load).
+
 Before saving, identify the actual equipment, its original issue where applicable, the person or Department and the real event date. Keep notes factual; do not put passwords, personal medical information or other unnecessary sensitive details in stock history.
 
 ## Understand The Stock Figures
@@ -239,7 +241,7 @@ With independent access, Staff/Department equipment shows actual outstanding Ass
 
 ### Empty Choices And Rejected Operations
 
-**No Outstanding Equipment**, **No Ready Registered Devices** or **No Eligible Equipment** can mean no current selection satisfies the particular workflow. A Device being unassigned does not make it Ready. Reopen the original issue or Device, check the saved holder/state and use **Reload Stock** after a failed load. Never choose a similar item simply to make a form submit.
+**No Outstanding Equipment**, **No Ready Registered Devices** or **No Eligible Equipment** can mean no current selection satisfies the particular workflow. A Device being unassigned does not make it Ready. After a successful load, reopen the original issue or Device and check the saved holder and stock state. If the Stock load failed instead, use [Reload Stock](IT-Assets-Dashboard.md#recover-from-a-failed-load) below the error, then review the current selection. Never choose a similar item simply to make a form submit.
 
 All issue/return/preparation/write-off quantities are whole units: positive for an actual movement, zero allowed for optional Ready/damaged dispositions, and no more than the relevant current balance. Ready plus damaged cannot exceed returned. Notes and mandatory reasons allow up to 2,000 characters. Blank mandatory reasons, insufficient checks, excessive quantities, duplicate units, stale versions, ended sessions and revoked permissions reject the operation. For partial returns, check the outstanding remainder before closing the form. Returning or writing off a Device leaves its accessory issues outstanding until resolved separately.
 

@@ -26,6 +26,8 @@ An administrator enables the feature as follows:
 
 Enabling the feature makes it available to authorised accounts; it does not give every account access. Devices, IPAM and Network Racks have independent switches and permissions. Ordinary stock receipts do not require those sections. Creating or reissuing a managed Device requires the additional access explained in the [registration guide](Device-Stock-Registration-and-Reissue.md).
 
+If **Stock Could Not Be Loaded** appears beneath the tabs instead of the receipt form or inventory, choose **Reload Stock** below the message and wait for the selected tab to load. Follow [Recover From A Failed Load](IT-Assets-Dashboard.md#recover-from-a-failed-load) if the error remains. Do not enter another receipt to recover missing figures.
+
 Disabling IT Assets hides its functions and blocks stock access while retaining saved equipment, balances, permissions and history. Cancelling the disable confirmation keeps it enabled. Re-enabling restores permitted access to the existing records; do not re-enter old receipts to make them appear again.
 
 ## Decide How To Describe And Track The Equipment
@@ -125,7 +127,7 @@ Open **Stock Inventory** to compare recorded balances. **View / Update** opens a
 
 ### Find A Stock Item And Recognise An Empty View
 
-Stock Inventory currently has no standalone text-search or category-filter toolbar. In **Overview**, choose an **Equipment Category**, then select an available summary card to open the filtered stock list. Read **Dashboard selection**, then choose **Clear Dashboard Filters** to remove that selection. A Stock Inventory table showing **No Stock Received** has no rows in its current view; check any dashboard selection, permissions and the registered-Device table before concluding that no equipment is held. The existing-item chooser can show **No Stock Items Recorded**; do not enter a second receipt to recover a hidden or failed-to-load record.
+Stock Inventory has no separate text-search or category-filter toolbar. In **Overview**, choose an **Equipment Category**, then select an available summary card to open the filtered stock list. Read **Dashboard selection**, then choose **Clear Dashboard Filters** to remove that selection. A Stock Inventory table showing **No Stock Received** has no rows in its current view; check any dashboard selection, permissions and the registered-Device table before concluding that no equipment is held. The existing-item chooser can show **No Stock Items Recorded**; do not enter a second receipt to recover a hidden or failed-to-load record.
 
 The receiving form requires Model / Description (up to 120 characters), a recognised Equipment Type and Tracking Method, positive whole Quantity Received, valid Date Received and explicit check/ready values. Manufacturer allows 120 characters; Processor 200; Supplier text, Serial Number and Asset Tag 200 each; Receipt Notes 2,000. Nonblank memory/storage must be positive finite values with the displayed unit. Blank is unknown; zero or a negative capacity is invalid. Quantity Received and Minimum Stock Level use whole numbers up to 9,007,199,254,740,991, with the corresponding stock limits also checked at save. Minimum permits zero; receipt quantity does not. Dates must describe completed physical receipt; the ordinary receipt field does not impose a universal no-future-date rule.
 

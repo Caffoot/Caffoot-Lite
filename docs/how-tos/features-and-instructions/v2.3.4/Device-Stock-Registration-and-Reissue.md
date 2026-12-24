@@ -169,6 +169,7 @@ hidden suggestions, custom values and historical Device records remain intact.
 
 | Problem | What To Do |
 | --- | --- |
+| **Stock Could Not Be Loaded** appears in IT Assets | Choose **Reload Stock** below the message, wait for the selected tab and check the saved equipment before continuing. See [Recover From A Failed Load](IT-Assets-Dashboard.md#recover-from-a-failed-load). |
 | No suitable stock appears | Check the exact batch, quantity tracking, supported computer type and unregistered Ready balance. Physically Held includes equipment unavailable to register |
 | No Device appears for reissue | Confirm actual recorded possession, readiness, no active assignment/write-off and resolved Associated Equipment. Device Status alone is insufficient |
 | Duplicate name or serial is rejected | Check the existing permanent record first. Correct the individual value; do not create a second record for the same machine |
