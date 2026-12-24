@@ -92,7 +92,7 @@ The stock-item total includes its registered unit. Do not count both the item to
 
 1. Confirm that the actual Device is physically held, unassigned and recorded as **Ready To Issue** after the applicable checks. An unassigned record alone is insufficient.
 2. Open **IT → IT Assets → Reissue Existing Device**. You can also start from an eligible registered Device's Stock Inventory details or **Device Details → Assigned To → Reissue Existing Device**.
-3. Select **Ready Registered Device**. Choices exclude awaiting equipment, assigned/issued equipment, written-off or virtual Devices, and Devices with outstanding Associated Equipment.
+3. Select **Ready Registered Device**. Each available choice shows its recorded name and public Device Type, for example **Reception PC · Workstation PC**. Choices exclude awaiting equipment, assigned/issued equipment, written-off or virtual Devices, and Devices with outstanding Associated Equipment.
 4. In **Assign To**, choose **Staff Member** or **Department**.
 5. Use **Find A Recipient** and select the intended Staff Member, or use **Find A Department** and tick the applicable Departments for an eligible shared Device. Left Company Staff and archived Departments cannot receive a new assignment. The restricted search provides eligible names and identities without granting the full directory.
 6. Verify **Date Issued** and enter **Issue Note (Optional)** where useful, for example “Prepared desktop issued for reception cover”.

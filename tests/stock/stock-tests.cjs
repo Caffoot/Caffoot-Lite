@@ -675,6 +675,17 @@ async function checkStock({page, context, address, python, tmp}) {
   const sources=await context.request.get(address+'/api/it-assets/device-sources');
   assert.equal(sources.status(),200,await sources.text());
   assert.ok(!(await sources.json()).sources.some(source=>source.id===workstation.id));
+  const beforeReissue=await stock(),reissueChoice=beforeReissue.reissueDevices.find(row=>row.deviceId===device.id);
+  assert.equal(reissueChoice.category,'Desktop');
+  const savedBeforeReissue=await state(page);
+  await page.evaluate(()=>switchTab('it-assets'));
+  await page.locator('#stock-tab-reissue').click();
+  const reissue=page.locator('#stock-reissue-device');
+  await reissue.locator('option[value="'+device.id+'"]').waitFor({state:'attached'});
+  assert.equal(await reissue.locator('option[value="'+device.id+'"]').innerText(),device.name+' · Workstation PC');
+  assert.deepEqual(await stock(),beforeReissue);
+  assert.deepEqual(await state(page),savedBeforeReissue);
+  console.log('Registered Workstation PC offers the public Reissue label with unchanged stored type and eligibility.');
   layout.finish();
 }
 
