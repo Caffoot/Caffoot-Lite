@@ -840,12 +840,49 @@ async function checkDeviceMovementHistory({page,context,address,browser,tmp,pyth
   }
   console.log('Device movements: canonical ordinary/physical return, empty, source order, labels, escaped history, mobile keyboard scrolling, both themes and scoped contrast passed');
 }
+// A later keyboard focus must survive both the stock refresh and the reopened movement.
+async function checkStockCorrectionNewerFocus({page,address,context}){
+  const session=await (await context.request.get(address+'/api/session')).json();
+  const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  const enabled=await context.request.post(address+'/api/settings/features',{headers,data:{feature:'it_assets',enabled:true}});
+  assert.equal(enabled.status(),200);
+  const receipt=await context.request.post(address+'/api/it-assets/receive',{headers,data:{
+    operationId:require('node:crypto').randomUUID(),item:{category:'Mouse',trackingMode:'quantity',manufacturer:'Fictional',model:'Fictional Focus Mouse',sharedSpecifications:{}},
+    quantity:5,readyQuantity:0,receivedOn:new Date().toISOString().slice(0,10),checks:{itemsChecked:false,conditionChecked:false}
+  }});
+  assert.equal(receipt.status(),200,await receipt.text());
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>switchTab('it-assets'));await page.locator('#stock-report-days').waitFor();
+  const tab=page.locator('#stock-tab-movements');await tab.click();
+  await page.locator('[data-stock-action="correct-movement"]').first().click();
+  const form=page.locator('#stock-correction-form');
+  await form.locator('[name="correctedQuantity"]').fill('4');
+  await form.locator('[name="correctionReason"]').fill('Fictional receipt correction');
+  await page.waitForFunction(()=>document.getElementById('stock-correction-form')?.dataset.validatedPayload?.includes('"correctedQuantity":4'));
+  let release,started,done,reads=0;
+  const held=new Promise(r=>release=r),seen=new Promise(r=>started=r),finished=new Promise(r=>done=r);
+  const reportMatch=url=>url.pathname==='/api/it-assets/report';
+  const handler=async route=>{reads++;const response=await route.fetch();started();await held;await route.fulfill({response});done();};
+  await page.route(reportMatch,handler);
+  const submit=form.locator('[type="submit"]');
+  const saved=page.waitForResponse(r=>r.url()===address+'/api/it-assets/corrections'&&r.request().method()==='POST');
+  await submit.focus();await submit.press('Enter');assert.equal((await saved).status(),200);await seen;
+  await tab.focus();release();await finished;
+  await page.waitForFunction(()=>document.getElementById('stock-correction-details')?.textContent.includes('5 → 4'));
+  assert.ok(await tab.evaluate(el=>el===document.activeElement));
+  assert.equal(reads,1);
+  const data=await (await context.request.get(address+'/api/it-assets/stock')).json();
+  assert.ok(data.movements.some(row=>row.kind==='received'&&row.quantity===5&&row.effectiveQuantity===4));
+  await page.unroute(reportMatch,handler);
+  console.log('Delayed post-correction refresh and reopened movement retain newer Movement History focus; one saved correction.');
+}
+
 async function prepareSwitchMovements(session) {
   session.python(require('node:fs').readFileSync(require('node:path').join(__dirname,'../fixtures/switch_movement_inventory.py'),'utf8'),[session.tmp,session.credentials.secret]);
 }
 
 module.exports.checkStock = checkStock;
-if (require.main === module) run(checkStockInitialRecovery).then(()=>run(checkStockDelayedRecovery,{prepare:prepareSwitchMovements})).then(()=>run(checkStockWorkflowRecovery,{prepare:prepareSwitchMovements})).then(()=>run(checkStockReadinessFeedback)).then(()=>run(session=>checkStockReadinessFeedback(session,true))).then(()=>run(checkStock)).then(()=>run(checkDeviceMovementHistory,{prepare:prepareSwitchMovements})).catch(error => {console.error(error); process.exitCode = 1;});
+if (require.main === module) run(checkStockInitialRecovery).then(()=>run(checkStockDelayedRecovery,{prepare:prepareSwitchMovements})).then(()=>run(checkStockWorkflowRecovery,{prepare:prepareSwitchMovements})).then(()=>run(checkStockReadinessFeedback)).then(()=>run(session=>checkStockReadinessFeedback(session,true))).then(()=>run(checkStock)).then(()=>run(checkStockCorrectionNewerFocus)).then(()=>run(checkDeviceMovementHistory,{prepare:prepareSwitchMovements})).catch(error => {console.error(error); process.exitCode = 1;});
 
 module.exports.checkDeviceMovementHistory=checkDeviceMovementHistory;
 
@@ -855,3 +892,5 @@ module.exports.checkStockInitialRecovery=checkStockInitialRecovery;
 module.exports.checkStockWorkflowRecovery=checkStockWorkflowRecovery;
 
 module.exports.checkStockDelayedRecovery=checkStockDelayedRecovery;
+
+module.exports.checkStockCorrectionNewerFocus=checkStockCorrectionNewerFocus;
