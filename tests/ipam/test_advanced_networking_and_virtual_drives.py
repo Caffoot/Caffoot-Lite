@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 from backend import schema
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
-from backend.advanced_inventory_storage import active_records
+from backend.advanced_inventory_storage import active_records, validate_advanced_inventory_storage, write_advanced_inventory
 from backend.collection_saves import change_inventory_record
 from backend.device_saves import create_device
 from backend.inventory import ImportRejected, reconstruct_inventory, stage_inventory
@@ -69,6 +69,28 @@ class Batch1NetworkingTests(unittest.TestCase):
         self.reservations.save(self.db, self.actor, 'router', rev, self.simple,
                              networking={'details':details, 'reviews':{}})
         return reconstruct_inventory(self.db)
+
+    def test_advanced_storage_requires_transaction_and_existing_inventory_identity(self):
+        self.db.commit()
+        before = list(self.db.iterdump())
+        with self.assertRaisesRegex(RuntimeError, '^Advanced inventory changes require an inventory transaction$'):
+            write_advanced_inventory(self.db, 'devices', 'router', {'portGroups': []})
+        self.assertEqual(list(self.db.iterdump()), before)
+        self.db.execute('BEGIN')
+        with self.assertRaises(sqlite3.IntegrityError):
+            write_advanced_inventory(self.db, 'devices', 'missing-device', {'portGroups': []})
+        self.db.rollback()
+        self.assertEqual(list(self.db.iterdump()), before)
+        # In this disposable database only, simulate a corrupt legacy row to
+        # exercise the existing explicit orphan check independently of the foreign key.
+        self.db.execute('PRAGMA foreign_keys=OFF')
+        self.db.execute("INSERT INTO inventory_batch1_devices(identity,details) VALUES('missing-device','{}')")
+        with self.assertRaisesRegex(RuntimeError, '^Advanced inventory details refer to a missing inventory record$'):
+            validate_advanced_inventory_storage(self.db)
+        self.db.rollback()
+        self.db.execute('PRAGMA foreign_keys=ON')
+        self.assertEqual(list(self.db.iterdump()), before)
+        validate_advanced_inventory_storage(self.db)
 
     def test_port_groups_do_not_convert_simple_networking(self):
         original = reconstruct_inventory(self.db)

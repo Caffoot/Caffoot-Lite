@@ -63,6 +63,31 @@ class SettingsTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             save_feature_setting(self.database, self.owner, '0' * 64, dict(feature='devices', enabled=True))
 
+    def test_all_existing_optional_features_keep_the_same_write_rules(self):
+        features = ('devices', 'ipam', 'racks', 'suppliers', 'equipment_lifecycle', 'it_assets')
+        self.assertEqual(set(read_feature_settings(self.database, self.owner)), set(features))
+        for feature in features:
+            with self.subTest(feature=feature):
+                before = read_feature_settings(self.database, self.owner)
+                enabled = save_feature_setting(self.database, self.owner, self.token,
+                                               dict(feature=feature, enabled=True))
+                self.assertEqual(enabled, dict(before, **{feature: True}))
+                saved = list(self.database.iterdump())
+                with self.assertRaisesRegex(ValueError, 'Disabling a feature requires confirmation'):
+                    save_feature_setting(self.database, self.owner, self.token,
+                                         dict(feature=feature, enabled=False))
+                self.assertEqual(list(self.database.iterdump()), saved)
+                disabled = save_feature_setting(self.database, self.owner, self.token,
+                                                dict(feature=feature, enabled=False, confirmDisable=True))
+                self.assertEqual(disabled, dict(before, **{feature: False}))
+                restored = save_feature_setting(self.database, self.owner, self.token,
+                                                dict(feature=feature, enabled=before[feature], confirmDisable=True))
+                self.assertEqual(restored, before)
+        saved = list(self.database.iterdump())
+        with self.assertRaisesRegex(ValueError, 'Invalid feature setting'):
+            save_feature_setting(self.database, self.owner, self.token, dict(feature='unknown', enabled=True))
+        self.assertEqual(list(self.database.iterdump()), saved)
+
     def test_duplicate_request_fields_preserve_route_contracts(self):
         # All live request hooks reject duplicates, including in nested objects.
         for hook, message in (
