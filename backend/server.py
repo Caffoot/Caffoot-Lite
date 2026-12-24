@@ -102,7 +102,7 @@ from .device_handovers import reassign_device
 from .staff_directory import (require_directory_access, list_directory,
                                read_staff_member, read_staff_photo, read_department,
                                save_staff_member, save_department, unique_directory_fields,
-                               DuplicateDepartmentName, DuplicateStaffLoginUsername, StaleStaffEdit,
+                               DuplicateDepartmentName, DuplicateStaffLoginUsername, StaleStaffEdit, StaleDepartmentEdit,
                                list_staff_department_choices)
 
 DB_PATH = Path(os.environ.get("CAFFOOT_DB_PATH", "/data/caffoot.sqlite3"))
@@ -1374,6 +1374,8 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(404, {'error': str(exc)})
         except StaleStaffEdit as exc:
             self.respond(409, {'error': str(exc), 'code': 'stale_staff_edit'})
+        except StaleDepartmentEdit as exc:
+            self.respond(409, {'error': str(exc), 'code': 'stale_department_edit'})
         except ReservedAccountName as exc:
             self.respond(400, {'error': str(exc), 'code': 'reserved_name'})
         except DuplicateStaffLoginUsername as exc:
