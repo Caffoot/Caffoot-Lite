@@ -2,6 +2,7 @@
 'use strict';
 (function(){
   let config=null,items=[],receipts=[],changes=[],tab='overview',detail=null,loaded=false,loading=false;
+  let initialReadPending=false;
   let error='',receiptMode='new',pending=false,generation=0,detailRequest=0;
   let issues=[],deviceAssignments=[],registeredDevices=[],deviceChoices=[],movements=[],stockContext={},selectedRegisteredId=null,reissueDevices=[];
   let correction=null,correctionRequest=0,correctionTimer,returnCorrection=null;
@@ -328,7 +329,7 @@
   function clearStock(){
     error='';issueDraft=null;report=null;inventoryFilter=null;movementFilter=null;
     correction=null;returnCorrection=null;correctionRequest++;clearTimeout(correctionTimer);
-    generation++;detailRequest++;items=[];receipts=[];changes=[];issues=[];deviceAssignments=[];registeredDevices=[];deviceChoices=[];reissueDevices=[];movements=[];stockContext={};selectedRegisteredId=null;detail=null;loaded=false;loading=false;
+    generation++;detailRequest++;items=[];receipts=[];changes=[];issues=[];deviceAssignments=[];registeredDevices=[];deviceChoices=[];reissueDevices=[];movements=[];stockContext={};selectedRegisteredId=null;detail=null;loaded=false;loading=initialReadPending;
   }
   async function stockRequest(path,payload){
     const writes=payload&&path!=='corrections/preview';
@@ -357,9 +358,21 @@
   }
   async function refreshStock(){
     if(!canRead()){clearStock();return;}
+    if(initialReadPending)return;
+    const initialRead=!loaded;
+    initialReadPending=initialRead;
     const request=++generation;loading=true;
     try{
-      const [result,reportResult]=await Promise.all([stockRequest('stock'),stockRequest('report?days='+reportDays+(reportCategory?'&category='+encodeURIComponent(reportCategory):''))]);
+      const reads=[stockRequest('stock'),stockRequest('report?days='+reportDays+(reportCategory?'&category='+encodeURIComponent(reportCategory):''))];
+      let result,reportResult;
+      if(initialRead){
+        // Wait for both reads and any access checks before offering a retry.
+        // An older rejection must not clear records loaded by a newer attempt.
+        const [stockRead,reportRead]=await Promise.allSettled(reads);
+        if(stockRead.status==='rejected')throw stockRead.reason;
+        if(reportRead.status==='rejected')throw reportRead.reason;
+        result=stockRead.value;reportResult=reportRead.value;
+      }else [result,reportResult]=await Promise.all(reads);
       if(request!==generation||!canRead())return;
       report=reportResult;reissueDevices=result.reissueDevices||[];items=result.items;receipts=result.receipts;changes=result.readinessChanges;issues=result.issues||[];deviceAssignments=result.deviceAssignments||[];registeredDevices=result.registeredDevices||[];deviceChoices=result.deviceChoices||[];movements=result.movements||[];loaded=true;error='';
       if(returnCorrection){returnCorrection.refreshRequired=false;returnCorrection.form.querySelector('[data-stock-feedback]').textContent='';}
@@ -376,7 +389,10 @@
       }
       return true;
     }catch(failure){if(request===generation)error=failure.message;}
-    finally{if(request===generation){loading=false;config.redraw();}}
+    finally{
+      if(initialRead)initialReadPending=false;
+      if(initialRead||request===generation){loading=false;config.redraw();}
+    }
   }
   function enterStock(){
     if(!canRead()){clearStock();return;}
