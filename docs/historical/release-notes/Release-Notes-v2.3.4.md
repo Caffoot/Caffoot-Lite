@@ -4,6 +4,8 @@
 
 ## Changes
 
+- **Service Desk Settings:** Removing an excluded date, hiding a category or restoring a category now checks the details you reviewed. If another administrator changes them, refresh the current details and confirm again. Other unsaved settings are retained.
+
 - **Departments:** Renaming, archiving, reactivating and deleting now check that the Department has not changed since you reviewed it. If it has changed, refresh the current details and confirm again. Unsaved names remain available until you choose to refresh. Existing associations and history remain protected.
 
 - **Multiple Device Duplication:** Changes to software and server service catalogue settings that affect the new Devices now require a fresh review before creation. Existing form entries are retained.

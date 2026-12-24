@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const {run, state, observePendingValidation} = require('../fixtures/browser-session.cjs');
 
-const {layoutSuite} = require('../fixtures/ui-layout.cjs');
+const {layoutSuite, checkControlAppearance} = require('../fixtures/ui-layout.cjs');
 const one={count:1};
 const action={count:1,reachable:true,title:true};
 const feedbackRule={count:1,contrast:true};
@@ -686,6 +686,165 @@ async function checkSupportValidationConsumer({page,context,address,errors}){
  page.off('request',observe);
 }
 module.exports.checkSupportValidationConsumer=checkSupportValidationConsumer;
+
+// Review an older calendar/category confirmation while real authorised writes intervene.
+async function checkSupportReviewedConfirmations({page,context,address,python,tmp}){
+ const path='/api/settings/service-desk';
+ const session=await(await context.request.get(address+'/api/session')).json();
+ const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+ const read=async()=> (await(await context.request.get(address+path)).json()).serviceDesk;
+ const post=async(data,status=200)=>{
+  const result=await context.request.post(address+path,{headers,data});
+  assert.equal(result.status(),status,await result.text());
+  return (await result.json()).serviceDesk;
+ };
+ const dump=()=>python('import sqlite3,sys; print(chr(10).join(sqlite3.connect(sys.argv[1]).iterdump()))',[tmp+'/inventory.sqlite3']);
+ const dialog=page.locator('.support-settings-dialog');
+ const feedback=dialog.locator('[data-support-confirm-error]');
+ const refresh=dialog.getByRole('button',{name:'Refresh Current Details',exact:true});
+ const confirm=dialog.locator('[data-support-confirm-button]');
+ const hours=page.locator('#support-working-hours-form [data-support-day]').first().locator('[name="end"]');
+ const dateText=page.locator('#support-add-date-form .caffoot-uk-date-text');
+ const reason=page.locator('#support-add-date-form [name="reason"]');
+ const categoryDraft=page.locator('#support-add-category-form [name="name"]');
+ const openSettings=async()=>{
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>switchTab('settings'));
+  await page.locator('[data-action="select-settings-tab"][data-tab="service-desk"]').click();
+  await hours.waitFor();
+ };
+ const reject=async()=>{
+  const before=dump(),pending=page.waitForResponse(response=>response.url()===address+path&&response.request().method()==='POST');
+  await confirm.press('Enter');
+  assert.equal((await pending).status(),409);
+  await refresh.waitFor();
+  assert.equal(dump(),before);
+  assert.ok(await feedback.evaluate(el=>el===document.activeElement));
+  assert.ok(await confirm.isDisabled());
+  const bounds=await refresh.evaluate(el=>{const b=el.getBoundingClientRect();return {left:b.left,right:b.right,width:innerWidth,height:b.height};});
+  assert.ok(bounds.left>=0&&bounds.right<=bounds.width&&bounds.height>=(bounds.width<=700?44:40),JSON.stringify(bounds));
+  const layout=await dialog.evaluate(el=>{
+   const description=el.querySelector('[data-support-confirm-description]'),feedback=el.querySelector('[data-support-confirm-error]');
+   const luminance=value=>value.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>v/255)
+    .map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+   const colours=[luminance(getComputedStyle(feedback).color),luminance(getComputedStyle(el).backgroundColor)].sort((a,b)=>b-a);
+   return {fits:el.scrollWidth<=el.clientWidth+1&&description.scrollWidth<=description.clientWidth+1,contrast:(colours[0]+.05)/(colours[1]+.05)};
+  });
+  assert.ok(layout.fits&&layout.contrast>=4.5,JSON.stringify(layout));
+ };
+ const reviewCurrent=async target=>{
+  await refresh.press('Enter');await dialog.waitFor({state:'hidden'});
+  await target.waitFor();
+  assert.ok(await target.evaluate(el=>el===document.activeElement));
+ };
+ const assertDrafts=async()=>{
+  assert.equal(await hours.inputValue(),'18:00');
+  assert.equal(await dateText.inputValue(),'21/02/2027');
+  assert.equal(await reason.inputValue(),'Fictional unsaved reason');
+  assert.equal(await categoryDraft.inputValue(),'Fictional unsaved category');
+ };
+ let index=0;
+ for(const theme of ['light','dark'])for(const width of [1440,390,320]){
+  index++;
+  const day='2027-01-'+String(index).padStart(2,'0'),originalName='Fictional review '+index+(width===320?' '+ 'X'.repeat(57):'');
+  const originalReason='Original closure'+(width===320?' '+ 'X'.repeat(80):'');
+  const replacementReason='Replacement closure'+(width===320?' '+ 'Y'.repeat(75):'');
+  let current=await post({action:'add-date',date:day,reason:originalReason});
+  if(index===1)current=await post({action:'add-date',date:'2027-01-20',reason:'Fictional additional closure'});
+  current=await post({action:'add-category',name:originalName});
+  const id=current.categories.find(item=>item.name===originalName).id;
+  await page.setViewportSize({width,height:950});
+  await page.evaluate(theme=>caffootSetTheme(theme),theme);
+  await openSettings();
+  await page.locator('#support-hours-tab').click();await hours.fill('18:00');
+  await page.locator('#support-categories-tab').click();await categoryDraft.fill('Fictional unsaved category');
+  await page.locator('#support-dates-tab').click();
+  await dateText.fill('21/02/2027');await dateText.press('Tab');await reason.fill('Fictional unsaved reason');
+  const remove=page.locator('[data-support-action="remove-date"][data-date="'+day+'"]');
+  // The older request shape cannot bypass the review requirement.
+  const before=dump();
+  await post({action:'remove-date',date:day},400);
+  await post({action:'hide-category',id},400);
+  await post({action:'restore-category',id},400);
+  assert.equal(dump(),before);
+  await remove.press('Enter');await dialog.waitFor();
+  assert.match(await dialog.locator('[data-support-confirm-description]').innerText(),/Original closure/);
+  await post({action:'remove-date',date:day,calendarRevision:current.calendarRevision});
+  current=await post({action:'add-date',date:day,reason:replacementReason});
+  const newHours=structuredClone(current.workingHours);
+  newHours[0].end=newHours[0].end==='16:30'?'16:45':'16:30';
+  current=await post({action:'working-hours',calendarRevision:current.calendarRevision,workingHours:newHours});
+  await reject();
+  assert.equal((await read()).excludedDates.find(entry=>entry.date===day).reason,replacementReason);
+  await assertDrafts();
+  if(index===1){
+   if(process.env.CAFFOOT_VALIDATION_SCREENSHOTS)
+    await dialog.screenshot({animations:'disabled',path:process.env.CAFFOOT_VALIDATION_SCREENSHOTS+'/service-desk-excluded-date-conflict-desktop-light.png'});
+   // Cancelling does not apply the requested removal or discard unrelated drafts.
+   await dialog.getByRole('button',{name:'Cancel',exact:true}).press('Enter');
+   await dialog.waitFor({state:'hidden'});await assertDrafts();
+   await remove.press('Enter');await dialog.waitFor();await reject();
+   await page.route('**/api/settings/service-desk',route=>route.request().method()==='GET'
+     ?route.fulfill({status:503,json:{error:'Fictional refresh unavailable'}}):route.continue());
+   await refresh.press('Enter');
+   await feedback.filter({hasText:'Fictional refresh unavailable'}).waitFor();
+   assert.ok(await dialog.isVisible());assert.ok(await confirm.isDisabled());assert.ok(await refresh.evaluate(el=>el===document.activeElement));
+   await assertDrafts();await page.unroute('**/api/settings/service-desk');
+   await checkControlAppearance(page,{'Refresh Current Details':refresh},'service-desk-date-conflict');
+  }
+  await reviewCurrent(remove);await assertDrafts();
+  await remove.press('Enter');await dialog.waitFor();
+  assert.match(await dialog.locator('[data-support-confirm-description]').innerText(),/Replacement closure/);
+  await confirm.press('Enter');await dialog.waitFor({state:'hidden'});
+  assert.equal((await read()).excludedDates.some(entry=>entry.date===day),false);
+  await assertDrafts();
+  if(index===1){
+   const removedRow=page.locator('[data-support-action="remove-date"][data-date="2027-01-20"]');
+   await removedRow.press('Enter');await dialog.waitFor();
+   const reviewed=await read();
+   await post({action:'remove-date',date:'2027-01-20',calendarRevision:reviewed.calendarRevision});
+   await reject();await reviewCurrent(dateText);
+   assert.equal(await removedRow.count(),0);await assertDrafts();
+  }
+  // Refreshing the date must not silently rebase a dirty working-hours form.
+  await page.locator('#support-hours-tab').click();
+  const hoursBefore=dump(),hoursResponse=page.waitForResponse(response=>response.url()===address+path&&response.request().method()==='POST');
+  await page.locator('#support-working-hours-form [type="submit"]').press('Enter');
+  assert.equal((await hoursResponse).status(),409);
+  assert.equal(dump(),hoursBefore);assert.equal(await hours.inputValue(),'18:00');
+  await page.locator('#support-working-hours-form [type="reset"]').press('Enter');
+  assert.equal(await hours.inputValue(),newHours[0].end);
+  await page.locator('#support-categories-tab').click();
+  const hide=page.locator('[data-support-action="hide-category"][data-id="'+id+'"]'),restore=page.locator('[data-support-action="restore-category"][data-id="'+id+'"]');
+  await hide.press('Enter');await dialog.waitFor();
+  assert.match(await dialog.locator('[data-support-confirm-description]').innerText(),new RegExp(originalName));
+  await post({action:'rename-category',id,previousName:originalName,name:originalName+' newer'});
+  await reject();
+  assert.equal(Boolean((await read()).categories.find(category=>category.id===id).hidden),false);
+  if(index===1&&process.env.CAFFOOT_VALIDATION_SCREENSHOTS)
+   await dialog.screenshot({animations:'disabled',path:process.env.CAFFOOT_VALIDATION_SCREENSHOTS+'/service-desk-category-conflict-desktop-light.png'});
+  await reviewCurrent(hide);
+  assert.equal(await categoryDraft.inputValue(),'Fictional unsaved category');
+  await hide.press('Enter');await dialog.waitFor();
+  assert.match(await dialog.locator('[data-support-confirm-description]').innerText(),/newer/);
+  await confirm.press('Enter');await dialog.waitFor({state:'hidden'});
+  assert.equal(Boolean((await read()).categories.find(category=>category.id===id).hidden),true);
+  await restore.press('Enter');await dialog.waitFor();
+  await post({action:'rename-category',id,previousName:originalName+' newer',name:originalName+' final'});
+  await reject();
+  assert.equal(Boolean((await read()).categories.find(category=>category.id===id).hidden),true);
+  await reviewCurrent(restore);
+  await restore.press('Enter');await dialog.waitFor();
+  assert.match(await dialog.locator('[data-support-confirm-description]').innerText(),/final/);
+  await confirm.press('Enter');await dialog.waitFor({state:'hidden'});
+  assert.equal(Boolean((await read()).categories.find(category=>category.id===id).hidden),false);
+  assert.equal(await categoryDraft.inputValue(),'Fictional unsaved category');
+  assert.equal(await reason.inputValue(),'Fictional unsaved reason');
+  console.log('Service Desk reviewed Remove/Hide/Restore passed: '+theme+' '+width+' px');
+ }
+}
+module.exports.checkSupportReviewedConfirmations=checkSupportReviewedConfirmations;
+
 if (require.main === module) run(checkEmailSettingsTabs).then(()=>run(checkSettings)).then(()=>run(checkLifecycleSettings))
-  .then(()=>run(checkSupportValidationConsumer))
+  .then(()=>run(checkSupportValidationConsumer)).then(()=>run(checkSupportReviewedConfirmations))
   .catch(error => {console.error(error); process.exitCode = 1;});
