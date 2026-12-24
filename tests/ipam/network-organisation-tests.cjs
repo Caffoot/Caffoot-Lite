@@ -192,6 +192,15 @@ async function checkOrganisation({page, context, address}) {
   assert.equal(await reservation.locator('option[value="dhcp"]').textContent(),'DHCP Reservation');
   assert.equal(await page.locator('#device-fixed-dhcp-control').isVisible(),false);
   await page.evaluate(()=>closeModal(true));
+  await page.setViewportSize({width:390,height:700});
+  await page.evaluate(()=>{activeIpamTab='overview';switchTab('ipam');});
+  await page.locator('[data-action="ipam-open-block"][data-id="'+block.id+'"]').click();
+  const summary=page.locator('[data-ipam-hierarchy-block="'+block.id+'"][open] > summary:focus');
+  await summary.waitFor();
+  assert.ok(await summary.evaluate(item=>{
+    const box=item.getBoundingClientRect();
+    return scrollY>0 && box.top>=0 && box.bottom<=innerHeight;
+  }));
   console.log('Network Groups, gateway states, persistence, CSRF, field focus and four theme/viewport contrast checks passed.');
 }
 async function checkGroupCorrections({page, context, address, tmp, python}) {

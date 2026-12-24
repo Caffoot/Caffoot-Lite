@@ -13875,8 +13875,7 @@ void (async () => {
     }
     if (currentTab === 'my-tickets' && currentTab !== tab && location.hash === '#my-tickets' && !fromRoute)
       history.replaceState(null, '', location.pathname + location.search);
-    if (tab === 'my-tickets' && !fromRoute && location.hash !== '#my-tickets')
-      history.pushState(null, '', '#my-tickets');
+    if (tab === 'my-tickets' && !fromRoute && location.hash !== '#my-tickets') history.pushState(null, '', '#my-tickets');
     if (tab === 'dashboard' && !fromRoute) {
       setDepartmentExpanded('it',true);
       if (location.hash !== '#dashboard') history.pushState(null, '', '#dashboard');
@@ -13888,8 +13887,9 @@ void (async () => {
       if (receipt) window.caffootStockIntake.prepareReceipt(receipt[1]);
     }
     if(staffAccountEditor && tab !== currentTab)closeUserWorkspace(false);
+    const resetScroll = tab === 'my-tickets' || (!fromRoute && tab !== currentTab);
     originalSwitchTab(tab);
-    if (tab === 'my-tickets') window.scrollTo({top:0, behavior:'instant'});
+    if (resetScroll) window.scrollTo({top:0, behavior:'instant'});
     if (isSupplierPage(tab)) window.caffootSuppliers.enter(tab, fromRoute);
     applyAllowedControls();
     void window.caffootServiceDesk.refreshUnread();

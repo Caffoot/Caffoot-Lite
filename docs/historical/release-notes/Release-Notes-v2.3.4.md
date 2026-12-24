@@ -4,6 +4,8 @@
 
 ## Changes
 
+- Choosing a different section from the main menu now opens it at the top. You can see the heading without scrolling back up.
+
 - **IT Assets:** A rejected receipt date now identifies the Date Received field. Direct Device reassignment also identifies a rejected Date Reassigned field. Correct the date and retry without re-entering the other details. No rejected action changes stock or its history.
 
 - **Service Desk Settings:** Removing an excluded date, hiding a category or restoring a category now checks the details you reviewed. If another administrator changes them, refresh the current details and confirm again. Other unsaved settings are retained.
