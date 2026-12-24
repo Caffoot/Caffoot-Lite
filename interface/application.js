@@ -14555,9 +14555,12 @@ void (async () => {
   let onboardingDraft=null;
   let onboardingError='';
   let onboardingSaving=false;
-  async function loadOnboardingChoices(){
+  async function readOnboardingChoices(){
     const fallback='Unable to load feature choices. Reload the feature choices to try again.';
-    const result=await readApplicationJson(await fetchApplicationResponse('/api/settings/onboarding',{cache:'no-store'},fallback),fallback);
+    return readApplicationJson(await fetchApplicationResponse('/api/settings/onboarding',{cache:'no-store'},fallback),fallback);
+  }
+  async function loadOnboardingChoices(){
+    const result=await readOnboardingChoices();
     onboardingPending=!result.onboarding.complete;
     onboardingChoices=result.onboarding.features;
   }
@@ -14603,9 +14606,33 @@ void (async () => {
     })();
   });
   document.addEventListener('click',event=>{
-    if(!event.target.closest('[data-onboarding-reload]')||!sessionIsAdmin)return;
-    void loadOnboardingChoices().then(()=>{onboardingDraft=null;onboardingError='';renderContent();})
-      .catch(error=>{onboardingError=error.message;renderContent();});
+    const control=event.target.closest('[data-onboarding-reload]');
+    if(!control||!sessionIsAdmin||onboardingSaving||control.dataset.loading)return;
+    const form=control.form,restore=captureRecoveryFocus(control);
+    let changed=false;
+    const newerDraft=()=>{changed=true;};
+    form.addEventListener('input',newerDraft);
+    control.dataset.loading='true';
+    const ownsView=()=>currentTab==='dashboard'&&form.isConnected&&!onboardingSaving;
+    void readOnboardingChoices().then(result=>{
+      if(!ownsView()||changed)return;
+      onboardingPending=!result.onboarding.complete;
+      onboardingChoices=result.onboarding.features;
+      onboardingDraft=null;onboardingError='';
+      if(onboardingPending&&form.querySelector('input.switch')){
+        for(const input of form.querySelectorAll('input.switch'))input.checked=onboardingChoices[input.name]===true;
+        form.querySelector('[role="status"]').textContent='';
+        restore(form.querySelector('input.switch'));
+      }else{
+        renderContent();
+        restore(document.querySelector('#onboarding-form input.switch,#dashboard-core-heading,#main-content h1'));
+      }
+    }).catch(error=>{
+      if(!ownsView())return;
+      onboardingError=error.message;
+      form.querySelector('[role="status"]').textContent=onboardingError;
+      restore(control);
+    }).finally(()=>{form.removeEventListener('input',newerDraft);delete control.dataset.loading;restore(null);});
   });
   let featureSettingsPending=false;
   async function hydrateOptionalFeatureSettings(root){
@@ -15766,7 +15793,7 @@ void (async () => {
     const next=event.key==='ArrowRight'?(index+1)%4:event.key==='ArrowLeft'?(index+3)%4:event.key==='Home'?0:event.key==='End'?3:null;
     if(next!==null){event.preventDefault();selectAccountTab(tabs[next],true);}
   });
-  function updateUserWorkspace(preserveProfile=true){
+  function updateUserWorkspace(preserveProfile=true,focusClose=true){
     if(!staffAccountEditor)return;
     const {layer,accountId}=staffAccountEditor;
     const user=users.find(item=>item.id===accountId);
@@ -15794,7 +15821,7 @@ void (async () => {
     selectAccountTab(staffAccountEditor.tab||'personal');
     syncUserWorkspaceCloseLabel();
     layer.querySelector('.users-modal-scroll').scrollTop=scroll;
-    layer.querySelector('[data-action="users-close-editor"]')?.focus({preventScroll:true});
+    if(focusClose)layer.querySelector('[data-action="users-close-editor"]')?.focus({preventScroll:true});
   }
   function openUserWorkspace(accountId,trigger){
     if(currentTab!=='staff'||staffAccountEditor||!trigger.isConnected)return;
@@ -15983,12 +16010,19 @@ void (async () => {
     if(event.key==='Escape'&&staffAccountEditor&&!event.defaultPrevented){event.preventDefault();requestUserWorkspaceClose();}
   });
   let signedInUsername = '';
-  async function loadCentralUsers(preserveProfile=true) {
+  async function loadCentralUsers(preserveProfile=true,recovery=null) {
     const fallback='Unable to load users. Reload the page to try again.';
     const data=await readApplicationJson(await fetchApplicationResponse('/api/users',{cache:'no-store'},fallback),fallback);
     users=data.users;roleCatalogue=data.roles;
     if (currentTab === 'users') renderContent();
-    updateUserWorkspace(preserveProfile);
+    if(recovery){
+      const {origin,restore,control}=recovery;
+      if(staffAccountEditor?.layer!==origin||!control.isConnected)return;
+      const newer=captureNewerRecoveryControl(origin,control);
+      updateUserWorkspace(preserveProfile,false);
+      restore(origin.querySelector('[data-staff-action="staff-status"]')||origin.querySelector('[data-account-tab="controls"]'));
+      newer(origin);
+    }else updateUserWorkspace(preserveProfile);
   }
   async function changeCentralUser(path,payload) {
     await postInventory(path,payload);
@@ -16696,12 +16730,13 @@ void (async () => {
       redraw:()=>renderContent(),notify:(message,type)=>showToast(message,type)
     });
     window.caffootStaffDirectory.configure({
-      isActive:()=>currentTab==='departments',rights:sessionDirectoryPermissions,admin:sessionIsAdmin,csrf:csrfToken,
+      isActive:()=>currentTab==='departments',isDirectoryActive:()=>['staff','departments'].includes(currentTab),rights:sessionDirectoryPermissions,admin:sessionIsAdmin,csrf:csrfToken,
       canReadDevices:()=>!!permissions.Devices,canReadAssets:()=>!!permissions['IT Assets'],canEditAssets:()=>!!editPermissions['IT Assets'],
       canReadHistory:()=>inventorySectionAccess(),openStaff:()=>switchTab('staff'),
       accountList:()=>users||[],accountMfaLabel,reloadAccounts:async()=>{if(sessionIsAdmin)await loadCentralUsers();},
+      reloadStatusAccount:async(origin,restore,control)=>{if(sessionIsAdmin)await loadCentralUsers(true,{origin,restore,control});},
       remember:rememberForm,hasChanges:formHasChanges,leave:leaveDraftForms,
-      redraw:()=>renderContent(),notify:(message,type)=>showToast(message,type),
+      redraw:()=>{if(['staff','departments'].includes(currentTab))renderContent();},notify:(message,type)=>showToast(message,type),
       manageLogin:(accountId,trigger)=>{
         if(!sessionIsAdmin)return;
         const ownsOpening=captureModalOpening();
@@ -16716,7 +16751,7 @@ void (async () => {
       redraw:()=>{if(isSupplierPage(currentTab))renderContent();},
       notify:(message,type)=>showToast(message,type)
     });
-    window.caffootStockIntake.configure({equipmentChanged:()=>window.caffootStaffDirectory.equipmentChanged(),csrf:csrfToken,canRead:()=>!!permissions['IT Assets'],
+    window.caffootStockIntake.configure({isActive:()=>currentTab==='it-assets',equipmentChanged:()=>window.caffootStaffDirectory.equipmentChanged(),csrf:csrfToken,canRead:()=>!!permissions['IT Assets'],
       canEdit:()=>!!editPermissions['IT Assets'],suppliersEnabled:()=>suppliersEnabled,canEditDevices:()=>!!editPermissions.Devices,refreshAccess:refreshStockAccess,
       navigate:()=>{closeModal(true);switchTab('it-assets');},viewDevice:id=>openDeviceDetailView(id),
       viewAssociations:id=>{closeModal(true);enterWorkspaceTab('devices',false);openDeviceDetailView(id);selectDeviceDetailsTab('associated');},

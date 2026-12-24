@@ -43,6 +43,8 @@ A successful test means SMTP accepted that test message for sending. It does not
 
 *Choose from seven Service Desk and three Account & Security notifications. Edit the wording in the centre and review the sample on the right. For the current sending prerequisites, check Email Settings as described above.*
 
+If Email Templates cannot load, select **Try Again** beneath the error in the Email Templates settings tab. After a successful read the Email Templates editor and Company Branding tab are available again. This reads the saved settings without sending a test or publishing wording. If the read still fails, check your connection and administrator access; SMTP delivery has its own checks.
+
 ## Edit The Subject And Message
 
 1. In **Email Subject**, enter a short, single-line description of what the recipient should expect. For example, use `Update on ticket {{ticket_number}}` for **Ticket On Hold**. The subject can contain up to 240 characters.

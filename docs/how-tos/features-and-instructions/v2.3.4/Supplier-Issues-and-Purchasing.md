@@ -33,6 +33,8 @@ On a narrow screen, each row in Recent Supplier Issues shows its details beneath
 
 *The connected journey has one active Supplier Issue. Purchasing totals concern Suppliers and their Issues, not an employee Service Desk queue.*
 
+If the Purchasing Dashboard or Supplier Issues cannot load, select **Try Again** beneath the error on that page. The figures or issue list return once the read succeeds. If it fails again, check your connection and Suppliers access before retrying; do not interpret a failed read as no recorded issues.
+
 ## Record An Issue
 
 You need Suppliers Edit. First check the company's Issues list for an existing record about the same problem.

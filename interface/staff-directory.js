@@ -222,9 +222,23 @@ function renderDepartments() {
     }
     throw Error('There are too many directory records to load.');
   }
-  async function refresh(draw=true, showError=true){
+  async function refresh(draw=true, showError=true, retry=null){
     if(!config||loading)return;
+    const origin=retry?.closest('.staff-live');
+    const restore=retry?captureRecoveryFocus(retry):null;
+    if(retry)retry.disabled=true;
     loading=true;
+    const redrawDirectory=()=>{
+      if(!draw||!config.isDirectoryActive())return;
+      const ownsView=origin?.isConnected;
+      // Staff Members and Departments share this read. Keep the place of the
+      // Retry the user is now focused on, even if they changed directory.
+      const focusedRetry=document.querySelector('.staff-live [data-staff-action="directory-retry"]:focus');
+      config.redraw();
+      const target=document.querySelector(loaded?'.staff-live h1':'[data-staff-action="directory-retry"]');
+      if(focusedRetry&&!focusedRetry.isConnected&&document.activeElement===document.body)focusRecoveryControl(target);
+      else if(ownsView)restore?.(target);
+    };
     try{
       const [people,choices,managed]=await Promise.all([
         canReadStaff()?readAll('/api/staff-members','staffMembers'):Promise.resolve([]),
@@ -235,16 +249,16 @@ function renderDepartments() {
       departments=canReadDepartments()?managed:(choices.departments||[]);
       if(canEditStaff()&&!canReadDepartments())departments=choices.departments||[];
       loaded=true;directoryLoadFailed=false;
-      if(draw&&(activeSection==='staff'||activeSection==='departments'))config.redraw();
+      redrawDirectory();
       return true;
     }catch(error){
       if(loaded){if(showError)config.notify(error.message,'error');}
       else{
         directoryLoadFailed=true;
-        if(draw&&(activeSection==='staff'||activeSection==='departments'))config.redraw();
+        redrawDirectory();
       }
     }
-    finally{loading=false;}
+    finally{loading=false;if(retry?.isConnected)retry.disabled=false;restore?.(null);}
   }
   async function refreshAfterDirectorySave({reloadAccounts=false,departmentId=null}={}){
     let refreshed=await refresh(false,false);
@@ -403,21 +417,41 @@ function renderDepartments() {
       feedback.insertAdjacentHTML('beforeend',button('Refresh Current Details','staff-refresh',id));
     }
   }
-  async function refreshStaffRecord(id){
-    const form=document.querySelector('#staff-record-form');
+  async function refreshStaffRecord(id,control){
+    const account=control.closest('[data-staff-account-modal]');
+    const origin=account||control.closest('.staff-live'),form=document.querySelector('#staff-record-form');
     if(form&&!confirm('Refresh this Staff Member? This will replace your unsaved details, including any login fields, with the current saved values.'))return;
-    const [result,choices]=await Promise.all([
-      request('/api/staff-members/'+encodeURIComponent(id)),
-      canReadDepartments()?readAll('/api/departments','departments').then(departments=>({departments})):request('/api/staff-members/department-choices')
-    ]);
-    if(currentStaffId!==id||(form&&!form.isConnected))return;
-    staff=staff.map(record=>record.id===id?result.staffMember:record);
-    departments=choices.departments;
-    if(canReadDepartments())managedDepartments=departments;
-    createLoginIntent=false;
-    const returnFocus=form&&(document.activeElement===document.body||form.contains(document.activeElement));form?.remove();
-    redraw();if(returnFocus){const field=document.querySelector('#staff-record-form .input');field?.focus({preventScroll:true});field?.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});}
-    config.notify('Current Staff details loaded. Review them before saving.');
+    const restore=captureRecoveryFocus(control);
+    let changed=false;
+    const newerDraft=()=>{changed=true;};
+    form?.addEventListener('input',newerDraft);
+    control.disabled=true;
+    try{
+      const [result,choices]=await Promise.all([
+        request('/api/staff-members/'+encodeURIComponent(id)),
+        canReadDepartments()?readAll('/api/departments','departments').then(departments=>({departments})):request('/api/staff-members/department-choices')
+      ]);
+      if(!origin?.isConnected||!control.isConnected||!config.isDirectoryActive()||currentStaffId!==id||!canEditStaff()||changed)return;
+      staff=staff.map(record=>record.id===id?result.staffMember:record);
+      departments=choices.departments;
+      if(canReadDepartments())managedDepartments=departments;
+      createLoginIntent=false;
+      if(account){
+        await config.reloadStatusAccount(account,restore,control);
+      }else{
+        const newer=captureNewerRecoveryControl(origin,control);
+        form?.remove();
+        redraw();
+        const current=document.querySelector('.staff-live');
+        restore(current?.querySelector(form?'#staff-record-form .input':'[data-staff-action="staff-status"]')||current?.querySelector('h1'));
+        newer(current);
+      }
+      config.notify('Current Staff details loaded. Review them before saving.');
+    }finally{
+      form?.removeEventListener('input',newerDraft);
+      if(control.isConnected)control.disabled=false;
+      restore(control);
+    }
   }
   async function saveStaff(form){
     const formData=new FormData(form),payload={};
@@ -548,7 +582,7 @@ function renderDepartments() {
     event.preventDefault();event.stopImmediatePropagation();
     const action=control.dataset.staffAction,id=control.dataset.id;
     if(action==='directory-retry'){
-      control.disabled=true;void refresh();return;
+      void refresh(true,true,control);return;
     }
     if(action==='department-issue-stock'){window.caffootStockIntake.openWorkflow('issue',{recipientKind:'department',recipientId:id});return;}
     if(action==='department-back'){currentDepartmentId=null;departmentDetails=null;departmentRequest++;redraw();document.querySelector('[data-staff-action="department-details"]')?.focus();return;}
@@ -563,8 +597,7 @@ function renderDepartments() {
     }
     if(action==='staff-add'&&canEditStaff()){mode='form';currentStaffId=null;createLoginIntent=false;redraw();return;}
     if(action==='staff-refresh'&&canEditStaff()){
-      const restoreFocus=control===document.activeElement;control.disabled=true;
-      void refreshStaffRecord(id).catch(error=>config.notify(error.message,'error')).finally(()=>{if(control.isConnected){control.disabled=false;if(restoreFocus&&document.activeElement===document.body)control.focus();}});return;
+      void refreshStaffRecord(id,control).catch(error=>config.notify(error.message,'error'));return;
     }
     const record=staff.find(item=>item.id===id);
     if(action==='staff-details'&&record&&canReadStaff()){

@@ -368,7 +368,7 @@
       : '#suppliers' + (identity ? '/' + identity + '/' + (view === 'issues' ? 'notes/issues' : view) : '');
     if (location.hash !== hash) history.pushState(null, '', hash);
   }
-  async function show(identity, view = 'overview', navigate = true, focus = '', reload = false) {
+  async function show(identity, view = 'overview', navigate = true, focus = '', reload = false, restore = null) {
     if (navigate) writeRoute(identity, view);
     if (identity !== supplierId) {
       if (identity) statusFilter = issueCategoryFilter = '';
@@ -384,6 +384,7 @@
       if (focus) document.getElementById(focus)?.focus({preventScroll: true});
       return;
     }
+    const returnFocus=restore||(focus?captureRecoveryFocus():null);
     const generation = ++requestId;
     supplier = directory = purchasing = null;
     loading = true;
@@ -392,7 +393,7 @@
     try {
       const path = identity ? '/' + identity : {dashboard: '/dashboard', 'all-issues': '/issues'}[view] || '';
       const data = await request(api + path);
-      if (generation !== requestId) return;
+      if (generation !== requestId) {returnFocus?.(null);return;}
       if (identity) {
         supplier = data;
         if (tab === 'equipment' && !data.equipment) {
@@ -408,13 +409,14 @@
       if (data.issueCategories && !data.issueCategories.some(item => item.id === Number(issueCategoryFilter)))
         issueCategoryFilter = '';
     } catch (failure) {
-      if (generation !== requestId) return;
+      if (generation !== requestId) {returnFocus?.(null);return;}
       error = failure.message;
     }
-    if (generation !== requestId) return;
+    if (generation !== requestId) {returnFocus?.(null);return;}
     loading = false;
     config.redraw();
-    if (focus) document.getElementById(focus)?.focus();
+    if (restore) returnFocus(document.querySelector(error?'[data-supplier-action="retry"]':'#supplier-page-heading'));
+    else if (focus) returnFocus(document.getElementById(focus));
     return !error;
   }
 
@@ -1100,7 +1102,11 @@
         issueCategoryFilter = '';
         void show(null, 'all-issues', true, 'supplier-page-heading');
         break;
-      case 'retry': void show(supplierId, notesView === 'issues' ? 'issues' : tab, false); break;
+      case 'retry': {
+        const restore=captureRecoveryFocus(target);
+        void show(supplierId, notesView === 'issues' ? 'issues' : tab, false, '', true, restore).finally(()=>restore(null));
+        break;
+      }
       case 'notes-view': {
         const view = target.dataset.id;
         void show(supplierId, view, true, 'supplier-view-' + view);

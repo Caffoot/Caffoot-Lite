@@ -189,6 +189,8 @@ A new installation has no default administrator password and no public registrat
 
 On the first administrator sign-in to a new installation, **Welcome / Choose Your Features** on the Dashboard starts with all six optional features off. Choose what your organisation needs now, or leave them all off, and select **Save & Continue**. **Your Workspace** then shows the core areas you can use without inventory: Staff Members, Departments and Service Desk. To change your choices later, use **Settings & Data → Optional Features**. Existing installations keep their choices and skip first-run onboarding. See [Optional Features](Optional-Features-and-Link-To-IPAM.md#first-run-onboarding).
 
+If you need to read the saved choices again before continuing, choose **Reload Saved Choices** beside **Save & Continue**. A successful reload replaces the choices you were reviewing with the saved ones; it does not enable or disable a feature. If the read fails, check your connection and try again.
+
 ## Confirm Startup And Persistence
 
 1. Confirm the intended container is running/healthy and read its relevant logs for migration, origin, TLS or storage errors. A healthy container is responding locally. Check browser access and saved data separately.

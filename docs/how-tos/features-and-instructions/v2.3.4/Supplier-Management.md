@@ -29,6 +29,8 @@ An archived supplier is still searchable. Retired categories remain visible on s
 
 *Search companies and filter their recorded categories before adding a Supplier.*
 
+If the Supplier Directory or Supplier Details cannot load, select **Try Again** beneath the error. The same directory or company details return when the read succeeds. If access is unavailable, check the Suppliers feature and permissions before retrying. A failed read does not indicate an empty directory.
+
 ## Add And Correct A Supplier
 
 You need Suppliers Edit and the feature enabled.
