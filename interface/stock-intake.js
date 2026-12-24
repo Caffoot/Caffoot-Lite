@@ -357,7 +357,7 @@
       throw failure;
     }
   }
-  async function refreshStock(retry=null){
+  async function refreshStock(retry=null,preserveFocus=null){
     if(!canRead()){clearStock();return;}
     if(initialReadPending)return;
     const initialRead=!loaded;
@@ -408,7 +408,7 @@
           reportDays=report.days;reportCategory=report.category||'';
         }
         if(!draftStarted()){
-          const newer=retry?captureNewerRecoveryControl(document.querySelector('.stock-live'),retry):null;
+          const newer=retry||preserveFocus?captureNewerRecoveryControl(document.querySelector('.stock-live'),retry||preserveFocus):null;
           config.redraw();
           newer?.(document.querySelector('.stock-live'));
           if(retry&&ownsView()){
@@ -892,9 +892,10 @@
     const result=await stockRequest('corrections/'+entryId);
     if(request!==correctionRequest||!canEdit()||(returnForm&&(!returnForm.isConnected||returnForm.elements.returnSource.value!==selected)))return;
     if(returnForm){returnCorrection={form:returnForm,refreshRequired:false,message:''};returnForm.querySelector('[data-stock-feedback]').textContent='';}
+    const newer=restore?captureNewerRecoveryControl(document.querySelector('.stock-live'),null):null;
     correction=result;tab='movements';config.redraw();
     const heading=document.querySelector('#stock-correction-details h2');
-    if(restore)restore(heading);
+    if(restore){restore(heading);newer?.(document.querySelector('.stock-live'));}
     else {
       heading?.focus();
       document.getElementById('stock-correction-details')?.scrollIntoView({block:'start'});
@@ -941,7 +942,7 @@
     const body=stockCorrectionValues(form),key=JSON.stringify(body);
     if(form.dataset.validatedPayload!==key){scheduleStockCorrection(form);return;}
     if(form.dataset.operationPayload!==key){form.dataset.operationId=crypto.randomUUID();form.dataset.operationPayload=key;}
-    const restore=captureRecoveryFocus(),view=viewEpoch;
+    const submitControl=form.querySelector('[type="submit"]'),restore=captureRecoveryFocus(),view=viewEpoch;
     pending=true;form.dataset.saving='true';
     const controls=[...form.elements].map(control=>[control,control.disabled]);controls.forEach(([control])=>control.disabled=true);
     let saved=false;
@@ -952,7 +953,7 @@
       if(!canEdit()||!correction){config.notify('Correction saved.');return;}
       if(returnCorrection){
         returnCorrection.refreshRequired=true;returnCorrection.message='Correction saved. Quantities and versions have been refreshed. Review the return details before saving.';
-        correction=null;correctionRequest++;tab='return';await refreshStock();
+        correction=null;correctionRequest++;tab='return';await refreshStock(null,submitControl);
         if(config.isActive()&&view===viewEpoch&&tab==='return')
           restore(document.querySelector(returnCorrection?.refreshRequired?'[data-stock-action="reload"]':'#stock-return-source'));
           if(canEdit())config.notify(returnCorrection?.refreshRequired
@@ -961,7 +962,7 @@
         return;
       }
       correction=null;correctionRequest++;
-      const refreshed=await refreshStock();
+      const refreshed=await refreshStock(null,submitControl);
       if(!config.isActive()||view!==viewEpoch){config.notify('Correction saved.');return;}
       try{
         await openStockCorrection(entry,null,heading=>restore(refreshed?heading:document.querySelector('[data-stock-action="reload"]')));
