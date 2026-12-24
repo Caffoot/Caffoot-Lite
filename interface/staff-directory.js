@@ -231,8 +231,13 @@ function renderDepartments() {
     const redrawDirectory=()=>{
       if(!draw||!config.isDirectoryActive())return;
       const ownsView=origin?.isConnected;
+      // Staff Members and Departments share this read. Keep the place of the
+      // Retry the user is now focused on, even if they changed directory.
+      const focusedRetry=document.querySelector('.staff-live [data-staff-action="directory-retry"]:focus');
       config.redraw();
-      if(ownsView)restore?.(document.querySelector(loaded?'.staff-live h1':'[data-staff-action="directory-retry"]'));
+      const target=document.querySelector(loaded?'.staff-live h1':'[data-staff-action="directory-retry"]');
+      if(focusedRetry&&!focusedRetry.isConnected&&document.activeElement===document.body)focusRecoveryControl(target);
+      else if(ownsView)restore?.(target);
     };
     try{
       const [people,choices,managed]=await Promise.all([
