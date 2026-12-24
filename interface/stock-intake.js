@@ -2,6 +2,7 @@
 'use strict';
 (function(){
   let config=null,items=[],receipts=[],changes=[],tab='overview',detail=null,loaded=false,loading=false;
+  let initialReadPending=false;
   let error='',receiptMode='new',pending=false,generation=0,detailRequest=0;
   let issues=[],deviceAssignments=[],registeredDevices=[],deviceChoices=[],movements=[],stockContext={},selectedRegisteredId=null,reissueDevices=[];
   let correction=null,correctionRequest=0,correctionTimer,returnCorrection=null;
@@ -328,7 +329,7 @@
   function clearStock(){
     error='';issueDraft=null;report=null;inventoryFilter=null;movementFilter=null;
     correction=null;returnCorrection=null;correctionRequest++;clearTimeout(correctionTimer);
-    generation++;detailRequest++;items=[];receipts=[];changes=[];issues=[];deviceAssignments=[];registeredDevices=[];deviceChoices=[];reissueDevices=[];movements=[];stockContext={};selectedRegisteredId=null;detail=null;loaded=false;loading=false;
+    generation++;detailRequest++;items=[];receipts=[];changes=[];issues=[];deviceAssignments=[];registeredDevices=[];deviceChoices=[];reissueDevices=[];movements=[];stockContext={};selectedRegisteredId=null;detail=null;loaded=false;loading=initialReadPending;
   }
   async function stockRequest(path,payload){
     const writes=payload&&path!=='corrections/preview';
@@ -343,8 +344,13 @@
       return await readApplicationJson(response,fallback,writes?unknownOutcome:'');
     }catch(failure){
       if([401,403].includes(response.status)){
+        // Remove cached records and check access as before. If a stock read was
+        // rejected but access remains available, wait for the user's retry.
+        const failedRead=path==='stock'||path.startsWith('report?');
         clearStock();
+        if(failedRead)error=failure.message;
         try{await config.refreshAccess();}catch(_){/* Keep access closed when the refresh fails. */}
+        if(failedRead&&canRead())error=failure.message;
         config.redraw();
       }
       throw failure;
@@ -352,9 +358,21 @@
   }
   async function refreshStock(){
     if(!canRead()){clearStock();return;}
+    if(initialReadPending)return;
+    const initialRead=!loaded;
+    initialReadPending=initialRead;
     const request=++generation;loading=true;
     try{
-      const [result,reportResult]=await Promise.all([stockRequest('stock'),stockRequest('report?days='+reportDays+(reportCategory?'&category='+encodeURIComponent(reportCategory):''))]);
+      const reads=[stockRequest('stock'),stockRequest('report?days='+reportDays+(reportCategory?'&category='+encodeURIComponent(reportCategory):''))];
+      let result,reportResult;
+      if(initialRead){
+        // Wait for both reads and any access checks before offering a retry.
+        // An older rejection must not clear records loaded by a newer attempt.
+        const [stockRead,reportRead]=await Promise.allSettled(reads);
+        if(stockRead.status==='rejected')throw stockRead.reason;
+        if(reportRead.status==='rejected')throw reportRead.reason;
+        result=stockRead.value;reportResult=reportRead.value;
+      }else [result,reportResult]=await Promise.all(reads);
       if(request!==generation||!canRead())return;
       report=reportResult;reissueDevices=result.reissueDevices||[];items=result.items;receipts=result.receipts;changes=result.readinessChanges;issues=result.issues||[];deviceAssignments=result.deviceAssignments||[];registeredDevices=result.registeredDevices||[];deviceChoices=result.deviceChoices||[];movements=result.movements||[];loaded=true;error='';
       if(returnCorrection){returnCorrection.refreshRequired=false;returnCorrection.form.querySelector('[data-stock-feedback]').textContent='';}
@@ -371,12 +389,16 @@
       }
       return true;
     }catch(failure){if(request===generation)error=failure.message;}
-    finally{if(request===generation){loading=false;config.redraw();}}
+    finally{
+      if(initialRead)initialReadPending=false;
+      if(initialRead||request===generation){loading=false;config.redraw();}
+    }
   }
   function enterStock(){
     if(!canRead()){clearStock();return;}
     if(!canEdit()&&['receive','issue','return','writeoff'].includes(tab))tab='overview';
-    if(!loaded&&!loading)void refreshStock();
+    // Redrawing an unsuccessful first load must not start another read.
+    if(!loaded&&!loading&&!error)void refreshStock();
   }
   function renderStock(){
     if(tab!=='issue'||stockContext.association||!canEdit())issueDraft=null;
@@ -534,6 +556,7 @@
     if(action==='cancel-correction'){leaveStockCorrection(closeStockCorrection);return;}
     if(action==='tab'){selectStockTab(button.dataset.tab);return;}
     if(action==='reload'){
+      if(loading)return;
       if(returnCorrection?.refreshRequired&&!correction){if(!pending)void refreshStock();return;}
       leaveStockPage(()=>void refreshStock());return;
     }
@@ -830,7 +853,7 @@
     leaveStockPage(()=>{
       if(/^#it-assets\/receipts\//.test(location.hash))history.replaceState(null,'','#it-assets');
       if(stockContext.association&&next!=='issue')stockContext={};
-      tab=next;error='';config.redraw();document.getElementById('stock-tab-'+tab)?.focus();
+      tab=next;if(loaded)error='';config.redraw();document.getElementById('stock-tab-'+tab)?.focus();
     });
   }
   async function openStockCorrection(entryId,returnForm=null){
@@ -1226,7 +1249,7 @@
     leaveStockPage(()=>{
       stockContext={...context};tab=action;detail=null;selectedRegisteredId=null;
       if(stockContext.association||stockContext.returnSource?.startsWith('unassigned-device:'))loaded=false;
-      config.navigate();if(!loaded&&!loading)void refreshStock();else config.redraw();
+      config.navigate();if(!loaded&&!loading&&!error)void refreshStock();else config.redraw();
     });
   }
   function openDirectHandover(context){

@@ -20,7 +20,7 @@ The switch and permissions are separate. The built-in **IT Staff** role defaults
 ## Open And Read The Overview
 
 1. Choose **IT → IT Assets**. **Overview** is the first/default tab. From another stock tab, choose **Overview** to return.
-2. Start with **Physically Held**, **Ready To Issue**, **Awaiting Checks Or Preparation** and **Currently Issued**. These are current-state figures for the selected equipment category.
+2. Once the stock figures appear (see [Recover From A Failed Load](#recover-from-a-failed-load) if they do not), start with **Physically Held**, **Ready To Issue**, **Awaiting Checks Or Preparation** and **Currently Issued**. These are current-state figures for the selected equipment category.
 3. Check **Items Below Minimum** for quantity-based items whose Ready balance is below their own optional threshold.
 4. Review **Equipment Distribution**, **Stock Readiness** and, if permitted, **Held Stock Classification** to understand the same stock figures in context.
 5. Read **Attention Required**, **Stock Movements** and **Recent Activity** for outstanding checks, Low Stock details and dated activity.
@@ -120,6 +120,22 @@ Read-only access offers no stock-changing controls. Changing a feature switch or
 
 *IT Assets Read without Devices Read receives complete aggregate totals, but cannot see Device names, the held-stock breakdown or links to individual Devices. The combined stock total is now labelled Awaiting Checks Or Preparation; individual stock states are separate.*
 
+## Recover From A Failed Load
+
+If stock or its report cannot be read when you first open IT Assets, **Stock Could Not Be Loaded** appears beneath the Stock tabs instead of the figures or forms. It does not mean you have no equipment. The application waits for you to retry; changing tabs or returning to IT Assets does not start another read while this initial error remains.
+
+1. Read the message. Check your connection and, if access is mentioned, your sign-in and IT Assets permissions.
+2. Choose **Reload Stock**, immediately below the message.
+3. Wait for the selected tab's figures or form to appear. If the read fails again, the message and **Reload Stock** remain available. Retry when the problem has been resolved.
+
+![IT Assets Overview showing Stock Could Not Be Loaded and Reload Stock beneath the tabs, with no stock figures displayed.](screenshots/stock-initial-load-recovery-desktop-light.png)
+
+*When the stock records cannot be loaded, choose Reload Stock beneath the message to try again. No stock movement is recorded by reloading.*
+
+<!-- Screenshot provenance: application revision aa1f29198999c01f59e96dc4f7daed2b9189eb2e, isolated fictional inventory, Chromium 151.0.7922.34, 1440 × 950 desktop Light Mode, 24 December 2026. A controlled interruption of the initial Stock read produced the actual error and recovery control. -->
+
+A successfully loaded empty selection has ordinary zero figures or an empty-record message. A failed initial read has neither. If an already loaded view cannot refresh, check the error and reload before relying on the figures. If you have just attempted to save a receipt or movement, check its history before submitting it again. Reloading reads data; it does not record or repeat a stock movement.
+
 ## Troubleshooting
 
 | What Seems Wrong | What To Check |
@@ -132,7 +148,7 @@ Read-only access offers no stock-changing controls. Changing a feature switch or
 | Recent Activity does not list every movement | It shows up to six recent authorised entries within the selected period and category. Use **Movement History** for the fuller permitted record. |
 | Device rows or classification are absent | Check enabled Devices and Devices Read. Complete aggregate stock totals remain available through IT Assets Read. |
 | A filtered table omits expected records | Read its dashboard-selection explanation and choose **Clear Dashboard Filters**; also check the Overview category selection. |
-| Stock fails to load | Use **Reload Stock**, check your session and effective permissions, and review the displayed error before retrying. Opening or reloading reporting changes no stock. |
+| Stock fails to load | Follow [Recover From A Failed Load](#recover-from-a-failed-load). Check your session and effective permissions if needed. |
 
 ## Related Guides
 

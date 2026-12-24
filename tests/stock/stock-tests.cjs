@@ -1,7 +1,235 @@
 // Check receipt controls, exact stock summaries and accessible report drill-downs.
 const assert = require('node:assert/strict');
 const {run, state, observePendingValidation} = require('../fixtures/browser-session.cjs');
-const {layoutSuite, checkAlignedFields, checkValidationAppearance} = require('../fixtures/ui-layout.cjs');
+const {layoutSuite, checkAlignedFields, checkValidationAppearance, checkControlAppearance} = require('../fixtures/ui-layout.cjs');
+
+// The first read and its report must wait for a deliberate retry after failure.
+async function checkStockInitialRecovery({page,context,address,tmp,python}) {
+  const session=await (await context.request.get(address+'/api/session')).json();
+  const enabled=await context.request.post(address+'/api/settings/features',{
+    headers:{Origin:address,'X-CSRF-Token':session.csrf_token},data:{feature:'it_assets',enabled:true}
+  });
+  assert.equal(enabled.status(),200,await enabled.text());
+  const dump=()=>python('import sqlite3,sys; print(chr(10).join(sqlite3.connect(sys.argv[1]).iterdump()))',[tmp+'/inventory.sqlite3']);
+  const panel=page.locator('#stock-panel');
+  const failed=panel.getByRole('heading',{name:'Stock Could Not Be Loaded',exact:true});
+  const reload=panel.getByRole('button',{name:'Reload Stock',exact:true});
+  for(const [endpoint,status] of [['stock',0],['report',503],['stock',403]]) {
+    await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+    let attempts=0,allow=false,delay=false,writes=0;
+    const reads={stock:0,report:0};
+    const before=dump();
+    const match=url=>url.pathname==='/api/it-assets/'+endpoint;
+    const track=request=>{
+      const path=new URL(request.url()).pathname;
+      if(path==='/api/it-assets/stock')reads.stock++;
+      if(path==='/api/it-assets/report')reads.report++;
+      if(path.startsWith('/api/it-assets/')&&request.method()!=='GET')writes++;
+    };
+    page.on('request',track);
+    await page.route(match,async route=>{
+      attempts++;
+      if(delay)await new Promise(resolve=>setTimeout(resolve,450));
+      if(allow||attempts>3)await route.continue();
+      else if(status===0)await route.abort('failed');
+      else await route.fulfill({status,json:{error:'Stock information could not be loaded. Try again.'}});
+    });
+    const checkFailure=async count=>{
+      await failed.waitFor();
+      assert.equal(await reload.count(),1);
+      assert.equal(await panel.locator('[role="alert"]').count(),1);
+      assert.equal(await panel.getByRole('heading',{name:'Loading Stock',exact:true}).count(),0);
+      assert.equal(await panel.locator('#stock-report-days,#stock-receipt-form,.stock-inventory-table').count(),0);
+      await page.waitForTimeout(400);
+      assert.equal(attempts,count,endpoint+' must not retry without the user');
+      assert.deepEqual(reads,{stock:count,report:count});
+    };
+    await page.evaluate(()=>switchTab('it-assets'));
+    await checkFailure(1);
+    if(endpoint==='stock'&&status===0){
+      await checkControlAppearance(page,{reload},'Stock initial recovery');
+      await page.addScriptTag({path:process.env.CAFFOOT_AXE_SOURCE||require.resolve('axe-core/axe.min.js')});
+      for(const width of [1440,390,320])for(const theme of ['light','dark']){
+        await page.setViewportSize({width,height:950});await page.evaluate(theme=>caffootSetTheme(theme),theme);
+        await reload.scrollIntoViewIfNeeded();
+        assert.ok(await reload.evaluate(el=>{
+          const box=el.getBoundingClientRect(),hit=document.elementFromPoint(box.x+box.width/2,box.y+box.height/2);
+          return box.left>=0&&box.right<=innerWidth&&el.contains(hit);
+        }),width+' '+theme+' recovery action reachable');
+        assert.ok(await failed.isVisible());
+        const contrast=await page.evaluate(()=>axe.run('#stock-panel',{runOnly:['color-contrast']}));
+        assert.deepEqual(contrast.violations,[],width+' '+theme+' Stock recovery contrast');
+        console.log('Stock recovery contrast '+width+'/'+theme+': '+contrast.passes.length+' passing rules, '+contrast.incomplete.length+' incomplete.');
+      }
+      await page.setViewportSize({width:1440,height:950});await page.evaluate(()=>caffootSetTheme('light'));
+      await page.evaluate(()=>window.scrollTo(0,0));
+      if(process.env.CAFFOOT_VALIDATION_SCREENSHOTS)await page.screenshot({animations:'disabled',path:process.env.CAFFOOT_VALIDATION_SCREENSHOTS+'/stock-initial-load-recovery-desktop-light.png'});
+    }
+    await page.locator('#stock-tab-inventory').click();
+    await checkFailure(1);
+    await page.evaluate(()=>switchTab('dashboard'));
+    await page.evaluate(()=>switchTab('it-assets'));
+    await checkFailure(1);
+    await reload.focus();await reload.press('Enter');
+    await checkFailure(2);
+    delay=true;allow=true;
+    await reload.click();
+    // A second activation during the outstanding request must not start another read.
+    await reload.evaluate(button=>button.click());
+    await panel.getByRole('heading',{name:'No Stock Received',exact:true}).waitFor();
+    assert.equal(await failed.count(),0);
+    assert.equal(await reload.count(),0);
+    await page.locator('#stock-tab-overview').click();
+    await panel.locator('#stock-report-days').waitFor();
+    assert.ok(await panel.getByText('No stock categories recorded.',{exact:true}).isVisible());
+    assert.equal(attempts,3);assert.deepEqual(reads,{stock:3,report:3});assert.equal(writes,0);assert.equal(dump(),before);
+    await page.unroute(match);page.off('request',track);
+    console.log('Stock initial '+endpoint+' ('+(status||'transport')+'): one attempt, stable error through tabs/navigation, one failed deliberate retry, one successful retry, empty data and unchanged SQLite.');
+  }
+}
+
+// A first-load pair owns its recovery until both reads and access checks finish.
+async function checkStockDelayedRecovery({page,context,address,tmp,python}) {
+  const dump=()=>python('import sqlite3,sys; print(chr(10).join(sqlite3.connect(sys.argv[1]).iterdump()))',[tmp+'/inventory.sqlite3']);
+  const panel=page.locator('#stock-panel');
+  const reload=panel.getByRole('button',{name:'Reload Stock',exact:true});
+  const failure=panel.getByRole('heading',{name:'Stock Could Not Be Loaded',exact:true});
+  // Exercise both endpoint orderings, then a real access withdrawal while loading.
+  for(const [early,lateStatus,revoke] of [['stock',403,false],['report',401,false],['stock',403,true]]){
+    await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+    const before=dump(),reads={stock:0,report:0};
+    let writes=0,accessChecks=0,releaseLate,releaseAccess,startLate,startAccess;
+    const lateGate=new Promise(resolve=>releaseLate=resolve);
+    const accessGate=new Promise(resolve=>releaseAccess=resolve);
+    const lateStarted=new Promise(resolve=>startLate=resolve);
+    const accessStarted=new Promise(resolve=>startAccess=resolve);
+    const readsMatch=url=>['/api/it-assets/stock','/api/it-assets/report'].includes(url.pathname);
+    const sessionMatch=url=>url.pathname==='/api/session';
+    const track=request=>{if(new URL(request.url()).pathname.startsWith('/api/it-assets/')&&request.method()!=='GET')writes++;};
+    page.on('request',track);
+    await page.route(readsMatch,async route=>{
+      const endpoint=new URL(route.request().url()).pathname.split('/').at(-1);
+      if(++reads[endpoint]!==1)return route.continue();
+      if(endpoint===early)return route.fulfill({status:503,json:{error:'Stock information could not be loaded. Try again.'}});
+      startLate();await lateGate;
+      if(revoke)return route.continue();
+      return route.fulfill({status:lateStatus,json:{error:'Stock access could not be confirmed. Try again.'}});
+    });
+    await page.route(sessionMatch,async route=>{
+      accessChecks++;startAccess();await accessGate;return route.continue();
+    });
+    try{
+      const first=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/it-assets/'+early&&r.status()===503);
+      await page.evaluate(()=>switchTab('it-assets'));
+      await lateStarted;await first;
+      const pending=async()=>{
+        await page.evaluate(()=>{switchTab('dashboard');switchTab('it-assets');});
+        await panel.getByRole('heading',{name:'Loading Stock',exact:true}).waitFor();
+        assert.equal(await reload.count(),0);
+        assert.equal(await failure.count(),0);
+        assert.equal(await panel.locator('#stock-report-days,#stock-receipt-form,.stock-inventory-table').count(),0);
+        await page.waitForTimeout(200);
+        assert.deepEqual(reads,{stock:1,report:1});
+      };
+      await pending();
+      let afterWithdrawal=null;
+      if(revoke){
+        // Disable the feature through the real administrator API while the other read is held.
+        const session=await(await context.request.get(address+'/api/session')).json();
+        const result=await context.request.post(address+'/api/settings/features',{
+          headers:{Origin:address,'X-CSRF-Token':session.csrf_token},data:{feature:'it_assets',enabled:false,confirmDisable:true}
+        });
+        assert.equal(result.status(),200,await result.text());
+        afterWithdrawal=dump();
+      }
+      const late=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/it-assets/'+(early==='stock'?'report':'stock')&&r.status()===lateStatus);
+      releaseLate();await late;await accessStarted;
+      await pending();
+      assert.equal(accessChecks,1);
+      releaseAccess();
+      if(revoke){
+        await page.getByRole('heading',{name:'IT Assets Not Available',exact:true}).waitFor();
+        assert.equal(await page.locator('#sidebar [data-tab="it-assets"]').isVisible(),false);
+        assert.equal(await reload.count(),0);
+        assert.equal(await page.locator('#stock-panel,#stock-report-days,#stock-return-form').count(),0);
+        assert.equal((await context.request.get(address+'/api/it-assets/stock')).status(),403);
+        assert.equal((await context.request.get(address+'/api/it-assets/report?days=30')).status(),403);
+        await page.waitForTimeout(200);
+        assert.deepEqual(reads,{stock:1,report:1});
+        assert.equal(dump(),afterWithdrawal);
+        console.log('Stock delayed access: actual feature withdrawal was authoritative; cached data unavailable, both endpoints denied, no retry or stock write.');
+      }else{
+        await failure.waitFor();assert.equal(await reload.count(),1);
+        await page.waitForTimeout(200);assert.deepEqual(reads,{stock:1,report:1});
+        await reload.focus();await reload.press('Enter');
+        await panel.locator('#stock-report-days').waitFor();
+        await page.locator('#stock-tab-inventory').click();
+        await panel.locator('[data-stock-action="details"]').filter({hasText:'Fictional History Laptop'}).waitFor();
+        await panel.locator('[data-stock-action="registered-details"]').filter({hasText:'Fictional History Laptop'}).waitFor();
+        assert.equal(await reload.count(),0);
+        assert.equal(await failure.count(),0);
+        await page.waitForTimeout(200);
+        assert.deepEqual(reads,{stock:2,report:2});
+        assert.equal(dump(),before);
+        console.log('Stock delayed '+early+' failure / sibling '+lateStatus+': no retry before either read or access refresh settled; one deliberate successful recovery of populated stock; unchanged SQLite.');
+      }
+      assert.equal(writes,0);
+    }finally{
+      releaseLate();releaseAccess();
+      await page.unroute(readsMatch);await page.unroute(sessionMatch);page.off('request',track);
+    }
+  }
+}
+
+// Enter Stock through an existing Device action and retain the selected original issue.
+async function checkStockWorkflowRecovery({page,context,browser,address,tmp,python}) {
+  const dump=()=>python('import sqlite3,sys; print(chr(10).join(sqlite3.connect(sys.argv[1]).iterdump()))',[tmp+'/inventory.sqlite3']);
+  const before=dump();
+  let reads=0,allow=false;
+  const match=url=>url.pathname==='/api/it-assets/report';
+  await page.route(match,async route=>{
+    reads++;
+    if(allow||reads>2)await route.continue();
+    else await route.fulfill({status:503,json:{error:'Stock information could not be loaded. Try again.'}});
+  });
+  const enter=async()=>{
+    await page.evaluate(()=>{switchTab('devices');openDeviceDetailView('history-device');selectDeviceDetailsTab('assigned');});
+    const action=page.locator('#device-details-panel-assigned [data-equipment-action="return-device-stock"]');
+    await action.waitFor();
+    const source=await action.getAttribute('data-id');
+    await action.click();return source;
+  };
+  const source=await enter();
+  const panel=page.locator('#stock-panel');
+  const failed=panel.getByRole('heading',{name:'Stock Could Not Be Loaded',exact:true});
+  const reload=panel.getByRole('button',{name:'Reload Stock',exact:true});
+  await failed.waitFor();await page.waitForTimeout(400);
+  assert.equal(reads,1);assert.equal(await panel.locator('#stock-return-form').count(),0);
+  assert.equal(await enter(),source);
+  await failed.waitFor();await page.waitForTimeout(400);
+  assert.equal(reads,1);assert.equal(await reload.count(),1);
+  allow=true;await reload.click();
+  const form=panel.locator('#stock-return-form');
+  await form.waitFor();assert.equal(await form.locator('[name="returnSource"]').inputValue(),source);
+  assert.equal(await failed.count(),0);assert.equal(reads,2);
+  await form.locator('[name="returnNote"]').fill('Fictional unsaved return note');
+  await page.locator('#stock-tab-overview').click();
+  await page.getByRole('button',{name:'Keep Editing',exact:true}).click();
+  assert.equal(await form.locator('[name="returnNote"]').inputValue(),'Fictional unsaved return note');
+  assert.equal(dump(),before);
+  await page.unroute(match);
+  const identities=JSON.parse(require('node:fs').readFileSync(tmp+'/movement-sessions.json','utf8'));
+  for(const role of ['movement-reader','movement-denied']){
+    const restricted=await browser.newContext({ignoreHTTPSErrors:true});
+    await restricted.addCookies([{name:identities.cookie,value:identities[role],url:address}]);
+    for(const endpoint of ['stock','report?days=30']){
+      const response=await restricted.request.get(address+'/api/it-assets/'+endpoint);
+      assert.equal(response.status(),role==='movement-reader'?200:403);
+    }
+    await restricted.close();
+  }
+  console.log('Stock workflow recovery: actual Device Return Equipment action, retained selected populated issue, draft discard protection and unchanged SQLite; actual Stock/report read permissions checked.');
+}
 
 async function checkStockReadinessFeedback({page,context,address}, individual=false) {
   const session=await (await context.request.get(address+'/api/session')).json();
@@ -565,8 +793,13 @@ async function prepareSwitchMovements(session) {
 }
 
 module.exports.checkStock = checkStock;
-if (require.main === module) run(checkStockReadinessFeedback).then(()=>run(session=>checkStockReadinessFeedback(session,true))).then(()=>run(checkStock)).then(()=>run(checkDeviceMovementHistory,{prepare:prepareSwitchMovements})).catch(error => {console.error(error); process.exitCode = 1;});
+if (require.main === module) run(checkStockInitialRecovery).then(()=>run(checkStockDelayedRecovery,{prepare:prepareSwitchMovements})).then(()=>run(checkStockWorkflowRecovery,{prepare:prepareSwitchMovements})).then(()=>run(checkStockReadinessFeedback)).then(()=>run(session=>checkStockReadinessFeedback(session,true))).then(()=>run(checkStock)).then(()=>run(checkDeviceMovementHistory,{prepare:prepareSwitchMovements})).catch(error => {console.error(error); process.exitCode = 1;});
 
 module.exports.checkDeviceMovementHistory=checkDeviceMovementHistory;
 
 module.exports.checkStockReadinessFeedback=checkStockReadinessFeedback;
+
+module.exports.checkStockInitialRecovery=checkStockInitialRecovery;
+module.exports.checkStockWorkflowRecovery=checkStockWorkflowRecovery;
+
+module.exports.checkStockDelayedRecovery=checkStockDelayedRecovery;

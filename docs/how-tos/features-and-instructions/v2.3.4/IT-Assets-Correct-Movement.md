@@ -20,7 +20,7 @@ Read-only users can view permitted original records and correction history but c
 
 ## Find The Right Original Entry
 
-1. Open **IT → IT Assets → Movement History**.
+1. Open **IT → IT Assets → Movement History**. If Stock could not be loaded, choose **Reload Stock** below the error and wait for the history to appear. See [Recover From A Failed Load](IT-Assets-Dashboard.md#recover-from-a-failed-load).
 2. Locate the original **Received**, **Issued**, **Returned** or **Written Off** entry. Check the equipment, **Original Holder**, date, actor and movement/entry references. Do not rely on a model name alone when several items share it.
 3. Read **Original / Effective Quantity**. The original quantity is what was first entered and remains unchanged. The effective quantity is the total used after any earlier correction.
 4. Expand **Movement Details** if you need the recorded time, original issue reference, Supplier or preparation evidence.
