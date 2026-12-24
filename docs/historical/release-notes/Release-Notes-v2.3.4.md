@@ -4,6 +4,8 @@
 
 ## Changes
 
+- **Departments:** Renaming, archiving, reactivating and deleting now check that the Department has not changed since you reviewed it. If it has changed, refresh the current details and confirm again. Unsaved names remain available until you choose to refresh. Existing associations and history remain protected.
+
 - **Multiple Device Duplication:** Changes to software and server service catalogue settings that affect the new Devices now require a fresh review before creation. Existing form entries are retained.
 - **Multiple Device Duplication:** Corrected the alignment of available rack position guidance alongside the **Start U** control.
 - The [Device editor and main catalogues](../../how-tos/features-and-instructions/v2.3.4/Devices.md#server-software-and-firmware) now protect software and server services that a Device still uses. Removing an unused choice keeps its name for restoration. Both routes check for duplicate names. If a selection is archived while you edit a Device, you can review the draft without losing your other changes.

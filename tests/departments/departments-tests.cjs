@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const {observePendingValidation, run} = require('../fixtures/browser-session.cjs');
 
-const {layoutSuite, checkValidationAppearance} = require('../fixtures/ui-layout.cjs');
+const {layoutSuite, checkValidationAppearance, checkControlAppearance} = require('../fixtures/ui-layout.cjs');
 
 function departmentLayout(title, archive, deletion, error = false) {
   return {
@@ -320,7 +320,98 @@ async function checkDepartmentLongListFocus({page,context,address}){
   console.log('Department long-list Edit/Archive/Reactivate/Delete passed: '+JSON.stringify({theme,width,...result}));
  }
 }
-if (require.main === module) run(checkDepartments, {prepare: prepareStaffEquipment}).then(()=>run(checkDepartmentLongListFocus)).catch(error => {console.error(error); process.exitCode = 1;});
+
+// Exercise all four stale requests through the real API and Manage Department.
+async function checkDepartmentStaleConfirmations({page,context,address,python,tmp}){
+  const session=await(await context.request.get(address+'/api/session')).json();
+  const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  const save=async(path,data,status=200)=>{
+    const response=await context.request.post(address+path,{headers,data});
+    assert.equal(response.status(),status,await response.text());return response.json();
+  };
+  const current=async id=>(await(await context.request.get(address+'/api/departments/'+id)).json()).department;
+  const dump=()=>python('import sqlite3,sys; print(chr(10).join(sqlite3.connect(sys.argv[1]).iterdump()))',[tmp+'/inventory.sqlite3']);
+  const name=page.locator('#staff-department-name'),form=page.locator('#staff-department-form');
+  const refresh=page.getByRole('button',{name:'Refresh Current Details',exact:true});
+  for(const [width,theme] of [[1440,'light'],[390,'dark'],[320,'light'],[1440,'dark'],[390,'light'],[320,'dark']]){
+    await page.setViewportSize({width,height:950});
+    await page.evaluate(theme=>{caffootSetTheme(theme);switchTab('departments');},theme);
+    const created=(await save('/api/departments',{name:'Fictional Review '+width})).department;
+    const id=created.id,path='/api/departments/'+id;
+    // Old request bodies fail safely even when the user is authorised.
+    for(const [suffix,payload] of [['',{name:'Unreviewed'}],['',{archived:true}],['/delete',{}]]){
+      const before=dump();await save(path+suffix,payload,400);assert.equal(dump(),before);
+    }
+    await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+    await page.evaluate(()=>switchTab('departments'));
+    const manage=page.locator('[data-staff-action="department-edit"][data-id="'+id+'"]');
+    if(width===390){
+      await page.locator('[data-staff-action="department-details"][data-id="'+id+'"]').press('Enter');
+      await page.getByRole('button',{name:'Manage Department',exact:true}).waitFor();
+    }
+    const open=async()=>{await manage.press('Enter');await form.waitFor();};
+    const conflict=async(action,updated)=>{
+      const before=dump(),response=page.waitForResponse(r=>r.url()===address+path+(action==='Delete Department'?'/delete':'')&&r.request().method()==='POST');
+      if(action!=='Save Department')page.once('dialog',dialog=>dialog.accept());
+      await form.getByRole('button',{name:action,exact:true}).press('Enter');
+      const rejected=await response;assert.equal(rejected.status(),409);
+      assert.equal((await rejected.json()).code,'stale_department_edit');
+      await refresh.waitFor();
+      assert.equal(dump(),before);assert.equal((await current(id)).revision,updated.revision);
+      assert.ok(await page.locator('#staff-department-feedback').evaluate(el=>el===document.activeElement));
+      const bounds=await refresh.evaluate(el=>{const b=el.getBoundingClientRect();return {left:b.left,right:b.right,width:innerWidth,height:b.height};});
+      assert.ok(bounds.left>=0&&bounds.right<=bounds.width&&bounds.height>=40,JSON.stringify(bounds));
+    };
+    const refreshCurrent=async(edited=false)=>{
+      if(edited)page.once('dialog',dialog=>dialog.accept());
+      await refresh.press('Enter');await refresh.waitFor({state:'detached'});
+      assert.ok(await name.evaluate(el=>el===document.activeElement));
+    };
+    await open();await name.fill('Fictional draft '+width);
+    let updated=(await save(path,{name:'Fictional concurrent '+width,revision:created.revision})).department;
+    await conflict('Save Department',updated);
+    assert.equal(await name.inputValue(),'Fictional draft '+width);
+    // Cancelling and an unsuccessful explicit refresh keep the draft and conflict action.
+    page.once('dialog',dialog=>dialog.dismiss());await refresh.press('Enter');
+    assert.equal(await name.inputValue(),'Fictional draft '+width);
+    assert.ok(await refresh.evaluate(el=>el===document.activeElement));
+    await page.route('**'+path,route=>route.request().method()==='GET'?route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Fictional refresh unavailable'})}):route.continue());
+    page.once('dialog',dialog=>dialog.accept());await refresh.press('Enter');
+    await page.getByText('Fictional refresh unavailable',{exact:true}).waitFor();
+    assert.equal(await name.inputValue(),'Fictional draft '+width);
+    assert.ok(await refresh.evaluate(el=>el===document.activeElement));
+    await page.unroute('**'+path);
+    if(width===1440&&theme==='light'&&process.env.CAFFOOT_VALIDATION_SCREENSHOTS){
+      await page.locator('.staff-department-modal [role="dialog"]').screenshot({animations:'disabled',path:process.env.CAFFOOT_VALIDATION_SCREENSHOTS+'/department-stale-confirmation-1440-light.png'});
+    }
+    if(width===1440&&theme==='light')await checkControlAppearance(page,{'Refresh Current Details':refresh},'department-conflict');
+    await refreshCurrent(true);assert.equal(await name.inputValue(),updated.name);
+    await name.fill('Fictional reviewed '+width);await form.getByRole('button',{name:'Save Department',exact:true}).press('Enter');
+    await form.waitFor({state:'detached'});await page.locator('[data-staff-action="department-edit"][data-id="'+id+'"]:focus').waitFor();
+    for(const action of ['Archive','Reactivate','Delete Department']){
+      await open();const reviewed=await current(id);
+      updated=(await save(path,{name:reviewed.name+' newer',revision:reviewed.revision})).department;
+      await conflict(action,updated);await refreshCurrent();assert.equal(await name.inputValue(),updated.name);
+      // Reconfirm the current action rather than silently replaying the original request.
+      page.once('dialog',dialog=>{
+        assert.ok(dialog.message().includes(updated.name));return dialog.accept();
+      });
+      await form.getByRole('button',{name:action,exact:true}).press('Enter');
+      await form.waitFor({state:'detached'});
+      if(action==='Delete Department'){
+        assert.equal((await context.request.get(address+path)).status(),404);
+        await page.locator('[data-staff-action="department-add"]:focus').waitFor();
+      }else{
+        assert.equal((await current(id)).archived,action==='Archive');
+        await page.locator('[data-staff-action="department-edit"][data-id="'+id+'"]:focus').waitFor();
+      }
+    }
+    console.log('Department stale rename, archive, reactivate and delete passed: '+theme+' '+width);
+  }
+}
+if (require.main === module) run(checkDepartments, {prepare: prepareStaffEquipment}).then(()=>run(checkDepartmentLongListFocus)).then(()=>run(checkDepartmentStaleConfirmations)).catch(error => {console.error(error); process.exitCode = 1;});
 module.exports.checkDepartmentLongListFocus=checkDepartmentLongListFocus;
 module.exports.checkDepartments=checkDepartments;
 module.exports.prepareStaffEquipment=prepareStaffEquipment;
+
+module.exports.checkDepartmentStaleConfirmations=checkDepartmentStaleConfirmations;

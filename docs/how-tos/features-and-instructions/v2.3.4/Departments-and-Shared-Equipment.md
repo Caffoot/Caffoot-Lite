@@ -51,6 +51,19 @@ Details can show **No Staff Members In This Department** or **No Recorded Activi
 
 The Department retains its identity and existing links. Current holder displays use its current name; original assignment history retains the label recorded at the time. If you leave the changed editor or switch to managing a different Department, confirm whether to keep editing or discard your changes. Discarding leaves the saved name unchanged.
 
+## Review A Department Changed Elsewhere
+
+If someone renames, archives or reactivates the Department after you open **Manage Department**, your older rename, archive, reactivate or delete request is refused. The message appears inside the editor and offers **Refresh Current Details**. Your unsaved name is retained.
+
+1. Choose **Refresh Current Details**. If you changed the name, confirm only when you are ready to replace your unsaved entry with the saved name.
+2. Review the current name, the available Archive or Reactivate action and whether Delete Department is still offered.
+3. Enter any intended rename again, or choose and confirm the appropriate action. Refreshing does not perform the original action.
+4. If you cancel or the refresh fails, the previous form and unsaved entries remain. Retry the refresh before making a change.
+
+![Manage Department showing an unsaved fictional name and the conflict message with Refresh Current Details.](screenshots/department-stale-confirmation-1440-light.png)
+
+The conflict prevents an older confirmation from overwriting or deleting a changed Department. Current and historical associations still independently prevent deletion.
+
 ## Add, Change Or Remove Staff Membership
 
 1. Open **Staff → Staff Members** and find the correct person.
@@ -193,6 +206,7 @@ After successful deletion, keyboard focus returns to the visible **+ Add Departm
 | A rename has not rewritten old assignment text | Historical labels preserve the recorded name; current holder displays use the current name. |
 | Archive has not disabled logins | Membership, Department status and account access are separate. Use authorised account administration. |
 | Equipment remains after archive | Existing assignments are preserved. Record actual returns, write-offs or eligible handovers to change custody. |
+| The Department changed elsewhere | Use [Refresh Current Details](#review-a-department-changed-elsewhere), review the current record and confirm again. |
 | A connection interruption obscures the save result | Reopen the Department and inspect the saved state before retrying. |
 
 The server rechecks permissions, status and associations at save time. A button in an older open screen does not guarantee the action is still eligible. Unsafe deletion or assignment is rejected without removing existing relationships.
