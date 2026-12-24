@@ -50,6 +50,30 @@
       <table class="device-table" role="table"><thead role="rowgroup"><tr role="row">${headings.map(label => `<th scope="col" role="columnheader">${label}</th>`).join('')}</tr></thead>
       <tbody role="rowgroup"${id ? ` id="${id}"` : ''}>${rows || emptyRow(headings.length, empty)}</tbody></table></div></div>`;
   }
+  // Keep the focused action inside its own table after keyboard navigation or
+  // a narrower window. Do not change focus or scroll an unrelated table.
+  function revealFocusedSupplierTableAction() {
+    const control = document.activeElement;
+    if (!control?.matches('button[data-supplier-action]')) return;
+    const scroll = control.closest('.supplier-live .device-table-scroll');
+    if (!scroll || !control.getClientRects().length) return;
+    const style = getComputedStyle(control);
+    const outline = (parseFloat(style.outlineWidth) || 0) + Math.max(0, parseFloat(style.outlineOffset) || 0);
+    const bounds = control.getBoundingClientRect();
+    if (bounds.top - outline < 0 || bounds.bottom + outline > innerHeight)
+      control.scrollIntoView({block:'center', inline:'nearest', behavior:'instant'});
+    const button = control.getBoundingClientRect(), region = scroll.getBoundingClientRect();
+    const left = region.left + scroll.clientLeft + outline;
+    const right = region.left + scroll.clientLeft + scroll.clientWidth - outline;
+    if (button.right > right) scroll.scrollLeft += button.right - right;
+    else if (button.left < left) scroll.scrollLeft -= left - button.left;
+  }
+  window.addEventListener('resize', () => requestAnimationFrame(revealFocusedSupplierTableAction));
+  document.addEventListener('focusin', event => {
+    if (event.target.closest('.supplier-live .device-table-scroll button[data-supplier-action]'))
+      requestAnimationFrame(revealFocusedSupplierTableAction);
+  });
+
   function emptyRow(columns, message) {
     return `<tr><td colspan="${columns}"><div class="department-empty">${safe(message)}</div></td></tr>`;
   }
