@@ -3052,10 +3052,7 @@ function hierarchyValidateTypes(subnets) {
                 error.closest('form').clearLocalFieldFeedback?.();
                 const message=types.some(t=>items.some(x=>!x.model&&!existing.includes(x)&&x.type===t&&x.manufacturer.toLowerCase()===name.toLowerCase()))?'This manufacturer already has a custom association for a selected device type.':'';
                 if (message) {
-                    const typesGroup = message === 'Select at least one device type.'
-                        ? document.querySelector('[data-multi-device-types="manufacturers"]') : null;
-                    showHardwareCatalogueFieldFeedback(error, typesGroup?.querySelector('input:not(:disabled)') || field,
-                        message, typesGroup, message==='This manufacturer already has a custom association for a selected device type.'?false:null);
+                    showHardwareCatalogueFieldFeedback(error, field, message, null, false);
                     return;
                 }
             }
@@ -11385,22 +11382,6 @@ function openIpModal(ip) {
             // Rack mounting is controlled independently by the device mounting type.
         }
 
-        // Only catalogue-recognised keys can be removed automatically; unknown legacy
-        // and custom keys are retained so historical backups remain recoverable.
-        // Only populated, recognised fields that are not valid for the destination
-        // are archived. Unknown legacy fields remain untouched for backup compatibility.
-        function findObsoleteDeviceFieldsForTypeChange(oldType, newType, details, virtual=false) {
-            const known = new Set([...Object.values(deviceDetailFieldProfiles).flat(), ...legacySoftwareFieldKeys,
-                ...legacyServerServiceFieldKeys, ...getAvailableServerServiceFieldKeys(),
-                ...getConfiguredSoftwareCatalogueFieldKeys(), ...getAvailableSoftwareCatalogueEntries().map(item=>item.key),
-                'softwarePlatform','softwareVersion','windowsLicence','poeSupport','poePortCount']);
-            const allowed = new Set([...getDetailFieldsForDeviceType(newType,virtual),'os']);
-            if (['computer','server'].includes(deviceTypeDetailGroups[String(newType||'').toLowerCase().trim()])) {
-                allowed.add('softwarePlatform'); allowed.add('softwareVersion'); allowed.add('windowsLicence');
-            }
-            return Object.keys(details||{}).filter(key=>known.has(key)&&!allowed.has(key)&&
-                details[key]!==''&&details[key]!==null&&details[key]!==undefined&&details[key]!==false);
-        }
         function requestHypervisorGuestReassignment(hostName, guests, hostId) {
             if (document.getElementById('hypervisor-selection-dialog')) return Promise.resolve(null);
             return new Promise(resolve => {
