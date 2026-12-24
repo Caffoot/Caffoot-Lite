@@ -114,10 +114,12 @@ Set the hours your IT team normally works. These hours measure eligible time spe
 1. Open **Settings & Data → Service Desk → Working Hours**.
 2. Under **Weekly Support Schedule**, tick **Open** for each day your team works. Untick it for closed days.
 3. For every open day, enter a **Start Time** and a later **End Time** on the same day. Each day has one continuous working period. For example, set Wednesday to 08:30–16:30 and leave the other days unchanged.
-4. Check **Weekly Schedule Preview** and the installation time zone. Choose **Save Working Hours**. Each invalid day shows its own message; correct it or close that day before saving.
+4. Check **Weekly Schedule Preview** and the installation time zone. Choose **Save Working Hours**. Each invalid day shows its own message. Correcting the times or closing that day clears its message, without clearing messages for other invalid days.
 5. Reopen the settings and check the saved schedule. Administrators can use **Audit Trail** to check who saved it and when.
 
-**Cancel** restores the last loaded schedule. Leaving Settings with an unsaved Service Desk form asks you whether to keep editing or discard the changes. If another administrator changes the calendar before you save, your older Working Hours save is refused. Review the current schedule before trying again; do not overwrite a colleague's change.
+**Cancel** discards your unsaved hours and restores the last loaded schedule. It does not fetch newer settings.
+
+**If another administrator changes the calendar:** Your older Working Hours save is refused. Note the changes you intended to make. Leave the Service Desk settings; if prompted, choose **Keep Editing** while you still need to note unsaved entries, or **Discard Changes** when ready to reload. Reopen **Settings & Data → Service Desk → Working Hours**, review the newly loaded schedule, then enter your intended changes if they are still appropriate and choose **Save Working Hours**.
 
 ![Settings & Data showing the Weekly Support Schedule and Weekly Schedule Preview on the Working Hours tab.](../v2.3.3/screenshots/service-desk-working-hours-desktop-light.png)
 
@@ -179,7 +181,7 @@ If another administrator changes the calendar after you review an excluded date,
 
 *If the category has changed, the older confirmation is disabled. Refresh and review the current category before taking another action.*
 
-If your unsaved Working Hours were based on an older schedule that someone else changed, that save still needs a fresh review. **Cancel** on Working Hours restores the currently loaded schedule. Review it before entering your intended hours again.
+If the successful date or category refresh loaded a newer schedule while you had unsaved Working Hours, your older schedule still needs a fresh review before saving. Note your intended edits, open **Working Hours** and choose **Cancel** to discard the older draft and restore the newly loaded schedule. Review it before entering and saving your intended hours again. If a Working Hours save is refused without a successful refresh, [reopen the settings as described above](#configure-working-hours).
 
 ## Understand Working-Time Measurements
 
