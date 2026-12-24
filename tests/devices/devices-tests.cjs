@@ -1973,6 +1973,18 @@ async function checkCatalogues({page}) {
   await layout.measure(page,'manufacturer');
   await page.evaluate(() => saveHardwareManufacturer());
   await persisted(page, value => value.settings.hardwareCatalogue?.some(item => item.manufacturer === 'Fictional Manufacturer' && item.type === 'Desktop'), 'Manufacturer association');
+  // The earlier empty-selection check is separate from the duplicate-name feedback.
+  await page.evaluate(()=>openHardwareManufacturerManager());
+  await page.locator('#manufacturer-name').fill('Fictional Manufacturer');
+  await page.locator('input[name="catalogue-manufacturer-device-type"][value="Desktop"]').check();
+  const beforeDuplicate=(await state(page)).settings.hardwareCatalogue;
+  await page.evaluate(()=>saveHardwareManufacturer());
+  assert.equal(await page.locator('#manufacturer-error').innerText(),'This manufacturer already has a custom association for a selected device type.');
+  assert.equal(await page.locator('#manufacturer-name').getAttribute('aria-invalid'),'true');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'manufacturer-name');
+  assert.equal(await page.locator('[data-multi-device-types="manufacturers"]').getAttribute('aria-describedby'),null);
+  assert.deepEqual((await state(page)).settings.hardwareCatalogue,beforeDuplicate);
+  await page.evaluate(()=>closeModal(true));
   await page.evaluate(() => openHardwareModelManager());
   const type = page.locator('#model-device-type');
   assert.ok(await type.isDisabled());
@@ -2786,9 +2798,7 @@ async function checkPhysicalPoeScope({page,context,address}) {
     return {raidZero:inspect('NAS',{raid:0}),raidNumber:inspect('NAS',{raid:1}),raidLegacy:inspect('NAS',{raid:'Historical RAID'}),
       storageZero:inspect('Desktop',{storageType:0},true),storageLegacy:inspect('Desktop',{storageType:'Historical SSD'},true),
       physicalRouter:inspect('Router',{portCount:8}),virtualRouter:inspect('Router',{portCount:8},true),virtualFirewall:inspect('Firewall',{},true),
-      otherTypes:['Desktop','NAS','Printer','UPS'].map(type=>inspect(type,{})),
-      eligible:findObsoleteDeviceFieldsForTypeChange('Switch','Router',{portCount:'24',poeSupport:'some',poePortCount:8}),
-      excluded:findObsoleteDeviceFieldsForTypeChange('Router','Desktop',{portCount:'24',poeSupport:'some',poePortCount:8})};
+      otherTypes:['Desktop','NAS','Printer','UPS'].map(type=>inspect(type,{}))};
   });
   assert.equal(rendered.raidZero.raid.options.includes('0'),false);assert.equal(rendered.raidZero.raid.value,'');
   assert.ok(rendered.raidNumber.raid.options.includes('1'));assert.equal(rendered.raidNumber.raid.value,'');
@@ -2798,7 +2808,68 @@ async function checkPhysicalPoeScope({page,context,address}) {
   assert.equal(rendered.physicalRouter.port.value,'8');assert.equal(rendered.virtualRouter.port.value,'');
   assert.equal(rendered.virtualRouter.poe,false);assert.equal(rendered.virtualFirewall.poe,false);assert.equal(rendered.virtualFirewall.port,null);
   assert.ok(rendered.otherTypes.every(item=>!item.poe&&item.port===null));
-  assert.deepEqual(rendered.eligible,[]);assert.deepEqual(rendered.excluded.sort(),['poePortCount','poeSupport','portCount']);
+  // A new draft retains compatible physical fields, excludes unsupported ones,
+  // and restores the original entries when switching back before saving.
+  await page.evaluate(()=>{switchTab('devices');openDeviceModal();});
+  await page.locator('#device-editor-form').waitFor();
+  await page.locator('#dev-type').selectOption('Switch');
+  await page.locator('#device-form-tab-hardware').click();
+  await page.locator('#device-detail-port-count').fill('24');
+  await page.locator('#device-detail-poe-support').selectOption('some');
+  await page.locator('#device-detail-poe-port-count').fill('8');
+  await page.locator('#device-form-tab-general').click();
+  await page.locator('#dev-type').selectOption('Router');
+  await page.locator('#device-form-tab-hardware').click();
+  assert.equal(await page.locator('#device-detail-port-count').inputValue(),'24');
+  assert.equal(await page.locator('#device-detail-poe-support').inputValue(),'some');
+  assert.equal(await page.locator('#device-detail-poe-port-count').inputValue(),'8');
+  await page.locator('#device-form-tab-general').click();
+  await page.locator('#dev-type').selectOption('Desktop');
+  await page.locator('#device-form-tab-hardware').click();
+  for(const field of ['port-count','poe-support','poe-port-count'])
+    assert.equal(await page.locator('#device-detail-'+field).count(),0);
+  await page.locator('#device-form-tab-general').click();
+  await page.locator('#dev-type').selectOption('Router');
+  await page.locator('#device-form-tab-hardware').click();
+  assert.equal(await page.locator('#device-detail-port-count').inputValue(),'24');
+  assert.equal(await page.locator('#device-detail-poe-support').inputValue(),'some');
+  assert.equal(await page.locator('#device-detail-poe-port-count').inputValue(),'8');
+  await page.evaluate(()=>closeModal(true));
+
+  // Existing records have locked classification controls. Alter the DOM in
+  // this disposable test to exercise the live submit guard, not an unused helper.
+  await page.evaluate(()=>{switchTab('devices');openDeviceModal('poe-switch');});
+  const existing=page.locator('#device-editor-form');
+  await existing.waitFor();
+  await page.waitForFunction(()=>!!document.getElementById('device-editor-form')?.editReservation);
+  assert.equal(await page.locator('#dev-type').isDisabled(),true);
+  assert.equal(await page.locator('#dev-deployment').isDisabled(),true);
+  const beforeIdentity=(await state(page)).devices;
+  let identityWrites=0;
+  const observedWrite=request=>{
+    if(request.method()==='POST'&&request.url().endsWith('/api/devices/edit/save'))identityWrites++;
+  };
+  page.on('request',observedWrite);
+  for(const [type,deployment] of [['Router','physical'],['Desktop','physical'],['Switch','virtual']]){
+    await existing.evaluate((form,[type,deployment])=>{
+      form.querySelector('#dev-type').value=type;
+      form.querySelector('#dev-deployment').value=deployment;
+      form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));
+    },[type,deployment]);
+    const feedback=page.locator('[data-device-editor-feedback]');
+    await feedback.getByText('Device identity cannot be changed. Create a new device instead.',{exact:true}).waitFor();
+    assert.equal(await existing.isVisible(),true);
+    assert.deepEqual((await state(page)).devices,beforeIdentity);
+    assert.equal(identityWrites,0);
+  }
+  page.off('request',observedWrite);
+  await existing.evaluate(form=>{
+    form.querySelector('#dev-type').value='Switch';
+    form.querySelector('#dev-deployment').value='physical';
+  });
+  await page.evaluate(()=>closeModal(true));
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  console.log('Actual Device editor: compatible draft PoE fields retained, unsupported fields excluded, recorded type and deployment changes rejected before save.');
   const session=await(await context.request.get(address+'/api/session')).json();
   const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
   for(const type of ['Router','Firewall']) {

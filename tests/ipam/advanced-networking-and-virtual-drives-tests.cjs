@@ -1,4 +1,4 @@
-// Focused Batch 1 workflow on the disposable application and SQLite database.
+// Check advanced networking and virtual drives using a disposable application and SQLite database.
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const {run, persisted, state} = require('../fixtures/browser-session.cjs');
