@@ -32,6 +32,10 @@ You’ll need an enabled account linked to your active Staff Member record. IT m
 
 ## Start A Ticket And Check Who Can See It
 
+![My Equipment lists AST-LAP-014 and an optical mouse under Assigned To Me. Each row has its own Report A Problem button.](../v2.3.3/screenshots/journey-alex-my-equipment-current.png)
+
+*Both rows have a **Report A Problem** button. Alex uses the one beside **AST-LAP-014**.*
+
 1. On the laptop’s row, select **Report A Problem**.
 2. In **Create Ticket**, check that **Ticket Type** is **Equipment-Linked Ticket** and **Device / Asset** shows the right laptop. Starting from **My Tickets → Create Ticket** opens the same form, but you choose the equipment yourself.
 
@@ -57,6 +61,10 @@ Sam needs to know when the flicker starts and how long it lasts. Alex can descri
 4. Alex skips **Attachment (Optional)**. If a file helps, attach a genuine PNG, JPEG, PDF, TXT, DOCX or XLSX file. The limit is 10 MB per file and 100 MB for all files kept on the ticket. Use only a harmless sample if you’re following the example.
 5. Select **Create Ticket**. You can do this outside **Working Hours**. Keep the number in the confirmation. Alex gets **SD-0048**.
 
+![Create Ticket with AST-LAP-014 selected, Hardware / Physical Damage chosen and Alex’s description of the flicker filled in.](screenshots/alex-report-laptop-problem.png)
+
+*The laptop is already selected. Alex tells Sam the screen flickers on both battery and mains power.*
+
 The ticket starts **Open**, with **Medium** priority and **Unassigned** under **Assigned To**. Alex finds it in **My Tickets**. Shared equipment tickets appear in **Department Tickets**, even when you raised them yourself. Each tab starts with **Open** selected. Choose **Clear Filters** to see all statuses, then enter the number in **Search Tickets**.
 
 **Did it save?** The ticket and its original attachment save together. If the form rejects the request, correct the highlighted field or replace or remove the rejected file. If you lose the connection, [check your tickets](Service-Desk-Tickets.md#find-and-review-your-tickets) before submitting again.
@@ -74,6 +82,10 @@ Sam can pick up the ticket even if [the email alert](#who-gets-an-email) never a
 3. Select **SD-0048** or **Open Details**. Check the problem and laptop on **Overview**.
 4. Select **Assign Ticket**. To take the ticket yourself, choose your own account in **Assign To** and confirm with **Assign Ticket**. **Cancel** leaves the assignment unchanged.
 
+![Assign Ticket for SD-0048 with sam.taylor selected in Assign To and the ticket still Open.](screenshots/sam-assign-ticket.png)
+
+*Sam selects **sam.taylor**. The ticket stays **Open** until Sam confirms with **Assign Ticket**.*
+
 The ticket now shows **In Progress** with Sam under **Assigned To**. If the action fails or someone has changed the ticket, check the latest details and your permissions before trying again. [Check technician access](Service-Desk-Administration.md).
 
 <a id="6-record-the-support-update"></a>
@@ -85,6 +97,10 @@ Sam checks the external display connection. Only Alex has seen the flicker so fa
 1. Open **Updates**. Under **Add Ticket Update**, type your message in **Update**. Sam writes *I checked the external display connection. Next time you wake the laptop, does the built-in screen still flicker with the external display cable disconnected?*
 2. Tick **Make Update Visible To Employee** so Alex can read it. Any files you attach have the same visibility as the message.
 3. Select the orange **Save & Close Window** button. Find the ticket under **In Progress** and check the saved message in **Updates**.
+
+![Sam’s question on SD-0048 with Make Update Visible To Employee ticked and Save & Close Window available.](screenshots/sam-share-ticket-update.png)
+
+*With the box ticked, Alex can read the question. **Save & Close Window** saves the message and leaves the ticket **In Progress**.*
 
 **Need to make a private note?** Write it separately and leave **Make Update Visible To Employee** unticked. This is the default. An internal note doesn’t email Alex or count as an unread reply for Alex. It can count as unread for other authorised technicians.
 
@@ -100,6 +116,10 @@ Alex spots a number beside **My Tickets**. The sidebar and tab numbers count tic
 2. Select the ticket number, then **Updates**. Reading **Overview** or **History** leaves the replies unread.
 3. In **Reply To IT**, Alex writes *The built-in screen still flickers after waking with the external cable disconnected.* Select **Send Reply**.
 
+![Alex’s Updates tab for SD-0048 shows Sam’s question above the answer in Reply To IT and the Send Reply button.](screenshots/alex-reply-to-it.png)
+
+*Alex can read Sam’s question while writing the answer. **Send Reply** keeps both messages on the same ticket.*
+
 Only the replies that load successfully in **Updates** are marked as read for you. Your own replies don’t count. Sam and other readers keep their own counts. If the conversation fails to load, nothing is marked as read. If the badge doesn’t clear or a new reply arrives, open **Updates** again.
 
 If the ticket has closed and you still need help, [reopen it](#if-the-problem-comes-back) before replying or adding a file. [More about unread replies](Service-Desk-Tickets.md#recognise-and-read-new-replies).
@@ -114,6 +134,10 @@ Sam finds a faulty display cable and replaces it. Alex wakes the laptop three ti
 2. Select **Close Ticket**. The employee can read the **Resolution Note**, so describe only the work you actually did and what you checked.
 3. Sam enters *Replaced the faulty display cable and checked three wake cycles with Alex. No flicker returned.* You can’t leave the note blank.
 4. Confirm with **Close Ticket**. To leave the ticket open, select **Cancel** instead.
+
+![Close Ticket for SD-0048 with a Resolution Note about replacing the cable and testing the screen three times.](screenshots/sam-close-ticket.png)
+
+*Sam tells Alex which part was replaced and how they checked the fix. Alex can read the note once Sam selects **Close Ticket**.*
 
 The status changes to **Closed**. The ticket keeps the note with this repair, even if the problem comes back.
 
