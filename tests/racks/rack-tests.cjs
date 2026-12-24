@@ -933,6 +933,56 @@ async function checkRackViewport({page,context,address}) {
   console.log('Rack viewport and native drag autoscroll: bottom/top visible boundaries, resize, U1 keyboard and scroll preservation passed');
 }
 
+// The page can fit while the selector still crosses the card edge.
+async function checkRackFaceControls(page) {
+  for (const [width, height] of [[320, 700], [390, 844], [420, 844], [421, 844], [1440, 950]]) {
+    await page.setViewportSize({width, height});
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(value => caffootSetTheme(value), theme);
+      for (const tab of ['equipment', 'view']) {
+        await page.locator(`[data-action="select-rack-tab"][data-tab="${tab}"]`).click();
+        const group = page.locator(tab === 'equipment' ? '.rack-card-head .rack-face-control' : '.rack-elev-top .rack-face-control');
+        await group.waitFor();
+        await group.scrollIntoViewIfNeeded();
+        const context = `${tab} ${width}px ${theme}`;
+        for (const face of ['rear', 'front']) {
+          const button = group.locator(`[data-action="rack-face-${face}"]`);
+          const layout = await group.evaluate(control => {
+            const header = control.parentElement.getBoundingClientRect();
+            const box = control.getBoundingClientRect();
+            const heading = control.previousElementSibling.getBoundingClientRect();
+            const buttons = [...control.querySelectorAll('button')].map(button => {
+              const r = button.getBoundingClientRect();
+              return {label: button.innerText, fits: r.left >= box.left && r.right <= box.right &&
+                r.top >= box.top && r.bottom <= box.bottom && button.scrollWidth <= button.clientWidth,
+                reachable: button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))};
+            });
+            return {buttons, pageWidth: document.documentElement.scrollWidth,
+              inside: box.left >= header.left && box.right <= header.right && box.top >= header.top &&
+                box.bottom <= header.bottom && box.left >= 0 && box.right <= innerWidth &&
+                box.top >= 0 && box.bottom <= innerHeight,
+              below: box.top >= heading.bottom, beside: box.left >= heading.right};
+          });
+          const detail = context + ' ' + JSON.stringify(layout);
+          assert.equal(layout.pageWidth, width, detail);
+          assert.ok(layout.inside && layout.buttons.every(b => b.fits && b.reachable), detail);
+          assert.deepEqual(layout.buttons.map(b => b.label), ['Front', 'Rear'], detail);
+          if (width <= 420) assert.ok(layout.below, detail);
+          if (width === 1440 || (tab === 'equipment' && width === 421)) assert.ok(layout.beside, detail);
+          if (face === 'rear') await button.click();
+          else await button.press('Enter');
+          await group.locator(`.${face}[aria-pressed="true"]:focus`).waitFor();
+          assert.equal(await group.locator('[aria-pressed="true"]').count(), 1, context);
+          if (face === 'front') {
+            assert.ok(await button.evaluate(b => b.matches(':focus-visible') &&
+              getComputedStyle(b).outlineStyle === 'solid' && parseFloat(getComputedStyle(b).outlineWidth) >= 2), context);
+          }
+        }
+      }
+    }
+  }
+}
+
 // Check the full Rack page, not the intentionally scrollable elevation or table.
 async function checkRackLayout(session) {
   const {page,context,address}=session;
@@ -1019,6 +1069,8 @@ async function checkRackLayout(session) {
     await page.setViewportSize({width, height: 700});
     assert.equal(await header.evaluate(element => getComputedStyle(element).flexWrap), wrap, `Rack header at ${width}px`);
   }
+  await openRack(page, rackId);
+  await checkRackFaceControls(page);
   await page.setViewportSize({width: 1440, height: 950});
   await page.evaluate(() => caffootSetTheme('light'));
   await openRack(page, rackId);
