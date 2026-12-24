@@ -27,11 +27,15 @@ Supplier access is independent of Devices and IT Assets. To see the infrastructu
 4. In **Supplier Issue Status**, read the counts for **Open**, **In Progress**, **Resolved** and **Closed**. An Issue contributes once, according to its current status. Archived and disabled companies still contribute the Issues they retain.
 5. In **Recent Supplier Issues**, choose an Issue title to open its details. This list shows up to five **Open** or **In Progress** Issues, newest update first. Choose **View All Supplier Issues** for the full list across Suppliers, including **Resolved** and **Closed**. **Back To Purchasing Dashboard** returns to the summary.
 
-On a narrow screen, each row in Recent Supplier Issues shows its details beneath the title. In the full Issues list, scroll within the table to reach columns that extend beyond the visible area. **No Active Supplier Issues** means there are no Open or In Progress Issues in the recent list. Use **View All Supplier Issues** to check completed records. The **Active Issues** count on a Supplier's **Overview** is local to that company and combines Open and In Progress.
+On a narrow screen, each row in Recent Supplier Issues shows its details beneath the title. If the Recent Supplier Issues table is wider than its panel, scroll within that table. In the full Issues list, scroll sideways within the table to reach columns and actions that extend beyond the visible area. The page actions remain above the table. **No Active Supplier Issues** means there are no Open or In Progress Issues in the recent list. Use **View All Supplier Issues** to check completed records. The **Active Issues** count on a Supplier's **Overview** is local to that company and combines Open and In Progress.
 
 ![Purchasing Dashboard with Northlight supplier totals and recent Mouse delivery query.](../v2.2/screenshots/batch-7c/purchasing-journey.png)
 
 *The connected journey has one active Supplier Issue. Purchasing totals concern Suppliers and their Issues, not an employee Service Desk queue.*
+
+![Narrow light Supplier Issues page with Back To Purchasing Dashboard and Manage Issue Categories above the stacked filters and independently scrolling table.](screenshots/supplier-issues-narrow-light.png)
+
+*The page actions and filters fit a narrow screen. Scroll the table sideways to see the remaining columns and actions.*
 
 If the Purchasing Dashboard or Supplier Issues cannot load, select **Try Again** beneath the error on that page. The figures or issue list return once the read succeeds. If it fails again, check your connection and Suppliers access before retrying; do not interpret a failed read as no recorded issues.
 
@@ -106,7 +110,7 @@ The Issue Category catalogue classifies Issues. Supplier company Categories are 
 3. Select **Retire** and confirm **Retire Issue Category** to remove it from new selections. Existing Issues keep the retired category and can still be filtered by it. An Issue already using it can retain that assignment when edited.
 4. Select **Reactivate** and confirm **Reactivate Issue Category** to make the same entry available for new assignments. **Cancel** leaves the catalogue as it was before the current action.
 
-The same catalogue keeps retired categories visible for review and reactivation.
+The same catalogue keeps retired categories visible for review and reactivation. On a narrow screen, scroll sideways within the category table. Tab and Shift+Tab bring the focused action into view, even when you resize the window.
 
 ![Manage Issue Categories showing Delivery Documentation Retired with Rename and Reactivate.](../v2.2/screenshots/batch-7c/issue-category-retired.png)
 

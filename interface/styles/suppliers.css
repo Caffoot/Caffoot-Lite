@@ -1,5 +1,12 @@
 /* Supplier composition uses existing Device inventory and Stock form controls. */
 .supplier-live .supplier-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,.42fr);gap:16px;align-items:end}
+/* Purchasing uses the Dashboard styles. Keep Supplier actions and tables within
+   the same available width on both pages, with wide tables scrolling locally. */
+.supplier-live .section-page-header>.header:has(>.record-page-actions){flex-wrap:wrap}
+.supplier-live .section-page-header>.header:has(>.record-page-actions)>:first-child{flex:1 1 220px;min-width:0}
+.supplier-live .record-page-actions{display:flex;justify-content:flex-end;align-items:center;gap:9px;flex-wrap:wrap;margin-left:auto;min-width:0;max-width:100%}
+.supplier-live .device-table-card{min-width:0;max-width:100%;overflow:hidden}
+.supplier-live .device-table-scroll{width:100%;overflow-x:auto;scrollbar-width:thin}
 .supplier-live .supplier-row{flex-wrap:wrap}
 .supplier-live .supplier-table-actions{text-align:right}
 .supplier-live .supplier-table-actions .btn{margin:2px}
@@ -34,6 +41,7 @@
     flex: initial
   }
  .supplier-live .header .supplier-header-retention{text-align:left}
+ .supplier-live .record-page-actions>.btn{max-width:100%;white-space:normal;overflow-wrap:anywhere;height:auto}
 }
 @media(max-width:650px){.supplier-live .supplier-filters,.supplier-live .two-col{grid-template-columns:minmax(0,1fr)}}
 #modal-content:has(>[data-supplier-dialog]){max-height:calc(100dvh - 32px);overflow:auto}

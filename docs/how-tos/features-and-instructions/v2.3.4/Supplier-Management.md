@@ -23,6 +23,8 @@ If Suppliers is missing, check the organisation's switch, the user's active role
 3. Select the supplier name or **View**. **Overview** shows company information and an **At A Glance** summary. Select **Locations** or **Contacts** in that summary to open the respective tab. **Active Issues** opens the company Issues list and counts Open and In Progress records.
 4. Choose **Back To Suppliers** to return to your directory search. You can share a Supplier Details link with a colleague who can sign in and has Suppliers Read access.
 
+On a narrow screen, scroll sideways within a table to reach columns and actions that are out of view. Use Tab and Shift+Tab to move between controls.
+
 An archived supplier is still searchable. Retired categories remain visible on suppliers that already use them. Use **All Categories** to find a record whose only category is archived.
 
 ![Supplier Directory with search, category filters and main office towns.](../../../development-handovers/evidence/stage-6-6-batch-3/screenshots/supplier-directory-light-1440.png)
@@ -72,11 +74,17 @@ Supplier categories classify companies. Suppliers Edit can create, rename, archi
 4. Select **Archive** and confirm to remove the category from new selections. Existing assignments keep their original category. Open **Edit Supplier Details** to keep or remove an existing archived assignment.
 5. Choose **Reactivate** and confirm to make the same category available again.
 
+In the category table, scroll sideways to reach the actions if needed. When you use Tab or Shift+Tab, the table brings the focused action into view, including when you resize the window.
+
 Initial categories include Hardware, Software, Licensing, Networking, Telecommunications, Office Supplies, Professional Services and Other. A rename or archive is retained when the feature is switched off and back on.
 
 ![Manage Supplier Categories showing Hardware, Software and other company categories with management actions.](../v2.2/screenshots/batch-7c/supplier-categories.png)
 
 *Supplier company categories have their own Archive and Reactivate controls. This catalogue is independent of Issue Categories and company lifecycle actions.*
+
+![Narrow dark Manage Supplier Categories dialogue with keyboard focus visible around Archive and both Rename and Reactivate reachable in the scrolled Actions column.](screenshots/supplier-categories-focused-action-narrow-dark.png)
+
+*On a narrow screen, the Actions column scrolls into view when you reach it with the keyboard. Scroll the table back to read the category names.*
 
 ## Manage Locations And The Company Address
 

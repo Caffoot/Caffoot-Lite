@@ -1823,7 +1823,7 @@ function hierarchyValidateTypes(subnets) {
                 ? [...container.querySelectorAll('.subnav,.tabs,.audit-tabs,.intelligence-tabs')].map(strip=>strip.scrollLeft) : [];
             const deviceDesign=activeDeviceDetailsTab==='overview'?'devices':activeDeviceDetailsTab==='inventory'?'device-inventory':'device-management';
             const design = {devices:deviceDesign, audit:'audit-trail', account:'my-account',equipment:'device-inventory',
-                'service-desk':'service-desk-queue','my-tickets':'service-desk-queue'}[currentTab] || currentTab;
+                'service-desk':'service-desk-queue','my-tickets':'service-desk-queue',purchasing:location.hash==='#purchasing/issues'?'suppliers':'purchasing'}[currentTab] || currentTab;
             document.getElementById('interface-page-style').textContent = interfaceStyles.get(design);
             // replace the view once, avoiding an extra DOM teardown.
             let html = '';

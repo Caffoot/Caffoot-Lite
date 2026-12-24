@@ -123,7 +123,7 @@ You need **Suppliers Read**. You also need **Devices Read** or **IT Assets Read*
 
 ![Desktop light Supplied Equipment table showing a Laptop and a receipt for 50 keyboards, with an Equipment Type filter and View actions](../../../development-handovers/evidence/stage-4-batch-43/images/supplied-equipment-light-1440.png)
 
-*The two visible records contribute 51 units. On a narrow screen, scroll the table sideways to reach View Device or View Receipt.*
+*The two visible records contribute 51 units. On a narrow screen, scroll sideways within the table to reach View Device or View Receipt. Tab and Shift+Tab bring the focused action into view.*
 
 A delivery keeps its original quantity after issue, return, preparation or write-off. The list shows an explicitly linked Device even when it is retired. Linking or correcting a receipt changes the company that gets credit for that original quantity. Removing the link removes the receipt from the current Supplier list and total while preserving its history.
 
