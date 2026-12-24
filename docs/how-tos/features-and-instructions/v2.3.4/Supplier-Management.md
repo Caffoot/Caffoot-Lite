@@ -62,11 +62,11 @@ On **Add Supplier**, choose **Main Office** or **Company-wide** under **Contact 
 
 ![Add Supplier with a fictional company name, optional address fields and Add Contact. Town / City, Postcode and Country share a desktop row.](../v2.3.2/screenshots/add-supplier-details-and-actions-desktop-light.png)
 
-*This draft is for Northlight Equipment in York, a different company from Northlight Technology Ltd. A name is enough to save. Choose Add Contact to enter known contacts.*
+*Northlight Equipment has its Main Office in York. It is a different company from Northlight Technology Ltd. A name is enough to save. For this example, add a description and choose Add Contact to enter Jo Patel before saving.*
 
-![Supplier Details Overview showing the saved description, status and related-record counts.](../v2.3.3/screenshots/supplier-overview-description.png)
+![Northlight Equipment Overview showing 12 Training Lane, York, YO1 1AA, one location and one contact.](screenshots/northlight-equipment-overview.png)
 
-*Once you have added a description for Northlight Equipment, check it on Overview.*
+*Check the saved description and Company Address on Overview. The address comes from the Main Office in York.*
 
 ## Manage Supplier Categories
 
@@ -100,7 +100,7 @@ Initial categories include Hardware, Software, Licensing, Networking, Telecommun
 
 ![Add Location with Training Office and a fictional Leeds address in the shared address layout.](../v2.3.2/screenshots/supplier-add-location-desktop-light.png)
 
-*This draft adds Training Office in Leeds to Northlight Equipment in York. Check the address before choosing **Add Location**.*
+*Choose Add Location to add Training Office in Leeds as a second location. The Main Office and Company Address stay in York.*
 
 The current primary location is protected from individual permanent deletion. A location with contacts linked directly to it is also protected. See [Archive, Reactivate Or Delete](#archive-reactivate-or-delete).
 

@@ -120,9 +120,9 @@ If your Department membership or equipment custody changes, the same existing ac
 
 *The sidebar and tab count tickets with unread replies. The badge by the ticket tells you how many replies on that ticket are unread.*
 
-![Employee Ticket Details Overview with an unread badge still visible on Updates.](../v2.3.3/screenshots/employee-overview-retains-unread.png)
+![Morgan Reed’s Overview for SD-0001 on Reception-PC, with Hardware / Physical Damage selected and one unread reply on Updates.](screenshots/display-fault-employee.png)
 
-*Opening Overview does not acknowledge an unread reply. The badge stays on Updates.*
+*Morgan reported a flickering display on the shared Purchasing desktop. Opening Overview leaves the technician’s reply unread. The badge stays on Updates.*
 
 ![Employee Updates showing a technician’s question and the Reply To IT field.](../v2.3.3/screenshots/employee-updates-it-question.png)
 
@@ -152,7 +152,7 @@ If **Send Reply** is rejected because the ticket has since closed, review its cu
 
 ![Employee Updates showing the sent reply, a fictional text attachment and Reply To IT.](../v2.3.3/screenshots/employee-ticket-updates-current.png)
 
-*This attachment example shows Morgan’s reply before any question from IT. Eligible Department members can see the reply and its attachment. Reply To IT remains available while the ticket is active.*
+*In this separate attachment example, Morgan has sent a reply with display-note.txt. Eligible Department members can see both. Reply To IT remains available while the ticket is active.*
 
 ![Employee Updates showing a technician’s question and the Reply To IT field.](../v2.3.3/screenshots/employee-updates-it-question.png)
 
@@ -160,7 +160,7 @@ If **Send Reply** is rejected because the ticket has since closed, review its cu
 
 ![Closed ticket Updates showing a rejected reply in red and Reopen Ticket in place of the reply form.](../v2.3.3/screenshots/employee-closed-ticket-stale-reply.png)
 
-*In this closure example the technician has replaced the cable and closed the request while a reply was being written. The reply was rejected. Choose Reopen Ticket if the problem continues.*
+*In a separate exercise, Morgan asked IT to check the display and cable. The technician replaced the cable and closed the ticket while Morgan was writing a reply. The reply was rejected. Choose Reopen Ticket if the problem continues.*
 
 ![Reopened ticket History showing its earlier assignment, update and closure, followed by the reopen.](../v2.3.3/screenshots/employee-reopened-ticket-retained-history.png)
 
@@ -251,7 +251,7 @@ Authorised technicians use **IT → Service Desk** with effective **Service Desk
 
 ![IT Ticket Updates for Reception-PC showing the original request, a staff-visible update with a text file, and a separate internal IT note.](../v2.3.3/screenshots/it-ticket-updates-original-visible-file-internal-note.png)
 
-*Updates keeps employee-visible replies and attachments separate from internal notes. The original request remains in the conversation.*
+*In this separate example, the technician shares display-check.txt with the employee. Only IT can see the note about trying another cable.*
 
 For example, Alex raises a laptop ticket. Sam and Dave can both read that equipment's tickets. Each sees one unread item. When Sam reads Updates, Sam's original-request indicator clears; Dave's remains until Dave reads it. If Dave raises a separate ticket, it creates an original-request unread item for Sam, but none for Dave. Internal IT notes are eligible only in authorised IT views; employee indicators retain their existing reply-only behaviour described in [Recognise And Read New Replies](#recognise-and-read-new-replies).
 
@@ -326,13 +326,13 @@ The ticket number and subject form the primary heading. **Device / Asset** appea
 
 If a colleague changes the ticket while a technician action is open, the application reloads the current details and shows a conflict message. Review the latest status or classification before trying again.
 
-![IT Ticket Details Overview showing a linked Device, creator and requester information, and the current footer actions.](../v2.3.3/screenshots/it-ticket-overview-linked-device.png)
+![Technician Overview for SD-0001 showing Hardware / Physical Damage, creator morgan, requester Morgan Reed and two unread items.](screenshots/display-fault-technician.png)
 
-*Here the technician sees Morgan’s Open, Unassigned Reception-PC request from the unread-reply example. Overview distinguishes the creator from the requester.*
+*This is the technician’s view of Morgan’s display fault from the unread reply example. Created By shows the account morgan. The requester is Morgan Reed. The two unread items are Morgan’s original request and reply.*
 
 ![Ticket History for Reception-PC showing attributed ticket events and a recorded attachment removal.](../v2.3.3/screenshots/it-ticket-history-lifecycle-and-file-removal.png)
 
-*The attachment-removal example ends with a closed request. History records who removed the file. The earlier update remains.*
+*In this separate example, History shows who removed display-inspection.txt and who closed the ticket. The earlier update remains.*
 
 ## Assign, Pause, Resolve Or Reopen A Ticket
 

@@ -175,9 +175,9 @@ Choose **Front** or **Rear** for the selected rack; U1 is at the bottom. Each si
 
 For example, open the rear-right control and record **Training Rear PDU** with 12 outlets and a span of 12U starting at U1. This gives the accessory U1–U12 on the side rail without using any central positions. The count is an inventory detail, not power monitoring; check physical fit and power suitability separately.
 
-![Add Vertical Accessory form with a Vertical PDU, 12 optional power outlets and rear-right placement from U1 to U12.](../v2.3.2/screenshots/add-vertical-pdu-desktop-light.png)
+![Add Vertical Accessory showing Training Rear PDU with 12 outlets on the rear-right rail from U1 to U12.](screenshots/training-rear-pdu-placement.png)
 
-*This draft spans the rear-right rail from U1 through U12. It is a separate accessory example. Check that the rail is free before placing it.*
+*This example uses the 12U Training Rack in the Training Equipment Room. Check that the rear-right rail is free from U1 to U12 before choosing Place Accessory.*
 
 ## Place A Vertical PDU Device
 
@@ -255,14 +255,23 @@ Correcting a measurement is different from recording a physically replaced enclo
 
 ## Remove An Accessory Or Empty Rack
 
-1. For an ordinary unlinked accessory, open its editor and check the name, rack, face and position. Select **Remove Accessory** and read **Remove Rack Accessory?**. **Keep Accessory** receives initial focus. Tab and Shift+Tab stay inside the confirmation. Choose **Keep Accessory** or press Escape to cancel; focus returns to the control that opened it. Choose **Remove Accessory** to confirm. If the editor has unsaved changes, choose **Discard Changes** before removal can continue, or **Keep Editing** to keep the accessory and your draft. Removal deletes the named saved record only; it does not physically remove equipment. The actions wrap on narrow screens. Linked shelves use the [separate shelf removal review](#remove-a-shelf-that-holds-devices).
+1. Check the accessory name, rack, face and position. For an unlinked horizontal accessory, choose **Remove from rack** (×) on the elevation. For a vertical accessory, open its editor and choose **Remove Accessory**. Linked shelves use the [separate shelf removal review](#remove-a-shelf-that-holds-devices).
+
+   **If you cannot see the confirmation after choosing Remove Accessory**, press **Escape** to cancel. Check that the accessory is still listed. Do not confirm a removal you cannot see.
+
+   In **Remove Rack Accessory?**, check the name before continuing. **Keep Accessory** receives initial focus. Tab and Shift+Tab stay inside the confirmation. Choose **Keep Accessory** or press **Escape** to cancel and return focus to the original control. Choose **Remove Accessory** to confirm. If the editor has unsaved changes, choose **Discard Changes** before removal can continue, or **Keep Editing** to keep the accessory and your draft. Removal deletes only the named record. You still need to remove the physical equipment separately if required. The actions wrap on narrow screens.
+
 2. To delete a rack, first move or unmount every linked Device, including shelf-associated equipment, and remove or relocate its accessories and rails. A rack with any remaining relationship is protected, including occupants hidden from your account.
 3. In **Rack Settings**, choose **Delete Rack**. Read **Delete empty rack [name]? This cannot be undone.** Cancel retains it; confirm removes only an eligible empty rack.
 4. Check the inventory afterwards. A rejected deletion keeps the saved record. If the connection drops before the result, refresh and check whether the accessory is still present before retrying.
 
-![Remove Rack Accessory confirmation for the fictional Training Rear PDU, with Keep Accessory focused beside Remove Accessory.](../v2.3.2/screenshots/remove-rack-accessory-confirmation-desktop-light.png)
+![Edit Vertical Accessory showing the saved Training Rear PDU with 12 outlets, Rear, Right, U1–U12 and a vertical span of 12U.](screenshots/training-rear-pdu-editor.png)
 
-*Here Training Rear PDU has been saved as an accessory. Keep Accessory has initial focus. Escape closes the confirmation without removing it.*
+*After cancelling removal, Training Rear PDU still spans U1 to U12 on the rear-right rail. It has 12 outlets and uses no central rack positions.*
+
+![Remove Rack Accessory confirmation for Training Patch Panel at Front U1, with Keep Accessory focused.](screenshots/training-patch-panel-removal.png)
+
+*Here the technician chose × on the horizontal Training Patch Panel at Front U1. Check the name in the confirmation. Keep Accessory leaves the panel in place.*
 
 ## Print Or Save A PDF
 
