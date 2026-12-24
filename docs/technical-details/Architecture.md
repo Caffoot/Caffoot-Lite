@@ -52,6 +52,12 @@ requests and state. The [frontend guide](Frontend-and-Backend.md) explains loadi
 and requests; the [code reference](Function-and-Code-Reference.md) traces domain
 journeys.
 
+After access and unsaved changes have been checked, `enterWorkspaceTab` compares
+the destination with the current section before rendering it. A different
+section opens at the top after rendering. Same-section redraws and routes
+such as Back and Forward skip this reset. My Tickets always starts at the top.
+A Device location or IPAM block can still bring its own target into view.
+
 The loader also wraps `window.fetch`. After an API or interface request returns
 401 or 403, it probes `/api/session` before redirecting to sign-in. A permission
 denial alone does not prove that the session has ended. A pending probe is shared
