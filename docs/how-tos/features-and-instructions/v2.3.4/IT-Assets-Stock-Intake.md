@@ -141,11 +141,11 @@ The receiving form requires Model / Description (up to 120 characters), a recogn
 
 You cannot edit shared specifications or change how this stock is tracked from this screen. Correct a supported movement quantity through its specialised workflow and a Supplier association through Receipt History; ask your administrator to review other mistakes and give them the receipt reference.
 
-The keyboard details show the December minimum-stock example. The laptop registration below takes you back to 4 November, before either laptop was issued.
+The dashboard’s 24 December delivery shows **USB Keyboard** with **Not Recorded** under Manufacturer. The laptop registration below takes you back to 4 November, before either laptop was issued.
 
 ![USB Keyboard read-only details with 50 held and eight Ready, followed by the separate written-off AST-LAP-014 row.](screenshots/keyboard-read-only.png)
 
-*The reader sees the same 50 keyboards and eight Ready before issue. The separate laptop row shows one written off. It contributes nothing to the keyboard balance.*
+*Before IT issues any of these 50 keyboards, eight are Ready. The separate laptop row shows one written off. It contributes nothing to the keyboard balance.*
 
 ![Stock Inventory showing two held laptops and AST-LAP-014 listed separately under Registered Devices In Stock History.](../v2.3.3/screenshots/journey-registered-laptop-two-held.png)
 
@@ -168,7 +168,7 @@ The quantity form cannot change the registered Ready portion of a computer item'
 
 ![USB Keyboard details with 50 held, eight ready and a minimum stock level of ten.](screenshots/keyboard-minimum.png)
 
-*Before the issue, eight of the 50 USB keyboards are Ready. Eight is below the minimum of ten, so the item already qualifies for Low Stock.*
+*Back in the 24 December example, eight of the 50 USB keyboards are Ready. That is below the minimum of ten, so the item already qualifies for Low Stock.*
 
 ## Move Ready Stock Back For Rechecking
 

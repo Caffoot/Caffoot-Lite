@@ -8,7 +8,7 @@ Opening the dashboard leaves stock unchanged. Follow its links to receive, issue
 
 ![IT Assets Overview with Last 90 Days selected, 45 units held, eight issued and one item below minimum.](screenshots/stock-ninety-days.png)
 
-*After Sarah returns the damaged laptop, IT has one other laptop and two mice Ready. On 24 December it receives 50 keyboards and issues all eight checked units. That leaves 45 held, including 42 keyboards awaiting checks.*
+*After Sarah returns the damaged laptop, IT has one other laptop and two mice Ready. On 24 December, IT receives 50 USB keyboards and issues all eight checked units. That leaves 45 held, including 42 keyboards awaiting checks.*
 
 ## Before You Start
 
@@ -70,7 +70,7 @@ With the required Devices access:
 
 ![Recent Activity showing six entries with View Movement actions.](screenshots/stock-recent-activity.png)
 
-*The December keyboard entries follow Sarah’s November issue, return and write-off. Choose View Movement beside a row to inspect the entry.*
+*The 24 December receipt and issue follow Sarah’s November issue, return and write-off. Choose View Movement beside a row to inspect the entry.*
 
 ### Empty Selections And Saving
 
@@ -105,6 +105,8 @@ A blank minimum means no warning. Zero is a configured minimum; a valid non-nega
 | Minimum 10; Physically Held 16; Ready 8 | **Low Stock**: unchecked or unprepared held equipment cannot satisfy the Ready threshold. |
 
 A warning offers **View / Update** for an editor or **View Details** for a read-only viewer. Use the existing receipt or preparation workflow for the actual stock situation. The warning does not place an order, reserve stock, send equipment to a recipient or automatically confirm checks.
+
+In this dashboard example, Manufacturer shows **Not Recorded** for the USB keyboards received on 24 December. The Aster keyboards issued to Training Operations on 21 December belong to a separate example.
 
 ![USB Keyboard details with 50 held, eight ready and a minimum stock level of ten.](screenshots/keyboard-minimum.png)
 

@@ -110,7 +110,7 @@ A blocked preview is not an instruction to invent compensating movements. Check 
 
 ![Stock Impact Before Saving showing why a reduction from 50 keyboards to one is blocked.](screenshots/receipt-correction-blocked.png)
 
-*Eight keyboards have already been issued from this delivery of 50. Reducing the receipt to one would leave an impossible balance, so the correction is blocked.*
+*IT has already issued eight of the 50 USB keyboards received on 24 December. Reducing the receipt to one would leave an impossible balance, so the correction is blocked.*
 
 [Historical example of a blocked change to the separate training keyboard receipt.](../v2.2/screenshots/batch-7d/correction-dependent-history-blocked.png)
 

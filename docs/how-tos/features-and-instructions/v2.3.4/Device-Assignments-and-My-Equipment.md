@@ -129,7 +129,7 @@ On a narrow screen, scroll the movement table horizontally. Keyboard users can f
 
 ![Unassigned printer with no Device assignment history and separate Equipment Prepared and Equipment Returned entries.](screenshots/returned-printer.png)
 
-*Fictional Returned Printer has no previous holder. The physical return and preparation on 9 December remain separate movements.*
+*Fictional Returned Printer is Unassigned. No Device assignment is recorded. Equipment Movement History shows separate entries for Equipment Returned and Equipment Prepared on 9 December.*
 
 Staff Details shows a person's current equipment and corresponding history. Department Details → Equipment shows each Device shared with that Department, plus any outstanding IT Assets issued to it. Staff personal assignments remain in Staff Details. With independent IT Assets access, genuine stock movements appear alongside the original relationships. Hidden stock information must not be interpreted as an absence of stock history.
 

@@ -69,7 +69,7 @@ Optional **IT Assets** records quantity-based and individually tracked equipment
 
 ![IT Assets Overview showing 45 units held, three ready to issue, 42 awaiting checks or preparation and eight issued.](docs/how-tos/features-and-instructions/v2.3.4/screenshots/stock-overview.png)
 
-*The 45 held units comprise two mice, one laptop and 42 keyboards. Only the mice and laptop are Ready. Last 30 Days sets the reporting period for movements. The stock balances are current.*
+*On 24 December, IT received 50 USB keyboards and issued eight. The 45 units held are the remaining 42 keyboards, two mice and one laptop. Only the mice and laptop are Ready. Last 30 Days filters movements. The stock balances are current.*
 
 [Stock intake](docs/how-tos/features-and-instructions/v2.3.4/IT-Assets-Stock-Intake.md) · [Issue, return and write-off](docs/how-tos/features-and-instructions/v2.3.4/IT-Assets-Issue-Return-and-Write-Off.md) · [Registration and reissue](docs/how-tos/features-and-instructions/v2.3.4/Device-Stock-Registration-and-Reissue.md) · [Accessories and handovers](docs/how-tos/features-and-instructions/v2.3.4/Associated-Equipment.md) · [Corrections](docs/how-tos/features-and-instructions/v2.3.4/IT-Assets-Correct-Movement.md) · [Stock reporting](docs/how-tos/features-and-instructions/v2.3.4/IT-Assets-Dashboard.md)
 

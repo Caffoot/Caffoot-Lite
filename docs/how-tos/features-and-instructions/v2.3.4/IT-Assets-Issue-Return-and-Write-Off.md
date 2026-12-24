@@ -83,9 +83,9 @@ The Department holds one shared allocation of eight. Its ten Staff Members do no
 
 **Cancel** leaves an unsaved form without issuing equipment. Where a discard prompt appears, choose **Keep Editing** to retain your entries or confirm discarding them. In the final confirmation, **Back To Edit** restores the same form values; it is the route to check dates, notes or selections before saving.
 
-![Issue Equipment draft for eight keyboards to a fictional Department.](../v2.3.3/screenshots/stock-eight-keyboard-issue-draft-1440.png)
+![Issue Equipment showing Aster USB Keyboard, eight Ready and eight selected for Training Operations on 21 December.](../v2.3.3/screenshots/stock-eight-keyboard-issue-draft-1440.png)
 
-*Training Operations needs eight Aster USB keyboards on 21 December. There are 50 held and eight Ready. This example is separate from the library’s mice.*
+*In a separate example, Training Operations needs eight Aster USB keyboards on 21 December. IT holds 50 and eight are Ready. The dashboard shows a different delivery on 24 December.*
 
 ![Confirm Issue Equipment showing eight keyboards, the Department and Back To Edit and Confirm Issue.](../v2.3.3/screenshots/stock-eight-keyboard-issue-confirmation-1440.png)
 
@@ -123,6 +123,12 @@ retains your return entries and reloads current quantities and versions after
 saving. Review them before recording the return. If that issue is no longer
 eligible, select eligible equipment; the form will explain the change.
 
+To find the keyboards again, look for **USB Keyboard** in **Return Equipment**. This is the model. **Issue Equipment** also shows the manufacturer, so it lists the same item as **Aster USB Keyboard**. Check **Training Operations**, the issue date of **21 December** and **8 Outstanding** before recording the return.
+
+![Return Equipment showing USB Keyboard issued to Training Operations on 21 December, with eight outstanding and a draft return of five on 24 December.](screenshots/keyboard-partial-return.png)
+
+*Training Operations returns five keyboards on 24 December. Saving this return makes three Ready and writes off two damaged keyboards. That leaves 45 held (42 awaiting checks and three Ready), three still issued and two written off.*
+
 ### Return A Managed Device
 
 In the original **Device Details → Assigned To** tab, choose **Return Equipment** with both required Edit permissions. Confirm the actual returned Device. Normally leave Ready and Written Off at zero so it enters **Awaiting Preparation** until checked.
@@ -155,10 +161,6 @@ by itself. The same explicit action is required for an actual physical return.
 Operational Status, IP, Rack, Location and existing history remain unchanged.
 Disabling IT Assets retains the existing Devices-only controls and denies stock
 returns without changing saved stock or Device records.
-
-![Return Equipment for Training Operations with five keyboards returned, three ready and two damaged.](screenshots/keyboard-partial-return.png)
-
-*On 24 December Training Operations returns five of the eight keyboards. Three become Ready and two are written off. That leaves 45 held (42 awaiting checks and three Ready), three still issued and two written off.*
 
 For a managed laptop, use the original issue. In the November example Alex returns the mouse first, then the laptop.
 
