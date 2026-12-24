@@ -68,11 +68,11 @@ If the stock batch changed or became unavailable, read the inline message beside
 
 If a connection interruption leaves the outcome uncertain, look for the Device and its movement before opening a new registration. Do not create another permanent Device to bypass a stale selection or unknown save result.
 
-In the worked laptop example below, the draft selects one Ready laptop from the two-unit receipt. Saving keeps one permanent AST-LAP-014 identity without assigning it. [Original worked-example illustration](../v2.2/screenshots/batch-7c/register-ast-lap-014.png).
+The linked historical draft selects one Ready laptop from the two-unit receipt. The inventory below shows the result after registration. Saving keeps one permanent AST-LAP-014 identity without assigning it. [Original worked-example illustration](../v2.2/screenshots/batch-7c/register-ast-lap-014.png).
 
 ![Stock Inventory showing two held laptops and AST-LAP-014 listed separately under Registered Devices In Stock History.](../v2.3.3/screenshots/journey-registered-laptop-two-held.png)
 
-*Registration gives one of the two laptops its own Device identity. It does not increase the quantity held.*
+*The two laptops and two mice make four Ready units. AST-LAP-014 is one of the two laptops, so its registration leaves the total at four.*
 
 ## Worked Example: Receive, Register, Issue, Return And Reissue
 
@@ -107,17 +107,19 @@ For an eligible Workstation PC, Laptop or Printer, select **Department** to sear
 
 A qualifying first issue of a Device registered from stock also records its **Original In Service Date** when the qualifying history is available. This happens even if Equipment Lifecycle is switched off. See [Record First Service From Stock](Equipment-Lifecycle.md#record-first-service-from-stock) for the date rules and what happens on later reissues.
 
+Return to the two-laptop delivery. The two Ready mice also count towards the four units held. The desktop exercise above uses different stock.
+
 ![Reissue Existing Device showing AST-LAP-014, Alex Morgan and the proposed issue date of 5 November 2026.](../v2.3.3/screenshots/journey-reissue-alex.png)
 
 *Check the existing Device and intended recipient before saving. This draft is for the first issue to Alex.*
 
-![AST-LAP-014 Assigned To showing Alex Morgan as the current holder and the separate movement history.](../v2.3.3/screenshots/journey-alex-current-custody.png)
+![AST-LAP-014 Assigned To showing Alex Morgan as the current holder and the separate movement history.](screenshots/laptop-alex-assignment.png)
 
-*Alex now holds the same registered laptop. Assignment History and Equipment Movement History remain separate.*
+*Sam registered AST-LAP-014 on 4 November and issued it to Alex on 5 November. Assignment History shows who holds it. Equipment Movement History also shows registration.*
 
-![Reissue Existing Device with no Ready registered Devices while AST-LAP-014 awaits preparation.](../v2.2/screenshots/batch-7c/awaiting-device-not-reissuable.png)
+![Reissue Existing Device with no Ready registered Devices while AST-LAP-014 awaits preparation.](screenshots/laptop-awaiting-reissue.png)
 
-*AST-LAP-014 is Awaiting Preparation, so it is absent from the Ready registered Device chooser. The returned identity and history remain saved. The combined stock total is now labelled Awaiting Checks Or Preparation; individual stock states are separate.*
+*After Alex’s return on 12 November, three of four units are Ready. The only registered laptop is Awaiting Preparation, so the chooser is empty.*
 
 ## Return And Prepare The Same Device
 
@@ -143,11 +145,11 @@ Preparation preserves Physically Held and the original return. If checks are out
 
 ![Travel 14 readiness form rejecting two Ready units because the maximum is one.](screenshots/laptop-readiness-limit.png)
 
-*Only one laptop can be made Ready here. Use Prepare Returned Equipment for the returned registered laptop.*
+*After Alex’s return, only the unregistered laptop can count towards this readiness entry. The rejected value of two changes nothing. Prepare the registered laptop separately before issuing it to Sarah.*
 
-![AST-LAP-014 Assigned To showing Sarah Lewis as the current holder and Alex Morgan’s closed assignment.](../v2.3.3/screenshots/journey-sarah-current-custody.png)
+![AST-LAP-014 Assigned To showing Sarah Lewis as the current holder and Alex Morgan’s closed assignment.](screenshots/sarah-custody.png)
 
-*After the physical return and preparation, Sarah holds the same laptop. Alex’s assignment remains in history.*
+*Alex returned AST-LAP-014 on 12 November. After preparation, Sam issued it to Sarah on 13 November. Alex’s assignment stays in history.*
 
 ## Supplier And Lifecycle Data Are Separate
 

@@ -160,7 +160,7 @@ Choose a containing block or set **Parent IP Address Block** to **No IP Address 
 5. Correct the visible field/row errors. Back lets you revise generation settings; manual gateways remain and are rechecked. Custom CIDRs survive Back with the same start/prefix/mode; changing those generation settings explicitly recalculates ranges.
 6. Review the entire set and select **Save [number] Subnets** (or the singular equivalent). The optional new parent and all subnets save together, or none save. A failed row is never skipped silently. **Cancel** discards the unsaved batch. If the save is rejected, read the reason and correct the preview. If Caffoot Lite cannot confirm the result, check the saved subnets or their history before trying again. The preview stays open in either case.
 
-For a small fictional example, generate two consecutive /26 networks starting at `198.51.100.0`: `198.51.100.0/26` and `198.51.100.64/26`. Name them *Training A* and *Training B*, explicitly choose LAN and Gateway Configured, and review first-usable gateways `.1` and `.65`. They may be standalone, or explicitly linked to the broader `198.51.100.0/24` block. This example creates 62 usable addresses per child, not 254.
+For a small fictional example, generate two consecutive /26 networks starting at `198.51.100.0`: `198.51.100.0/26` and `198.51.100.64/26`. Name them *Training A* and *Training B*, explicitly choose LAN and Gateway Configured, and enter or review the first usable gateways `.1` and `.65`. They may be standalone, or explicitly linked to the broader `198.51.100.0/24` block. This example creates 62 usable addresses per child, not 254.
 
 An Address Block can strictly contain an independent subnet without adopting it. The independent subnet keeps its saved parent absence, name, VLAN, allocations and devices, and appears under **Unassigned Networks** rather than under that block. New children must avoid every existing network. Equal/partial overlaps, unrelated block overlaps and conflicting ownership remain rejected. Deleting or editing a block never adopts or deletes independent networks; explicitly linked children still protect a block from deletion.
 
@@ -172,9 +172,9 @@ Names/descriptions can explain a real VPN range, for example *London ↔ Bristol
 
 *Enter the initial network details before opening the planner. Select Preview Subnets to review the proposed ranges before saving.*
 
-![Review Subnets with two fictional /26 networks: Workshop 1 has Gateway Configured and Workshop 2 has No Gateway.](../v2.3.2/screenshots/ipam-organisation/multiple-subnets.png)
+![Review Subnets showing Training A and Training B as consecutive /26 LANs with gateways 198.51.100.1 and 198.51.100.65.](screenshots/training-subnets.png)
 
-*Review a separate gateway state for every row. This preview has not created either network.*
+*Training A starts at 198.51.100.0 and Training B at 198.51.100.64. Check the first usable gateways, .1 and .65, before saving. Neither subnet has been created.*
 
 ## Edit An Individual IP
 

@@ -10,7 +10,7 @@
 
 Who has the spare laptop? Is it ready to issue? What happened to the fault the last user reported?
 
-Caffoot Lite keeps your equipment records and support tickets together. You host it yourself and keep control of your data. Follow [a laptop from delivery to reissue](docs/how-tos/features-and-instructions/v2.3.4/Connected-Equipment-Journey.md) or [see how Alex reports a flickering screen](docs/how-tos/features-and-instructions/v2.3.4/Connected-Service-Desk-Journey.md).
+Caffoot Lite keeps your equipment records and support tickets together. You host it yourself and keep control of your data. Follow [a laptop from delivery to reissue](docs/how-tos/features-and-instructions/v2.3.4/Connected-Equipment-Journey.md). If Alex keeps the laptop instead, [see how Alex reports a flickering screen](docs/how-tos/features-and-instructions/v2.3.4/Connected-Service-Desk-Journey.md).
 
 *Simplicity in everything.*
 
@@ -53,7 +53,7 @@ For the changes in this version, see the [v2.3.4 release notes](docs/historical/
 
 ![Staff Members directory showing Linked Login and No Login badges to an administrator.](docs/how-tos/features-and-instructions/v2.3.4/screenshots/staff-directory.png)
 
-*An administrator can distinguish a directory record from its optional login. Ordinary directory readers receive a restricted view.*
+*In this example Alex is still employed and has a linked login. An administrator can distinguish a directory record from its optional login. Ordinary directory readers receive a restricted view.*
 
 [Staff Members](docs/how-tos/features-and-instructions/v2.3.4/Staff-Members.md) · [Departments](docs/how-tos/features-and-instructions/v2.3.4/Departments-and-Shared-Equipment.md) · [Accounts, roles and MFA](docs/how-tos/features-and-instructions/v2.3.4/Roles-Section-Permissions-and-MFA.md) · [Assignments and My Equipment](docs/how-tos/features-and-instructions/v2.3.4/Device-Assignments-and-My-Equipment.md)
 
@@ -69,7 +69,7 @@ Optional **IT Assets** records quantity-based and individually tracked equipment
 
 ![IT Assets Overview showing 45 units held, three ready to issue, 42 awaiting checks or preparation and eight issued.](docs/how-tos/features-and-instructions/v2.3.4/screenshots/stock-overview.png)
 
-*Of the 45 units held, three are ready to issue. Last 30 Days sets the reporting period for movements. The stock balances are current.*
+*The 45 held units comprise two mice, one laptop and 42 keyboards. Only the mice and laptop are Ready. Last 30 Days sets the reporting period for movements. The stock balances are current.*
 
 [Stock intake](docs/how-tos/features-and-instructions/v2.3.4/IT-Assets-Stock-Intake.md) · [Issue, return and write-off](docs/how-tos/features-and-instructions/v2.3.4/IT-Assets-Issue-Return-and-Write-Off.md) · [Registration and reissue](docs/how-tos/features-and-instructions/v2.3.4/Device-Stock-Registration-and-Reissue.md) · [Accessories and handovers](docs/how-tos/features-and-instructions/v2.3.4/Associated-Equipment.md) · [Corrections](docs/how-tos/features-and-instructions/v2.3.4/IT-Assets-Correct-Movement.md) · [Stock reporting](docs/how-tos/features-and-instructions/v2.3.4/IT-Assets-Dashboard.md)
 
@@ -90,7 +90,7 @@ Optional **IT Assets** records quantity-based and individually tracked equipment
 
 ![v2.2 My Tickets in the desktop light theme, showing Alex's saved fictional laptop support request and its ticket reference.](docs/how-tos/features-and-instructions/v2.2/screenshots/batch-7e/personal-ticket-saved.png)
 
-*An employee follows a request for eligible equipment in My Tickets. Technicians handle work in the separate IT Service Desk.*
+*In this earlier v2.2 example, Alex tracks a keyboard fault on AST-LAP-014 under SD-0001. The flickering screen in the support guide has its own ticket, SD-0048.*
 
 [Tickets and reporting](docs/how-tos/features-and-instructions/v2.3.4/Service-Desk-Tickets.md) · [Service Desk administration](docs/how-tos/features-and-instructions/v2.3.4/Service-Desk-Administration.md) · [Time zone](docs/how-tos/features-and-instructions/v2.3.4/Service-Desk-Time-Zone.md) · [Email templates and branding](docs/how-tos/features-and-instructions/v2.3.4/Email-Templates-and-Company-Branding.md)
 

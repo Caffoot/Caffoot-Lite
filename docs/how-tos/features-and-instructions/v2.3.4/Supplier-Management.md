@@ -50,7 +50,7 @@ You need Suppliers Edit and the feature enabled.
 7. Select **Add Supplier** to save the company, address, categories and contacts together. Caffoot Lite opens Overview after a successful save. If entries need correcting, the form shows each field or related contact-group error, focuses the first invalid visible control and retains your draft. If the whole record could not be saved, read the form message before trying again. **Cancel**, the close button or **Escape** opens the discard confirmation when there are changes. Choose **Keep Editing** to return to the form or **Discard Changes** to leave it.
 8. To correct an existing company, choose **Edit Supplier Details** in its details. Change the necessary values and select **Save Supplier**. Corrections to the company address update the same location shown in Locations.
 
-**Example.** Add Northlight Technology Ltd with Hardware and Networking. Record Manchester as its Main Office. Enter Kim Cooper as a company-wide account manager and Jo Patel as a Main Office technical support contact. Add a Leeds branch later and assign Jo to both locations.
+**Example.** Add Northlight Technology Ltd with Hardware and Networking. Record London as its Main Office. Add Jo Patel as a company-wide account manager. When you add Leeds Branch, Jo appears there too. Add Kim Cooper for Leeds Branch only.
 
 ### Valid Fields And Empty Results
 
@@ -62,11 +62,11 @@ On **Add Supplier**, choose **Main Office** or **Company-wide** under **Contact 
 
 ![Add Supplier with a fictional company name, optional address fields and Add Contact. Town / City, Postcode and Country share a desktop row.](../v2.3.2/screenshots/add-supplier-details-and-actions-desktop-light.png)
 
-*A company name is enough to save a Supplier. Choose Add Contact to enter any contacts you already have.*
+*This draft is for Northlight Equipment in York, a different company from Northlight Technology Ltd. A name is enough to save. Choose Add Contact to enter known contacts.*
 
 ![Supplier Details Overview showing the saved description, status and related-record counts.](../v2.3.3/screenshots/supplier-overview-description.png)
 
-*Read the saved description on Overview before using the available edit or related-record actions.*
+*Once you have added a description for Northlight Equipment, check it on Overview.*
 
 ## Manage Supplier Categories
 
@@ -100,13 +100,13 @@ Initial categories include Hardware, Software, Licensing, Networking, Telecommun
 
 ![Add Location with Training Office and a fictional Leeds address in the shared address layout.](../v2.3.2/screenshots/supplier-add-location-desktop-light.png)
 
-*Training Office is a location for the same Supplier. Check the Leeds address before choosing **Add Location**.*
+*This draft adds Training Office in Leeds to Northlight Equipment in York. Check the address before choosing **Add Location**.*
 
 The current primary location is protected from individual permanent deletion. A location with contacts linked directly to it is also protected. See [Archive, Reactivate Or Delete](#archive-reactivate-or-delete).
 
 ![Northlight’s Main Office and Leeds Branch with Jo Patel listed at both locations.](screenshots/supplier-locations.png)
 
-*Jo is a company-wide contact. The Main Office has protected deletion rules.*
+*Northlight Technology Ltd has its Main Office in London and a branch in Leeds. Jo Patel already appears at both because the contact is company-wide. The Main Office has protected deletion rules.*
 
 ## Manage Contacts
 
@@ -117,11 +117,11 @@ The current primary location is protected from individual permanent deletion. A 
 5. Select the person's name or **View Details** to see all recorded details and their Contact Notes. Choose **Edit Contact** and **Save Contact** to correct details or change scope. **Cancel** leaves the stored contact unchanged.
 6. For a person covering several locations, edit the original Contact and tick the additional locations. Future searches and notes use the same Contact record. Archived locations already assigned to that contact remain identifiable when you edit it.
 
-**Example.** Open Jo Patel's Contact Details, choose **Edit Contact**, select both Main Office and Leeds Branch, and save. Each location lists Jo once. A note on Jo's record is available wherever you open that Contact.
+**Example.** After you save Kim’s Leeds contact, you can extend it to both offices. Open Kim’s Contact Details, choose **Edit Contact**, select both Main Office and Leeds Branch, and save. Each location lists Kim once. A note on Kim’s record is available wherever you open that Contact.
 
 ![Add Contact form for Kim Cooper with Leeds Branch selected.](../v2.2/screenshots/batch-7c/supplier-contact.png)
 
-*Kim is an unsaved location-specific contact for Leeds; company-wide and selected-location scopes are independent choices. The current check box is labelled Company-Wide Contact.*
+*Kim’s first draft selects only Leeds Branch. To cover all locations automatically, use Company-Wide Contact instead.*
 
 ## Record, Correct Or Delete Notes
 
@@ -137,11 +137,11 @@ Only put work-related information in notes. Keep passwords, tokens, sensitive pe
 
 ![Add Contact Note for Jo Patel, with a fictional delivery note and Cancel and Save Note buttons.](../v2.3.2/screenshots/supplier-contact-note.png)
 
-*This unsaved note belongs to Jo, rather than the company. Save work notes against the relevant contact or company.*
+*This draft records a Tuesday delivery call with Jo at Northlight Equipment. Save the note against the contact who took part.*
 
 ![Northlight Notes showing company and Jo Patel notes, author labels and owner filter.](../v2.2/screenshots/batch-7c/supplier-notes.png)
 
-*Saved company and contact notes retain their owners and authors. Supplier Note history protects the company from deletion; Archive retains it.*
+*The saved DEMO-104 notes belong to Northlight Technology Ltd and its contact Jo. The owner and author stay visible. Supplier Note history protects the company from deletion. Archive retains it.*
 
 ## Archive, Reactivate Or Delete
 
@@ -157,11 +157,11 @@ Records with linked supply history have stronger permanent retention. Any cross-
 
 ![Archive Supplier confirmation for Northlight Equipment, with Cancel and Archive Supplier.](../v2.3.2/screenshots/supplier-archive-confirmation.png)
 
-*Archiving keeps the Supplier’s history and relationships. Nothing changes if you select Cancel.*
+*This confirmation concerns Northlight Equipment. Archiving keeps its history and relationships. Cancel leaves the Supplier unchanged.*
 
 ![Disable Supplier confirmation naming Northlight, affected sections and retained associations and supply history.](../v2.2/screenshots/batch-7c/supplier-disable-impact.png)
 
-*Only the administrator sees Disable. Review the actual affected sections and retained-history warning before confirming; this preview is cancelled.*
+*Here an administrator reviews disabling Northlight Technology Ltd, which has supply history. Check the affected sections and retained records. No change has been confirmed.*
 
 ## Troubleshooting And Related Tasks
 

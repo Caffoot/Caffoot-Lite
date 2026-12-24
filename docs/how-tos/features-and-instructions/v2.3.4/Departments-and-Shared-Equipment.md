@@ -82,6 +82,10 @@ An authorised Staff editor receives the limited Department names needed for this
 
 Moving someone from Accounts to Sales changes which shared Department equipment they see the next time they open **My Equipment**. It does not move the Accounts printer, transfer their laptop or alter either Department's equipment assignments. Use the relevant equipment workflow to change an actual holder.
 
+![Accounts Department Staff Members tab listing Alex and Priya with current eligibility.](../v2.2/screenshots/batch-7d/department-staff-members.png)
+
+*Before Priya’s move, Accounts lists Alex and Priya. Staff Members Read lets you see current members. Their personal equipment stays separate.*
+
 ![Edit Priya Shah with Department Sales selected while the saved Accounts membership is unchanged until Save.](../v2.2/screenshots/batch-7d/priya-department-change.png)
 
 *Priya’s unsaved Staff edit selects Sales instead of Accounts. Saving membership changes shared visibility but does not assign or move a Device or change her baseline security role.*
@@ -112,13 +116,9 @@ If a panel could not load, reopen Details to retry. Check your access before int
 
 *The Department received three docks and returned one. Two remain assigned to the Department.*
 
-![Accounts Department Staff Members tab listing Alex and Priya with current eligibility.](../v2.2/screenshots/batch-7d/department-staff-members.png)
-
-*Staff Members Read lets you see the Department’s current members. Personally held equipment is not the Department’s shared stock.*
-
 ![Department Details showing Shared Equipment and Assignment History.](../v2.3.3/screenshots/department-shared-equipment.png)
 
-*Shared Equipment shows the Department’s current holdings; Assignment History shows past activity. A personally held Device does not become Department equipment. Read the current membership and access notice for the signed-in account; this illustration shows an earlier version of that notice.*
+*In Purchasing, Reception-PC appears in Shared Equipment. Assignment History records when the Department received it.*
 
 ## Change Which Departments Share A Device
 
@@ -160,7 +160,7 @@ For a registered Device, use its specific registration/reissue route with both e
 
 ### Example: Shared Printer And Personal Laptop
 
-This example is fictional. **Accounts** holds printer **AC-PRN-01** and two issued adapters. **Priya Shah**, a member of Accounts, personally holds laptop **AC-LAP-07**.
+In this example, **Accounts** holds printer **AC-PRN-01** and two issued adapters. **Priya Shah**, a member of Accounts, personally holds laptop **AC-LAP-08**.
 
 - Accounts → Equipment shows the printer and two outstanding adapters. It excludes Priya's laptop.
 - Priya's My Equipment → **Assigned To Me** shows the laptop.

@@ -10,7 +10,7 @@ To report a problem like this, find your laptop in **My Equipment** and select *
 
 [Report the problem](#find-your-laptop) · [Pick up the ticket in IT](#pick-up-the-ticket-in-it) · [Reply to IT](#reply-to-it) · [Reopen the ticket](#if-the-problem-comes-back)
 
-In this example, Alex Morgan works in Accounts at the fictional Aster Services. Sam Taylor issued laptop **AST-LAP-014** to Alex in the [Connected Equipment Journey](Connected-Equipment-Journey.md). Use your own equipment and ticket number as you follow along.
+In this example, Alex Morgan works in Accounts at the fictional Aster Services. Sam Taylor issued laptop **AST-LAP-014** to Alex in the [Connected Equipment Journey](Connected-Equipment-Journey.md). Here Alex keeps the laptop and mouse through 24 December 2026. The November return, reissue and write-off in the equipment guide are a different outcome. Use your own equipment and ticket number as you follow along.
 
 If you need help with something unrelated to equipment, [raise a General IT Request](Service-Desk-Tickets.md#raise-a-general-it-request).
 

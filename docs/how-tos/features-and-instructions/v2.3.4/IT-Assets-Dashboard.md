@@ -1,6 +1,6 @@
 # IT Assets Overview And Low Stock Warnings
 
-You need a laptop for a new starter. Two are in stock. Is either ready to issue? Open **IT Assets → Overview** to check how many you hold, how many are ready and how many still need checks.
+You need a laptop for a new starter. One is in stock. Is it ready to issue? Open **IT Assets → Overview** to check how many you hold, how many are ready and how many still need checks.
 
 [Choose a category and period](#choose-a-category-and-reporting-period) · [Check the movements behind a chart](#use-charts-and-open-the-underlying-records) · [Set a Low Stock warning for quantity-based items](#configure-an-optional-minimum-stock-level)
 
@@ -8,7 +8,7 @@ Opening the dashboard leaves stock unchanged. Follow its links to receive, issue
 
 ![IT Assets Overview with Last 90 Days selected, 45 units held, eight issued and one item below minimum.](screenshots/stock-ninety-days.png)
 
-*Three of the 45 held units are ready to issue. The remaining 42 need checks or preparation.*
+*After Sarah returns the damaged laptop, IT has one other laptop and two mice Ready. On 24 December it receives 50 keyboards and issues all eight checked units. That leaves 45 held, including 42 keyboards awaiting checks.*
 
 ## Before You Start
 
@@ -39,18 +39,6 @@ The switch and permissions are separate. The built-in **IT Staff** role defaults
 
 If the cards show 25 Physically Held, 15 Ready and ten Awaiting Checks Or Preparation, there are 25 held units altogether. Adding the Ready and awaiting figures explains the held figure; adding all three would count the same equipment twice.
 
-![IT Assets Overview before the first receipt, with zero balances and empty charts.](screenshots/stock-empty-overview.png)
-
-*This example has no stock. Check the category and reporting period before investigating a missing delivery.*
-
-![Empty attention list, movement report and Recent Activity before the first receipt.](screenshots/stock-empty-activity.png)
-
-*Check Movement History before entering a delivery again.*
-
-![USB Keyboard details with 50 held, eight ready and a minimum stock level of ten.](screenshots/keyboard-minimum.png)
-
-*Only eight keyboards are ready to issue. That is below the minimum of ten even though 50 are physically held.*
-
 ## Choose A Category And Reporting Period
 
 1. Set **Equipment Category** to the category you want to inspect, or keep **All Categories**.
@@ -78,19 +66,23 @@ With the required Devices access:
 
 ![Held Stock Classification, Attention Required and the Stock Movements chart for the last 90 days.](screenshots/stock-movements.png)
 
-*Scroll down to see which items need attention. Choose View Movement History to check the entries behind the chart.*
+*After the eight keyboards leave stock, no keyboards are Ready. The warning still counts one item. Choose View Movement History to check the entries behind the chart.*
 
 ![Recent Activity showing six entries with View Movement actions.](screenshots/stock-recent-activity.png)
 
-*Choose View Movement beside a row to inspect that entry.*
+*The December keyboard entries follow Sarah’s November issue, return and write-off. Choose View Movement beside a row to inspect the entry.*
 
 ### Empty Selections And Saving
 
 **No stock categories recorded.**, **No equipment is physically held.** and **No Data For This Selection** describe different parts of the report. **No items below minimum or awaiting checks in this selection.** means no attention rows for that selection; it does not certify that every physical item has been inspected. Use All Categories and both permitted reporting periods when investigating missing activity. The category/period selectors refresh reporting; there is no reporting Save or Cancel and they make no stock changes. A failed load is not a zero-stock result.
 
-![Read-only USB Keyboard details showing 50 held and eight ready, followed by a separate table of registered Devices.](screenshots/keyboard-read-only.png)
+![IT Assets Overview before the first receipt, with zero balances and empty charts.](screenshots/stock-empty-overview.png)
 
-*The keyboard balances are read-only. The separate Registered Devices In Stock History table lists AST-LAP-014, a laptop unrelated to the keyboards.*
+*This separate installation has no stock yet. Check the category and reporting period before investigating a missing delivery.*
+
+![Empty attention list, movement report and Recent Activity before the first receipt.](screenshots/stock-empty-activity.png)
+
+*Check Movement History before entering a delivery again.*
 
 ## Configure An Optional Minimum Stock Level
 
@@ -114,9 +106,17 @@ A blank minimum means no warning. Zero is a configured minimum; a valid non-nega
 
 A warning offers **View / Update** for an editor or **View Details** for a read-only viewer. Use the existing receipt or preparation workflow for the actual stock situation. The warning does not place an order, reserve stock, send equipment to a recipient or automatically confirm checks.
 
-![Stock Inventory filtered to the low-stock keyboard and showing Clear Dashboard Filters.](../v2.3.3/screenshots/stock-filtered-stock-list-1440.png)
+![USB Keyboard details with 50 held, eight ready and a minimum stock level of ten.](screenshots/keyboard-minimum.png)
 
-*The filtered list shows the low-stock result. Clear Dashboard Filters takes you back to the full list.*
+*Before the issue, eight of the 50 USB keyboards are Ready. Eight is below the minimum of ten, so the item already qualifies for Low Stock.*
+
+![USB Keyboard read-only details with 50 held and eight Ready, followed by the separate written-off AST-LAP-014 row.](screenshots/keyboard-read-only.png)
+
+*The reader sees the same 50 keyboards and eight Ready before issue. The separate laptop row shows one written off. It contributes nothing to the keyboard balance.*
+
+![Stock Inventory filtered to the low-stock keyboard and showing Clear Dashboard Filters.](screenshots/keyboard-filter.png)
+
+*The low-stock filter shows only the keyboards. Before issue the totals above include one laptop and two mice, giving 53 held and 11 Ready. Choose Clear Dashboard Filters to restore the list.*
 
 ## Permissions, Complete Totals And Privacy
 
@@ -128,15 +128,15 @@ Read-only access offers no stock-changing controls. Changing a feature switch or
 
 ![IT Assets Read without Devices Read showing all 45 held units and eight issued over the same selection.](screenshots/stock-restricted-totals.png)
 
-*The viewer sees the same totals for All Categories, including the three units ready to issue.*
+*After the issue, the IT Assets reader sees the same 45 held, three Ready and eight issued as the editor. All 42 remaining keyboards need checks.*
 
 ![Restricted Held Stock Classification, a Low Stock warning with View Details and the Stock Movements chart.](screenshots/stock-restricted-classification.png)
 
-*The Device breakdown is hidden. The viewer can still open the stock item from the warning.*
+*The reader can open the keyboard warning but cannot see Held Stock Classification. The 90-day chart includes the same stock movements.*
 
 ![Recent Activity showing six entries available to an IT Assets-only viewer.](screenshots/stock-restricted-activity.png)
 
-*Recent Activity shows the entries this viewer can inspect. Individual Device details remain private.*
+*This reader can inspect the keyboard and mouse movements. The Device movements stay private. The overall balances and chart still include them.*
 
 ## Recover From A Failed Load
 

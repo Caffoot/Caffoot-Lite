@@ -41,6 +41,8 @@ A successful test means SMTP accepted that test message for sending. It does not
 3. In **Notification Templates**, choose a template under **Service Desk** or **Account & Security**. Check **Notification** and **Recipient** in the editor to see what the template is for. The example addresses in the preview are fictional.
 4. Use the **Email Templates** and **Company Branding** tabs to move between the editor and the shared settings. With a keyboard, use Tab to reach the tabs, then the left or right arrow to switch. Home selects **Email Templates** and End selects **Company Branding**. You can open the editor, preview and save changes before setting up SMTP. Configure SMTP in the separate **Email Settings** tab when you are ready to send a test.
 
+The previews use sample data for each notification. SD-0048 here is a placeholder, independent of Alex’s screen fault in the support guide. Previewing a template never changes a ticket.
+
 ![Email Templates and Company Branding tabs above the Ticket Created editor, notification list and live preview.](../v2.3.2/screenshots/email-template-ticket-created-desktop-light.png)
 
 *Choose from seven Service Desk and three Account & Security notifications. Edit the wording in the centre and review the sample on the right. For the current sending prerequisites, check Email Settings as described above.*

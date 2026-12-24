@@ -85,15 +85,15 @@ The Department holds one shared allocation of eight. Its ten Staff Members do no
 
 ![Issue Equipment draft for eight keyboards to a fictional Department.](../v2.3.3/screenshots/stock-eight-keyboard-issue-draft-1440.png)
 
-*This is a separate keyboard example. The draft shows the selected quantity and Department; nothing has been issued.*
+*Training Operations needs eight Aster USB keyboards on 21 December. There are 50 held and eight Ready. This example is separate from the library’s mice.*
 
 ![Confirm Issue Equipment showing eight keyboards, the Department and Back To Edit and Confirm Issue.](../v2.3.3/screenshots/stock-eight-keyboard-issue-confirmation-1440.png)
 
-*Check the item, quantity and Department before confirming. Back To Edit returns to the unchanged draft.*
+*On confirmation all eight Ready keyboards go to Training Operations. That leaves 42 held, all awaiting checks. Back To Edit returns to the draft.*
 
 ![Issue Equipment with one serialised mouse selected for Morgan Reed and unobstructed Cancel and Issue Equipment actions.](../v2.3.2/screenshots/issue-individually-tracked-mouse-desktop-light.png)
 
-*An individually tracked mouse is selected by its own identity. This draft is cancelled, so it does not add another issue to the connected journey.*
+*This separate draft selects TRAIN-MOUSE-01 for Morgan Reed. Cancelling leaves the individual mouse in stock.*
 
 ## Return Equipment
 
@@ -103,7 +103,7 @@ The Department holds one shared allocation of eight. Its ten Staff Members do no
 4. Complete the applicable preparation confirmations below before making any returned quantity Ready. Enter a **Damaged / Write-Off Reason** whenever damaged stock is written off. Add a **Return Note** if helpful.
 5. Review **Selected Equipment**, including the calculated outstanding and returned balances, then choose **Record Return**. The return and its Ready/write-off dispositions save together. A rejected request, including an outdated one, saves none of them. If the connection drops before you get a result, or the screen cannot reload after a saved return, check **Movement History** before submitting again. On success, check **Stock Inventory** and **Movement History** for the return and any associated write-off.
 
-For example, return five mice from an eight-unit issue. Confirm three cleaned and working, write off two with a reason, and leave zero Awaiting Preparation. Three become held and Ready, two become Written Off, and three remain outstanding with the original person. Neither the issued quantity nor the physical stock is duplicated.
+For example, return five mice from an eight-unit issue. Confirm three cleaned and working, write off two with a reason, and leave zero Awaiting Preparation. Three become held and Ready, two become Written Off, and three remain outstanding with the original recipient. Neither the issued quantity nor the physical stock is duplicated.
 
 Continuing the fictional Department example, the balances are now:
 
@@ -156,13 +156,15 @@ Operational Status, IP, Rack, Location and existing history remain unchanged.
 Disabling IT Assets retains the existing Devices-only controls and denies stock
 returns without changing saved stock or Device records.
 
-![Return Equipment draft for AST-LAP-014 from Alex, with none Ready or damaged.](screenshots/laptop-return.png)
-
-*Recording this physical return puts the laptop into Awaiting Preparation. Complete the preparation checks before issuing it again.*
-
 ![Return Equipment for Training Operations with five keyboards returned, three ready and two damaged.](screenshots/keyboard-partial-return.png)
 
-*Recording this return would leave three of the eight keyboards outstanding. Two of the five returned keyboards would be written off.*
+*On 24 December Training Operations returns five of the eight keyboards. Three become Ready and two are written off. That leaves 45 held (42 awaiting checks and three Ready), three still issued and two written off.*
+
+For a managed laptop, use the original issue. In the November example Alex returns the mouse first, then the laptop.
+
+![Return Equipment draft for AST-LAP-014 from Alex, with none Ready or damaged.](screenshots/laptop-return.png)
+
+*Alex’s mouse is back and Ready. IT now holds two mice and the other laptop. Recording this return on 12 November would bring the total to four, with AST-LAP-014 awaiting preparation.*
 
 ![Return Equipment showing a future Date Returned error next to the date and confirmation of physical return.](screenshots/unassigned-return-date.png)
 
@@ -189,13 +191,13 @@ If the applicable preparation has not been completed and confirmed, leave the eq
 
 The original receipt-readiness controls cannot bypass returned-equipment checks. Receipt guidance remains in [Receive Stock And Stock Inventory](IT-Assets-Stock-Intake.md).
 
-![Prepare Returned Equipment draft showing the working and data preparation checks selected for the laptop.](screenshots/laptop-preparation.png)
-
-*After the checks are complete, confirming preparation can make the existing unit Ready without adding another unit or creating a Device.*
-
 ![Travel 14 readiness form rejecting two Ready units because the maximum is one.](screenshots/laptop-readiness-limit.png)
 
 *Only one laptop can be made Ready here. Use Prepare Returned Equipment for the returned registered laptop.*
+
+![Prepare Returned Equipment draft showing the working and data preparation checks selected for the laptop.](screenshots/laptop-preparation.png)
+
+*Check serial DEMO-AST-014. Once both checks are complete, recording preparation makes the fourth unit Ready without adding stock or creating another Device.*
 
 If you leave a changed preparation form before saving, choose **Keep Editing** to retain the checks or **Discard Changes** to leave without recording preparation. Navigation does not make equipment Ready.
 
@@ -224,11 +226,11 @@ For one missing mouse from an outstanding quantity of three, the result is two s
 
 ![Return Equipment with one damaged AST-LAP-014 returned by Sarah and none Ready.](screenshots/laptop-damaged-return.png)
 
-*This draft proposes writing off the returned laptop. Use the separate Write Off route for equipment that never came back.*
+*After preparation and reissue to Sarah on 13 November, the laptop comes back damaged on 26 November. This draft writes off the returned unit. Use the separate Write Off route for missing equipment.*
 
-![Retired and Unassigned AST-LAP-014 showing Sarah and Alex’s closed assignments and a separate write-off entry.](../v2.3.3/screenshots/journey-retired-laptop-final-custody.png)
+![Retired and Unassigned AST-LAP-014 showing Sarah and Alex’s closed assignments and a separate write-off entry.](screenshots/retired-history.png)
 
-*The damaged return and later retirement preserve both former assignments. Retirement does not erase the physical return or write-off.*
+*Both assignments have ended. The 26 November write-off stays in Equipment Movement History after the separate change to Retired.*
 
 ## Read Stock And Equipment History
 
@@ -252,9 +254,9 @@ All issue/return/preparation/write-off quantities are whole units: positive for 
 
 ![Stock Movement History shows a receipt originally recorded as 20, its effective quantity 10 and a separate attributed correction.](../v2.3.2/screenshots/stock-movement-original-and-correction-history-desktop-light.png)
 
-*The original receipt remains 20 and its effective quantity is 10. The separate correction retains its actor, reason and original entry reference.*
+*The USB mouse receipt still shows 20 originally received. The correction leaves ten effective units, four issued and six held. The separate correction retains its actor, reason and original entry reference.*
 
-[Full historical capture: attributed correction and original movement history.](../v2.2/screenshots/batch-7d/correction-attributed-history.png)
+[Historical keyboard example showing the corrections from 20 to 19 and then to ten.](../v2.2/screenshots/batch-7d/correction-attributed-history.png)
 
 ## Troubleshooting And Recovery
 

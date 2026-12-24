@@ -116,7 +116,7 @@ The existing item's common specifications remain unchanged. Earlier receipts, re
 
 ![Receive More Of An Existing Item showing the saved laptop identity and a draft quantity.](screenshots/additional-laptop.png)
 
-*The additional receipt uses the existing item’s identity and shared specifications. Saved totals stay unchanged until you record the receipt.*
+*A further delivery would add to the existing Aster Travel 14 item. This is a draft. The worked example continues with the original two laptops.*
 
 ## Understand Stock Inventory
 
@@ -141,13 +141,15 @@ The receiving form requires Model / Description (up to 120 characters), a recogn
 
 You cannot edit shared specifications or change how this stock is tracked from this screen. Correct a supported movement quantity through its specialised workflow and a Supplier association through Receipt History; ask your administrator to review other mistakes and give them the receipt reference.
 
-![Read-only USB Keyboard details showing 50 held and eight ready, followed by a separate table of registered Devices.](screenshots/keyboard-read-only.png)
+The keyboard details show the December minimum-stock example. The laptop registration below takes you back to 4 November, before either laptop was issued.
 
-*The keyboard balances are read-only. The separate Registered Devices In Stock History table lists AST-LAP-014, a laptop unrelated to the keyboards.*
+![USB Keyboard read-only details with 50 held and eight Ready, followed by the separate written-off AST-LAP-014 row.](screenshots/keyboard-read-only.png)
+
+*The reader sees the same 50 keyboards and eight Ready before issue. The separate laptop row shows one written off. It contributes nothing to the keyboard balance.*
 
 ![Stock Inventory showing two held laptops and AST-LAP-014 listed separately under Registered Devices In Stock History.](../v2.3.3/screenshots/journey-registered-laptop-two-held.png)
 
-*Registration gives one of the two laptops its own Device identity. It does not increase the quantity held.*
+*The two laptops and two mice make four Ready units. AST-LAP-014 is one of the two laptops, so its registration leaves the total at four.*
 
 ## Complete Receipt Checks Later
 
@@ -160,13 +162,13 @@ The readiness form is for receipt checks on stock that has not yet passed them. 
 5. Add **Reason / Note** where useful. Read the proposed after-saving summary.
 6. Choose **Save Readiness Change**, then verify the new total. If the form asks for both checks, confirm them and select **Save Readiness Change** again to recheck the whole entry.
 
-For example, fictional Aster Services receives ten identical keyboards and checks four on arrival. Stock shows ten held, four ready and six awaiting checks. After checking three more, enter **7**, not **3**, as New Ready To Issue Total. Held stays ten; ready becomes seven and awaiting checks becomes three. The later checks have their own record showing who saved them. The original receipt is kept.
+In a separate readiness exercise, Aster Services receives ten identical keyboards and checks four on arrival. Stock shows ten held, four ready and six awaiting checks. After checking three more, enter **7**, not **3**, as New Ready To Issue Total. Held stays ten; ready becomes seven and awaiting checks becomes three. The later checks have their own record showing who saved them. The original receipt is kept.
 
 The quantity form cannot change the registered Ready portion of a computer item's balance. Use the relevant individual Device workflow for registered machines. It also cannot bypass preparation requirements for returned units. A rejected change leaves the saved readiness intact. **Cancel**, changing stock tabs or leaving the changed form may prompt you to **Keep Editing** or **Discard Changes**. Neither choice saves a readiness change; use **Save Readiness Change** to do that.
 
 ![USB Keyboard details with 50 held, eight ready and a minimum stock level of ten.](screenshots/keyboard-minimum.png)
 
-*Only eight keyboards are ready to issue. That is below the minimum of ten even though 50 are physically held.*
+*Before the issue, eight of the 50 USB keyboards are Ready. Eight is below the minimum of ten, so the item already qualifies for Low Stock.*
 
 ## Move Ready Stock Back For Rechecking
 
@@ -181,7 +183,7 @@ The held total does not change. For individually tracked equipment, the saved re
 
 ![Travel 14 readiness form rejecting two Ready units because the maximum is one.](screenshots/laptop-readiness-limit.png)
 
-*Only one laptop can be made Ready here. Use Prepare Returned Equipment for the returned registered laptop.*
+*After Alex returns the registered laptop, only the other Travel 14 is available for this readiness change. The rejected entry leaves the returned laptop awaiting preparation.*
 
 ## Set A Minimum Stock Level
 
@@ -215,9 +217,9 @@ Use [Movement History and Correct Movement](IT-Assets-Correct-Movement.md) to in
 
 Keep notes factual and relevant to equipment handling. Supplier names, serials, asset tags and staff-related movement information may be sensitive; avoid passwords or unrelated personal information. The server checks permission and stock state again when saving, so an open form does not preserve rights that have since been removed.
 
-![Receipt History showing the receipt of two Northlight Aster Travel 14 laptops, its date, recorded actor, Supplier and readiness changes.](../v2.2/screenshots/batch-7c/receipt-history.png)
+![Receipt History showing two Aster Travel 14 laptops received from Northlight Technology Ltd by sam.taylor on 03/11/2026, both Ready.](screenshots/aster-receipt.png)
 
-*The original two-laptop receipt is saved with its checks, date, Sam and Supplier. Later associations and readiness history are separate records. The combined stock total is now labelled Awaiting Checks Or Preparation; individual stock states are separate.*
+*Sam received two Aster Travel 14 laptops from Northlight Technology Ltd on 3 November. Both passed the checks. This is the first receipt, before Sam records the mice.*
 
 ## Related Guidance
 

@@ -81,7 +81,7 @@ If the reviewed backup changes or omits any protected Device, Caffoot Lite rejec
 
 ![Backup Import Could Not Continue lists a missing Reception Desktop with a Supplier association and a changed Workshop Laptop with a Lifecycle record.](screenshots/protected-import.png)
 
-*Both conflicts appear in the same rejection. Keep the original backup and review the file and mounting choices before starting again.*
+*This separate import would omit a protected desktop and change a protected laptop. Both conflicts stop replacement. Keep the original backup and review the file and mounting choices.*
 
 | What You See | What To Check |
 | --- | --- |

@@ -16,6 +16,8 @@ Start with the people who need help and the technicians who reply. [Check employ
 
 Employees do not need general access to inventory, the staff directory or the Service Desk to use these personal views. An active linked Staff record lets the employee open **My Tickets**, even with Devices and IT Assets off. Current assignment determines equipment ticket access; General IT Requests follow the requester rules below. If the equipment picker is empty, correct a genuine assignment through the existing workflow where appropriate. [Employee instructions](Service-Desk-Tickets.md#raise-a-support-request)
 
+This shared Reception-PC example concerns Morgan Reed in Purchasing. The personal and Department examples use separate installations, so a ticket number can appear against different equipment.
+
 ![Employee Department Tickets showing Shared With My Department and Created By beneath the requester’s name in the Requester column.](../v2.3.3/screenshots/department-tickets-with-creator.png)
 
 *Department Tickets shows the current shared requests for the selected Department. Created By identifies who recorded the ticket.*
@@ -249,13 +251,13 @@ The employee **Create Ticket** warning applies to every Department-assigned Devi
 
 *Priya is now in Sales. The unchanged Accounts printer is absent; AST-LAP-016 is a separately recorded personal first issue. Membership did not move the Accounts printer or confer an IT role. These equipment examples preserve the original scenario. Current brief labels include Assigned To Me and Shared With My Department.*
 
+![AST-LAP-014 with no current association and one Optical Mouse returned by Alex, retained in Association History.](screenshots/mouse-history.png)
+
+*In the November return example, Sam can still see Alex’s Optical Mouse issue of 5 November and its return and preparation on 12 November. Nothing remains outstanding.*
+
 ![Employee ticket window showing the former personal ticket is not available, without its historical content.](../v2.2/screenshots/batch-7e/former-personal-ticket-unavailable.png)
 
-*Alex’s old AST-LAP-014 ticket is unavailable after that custody ended. An old reference does not grant employee access to retained IT history or the next holder’s records.*
-
-![IT-only AST-LAP-014 Associated Equipment showing no current association and retained historical Office Mouse issue and return.](../v2.2/screenshots/batch-7e/it-only-former-accessory-history.png)
-
-*Sam’s authorised IT view retains the former mouse association after AST-LAP-014 custody ends. The current association is empty; the old mouse belongs to historical IT records, not Sarah’s or Alex’s employee equipment access.*
+*In the alternative handover to Accounts, Alex’s personal SD-0001 is unavailable after that custody ends. Access to the shared laptop does not restore access to the old ticket.*
 
 ![Alex’s refreshed My Equipment list with AST-LAP-014 shared with Accounts after the real personal-to-Department handover.](../v2.2/screenshots/batch-7e/r1-alex-department-equipment.png)
 

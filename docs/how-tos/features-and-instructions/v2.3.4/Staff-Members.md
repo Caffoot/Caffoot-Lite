@@ -42,7 +42,7 @@ If the directory could not be loaded, select **Retry** beneath that message. The
 
 ![Staff Members directory with employment status and View Details, without login badges or Edit.](screenshots/staff-directory-reader.png)
 
-*A reader can see that Alex has left the company. Linked usernames and login badges are hidden.*
+*In the later offboarding example, Alex has left the company. A directory reader can see employment status but cannot see linked usernames or login badges.*
 
 An active Staff Member with a linked active login can show their current profile photograph in the directory. Otherwise the row shows an initial and the recorded name. For former Staff Members, the initial remains even if a photograph had previously been uploaded.
 
@@ -74,7 +74,7 @@ For a fictional example, create **Alex Morgan**, select **Accounts**, enter `ale
 
 ![Add Staff Member with Jordan Rivers, Service Coordinator, Training Office and Create Caffoot Login off.](../v2.3.2/screenshots/staff-add-personal-details-desktop-light.png)
 
-*An unsaved Add Staff Member draft using fictional Jordan Rivers. Create Caffoot Login is off; no new Staff record has been saved from this draft.*
+*This draft is for Jordan Rivers at the Training Office. Leave Create Caffoot Login off to save only the Staff record. The next example starts after that save.*
 
 ## Create And Link An Optional Caffoot Login
 
@@ -120,9 +120,9 @@ A Staff email with a blank account email still needs an administrator’s decisi
 
 A new Username must follow the [reserved account name rules](Roles-Section-Permissions-and-MFA.md#reserved-account-names), including when creating a login for an existing Staff Member. If **This name is reserved. Please choose another.** appears beside Username, no part of that save is committed. Your Staff details remain in the form, focus returns to Username and both password fields are cleared. Choose an allowed name such as `morgan.support`, re-enter the password and confirmation, then save again. Use the existing cancellation controls to leave without saving. Existing linked reserved usernames and display names do not prevent ordinary Staff edits.
 
-![Add Staff Member showing a reserved-name error beneath Username and empty Initial Password and Confirm Initial Password fields.](../v2.3.3/screenshots/staff-reserved-username.png)
+![Add Staff Member draft for Morgan Reed with the reserved username error and empty initial password fields.](../v2.3.3/screenshots/staff-reserved-username.png)
 
-*Choose another username and re-enter both password fields. The Staff details you entered remain in the form.*
+*In this separate Morgan Reed draft the username is reserved. Choose another username and re-enter both password fields. The Staff details remain in the form.*
 
 ## Edit Staff And Shared Personal Details
 
@@ -135,7 +135,7 @@ Changing Department, job title or location does not change account permissions o
 
 ![Edit Staff Member for Jordan Rivers with Service Coordinator, Training Office and Active selected.](../v2.3.2/screenshots/staff-edit-personal-details-desktop-light.png)
 
-*Edit Staff Member displays Jordan’s existing job title and location. This illustration does not claim an edit has been saved.*
+*Jordan’s job title and location are on file. The optional login draft shown earlier was left unsaved.*
 
 ### Resolve A Difference Between Staff And Account Details
 
@@ -180,13 +180,13 @@ If **Mark As Left Company** or **Reactivate** is rejected because the record cha
 
 You cannot mark your own signed-in administrator account as Left Company, and the last active administrator cannot be disabled. If Caffoot Lite blocks the change, keep the records intact and ask the person responsible for your installation to review administrator access. Do not bypass the safeguard.
 
-For example, fictional Alex leaves with a laptop and two adapters recorded against them. Mark As Left Company disables Alex's linked login and ends its sessions, while all three items remain outstanding. IT records only the items physically returned. If Alex returns to the company, Reactivate restores assignment eligibility; the administrator reviews access before explicitly enabling the login.
+Here Alex leaves with AC-LAP-07 still assigned. Mark As Left Company disables Alex's linked login and ends its sessions, while the laptop remains outstanding. IT records its return only when the laptop comes back. The same rule applies to each item if someone leaves with several outstanding issues. If Alex returns to the company, Reactivate restores assignment eligibility; the administrator reviews access before explicitly enabling the login.
 
 During an upgrade, Caffoot Lite disables enabled logins linked to Staff who have left or were marked inactive, ends their sessions and cancels outstanding codes and temporary-password changes. If that would leave no active administrator, startup stops and reverses those changes. Verify your own isolated upgrade and matching-image recovery before changing production. The recorded recovery tests cover local AMD64 source builds, not Raspberry Pi, Portainer or ARM64 recovery. See [upgrade safeguards](Legacy-Import-and-Docker-Upgrade.md#left-company-linked-login-reconciliation).
 
 ![Alex Morgan marked Left Company with a disabled login and AC-LAP-07 still assigned.](screenshots/staff-left-company.png)
 
-*Alex’s roles, MFA enrolment and assignment history remain on record. The laptop stays assigned until someone records its return.*
+*Alex’s linked login is disabled. Roles, MFA enrolment and history stay on record. AC-LAP-07 remains assigned pending its return.*
 
 From Alex’s Staff Details, the browser-native confirmation reads **“Mark As Left Company Alex Morgan? Any linked login will be disabled and active sessions ended. Equipment, tickets and history are retained.”** The Add/Edit Staff form instead asks **“Mark As Left Company? Any linked login will be disabled and active sessions ended. Equipment, tickets and history are retained.”** Read the actual wording and choose Cancel if the change is unintended.
 
@@ -200,9 +200,9 @@ The [Edit Staff Member example](#edit-staff-and-shared-personal-details) shows t
 
 *Jordan’s status is set to **Left Company** in the form. Check the guidance about outstanding equipment before saving.*
 
-![Staff Details for a staff member who has left the company, showing retained equipment and the message that new assignments are unavailable.](../v2.2/screenshots/milestone-01-native-followups/staff-details-left-company.png)
+![Separate Staff Details example showing Alex Morgan with no linked login, Left Company status and Reception-PC still assigned.](../v2.2/screenshots/milestone-01-native-followups/staff-details-left-company.png)
 
-*Existing assignments remain for tracking and return; changing status is not a physical return.*
+*This earlier example also uses the name Alex Morgan. Here there is no linked login and Reception-PC remains assigned. Leaving the company does not record a return.*
 
 **Assigned Equipment** shows Devices and outstanding IT Assets assigned directly to the person, according to your access. For an IT Asset, the **Equipment** column shows the issued name and, when recorded, its original issue category on a second line. **Tracking** still shows **IT Asset · Quantity: N**. A missing category is not inferred. **Assignment History** retains the original relationships and responsible accounts.
 

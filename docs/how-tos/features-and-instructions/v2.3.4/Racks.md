@@ -47,21 +47,23 @@ Focus the elevation and use the keyboard to reach lower units, including **U1**.
 
 ![Full front elevation for a fictional 18U rack, with capacity and available positions.](screenshots/rack-front-elevation.png)
 
-*The front elevation shows the recorded units. On a shorter screen, scroll within the elevation to reach the lower positions.*
+*The empty Fictional 18U Cabinet shows all 18 positions. On a shorter screen, scroll within the elevation to reach the lower units.*
 
-**Rack Inventory** utilisation counts each numbered U once across both faces. **Overview → Capacity** combined face utilisation counts front and rear separately. A 12U rack has 12 physical U and 24 face-U; 3U occupied at the same height on each face is 3 occupied numbered U in the inventory card and 6 occupied face-U in the combined figure. Vertical rails do not consume central U. These are inventory estimates using the records available to the view.
+**Rack Inventory** utilisation counts each numbered U once across both faces. **Overview → Capacity** combined face utilisation counts front and rear separately. For example, if both faces use the same three positions, the card counts three numbered U and the combined figure counts six face-U. Vertical rails do not consume central U. These are inventory estimates using the records available to the view.
 
-![Read-only Rack Inventory with Training Rack, its 12U height, Training Equipment Room, 5 occupied numbered U, two mounted Devices and four accessories.](../v2.2/screenshots/batch-7a/racks-inventory.png)
+Open **Training Rack** in the **Server Room** with Racks Read and Devices Read. Compare the card with both faces of this 12U rack. The switch, shelf and patch panel use three different positions.
 
-*In this earlier Rack Inventory example, the Training Rack in the Training Equipment Room has five occupied numbered U across both faces.*
+![Read-only Rack Inventory showing Training Rack in the Server Room, 12U, 3U occupied, one Device and three accessories.](screenshots/training-rack-inventory.png)
 
-![Read-only Training Rack Front showing saved equipment and capacity without placement controls.](screenshots/training-rack-front.png)
+*U6, U9 and U10 account for 3 of 12 numbered U (25%). The card counts one Device and three accessories, including the vertical PDU.*
 
-*This separate example shows a Training Rack in the Server Room. With Racks Read, you can see the switch at U9 and the shelf at U6 on the front face.*
+![Training Rack Front in the Server Room with the shelf at U6 and switch at U9, 2U used and 10U free.](screenshots/training-rack-front.png)
 
-![Read-only Training Rack Rear showing the patch panel and right-hand 0U PDU.](screenshots/training-rack-rear.png)
+*On the front, the shelf at U6 and switch at U9 use 2U. The other 10U are free.*
 
-*The rear of the same Server Room rack has a patch panel at U10 and a 0U PDU on the right-hand rail.*
+![Training Rack Rear with the patch panel at U10 and a right-hand 0U PDU, 1U used and 11U free.](screenshots/training-rack-rear.png)
+
+*On the rear, the patch panel at U10 uses 1U, leaving 11U free. The right-hand 0U PDU uses no numbered position. Together the two faces use 3 of 24 face-U (12.5%).*
 
 ## Choose How The Device Is Installed
 
@@ -79,7 +81,7 @@ If adding a Rack from a Device, the Device's selected location is preselected; c
 
 ## Worked Example: Create A Training Rack
 
-Imagine a fictional 12U *Training Rack*, 600 mm wide and 600 mm deep, in *Training Equipment Room*. Replace these values with actual measurements.
+In a different installation, imagine a 12U *Training Rack*, 600 mm wide and 600 mm deep, in *Training Equipment Room*. Replace these values with actual measurements.
 
 1. In **Network Racks**, select **Add Rack**. The heading is **Add Network Rack**.
 2. Enter **Rack Name**. Optionally choose **Location (Optional)** from the shared Devices and Network Racks list, or select **Add Location** and enter **New Location**. Search existing racks first to avoid recording the same enclosure twice.
@@ -92,7 +94,7 @@ Creating a Rack from within a Device draft saves that enclosure independently. R
 
 ![Add Network Rack showing a field error beside Rack Name, the optional Location and the default rack dimensions.](../v2.3.2/screenshots/racks/required-name-after.png)
 
-*Enter a Rack Name to continue. Check the displayed physical dimensions against the enclosure before saving.*
+*This form still shows the 42U default. Enter the name, select the room and change the height to 12U for the worked example. Check the dimensions before saving.*
 
 ## Place An Existing Rack-Mounted Device
 
@@ -109,7 +111,7 @@ Caffoot Lite checks that you can still edit the Device and that its record has n
 
 ![Place Device / Horizontal Accessory with an existing Device, Front, Start U11 and the recorded 1U height.](screenshots/rack-device-placement.png)
 
-*Choose the position on the selected face. The height comes from the Device, and this draft has not been saved.*
+*In the Server Room example, this draft selects Front U11 for Training Switch. The saved elevation shows it at U9. Its recorded height is 1U. Cancelling leaves the saved position unchanged.*
 
 ![Place Device / Horizontal Accessory showing a 12U, 24-port Patch Panel on the Front face, with the red warning beneath Start U.](../v2.3.3/screenshots/rack-patch-panel-no-position.png)
 
@@ -155,7 +157,7 @@ If removal is rejected by type/mounting validation or a protected relationship, 
 
 ![Horizontal Accessory draft showing a 24-port patch panel at Front U1 and a height of 1U.](screenshots/rack-patch-panel.png)
 
-*A horizontal patch panel takes up central U space on its selected face. This proposed placement has not been saved.*
+*This draft proposes a 1U patch panel at Front U1. The panel shown earlier at Rear U10 is a saved placement.*
 
 <a id="read-and-use-the-vertical-rails"></a>
 
@@ -175,7 +177,7 @@ For example, open the rear-right control and record **Training Rear PDU** with 1
 
 ![Add Vertical Accessory form with a Vertical PDU, 12 optional power outlets and rear-right placement from U1 to U12.](../v2.3.2/screenshots/add-vertical-pdu-desktop-light.png)
 
-*This fictional PDU accessory is an unsaved draft. It is not the tracked PDU Device shown below.*
+*This draft spans the rear-right rail from U1 through U12. It is a separate accessory example. Check that the rail is free before placing it.*
 
 ## Place A Vertical PDU Device
 
@@ -199,7 +201,7 @@ To remove the placement, choose **Unmount Device** and review the confirmation. 
 
 ![Front rack elevation with Training Rack PDU on the right side rail, beside the central positions and capacity panel.](../v2.3.2/screenshots/rack-front-right-vertical-pdu-device-desktop-light.png)
 
-*Training Rack PDU occupies the front-right rail from U2 to U9. It does not use numbered central U.*
+*On Rack A, a separate 42U rack, Training Rack PDU is a Device on the front-right rail from U2 to U9. The front has four Devices but only 3U occupied. The rail uses no central U.*
 
 ## Record A Device On A Rack Shelf
 
@@ -234,7 +236,7 @@ Before removing the shelf, Caffoot Lite checks the preview against the current s
 
 ![Remove Rack Shelf review for training-printer-01 with reassignment to Training Rack Shelf U5 selected and Confirm Shelf Removal available.](../v2.2/screenshots/batch-7a/racks-shelf-removal-review.png)
 
-*Review the replacement shelf for training-printer-01 before removing its current shelf; no removal has been confirmed.*
+*In the Training Equipment Room, training-printer-01 is on the front shelf at U3. Check the proposed move to the replacement shelf at U5 before confirming removal.*
 
 ## Edit A Rack Or Correct Its Specifications
 
@@ -247,7 +249,7 @@ Correcting a measurement is different from recording a physically replaced enclo
 
 ![Confirm Rack Specification Correction warning that mounted equipment will not be moved.](../v2.3.3/screenshots/rack-specification-correction-current.png)
 
-*Review the 600-to-650 mm width correction. Existing placements will not move, and this correction has not been confirmed.*
+*In this separate correction, the recorded width is 600 mm. Check the proposed 650 mm before confirming. Existing placements will stay in place.*
 
 <a id="remove-an-independent-accessory"></a>
 
@@ -260,7 +262,7 @@ Correcting a measurement is different from recording a physically replaced enclo
 
 ![Remove Rack Accessory confirmation for the fictional Training Rear PDU, with Keep Accessory focused beside Remove Accessory.](../v2.3.2/screenshots/remove-rack-accessory-confirmation-desktop-light.png)
 
-*Keep Accessory has initial focus. In this example, Escape closes the confirmation without removing the PDU.*
+*Here Training Rear PDU has been saved as an accessory. Keep Accessory has initial focus. Escape closes the confirmation without removing it.*
 
 ## Print Or Save A PDF
 
