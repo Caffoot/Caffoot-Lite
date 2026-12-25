@@ -231,6 +231,26 @@ class DeviceDuplicationTests(unittest.TestCase):
         self.assertEqual(len(children),len(set(children)))
         self.assertTrue(set(children).isdisjoint({'pool','vdev','extra','interface'}))
 
+    def test_historical_groups_do_not_become_new_server_hardware_on_copy(self):
+        self.device('source', type='Server - Physical')
+        group = dict(id=uuid4().hex, count=6)
+        original = dict(portGroups=[group], networkInterfaces=[
+            dict(id=uuid4().hex, name='Management', addresses=[], portGroupId=group['id'])])
+        self.database.execute('BEGIN IMMEDIATE')
+        write_advanced_inventory(self.database, 'devices', 'source', original)
+        self.database.commit()
+        preview = self.preview()
+        self.assertFalse(preview['networking'].get('portGroups'))
+        request = self.request(preview, mountType='Unknown')
+        request['rows'][0]['networking'] = dict(details=preview['networking'], reviews={})
+        identity, = self.save(request)['deviceIds']
+        active = active_records(reconstruct_inventory(self.database), 'devices')
+        self.assertEqual(active['source'], original)
+        self.assertNotIn('portGroups', active[identity])
+        interface, = active[identity]['networkInterfaces']
+        self.assertEqual(interface['name'], 'Management')
+        self.assertNotIn('portGroupId', interface)
+
     def test_hardware_only_port_groups_copy_without_address_conversion(self):
         self.device('source',type='Switch',mountType='On A Desk')
         original = {'id':'physical-ports','portType':'RJ45','maxSpeed':'1 Gbit/s','count':8}

@@ -264,14 +264,26 @@ if (require.main===module) run(async session => {
   const {context,address}=session;
   const actor=await(await context.request.get(address+'/api/session')).json();
   const fixtureId='legacy-group-without-ip';
-  const response=await context.request.post(address+'/api/devices/create',{
-    headers:{Origin:address,'X-CSRF-Token':actor.csrf_token},data:{
-      record:{id:fixtureId,name:'Fictional Server With Legacy Port Group',type:'Server - Physical',
-        mountType:'On A Desk',location:'Office',status:'Retired',primaryIp:''},
-      networking:{details:{portGroups:[{id:'new-'+crypto.randomUUID(),count:6}]},reviews:{}}
-    }
+  const record={id:fixtureId,name:'Fictional Server With Legacy Port Group',type:'Server - Physical',
+    mountType:'On A Desk',location:'Office',status:'Retired',primaryIp:''};
+  const create=data=>context.request.post(address+'/api/devices/create',{
+    headers:{Origin:address,'X-CSRF-Token':actor.csrf_token},data
   });
+  const rejected=await create({record,networking:{
+    details:{portGroups:[{id:'new-'+crypto.randomUUID(),count:6}]},reviews:{}
+  }});
+  assert.equal(rejected.status(),400);
+  assert.match((await rejected.json()).error,/Port Groups require supported physical network equipment/);
+  const response=await create({record});
   assert.equal(response.status(),200,await response.text());
+  // Only the historical group predates the current creation rules. Edit it through the normal form.
+  const groupId=crypto.randomUUID();
+  session.python(`import sqlite3, sys
+from backend.advanced_inventory_storage import write_advanced_inventory
+with sqlite3.connect(sys.argv[1]) as db:
+    db.execute('BEGIN IMMEDIATE')
+    write_advanced_inventory(db, 'devices', sys.argv[2], {'portGroups':[{'id':sys.argv[3], 'count':6}]})
+`,[session.tmp+'/inventory.sqlite3',fixtureId,groupId]);
   await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(id => openDeviceModal(id),fixtureId);
   await page.getByRole('tab',{name:'Hardware',exact:true}).click();
@@ -282,6 +294,7 @@ if (require.main===module) run(async session => {
   await saveDevice(page,s=>s.batch1.devices[fixtureId]?.portGroups?.[0]?.count===8,'Correct a legacy Port Group without an IP');
   const withoutAddress=await state(page);
   assert.equal(withoutAddress.devices.find(device=>device.id===fixtureId).primaryIp || '', '');
+  assert.deepEqual(withoutAddress.batch1.devices[fixtureId].portGroups,[{id:groupId,count:8}]);
   assert.equal(Object.hasOwn(withoutAddress.batch1.devices[fixtureId],'networkInterfaces'),false);
   assert.deepEqual(withoutAddress.ipAllocations,networked.ipAllocations);
   await page.evaluate(id => openDeviceDetailView(id),fixtureId);

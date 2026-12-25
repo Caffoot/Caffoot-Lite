@@ -16,6 +16,7 @@ from backend.device_saves import create_device
 from backend.inventory import ImportRejected, reconstruct_inventory, stage_inventory
 from backend.ipam_saves import change_independent_allocation
 from backend.mfa import code_at
+from backend.network_interfaces import validate_interface_input
 from enabled_inventory import DeviceReservationFixtures, enable_inventory_features
 
 
@@ -112,6 +113,85 @@ class Batch1NetworkingTests(unittest.TestCase):
         saved = reconstruct_inventory(self.db)
         self.assertEqual(active_records(saved, 'devices')['no-address']['portGroups'][0]['count'], 8)
         self.assertEqual(saved['ipAllocations'], original['ipAllocations'])
+
+    def test_historical_port_groups_can_be_corrected_but_not_created_or_replaced(self):
+        server = dict(id='server', name='Server', type='Server - Physical', mountType='Unknown',
+                      location='Unknown', primaryIp='')
+        group = dict(id=uuid.uuid4().hex, count=6)
+        corrected = dict(group, count=8)
+
+        def request(*rows):
+            return dict(details=dict(portGroups=list(rows)), reviews={})
+
+        before = list(self.db.iterdump())
+        with self.assertRaisesRegex(ValueError, 'supported physical'):
+            create_device(self.db, self.actor, server, networking=request(dict(group, id=new_id())))
+        self.assertEqual(list(self.db.iterdump()), before)
+        create_device(self.db, self.actor, server)
+        # Restore a pre-existing row without granting permission to add one today.
+        self.db.execute('BEGIN IMMEDIATE')
+        write_advanced_inventory(self.db, 'devices', 'server', dict(portGroups=[group]))
+        self.db.commit()
+        allocations = reconstruct_inventory(self.db)['ipAllocations']
+        revision = self.reserve('server')
+        before = list(self.db.iterdump())
+        for rows in ([dict(group, id=new_id())], [group, dict(group, id=new_id())],
+                     [dict(group, count=0)], [dict(group, count=1.5)], [group, group]):
+            with self.subTest(rows=rows), self.assertRaises(ValueError):
+                self.reservations.save(self.db, self.actor, 'server', revision, server, networking=request(*rows))
+            self.assertEqual(list(self.db.iterdump()), before)
+        for section in ('IPAM', 'Racks'):
+            with self.assertRaises(PermissionError):
+                self.reservations.save(self.db, self.actor, 'server', revision, server, section=section,
+                                       networking=request(corrected))
+            self.assertEqual(list(self.db.iterdump()), before)
+        self.reservations.save(self.db, self.actor, 'server', revision, server, networking=request(corrected))
+        saved = reconstruct_inventory(self.db)
+        self.assertEqual(active_records(saved, 'devices')['server'], dict(portGroups=[corrected]))
+        self.assertEqual(saved['ipAllocations'], allocations)
+        self.reservations.save(self.db, self.actor, 'server', self.reserve('server'), server, networking=request())
+        cleared = reconstruct_inventory(self.db)
+        self.assertNotIn('server', active_records(cleared, 'devices'))
+        self.assertEqual(cleared['ipAllocations'], allocations)
+
+    def test_port_group_history_is_local_to_one_physical_device(self):
+        group = dict(id=uuid.uuid4().hex, count=6, portType='RJ45')
+        saved = dict(portGroups=[group])
+        updated = dict(portGroups=[dict(group, count=8)])
+        server = dict(id='server', type='Server - Physical')
+        for destination in (dict(server, id='copy'), dict(server, type='Printer'), dict(server, isVirtual=True)):
+            with self.subTest(destination=destination), self.assertRaises(ValueError):
+                validate_interface_input(destination, saved, updated, server)
+        for guest in (dict(server, type='Router', isVirtual=True), dict(server, type='Server - Virtual')):
+            with self.subTest(guest=guest), self.assertRaises(ValueError):
+                validate_interface_input(guest, saved, updated, guest)
+        limited = dict(server, typeDetails=dict(portCount=5))
+        self.assertEqual(validate_interface_input(limited, saved, saved, limited), saved)
+        with self.assertRaisesRegex(ValueError, 'cannot exceed'):
+            validate_interface_input(limited, saved, updated, limited)
+
+    def test_historical_group_correction_keeps_named_interface_and_requires_devices_edit(self):
+        server = dict(id='server', name='Server', type='Server - Physical', mountType='Unknown',
+                      location='Unknown', primaryIp='')
+        create_device(self.db, self.actor, server)
+        group = dict(id=uuid.uuid4().hex, count=6, portType='RJ45')
+        interface = dict(id=uuid.uuid4().hex, name='Management', addresses=[], portGroupId=group['id'])
+        self.db.execute('BEGIN IMMEDIATE')
+        write_advanced_inventory(self.db, 'devices', 'server', dict(portGroups=[group], networkInterfaces=[interface]))
+        self.db.commit()
+        revision = self.reserve('server')
+        corrected = dict(portGroups=[dict(group, count=8, maxSpeed='1 Gb/s')], networkInterfaces=[interface])
+        request = dict(details=corrected, reviews={})
+        before = list(self.db.iterdump())
+        with self.assertRaisesRegex(PermissionError, 'managed address changes only'):
+            self.reservations.save(self.db, self.actor, 'server', revision, server, section='IPAM', networking=request)
+        with self.assertRaisesRegex(ValueError, 'supported physical'):
+            extra = dict(corrected, portGroups=[group, dict(id=new_id(), count=2)])
+            self.reservations.save(self.db, self.actor, 'server', revision, server,
+                                   networking=dict(details=extra, reviews={}))
+        self.assertEqual(list(self.db.iterdump()), before)
+        self.reservations.save(self.db, self.actor, 'server', revision, server, networking=request)
+        self.assertEqual(active_records(reconstruct_inventory(self.db), 'devices')['server'], corrected)
 
     def test_direct_addresses_require_review_to_release_legacy_address(self):
         primary = new_id()

@@ -729,7 +729,9 @@ Use **Port Groups** on a physical Switch, Layer 3 Switch, Router, Firewall, NVR,
 2. Record the known **Port Type**, **Maximum Port Speed** and **Port Count**. Leave unknown details blank. Add another group if needed.
 3. Select **Save Device**, then open **Device Details → Hardware** to check the saved groups.
 
-This does not enter or move a Primary IP, create a network interface, or change DHCP or IPAM. If you already record individual Network Interfaces, you can select a saved group on a physical interface. Removing a group clears that association, not the interface or any address.
+If another physical Device already has a Port Group, you can still review it on **Hardware**. With **Devices Edit**, correct the existing row and choose **Save Device**. For example, you can change a server’s recorded Port Count from 6 to 8 without adding an IP address. There is no **Add Port Group** button on that server. Removing a group and saving means you cannot add it back. Duplication leaves these older groups on the original Device.
+
+Editing a group does not enter or move a Primary IP, create a network interface, or change DHCP or IPAM. If you already record individual Network Interfaces, you can select a saved group on a physical interface. Removing a group clears that association, not the interface or any address.
 
 Use descriptions such as RJ45, SFP or SFP+ and the rated speed, for example 100 Mb/s, 1 Gb/s, 2.5 Gb/s or 10 Gb/s. Leave Ethernet speed blank for FXS and FXO telephone ports. Count a shared combo socket once. With five Ethernet ports, a group of eight RJ45 ports needs correction. Four is fine if the fifth port is different or unknown. Groups may overlap, so the application cannot safely add arbitrary text descriptions together.
 
