@@ -57,7 +57,7 @@
       "label": "Tape Drive",
       "placements": ["Unknown", "On A Desk", "Shelf Mounted", "Rack Mounted"],
       "fields": ["tapeDriveType", "tapeSlotCount", "storageConnectionMethods", "storagePortGroups"],
-      "storageMethods": ["Fibre Channel", "SAS", "Other"]
+      "storageMethods": ["Fibre Channel", "iSCSI", "SAS", "Other"]
     },
     "__caffoot_builtin_voip_gateway__": {
       "label": "VoIP Gateway",

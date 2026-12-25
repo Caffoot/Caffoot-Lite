@@ -107,11 +107,60 @@ class DeviceDuplicationTests(unittest.TestCase):
             self.assertEqual(reconstruct_inventory(restored), reconstruct_inventory(self.database))
         self.assertEqual(self.preview(copies[0])['specifications']['typeDetails'], details)
         tape = '__caffoot_builtin_tape_drive__'
-        for invalid in (dict(storageConnectionMethods=['iSCSI']), details):
+        for invalid in (dict(storageConnectionMethods=['USB']), dict(storageConnectionMethods=['iSCSI', 'iSCSI']),
+                        dict(storageConnectionMethods=['SAS'], storagePortGroups={'iSCSI': [{}]}), details):
             with self.assertRaises(ValueError):
                 self.device('invalid', type=tape, mountType='Unknown', typeDetails=invalid)
         self.device('tape', type=tape, mountType='Unknown', typeDetails=dict(storageConnectionMethods=['SAS'],
                     storagePortGroups={'SAS': [dict(count=1, ratedSpeed=6.5)]}))
+
+    def test_tape_storage_and_management_are_independent(self):
+        from backend.device_catalogue import seed_device_types
+        from backend.device_saves import create_device
+        with self.database:
+            seed_device_types(self.database)
+        tape = '__caffoot_builtin_tape_drive__'
+        allocations = reconstruct_inventory(self.database)['ipAllocations']
+        standalone = dict(tapeDriveType='Standalone Tape Drive', storageConnectionMethods=['iSCSI'])
+        self.device('standalone', type=tape, typeDetails=standalone)
+        self.assertEqual(self.preview('standalone')['specifications']['typeDetails'], standalone)
+        groups = {'iSCSI': [dict(portUse='Host', connector='RJ45', count=2, ratedSpeed=10), dict(count=1)],
+                  'Fibre Channel': [{}], 'SAS': [dict(count=1, ratedSpeed=6.5)], 'Other': [{}]}
+        library = dict(tapeDriveType='Tape Library', tapeSlotCount=16, storagePortGroups=groups,
+                       storageConnectionMethods=['Fibre Channel', 'iSCSI', 'SAS', 'Other'])
+        self.device('source', type=tape, typeDetails=library)
+        copies = self.save(self.request(count=2))['deviceIds']
+        for identity in copies:
+            self.assertEqual(self.preview(identity)['specifications']['typeDetails'], library)
+        state = reconstruct_inventory(self.database)
+        self.assertEqual(state['ipAllocations'], allocations)
+        for record in state['devices']:
+            self.assertFalse(record.get('primaryIp'))
+            self.assertNotIn(record['id'], active_records(state, 'devices'))
+
+        # An explicitly recorded management interface must survive a change to the storage methods.
+        self.add_network()
+        address = 'new-' + uuid4().hex
+        network = dict(primaryAddressId=address, networkInterfaces=[dict(id='new-' + uuid4().hex, name='Management',
+                       addresses=[dict(id=address, family=4, address='192.0.2.21', mode='managed', subnetId='v4')])])
+        create_device(self.database, self.owner, dict(id='managed', name='Managed Tape', type=tape,
+                      mountType='Unknown', location='Office', primaryIp='', typeDetails=dict(tapeDriveType='Tape Library')),
+                      networking=dict(details=network, reviews={}))
+        before = reconstruct_inventory(self.database)
+        managed = next(row for row in before['devices'] if row['id'] == 'managed')
+        revision = self.reservations.reserve('managed', self.owner, None, None)
+        for invalid in (dict(count=1.5), dict(count=0), dict(countAppliesTo='Whole Device'), dict(controllerLabel='A')):
+            with self.assertRaises(ValueError):
+                self.reservations.save(self.database, self.owner, 'managed', revision, dict(managed,
+                    typeDetails=dict(library, storagePortGroups={'iSCSI': [invalid]})))
+        self.reservations.save(self.database, self.owner, 'managed', revision, dict(managed, typeDetails=library))
+        after = reconstruct_inventory(self.database)
+        saved = next(row for row in after['devices'] if row['id'] == 'managed')
+        self.assertEqual(saved['primaryIp'], '192.0.2.21')
+        self.assertEqual(saved['typeDetails'], library)
+        self.assertEqual(active_records(after, 'devices'), active_records(before, 'devices'))
+        self.assertEqual(after['ipAllocations'], before['ipAllocations'])
+        self.assertEqual(after['ipAllocations']['192.0.2.21']['deviceId'], 'managed')
 
     def test_mobile_phones_and_camera_copies(self):
         for kind, placement, details in (

@@ -273,9 +273,18 @@ async function checkConditionalHardware({page},capture=async()=>{}){
   await page.locator('#device-details-tab-history').click();
   assert.match(await page.locator('#device-details-panel-history').innerText(),/32.5 W/);
   await close();
-  await add('__caffoot_builtin_tape_drive__','Archive Drive');
+  const allocations=(await state(page)).ipAllocations;
+  const tapeType='__caffoot_builtin_tape_drive__';
+  const iscsi=form.getByRole('checkbox',{name:'iSCSI',exact:true});
+  const methods=form.locator('[data-storage-connection]');
+  const checkTapeMethods=async()=>{
+    assert.deepEqual(await methods.evaluateAll(inputs=>inputs.map(input=>input.value)),['Fibre Channel','iSCSI','SAS','Other']);
+    assert.equal(await form.locator('[data-storage-connection]:checked').count(),0);
+  };
+  await add(tapeType,'Archive Drive');
+  await field('tape-drive-type').selectOption('Tape Library');
   await tab('hardware');
-  assert.equal(await form.locator('[data-storage-connection][value="iSCSI"]').count(),0);
+  await checkTapeMethods();
   await form.getByRole('checkbox',{name:'SAS',exact:true}).check();
   await form.getByRole('button',{name:'Add Storage Port Group'}).click();
   assert.equal(await form.locator('[data-field="countAppliesTo"]').count(),0);
@@ -292,6 +301,70 @@ async function checkConditionalHardware({page},capture=async()=>{}){
   await checkStorageView(page,capture,'tape-edit',connector,8);
   await checkControlAppearance(page,{connector},'Tape Drive Storage Ports');
   await close();
+  await edit(tape);
+  await iscsi.check();
+  const library=await save('Archive Drive');
+  assert.deepEqual(library.typeDetails.storageConnectionMethods,['iSCSI','SAS']);
+  assert.deepEqual(library.typeDetails.storagePortGroups,tape.typeDetails.storagePortGroups);
+  assert.equal(library.typeDetails.tapeDriveType,'Tape Library');
+
+  await add(tapeType,'Archive Appliance');
+  await field('tape-drive-type').selectOption('Standalone Tape Drive');
+  await tab('hardware');
+  await checkTapeMethods();
+  await form.getByRole('checkbox',{name:'Fibre Channel',exact:true}).focus();
+  await page.keyboard.press('Tab');
+  assert.ok(await iscsi.evaluate(el=>el===document.activeElement&&el.matches(':focus-visible')));
+  await page.keyboard.press('Space');
+  assert.ok(await iscsi.isChecked());
+  assert.equal(await tapeGroups.count(),0);
+  await capture(page,'tape-iscsi',iscsi,1440,'light');
+  const appliance=await save('Archive Appliance');
+  assert.deepEqual(appliance.typeDetails.storageConnectionMethods,['iSCSI']);
+  assert.equal(appliance.typeDetails.tapeDriveType,'Standalone Tape Drive');
+  assert.ok(!Object.hasOwn(appliance.typeDetails,'storagePortGroups'));
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await edit(appliance);
+  assert.ok(await iscsi.isChecked());
+  const family=form.locator('[data-storage-method="iSCSI"]');
+  const rows=family.locator('[data-storage-port]');
+  const addGroup=family.getByRole('button',{name:'Add Storage Port Group'});
+  const expected=[{portUse:'Host',connector:'RJ45',ratedSpeed:'10',count:'2'},{connector:'SFP+',count:'1'}];
+  for(const group of expected){
+    await addGroup.press('Enter');
+    for(const [key,value] of Object.entries(group)){
+      const input=rows.last().locator('[data-field="'+key+'"]');
+      if(key==='portUse')await input.selectOption(value);
+      else await input.fill(value);
+    }
+  }
+  assert.equal(await family.locator('[data-field="countAppliesTo"],[data-field="controllerLabel"]').count(),0);
+  await checkStorageView(page,capture,'tape-iscsi-groups',rows.last().locator('[data-field="count"]'),8);
+  const populated=await save('Archive Appliance');
+  assert.deepEqual(populated.typeDetails.storagePortGroups,{iSCSI:expected});
+  await edit(populated);
+  await rows.last().locator('[data-field="count"]').fill('3');
+  const edited=await save('Archive Appliance');
+  assert.deepEqual(edited.typeDetails.storagePortGroups.iSCSI,[expected[0],{...expected[1],count:'3'}]);
+  assert.deepEqual(edited.previousTypeDetails.at(-1).details.storagePortGroups,{iSCSI:expected});
+  await page.evaluate(id=>openDeviceDetailView(id),edited.id);
+  await page.locator('#device-details-tab-hardware').click();
+  assert.match(await page.locator('#device-details-panel-hardware').innerText(),/iSCSI.*RJ45.*10 Gb.s.*2 ports.*iSCSI.*SFP[+].*3 ports/s);
+  await page.locator('#device-details-tab-history').click();
+  await page.locator('#device-details-panel-history summary').filter({hasText:'Saved Configuration'}).first().click();
+  assert.match(await page.locator('#device-details-panel-history').innerText(),/iSCSI.*SFP[+].*1 port/s);
+  await close();
+  await page.evaluate(id=>duplicateDevice(id),edited.id);
+  await form.locator('#dev-name').fill('Spare Appliance');
+  const copy=await save('Spare Appliance');
+  assert.deepEqual(copy.typeDetails,edited.typeDetails);
+  const final=await state(page);
+  assert.deepEqual(final.ipAllocations,allocations);
+  for(const device of [library,edited,copy]){
+    assert.ok(!device.primaryIp);
+    assert.ok(!final.batch1.devices[device.id]);
+  }
 }
 async function checkHostAndPlacement({page,context,address},capture=async()=>{}){
   const session=await (await context.request.get(address+'/api/session')).json();

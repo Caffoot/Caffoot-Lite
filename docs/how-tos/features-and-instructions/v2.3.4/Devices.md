@@ -206,7 +206,9 @@ On **Hardware**, enter **Number Of Drive Bays** for the enclosure and **Number O
 
 ### Record Storage Ports
 
-For a physical **Drive Array** or external **Tape Drive**, open **Hardware** and tick the known **Storage Connection Method** choices. Tape Drive offers Fibre Channel, SAS and Other. A Tape Library can also record a positive **Number Of Tape Slots**. This counts cartridge positions. A historical drive count describes drives and cannot tell you how many slots or cartridges you have.
+For a physical **Drive Array** or external **Tape Drive**, open **Hardware**. Under **Storage Connection Method**, tick any that apply in the list of **Fibre Channel**, **iSCSI**, **SAS** and **Other**. Leave all four clear if you are unsure. You can save a method without adding any groups.
+
+Both **Standalone Tape Drive** and **Tape Library** offer the same choices. A Tape Library can also record a positive **Number Of Tape Slots**. This counts cartridge positions. A historical drive count describes drives and cannot tell you how many slots or cartridges you have.
 
 1. Under a selected method, choose **Add Storage Port Group** for each set of fitted connectors with the same specification. Leave all unknown details blank. **Port Use** offers Not Recorded, Host, Expansion or Other.
 2. Enter the **Connector** if known, such as SFP+, SFF-8088 or SFF-8644. **Rated Speed (Gb/s)** is a positive nominal rate per port, or per lane for SAS. Decimals are allowed. **Port Count** is a positive whole number of physical connectors. A four-lane SAS connector counts as one.
@@ -229,7 +231,9 @@ For a physical **Drive Array** or external **Tape Drive**, open **Hardware** and
 
 *Tape Drive counts cover the whole unit. There is no controller question.*
 
-Avoid counting a connector in both a total and an overlapping group. Record management Ethernet and actual IP addresses in **Networking**. An iSCSI capability can use an existing Ethernet interface. You need not repeat its sockets. Storage Ports create no Ethernet totals, IP addresses or physical links.
+Tick **iSCSI** if the equipment supports carrying storage traffic over IP. This leaves any existing network settings unchanged. It creates no interface, address, physical link or Ethernet port count. If the drive shares an Ethernet socket with another function, count the socket once.
+
+If the unit has a separate management interface, you can record it under **Hardware → Add Network Interface**. Enter any known IP addresses under **Networking**. You can leave both sections of network information blank.
 
 ### Record An IP Camera Or IP Phone
 
