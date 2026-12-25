@@ -142,6 +142,7 @@ After removal, the recorded placement depends on the Device:
 | Historical directly mounted IP Camera or IP Phone | **On A Desk**. Check the actual placement in Devices. You cannot assign another rack or shelf. |
 | Historical directly mounted Printer or Scanner | **Unknown**. A new direct rack placement is not available. |
 | Vertical PDU Device | **Unknown**. Use the separate **Unmount Device** confirmation described below. |
+| Drive Array, Environmental Sensor, Media Converter, Modem, NVR, PoE Injector, Print Server, Tape Drive or VoIP Gateway | **Unknown**. Check the actual placement in Devices. |
 | Other ordinary rack-mounted Device | **Free Standing**. |
 
 If removal is rejected by placement validation or a protected relationship, keep the record and use the Device editor to choose a valid type-appropriate non-Rack placement with the required permissions. A Retired status alone does not unmount a Device. Do not delete or duplicate equipment to bypass placement validation. If a submitted placement cannot be confirmed, check the saved Device or its history before trying again. A confirmed placement remains saved even if the inventory cannot refresh. Moving to another Rack view or opening another editor does not cancel a submitted move; the result does not replace the new view or draft.
@@ -227,7 +228,7 @@ A separately saved shelf remains if you cancel the Device draft. **Duplicate** c
 
 ### Remove A Shelf That Holds Devices
 
-A historical IP Camera or IP Phone cannot be reassigned to another shelf. If it remains in use, edit the Device first, choose its current [placement](Devices.md#record-an-ip-camera-or-ip-phone) and save. Reopen the shelf review after checking that the old link has cleared.
+Check [Device Types And Placement Defaults](Devices.md#device-types-and-placement-defaults) before moving equipment. Only types offering **On A Shelf** can take a new shelf placement. An IP Intercom, IP Camera or IP Phone cannot be reassigned to another shelf. If it remains in use, edit the Device first, choose its current [placement](Devices.md#record-an-ip-camera-or-ip-phone) and save. Reopen the shelf review after checking that the old link has cleared.
 
 1. Open the shelf's accessory editor and choose **Remove Accessory**. With linked Devices, this opens **Remove Rack Shelf**, not the ordinary accessory deletion confirmation.
 2. With both Edit grants, review every linked Device. Choose an existing replacement shelf (including one in another rack), or **Retired**, marked **Clear Active Rack And Shelf** for each.

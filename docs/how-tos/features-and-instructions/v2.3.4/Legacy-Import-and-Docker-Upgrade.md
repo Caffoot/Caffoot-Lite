@@ -44,6 +44,10 @@ The published [v2.2.1 release testing record](../../../historical/development-ha
 
 ## Import Legacy Inventory
 
+Check the source Device Types before confirming the import. Older manually created names such as **NVR** stay separate from the twelve new [built-in types](Devices.md#device-types-and-placement-defaults). Look for **NVR (Manually Added)** after import. If a reserved identifier is reported, stop and review the original records and their associations. Keep the source and backup intact.
+
+**Older IP Phone and IP Camera records need particular care.** If you manually created either exact name in the source, importing it into an installation with the matching built-in can apply that built-in’s archive state and lifespan to the imported Devices. Stop before confirming and have the records reviewed. A backup made after the import cannot distinguish the two origins.
+
 ### Before You Start
 
 - In the standalone application, check that you are using the [published v1.3.3 HTML version](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v1.3.3). If you use an older HTML version, follow that application's upgrade guidance, open your inventory in v1.3.3 and check it before exporting.

@@ -186,11 +186,19 @@ Department details paginate Staff membership only with Staff Read, and retrieve 
 
 ## Devices, Hardware, Software And Locations
 
+### Physical Device Types And Management
+
+The [profile file](../../interface/device-type-profiles.json) supplies the twelve internal keys, labels, placement choices and optional fields to [Python](../../backend/device_types.py) and the [interface loader](../../interface/loader.js). The first placement is the suggested value. Profile lookup uses the exact key. The display suffix **(Manually Added)** distinguishes older matching labels without altering the saved value.
+
+[Catalogue startup](../../backend/device_catalogue.py) checks unregistered claims across lifecycle origins, managed and saved types, history, saved views and type-specific settings before registering missing keys in the existing transaction. [Legacy review](../../backend/import_review.py) rejects reserved claims before replacement. Native restores retain registered rows. Clean Start recreates defaults. These checks do not separate historical exact IP Phone or IP Camera names already sharing a single identity.
+
+[Lifecycle availability](../../backend/equipment_lifecycle.py) projects the same `device_type_actions` decision used by the catalogue write transaction. The stored origin survives a past rename. Ordinary built-ins allow archive changes only. Unknown and virtual deployment also prohibit archive. [Settings writes](../../backend/settings_saves.py) cannot bypass the manager to remove an existing type. Edit permissions, reviewed dependencies and active reservations still apply.
+
 ### IP Cameras And IP Phones
 
 [Device catalogue startup](../../backend/device_catalogue.py) adds missing names to the existing managed list inside the server startup transaction. It checks recorded types and lifecycle names, including previous names, before inserting. The authenticated legacy import runs the same check in its replacement transaction. [Clean Start](../../backend/reset_inventory.py) adds both names to a copy of the published defaults. Lifespans start blank. Schema 38 and the v1.3.3 normalisation contract are unchanged.
 
-The [shared editor](../../interface/application.js) stores Placement in `mountType`. [Placement checks](../../backend/device_placement.py) run for creation, editing and shelf reassignment. [Hardware validation](../../backend/device_hardware.py) checks optional `typeDetails.cameraType` and `typeDetails.powerInput`. For physical IP Cameras, `placeCameraTypeField` moves the shared choice into Device Identity on General during initialisation and type changes. Details shows it once on Overview. Power Input stays on Hardware. Battery belongs only to IP Phones. [Multiple copies](../../backend/device_duplication.py) retain these specifications and use the same creation checks. Phone System keeps its own profile.
+The [shared editor](../../interface/application.js) stores Placement in `mountType`. [Placement checks](../../backend/device_placement.py) run for creation, editing and shelf reassignment. [Hardware validation](../../backend/device_hardware.py) checks optional `typeDetails.cameraType` and `typeDetails.powerInput`. For physical IP Cameras, `placeDeviceClassificationField` moves the shared choice into Device Identity on General during initialisation and type changes. Details shows it once on Overview. Power Input stays on Hardware. Of these two types, only IP Phone offers Battery. Environmental Sensor also offers Battery. [Multiple copies](../../backend/device_duplication.py) retain these specifications and use the same creation checks. Phone System keeps its own profile.
 
 ### Software And Server Service Catalogues
 

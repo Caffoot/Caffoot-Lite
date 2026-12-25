@@ -104,7 +104,7 @@ With a 90-day warranty warning, a warranty expiring in exactly 90 days appears u
 | 4 years | Tablet |
 | 5 years | Server, Firewall, NAS, Printer, Scanner, Access Point, UPS |
 | 7 years | Switch, Layer 3 Switch, Router, Wireless LAN Controller, PDU |
-| Blank | IP Camera, IP Phone, Unknown and custom types |
+| Blank | IP Camera, IP Phone, Unknown, manually added types and the twelve physical types listed below |
 
 **Example.** Set Warranty Expiry to 30 days and Planned Replacement to 90 days. Clear the custom Test Equipment lifespan if the team plans those replacements individually. Existing manual dates remain available for those Devices.
 
@@ -114,7 +114,9 @@ To turn off Lifecycle, return to the card, switch it off and confirm. The Lifecy
 
 *Set each warning period independently. Each Device type's lifespan is measured in years.*
 
-![Device lifespans with Save Settings and Cancel at the end of the form.](screenshots/lifecycle-lifespans.png)
+Access Control Controller, Drive Array, Environmental Sensor, IP Intercom, Media Converter, Modem, NVR, PoE Injector, Print Server, Tape Drive, VoIP Gateway and Wireless Bridge each start with a blank lifespan. For example, **NVR (Manually Added)** can retain three years while **NVR** has no lifespan set.
+
+![Lifecycle Settings showing separate lifespans for NVR and NVR (Manually Added).](screenshots/type-lifespans-1440-light.png)
 
 *Leave a lifespan blank if the number of years is unknown. Choose Save Settings to apply changes or Cancel to leave them unchanged.*
 
@@ -124,16 +126,18 @@ You need **Devices Edit** and the Devices feature. Open **IT → Devices → Dev
 
 1. Find the type, for example **Legacy Server**, and select **Archive**. The row displays **Archived** and the type is unavailable for new Device selections.
 2. Review an existing Device of that type. Its recorded type and calculated replacement date remain in place. The administrator can still see the configured lifespan in Lifecycle Settings.
-3. Select **Unarchive** in the same manager to make that same type available again. **Rename** updates the type name and retains its lifespan.
-4. For a permanent catalogue removal, use the separate **Delete** action and review its confirmation. It changes affected Devices to **Unknown**. Use **Archive** when the objective is to stop new use and keep the type on existing Devices.
+3. Select **Unarchive** in the same manager to make that same type available again. For a manually added type, **Rename** updates its name and retains its lifespan.
+4. To remove a manually added type permanently, use the separate **Delete** action and review its confirmation. It changes affected Devices to **Unknown**. Use **Archive** when the objective is to stop new use and keep the type on existing Devices.
+
+Built-in types keep their existing names, including any earlier rename. You cannot rename or delete them. **Unknown** and **Virtual Machine** cannot be archived. Virtual Machines have no physical lifespan.
 
 **Example.** Five Devices use the custom **Legacy Server** type with a seven-year lifespan. Archiving the type keeps all five on that lifespan. When the team needs the type for new Devices again, **Unarchive** restores its availability and the seven-year setting.
 
 ### Existing Custom Server Types
 
-The standard Device Type for a physical server is **Server**. If an administrator created a separate type called **Server** in an older installation, it appears as **Server (Custom)** so you can tell the two apart. Only the name you see changes. Devices, lifespan settings, history, stock links and filters still use the same saved type. You can still use **Archive**, **Unarchive**, **Rename** or **Delete** on that type.
+The standard Device Type for a physical server is **Server**. If an administrator created a separate type called **Server** in an older installation, it appears as **Server (Manually Added)** so you can tell the two apart. Only the name you see changes. Devices, lifespan settings, history, stock links and filters still use the same saved type. You can still use **Archive**, **Unarchive**, **Rename** or **Delete** on that type.
 
-Creating a new custom type called **Server**, or renaming a different type to **Server**, is blocked because that name is reserved for the standard physical Server type. Administrators do not need to rename or reclassify any existing Devices to apply this distinction. On the Add/Edit Device form, **Server** and **Server (Custom)** are separate choices when both existing type identities are available; selecting either retains its corresponding saved identity.
+Creating a new custom type called **Server**, or renaming a different type to **Server**, is blocked because that name is reserved for the standard physical Server type. Administrators do not need to rename or reclassify any existing Devices to apply this distinction. On the Add/Edit Device form, **Server** and **Server (Manually Added)** are separate choices when both existing type identities are available; selecting either retains its corresponding saved identity.
 
 ## Missing Dates, Rejections And Effects On Equipment
 
