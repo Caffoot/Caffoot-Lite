@@ -115,7 +115,7 @@ A user-created type with the same name appears as **Workstation PC (Manually Add
 
 With **Devices Edit**, open **Devices → Add Device** and choose the type. Review **General → Placement & Location** before saving. **Unknown** means the equipment could have a placement but you have not recorded it. **Not Applicable** means it needs none. Keep the physical Location separate. Starting from a rack slot or shelf uses the position you chose, subject to your access.
 
-<!-- Device examples with the device- prefix in this section and below are original Light Mode captures at 1440 × 950 from 0bd2ff3f1277e8f2c2548e1a48d5599fb39c00c5, except device-array-add-1440-light.png and device-array-edit-1440-light.png, refreshed at 8d39b9fbb098732e02d0689cf06ac59f3a71f7a8. The Tape Drive images device-tape-group-1440-light.png, device-tape-iscsi-1440-light.png and device-tape-iscsi-groups-1440-light.png use 77a8fbabb40b1596af4cf8acd79105fb575431de. Chromium 156.0.8078.79, disposable HTTPS inventory, 25 December 2026. -->
+<!-- Device examples with the device- prefix in this section and below are original Light Mode captures at 1440 × 950 from 0bd2ff3f1277e8f2c2548e1a48d5599fb39c00c5, except device-array-add-1440-light.png and device-array-edit-1440-light.png, refreshed at 8d39b9fbb098732e02d0689cf06ac59f3a71f7a8. The selection and group examples device-drive-array-1440-light.png, device-tape-group-1440-light.png, device-tape-iscsi-1440-light.png and device-tape-iscsi-groups-1440-light.png use 2bdb6d7bc2bdbf3adb033245268ec4b6831da46f. Chromium 156.0.8078.79, disposable HTTPS inventory, 25 December 2026. -->
 
 | Device Type | Default | Other Choices |
 | --- | --- | --- |
