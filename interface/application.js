@@ -1547,6 +1547,7 @@ function hierarchyValidateTypes(subnets) {
                 const rules = [
                     [/rack name/i, 'rack-name'],
                     [/device name|hostname|unique device name/i, 'dev-name'],
+                    [/camera type/i,'device-detail-camera-type'],[/power input/i,'device-detail-power-input'],
                     [/device type/i, 'dev-type'],
                     [/placement option/i, 'dev-mount-type'],
                     [/select a location/i, 'dev-location'],
@@ -6748,7 +6749,7 @@ function openIpModal(ip) {
             const allKeys = [...keys, ...historical].filter(key=>!sharedStorage||!storageSummaryKeys.includes(key));
             const flags = new Set([...booleanDeviceDetailFields, ...getAvailableServerServiceFieldKeys(), ...getAvailableSoftwareCatalogueEntries().map(x=>x.key)]);
             const serviceKeys=new Set([...builtInServerServiceSuggestions,...getConfiguredServerServiceCatalogueEntries()].map(x=>x.key));
-            const rows = allKeys.filter(key => key==='poeSupport' || key!=='poePortCount' && !serviceKeys.has(key) && !['softwarePlatform','softwareVersion','windowsLicence'].includes(key) && ![...getAvailableSoftwareCatalogueEntries(),...getConfiguredSoftwareCatalogueEntries()].some(x=>x.key===key) && details[key] !== '' && details[key] !== null && details[key] !== undefined)
+            const rows = allKeys.filter(key => key==='poeSupport' || key!=='cameraType' && key!=='poePortCount' && !serviceKeys.has(key) && !['softwarePlatform','softwareVersion','windowsLicence'].includes(key) && ![...getAvailableSoftwareCatalogueEntries(),...getConfiguredSoftwareCatalogueEntries()].some(x=>x.key===key) && details[key] !== '' && details[key] !== null && details[key] !== undefined)
                 .map(key => {
                     if(key==='poeSupport')return devicePoeDetailRows(device.type,details,field,isRecordedVirtualMachine(device));
                     const value = details[key];
@@ -6835,7 +6836,9 @@ function openIpModal(ip) {
             const linkedTickets = window.caffootServiceDesk.canRead() && inventoryIntegrityRepairBridge?.canViewSection('Devices')
                 ? window.caffootServiceDesk.equipmentPanel('device', d.id) : '';
             openDeviceReviewModal(renderInterfaceTemplate("devices/open-device-detail-view-7",[safe(d.name),safe(publicDeviceTypeName(d.type)),safe(d.location),safe(status),[['overview','Overview'],...(showVirtualMachinesTab ? [['virtual-machines','Virtual Machines']] : []),...(!isVirtualDevice ? [['hardware','Hardware']] : []),['network','Network'],['software','Software'],['location','Location'],...(!isVirtualDevice ? [['assigned','Assigned To']] : []),...(window.caffootEquipment?.canReadAssociations()?[['associated','Associated Equipment']]:[]),...(historyRows?[['history','History']]:[]),...(linkedTickets?[['tickets','Tickets']]:[])].map(([key,label],i)=>`<button type="button" role="tab" id="device-details-tab-${key}" aria-controls="device-details-panel-${key}" aria-selected="${i===0?'true':'false'}" tabindex="${i===0?'0':'-1'}" data-action="select-device-details-tab" data-name="${key}" class="device-details-tab device-review-tab ${i===0?'device-details-tab-active':''}">${label}</button>`).join(''),section('Device Overview', 'fa-circle-info',
-                            field('Device Name',d.name)+field('Type',publicDeviceTypeName(d.type))+field('Status',status)+field('Primary IP',recordedPrimaryIp(d))+field('Location Area',d.location)+field('Operating System',getEffectiveDevicePlatform(d))+supplierField, false, 'Recorded identity and status'),isVirtualDevice ? virtualHardware :
+                            field('Device Name',d.name)+field('Type',publicDeviceTypeName(d.type))+
+                            (activeFields.has('cameraType')?field('Camera Type',deviceDetails.cameraType||'Not Recorded'):'')+
+                            field('Status',status)+field('Primary IP',recordedPrimaryIp(d))+field('Location Area',d.location)+field('Operating System',getEffectiveDevicePlatform(d))+supplierField, false, 'Recorded identity and status'),isVirtualDevice ? virtualHardware :
                             section('At A Glance','fa-microchip',
                               field('Manufacturer',d.manufacturer)+field('Model',d.model)+field('Serial Number',d.serialNumber)+
                               field('Placement',publicDeviceMountName(d.mountType||(mounted?'Rack Mounted':'Desktop'),d.rackShelfAccessoryId))+field('Rack',d.rackShelfAccessoryId?getRackShelfLocation(d):mounted?rack.name:'Not Racked'), false, 'Existing inventory and placement details'),d.type==='Server - Physical'?'':hostingSection,d.notes?safe(d.notes):'No additional notes have been recorded.',showVirtualMachinesTab ? renderInterfaceTemplate("devices/open-device-detail-view-1",[hypervisorNotice,hostingSection]) : '',!isVirtualDevice ? renderInterfaceTemplate("devices/open-device-detail-view-3",[section('Hardware & Lifecycle', 'fa-microchip', hardware + field('Device Type', publicDeviceTypeName(d.type)) + field('Status', status) + field('Placement', publicDeviceMountName(d.mountType || (mounted ? 'Rack Mounted' : 'Desktop'),d.rackShelfAccessoryId)) + (detailRows ? renderInterfaceTemplate("devices/open-device-detail-view-2",[safe(publicDeviceTypeName(d.type)),detailRows]) : ''), true, 'Physical hardware and device identity')]) : '',section('Network Identity', 'fa-network-wired', field('Primary IP', recordedPrimaryIp(d)) + field('Subnet', subnetLabel) + field('IP Reserved', d.ipReserved ? 'Yes' : 'No') + field('Status', status) + (deviceIpamLinkBridge?.canLink(d)?renderInterfaceTemplate("device-details/link-ipam-action",[safe(d.id)]):''), true, 'Recorded IPAM information'),section('Operating System / Platform', 'fa-desktop',platformDetails || field('Operating System','Not Recorded'), false, 'Recorded software platform'),section('Installed Software', 'fa-laptop-code', installedSoftware || '<p class="device-review-quiet">No installed software recorded.</p>', false, 'Installed on this device', true),isHypervisorHost ? section('Hypervisor Service', 'fa-server', field('Hosts Virtual Machines','Yes') + field('Hypervisor Software',deviceDetails.hypervisorProduct || 'Not Recorded') + field('Version', deviceDetails.hypervisorVersion || 'Not Recorded'), true, 'The virtualisation product is recorded on the physical host.') : '',serverServices?section('Server Services', 'fa-server',serverServices):'',section('Placement & Location', 'fa-location-dot', isVirtualDevice ? field('Location Area', d.location) + field('Physical Host', d.virtualHostId ? (appState.devices.find(host => host.id === d.virtualHostId)?.name || 'Missing or unavailable host (legacy reference preserved)') : 'Not Assigned') : field('Location Area', d.location) + field('Placement', publicDeviceMountName(d.mountType || (mounted ? 'Rack Mounted' : 'Desktop'),d.rackShelfAccessoryId)) + rackRows, true, 'Virtual machines are not physically mounted in racks.'),mounted && !isVirtualDevice ? renderInterfaceTemplate("devices/open-device-detail-view-4",[safe(d.id)]) : '',historyRows?renderInterfaceTemplate("devices/open-device-detail-view-5",[historyRows,scannerHistory?'Previously Recorded Details':'Previous Device Type Details']):'',safe(d.id),mounted ? renderInterfaceTemplate("devices/open-device-detail-view-6",[safe(d.id)]) : '',safe(d.id),safe(d.id),linkedTickets ? renderInterfaceTemplate("devices/device-tickets-panel",[linkedTickets]) : '',!isVirtualDevice ? renderInterfaceTemplate("devices/device-assigned-panel",[]) : '']));
@@ -8082,6 +8085,7 @@ function openIpModal(ip) {
                 [/physical.*host|host.*eligible|eligible.*host/i,'dev-virtual-host'],
                 [/vCPU/i,'dev-vm-vcpu'],[/allocated ram/i,'dev-vm-ram-gb'],[/virtual disk/i,'dev-vm-disk-gb'],[/network adapters/i,'dev-vm-nic-count'],
                 [/VM purpose|virtual machine purpose/i,'dev-vm-purpose'],
+                [/camera type/i,'device-detail-camera-type'],[/power input/i,'device-detail-power-input'],
                 [/device type/i,'dev-type'],[/powered on|power status|device status/i,'dev-status'],
                 [/mounting|placement/i,'dev-mount-type'],[/location/i,'dev-location'],
                 [/DHCP Assigned/i,'dev-dhcp-assigned'],[/subnet/i,'dev-subnet'],
@@ -9570,6 +9574,16 @@ function openIpModal(ip) {
             }
             return JSON.parse(JSON.stringify(deviceDetailFormValues));
         }
+        // Keep the shared detail control and its draft value with the physical classification.
+        function placeCameraTypeField(form) {
+            const classification=form.querySelector('.device-editor-identity-fields #device-form-physical-purpose');
+            if(!classification)return;
+            form.querySelector('.device-editor-identity-fields #device-detail-camera-type')?.closest('.device-review-field')?.remove();
+            const camera=form.querySelector('#device-detail-fields-panel #device-detail-camera-type');
+            if(!camera)return;
+            camera.options[0].textContent='Not Recorded';
+            classification.after(camera.closest('.device-review-field'));
+        }
         function layoutDeviceHardwareFields(form) {
             const fields = form.querySelector('#device-detail-fields-panel > .device-review-form-grid');
             const interfaceCard = form.querySelector('#device-interface-hardware')?.parentElement;
@@ -9602,7 +9616,10 @@ function openIpModal(ip) {
                 if(type!=='IP Phone'&&deviceDetailFormValues.powerInput==='Battery'&&!panel.closest('form')?.dataset.deviceId)
                     delete deviceDetailFormValues.powerInput;
                 panel.innerHTML=renderDeviceDetailFields(type,deviceDetailFormValues,'hardware');
-                if (form) layoutDeviceHardwareFields(form);
+                if (form) {
+                    placeCameraTypeField(form);
+                    layoutDeviceHardwareFields(form);
+                }
             }
             const serviceFields = document.getElementById('server-services-fields');
             if(serviceFields) serviceFields.innerHTML=renderInlineDevicePicker('services',type,deviceDetailFormValues);
@@ -10089,6 +10106,7 @@ function openIpModal(ip) {
                 (isVirtualDevice?identityFields:recordFields).append(statusField);
             }
             sections[0].append(identityFields, recordFields);
+            placeCameraTypeField(form);
             const mountingHeading = sections[2].querySelector(':scope > .form-section-heading');
             const mountingTitle = document.createElement('h3');
             mountingTitle.innerHTML = '<span class="mini-icon" aria-hidden="true">▣</span>Placement & Location';

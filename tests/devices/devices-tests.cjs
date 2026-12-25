@@ -143,6 +143,20 @@ async function checkIpDevices({page}, capture=async()=>{}) {
     assert.equal(await form.locator('#dev-rack-id').inputValue(),'');
     assert.equal(await form.locator('#dev-shelf-rack').inputValue(),'');
     assert.match(await form.locator('#device-form-mounting-options').innerText(),/Placement & Location/);
+    assert.equal(await camera.count(),phone?0:1);
+    if(!phone){
+      assert.ok(await form.locator('#device-form-panel-general .device-editor-identity-fields #device-detail-camera-type').isVisible());
+      assert.deepEqual(await values(camera),['','Bullet Camera','Dome Camera','Turret Camera','PTZ Camera']);
+      assert.equal(await camera.locator('option:checked').innerText(),'Not Recorded');
+      await camera.focus();
+      await page.keyboard.press('End');
+      assert.equal(await camera.inputValue(),'PTZ Camera');
+      await type.selectOption('IP Phone');
+      assert.equal(await camera.count(),0);
+      await type.selectOption(kind);
+      assert.equal(await camera.inputValue(),'PTZ Camera');
+      await capture(page,'camera-add',camera);
+    }
     await placement.focus();
     await page.keyboard.press('End');
     assert.equal(await placement.inputValue(),phone?'Mobile':'Pole Mounted');
@@ -151,12 +165,7 @@ async function checkIpDevices({page}, capture=async()=>{}) {
     assert.equal(await power.inputValue(),'');
     assert.equal(await form.locator('#device-detail-network-connection').inputValue(),'');
     assert.deepEqual(await values(power),phone?[...inputs,'Battery']:inputs);
-    assert.equal(await camera.count(),phone?0:1);
-    if(!phone){
-      assert.deepEqual(await values(camera),['','Bullet Camera','Dome Camera','Turret Camera','PTZ Camera']);
-      assert.equal(await camera.inputValue(),'');
-      await camera.selectOption('PTZ Camera');
-    }
+    assert.equal(await form.locator('#device-form-panel-hardware #device-detail-camera-type').count(),0);
     const control=phone?form.locator('#device-detail-power-input + .caffoot-select-host button'):power;
     await control.focus();
     assert.ok(await control.evaluate(field=>field===document.activeElement));
@@ -168,18 +177,41 @@ async function checkIpDevices({page}, capture=async()=>{}) {
     const selected=phone?'Battery':'PoE';
     assert.equal(await power.inputValue(),selected);
     await capture(page,phone?'phone-hardware':'camera-hardware',control);
+    if(!phone){
+      await camera.evaluate(select=>select.add(new Option('Unsupported','Unsupported',false,true)));
+      await form.evaluate(editor=>editor.requestSubmit());
+      await form.locator('#device-editor-field-error').waitFor({state:'visible'});
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'device-detail-camera-type');
+      assert.equal(await camera.getAttribute('aria-invalid'),'true');
+      assert.equal(await placement.inputValue(),'Pole Mounted');
+      assert.equal(await power.inputValue(),'PoE');
+      await camera.selectOption('PTZ Camera');
+    }
     await save();
     const record=(await state(page)).devices.find(d=>d.name===name);
     assert.equal(record.typeDetails.powerInput,selected);
     assert.equal(record.typeDetails.cameraType,phone?undefined:'PTZ Camera');
     assert.equal(record.mountType,phone?'Mobile':'Pole Mounted');
     assert.ok(!record.primaryIp&&!record.rackId&&!record.rackShelfAccessoryId);
-    await page.evaluate(id=>{openDeviceDetailView(id);selectDeviceDetailsTab('hardware');},record.id);
+    await page.evaluate(id=>openDeviceDetailView(id),record.id);
+    const overview=page.locator('#device-details-panel-overview');
+    if(phone)assert.doesNotMatch(await overview.innerText(),/Camera Type/i);
+    else {
+      assert.match(await overview.innerText(),/Camera Type\s+PTZ Camera/i);
+      await capture(page,'camera-overview',overview.getByText('PTZ Camera',{exact:true}));
+    }
+    await page.locator('#device-details-tab-hardware').click();
     const hardware=await page.locator('#device-details-panel-hardware').innerText();
     assert.ok(hardware.includes(selected));
-    if(!phone)assert.match(hardware,/PTZ Camera/);
+    assert.doesNotMatch(hardware,/Camera Type|PTZ Camera/i);
+    if(!phone)await capture(page,'camera-details-hardware',page.locator('#device-details-panel-hardware').getByText('PoE',{exact:true}));
     await page.evaluate(()=>closeModal(true));
     await page.evaluate(id=>openDeviceModal(id),record.id);
+    if(!phone){
+      await camera.waitFor({state:'visible'});
+      assert.equal(await camera.inputValue(),'PTZ Camera');
+      await capture(page,'camera-edit',camera);
+    }
     await page.locator('#device-form-tab-hardware').click();
     assert.equal(await power.inputValue(),selected);
     await power.selectOption('');
@@ -193,6 +225,14 @@ async function checkIpDevices({page}, capture=async()=>{}) {
     assert.notEqual(copy.id,record.id);
     assert.equal(copy.mountType,record.mountType);
     assert.equal(copy.typeDetails.cameraType,record.typeDetails.cameraType);
+    if(!phone){
+      await page.evaluate(id=>openDeviceModal(id),copy.id);
+      await camera.selectOption('');
+      await save();
+      await page.evaluate(id=>openDeviceDetailView(id),copy.id);
+      assert.match(await overview.innerText(),/Camera Type\s+Not Recorded/i);
+      await page.evaluate(()=>closeModal(true));
+    }
   }
 }
 
