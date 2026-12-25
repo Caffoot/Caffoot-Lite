@@ -1412,7 +1412,7 @@ async function checkRemoval(page, rackId, accessories) {
     const device = deviceById(inventory, id);
     assert.equal(device.location, original.location);
     assert.equal(device.name, original.name);
-    assert.equal(device.mountType, 'Desktop');
+    assert.equal(device.mountType, 'Unknown');
   }
   page.once('dialog', dialog => dialog.dismiss());
   await page.evaluate(id => deleteRack(id), rackId);

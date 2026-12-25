@@ -20,16 +20,19 @@ with sqlite3.connect(folder+'/inventory.sqlite3') as db:
   r=dict(id=f'rack-{h}',name=f'Fictional {h}U Cabinet',location='Server Room',heightU=h)
   db.execute('INSERT INTO inventory_racks(id,record_json,ordinal) VALUES(?,?,?)',(r['id'],json.dumps(r),h))
  db.commit()
- create_device(db,1,dict(id='poe-switch',name='Fictional Access Switch',type='Switch',mountType='Desktop',location='Office',primaryIp='',status='Active',typeDetails={'portCount':'24','networkCard':'Fictional Ethernet','legacyNote':'Preserve'}))
- create_device(db,1,dict(id='layer-switch',name='Fictional Layer 3 Switch',type='Layer 3 Switch',mountType='Desktop',location='Office',primaryIp='',status='Active',typeDetails={'portCount':'10','legacyNote':'Preserve'}))
+ create_device(db,1,dict(id='poe-switch',name='Fictional Access Switch',type='Switch',mountType='Unknown',location='Office',primaryIp='',status='Active',typeDetails={'portCount':'24','networkCard':'Fictional Ethernet','legacyNote':'Preserve'}))
+ create_device(db,1,dict(id='layer-switch',name='Fictional Layer 3 Switch',type='Layer 3 Switch',mountType='Unknown',location='Office',primaryIp='',status='Active',typeDetails={'portCount':'10','legacyNote':'Preserve'}))
+ # These two sources predate the present placement choices.
+ db.execute("UPDATE inventory_devices SET record_json=json_set(record_json,'$.mountType','Desktop') WHERE id IN ('layer-switch','poe-switch')")
+ db.commit()
  today=date.today().isoformat()
  receipt=receive_stock(db,1,token,dict(operationId=uuid4().hex,item=dict(category='Laptop',trackingMode='quantity',manufacturer='Fictional',model='History Laptop',sharedSpecifications={}),quantity=1,readyQuantity=1,receivedOn=today,checks=dict(itemsChecked=True,conditionChecked=True)))
  source=device_stock_sources(db,1)['sources'][0]
- register_stock_device(db,1,token,dict(operationId=uuid4().hex,stockItemId=receipt['stockItemId'],version=source['version'],record=dict(id='history-device',name='Fictional History Laptop',type='Laptop',status='Active',mountType='Desktop',primaryIp='',location='Office',typeDetails={})))
+ register_stock_device(db,1,token,dict(operationId=uuid4().hex,stockItemId=receipt['stockItemId'],version=source['version'],record=dict(id='history-device',name='Fictional History Laptop',type='Laptop',status='Active',mountType='Not Applicable',primaryIp='',location='Office',typeDetails={})))
  person=save_staff_member(db,1,token,dict(firstName='Morgan',lastName='Reed'))
  choice=canonical_device_choice(db,'history-device')
  reissue_stock_device(db,1,token,dict(operationId=uuid4().hex,deviceId='history-device',version=choice['version'],recipientKind='staff',recipientId=person['id'],issuedOn=today,note='Fictional issue'))
- create_device(db,1,dict(id='physical-history',name='Fictional Returned Printer',type='Desktop',mountType='Desktop',primaryIp='',location='Office'))
+ create_device(db,1,dict(id='physical-history',name='Fictional Returned Printer',type='Desktop',mountType='Unknown',primaryIp='',location='Office'))
  choice=canonical_device_choice(db,'physical-history')
  return_stock(db,1,token,dict(operationId=uuid4().hex,deviceId='physical-history',physicalReturnConfirmed=True,version=choice['version'],quantityReturned=1,readyQuantity=0,writeOffQuantity=0,returnedOn=today,checks=dict(cleanedWorking=False,dataPreparationConfirmed=False),writeOffReason='',note='Fictional physical return'))
  held=next(d for d in registered_stock_devices(db) if d['deviceId']=='physical-history')
@@ -48,7 +51,7 @@ with sqlite3.connect(folder+'/inventory.sqlite3') as db:
  choice=canonical_device_choice(db,'physical-history')
  write_off_stock(db,1,token,dict(operationId=uuid4().hex,deviceId='physical-history',version=choice['version'],quantity=1,fromState='ready',writtenOffOn=today,reason='Fictional permanent damage',note='Retain history'))
  department=save_department(db,1,token,dict(name='Fictional Facilities'))
- create_device(db,1,dict(id='department-device',name='Fictional Department Printer',type='Desktop',mountType='Desktop',primaryIp='',location='Office'))
+ create_device(db,1,dict(id='department-device',name='Fictional Department Printer',type='Desktop',mountType='Unknown',primaryIp='',location='Office'))
  assign_devices(db,1,token,dict(recipientKind='department',departmentIds=[department['id']],devices=[dict(id='department-device',revision=0)]))
  identities={'cookie':COOKIE_NAME,'staffId':person['id']}
  for name,grants in [('movement-reader',{'Devices':'read','IT Assets':'read','Staff':'read'}),('movement-denied',{'Devices':'deny','IT Assets':'deny','Staff':'deny'})]:
