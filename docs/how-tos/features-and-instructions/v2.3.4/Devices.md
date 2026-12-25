@@ -179,13 +179,13 @@ For an **Access Control Controller**, **Environmental Sensor**, **IP Intercom**,
 Use positive whole numbers for known counts, except that an empty Drive Array can have zero installed drives. Leave unknown counts blank. For either type, record storage size, unit, storage type and RAID only where known.
 
 - For an **NVR**, record camera channels and hard drives separately. For example, a recorder with 16 channels might have eight Ethernet ports, four of which supply PoE. Use the [port and PoE fields](#record-physical-network-ports-and-poe) for those eight ports.
-- For a **Drive Array**, count the drive bays, installed drives and controllers separately. Installed drives cannot exceed known bays. Tick every applicable **Storage Connection Method** from Fibre Channel, iSCSI, SAS and Other. This records capabilities without creating connections.
+- For a **Drive Array**, count the drive bays, installed drives and controllers separately. Installed drives cannot exceed known bays. Tick every applicable **Storage Connection Method** from Fibre Channel, iSCSI, SAS and Other. Use **Tab** to move between the checkboxes and **Space** to tick or clear each one. Leave them all clear if the connections are unknown. This records capabilities without creating connections.
 
 ![NVR Hardware with 16 channels, two drives, 8 TB, eight ports and four PoE ports.](screenshots/nvr-hardware-1440-light.png)
 
 *Camera channels describe recording capacity. Count physical ports separately.*
 
-![Drive Array with eight bays, zero installed drives and two controllers.](screenshots/drive-array-1440-light.png)
+![Drive Array with eight bays, no installed drives, two controllers and both Fibre Channel and iSCSI selected.](screenshots/drive-array-connections-1440-light.png)
 
 *An empty enclosure has zero installed drives. Leave the field blank when you have not checked.*
 
