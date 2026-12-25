@@ -58,9 +58,9 @@ def replace_from_published_export(connection, raw_bytes, *,
             locked_connection.execute('INSERT INTO inventory_change_history(record_json) VALUES(?)',
                                       (json.dumps(attribute_event(locked_connection, actor, event), ensure_ascii=False),))
 
-    from .device_catalogue import seed_ip_device_types
+    from .device_catalogue import seed_device_types
     stage_inventory(connection, candidate, pre_write_check=require_current_permission,
-                    update_catalogue=seed_ip_device_types)
+                    update_catalogue=seed_device_types)
     return True
 
 

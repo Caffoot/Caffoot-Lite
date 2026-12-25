@@ -8,6 +8,7 @@ from backend.access_point_review import (
 )
 from backend.legacy_mounting import plan_legacy_computer_mounting_corrections
 from backend.normalisation_pipeline import normalise_detached_v133_state
+from backend.device_types import check_type_claims, device_type_references, type_references
 from backend.inventory import inspect_device_mounts, inspect_export
 from backend.import_diagnostics import inspect_detached_candidate
 from backend.application_integrity import validate_detached_application_state
@@ -60,6 +61,9 @@ def prepare_published_export_review(raw_bytes, access_point_choices=None):
     This remains read-only and does not approve persistence.
     """
     raw = inspect_export(raw_bytes)
+    check_type_claims(type_references(raw))
+    for device in raw['devices']:
+        check_type_claims(device_type_references(device))
     conflicts = find_access_point_mount_conflicts(raw)
     if conflicts:
         if access_point_choices is None:

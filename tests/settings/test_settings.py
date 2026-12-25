@@ -141,7 +141,9 @@ class SettingsTests(unittest.TestCase):
         reset_inventory(self.database, self.owner, session_token=self.token)
         self.assertEqual(reconstruct_inventory(self.database)['devices'], [])
         self.assertEqual(reconstruct_inventory(self.database)['subnets'], [])
-        for name in ('IP Phone', 'IP Camera'):
+        from backend.device_types import PROFILES
+        self.assertEqual(len(reconstruct_inventory(self.database)['deviceTypes']), 31)
+        for name in ('IP Phone', 'IP Camera', *PROFILES):
             self.assertEqual(reconstruct_inventory(self.database)['deviceTypes'].count(name), 1)
         self.assertTrue(reconstruct_inventory(self.database)['managedOptionsCleared'])
         self.assertEqual(reconstruct_inventory(self.database)['deviceLocations'], ['Unknown', 'Mobile Working'])

@@ -48,7 +48,7 @@ html.dark :is(#app,#modal-container) :is(.iconwrap,.stat-icon,.metric-ico,.num,.
 html.dark :is(#app,#modal-container) :is(.iconwrap.orange,.metric-ico.orange,.device-review-panel .mini-icon) {background:var(--theme-warning-bg);color:var(--theme-warning-text);}
 html.dark :is(#app,#modal-container) :is(.iconwrap.green,.metric-ico.green) {background:var(--theme-good-bg);color:var(--theme-good-text);}
 html.dark :is(#app,#modal-container) :is(.db-bar,.intelligence-track,.ipam-progress,.rack-directory-item .rack-bar,.rack-util-bar,.bartrack) {background:var(--theme-disabled);}
-html.dark :is(#app,#modal-container) :is(.device-ip,.inline-link,.textlink,.rack-back,.rack-card-action,.ipam-overview-group .go,.action-link,.device-review-eyebrow,.email-template-settings .var-token,.ipam-modal-head .eyebrow,.rack-modal-top .eyebrow,.service-desk-field > span) {color:var(--theme-link);}
+html.dark :is(#app,#modal-container) :is(.device-ip,.inline-link,.textlink,.rack-back,.rack-card-action,.ipam-overview-group .go,.action-link,.device-review-eyebrow,.email-template-settings .var-token,.catalog-modal-head .eyebrow,.ipam-modal-head .eyebrow,.rack-modal-top .eyebrow,.service-desk-field > span) {color:var(--theme-link);}
 html.dark :is(#app,#modal-container) :is(.device-review-dialog,.device-review-body) {background:var(--canvas);color:var(--ink);}
 html.dark #modal-container .device-review-dialog {border-color:var(--line);}
 html.dark #modal-container :is(.ipam-modal-head,.catalog-manager-list,.catalog-manager-row) {border-color:var(--line);}
@@ -79,7 +79,7 @@ html:not(.dark) :is(#app,#modal-container) :is(
  .db-metric small,.db-muted:not(:where([data-action="open-alert"] *)),.db-empty-note,.db-badge:not(:where(.db-good,.db-warning)),.db-progress-title strong,.db-legend>div,
  .intelligence-heading p,.intelligence-metric .metric-caption,.intelligence-card-head p,
  .device-toolbar-head p,.device-results-head p,.device-table th,.device-detail,.device-empty,.device-chip.vm,.device-status.retired,
- .catalog-intro p,.catalog-card-top p,.record-main p,.catalog-count,.catalog-aside-note,.catalog-pill:not(:where(.pill-custom,.pill-archived)),.catalog-archived>p,
+ .catalog-modal-info,.catalog-modal-sub,.catalog-type-hint,.catalog-intro p,.catalog-card-top p,.record-main p,.catalog-count,.catalog-aside-note,.catalog-pill:not(:where(.pill-custom,.pill-archived)),.catalog-archived>p,
  .ipam-stat small,.ipam-stat span,.ipam-card p,.ipam-util-numbers small,.ipam-result-text,.ipam-block-head small,.ipam-overview-group small,.ipam-mini-badge,.ipam-field small:not(.ipam-field-error),.ipam-modal-explain:not(:where(.warn)),.ipam-modal-note,
  .racks-hub-bar p,.rack-note,.rack-stat .metric-name,.rack-stat small,.rack-directory-item .rack-small,.rack-detail-title p,.rack-detail-controls label,.rack-elev-top .muted,.rack-card p,.rack-util-label small,.rack-kv span,.rack-other-device small,.rack-modal p:not(:where(.eyebrow,.rack-warn,.rack-warn *)),.rack-modal-info:not(:where(.rack-warn)),
  .list-header,.userdesc,.list-footer,.stathead,.statfoot,.photo-hint,.info-row label,.section-label,.profile-preview-note,.note-row,.modal-head p,:where(#staff-record-form) .optional,

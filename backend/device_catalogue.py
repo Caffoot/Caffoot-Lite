@@ -5,7 +5,8 @@ import time
 from datetime import datetime, timezone
 
 from .application_integrity import validate_live_application_state as validate_detached_application_state
-from .equipment_lifecycle import DEFAULT_LIFESPANS, VIRTUAL_TYPES
+from .device_types import IP_DEVICE_TYPES, PROFILES, check_type_claims, display_type, type_references
+from .equipment_lifecycle import device_type_actions, validate_device_type_name
 from .inventory import ReviewedInventoryConflict, reconstruct_inventory, shared_location_names
 from .device_rack_fields import prepare_device_rack_fields
 from .device_saves import require_host_guests_resolved
@@ -15,31 +16,57 @@ from .permissions import can_access
 from .rack_validation import find_rack_import_conflicts
 
 
-IP_DEVICE_TYPES = ('IP Camera', 'IP Phone')
-
-
-def seed_ip_device_types(connection):
-    """Extend the live catalogue inside the caller's transaction, keeping existing names and settings."""
-    row = connection.execute("SELECT value_json FROM inventory_settings WHERE key='deviceTypes'").fetchone()
-    managed = json.loads(row[0]) if row else list(PUBLISHED_DEFAULTS['deviceTypes'])
+def seed_device_types(connection):
+    """Check every claim before registering missing types in the caller's transaction."""
+    settings = {key: json.loads(raw) for key, raw in connection.execute(
+        'SELECT key,value_json FROM inventory_settings')}
+    managed = settings.get('deviceTypes', list(PUBLISHED_DEFAULTS['deviceTypes']))
     if not isinstance(managed, list):
-        raise ValueError("Invalid managed Device Types")
+        raise ValueError('Invalid managed Device Types')
+    devices = [name for name, in connection.execute(
+        "SELECT DISTINCT json_extract(record_json, '$.type') FROM inventory_devices")]
+    origins = dict(connection.execute('SELECT name,original_name FROM equipment_lifecycle_types'))
+    registered = {key for key in PROFILES if origins.get(key) == key}
+    check_type_claims((*origins, *origins.values(), *devices), registered)
+    check_type_claims(type_references(settings), registered)
+    # These associations can survive without a managed name or a current Device.
+    for table, column, path, field in (
+            ('inventory_devices', 'record_json', '$.previousTypeDetails', '$.type'),
+            ('device_inventory_view_preferences', 'views_json', '$', '$.filters.type')):
+        references = connection.execute(
+            f"SELECT json_extract(item.value, ?) FROM {table}, json_each({column}, ?) item "
+            "WHERE item.type='object'", (field, path))
+        check_type_claims((name for name, in references), registered)
     original_size = len(managed)
-    existing = {name.casefold() for name in managed if isinstance(name, str)}
-    existing.update(name.casefold() for (name,) in connection.execute(
-        "SELECT DISTINCT json_extract(record_json, '$.type') FROM inventory_devices") if isinstance(name, str))
-    lifecycle = connection.execute("SELECT name,original_name FROM equipment_lifecycle_types").fetchall()
+    if 'deviceTypes' not in settings:
+        renamed = {original for name, original in origins.items() if original and name != original}
+        managed = [name for name in managed if name not in renamed]
+    for name, original in origins.items():
+        if (name != original and original in (*PUBLISHED_DEFAULTS['deviceTypes'], *IP_DEVICE_TYPES)
+                and name not in managed):
+            managed.append(name)
+
+    existing = {name.casefold() for name in (*managed, *devices) if isinstance(name, str)}
+    additions = []
     for name in IP_DEVICE_TYPES:
         if name.casefold() in existing:
             continue
         if any((original and original.casefold() == name.casefold() and current != name)
                or (current.casefold() == name.casefold() and original != name)
-               for current, original in lifecycle):
+               for current, original in origins.items()):
             continue
         managed.append(name)
-        connection.execute("INSERT OR IGNORE INTO equipment_lifecycle_types(name,original_name) VALUES(?,?)",
-                           (name, name))
-    if not row or len(managed) != original_size:
+        if name not in origins:
+            additions.append(name)
+    for key in PROFILES:
+        if key not in managed:
+            managed.append(key)
+        if key not in registered:
+            additions.append(key)
+    if additions:
+        connection.executemany('INSERT INTO equipment_lifecycle_types(name,original_name) VALUES(?,?)',
+                               ((name, name) for name in additions))
+    if 'deviceTypes' not in settings or len(managed) != original_size:
         connection.execute("INSERT INTO inventory_settings(key,value_json) VALUES('deviceTypes',?) "
                            "ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json", (json.dumps(managed),))
 
@@ -81,24 +108,21 @@ def change_device_catalogue(connection, account_id, kind, operation, old_name,
         ))
         if kind == "location":
             raw_list = available = shared_location_names(state)
-        if kind == "type" and operation in ("add", "rename"):
-            renamed = {original for _, original in connection.execute(
-                "SELECT name,original_name FROM equipment_lifecycle_types WHERE name<>original_name")}
-            fallback = set(DEFAULT_LIFESPANS) - renamed
-            if name.casefold() == "server" and name.casefold() != old_name.casefold():
-                raise ValueError("Server is the existing physical server type.")
-            if name != old_name and any(
-                    default.casefold() == name.casefold() and default != old_name
-                    and not (operation == "add" and default == name)
-                    for default in fallback | VIRTUAL_TYPES):
-                raise ValueError("That name already exists.")
-        if operation in ("add", "rename"):
+        if kind == "type":
+            if operation != "add":
+                row = connection.execute("SELECT original_name FROM equipment_lifecycle_types WHERE name=?",
+                                         (old_name,)).fetchone()
+                actions = device_type_actions(old_name, row[0] if row else None)
+                if not actions['canArchive' if archive_operation else 'canRenameOrDelete']:
+                    raise ValueError("This built-in Device Type cannot be changed that way.")
+            if operation == "add" or operation == "rename" and name != old_name:
+                validate_device_type_name(name, available, old_name if operation == "rename" else None)
+        elif operation in ("add", "rename"):
             if not name:
                 raise ValueError("Enter a name first.")
             if len(name) > 100:
                 raise ValueError("Name is too long.")
-            if (name.lower() == "unknown" or
-                    (kind == "location" and name.lower() in ("blank", "racked", "__caffoot_create_location__"))) and (
+            if name.lower() in ("unknown", "blank", "racked", "__caffoot_create_location__") and (
                     operation == "add" or name.lower() != old_name.lower()
             ):
                 raise ValueError("That name is reserved for a system value.")
@@ -106,7 +130,7 @@ def change_device_catalogue(connection, account_id, kind, operation, old_name,
                    (operation == "add" or value != old_name) for value in available):
                 raise ValueError("That name already exists.")
         if operation != "add" and (
-                old_name.lower() == "unknown" or old_name not in available):
+                (kind == "location" and old_name.lower() == "unknown") or old_name not in available):
             raise ValueError("This entry cannot be changed.")
         if operation == "rename" and old_name == name:
             connection.commit()
@@ -135,8 +159,6 @@ def change_device_catalogue(connection, account_id, kind, operation, old_name,
                 raise ValueError("An affected device is being edited by another user.")
 
         if archive_operation:
-            if old_name in VIRTUAL_TYPES:
-                raise ValueError("Virtual Machine deployment remains available.")
             archived = operation == "archive"
             current = connection.execute(
                 "SELECT archived FROM equipment_lifecycle_types WHERE name=?", (old_name,)
@@ -153,7 +175,7 @@ def change_device_catalogue(connection, account_id, kind, operation, old_name,
                     (key, json.dumps([*raw_list, old_name], ensure_ascii=False, allow_nan=False)))
             connection.execute("UPDATE equipment_lifecycle_settings SET revision=revision+1")
             record_actor_event(connection, account_id, kind="Device types", action="Updated",
-                label=old_name, reason="Inventory saved", fields=["Availability"],
+                label=display_type(old_name), reason="Inventory saved", fields=["Availability"],
                 before={"Availability": "Available" if archived else "Archived"},
                 after={"Availability": "Archived" if archived else "Available"})
             connection.commit()
@@ -222,15 +244,7 @@ def change_device_catalogue(connection, account_id, kind, operation, old_name,
                 connection.execute(
                     "UPDATE equipment_lifecycle_types SET name=? WHERE name=?", (name, old_name))
             elif operation == "delete":
-                seed = connection.execute(
-                    "SELECT original_name FROM equipment_lifecycle_types WHERE name=?", (old_name,)
-                ).fetchone()
                 connection.execute("DELETE FROM equipment_lifecycle_types WHERE name=?", (old_name,))
-                if seed and seed[0] in DEFAULT_LIFESPANS:
-                    original = seed[0]
-                    connection.execute(
-                        "INSERT OR IGNORE INTO equipment_lifecycle_types(name,years,original_name) VALUES(?,?,?)",
-                        (original, DEFAULT_LIFESPANS[original], original))
             connection.execute("UPDATE equipment_lifecycle_settings SET revision=revision+1")
         changes = [
             {"action": "Updated", "kind": "Device", "label": str(d["name"])[:100],

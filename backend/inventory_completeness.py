@@ -9,7 +9,7 @@ from .network_interfaces import canonical_ip, effective_addresses
 NETWORK_TYPES = frozenset((
     'router', 'firewall', 'switch', 'layer 3 switch', 'access point', 'ap',
     'wireless access point', 'wireless lan controller', 'print server',
-    'print servers', 'nas', 'server', 'server - physical', 'physical server',
+    'print servers', '__caffoot_builtin_print_server__', 'nas', 'server', 'server - physical', 'physical server',
     'server - virtual', 'virtual server',
 ))
 CONDITIONAL_NETWORK_TYPES = frozenset(('printer', 'scanner', 'ups', 'pdu'))

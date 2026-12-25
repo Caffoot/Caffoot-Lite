@@ -1,6 +1,8 @@
 """Validate optional inventory storage details without interpreting legacy capacity."""
 import math
 
+from .device_types import PROFILES
+
 
 def storage_text(value, label, maximum=100):
     if not isinstance(value, str) or not value.strip() or len(value) > maximum or '\x00' in value:
@@ -107,8 +109,10 @@ def validate_device_storage(record, previous=None):
     physical = not record.get('isVirtual') and record.get('type') in ('Desktop', 'Laptop', 'Server - Physical')
     medium = details.get('storageType')
     if medium != before.get('storageType') and medium not in (None, ''):
-        if not physical and not (record.get('type') == 'NAS' and not record.get('isVirtual')):
-            raise ValueError('Storage Type applies to physical Desktop, Laptop, Server and NAS Devices')
+        profile = PROFILES.get(str(record.get('type')), {})
+        if not physical and (record.get('isVirtual') or (
+                record.get('type') != 'NAS' and 'storageType' not in profile.get('fields', ()))):
+            raise ValueError('Storage Type applies to physical Desktop, Laptop, Server, NAS, NVR and Drive Array Devices')
         storage_text(medium, 'Storage Type')
     pools, boot, additional = (details.get(key) for key in ('zfsPools', 'bootStorage', 'additionalStorage'))
     if (pools, boot, additional) == tuple(before.get(key) for key in ('zfsPools', 'bootStorage', 'additionalStorage')):
