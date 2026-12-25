@@ -106,6 +106,96 @@ function editorLayout(required,extra={},edit=false) {
     }};
 }
 
+async function checkIpDevices({page}, capture=async()=>{}) {
+  const form=page.locator('#device-editor-form');
+  const type=form.locator('#dev-type'), placement=form.locator('#dev-mount-type');
+  const power=form.locator('#device-detail-power-input'), camera=form.locator('#device-detail-camera-type');
+  const values=control=>control.locator('option').evaluateAll(options=>options.map(option=>option.value));
+  const inputs=['','PoE','PoE+','PoE++','Passive PoE','DC Adapter','AC Mains','Other'];
+  const save=async()=>{
+    await page.locator('button[form="device-editor-form"][type="submit"]').click();
+    await page.locator('#modal-container').waitFor({state:'hidden'});
+  };
+  await page.evaluate(()=>switchTab('devices'));
+  for(const phone of [false,true]){
+    const kind=phone?'IP Phone':'IP Camera', name='Fictional '+kind;
+    await page.evaluate(()=>openDeviceModal());
+    await form.locator('#dev-name').fill(name);
+    await form.locator('#dev-location').selectOption('Office');
+    if(!phone){
+      await type.selectOption('IP Phone');
+      await placement.selectOption('Mobile');
+      await page.locator('#device-form-tab-hardware').click();
+      await form.locator('#device-detail-power-input + .caffoot-select-host button').click();
+      await page.keyboard.type('Battery');
+      await page.keyboard.press('Enter');
+      assert.equal(await power.inputValue(),'Battery');
+      await page.locator('#device-form-tab-general').click();
+      await type.selectOption('Access Point');
+      assert.equal(await power.inputValue(),'');
+      assert.deepEqual(await values(power),inputs);
+      assert.equal(await placement.inputValue(),'Ceiling Mounted');
+    }
+    await type.selectOption('Switch');
+    await placement.selectOption(phone?'Shelf Mounted':'Rack Mounted');
+    await type.selectOption(kind);
+    assert.equal(await placement.inputValue(),'On A Desk');
+    assert.equal(await form.locator('#dev-rack-id').inputValue(),'');
+    assert.equal(await form.locator('#dev-shelf-rack').inputValue(),'');
+    assert.match(await form.locator('#device-form-mounting-options').innerText(),/Placement & Location/);
+    await placement.focus();
+    await page.keyboard.press('End');
+    assert.equal(await placement.inputValue(),phone?'Mobile':'Pole Mounted');
+    await capture(page,phone?'phone-placement':'camera-placement',placement);
+    await page.locator('#device-form-tab-hardware').click();
+    assert.equal(await power.inputValue(),'');
+    assert.equal(await form.locator('#device-detail-network-connection').inputValue(),'');
+    assert.deepEqual(await values(power),phone?[...inputs,'Battery']:inputs);
+    assert.equal(await camera.count(),phone?0:1);
+    if(!phone){
+      assert.deepEqual(await values(camera),['','Bullet Camera','Dome Camera','Turret Camera','PTZ Camera']);
+      assert.equal(await camera.inputValue(),'');
+      await camera.selectOption('PTZ Camera');
+    }
+    const control=phone?form.locator('#device-detail-power-input + .caffoot-select-host button'):power;
+    await control.focus();
+    assert.ok(await control.evaluate(field=>field===document.activeElement));
+    if(phone){
+      await page.keyboard.press('Enter');
+      await page.keyboard.type('Battery');
+      await page.keyboard.press('Enter');
+    }else await page.keyboard.press('ArrowDown');
+    const selected=phone?'Battery':'PoE';
+    assert.equal(await power.inputValue(),selected);
+    await capture(page,phone?'phone-hardware':'camera-hardware',control);
+    await save();
+    const record=(await state(page)).devices.find(d=>d.name===name);
+    assert.equal(record.typeDetails.powerInput,selected);
+    assert.equal(record.typeDetails.cameraType,phone?undefined:'PTZ Camera');
+    assert.equal(record.mountType,phone?'Mobile':'Pole Mounted');
+    assert.ok(!record.primaryIp&&!record.rackId&&!record.rackShelfAccessoryId);
+    await page.evaluate(id=>{openDeviceDetailView(id);selectDeviceDetailsTab('hardware');},record.id);
+    const hardware=await page.locator('#device-details-panel-hardware').innerText();
+    assert.ok(hardware.includes(selected));
+    if(!phone)assert.match(hardware,/PTZ Camera/);
+    await page.evaluate(()=>closeModal(true));
+    await page.evaluate(id=>openDeviceModal(id),record.id);
+    await page.locator('#device-form-tab-hardware').click();
+    assert.equal(await power.inputValue(),selected);
+    await power.selectOption('');
+    await save();
+    assert.ok(!Object.hasOwn((await state(page)).devices.find(d=>d.id===record.id).typeDetails,'powerInput'));
+    await page.evaluate(id=>duplicateDevice(id),record.id);
+    assert.equal(await placement.inputValue(),record.mountType);
+    await form.locator('#dev-name').fill(name+' copy');
+    await save();
+    const copy=(await state(page)).devices.find(d=>d.name===name+' copy');
+    assert.notEqual(copy.id,record.id);
+    assert.equal(copy.mountType,record.mountType);
+    assert.equal(copy.typeDetails.cameraType,record.typeDetails.cameraType);
+  }
+}
+
 async function checkMountingDefaults({page}) {
   const layout=layoutSuite({
     shelf:editorLayout('#dev-shelf-rack',{'#racked-options':{count:0,present:1}}),
@@ -138,6 +228,8 @@ async function checkMountingDefaults({page}) {
     NAS: ['Rack Mounted','On A Desk','Under-Desk Mounted','Shelf Mounted','Floor Standing','Unknown'],
     Printer: ['On A Desk','Shelf Mounted','Floor Standing','Unknown'],
     Scanner: ['On A Desk','Shelf Mounted','Floor Standing','Unknown'],
+    'IP Phone': ['On A Desk','Mobile'],
+    'IP Camera': ['On A Desk','Ceiling Mounted','Wall Mounted','Pole Mounted'],
     'Access Point': ['Ceiling Mounted','Wall Mounted','Pole Mounted','On A Desk','Shelf Mounted','Unknown'],
     'Wireless LAN Controller': ['Rack Mounted','On A Desk','Under-Desk Mounted','Shelf Mounted','Wall Mounted','DIN Rail Mounted','Unknown'],
     PDU: ['Rack Mounted','Under-Desk Mounted','On A Desk','Shelf Mounted','Wall Mounted','Floor Standing','Unknown'],
@@ -2261,7 +2353,7 @@ async function checkDhcpDevice({page}) {
   await page.evaluate(()=>caffootSetTheme('dark'));
   assert.equal(await moreFilters.textContent(), 'More Filters (2 Active)');
   assert.ok(await inventory.locator('#device-assignment-filter').isHidden());
-  const removeMounting = inventory.getByRole('button',{name:'Remove Mounting filter: Not In Rack'});
+  const removeMounting = inventory.getByRole('button',{name:'Remove Placement filter: Not In Rack'});
   const removeAssignment = inventory.getByRole('button',{name:'Remove Network Assignment filter: DHCP Assigned'});
   assert.ok(await removeAssignment.isVisible());
   assert.ok(await inventory.locator('.device-toolbar').evaluate(toolbar=>toolbar.scrollWidth<=toolbar.clientWidth));
@@ -2940,7 +3032,8 @@ async function prepareSwitchMovements(session) {
 
 module.exports.runNative = () => run(checkNativeDevices).then(()=>run(checkDeviceTypeFilterOrdering,{prepare:prepareDeviceTypeFilter}));
 // Name validation saves two additional Devices; use its own disposable inventory so count checks retain the six-Device fixture.
-if (require.main === module) run(checkDeviceTypeFilterOrdering,{prepare:prepareDeviceTypeFilter}).then(()=>run(checkRequiredDeviceName)).then(()=>run(checkDevices)).then(()=>run(checkReservationRecovery)).then(()=>run(checkDeletionReviewedRevision)).then(()=>run(checkChildCompletion)).then(()=>run(checkDeletionCompletion)).then(()=>run(checkRelatedDeviceCompletion)).then(()=>run(checkSimpleStorage)).then(()=>run(checkSwitchPoe,{prepare:prepareSwitchMovements})).then(()=>run(checkPersistedTabletHardware)).catch(error => {console.error(error); process.exitCode = 1;});
+module.exports.checkIpDevices=checkIpDevices;
+if (require.main === module) run(checkIpDevices).then(()=>run(checkDeviceTypeFilterOrdering,{prepare:prepareDeviceTypeFilter})).then(()=>run(checkRequiredDeviceName)).then(()=>run(checkDevices)).then(()=>run(checkReservationRecovery)).then(()=>run(checkDeletionReviewedRevision)).then(()=>run(checkChildCompletion)).then(()=>run(checkDeletionCompletion)).then(()=>run(checkRelatedDeviceCompletion)).then(()=>run(checkSimpleStorage)).then(()=>run(checkSwitchPoe,{prepare:prepareSwitchMovements})).then(()=>run(checkPersistedTabletHardware)).catch(error => {console.error(error); process.exitCode = 1;});
 
 module.exports.checkDevices=checkDevices;
 module.exports.checkRequiredDeviceName=checkRequiredDeviceName;

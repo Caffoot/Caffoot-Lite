@@ -31,6 +31,28 @@ class DeviceDuplicationTests(unittest.TestCase):
     def snapshot(self):
         return list(self.database.iterdump())
 
+    def test_mobile_phones_and_camera_copies(self):
+        for kind, placement, details in (
+                ('IP Phone', 'Mobile', dict(powerInput='Battery')),
+                ('IP Camera', 'Pole Mounted', dict(cameraType='PTZ Camera', powerInput='PoE'))):
+            self.device(kind, type=kind, mountType=placement, typeDetails=details)
+            payload = self.request(self.preview(kind), count=2, mountType=placement)
+            for index, row in enumerate(payload['rows']):
+                row['name'] = f'{kind} copy {index}'
+            invalid = copy.deepcopy(payload)
+            invalid['rows'][1]['mountType'] = 'Shelf Mounted'
+            before = self.snapshot()
+            with self.assertRaises(DuplicationRowError):
+                self.save(invalid)
+            self.assertEqual(self.snapshot(), before)
+            copies = self.save(payload)['deviceIds']
+            self.assertEqual(len(set(copies)), 2)
+            for record in reconstruct_inventory(self.database)['devices']:
+                if record['id'] in copies:
+                    self.assertEqual(record['mountType'], placement)
+                    self.assertEqual(record['typeDetails'], details)
+                    self.assertFalse(record.get('primaryIp'))
+
     def test_one_fifty_identity_and_source_preservation(self):
         original=self.device('source',serialNumber='Original serial',notes='Do not copy',status='Maintenance',
             typeDetails={'processor':'Recorded CPU','windowsLicence':'Private','historical':'Keep',

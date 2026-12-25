@@ -97,7 +97,7 @@ async function checkUnavailableAndConflicts({page,context,address}){
   let response=await context.request.post(address+'/api/settings/features',{headers,data:{feature:'racks',enabled:false,confirmDisable:true}});assert.equal(response.status(),200,await response.text());
   await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();await enter();
   assert.equal(await page.locator('#inventory-view-selector').inputValue(),identity);assert.equal(await page.evaluate(()=>getVisibleDevices().length),0);
-  assert.match(await page.locator('.inventory-view-warning').innerText(),/Unavailable: Mounting/);
+  assert.match(await page.locator('.inventory-view-warning').innerText(),/Unavailable: Placement/);
   const document=await(await context.request.get(address+'/api/devices/views')).json();assert.equal(document.views[0].filters.mounting,'unracked');
   // A failed selection keeps both the current filters and persisted selection.
   await page.route('**/api/devices/views',route=>route.request().method()==='POST'?route.fulfill({status:400,contentType:'application/json',body:'{"error":"Could not remember this selection."}'}):route.continue());

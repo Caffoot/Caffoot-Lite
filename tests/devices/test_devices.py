@@ -231,13 +231,14 @@ class DeviceTests(unittest.TestCase):
         self.assertEqual(list(self.database.iterdump()), before)
 
     def test_optional_physical_hardware_preserves_history_and_rejects_invalid_saves(self):
-        from backend.device_hardware import HARDWARE_CHOICES, HARDWARE_NUMBERS, validate_device_hardware
-        for key, (kind, choices) in HARDWARE_CHOICES.items():
+        from backend.device_hardware import HARDWARE_CHOICES, HARDWARE_NUMBERS, POWER_INPUTS_BY_TYPE, validate_device_hardware
+        fields = [*HARDWARE_CHOICES.items(), *(('powerInput', item) for item in POWER_INPUTS_BY_TYPE.items())]
+        for key, (kind, choices) in fields:
             for index, value in enumerate(choices):
-                record = self.device(f'{key}-{index}', type=kind, typeDetails={key:value, 'custom':'Retain'})
+                record = self.device(f'{kind}-{key}-{index}', type=kind, mountType='On A Desk', typeDetails={key:value, 'custom':'Retain'})
                 self.assertEqual(record['typeDetails'][key], value)
             for value in ('', None, True, 'Unexpected'):
-                self.reject_unchanged(ValueError, self.device, 'invalid-'+key, type=kind, typeDetails={key:value})
+                self.reject_unchanged(ValueError, self.device, 'invalid-'+key, type=kind, mountType='On A Desk', typeDetails={key:value})
             self.reject_unchanged(ValueError, self.device, 'unsupported-'+key, type='Desktop', typeDetails={key:choices[0]})
             old = dict(type=kind, typeDetails={key:'Historical custom value'})
             validate_device_hardware(dict(old, notes='Unrelated edit'), old)
@@ -594,6 +595,67 @@ with sqlite3.connect(values["path"]) as db:
         self.assertEqual(state['ipAllocations'], allocations)
         self.assertTrue(next(d for d in state['devices'] if d['id']=='unlinked')['dhcpAssigned'])
 
+    def test_ip_device_types_and_existing_catalogues(self):
+        from backend.device_catalogue import seed_ip_device_types
+        from backend.equipment_lifecycle import lifecycle_types
+        from backend.normalisation_pipeline import PUBLISHED_DEFAULTS
+
+        seed_ip_device_types(self.database)
+        before = list(self.database.iterdump())
+        seed_ip_device_types(self.database)
+        self.assertEqual(before, list(self.database.iterdump()))
+        for name in ('IP Phone', 'IP Camera'):
+            self.assertNotIn(name, PUBLISHED_DEFAULTS['deviceTypes'])
+            self.assertEqual(reconstruct_inventory(self.database)['deviceTypes'].count(name), 1)
+            self.assertIsNone(next(row['years'] for row in lifecycle_types(self.database) if row['name'] == name))
+        self.database.commit()
+        change_device_catalogue(self.database, self.owner, 'type', 'rename', 'IP Phone', 'Office Handset', [])
+        change_device_catalogue(self.database, self.owner, 'type', 'archive', 'IP Camera', '', [])
+        seed_ip_device_types(self.database)
+        types = {row['name']: row for row in lifecycle_types(self.database)}
+        self.assertIn('Office Handset', types)
+        self.assertNotIn('IP Phone', types)
+        self.assertTrue(types['IP Camera']['archived'])
+        self.reject_unchanged(ValueError, self.device, 'archived', type='IP Camera', mountType='On A Desk')
+
+    def test_ip_catalogue_preserves_case_and_custom_settings(self):
+        from backend.device_catalogue import seed_ip_device_types
+        self.database.execute("INSERT INTO inventory_settings VALUES('deviceTypes', ?)",
+                              (json.dumps(['Phone System', 'ip phone', 'Custom']),))
+        self.database.execute("INSERT INTO equipment_lifecycle_types(name,years,archived) VALUES('ip phone',8,1)")
+        seed_ip_device_types(self.database)
+        self.assertEqual(reconstruct_inventory(self.database)['deviceTypes'],
+                         ['Phone System', 'ip phone', 'Custom', 'IP Camera'])
+        self.assertEqual(self.database.execute(
+            "SELECT name,years,archived FROM equipment_lifecycle_types WHERE lower(name)='ip phone'"
+        ).fetchall(), [('ip phone', 8, 1)])
+
+    def test_physical_ip_device_choices_and_historical_values(self):
+        for placement, camera in zip(('On A Desk', 'Ceiling Mounted', 'Wall Mounted', 'Pole Mounted'),
+                                     ('Bullet Camera', 'Dome Camera', 'Turret Camera', 'PTZ Camera')):
+            self.device(camera, type='IP Camera', mountType=placement,
+                        typeDetails=dict(cameraType=camera, powerInput='PoE+'))
+        for kind in ('IP Phone', 'IP Camera'):
+            self.assertEqual(self.device(kind, type=kind, mountType='On A Desk')['typeDetails'], {})
+            for extra in (dict(mountType='Rack Mounted'), dict(mountType='Shelf Mounted'),
+                          dict(rackId='rack'), dict(rackShelfAccessoryId='shelf'), dict(isVirtual=True),
+                          dict(virtualHostId='host'), dict(typeDetails={'powerInput': 'Solar'})):
+                self.reject_unchanged(ValueError, self.device, 'invalid', type=kind,
+                                      **dict({'mountType': 'On A Desk'}, **extra))
+        for kind, details in [('IP Camera', {'cameraType': 'Other'}), ('IP Phone', {'cameraType': 'PTZ Camera'}),
+                              ('IP Camera', {'powerInput': 'Battery'}), ('Access Point', {'powerInput': 'Battery'})]:
+            self.reject_unchanged(ValueError, self.device, 'invalid', type=kind, mountType='On A Desk',
+                                  typeDetails=details)
+        self.device('old', type='IP Phone', mountType='Mobile', typeDetails={'powerInput': 'Battery'})
+        self.database.execute("UPDATE inventory_devices SET record_json=json_set(record_json, "
+                              "'$.mountType','Unknown','$.typeDetails.powerInput','Legacy') WHERE id='old'")
+        self.database.commit()
+        old = next(d for d in reconstruct_inventory(self.database)['devices'] if d['id'] == 'old')
+        revision = self.reserve('old')
+        self.reservations.save(self.database, self.owner, 'old', revision, dict(old, notes='Kept'))
+        saved = next(d for d in reconstruct_inventory(self.database)['devices'] if d['id'] == 'old')
+        self.assertEqual(saved, dict(old, notes='Kept'))
+
     def test_mounting_values_preserve_existing_records(self):
         # New desk and standalone shelf records and all retired historical values stay intact.
         for index, mount in enumerate(('On A Desk', 'Shelf Mounted', 'Tabletop / Shelf Mounted',
@@ -944,6 +1006,10 @@ with sqlite3.connect(values["path"]) as db:
                       mountType='Not Applicable', primaryIp='', location='Office', typeDetails={})
         payload = dict(operationId=uuid4().hex, stockItemId=receipt['stockItemId'],
                        version=source['version'], record=record)
+        for kind in ('IP Camera', 'IP Phone'):
+            incompatible = dict(record, type=kind, mountType='On A Desk')
+            self.reject_unchanged(ValueError, register_stock_device, self.database, self.owner, self.token,
+                                  dict(payload, record=incompatible))
         for placement in (
             dict(mountType='Rack Mounted', rackId=rack['id'], face='front',
                  rackUStart=1, rackUEnd=1, rackUHeight=1),

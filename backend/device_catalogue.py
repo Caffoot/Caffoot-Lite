@@ -15,6 +15,35 @@ from .permissions import can_access
 from .rack_validation import find_rack_import_conflicts
 
 
+IP_DEVICE_TYPES = ('IP Camera', 'IP Phone')
+
+
+def seed_ip_device_types(connection):
+    """Extend the live catalogue inside the caller's transaction, keeping existing names and settings."""
+    row = connection.execute("SELECT value_json FROM inventory_settings WHERE key='deviceTypes'").fetchone()
+    managed = json.loads(row[0]) if row else list(PUBLISHED_DEFAULTS['deviceTypes'])
+    if not isinstance(managed, list):
+        raise ValueError("Invalid managed Device Types")
+    original_size = len(managed)
+    existing = {name.casefold() for name in managed if isinstance(name, str)}
+    existing.update(name.casefold() for (name,) in connection.execute(
+        "SELECT DISTINCT json_extract(record_json, '$.type') FROM inventory_devices") if isinstance(name, str))
+    lifecycle = connection.execute("SELECT name,original_name FROM equipment_lifecycle_types").fetchall()
+    for name in IP_DEVICE_TYPES:
+        if name.casefold() in existing:
+            continue
+        if any((original and original.casefold() == name.casefold() and current != name)
+               or (current.casefold() == name.casefold() and original != name)
+               for current, original in lifecycle):
+            continue
+        managed.append(name)
+        connection.execute("INSERT OR IGNORE INTO equipment_lifecycle_types(name,original_name) VALUES(?,?)",
+                           (name, name))
+    if not row or len(managed) != original_size:
+        connection.execute("INSERT INTO inventory_settings(key,value_json) VALUES('deviceTypes',?) "
+                           "ON CONFLICT(key) DO UPDATE SET value_json=excluded.value_json", (json.dumps(managed),))
+
+
 def change_device_catalogue(connection, account_id, kind, operation, old_name,
                             new_name, expected_devices, expected_racks=None):
     """Save an existing v1.3.3 manager operation and dependent devices atomically."""

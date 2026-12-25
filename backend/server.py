@@ -46,7 +46,7 @@ from .email_templates import (MAX_BRANDING_REQUEST_BYTES, mutate_email_templates
 from .permissions import _admin
 from .smtp_settings import (config_path as smtp_config_path, public_settings as smtp_public_settings,
                             save_settings as save_smtp_settings, send_test_email)
-from .device_catalogue import change_device_catalogue
+from .device_catalogue import change_device_catalogue, seed_ip_device_types
 from .reset_inventory import reset_inventory
 from .service_desk import (read_ticket, read_ticket_assignment_choices, read_ticket_attachment,
                            read_ticket_categories, read_ticket_equipment_choices, read_ticket_list,
@@ -172,6 +172,9 @@ def initialise_database():
         migrate_database(connection)
         reconcile_saved_staff_profiles(connection)
         activate_application_release(connection, APPLICATION_RELEASE)
+        connection.execute("BEGIN IMMEDIATE")
+        seed_ip_device_types(connection)
+        connection.commit()
 
 
 def profile_email_notice_recipients(connection, account_id):

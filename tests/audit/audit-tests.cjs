@@ -259,9 +259,9 @@ async function checkAudit({page, context, address}) {
   }
   await rows.filter({hasText:'Fictional Historical Device'}).getByRole('button',{name:'View Details'}).click();
   const placement=page.getByRole('dialog');
-  assert.match(await placement.innerText(),/Type\s+Workstation PC\s+Server\s+Mount Type\s+Free Standing\s+Under A Desk\s+Side Rail\s+Left\s+Right/);
+  assert.match(await placement.innerText(),/Type\s+Workstation PC\s+Server\s+Placement\s+Free Standing\s+Under A Desk\s+Side Rail\s+Left\s+Right/);
   await placement.getByText('Technical Details',{exact:true}).click();
-  assert.match(await placement.locator('details').innerText(),/Type\s+Desktop\s+Server - Physical\s+Mount Type\s+Desktop\s+Under-Desk Mounted\s+Side Rail\s+left\s+right/);
+  assert.match(await placement.locator('details').innerText(),/Type\s+Desktop\s+Server - Physical\s+Placement\s+Desktop\s+Under-Desk Mounted\s+Side Rail\s+left\s+right/);
   await page.keyboard.press('Escape');
   const values=await page.evaluate(()=>{
     const staffRow={kind:'Staff Member'};

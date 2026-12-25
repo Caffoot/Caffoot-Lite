@@ -8,7 +8,7 @@ from uuid import uuid4
 import test_devices
 from backend.device_inventory_views import (read_inventory_views,save_inventory_view,InventoryViewConflict,unique_view_fields)
 from backend.collection_saves import change_inventory_record
-from backend.device_catalogue import change_device_catalogue
+from backend.device_catalogue import change_device_catalogue, seed_ip_device_types
 from backend.normalisation_pipeline import PUBLISHED_DEFAULTS
 from backend.settings_saves import save_inventory_setting
 from backend.inventory import reconstruct_inventory
@@ -164,7 +164,9 @@ class InventoryViewTests(unittest.TestCase):
 
     def test_fresh_builtin_and_renamed_type_options_match_inventory(self):
         # An empty inventory still offers built-in types in its normal selector.
-        for kind in PUBLISHED_DEFAULTS['deviceTypes']:
+        seed_ip_device_types(self.database)
+        self.database.commit()
+        for kind in (*PUBLISHED_DEFAULTS['deviceTypes'], 'IP Camera', 'IP Phone'):
             document=self.save('create',name='Empty '+kind,filters=filters(type=kind))
             self.assertEqual(document['views'][-1]['unavailable'],[])
         saved=next(view for view in self.read()['views'] if view['filters']['type']=='Switch')

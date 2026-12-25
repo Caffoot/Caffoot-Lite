@@ -79,7 +79,7 @@ def validate_detached_application_state(candidate, *, allow_basic=False):
         )
         if mount not in RECOGNISED_MOUNTS:
             errors.append(
-                f"Device {name} has an incompatible mounting type for {device.get('type')}."
+                f"Device {name} has an incompatible placement for {device.get('type')}."
             )
         if device.get("location") == "Blank":
             errors.append(f"Device {name} still uses the retired Blank location.")

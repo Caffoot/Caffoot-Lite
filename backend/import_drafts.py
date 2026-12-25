@@ -79,7 +79,7 @@ class ImportDrafts:
                 self._drafts.pop(draft_id)
                 raise
             if preview["requiresAccessPointMountReview"]:
-                raise ValueError("All Access Point mounting choices are required")
+                raise ValueError("All Access Point placement choices are required")
             draft["choices"] = list(choices)
             draft["ready"] = True
             draft["groups"] = preview.get("affectedNetworkGroups")
@@ -99,7 +99,7 @@ class ImportDrafts:
                 raise PermissionError("Authenticated import access required")
             draft = self._get(draft_id, cookie_header)
             if not draft["ready"]:
-                raise ValueError("Access Point mounting review is required")
+                raise ValueError("Access Point placement review is required")
             if not replacement_confirmed:
                 raise ValueError("Inventory replacement requires explicit confirmation.")
             # A confirmation attempt consumes the draft, including failures.
