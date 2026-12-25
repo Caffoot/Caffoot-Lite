@@ -3,6 +3,36 @@ const assert=require('node:assert/strict');
 const {run,state}=require('../fixtures/browser-session.cjs');
 const {checkControlAppearance}=require('../fixtures/ui-layout.cjs');
 
+async function checkStorageView(page,capture,name,focus,expectedLabels){
+  for(const width of [1440,390,320])for(const theme of ['light','dark']){
+    await page.setViewportSize({width,height:width===1440?950:844});
+    await page.evaluate(mode=>caffootSetTheme(mode),theme);
+    await focus.scrollIntoViewIfNeeded();
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    assert.ok(await focus.evaluate(el=>{
+      const bounds=el.getBoundingClientRect();
+      return document.documentElement.scrollWidth<=innerWidth+1&&bounds.left>=0&&bounds.right<=innerWidth+1&&
+        el.closest('[role="tabpanel"]').scrollWidth<=el.closest('[role="tabpanel"]').clientWidth+1;
+    }),name+' '+width+' '+theme);
+    // Each row has four common fields. Arrays add a count basis and, for Specific Controller, a label.
+    if(expectedLabels){
+      const labels=await page.locator('[data-storage-port] label > span:visible').evaluateAll(spans=>spans.map(span=>{
+        const style=getComputedStyle(span);
+        return [style.fontSize,style.fontWeight,style.color,span.parentElement.control?.getAttribute('data-field')];
+      }));
+      const context=name+' '+width+' '+theme;
+      assert.equal(labels.length,expectedLabels,context);
+      for(const [size,weight,colour,field] of labels){
+        assert.ok(field,context+' label associated with its control');
+        assert.deepEqual([size,weight,colour],['12px','750',theme==='dark'?'rgb(192, 205, 221)':'rgb(52, 82, 108)'],context+' '+field);
+      }
+    }
+    await capture(page,name,focus,width,theme);
+  }
+  await page.setViewportSize({width:1440,height:950});
+  await page.evaluate(()=>caffootSetTheme('light'));
+}
+
 async function checkHardware({page},capture=async()=>{}){
   await page.evaluate(()=>switchTab('devices'));
   const form=page.locator('#device-editor-form'),mount=form.locator('#dev-mount-type');
@@ -18,22 +48,6 @@ async function checkHardware({page},capture=async()=>{}){
     await form.locator('#dev-name').fill(name);
     await form.locator('#dev-location').selectOption('Office');
     await form.locator('#dev-type').selectOption({value:type});
-  };
-  const checkView=async(name,focus)=>{
-    for(const width of [1440,390,320])for(const theme of ['light','dark']){
-      await page.setViewportSize({width,height:width===1440?950:844});
-      await page.evaluate(mode=>caffootSetTheme(mode),theme);
-      await focus.scrollIntoViewIfNeeded();
-      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-      assert.ok(await focus.evaluate(el=>{
-        const bounds=el.getBoundingClientRect();
-        return document.documentElement.scrollWidth<=innerWidth+1&&bounds.left>=0&&bounds.right<=innerWidth+1&&
-          el.closest('[role="tabpanel"]').scrollWidth<=el.closest('[role="tabpanel"]').clientWidth+1;
-      }),name+' '+width+' '+theme);
-      await capture(page,name,focus,width,theme);
-    }
-    await page.setViewportSize({width:1440,height:950});
-    await page.evaluate(()=>caffootSetTheme('light'));
   };
   await add('__caffoot_builtin_drive_array__','Training Array');
   await tab('hardware');
@@ -55,7 +69,7 @@ async function checkHardware({page},capture=async()=>{}){
     await control(index,'portUse').selectOption('Host');
     await control(index,'count').fill(count);
     await control(index,'ratedSpeed').fill(speed);
-    if(index===1)await checkView('array-add',control(1,'controllerLabel'));
+    if(index===1)await checkStorageView(page,capture,'array-add',control(1,'controllerLabel'),12);
   }
   await tab('general');
   await form.locator('#dev-type').selectOption('__caffoot_builtin_tape_drive__');
@@ -91,7 +105,7 @@ async function checkHardware({page},capture=async()=>{}){
   await control(2,'countAppliesTo').selectOption('Each Controller');
   assert.ok(await control(2,'controllerLabel').isHidden());
   await control(2,'ratedSpeed').fill('8.5');
-  await checkView('array-edit',control(2,'countAppliesTo'));
+  await checkStorageView(page,capture,'array-edit',control(2,'countAppliesTo'),17);
   const basis=control(0,'countAppliesTo');
   await basis.focus();
   await page.keyboard.press('Tab');
@@ -108,7 +122,7 @@ async function checkHardware({page},capture=async()=>{}){
   await page.locator('#device-details-tab-hardware').click();
   const panel=page.locator('#device-details-panel-hardware');
   assert.match(await panel.innerText(),/8 Gb\/s.*2 ports.*Controller 1.*16 Gb\/s.*4 ports.*Controller 2.*8.5 Gb\/s.*Each Controller/s);
-  await checkView('array-details',panel.getByText(/Controller 1/).first());
+  await checkStorageView(page,capture,'array-details',panel.getByText(/Controller 1/).first());
   await page.locator('#device-details-tab-history').click();
   await page.locator('#device-details-panel-history summary').filter({hasText:'Saved Configuration'}).first().click();
   assert.match(await page.locator('#device-details-panel-history').innerText(),/Controller 2/);
@@ -267,8 +281,17 @@ async function checkConditionalHardware({page},capture=async()=>{}){
   assert.equal(await form.locator('[data-field="countAppliesTo"]').count(),0);
   await form.locator('[data-storage-port] [data-field="count"]').fill('1');
   await form.locator('[data-storage-port] [data-field="ratedSpeed"]').fill('6');
-  await capture(page,'tape-group',form.locator('[data-storage-port]'),1440,'light');
-  assert.equal((await save('Archive Drive')).typeDetails.storagePortGroups.SAS[0].count,'1');
+  const tapeGroups=form.locator('[data-storage-port]');
+  await checkStorageView(page,capture,'tape-group',tapeGroups,4);
+  const tape=await save('Archive Drive');
+  assert.equal(tape.typeDetails.storagePortGroups.SAS[0].count,'1');
+  await edit(tape);
+  await form.getByRole('button',{name:'Add Storage Port Group'}).click();
+  assert.equal(await tapeGroups.count(),2);
+  const connector=tapeGroups.last().locator('[data-field="connector"]');
+  await checkStorageView(page,capture,'tape-edit',connector,8);
+  await checkControlAppearance(page,{connector},'Tape Drive Storage Ports');
+  await close();
 }
 async function checkHostAndPlacement({page,context,address},capture=async()=>{}){
   const session=await (await context.request.get(address+'/api/session')).json();
