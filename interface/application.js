@@ -973,8 +973,7 @@ function hierarchyValidateTypes(subnets) {
           if(path.length===1&&!technical){
             if(row?.kind==='Device'&&typeof value==='string'){
               if(key==='type')return publicDeviceTypeName(value);
-              if(key==='storagePortGroups')return storagePortText(value);
-            if(key==='mountType')return publicDeviceMountName(value);
+              if(key==='mountType')return publicDeviceMountName(value);
               if(key==='rackSide'&&['left','right'].includes(value))return value==='left'?'Left':'Right';
             }
             if(key==='type'&&row?.recordKind==='Rack Accessory')return auditAccessoryType(value)||String(value);
@@ -6758,6 +6757,8 @@ function openIpModal(ip) {
                 .map(key => {
                     if(key==='poeSupport')return devicePoeDetailRows(device.type,details,field,isRecordedVirtualMachine(device));
                     const value = details[key];
+                    if(key==='storagePortGroups')return storagePortDescriptions(value)
+                        .map((description,index)=>field('Storage Port Group '+(index+1),description)).join('');
                     const display = typeof value === 'boolean' ? (value ? 'Yes' : 'No') : hardwareDetailValue(key,value);
                     return field(getDeviceDetailFieldLabel(key, device.type), display);
                 });
@@ -7893,7 +7894,7 @@ function openIpModal(ip) {
         const optionalHardwareNumbers = new Set([...hardwareCounts,'poeBudget','upsRatingVA','upsRatingW','pduCurrentRating']);
         const optionalPhysicalHardwareFields = new Set(['wifiGeneration','uplinkSpeed',...classificationFields,'powerInput','pduType','scannerConnectionMethod','printerConnectionMethod','management','serialPort','usbPort','storageConnectionMethods','storagePortGroups','scannerDocumentSize','scannerAdf','scannerDuplex',...optionalHardwareNumbers]);
         function hardwareDetailValue(key,value) {
-            if(key==='storagePortGroups')return storagePortText(value);
+            if(key==='storagePortGroups')return storagePortDescriptions(value).join(' | ');
             if(key==='mountType')return publicDeviceMountName(value);
             if(key==='storageConnectionMethods'&&Array.isArray(value))return value.join(', ');
             if(key==='storageType')return storageMediumLabel(value);
@@ -7907,22 +7908,15 @@ function openIpModal(ip) {
         }
         function prepareOptionalHardwareDetails(type,details,virtual,previous={}) {
             const allowed=new Set(getDetailFieldsForDeviceType(type,virtual,details)),errors=[];
-            if(!virtual&&type==='__caffoot_builtin_tape_drive__'&&details.storagePortGroups){
-                for(const rows of Object.values(details.storagePortGroups))for(const row of rows){
-                    delete row.countAppliesTo;
-                    delete row.controllerLabel;
-                }
-            }
             for(const key of inactiveDeviceFields(type,details,virtual)){
                 if(Object.hasOwn(previous,key))details[key]=previous[key];
                 else delete details[key];
             }
             if(Object.hasOwn(deviceTypeProfiles,type)||type==='NAS'&&!virtual){
-                for(const key of ['storage']){
-                    if(!allowed.has(key)||details[key]===previous[key]||!storageHasValue(details[key]))continue;
-                    const field=document.getElementById('device-detail-'+deviceFieldDomKey(key));
+                if(allowed.has('storage')&&details.storage!==previous.storage&&storageHasValue(details.storage)){
+                    const field=document.getElementById('device-detail-storage');
                     const valid=value=>!value||Number.isFinite(Number(value))&&Number(value)>0;
-                    if(!valid(details[key]))errors.push({field,corrected:()=>valid(field.value),
+                    if(!valid(details.storage))errors.push({field,corrected:()=>valid(field.value),
                         message:'Enter a positive Storage Size or leave it blank.'});
                 }
                 for(const key of storageSummaryKeys){
@@ -9053,11 +9047,11 @@ function openIpModal(ip) {
             }
         });
 
-        function storagePortText(groups){
-            return Object.entries(groups||{}).flatMap(([method,rows])=>Array.isArray(rows)?rows.map(row=>
+        function storagePortDescriptions(groups){
+            return Object.entries(groups||{}).flatMap(([method,rows])=>Array.isArray(rows)?rows.filter(row=>row&&typeof row==='object').map(row=>
                 [method,row.portUse,row.connector,row.ratedSpeed&&row.ratedSpeed+' Gb/s'+(method==='SAS'?' per lane':''),
                     row.count&&formatInventoryCount(row.count,'port'),row.countAppliesTo,
-                    row.countAppliesTo==='Specific Controller'?row.controllerLabel:''].filter(Boolean).join(' · ')):[]).join(' | ');
+                    row.countAppliesTo==='Specific Controller'?row.controllerLabel:''].filter(Boolean).join(' · ')):[]);
         }
         function storagePortRow(row,controllers){
             const choices=values=>[['','Not Recorded'],...values.map(value=>[value,value])];
@@ -9074,7 +9068,7 @@ function openIpModal(ip) {
         }
         function renderStoragePorts(type,values){
             const profile=deviceTypeProfiles[type],controllers=profile.fields.includes('controllerCount');
-            return '<div class="device-storage-ports" data-storage-ports '+(values.storageConnectionMethods?.length?'':'hidden')+'>'+
+            return '<div class="device-storage-ports" data-storage-ports="'+escapeHtml(type)+'" '+(values.storageConnectionMethods?.length?'':'hidden')+'>'+
                 '<h3 class="form-section-heading">Storage Ports</h3><p class="device-review-quiet">Optional. Count fitted connectors once. Record the rated speed per port or, for SAS, per lane. Examples include SFP+, SFF-8088 and SFF-8644.</p>'+
                 profile.storageMethods.map(method=>{
                     const rows=values.storagePortGroups?.[method]||[];
@@ -9762,6 +9756,22 @@ function openIpModal(ip) {
             syncHostingFieldVisibility();
         }
         let deviceDetailFormValues = {};
+        // Switching the draft type must not reinterpret per-controller ports as whole tape connections.
+        const storagePortDrafts = new WeakMap();
+        function switchStoragePortDraft(form,type){
+            const previous=form.querySelector('[data-storage-ports]')?.dataset.storagePorts;
+            if(previous===type||!previous&&!deviceTypeProfiles[type]?.storageMethods)return;
+            const drafts=storagePortDrafts.get(form)||new Map();
+            if(previous)drafts.set(previous,{
+                storageConnectionMethods:deviceDetailFormValues.storageConnectionMethods,
+                storagePortGroups:deviceDetailFormValues.storagePortGroups
+            });
+            if(!previous&&!drafts.size)return;
+            storagePortDrafts.set(form,drafts);
+            delete deviceDetailFormValues.storageConnectionMethods;
+            delete deviceDetailFormValues.storagePortGroups;
+            Object.assign(deviceDetailFormValues,drafts.get(type));
+        }
         let deviceEditorSoftwareSource = null;
         function isHypervisorHostingEnabledInDeviceForm() {
             const control = document.getElementById('device-hosting-enabled');
@@ -9814,6 +9824,17 @@ function openIpModal(ip) {
             return JSON.parse(JSON.stringify(deviceDetailFormValues));
         }
         // Keep the shared detail control and its draft value with the physical classification.
+        function confirmDevicePlacementRelease(mount,control){
+            const saved=getDeviceById(mount.form.dataset.deviceId);
+            if(!saved?.rackId||mount.dataset.releaseAccepted==='true')return true;
+            if(mount.disabled||!rackPersistenceBridge?.canEdit()){
+                showDeviceEditorFeedback('Rack editing access is required to release this placement.',control.id);
+                return false;
+            }
+            if(!confirm('Release the rack or shelf assignment when you save? Cancel to keep it.'))return false;
+            mount.dataset.releaseAccepted='true';
+            return true;
+        }
         function placeDeviceClassificationField(form) {
             const classification=form.querySelector('.device-editor-identity-fields #device-form-physical-purpose');
             if(!classification)return;
@@ -9832,12 +9853,8 @@ function openIpModal(ip) {
                     const key=control.dataset.deviceDetailField;
                     const next=getSuggestedMountTypes(type,{...deviceDetailFormValues,[key]:control.value});
                     if(!next.includes(mount.value)&&key!=='tapeDriveType'){
-                        const saved=getDeviceById(form.dataset.deviceId);
-                        const linked=saved?.rackId||form.querySelector('#dev-rack-id')?.value||form.querySelector('#dev-shelf-rack')?.value;
-                        if(linked&&(mount.disabled||!rackPersistenceBridge?.canEdit()||
-                                !confirm('This choice needs a different placement. Release the rack or shelf assignment when you save? Cancel to keep it.'))){
+                        if(!confirmDevicePlacementRelease(mount,control)){
                             control.value=deviceDetailFormValues[key]||'';
-                            if(mount.disabled||!rackPersistenceBridge?.canEdit())showDeviceEditorFeedback('Rack editing access is required to release this placement.',control.id);
                             return;
                         }
                         mount.dataset.classificationChanged='true';
@@ -9884,6 +9901,7 @@ function openIpModal(ip) {
                 const form = panel.closest('form');
                 const interfaceCard = form?.querySelector('#device-interface-hardware')?.parentElement;
                 if (interfaceCard && panel.contains(interfaceCard)) form.querySelector('#device-form-panel-hardware .device-review-grid').append(interfaceCard);
+                switchStoragePortDraft(form,type);
                 // Preserve recorded values on Edit. A new draft cannot carry Battery into another type.
                 const cellular=deviceTypeProfiles[type]?.portableWhen&&deviceDetailFormValues.modemType==='Cellular';
                 const invalidBattery=deviceDetailFormValues.powerInput==='Battery'&&type!=='IP Phone'&&!deviceTypeProfiles[type]?.battery;
@@ -10001,6 +10019,7 @@ function openIpModal(ip) {
                 [...mount.options].filter(option=>option.value==='Rack Mounted').forEach(option=>option.remove());
                 if(!mount.value)mount.value=[...mount.options].find(option=>option.value&&!option.disabled)?.value||'';
             }
+            mount.dataset.selectedPlacement=mount.value;
             toggleDeviceMountType();
         }
         // Rearrange existing form nodes, without recreating inputs or changing saved data.
@@ -10667,6 +10686,7 @@ function openIpModal(ip) {
             const mountingSelect=document.getElementById('dev-mount-type');
             mountingSelect.dataset.automaticMounting=String(!device && (!draft || draft.automaticMounting===true));
             mountingSelect.dataset.wasVirtual=String(isExistingVirtual);
+            mountingSelect.dataset.selectedPlacement=mountingSelect.value;
             const dhcpControl=document.getElementById('dev-dhcp-assigned');
             dhcpControl.checked=(draft?.dhcpAssigned??device?.dhcpAssigned)===true;
             dhcpControl.addEventListener('change',()=>{
@@ -12482,6 +12502,11 @@ function openIpModal(ip) {
                     handleDeviceLocationSelectionChange(target);
                     break;
                 case 'device-mount-type-change':
+                    if(target.value!==target.dataset.selectedPlacement&&!confirmDevicePlacementRelease(target,target)){
+                        target.value=target.dataset.selectedPlacement;
+                        break;
+                    }
+                    target.dataset.selectedPlacement=target.value;
                     target.dataset.automaticMounting='false';
                     toggleDeviceMountType();
                     break;

@@ -57,6 +57,15 @@ async function checkHardware({page},capture=async()=>{}){
     await control(index,'ratedSpeed').fill(speed);
     if(index===1)await checkView('array-add',control(1,'controllerLabel'));
   }
+  await tab('general');
+  await form.locator('#dev-type').selectOption('__caffoot_builtin_tape_drive__');
+  await tab('hardware');
+  assert.equal(await method('Fibre Channel').isChecked(),false);
+  assert.equal(await rows.count(),0);
+  await tab('general');
+  await form.locator('#dev-type').selectOption('__caffoot_builtin_drive_array__');
+  await tab('hardware');
+  assert.equal(await control(2,'controllerLabel').inputValue(),'Controller 2');
   await method('Fibre Channel').press('Space');
   assert.ok(await method('Fibre Channel').isChecked());
   assert.equal(await method('Fibre Channel').getAttribute('aria-invalid'),'true');
@@ -200,7 +209,20 @@ async function checkConditionalHardware({page},capture=async()=>{}){
   await tab('hardware');
   await field('power-input').selectOption('Battery');
   await capture(page,'phone-power',field('power-input'),1440,'light');
-  assert.equal((await save('Office Phone')).mountType,'Not Applicable');
+  const phone=await save('Office Phone');
+  assert.equal(phone.mountType,'Not Applicable');
+  await page.evaluate(id=>openDeviceDetailView(id),phone.id);
+  await capture(page,'phone-overview',page.locator('#device-details-panel-overview'),1440,'light');
+  await page.locator('#device-details-tab-hardware').click();
+  await capture(page,'phone-hardware',page.getByText('Battery',{exact:true}).first(),1440,'light');
+  await close();
+  await add('Printer','Desk Printer');
+  await tab('hardware');
+  await field('printer-connection-method').selectOption('Wi-Fi');
+  await capture(page,'printer-direct',field('printer-connection-method'),1440,'light');
+  const printer=await save('Desk Printer');
+  assert.equal(printer.typeDetails.printerConnectionMethod,'Wi-Fi');
+  assert.ok(!printer.primaryIp);
   await add('__caffoot_builtin_modem__','Travel Modem');
   await field('modem-type').selectOption('Cellular');
   assert.equal(await mount.inputValue(),'Unknown');
@@ -245,7 +267,49 @@ async function checkConditionalHardware({page},capture=async()=>{}){
   assert.equal(await form.locator('[data-field="countAppliesTo"]').count(),0);
   await form.locator('[data-storage-port] [data-field="count"]').fill('1');
   await form.locator('[data-storage-port] [data-field="ratedSpeed"]').fill('6');
+  await capture(page,'tape-group',form.locator('[data-storage-port]'),1440,'light');
   assert.equal((await save('Archive Drive')).typeDetails.storagePortGroups.SAS[0].count,'1');
 }
-module.exports={checkHardware,checkConditionalHardware};
-if(require.main===module)run(checkHardware).then(()=>run(checkConditionalHardware));
+async function checkHostAndPlacement({page,context,address},capture=async()=>{}){
+  const session=await (await context.request.get(address+'/api/session')).json();
+  const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  const guests=['Server - Virtual','Desktop','Router','Firewall','NAS','Wireless LAN Controller'];
+  for(const [index,type] of guests.entries()){
+    const record={id:'guest-'+index,name:'Guest '+index,type,isVirtual:true,virtualHostId:'visual-device-0',
+      location:'Server Room',status:'Powered Off',mountType:'Not Applicable',primaryIp:'',typeDetails:{}};
+    const response=await context.request.post(address+'/api/devices/create',{headers,data:{record}});
+    assert.equal(response.status(),200,await response.text());
+  }
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>switchTab('devices'));
+  for(const [index,type] of guests.entries()){
+    await page.evaluate(id=>openDeviceDetailView(id),'guest-'+index);
+    const link=page.getByRole('button',{name:'View Host',exact:true});
+    assert.equal(await link.getAttribute('data-id'),'visual-device-0',type);
+    if(type==='Router')await capture(page,'router-host',link,1440,'light');
+    await link.click();
+    assert.match(await page.locator('#device-details-panel-overview').innerText(),/Hypervisor-01/);
+    await page.evaluate(()=>closeModal(true));
+  }
+  await page.evaluate(()=>openDeviceModal('visual-device-0'));
+  const mount=page.locator('#dev-mount-type');
+  await mount.waitFor();
+  for(const release of [false,true]){
+    const dialog=page.waitForEvent('dialog').then(async prompt=>{
+      assert.match(prompt.message(),/Release the rack or shelf/);
+      await (release?prompt.accept():prompt.dismiss());
+    });
+    await mount.selectOption('Unknown');
+    await dialog;
+    assert.equal(await mount.inputValue(),release?'Unknown':'Rack Mounted');
+    assert.equal((await state(page)).devices.find(row=>row.id==='visual-device-0').rackId,'rack-0');
+  }
+  await page.locator('button[form="device-editor-form"][type="submit"]').click();
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  const host=(await state(page)).devices.find(row=>row.id==='visual-device-0');
+  assert.equal(host.mountType,'Unknown');
+  assert.ok(!host.rackId);
+}
+module.exports={checkHardware,checkConditionalHardware,checkHostAndPlacement};
+if(require.main===module)run(checkHardware).then(()=>run(checkConditionalHardware)).then(()=>run(checkHostAndPlacement));
