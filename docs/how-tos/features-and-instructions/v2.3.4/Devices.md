@@ -21,13 +21,13 @@ Choose the **Device Type** that matches your equipment, such as a server, switch
 ## Find Equipment And Understand Your Inventory
 
 1. Open **IT → Devices**. If the IT group is collapsed, expand it. Devices must be enabled and your account must have Devices Read.
-2. Choose **Device Inventory** to see the list. **Search Devices** includes names, IP addresses, models, serial numbers and locations. **Device Type** lists the displayed names alphabetically, with **All Types** first. Combine **Device Type**, **Device Status** and **Location** with **Network Assignment** and **Mounting** under **More Filters**. The **More Filters** button shows how many of those filters are active. You can remove a filter without reopening the panel. **Clear All** clears the search, visible filters and linked filters, remembers All Devices, and preserves the current sorting.
+2. Choose **Device Inventory** to see the list. **Search Devices** includes names, IP addresses, models, serial numbers and locations. **Device Type** lists the displayed names alphabetically, with **All Types** first. Combine **Device Type**, **Device Status** and **Location** with **Network Assignment** and **Placement** under **More Filters**. The **More Filters** button shows how many of those filters are active. You can remove a filter without reopening the panel. **Clear All** clears the search, visible filters and linked filters, remembers All Devices, and preserves the current sorting.
 3. Use **Sort By** to order the results. Read the **Name**, **Type**, **Location Area**, **Primary IP**, **Status** and **Hardware** columns to identify the record before selecting **Details**.
 4. Open **Overview** for the **Devices Dashboard**, including saved hardware, operating systems, software and data completeness. Under **Data Quality**, **Inventory Completeness** shows records with missing information. Select a count to see those records in Device Inventory. See [Review Documentation Gaps](#review-documentation-gaps).
 
 For example, filter by location and device type to find the switch in a fictional Training Room. If it does not appear, clear filters and check access before creating another record. The inventory is based on recorded information, not a live network discovery scan.
 
-![Device Inventory with More Filters collapsed and removable buttons for Assigned and Not In Rack.](../v2.3.2/screenshots/device-inventory-collapsed-filters-desktop-light.png)
+![Device Inventory with More Filters collapsed and removable buttons for Assigned and Not In Rack.](screenshots/inventory-placement-filter.png)
 
 *Both selections still apply while More Filters is collapsed. Select either button to remove that filter alone.*
 
@@ -52,7 +52,7 @@ You need Devices Read to inspect documentation gaps. Devices Edit is required to
 
 **Device Type Not Recorded** means the type is blank or Unknown. Custom types count as recorded. **Location Not Established** means there is no meaningful own location and no known location from the actual rack, rack shelf or eligible physical VM host, including that host's rack. Mobile Working counts as a recorded location. Blank, Unknown and historical Blank/Racked placeholders do not. A restricted inheritance source does not cause a location warning or a claim that the record is complete. Ask someone with appropriate access to check the source if needed.
 
-**Network Address Not Recorded** applies to Routers, Firewalls, Switches, Layer 3 Switches, Access Points, Wireless LAN Controllers, Print Servers, NAS and Servers when neither an effective address nor DHCP assignment is recorded. Printers, Scanners, UPS and PDU equipment are checked only with a recorded Ethernet, Wi-Fi, Fibre or Other connection, or actual address/DHCP evidence. Unused interfaces, network-card specifications and port counts do not establish a connection. Workstation PCs, Laptops, Tablets, Phone Systems, Tape Drives and custom types are not inferred to require an address.
+**Network Address Not Recorded** applies to Routers, Firewalls, Switches, Layer 3 Switches, Access Points, Wireless LAN Controllers, Print Servers, NAS and Servers when neither an effective address nor DHCP assignment is recorded. Printers, Scanners, UPS and PDU equipment are checked only with a recorded Ethernet, Wi-Fi, Fibre or Other connection, or actual address/DHCP evidence. Unused interfaces, network-card specifications and port counts do not establish a connection. Workstation PCs, Laptops, Tablets, IP Cameras, IP Phones, Phone Systems, Tape Drives and custom types are not inferred to require an address.
 
 Any recorded valid effective IPv4 or IPv6 address counts, including WAN upstream and interface-local addresses. A DHCP assignment counts without a concrete IP. You do not need an address on every interface, a Primary IP, an IPAM subnet or DNS record merely to clear this reason. Serial number, manufacturer/model, warranty, notes and software remain optional.
 
@@ -105,20 +105,22 @@ Wait for a change in **Manage Views** to finish before you rename or delete anot
 
 Inactive accounts keep their preferences, which are usable again only after fresh authorised access. Renaming an account or changing its linked Staff record does not transfer them. Deleting an account removes its preferences; recreating the same username starts without the old views. Personal preferences are not inventory edits or operational audit events, and are not added to the legacy inventory export/import format or to provisional Portable JSON Export & Import.
 
-## Device Types And Mounting Defaults
+<a id="device-types-and-mounting-defaults"></a>
 
-In the physical Device Type picker in **Add Device** and **Edit Device**, selectable types are listed alphabetically by their displayed names, including available custom types. **Workstation PC** is the built-in Device Type formerly displayed as **Desktop**. **Free Standing** is the label for the old **Desktop** mounting method on existing records. Device Type describes what the equipment is; mounting describes how it is installed.
+## Device Types And Placement Defaults
+
+In the physical Device Type picker in **Add Device** and **Edit Device**, selectable types are listed alphabetically by their displayed names, including available custom types. **Workstation PC** is the built-in Device Type formerly displayed as **Desktop**. **Free Standing** is the label for the old **Desktop** placement on existing records. Device Type describes the equipment. Placement describes how it is installed.
 
 A user-created type with the same name appears as **Workstation PC (Custom)** so you can tell it apart from the built-in type. **(Custom)** is a display suffix, not part of the saved name. Existing Device records and custom type names are not automatically renamed or converted.
 
-With **Devices Edit**, open **Devices → Add Device** and choose the type. Review **General → Mounting & Rack Configuration** before saving. These are the starting choices for a new Device, not instructions for installing hardware.
+With **Devices Edit**, open **Devices → Add Device** and choose the type. Review **General → Placement & Location** before saving. These are the starting choices for a new Device, not instructions for installing hardware.
 
 | Device Type | Default | Other Choices |
 | --- | --- | --- |
 | Server | Rack Mounted | Floor Standing, On A Shelf, On A Desk, Unknown |
 | Workstation PC | On A Desk | Under A Desk, On A Shelf, Floor Standing, Unknown |
-| Laptop | No mounting selection | None |
-| Tablet | No mounting selection | None |
+| Laptop | No placement selection | None |
+| Tablet | No placement selection | None |
 | Switch | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted, Unknown |
 | Layer 3 Switch | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted, Unknown |
 | Router | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted, Unknown |
@@ -126,6 +128,8 @@ With **Devices Edit**, open **Devices → Add Device** and choose the type. Revi
 | NAS | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Floor Standing, Unknown |
 | Printer | On A Desk | On A Shelf, Floor Standing, Unknown |
 | Scanner | On A Desk | On A Shelf, Floor Standing, Unknown |
+| IP Camera | On A Desk | Ceiling Mounted, Wall Mounted, Pole Mounted |
+| IP Phone | On A Desk | Mobile |
 | Access Point | Ceiling Mounted | Wall Mounted, Pole Mounted, On A Desk, On A Shelf, Unknown |
 | Wireless LAN Controller | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted, Unknown |
 | PDU | Rack Mounted | Under A Desk, On A Desk, On A Shelf, Wall Mounted, Floor Standing, Unknown |
@@ -133,9 +137,37 @@ With **Devices Edit**, open **Devices → Add Device** and choose the type. Revi
 | Unknown or unrecognised custom type | Unknown | On A Desk, On A Shelf, Rack Mounted, Wall Mounted, Floor Standing |
 | Virtual Machine | Not Applicable | None |
 
-### Choosing A Mounting Method
+### Record An IP Camera Or IP Phone
 
-While the mounting choice is automatic, changing a Device Type updates its suggestion. A mounting method you deliberately select is retained when the form refreshes.
+With **Devices Edit**, open **IT → Devices → Device Inventory → Add Device**. On **General**, enter a unique Device Name, choose **Physical Device** and select **IP Camera** or **IP Phone**. Choose the actual **Location**, or **Unknown** if you need to check it. Under **Placement & Location**, check **Placement**. Both types start with **On A Desk**. Neither can be newly assigned to a rack or shelf.
+
+![Physical IP Camera in the Office with Pole Mounted selected under Placement & Location.](screenshots/camera-placement-1440-light.png)
+
+*For a camera on an outside pole, choose Pole Mounted. The location is recorded separately.*
+
+On **Hardware**, leave **Camera Type** blank if you do not know it. Choose **Bullet Camera**, **Dome Camera**, **Turret Camera** or **PTZ Camera** when known. An IP Phone has no camera or handset count field. Existing **Phone System** records keep their own details.
+
+![IP Camera Hardware with PTZ Camera and PoE selected and no network connection method selected.](screenshots/camera-hardware-1440-light.png)
+
+*This camera receives PoE. Choosing a power input does not create a power connection or allocate an address.*
+
+![IP Phone with Office as its location and Mobile as its placement.](screenshots/phone-placement-1440-light.png)
+
+*Choose Mobile for a portable handset. This does not change Location to Mobile Working or select Battery.*
+
+For either type, **Power Input** is optional. Choose **PoE**, **PoE+**, **PoE++**, **Passive PoE**, **DC Adapter**, **AC Mains** or **Other**. IP Phones also offer **Battery**. To find Battery with the keyboard, focus the Power Input selector, press Enter, type *Battery* and press Enter again.
+
+![IP Phone Hardware showing Battery in the Power Input selector.](screenshots/phone-hardware-1440-light.png)
+
+*Leave the selector blank if the power source is unknown. A new type has no assumed replacement lifespan.*
+
+Record only known connection details. Use **Networking** for addresses and check the subnet and VLAN before saving. Choose **Save Device** and reopen **Device Details** to check **Overview** and **Hardware**. To abandon a draft, choose **Cancel** and **Discard Changes** if prompted. If a type is missing, check the managed list for an archived, renamed or similarly named entry before creating anything. Upgrades retain existing names and settings. Review historical placements before changing them.
+
+<a id="choosing-a-mounting-method"></a>
+
+### Choosing A Placement
+
+While the placement choice is automatic, changing a Device Type updates its suggestion. A placement you deliberately select is retained when the form refreshes.
 
 If you change the type in a new Device and the choice is no longer suitable, the form uses the new type's default and clears the old unsaved rack placement.
 
@@ -145,15 +177,15 @@ If you change the type in a new Device and the choice is no longer suitable, the
 
 ### Editing Existing Devices
 
-Opening an existing Device keeps its recorded mounting, including previously saved Workstation PC **Free Standing** or **Wall Mounted**, Layer 3 Switch **Floor Standing**, and directly **Rack Mounted** printers and scanners.
+Opening an existing Device keeps its recorded placement, including previously saved Workstation PC **Free Standing** or **Wall Mounted**, Layer 3 Switch **Floor Standing**, and directly **Rack Mounted** printers and scanners.
 
 Existing directly mounted printers and scanners can be moved or removed with the appropriate permissions, but cannot be newly mounted directly in a rack.
 
-Removing one from the rack through Network Racks records **Unknown** rather than guessing its new mounting.
+Removing one from the rack through Network Racks records **Unknown** rather than guessing its new placement.
 
 ### Laptops And Tablets
 
-Laptops and tablets do not need a mounting choice. Choose a **Location** and record equipment assignments as usual. Previously recorded mounting information is retained.
+Laptops and tablets do not need a placement choice. Choose a **Location** and record equipment assignments as usual. Previously recorded placement information is retained.
 
 Choose **Mobile Working** in **Location** on **General** if equipment is used away from a fixed location. This optional shared location is offered on new installations, after upgrading and after a Clean Start. Existing devices keep their locations. Use the usual Locations manager to rename it or remove it when unused; restarting the application does not recreate a deleted location. If a legacy import does not contain Mobile Working, you can add it through the usual Add Location control.
 
@@ -165,43 +197,46 @@ Previously recorded direct rack placements can be managed through Network Racks 
 
 ### Duplicating Devices
 
-**Duplicate → Single Device** keeps a current mounting choice and starts with the Device Type’s default if the original uses a retired value.
+**Duplicate → Single Device** keeps a current placement choice and starts with the Device Type’s default if the original uses a retired value.
 
 - When you choose **Single Device** for a directly rack-mounted printer or scanner, the new Device starts with **On A Desk** and no rack placement.
 - For an unlinked **Tabletop / Shelf Mounted** Device, the new Device starts with the current default.
-- If the source Device is linked to a rack shelf, the new Device keeps the shelf association, except for laptops and tablets.
+- If the source Device is linked to a rack shelf, the new Device keeps the shelf association, except for laptops, tablets, IP Cameras and IP Phones.
+- Both **Single Device** and **Multiple Devices** retain Mobile on IP Phones and copy supported Camera Type and Power Input values. Give each copy a unique name and review its addresses separately.
 - New or duplicated laptops and tablets have no rack or shelf association.
 - Virtual Machines retain **Not Applicable**.
 
-Check or change the new Device’s mounting before selecting **Save Device**. The original Device keeps its recorded mounting.
+Check or change the new Device’s placement before selecting **Save Device**. The original Device keeps its recorded placement.
 
 ### Network Racks And Virtual Machines
 
 If Network Racks is disabled, the form hides **Rack Mounted** and uses the first available choice if needed.
 
-New VMs do not show physical mounting controls.
+New VMs do not show physical placement controls.
 
 ### Create A Rack Without Losing Your Device Draft
 
 You need **Devices Edit** and **Racks Edit**, with both features enabled. Check whether the rack already exists before you add it.
 
-1. In **General → Mounting & Rack Configuration**, choose **Rack Mounted**. If the rack is missing, select **+ Create Network Rack**.
+1. In **General → Placement & Location**, choose **Rack Mounted**. If the rack is missing, select **+ Create Network Rack**.
 2. [Enter the rack details](Racks.md#worked-example-create-a-training-rack) and select **Save Rack**. If the form reports an error, correct it there. To return without creating a rack, select **Cancel** and confirm discarding any unwanted rack edits if prompted.
 3. Check the Device draft when it reopens. After a successful save, the new rack is selected. Check the location, face and position before you select **Save Device**.
 
 The rack and Device save separately. If you cancel the Device draft, the saved rack stays in **Network Racks**.
 
-### Read Historical Mounting Values
+<a id="read-historical-mounting-values"></a>
+
+### Read Historical Placement Values
 
 - **Under-Desk Mounted** now appears as **Under A Desk**, and **Tower / Floor Standing** appears as **Floor Standing**. The saved legacy values are not automatically rewritten.
 - A historical **Tabletop / Shelf Mounted** record linked to a rack shelf, or a record already saved as **Shelf Mounted**, appears as **On A Shelf**. An old **Tabletop / Shelf Mounted** record with no shelf link keeps its original wording. The application cannot tell whether the item was on a desk or a shelf; change it only after checking where it really is.
-- **Mobile** and **Tower / Floor Standing** are not offered as separate choices for new Devices. **Not Applicable** is recorded for new VMs, laptops and tablets. An existing recognised historical selection can be retained when editing. Older wording can still appear in exports and historical audit entries.
+- Only IP Phones offer **Mobile** when creating a Device. **Tower / Floor Standing** is a historical value. **Not Applicable** is recorded for new VMs, laptops and tablets. An existing recognised historical selection can be retained when editing. Older wording can still appear in exports and historical audit entries.
 
 ### Keep A Matching Backup Before An Upgrade
 
-**On A Desk** adds a new saved mounting value that v2.2.2 does not recognise. Before upgrading, follow the [complete stopped-volume backup procedure](Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation). To roll back, restore the full pre-upgrade snapshot with the exact image and deployment settings that wrote it. Do not point an older image at data written by a newer version. Changes made after the snapshot will not be in the restored copy.
+**On A Desk** adds a new saved placement value that v2.2.2 does not recognise. Before upgrading, follow the [complete stopped-volume backup procedure](Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation). To roll back, restore the full pre-upgrade snapshot with the exact image and deployment settings that wrote it. Do not point an older image at data written by a newer version. Changes made after the snapshot will not be in the restored copy.
 
-The supported **v1.3.3 JSON import** retains its existing review and validation steps. If asked to correct a legacy Access Point mounting, review and select the actual mounting before confirming. Inventory JSON is not a complete Docker backup or recovery method.
+The supported **v1.3.3 JSON import** retains its existing review and validation steps. If asked to correct a legacy Access Point placement, review and select the actual placement before confirming. Inventory JSON is not a complete Docker backup or recovery method.
 
 ## Prepare Before You Add A Device
 
@@ -221,7 +256,7 @@ Imagine recording *lab-switch-01*, a fictional switch. The example assumes an IP
 2. Enter a unique **Device Name**, such as *lab-switch-01*. On **General**, select the physical deployment and supported device type under **Device Identity**. The new record starts **Active**; an existing record offers **Device Status** (Active, Maintenance or Retired).
 3. On **Hardware**, under **Hardware & Lifecycle**, supply the manufacturer, model and **Serial Number** if known (optional). **Manage Hardware Catalogue** maintains reusable manufacturer/model suggestions.
 4. Record any other relevant fields for this Device Type under **Hardware → Hardware & Lifecycle**. Use **Software & Firmware** for installed software and, for applicable server types, server services.
-5. On **General**, choose **Location** under **Device Identity**. Select **Unknown** if you do not yet know where the Device is located. Then choose **Device Mounting** under **Mounting & Rack Configuration**. For rack-mounted equipment, select the rack, **Face**, **Start U** and **U Height**. Choose a position with enough free rack units (U) for the entire Device.
+5. On **General**, choose **Location** under **Device Identity**. Select **Unknown** if you do not yet know where the Device is located. Then choose **Placement** under **Placement & Location**. For rack-mounted equipment, select the rack, **Face**, **Start U** and **U Height**. Choose a position with enough free rack units (U) for the entire Device.
 6. Under **Networking → Network Identity**, select **Lab Network — 192.0.2.0/24** and choose an available IP or enter it in **IP Address**. For this example use `192.0.2.10`. If the subnet isn't listed, use **Show All Networks**, or clear **Filter By IP Address Block (Optional)** with **All Address Blocks / Standalone Subnets**. A standalone subnet works without a block. If the subnet still isn't listed, ask an authorised editor to check or [create it in IPAM](IPAM.md#worked-example--add-one-subnet); don't select an unrelated subnet. The VLAN comes from the chosen subnet.
 7. Optionally enter **Notes**, then select **Save Device**. To abandon a new record, select **Cancel**; if prompted choose **Discard Changes**, or **Keep Editing** to return to your draft.
 8. Reopen the saved record and check the name, hardware, network details and location. In IPAM and Racks, verify the related records where applicable.
@@ -302,7 +337,7 @@ The **Details** action opens the read-only Device view. Opening and viewing a De
 | Hardware | Physical equipment hardware, including manufacturer/model/serial and relevant lifecycle details. Not shown for a virtual server. |
 | Network | Recorded IP and permitted network relationships, including explicit basic-IP linking when eligible. |
 | Software | Recorded platform, software and applicable server services. |
-| Location | Recorded mounting/location and permitted Rack or shelf information. |
+| Location | Recorded placement, location and permitted Rack or shelf information. |
 | Assigned To | Physical Devices only: current custody and relevant assignment information, subject to access. Virtual machines do not show this tab. |
 | Associated Equipment | Explicitly associated accessories where authorised. |
 | Virtual Machines | Recorded hosted guests for relevant physical servers. |
@@ -311,11 +346,11 @@ The **Details** action opens the read-only Device view. Opening and viewing a De
 
 Available tabs and fields depend on type, recorded information, enabled features and effective access. Virtual machines do not have an **Assigned To** tab in Device Details because they cannot be physically allocated. Other applicable Device Details tabs remain available according to the existing permissions and feature settings. Physical Devices retain the Assigned To tab, including any saved assignment history. See the [virtual and physical Device examples](Device-Assignments-and-My-Equipment.md#choose-the-correct-workflow) and [desktop navigation guidance](README.md#move-around-the-application). Missing related data is not proof that no relationship exists. **My Equipment** is a separate restricted employee view, not an alternative route into the IT Device Inventory.
 
-![Read-only Device Details Overview for a fictional mounted switch, showing its active status, primary IP address and rack.](../v2.3.3/screenshots/device-details-overview-read.png)
+![Device Details for the Reception handset showing its type and placement.](screenshots/phone-overview.png)
 
-*The saved switch Overview with Devices Read and Racks Read. No editing controls are available.*
+*Overview shows the saved handset. Edit and Duplicate require Devices Edit.*
 
-![Read-only Device Details Hardware tab for Workshop Switch showing Manufacturer, Model and Serial Number.](../v2.3.3/screenshots/device-details-hardware-read-current.png)
+![The Reception handset Hardware tab showing Mobile and Battery.](screenshots/phone-details.png)
 
 *Hardware Details shows the recorded values. Caffoot Lite does not discover the specification from the equipment.*
 
@@ -346,9 +381,9 @@ If your edit is no longer current, including after a server restart or restore, 
 
 A recorded assignment or stock unit protects the Device's type and physical/virtual identity even when related features are hidden. If the server refuses a change to that identity, keep the original identity and edit only permitted fields. Do not create another Device to conceal its history.
 
-![Edit Device General tab for fictional Hypervisor-01, showing its identity, This Physical Server Hosts Virtual Machines, Hypervisor Software/OS, Location, Active status and the start of Mounting & Rack Configuration.](../v2.3.2/screenshots/physical-server-general-desktop-light.png)
+![Edit Device General tab for fictional Hypervisor-01, showing its identity, This Physical Server Hosts Virtual Machines, Hypervisor Software/OS, Location, Active status and the start of Placement & Location.](screenshots/server-placement.png)
 
-*General keeps identity, location and status together. Hosting and mounting controls appear where they apply.*
+*General keeps identity, location and status together. Hosting and placement controls appear where they apply.*
 
 ![Physical Server Hardware with Boot Storage below the Memory fields and four drive specifications on one row.](../v2.3.2/screenshots/device-hardware-catalogue-and-boot-storage-desktop-light.png)
 
@@ -358,7 +393,7 @@ A recorded assignment or stock unit protects the Device's type and physical/virt
 
 You need Devices Edit. In **Device Details**, select **Duplicate**, then choose **Single Device** or **Multiple Devices**. Both create new inventory identities; neither reissues equipment, transfers custody or changes the source. Rack placement and managed address changes also require the existing Racks/IPAM permissions.
 
-![The Duplicate action in Device Details offers Single Device and Multiple Devices without opening another dialog.](../v2.3.2/screenshots/device-details-duplicate-actions-desktop-light.png)
+![The Duplicate action in Device Details offers Single Device and Multiple Devices without opening another dialog.](screenshots/phone-duplicate-actions.png)
 
 *Choose **Single Device** or **Multiple Devices** below **Duplicate**. Opening the choices creates no records.*
 
@@ -375,13 +410,13 @@ Choose **Single Device** to use the established full Device editor. Supply a uni
 1. Choose **Multiple Devices**. Read the source name and **Shared Specifications**. These are read-only: type, applicable hardware/software, storage, interfaces and active VM drives come from the source. Correct shared specifications in the source's ordinary editor before starting again if needed.
 2. Enter **Number Of Duplicated Devices Required**, a whole number from 1 to 50. It starts at 1. Choose **Review Devices** to open that many rows. No records have been created.
 3. Enter each required **Device Name**, optional **Serial Number** and **Location**. The fields share one row on a wide screen and stack on a narrow one. Names and supplied nonblank serials must be different within the batch and from saved Devices, ignoring surrounding spaces and case. Blank serials remain optional. These checks apply to **Multiple Devices**. They do not change ordinary editing or **Single Device** duplication.
-4. Open **Device 1 Details**, **Device 2 Details** and so on for each row’s conditional fields. Choose an allowed **Mounting Method**. For rack-mounted rows, choose the rack, face and **U Height** first, then select an available **Start U**. For a vertical PDU, also choose its side rail and vertical span. If the selected position becomes unavailable, choose another before reviewing. Shelf-mounted rows need an actual shelf. Source rack/shelf/face/U/rail placement is never preselected. Rows are checked against saved occupants and each other.
+4. Open **Device 1 Details**, **Device 2 Details** and so on for each row’s conditional fields. Choose an allowed **Placement**. For rack-mounted rows, choose the rack, face and **U Height** first, then select an available **Start U**. For a vertical PDU, also choose its side rail and vertical span. If the selected position becomes unavailable, choose another before reviewing. Shelf-mounted rows need an actual shelf. Source rack/shelf/face/U/rail placement is never preselected. Rows are checked against saved occupants and each other.
 5. Each VM row requires an explicit **Device Status** of **Powered On** or **Powered Off**, initially unselected. Review its eligible **Physical Hypervisor Host**. Power is not inferred from the host or copied from the source. New physical Devices start **Active**. VM rows cannot receive physical rack placement.
 6. For one managed IPv4 address, select **Subnet** in the row’s details. Use **Choose An Available IP Address** or enter **Primary IP** yourself. Suggestions exclude addresses already saved or entered for another row. Selecting a suggestion fills the draft only; it does not reserve an address. Use **Add IP Address** for additional addresses or to record an ordinary address when the source has named interfaces. For an additional managed address, select **Managed Subnet**. Choose **DHCP Assigned** only if known. The existing address review safeguards apply. Shared named interface specifications and Hardware Port Groups remain read-only; groups do not require an IP address or a named interface. Source addresses, MAC, DHCP/subnet selection and WAN/provider/circuit details are not copied. An address is optional for an otherwise valid new Device.
 7. Choose **Review Devices** again. Correct any highlighted fields; feedback remains beside each invalid field until corrected or checked again, including when you edit a different row. Check every new name, location, status, host, placement and address, and the total. **Back** returns to the rows with drafts retained; a further Back returns to the number choice. Reducing the count omits later rows from creation. Only **Create Devices** saves the confirmed batch.
 8. Choose **Create Devices**. Caffoot Lite saves all the Devices, their related records and their audit history together. If any row fails, nothing in the batch is saved. Your names, serial numbers and other draft entries remain available. Read the error, correct it and review again. If a historical specification is invalid for a new Device, correct it in the source's normal editor before copying.
 
-![Training Switch A at U3 in Rack A, with 39 available starting positions shown beside Start U and the Management subnet selected.](screenshots/multiple-device-duplicate-rack-position-desktop-light.png)
+![Training Switch B showing Rack Mounted placement, Rack A and 38 available starting positions.](screenshots/switch-copy-placement.png)
 
 *Training Switch A occupies one unit. When you choose a position for Training Switch B, the list excludes U3 on the same rack face.*
 
@@ -395,11 +430,11 @@ If the source changes or is deleted while you are reviewing **Multiple Devices**
 2. Choose **Reload Source** to retrieve the current source. If the source is no longer available, choose **Cancel**. Confirm discarding unsaved changes if prompted.
 3. When the rows return, check **Shared Specifications** and your retained entries. If **Network Inputs Need Review** appears, re-enter any applicable details in that row. Choose **Review Devices**, then **Create Devices** only when everything is correct.
 
-![Duplicate Multiple Devices confirmation shows a source change rejection with Back and Create Devices unavailable and Reload Source beside them.](screenshots/multiple-device-duplication-reload-source-desktop-light.png)
+![Duplicate Multiple Devices confirmation shows a source change rejection with Back and Create Devices unavailable and Reload Source beside them.](screenshots/phone-copy-source-changed.png)
 
-*In this example, a software catalogue change made the shared specifications out of date while two new VMs were being reviewed. Create Devices was rejected. Reload Source appears at the bottom of the dialogue; your entries remain but must be reviewed again.*
+*In this example, the source phone’s model changed while two new phones were being reviewed. Create Devices was rejected. Reload Source appears at the bottom of the dialogue; your entries remain but must be reviewed again.*
 
-<!-- Screenshot provenance: application revision 60ea863da080a1952e77c987af0c846e70eb2605, isolated fictional inventory, Chromium 151.0.7922.34, 1440 × 950 desktop Light Mode, 24 December 2026. Actual HTTP 409 after software catalogue applicability changed while two new VMs were awaiting confirmation. -->
+<!-- IP Camera, IP Phone, placement and duplication examples captured from 2ff7baa531469105f9be365e3c09a4b7294ea315 in Chromium 156 at 1440 × 950, Light Mode, using isolated fictional records. -->
 
 Compatible per-row addresses, MAC addresses, DHCP choices and WAN inputs remain. If an interface specification changes, **Network Inputs Need Review** shows the previous inputs using the same address and WAN terms as the editor. The inputs are not applied to changed interfaces. Review and re-enter the applicable inputs in that row’s details. Address approvals are checked again before final confirmation.
 
@@ -486,7 +521,7 @@ When you change one recorded **Hypervisor Software/OS** product to another on a 
 
 When disabling hosting or retiring a host, each current guest must be reassigned to a different eligible host. If none is available, the action is blocked. **Keep Editing** cancels that review. Follow [Remove Hosting, Retire Or Delete A Host](#remove-hosting-retire-or-delete-a-host) for the full procedure. These are inventory changes, not physical VM migration or a change to the guest OS.
 
-For a VM, choose its purpose, physical host and virtual allocations on **General**. Physical mounting and Hardware controls are hidden. Type-specific choices and saved host relationships remain protected.
+For a VM, choose its purpose, physical host and virtual allocations on **General**. Physical placement and Hardware controls are hidden. Type-specific choices and saved host relationships remain protected.
 
 **Notes** fills the available form space automatically and keeps all existing formatting/Preview actions. Short windows scroll within the editor while the footer stays accessible. Field or group errors appear beside the affected control. The editor reveals the relevant tab and moves focus to the invalid control. A problem affecting the whole record is shown once as a form-level message. A duplicate needs a unique Device name. An IP address is optional, but it must be unique if you enter one. The original Device is unchanged.
 
@@ -537,9 +572,9 @@ For example, on a training Server, add **Fictional Baseline Monitor** with **Ser
 
 The following workflows depend on the relevant enabled sections and Edit access. Rack operations need Network Racks and Racks Edit; related Device changes need Devices Edit.
 
-For physical **On A Shelf** equipment, open **General → Mounting & Rack Configuration**. Leaving **Rack (Optional)** empty records no rack association. Selecting a rack requires an actual **Rack Shelf** in that rack. **+ Add Rack Shelf** opens the existing Horizontal Accessory editor and returns to your Device draft. A successfully saved shelf remains in inventory even if you cancel the Device draft. The device uses the shelf's current location without occupying another U. Details shows the rack, current shelf U and face. Single Device duplication can retain the shelf association while requiring a new identity and a unique address if supplied; check the actual location before saving.
+For physical **On A Shelf** equipment, open **General → Placement & Location**. Leaving **Rack (Optional)** empty records no rack association. Selecting a rack requires an actual **Rack Shelf** in that rack. **+ Add Rack Shelf** opens the existing Horizontal Accessory editor and returns to your Device draft. A successfully saved shelf remains in inventory even if you cancel the Device draft. The device uses the shelf's current location without occupying another U. Details shows the rack, current shelf U and face. Single Device duplication can retain the shelf association while requiring a new identity and a unique address if supplied; check the actual location before saving.
 
-Removing a shelf that holds devices requires an explicit choice for each device: another shelf, a newly created replacement, or **Retired**. Retirement keeps the record and clears its active rack/shelf association; history retains the former location. All reviewed changes save together or none do. Any active edit reservation on an affected Device prevents the operation, including an edit in another window using your account. Finish the edit or wait for expiry, then review the shelf again. Devices and Racks edit access are required.
+When removing a shelf that holds devices, choose another shelf, a newly created replacement or **Retired** for each device. A historical IP Camera or IP Phone cannot move to another shelf. First save an allowed placement in Devices if the equipment is staying in service. Retirement keeps the record and clears its active rack/shelf association; history retains the former location. All reviewed changes save together or none do. Any active edit reservation on an affected Device prevents the operation, including an edit in another window using your account. Finish the edit or wait for expiry, then review the shelf again. Devices and Racks edit access are required.
 
 OS/version lists are offline suggestions, with **Custom / Other** for saved or unlisted values. Ubuntu Server offers LTS releases; desktop Ubuntu also offers interim releases. pfSense and OPNsense editions have separate release lists. Installed Software suggestions depend on this device's type and OS, including a VM's own guest OS. Check actual package availability for its edition, release and model; a suggestion does not mean it is installed or supported everywhere.
 
@@ -594,7 +629,7 @@ This does not enter or move a Primary IP, create a network interface, or change 
 
 Power over Ethernet (**PoE**) lets a network port supply power to compatible equipment through its network cable. Here PoE means **power supplied by the ports (output)**, not power received by the Router, Firewall or Switch itself. These fields document known physical hardware capability; they do not configure equipment, discover connected equipment or measure power use.
 
-Before starting, enable Devices and obtain **Devices Edit** to add, duplicate or edit a Device. **Devices Read** is enough to view saved information. Existing Rack/IPAM permissions still apply to any mounting or address changes made in the same form.
+Before starting, enable Devices and obtain **Devices Edit** to add, duplicate or edit a Device. **Devices Read** is enough to view saved information. Existing Rack/IPAM permissions still apply to any placement or address changes made in the same form.
 
 1. Open **Devices → Add Device**, or open an existing Device's **Details → Edit Device**. For a new physical Device, choose **Switch**, **Layer 3 Switch**, **Router** or **Firewall** on **General**. Existing Devices keep their protected type.
 2. Open **Hardware**. Record **Number Of Ports** if known. Enter the actual total as a positive whole number, for example 10. Count physical Ethernet ports, including Ethernet SFP ports; count a shared combo port only once. Exclude console and USB. A previously recorded nonstandard total is preserved; leave the total blank if unknown.
@@ -746,8 +781,8 @@ For example, a returned laptop retains the original Device identity and its prev
 
 | Problem | Check |
 | --- | --- |
-| Cannot add a Device | Check that Devices is enabled, you have Devices Edit, and that you have completed MFA. Enter the required name, type, location and applicable mounting details. A managed address needs IPAM Edit; the address itself is optional. |
-| Cannot mount | Check that the rack exists, you have Racks Edit, the mounting type and height are valid, and there is enough free space on the selected face. |
+| Cannot add a Device | Check that Devices is enabled, you have Devices Edit, and that you have completed MFA. Enter the required name, type, location and applicable placement details. A managed address needs IPAM Edit; the address itself is optional. |
+| Cannot mount | Check that the rack exists, you have Racks Edit, the placement and height are valid, and there is enough free space on the selected face. |
 | Can't edit IP or rack fields | Check whether the address is managed and whether the related feature is enabled and grants Edit. Protected hidden relationships remain saved. |
 | Edit refused | Check for an active Device edit, including your other window; if the edit is no longer current, reopen the saved Device. Confirm your edit permission and MFA. |
 | Save refused | Read the message to find out whether a field, another user's edit, or a linked record prevents the save. For example, correct a duplicate address or choose a free rack position before trying again. |

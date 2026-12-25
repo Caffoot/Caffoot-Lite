@@ -4,6 +4,8 @@
 
 ## Changes
 
+- Record [IP Cameras and IP Phones](../../how-tos/features-and-instructions/v2.3.4/Devices.md#record-an-ip-camera-or-ip-phone) in Devices. Choose a camera type or record the power input when known. IP Phones support Mobile and optional Battery power. The existing field is now called **Placement**. Saved values and Phone System records stay intact.
+
 - Choosing a different section from the main menu now opens it at the top. You can see the heading without scrolling back up.
 
 - **IT Assets:** A rejected receipt date now identifies the Date Received field. Direct Device reassignment also identifies a rejected Date Reassigned field. Correct the date and retry without re-entering the other details. No rejected action changes stock or its history.

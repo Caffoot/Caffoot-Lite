@@ -104,7 +104,7 @@ With a 90-day warranty warning, a warranty expiring in exactly 90 days appears u
 | 4 years | Tablet |
 | 5 years | Server, Firewall, NAS, Printer, Scanner, Access Point, UPS |
 | 7 years | Switch, Layer 3 Switch, Router, Wireless LAN Controller, PDU |
-| Blank | Unknown and custom types |
+| Blank | IP Camera, IP Phone, Unknown and custom types |
 
 **Example.** Set Warranty Expiry to 30 days and Planned Replacement to 90 days. Clear the custom Test Equipment lifespan if the team plans those replacements individually. Existing manual dates remain available for those Devices.
 

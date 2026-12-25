@@ -1166,7 +1166,7 @@ Use the current module links for [interface validation](#backendnetwork_interfac
 | [backend/deployment_settings.py](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/backend/deployment_settings.py) | 1 |
 | [backend/device_addresses.py](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/backend/device_addresses.py) | 6 |
 | [backend/device_assignments.py](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/backend/device_assignments.py) | 9 |
-| [backend/device_catalogue.py](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/backend/device_catalogue.py) | 1 |
+| [backend/device_catalogue.py](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/backend/device_catalogue.py) | 2 |
 | [backend/device_duplication.py](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/backend/device_duplication.py) | 12 |
 | [backend/device_edit_reservations.py](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/backend/device_edit_reservations.py) | 13 |
 | [backend/device_handovers.py](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/backend/device_handovers.py) | 4 |
@@ -1258,16 +1258,16 @@ Use the current module links for [interface validation](#backendnetwork_interfac
 | [backend/tls.py](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/backend/tls.py) | 5 |
 | [backend/virtual_drives.py](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/backend/virtual_drives.py) | 3 |
 | [interface/account-names.js](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/interface/account-names.js) | 1 |
-| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/interface/application.js) | 2816 |
+| [interface/application.js](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/interface/application.js) | 2824 |
 | [interface/email-templates.js](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/interface/email-templates.js) | 85 |
-| [interface/equipment.js](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/interface/equipment.js) | 104 |
+| [interface/equipment.js](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/interface/equipment.js) | 105 |
 | [interface/lifecycle.js](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/interface/lifecycle.js) | 44 |
-| [interface/loader.js](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/interface/loader.js) | 61 |
+| [interface/loader.js](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/interface/loader.js) | 71 |
 | [interface/service-desk.js](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/interface/service-desk.js) | 222 |
 | [interface/sign-in.js](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/interface/sign-in.js) | 39 |
-| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/interface/staff-directory.js) | 164 |
-| [interface/stock-intake.js](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/interface/stock-intake.js) | 254 |
-| [interface/suppliers.js](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/interface/suppliers.js) | 241 |
+| [interface/staff-directory.js](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/interface/staff-directory.js) | 165 |
+| [interface/stock-intake.js](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/interface/stock-intake.js) | 258 |
+| [interface/suppliers.js](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/interface/suppliers.js) | 242 |
 | [interface/uk-date-controls.js](https://github.com/Caffoot/Caffoot-Lite/blob/2ff7baa531469105f9be365e3c09a4b7294ea315/interface/uk-date-controls.js) | 45 |
 
 ## backend/access_point_review.py
