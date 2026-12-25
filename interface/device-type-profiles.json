@@ -1,0 +1,63 @@
+{
+  "__caffoot_builtin_access_control_controller__": {
+    "label": "Access Control Controller",
+    "placements": ["Wall Mounted", "DIN Rail Mounted", "Shelf Mounted", "Unknown"],
+    "fields": ["powerInput"]
+  },
+  "__caffoot_builtin_drive_array__": {
+    "label": "Drive Array",
+    "placements": ["Rack Mounted", "On A Desk", "Shelf Mounted", "Floor Standing", "Unknown"],
+    "fields": ["driveBayCount", "installedDriveCount", "controllerCount", "storage", "storageUnit", "storageType", "raid", "storageConnectionMethods"]
+  },
+  "__caffoot_builtin_environmental_sensor__": {
+    "label": "Environmental Sensor",
+    "placements": ["Unknown", "On A Desk", "Shelf Mounted", "Wall Mounted", "Ceiling Mounted", "Rack Mounted"],
+    "fields": ["sensorType", "powerInput"],
+    "battery": true
+  },
+  "__caffoot_builtin_ip_intercom__": {
+    "label": "IP Intercom",
+    "placements": ["Wall Mounted", "On A Desk", "Pole Mounted", "Unknown"],
+    "fields": ["powerInput"]
+  },
+  "__caffoot_builtin_media_converter__": {
+    "label": "Media Converter",
+    "placements": ["On A Desk", "Shelf Mounted", "DIN Rail Mounted", "Rack Mounted", "Wall Mounted", "Unknown"],
+    "fields": ["powerInput"]
+  },
+  "__caffoot_builtin_modem__": {
+    "label": "Modem",
+    "placements": ["On A Desk", "Shelf Mounted", "Wall Mounted", "Rack Mounted", "Unknown"],
+    "fields": ["modemType", "powerInput"]
+  },
+  "__caffoot_builtin_nvr__": {
+    "label": "NVR",
+    "placements": ["On A Desk", "Shelf Mounted", "Rack Mounted", "Unknown"],
+    "fields": ["cameraChannelCount", "storage", "storageUnit", "storageType", "raid", "driveCount", "portCount", "poeSupport", "poePortCount"]
+  },
+  "__caffoot_builtin_poe_injector__": {
+    "label": "PoE Injector",
+    "placements": ["Unknown", "On A Desk", "Shelf Mounted", "Rack Mounted", "Wall Mounted"],
+    "fields": ["poeChannelCount", "powerInputCount"]
+  },
+  "__caffoot_builtin_print_server__": {
+    "label": "Print Server",
+    "placements": ["On A Desk", "Shelf Mounted", "Floor Standing", "Rack Mounted", "Unknown"],
+    "fields": []
+  },
+  "__caffoot_builtin_tape_drive__": {
+    "label": "Tape Drive",
+    "placements": ["Unknown", "On A Desk", "Shelf Mounted", "Rack Mounted"],
+    "fields": ["tapeDriveType", "tapeSlotCount"]
+  },
+  "__caffoot_builtin_voip_gateway__": {
+    "label": "VoIP Gateway",
+    "placements": ["On A Desk", "Shelf Mounted", "Rack Mounted", "Wall Mounted", "Unknown"],
+    "fields": ["powerInput"]
+  },
+  "__caffoot_builtin_wireless_bridge__": {
+    "label": "Wireless Bridge",
+    "placements": ["Unknown", "Wall Mounted", "Pole Mounted", "On A Desk", "Shelf Mounted"],
+    "fields": ["powerInput"]
+  }
+}

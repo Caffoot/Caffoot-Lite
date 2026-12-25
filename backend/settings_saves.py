@@ -4,6 +4,9 @@ from .audit_events import attribute_event, audit_subject
 from datetime import datetime, timezone
 
 from .inventory import ReviewedInventoryConflict, SETTINGS, read_shared_location_names
+from .equipment_lifecycle import validate_device_type_name
+from .device_types import check_type_claims, type_references
+from .normalisation_pipeline import PUBLISHED_DEFAULTS
 from .permissions import can_access
 from .ticket_software import SOFTWARE_CATALOGUE, built_in_software_names
 
@@ -89,6 +92,25 @@ def save_inventory_setting(connection, account_id, key, value, *, expected=None,
         previous = json.loads(row[0]) if row else None
         if reviewed and key != "deviceLocations" and expected != previous:
             raise ReviewedInventoryConflict("This catalogue has changed. Review the latest entries before saving.")
+        if key == "deviceTypes":
+            # Older clients can append names. Changes to existing entries need
+            # the manager's reservation, dependency and confirmation checks.
+            names = previous if row else PUBLISHED_DEFAULTS['deviceTypes']
+            if not isinstance(value, list) or not all(isinstance(item, str) for item in value) or (
+                    any(item not in value for item in names) or len(set(value)) != len(value)):
+                raise ValueError("Use Manage Device Types to change existing entries.")
+            discovered = [name for name, in connection.execute(
+                "SELECT DISTINCT json_extract(record_json, '$.type') FROM inventory_devices") if name]
+            available = [*names, *discovered]
+            for name in value:
+                if name not in names:
+                    validate_device_type_name(name, available)
+                    available.append(name)
+        elif key in ("hardwareCatalogue", "hardwareSeedPreferences", "installedSoftware",
+                     "softwareTypeExclusions", "deviceTypeGraphics"):
+            registered = {name for name, in connection.execute(
+                "SELECT name FROM equipment_lifecycle_types WHERE name=original_name")}
+            check_type_claims(type_references({key: value}), registered)
         if key == "deviceLocations":
             # Older clients can add names, but cannot bypass dependency-aware rename/delete.
             names = read_shared_location_names(connection)

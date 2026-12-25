@@ -11,7 +11,8 @@ from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
 from backend.advanced_inventory_storage import active_records
 from backend.device_assignments import assign_devices, my_equipment, read_assignments
 from backend.collection_saves import change_ipam_subnet_and_vlan_records
-from backend.device_catalogue import change_device_catalogue
+from backend.device_catalogue import change_device_catalogue, seed_device_types
+from backend.device_types import PROFILES
 from backend.device_handovers import device_handover_context, reassign_device
 from backend.device_saves import DeviceIdentityConflict, create_device
 from backend.device_stock import device_stock_sources, register_stock_device, reissue_stock_device
@@ -232,13 +233,18 @@ class DeviceTests(unittest.TestCase):
 
     def test_optional_physical_hardware_preserves_history_and_rejects_invalid_saves(self):
         from backend.device_hardware import HARDWARE_CHOICES, HARDWARE_NUMBERS, POWER_INPUTS_BY_TYPE, validate_device_hardware
+        with self.database:
+            seed_device_types(self.database)
         fields = [*HARDWARE_CHOICES.items(), *(('powerInput', item) for item in POWER_INPUTS_BY_TYPE.items())]
         for key, (kind, choices) in fields:
+            subtype = {'scannerType': 'Handheld'} if key == 'scannerConnectionMethod' else {}
+            mount = 'Unknown' if kind in PROFILES else 'On A Desk'
             for index, value in enumerate(choices):
-                record = self.device(f'{kind}-{key}-{index}', type=kind, mountType='On A Desk', typeDetails={key:value, 'custom':'Retain'})
+                record = self.device(f'{kind}-{key}-{index}', type=kind, mountType=mount,
+                                     typeDetails={key:value, 'custom':'Retain', **subtype})
                 self.assertEqual(record['typeDetails'][key], value)
             for value in ('', None, True, 'Unexpected'):
-                self.reject_unchanged(ValueError, self.device, 'invalid-'+key, type=kind, mountType='On A Desk', typeDetails={key:value})
+                self.reject_unchanged(ValueError, self.device, 'invalid-'+key, type=kind, mountType=mount, typeDetails={key:value, **subtype})
             self.reject_unchanged(ValueError, self.device, 'unsupported-'+key, type='Desktop', typeDetails={key:choices[0]})
             old = dict(type=kind, typeDetails={key:'Historical custom value'})
             validate_device_hardware(dict(old, notes='Unrelated edit'), old)
@@ -596,39 +602,154 @@ with sqlite3.connect(values["path"]) as db:
         self.assertTrue(next(d for d in state['devices'] if d['id']=='unlinked')['dhcpAssigned'])
 
     def test_ip_device_types_and_existing_catalogues(self):
-        from backend.device_catalogue import seed_ip_device_types
         from backend.equipment_lifecycle import lifecycle_types
         from backend.normalisation_pipeline import PUBLISHED_DEFAULTS
 
-        seed_ip_device_types(self.database)
+        seed_device_types(self.database)
         before = list(self.database.iterdump())
-        seed_ip_device_types(self.database)
+        seed_device_types(self.database)
         self.assertEqual(before, list(self.database.iterdump()))
         for name in ('IP Phone', 'IP Camera'):
             self.assertNotIn(name, PUBLISHED_DEFAULTS['deviceTypes'])
             self.assertEqual(reconstruct_inventory(self.database)['deviceTypes'].count(name), 1)
             self.assertIsNone(next(row['years'] for row in lifecycle_types(self.database) if row['name'] == name))
         self.database.commit()
-        change_device_catalogue(self.database, self.owner, 'type', 'rename', 'IP Phone', 'Office Handset', [])
+        self.reject_unchanged(ValueError, change_device_catalogue, self.database, self.owner,
+                              'type', 'rename', 'IP Phone', 'Office Handset', [])
+        change_device_catalogue(self.database, self.owner, 'type', 'add', '', 'Handset', [])
+        change_device_catalogue(self.database, self.owner, 'type', 'rename', 'Handset', 'Office Handset', [])
         change_device_catalogue(self.database, self.owner, 'type', 'archive', 'IP Camera', '', [])
-        seed_ip_device_types(self.database)
+        seed_device_types(self.database)
         types = {row['name']: row for row in lifecycle_types(self.database)}
         self.assertIn('Office Handset', types)
-        self.assertNotIn('IP Phone', types)
+        self.assertIn('IP Phone', types)
+        self.assertNotIn('Handset', types)
         self.assertTrue(types['IP Camera']['archived'])
         self.reject_unchanged(ValueError, self.device, 'archived', type='IP Camera', mountType='On A Desk')
 
     def test_ip_catalogue_preserves_case_and_custom_settings(self):
-        from backend.device_catalogue import seed_ip_device_types
         self.database.execute("INSERT INTO inventory_settings VALUES('deviceTypes', ?)",
                               (json.dumps(['Phone System', 'ip phone', 'Custom']),))
         self.database.execute("INSERT INTO equipment_lifecycle_types(name,years,archived) VALUES('ip phone',8,1)")
-        seed_ip_device_types(self.database)
+        seed_device_types(self.database)
         self.assertEqual(reconstruct_inventory(self.database)['deviceTypes'],
-                         ['Phone System', 'ip phone', 'Custom', 'IP Camera'])
+                         ['Phone System', 'ip phone', 'Custom', 'IP Camera', *PROFILES])
         self.assertEqual(self.database.execute(
             "SELECT name,years,archived FROM equipment_lifecycle_types WHERE lower(name)='ip phone'"
         ).fetchall(), [('ip phone', 8, 1)])
+
+    def test_registered_and_manual_lifespans_are_independent(self):
+        from backend.device_catalogue import seed_device_types, change_device_catalogue
+        from backend.device_types import PROFILES
+        from backend.equipment_lifecycle import read_lifecycle_settings, save_lifecycle_settings
+        for name in ('NVR', 'nVr', 'Server', 'Workstation PC'):
+            self.database.execute('INSERT INTO equipment_lifecycle_types(name) VALUES(?)', (name,))
+        self.database.execute("INSERT INTO inventory_settings VALUES('deviceTypes',?)",
+                              (json.dumps(['NVR', 'nVr', 'Server', 'Workstation PC']),))
+        seed_device_types(self.database)
+        self.database.commit()
+        key = '__caffoot_builtin_nvr__'
+        settings = read_lifecycle_settings(self.database, self.owner)
+        years = {key: 6, 'NVR': 3, 'nVr': 4}
+        settings['types'] = [dict(name=row['name'], years=years.get(row['name'], row['years']))
+                             for row in settings['types']]
+        save_lifecycle_settings(self.database, self.owner, self.token, settings)
+        change_device_catalogue(self.database, self.owner, 'type', 'archive', 'NVR', '', [])
+        self.reject_unchanged(ValueError, self.device, 'forged', type='nvr')
+        for index, name in enumerate((key, 'nVr')):
+            self.device(str(index), type=name, mountType='On A Desk')
+        types = {row['name']: row for row in read_lifecycle_settings(self.database, self.owner)['types']}
+        self.assertEqual(types[key]['label'], 'NVR')
+        for name in ('NVR', 'nVr', 'Server', 'Workstation PC'):
+            self.assertEqual(types[name]['label'], name + ' (Manually Added)')
+        for name, value in years.items():
+            self.assertEqual(types[name]['years'], value)
+            self.assertEqual(types[name]['archived'], name == 'NVR')
+        for name in PROFILES.keys() - {key}:
+            self.assertIsNone(types[name]['years'])
+
+    def test_management_uses_origin_and_keeps_archive_separate(self):
+        from backend.equipment_lifecycle import device_type_availability, lifecycle_types
+        seed_device_types(self.database)
+        self.database.commit()
+        names = reconstruct_inventory(self.database)['deviceTypes']
+        self.assertEqual(len(set(names)), 31)
+        actions = device_type_availability(self.database)['actions']
+        self.assertNotIn('Server - Virtual', [row['name'] for row in lifecycle_types(self.database)])
+        for name in names:
+            with self.subTest(name=name):
+                self.assertFalse(actions[name]['canRenameOrDelete'])
+                for operation in ('rename', 'delete'):
+                    self.reject_unchanged(ValueError, change_device_catalogue, self.database, self.owner,
+                                          'type', operation, name, 'Other Type', [])
+                self.reject_unchanged(PermissionError, change_device_catalogue, self.database, 2,
+                                      'type', 'archive', name, '', [])
+                for operation in ('archive', 'unarchive'):
+                    args = (self.database, self.owner, 'type', operation, name, '', [])
+                    if name in ('Unknown', 'Server - Virtual'):
+                        self.assertFalse(actions[name]['canArchive'])
+                        self.reject_unchanged(ValueError, change_device_catalogue, *args)
+                    else:
+                        self.assertTrue(actions[name]['canArchive'])
+                        change_device_catalogue(*args)
+                        self.assertEqual(name in device_type_availability(self.database)['archived'],
+                                         operation == 'archive')
+        self.reject_unchanged(ValueError, save_inventory_setting, self.database, self.owner,
+                              'deviceTypes', names[:-1])
+        for key, profile in PROFILES.items():
+            self.reject_unchanged(ValueError, self.device, 'history',
+                                  previousTypeDetails=[{'type': key.upper(), 'details': {}}])
+            for name in (key.upper(), profile['label'].swapcase()):
+                self.reject_unchanged(ValueError, change_device_catalogue, self.database, self.owner,
+                                      'type', 'add', '', name, [])
+
+    def test_manual_type_reservations_rename_and_delete(self):
+        change_device_catalogue(self.database, self.owner, 'type', 'add', '', 'Recorder', [])
+        self.device('manual', type='Recorder')
+        self.reserve('manual')
+        for operation in ('rename', 'delete', 'archive'):
+            self.reject_unchanged(ValueError, change_device_catalogue, self.database, self.owner,
+                                  'type', operation, 'Recorder', 'Old Recorder', ['manual'])
+        with self.database:
+            self.database.execute("DELETE FROM device_edit_reservations")
+        for operation in ('archive', 'unarchive', 'rename'):
+            change_device_catalogue(self.database, self.owner, 'type', operation, 'Recorder', 'Old Recorder', ['manual'])
+        self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['type'], 'Old Recorder')
+        change_device_catalogue(self.database, self.owner, 'type', 'delete', 'Old Recorder', '', ['manual'])
+        self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['type'], 'Unknown')
+        self.assertNotIn('Old Recorder', reconstruct_inventory(self.database)['deviceTypes'])
+
+    def test_physical_profiles_and_incompatible_fields(self):
+        seed_device_types(self.database)
+        self.database.commit()
+        keys = {value['label']: key for key, value in PROFILES.items()}
+        for key, profile in PROFILES.items():
+            self.reject_unchanged(ValueError, self.device, 'virtual', type=key, isVirtual=True,
+                                  mountType='Unknown')
+            self.reject_unchanged(ValueError, self.device, 'wrong', type=key, mountType='Mobile')
+            for mount in profile['placements']:
+                if mount != 'Rack Mounted':
+                    self.device(key + mount, type=key, mountType=mount)
+        for label, details in (
+                ('Drive Array', dict(installedDriveCount=4, driveBayCount=3)),
+                ('Drive Array', dict(storageConnectionMethods=['SAS', 'SAS'])),
+                ('Drive Array', dict(storageConnectionMethods=['USB'])),
+                ('Drive Array', dict(controllerCount=0)), ('Drive Array', dict(installedDriveCount=-1)),
+                ('Drive Array', dict(raid='RAID 50')), ('Tape Drive', dict(tapeSlotCount=5)),
+                ('PoE Injector', dict(powerInputCount=0)), ('PoE Injector', dict(poeChannelCount=1.5)),
+                ('NVR', dict(cameraChannelCount=9007199254740992)),
+                ('NVR', dict(portCount=8, poeSupport='some', poePortCount=8)),
+                ('Modem', dict(modemType='Dial-up')), ('Wireless Bridge', dict(powerInput='Battery')),
+                ('Environmental Sensor', dict(sensorType='Noise')), ('Printer', dict(printerType='Laser')),
+                ('Scanner', dict(scannerType='Handheld', scannerDocumentSize='A4')),
+                ('Scanner', dict(scannerType='Portable', scannerConnectionMethod='USB'))):
+            with self.subTest(label=label, details=details):
+                self.reject_unchanged(ValueError, self.device, 'invalid', type=keys.get(label, label),
+                                      mountType='Unknown' if label != 'Scanner' else 'On A Desk', typeDetails=details)
+        for label in ('NVR', 'Modem', 'Tape Drive'):
+            self.device(label, type=label, mountType='Desktop')
+            self.reject_unchanged(ValueError, self.device, 'manual', type=label,
+                                  mountType='On A Desk', typeDetails={'cameraChannelCount': 4})
 
     def test_physical_ip_device_choices_and_historical_values(self):
         for placement, camera in zip(('On A Desk', 'Ceiling Mounted', 'Wall Mounted', 'Pole Mounted'),
@@ -1006,8 +1127,10 @@ with sqlite3.connect(values["path"]) as db:
                       mountType='Not Applicable', primaryIp='', location='Office', typeDetails={})
         payload = dict(operationId=uuid4().hex, stockItemId=receipt['stockItemId'],
                        version=source['version'], record=record)
-        for kind in ('IP Camera', 'IP Phone'):
-            incompatible = dict(record, type=kind, mountType='On A Desk')
+        with self.database:
+            seed_device_types(self.database)
+        for kind in ('IP Camera', 'IP Phone', *PROFILES):
+            incompatible = dict(record, type=kind, mountType='Unknown' if kind in PROFILES else 'On A Desk')
             self.reject_unchanged(ValueError, register_stock_device, self.database, self.owner, self.token,
                                   dict(payload, record=incompatible))
         for placement in (

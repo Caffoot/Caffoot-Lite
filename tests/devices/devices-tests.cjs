@@ -106,6 +106,157 @@ function editorLayout(required,extra={},edit=false) {
     }};
 }
 
+async function prepareManualRecorder({python,tmp}) {
+  python(`import sqlite3, sys, json
+from pathlib import Path
+with sqlite3.connect(Path(sys.argv[1]) / 'inventory.sqlite3') as db:
+    db.execute("UPDATE inventory_settings SET value_json=json_insert(value_json,'$[#]','NVR') WHERE key='deviceTypes'")
+    db.execute("INSERT INTO equipment_lifecycle_types(name,years) VALUES('NVR',3)")`,[tmp]);
+}
+
+// Exercise the shared controls and real saves with a disposable catalogue.
+async function checkPhysicalCatalogue({page}, capture=async()=>{}) {
+  await page.evaluate(()=>{switchTab('devices');openManageTypesModal();});
+  const manager=page.locator('.device-catalogue-manager');
+  const button=(action,name)=>manager.locator('[data-action="'+action+'"][data-name="'+name+'"]');
+  const profiles=require('../../interface/device-type-profiles.json');
+  for(const key of ['Unknown','Server - Virtual','IP Phone','Desktop',...Object.keys(profiles)]){
+    assert.ok(await button('rename-device-catalogue-entry',key).isDisabled());
+    assert.ok(await button('delete-device-type-or-location',key).isDisabled());
+    assert.equal(await button('change-device-type-availability',key).count(),['Unknown','Server - Virtual'].includes(key)?0:1);
+  }
+  const nvr='__caffoot_builtin_nvr__';
+  assert.doesNotMatch(await manager.innerText(),/__caffoot/);
+  await button('change-device-type-availability',nvr).click();
+  await manager.getByRole('button',{name:'Unarchive NVR',exact:true}).waitFor();
+  await manager.getByRole('button',{name:'Unarchive NVR',exact:true}).click();
+  await manager.getByRole('button',{name:'Archive NVR',exact:true}).waitFor();
+  assert.ok(await button('rename-device-catalogue-entry','NVR').isEnabled());
+  assert.ok(await button('delete-device-type-or-location','NVR').isEnabled());
+  await manager.locator('#device-catalogue-search-input').fill('NVR');
+  await manager.getByText('NVR (Manually Added)',{exact:true}).waitFor();
+  await capture(page,'device-types');
+  await page.evaluate(()=>closeModal(true));
+  const form=page.locator('#device-editor-form');
+  const save=async()=>{
+    await page.locator('button[form="device-editor-form"][type="submit"]').click();
+    await page.locator('#modal-container').waitFor({state:'hidden'});
+  };
+  await page.evaluate(()=>openDeviceModal());
+  await form.locator('#dev-type').selectOption({value:'NVR'});
+  assert.equal(await form.locator('#device-detail-camera-channel-count').count(),0);
+  await form.locator('#dev-name').fill('Legacy recorder');
+  await form.locator('#dev-location').selectOption('Office');
+  await save();
+  const choices={
+    'Environmental Sensor':['sensor-type','Temperature And Humidity'],
+    'Tape Drive':['tape-drive-type','Tape Library'],
+    Modem:['modem-type','Cellular'],Scanner:['scanner-type','Handheld'],Printer:['printer-type','Multifunction']
+  };
+  for(const [key,profile] of Object.entries({...profiles,Scanner:{label:'Scanner'},Printer:{label:'Printer'}})){
+    const name=profile.label;
+    await page.evaluate(()=>openDeviceModal());
+    await form.locator('#dev-name').fill('Office '+name);
+    await form.locator('#dev-location').selectOption('Office');
+    await form.locator('#dev-type').selectOption({value:key});
+    const placement=form.locator('#dev-mount-type');
+    if(profile.placements){
+      assert.equal(await placement.inputValue(),profile.placements[0],name);
+      assert.deepEqual(await placement.locator('option').evaluateAll(nodes=>nodes.map(n=>n.value).filter(Boolean)),profile.placements);
+    }
+    const control=id=>form.locator('#device-detail-'+id);
+    if(choices[name]){
+      const [id,value]=choices[name];
+      const field=control(id);
+      assert.equal(await field.inputValue(),'');
+      assert.equal(await field.locator('option:checked').innerText(),'Not Recorded');
+      assert.ok(await field.evaluate(node=>!!node.closest('.device-editor-identity-fields')));
+      await field.selectOption(value);
+      if(name==='Scanner'){
+        assert.equal(await placement.inputValue(),'Handheld');
+        assert.equal(await control('scanner-document-size').count(),0);
+        await capture(page,'handheld-scanner');
+      }
+    }
+    if(name==='Drive Array')await placement.selectOption('On A Desk');
+    await page.locator('#device-form-tab-hardware').click();
+    if(name==='Scanner')await control('scanner-connection-method').selectOption('USB');
+    if(name==='Environmental Sensor')await control('power-input').selectOption('Battery');
+    if(name==='Tape Drive')await control('tape-slot-count').fill('16');
+    if(name==='PoE Injector')await control('poe-channel-count').fill('4');
+    if(name==='NVR'){
+      await control('port-count').fill('8');
+      await control('poe-support').selectOption('some');
+      await control('poe-port-count').fill('4');
+      await control('camera-channel-count').fill('16');
+      await control('drive-count').fill('2');
+      await control('storage').fill('8');
+      await control('storage-unit').selectOption('TB');
+      await capture(page,'nvr-hardware');
+    }
+    if(name==='Drive Array'){
+      await control('drive-bay-count').fill('8');
+      await control('installed-drive-count').fill('9');
+      await form.evaluate(editor=>editor.requestSubmit());
+      await form.locator('#device-editor-field-error').waitFor();
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'device-detail-installed-drive-count');
+      await control('installed-drive-count').fill('0');
+      const connections=form.getByRole('group',{name:'Storage Connection Method'});
+      const fibre=connections.getByRole('checkbox',{name:'Fibre Channel'});
+      const iscsi=connections.getByRole('checkbox',{name:'iSCSI'});
+      await fibre.press('Space');
+      await page.keyboard.press('Tab');
+      assert.ok(await iscsi.evaluate(input=>input===document.activeElement));
+      await page.keyboard.press('Space');
+      assert.ok(await fibre.isChecked()&&await iscsi.isChecked());
+      await capture(page,'drive-array');
+    }
+    assert.doesNotMatch(await page.locator('#modal-content').innerText(),/__caffoot/);
+    await save();
+    const record=(await state(page)).devices.find(d=>d.name==='Office '+name);
+    assert.equal(record.type,key);
+    if(name==='Drive Array'){
+      assert.equal(record.typeDetails.installedDriveCount,'0');
+      assert.deepEqual(record.typeDetails.storageConnectionMethods,['Fibre Channel','iSCSI']);
+    }
+    if(name==='NVR')assert.equal(record.typeDetails.poePortCount,4);
+    await page.evaluate(id=>openDeviceDetailView(id),record.id);
+    const overview=page.locator('#device-details-panel-overview');
+    assert.ok((await overview.innerText()).includes(name));
+    if(choices[name])assert.ok((await overview.innerText()).includes(choices[name][1]));
+    await page.locator('#device-details-tab-hardware').click();
+    const hardware=await page.locator('#device-details-panel-hardware').innerText();
+    if(choices[name]){
+      const classification=choices[name][0].replaceAll('-',' ');
+      assert.ok(!hardware.toLowerCase().includes(classification));
+      if(name==='Scanner')assert.match(hardware,/Placement\s+Handheld[\s\S]*Scanner Connection Method\s+USB/i);
+      else assert.ok(!hardware.includes(choices[name][1]));
+    }
+    if(name==='Drive Array')assert.match(hardware,/Fibre Channel, iSCSI/);
+    if(name==='Tape Drive')assert.match(hardware,/Number Of Tape Slots\s+16/i);
+    await page.evaluate(()=>closeModal(true));
+    await page.evaluate(id=>openDeviceModal(id),record.id);
+    await form.waitFor();
+    await page.locator('#device-form-tab-notes').click();
+    await form.locator('#dev-notes').fill('Reviewed');
+    await save();
+    const edited=(await state(page)).devices.find(d=>d.id===record.id);
+    assert.deepEqual(edited.typeDetails,record.typeDetails);
+    await page.evaluate(id=>duplicateDevice(id),record.id);
+    await form.locator('#dev-name').fill('Spare '+name);
+    await save();
+    const copy=(await state(page)).devices.find(d=>d.name==='Spare '+name);
+    assert.deepEqual(copy.typeDetails,record.typeDetails);
+    assert.notEqual(copy.id,record.id);
+  }
+  const pending=page.waitForEvent('download');
+  await page.evaluate(()=>downloadInventoryReportCsv('devices'));
+  const csv=require('node:fs').readFileSync(await (await pending).path(),'utf8');
+  assert.match(csv,/NVR \(Manually Added\)/);
+  assert.match(csv,/Office NVR.*NVR/);
+  assert.doesNotMatch(csv,/__caffoot_builtin/);
+}
+
 async function checkIpDevices({page}, capture=async()=>{}) {
   const form=page.locator('#device-editor-form');
   const type=form.locator('#dev-type'), placement=form.locator('#dev-mount-type');
@@ -289,7 +440,7 @@ async function checkMountingDefaults({page}) {
       assert.equal(await form.locator('#device-recorded-rack-shelf').count(),0,name);
     }else assert.ok(await form.locator('#device-form-mounting-options').isVisible(),name);
   }
-  assert.equal(await type.locator('option:checked').innerText(), 'Workstation PC (Custom)');
+  assert.equal(await type.locator('option:checked').innerText(), 'Workstation PC (Manually Added)');
   await type.selectOption('Desktop');
   assert.equal(await type.locator('option:checked').innerText(), 'Workstation PC');
   assert.equal(await mount.locator('option:checked').innerText(), 'On A Desk');
@@ -317,7 +468,7 @@ async function checkMountingDefaults({page}) {
   assert.equal(await form.locator('#dev-vm-purpose option:checked').innerText(), 'Workstation PC');
   await form.locator('#dev-deployment').selectOption('physical');
   assert.equal(await mount.inputValue(), 'On A Desk');
-  assert.equal(await page.evaluate(() => publicDeviceTypeName('workstation pc')), 'workstation pc (Custom)');
+  assert.equal(await page.evaluate(() => publicDeviceTypeName('workstation pc')), 'workstation pc (Manually Added)');
   // Existing historical selections remain visible without silently replacing the stored values.
   const historical = await page.evaluate(() => ['Tabletop / Shelf Mounted','Tower / Floor Standing','Mobile','Not Applicable'].map(value=> {
     const select=document.createElement('select');
@@ -421,7 +572,7 @@ async function checkDeviceTypeFilterOrdering({page}) {
   for(const [key,label,matching] of [
     ['Desktop','Workstation PC',['Reception-PC']],
     ['Server - Virtual','Virtual Machine',['App-VM-01']],
-    ['Server','Server (Custom)',['Fictional Historical Server']],
+    ['Server','Server (Manually Added)',['Fictional Historical Server']],
     ['Zebra Device','Zebra Device',['Fictional Zebra']]
   ]){
     assert.deepEqual(options.find(([value])=>value===key),[key,label]);
@@ -3073,7 +3224,9 @@ async function prepareSwitchMovements(session) {
 module.exports.runNative = () => run(checkNativeDevices).then(()=>run(checkDeviceTypeFilterOrdering,{prepare:prepareDeviceTypeFilter}));
 // Name validation saves two additional Devices; use its own disposable inventory so count checks retain the six-Device fixture.
 module.exports.checkIpDevices=checkIpDevices;
-if (require.main === module) run(checkIpDevices).then(()=>run(checkDeviceTypeFilterOrdering,{prepare:prepareDeviceTypeFilter})).then(()=>run(checkRequiredDeviceName)).then(()=>run(checkDevices)).then(()=>run(checkReservationRecovery)).then(()=>run(checkDeletionReviewedRevision)).then(()=>run(checkChildCompletion)).then(()=>run(checkDeletionCompletion)).then(()=>run(checkRelatedDeviceCompletion)).then(()=>run(checkSimpleStorage)).then(()=>run(checkSwitchPoe,{prepare:prepareSwitchMovements})).then(()=>run(checkPersistedTabletHardware)).catch(error => {console.error(error); process.exitCode = 1;});
+module.exports.checkPhysicalCatalogue=checkPhysicalCatalogue;
+module.exports.prepareManualRecorder=prepareManualRecorder;
+if (require.main === module) run(checkPhysicalCatalogue,{prepare:prepareManualRecorder}).then(()=>run(checkIpDevices)).then(()=>run(checkDeviceTypeFilterOrdering,{prepare:prepareDeviceTypeFilter})).then(()=>run(checkRequiredDeviceName)).then(()=>run(checkDevices)).then(()=>run(checkReservationRecovery)).then(()=>run(checkDeletionReviewedRevision)).then(()=>run(checkChildCompletion)).then(()=>run(checkDeletionCompletion)).then(()=>run(checkRelatedDeviceCompletion)).then(()=>run(checkSimpleStorage)).then(()=>run(checkSwitchPoe,{prepare:prepareSwitchMovements})).then(()=>run(checkPersistedTabletHardware)).catch(error => {console.error(error); process.exitCode = 1;});
 
 module.exports.checkDevices=checkDevices;
 module.exports.checkRequiredDeviceName=checkRequiredDeviceName;

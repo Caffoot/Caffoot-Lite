@@ -31,6 +31,34 @@ class DeviceDuplicationTests(unittest.TestCase):
     def snapshot(self):
         return list(self.database.iterdump())
 
+    def test_new_physical_profiles_copy_applicable_specifications(self):
+        from backend.device_types import PROFILES
+        from backend.device_catalogue import seed_device_types
+        with self.database:
+            seed_device_types(self.database)
+        examples = {
+            'NVR': dict(cameraChannelCount='16', driveCount=2, portCount='8', poeSupport='some', poePortCount=4,
+                        storage='12', storageUnit='TB', storageType='SAS HDD', raid='RAID 1'),
+            'Drive Array': dict(driveBayCount='8', installedDriveCount=0, controllerCount=2,
+                                storageConnectionMethods=['Fibre Channel', 'iSCSI'], storageUnit='PB'),
+            'Environmental Sensor': dict(sensorType='Temperature And Humidity', powerInput='Battery'),
+            'Modem': dict(modemType='DSL'), 'Tape Drive': dict(tapeDriveType='Tape Library', tapeSlotCount=32),
+            'PoE Injector': dict(poeChannelCount=2, powerInputCount=1),
+        }
+        cases = [(key, 'Unknown', examples.get(profile['label'], {})) for key, profile in PROFILES.items()]
+        cases += [('Scanner', 'Handheld', dict(scannerType='Handheld', scannerConnectionMethod='USB')),
+                  ('Printer', 'On A Desk', dict(printerType='Multifunction', printerColour='Colour'))]
+        for index, (kind, placement, details) in enumerate(cases):
+            details['networkCard'] = 'Example'
+            self.device(str(index), type=kind, mountType=placement, typeDetails=details)
+            request = self.request(self.preview(str(index)), mountType=placement)
+            request['rows'][0]['name'] = 'Example copy '+str(index)
+            identity, = self.save(request)['deviceIds']
+            record = next(d for d in reconstruct_inventory(self.database)['devices'] if d['id']==identity)
+            self.assertEqual(record['typeDetails'], details)
+            self.assertEqual(record['type'], kind)
+            self.assertFalse(record.get('serialNumber') or record.get('primaryIp'))
+
     def test_mobile_phones_and_camera_copies(self):
         for kind, placement, details in (
                 ('IP Phone', 'Mobile', dict(powerInput='Battery')),

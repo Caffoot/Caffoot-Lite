@@ -44,6 +44,22 @@ The published [v2.2.1 release testing record](../../../historical/development-ha
 
 ## Import Legacy Inventory
 
+Check the source Device Types before confirming the import. Older manually created names such as **NVR** stay separate from the twelve new [built-in types](Devices.md#device-types-and-placement-defaults). Look for **NVR (Manually Added)** after import. If a reserved identifier is reported, stop and review the original records and their associations. Keep the source and backup intact.
+
+### If A Device Type Name Matches A Built-In
+
+The standalone v1.3.3 application did not include **IP Camera** or **IP Phone** as built-ins. A matching name from an older inventory could give your equipment the wrong lifespan or hide the type from new selections. Caffoot Lite stops the import if it finds a conflict with one of these built-ins, including an earlier rename or a difference in capital letters. The reference may be in a saved Device, its history, a type list, a graphic or a hardware or software entry.
+
+![Backup Import Could Not Continue identifies IP Camera and IP Phone and confirms that the existing inventory has not been replaced.](screenshots/legacy-type-conflict-1440-light.png)
+
+*The warning lists the affected types. Your inventory stays unchanged, even if the conflict appears after the initial review.*
+
+1. Choose **Close**. Keep the original export and the complete destination backup unchanged.
+2. Check the named types and their linked records with your administrator. Compare the source inventory with **IT → Devices → Device Types** on the destination. Check any previous renames. Do not edit the JSON or delete a type to get past the warning.
+3. Start a new review only with an export that you have verified is free of the conflict. If you cannot establish which records belong together, stop and seek help. The import cannot separate records that already share an identity.
+
+The same protection applies to offline restoration of a legacy export. For recovery of a complete Docker installation, use the [stopped backup](#back-up-a-complete-installation) and its matching image. Restoring a complete SQLite backup preserves the identities it contains.
+
 ### Before You Start
 
 - In the standalone application, check that you are using the [published v1.3.3 HTML version](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v1.3.3). If you use an older HTML version, follow that application's upgrade guidance, open your inventory in v1.3.3 and check it before exporting.

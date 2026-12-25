@@ -20,7 +20,7 @@ class InventoryCompletenessTests(unittest.TestCase):
     def test_network_matrix_and_optional_information(self):
         for kind in ('Router', 'Firewall', 'Switch', 'Layer 3 Switch', 'Access Point', 'AP',
                      'Wireless Access Point', 'Wireless LAN Controller', 'Print Server',
-                     'Print Servers', 'NAS', 'Server', 'Server - Physical', 'Physical Server',
+                     'Print Servers', '__caffoot_builtin_print_server__', 'NAS', 'Server', 'Server - Physical', 'Physical Server',
                      'Server - Virtual', 'Virtual Server'):
             with self.subTest(kind=kind):
                 self.assertEqual(self.reasons(self.record(kind)), ['ip'])

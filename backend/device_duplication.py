@@ -8,6 +8,8 @@ import uuid
 from pathlib import Path
 
 from .advanced_inventory_storage import active_records
+from .device_types import POE_TYPES, PROFILES
+from .device_hardware import inactive_hardware_fields
 from .device_saves import create_device_in_transaction, _is_vm
 from .inventory import reconstruct_inventory
 from .permissions import can_access, feature_enabled
@@ -69,6 +71,10 @@ def copied_detail_fields(source, state):
     allowed -= set(software['legacyLabels']) | LEGACY_SERVICES | {'windowsLicence'}
     if group != 'nas':allowed -= {'storage','storageUnit','raid'}
     if group not in ('nas','tape'):allowed.discard('driveCount')
+    details = source.get('typeDetails') or {}
+    if kind in PROFILES and not virtual:
+        allowed.update(DETAIL_PROFILES['network'], PROFILES[kind]['fields'])
+    allowed -= inactive_hardware_fields(details)
     allowed |= {'softwarePlatform','softwareVersion'}
     saved = state.get('installedSoftware', [])
     configured_keys = {row['key'] for row in saved}
@@ -93,16 +99,15 @@ def copied_detail_fields(source, state):
             allowed -= {'graphics','networkCard'}
     if group in ('computer','server'):
         allowed.add('os')
-    if not virtual and kind in ('Switch','Layer 3 Switch','Router','Firewall'):
+    if not virtual and kind in POE_TYPES:
         allowed |= {'portCount','poeSupport','poePortCount'}
     if virtual:
-        allowed -= {'wifiGeneration','uplinkSpeed','powerInput','cameraType','pduType','scannerType',
+        allowed -= {'wifiGeneration','uplinkSpeed','powerInput','cameraType','pduType','scannerType','printerType','scannerConnectionMethod',
                     'scannerDocumentSize','scannerAdf','scannerDuplex','upsRatingVA','upsRatingW',
                     'pduCurrentRating','pduOutletCount','storageType'}
         allowed |= {'vmVcpu','vmRamGb','vmNicCount'}
     if kind == 'Server - Physical':
         allowed |= {'hypervisorProduct','hypervisorVersion'}
-    details = source.get('typeDetails') or {}
     result = {key:copy.deepcopy(value) for key,value in details.items() if key in allowed}
     for key in choices:
         value = details.get(key, source.get(key))
@@ -326,7 +331,7 @@ def duplicate_devices(connection, actor, token, payload):
 
 # These keys describe the hardware that can be copied for each Device profile.
 DETAIL_PROFILES = {'network': ['networkCard', 'networkConnection'],
- 'printer': ['networkCard', 'networkConnection', 'printerColour', 'printerDesign'],
+ 'printer': ['printerType', 'networkCard', 'networkConnection', 'printerColour', 'printerDesign'],
  'computer': ['windowsLicence',
               'os',
               'networkCard',
@@ -396,6 +401,7 @@ DETAIL_PROFILES = {'network': ['networkCard', 'networkConnection'],
  'scanner': ['networkCard',
              'networkConnection',
              'scannerType',
+             'scannerConnectionMethod',
              'scannerDocumentSize',
              'scannerAdf',
              'scannerDuplex'],

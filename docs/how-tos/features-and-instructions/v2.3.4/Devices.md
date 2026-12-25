@@ -111,7 +111,7 @@ Inactive accounts keep their preferences, which are usable again only after fres
 
 In the physical Device Type picker in **Add Device** and **Edit Device**, selectable types are listed alphabetically by their displayed names, including available custom types. **Workstation PC** is the built-in Device Type formerly displayed as **Desktop**. **Free Standing** is the label for the old **Desktop** placement on existing records. Device Type describes the equipment. Placement describes how it is installed.
 
-A user-created type with the same name appears as **Workstation PC (Custom)** so you can tell it apart from the built-in type. **(Custom)** is a display suffix, not part of the saved name. Existing Device records and custom type names are not automatically renamed or converted.
+A user-created type with the same name appears as **Workstation PC (Manually Added)** so you can tell it apart from the built-in type. **(Manually Added)** is a display suffix, not part of the saved name. Existing Device records and custom type names are not automatically renamed or converted.
 
 With **Devices Edit**, open **Devices → Add Device** and choose the type. Review **General → Placement & Location** before saving. These are the starting choices for a new Device, not instructions for installing hardware.
 
@@ -134,8 +134,60 @@ With **Devices Edit**, open **Devices → Add Device** and choose the type. Revi
 | Wireless LAN Controller | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted, Unknown |
 | PDU | Rack Mounted | Under A Desk, On A Desk, On A Shelf, Wall Mounted, Floor Standing, Unknown |
 | UPS | Rack Mounted | Under A Desk, On A Desk, On A Shelf, Floor Standing, Unknown |
+| Scanner with Handheld selected | Handheld | On A Desk, On A Shelf, Unknown |
+| Access Control Controller | Wall Mounted | DIN Rail Mounted, On A Shelf, Unknown |
+| Drive Array | Rack Mounted | On A Desk, On A Shelf, Floor Standing, Unknown |
+| Environmental Sensor | Unknown | On A Desk, On A Shelf, Wall Mounted, Ceiling Mounted, Rack Mounted |
+| IP Intercom | Wall Mounted | On A Desk, Pole Mounted, Unknown |
+| Media Converter | On A Desk | On A Shelf, DIN Rail Mounted, Rack Mounted, Wall Mounted, Unknown |
+| Modem | On A Desk | On A Shelf, Wall Mounted, Rack Mounted, Unknown |
+| NVR | On A Desk | On A Shelf, Rack Mounted, Unknown |
+| PoE Injector | Unknown | On A Desk, On A Shelf, Rack Mounted, Wall Mounted |
+| Print Server | On A Desk | On A Shelf, Floor Standing, Rack Mounted, Unknown |
+| Tape Drive | Unknown | On A Desk, On A Shelf, Rack Mounted |
+| VoIP Gateway | On A Desk | On A Shelf, Rack Mounted, Wall Mounted, Unknown |
+| Wireless Bridge | Unknown | Wall Mounted, Pole Mounted, On A Desk, On A Shelf |
 | Unknown or unrecognised custom type | Unknown | On A Desk, On A Shelf, Rack Mounted, Wall Mounted, Floor Standing |
 | Virtual Machine | Not Applicable | None |
+
+### Record Physical Equipment
+
+With **Devices Edit**, open **IT → Devices → Device Inventory → Add Device**. Choose **Physical Device** on **General**. Select the type, check its suggested placement and record the location. Choose the built-in type for a new record when you need its specific fields. An older **NVR (Manually Added)** keeps its own settings and equipment. The suffix distinguishes the two entries even if the spelling differs only in capital letters.
+
+Where a second choice appears in **Device Identity**, leave **Not Recorded** selected if unsure. Check the saved choice under **Device Details → Overview**. Record specifications on **Hardware**.
+
+| Device Type | What To Record |
+| --- | --- |
+| Printer | Choose Standard, Multifunction or Label Printer. Use one Printer record for a multifunction unit. |
+| Scanner | Choose the Scanner Type. For Handheld, check the suggested Handheld placement and choose USB, Bluetooth, Wi-Fi or Other as the scanner connection if known. Document size, feeder and duplex apply to document scanners. |
+| Modem | Choose Cable, DSL, Fibre, Cellular or Other. |
+| Environmental Sensor | Choose Temperature, Humidity, Temperature And Humidity or Other. |
+| Tape Drive | Choose Standalone Tape Drive or Tape Library. For a library, enter the number of cartridge slots. Leave it blank if unknown. Record internal server drives in the Server’s Notes. |
+| PoE Injector | Record the number of PoE channels and the number of power inputs separately. |
+| Print Server | Record the physical unit and its network details. |
+
+![Handheld selected under Scanner Type on General.](screenshots/handheld-scanner-1440-light.png)
+
+*Choose Handheld for a barcode scanner. Check Placement separately if you keep it on a desk or shelf.*
+
+When changing a selection, review the fields that apply to the new choice. Clear incompatible draft values before switching if prompted. Saved historical details remain available for reference.
+
+For an **Access Control Controller**, **Environmental Sensor**, **IP Intercom**, **Media Converter**, **Modem**, **VoIP Gateway** or **Wireless Bridge**, choose **Power Input** if known. Choose PoE, PoE+, PoE++, Passive PoE, DC Adapter, AC Mains or Other. The Environmental Sensor also offers Battery. Record the network connection independently.
+
+### Record A Recorder Or Drive Array
+
+Use positive whole numbers for known counts, except that an empty Drive Array can have zero installed drives. Leave unknown counts blank. For either type, record storage size, unit, storage type and RAID only where known.
+
+- For an **NVR**, record camera channels and hard drives separately. For example, a recorder with 16 channels might have eight Ethernet ports, four of which supply PoE. Use the [port and PoE fields](#record-physical-network-ports-and-poe) for those eight ports.
+- For a **Drive Array**, count the drive bays, installed drives and controllers separately. Installed drives cannot exceed known bays. Tick every applicable **Storage Connection Method** from Fibre Channel, iSCSI, SAS and Other. Use **Tab** to move between the checkboxes and **Space** to tick or clear each one. Leave them all clear if the connections are unknown. This records capabilities without creating connections.
+
+![NVR Hardware with 16 channels, two drives, 8 TB, eight ports and four PoE ports.](screenshots/nvr-hardware-1440-light.png)
+
+*Camera channels describe recording capacity. Count physical ports separately.*
+
+![Drive Array with eight bays, no installed drives, two controllers and both Fibre Channel and iSCSI selected.](screenshots/drive-array-connections-1440-light.png)
+
+*An empty enclosure has zero installed drives. Leave the field blank when you have not checked.*
 
 ### Record An IP Camera Or IP Phone
 
@@ -211,8 +263,8 @@ Previously recorded direct rack placements can be managed through Network Racks 
 
 - When you choose **Single Device** for a directly rack-mounted printer or scanner, the new Device starts with **On A Desk** and no rack placement.
 - For an unlinked **Tabletop / Shelf Mounted** Device, the new Device starts with the current default.
-- If the source Device is linked to a rack shelf, the new Device keeps the shelf association, except for laptops, tablets, IP Cameras and IP Phones.
-- Both **Single Device** and **Multiple Devices** retain Mobile on IP Phones and copy supported Camera Type and Power Input values. Give each copy a unique name and review its addresses separately.
+- If the source Device is linked to a rack shelf, the new Device keeps the shelf association, only where the new Device permits a shelf. Laptops, tablets, IP Cameras, IP Phones and IP Intercoms cannot take a new shelf association.
+- Both **Single Device** and **Multiple Devices** retain Mobile on IP Phones and copy applicable classifications and hardware details, including Camera Type and Power Input. Give each copy a unique name and review its addresses separately.
 - New or duplicated laptops and tablets have no rack or shelf association.
 - Virtual Machines retain **Not Applicable**.
 
@@ -637,11 +689,11 @@ This does not enter or move a Primary IP, create a network interface, or change 
 
 ## Record Physical Network Ports And PoE
 
-Power over Ethernet (**PoE**) lets a network port supply power to compatible equipment through its network cable. Here PoE means **power supplied by the ports (output)**, not power received by the Router, Firewall or Switch itself. These fields document known physical hardware capability; they do not configure equipment, discover connected equipment or measure power use.
+Power over Ethernet (**PoE**) lets a network port supply power to compatible equipment through its network cable. Here PoE means **power supplied by the ports (output)**, not power received by the equipment itself. These fields document known physical hardware capability; they do not configure equipment, discover connected equipment or measure power use.
 
 Before starting, enable Devices and obtain **Devices Edit** to add, duplicate or edit a Device. **Devices Read** is enough to view saved information. Existing Rack/IPAM permissions still apply to any placement or address changes made in the same form.
 
-1. Open **Devices → Add Device**, or open an existing Device's **Details → Edit Device**. For a new physical Device, choose **Switch**, **Layer 3 Switch**, **Router** or **Firewall** on **General**. Existing Devices keep their protected type.
+1. Open **Devices → Add Device**, or open an existing Device's **Details → Edit Device**. For a new physical Device, choose **Switch**, **Layer 3 Switch**, **Router**, **Firewall** or **NVR** on **General**. Existing Devices keep their protected type.
 2. Open **Hardware**. Record **Number Of Ports** if known. Enter the actual total as a positive whole number, for example 10. Count physical Ethernet ports, including Ethernet SFP ports; count a shared combo port only once. Exclude console and USB. A previously recorded nonstandard total is preserved; leave the total blank if unknown.
 3. Select **PoE Support** immediately after the total. Use the table below to describe capability accurately.
 4. For **Some Ports Support PoE**, optionally enter **Number Of PoE Ports (Optional)**. Leave it blank if unknown. An entered value must be a positive whole number strictly below a known positive whole total. For example, a fictional 24-port switch with 8 PoE ports has 16 non-PoE ports. A partial count of 24 on that switch is invalid; choose **All Ports Support PoE** if every port supports PoE.
@@ -658,7 +710,7 @@ Changing the total never silently reduces a recorded PoE count. Correct an inval
 
 Changing away from **Some Ports Support PoE** hides the optional count. Switching back before saving restores your draft count. **Save Device** removes an obsolete count when another capability is selected. Close the editor and choose **Discard Changes** to keep the saved record. A duplicate starts a separate Device draft with the recorded capability; provide a unique name and check all other fields before saving. The source Device is unchanged.
 
-All four supported physical types use the same port-total entry, PoE rules and derived Hardware Details. Record **Network Card** and **Network Connection Method** if known. Routers retain the WAN connection field. Physical Firewalls and Layer 3 Switches retain their other network fields.
+All five supported physical types use the same port-total entry, PoE rules and derived Hardware Details. Record **Network Card** and **Network Connection Method** if known. Routers retain the WAN connection field. Physical Firewalls and Layer 3 Switches retain their other network fields.
 
 Virtual Routers, virtual Firewalls and other Device types do not gain these physical PoE controls. Virtual Firewalls do not gain the physical port field; existing virtual Router port behaviour and unrelated virtual detail fields are unchanged. For missing controls, check deployment, Device type, feature availability and permissions.
 
@@ -678,7 +730,7 @@ For example, a physical branch Router with 24 total ports and 8 PoE ports shows 
 
 ## Record Additional Physical Hardware Specifications
 
-Fill in only the specifications you know. **Access Points** can record Wi-Fi generation, uplink speed and power input. **Scanners** can record scanner type, maximum document size and automatic document feeder. Older Scanner printer fields are retained as read-only reference in **History** where present; they are not converted into Scanner fields. **UPS** records can hold separate VA and W ratings. **PDU** records can hold type, current rating and number of outlets. Record NAS and other storage media as actually fitted; select the appropriate drive type, such as SAS, SATA or NVMe, where the field is offered. These are inventory specifications, not live measurements.
+Fill in only the specifications you know. **Access Points** can record Wi-Fi generation, uplink speed and power input. Choose [Scanner Type](#record-physical-equipment) on General. Document scanners can record maximum document size, automatic document feeder and duplex capability. Older Scanner printer fields are retained as read-only reference in **History** where present; they are not converted into Scanner fields. **UPS** records can hold separate VA and W ratings. **PDU** records can hold type, current rating and number of outlets. Record NAS and other storage media as actually fitted; select the appropriate drive type, such as SAS, SATA or NVMe, where the field is offered. These are inventory specifications, not live measurements.
 
 For a PDU installed vertically, use its vertical 0U mounting option and record the approved rail placement. See [Place A Vertical PDU Device](Racks.md#place-a-vertical-pdu-device). A vertical span describes rail space and uses no numbered central U.
 
@@ -725,18 +777,20 @@ These lists provide reusable classifications and location names. A Location is d
 
 1. Open **IT → Devices → Device Types** or **Locations**, then **Manage Device Types** or **Manage Locations** respectively. Search for an existing value before adding one.
 2. Enter **Add Device Type** or **Add Location**, for example *Training Room*, and choose **Add Type** or **Add Location**. The individual operation saves immediately. **Done** closes the manager; its **Cancel** button does not undo an already completed operation.
-3. To correct a name, use its rename action, edit the name and select **Save Changes**. This updates affected Device records together. Cancelling an unsaved rename returns to the list, with the discard prompt if needed.
-4. To stop offering a Device Type for new selections, choose **Archive**. Existing Devices keep the type, and it remains selectable on their edits. **Unarchive** restores it for new selections. Virtual Machine deployment cannot be archived this way.
-5. Use **Delete** only if you intend to remove the entry. Choose **Cancel** to keep it.
+3. To correct a manually added Device Type or Location, use its rename action, edit the name and select **Save Changes**. This updates affected Device records together. Cancelling an unsaved rename returns to the list, with the discard prompt if needed.
+4. To stop offering a Device Type for new selections, choose **Archive**. Existing Devices keep the type, and it remains selectable on their edits. **Unarchive** restores it for new selections. You cannot archive **Unknown** or **Virtual Machine**.
+5. Use **Delete** only to remove a manually added Device Type or an unused Location. Choose **Cancel** to keep it.
    - **Delete Device Type?** shows how many Devices use the type. Confirming a permitted deletion changes those Devices to **Unknown**. Use **Archive** instead if existing Devices should keep the type.
    - **Delete Location?** is available only for an unused Location. Caffoot Lite blocks deletion if any Device or Rack uses the Location; it does not change their Location to **Unknown**.
 6. Reopen affected Devices after a successful rename/deletion and check the result. The server rejects a stale affected-device list, active affected Device edit or invalid resulting relationship instead of applying only some changes.
 
 Names must be non-empty, at most 100 characters and unique without case differences. **Unknown** is protected; **Racked** is not a valid new managed Location. A catalogue rename is a shared inventory change, so use it for a real correction rather than to move one Device. Ordinary Device identity protection remains in force for individual edits; do not assume a catalogue action is an authorised way to convert assigned equipment into a different kind of item.
 
-![Manage Device Types filtered to Server, showing Server, Virtual Machine and a warning about in-use types.](../v2.3.3/screenshots/device-types-filtered-current.png)
+Built-in Device Types have **Rename** and **Delete** disabled, including built-ins renamed in an earlier version. They keep their saved names. Archive an ordinary built-in type to hide it from new selections. You can still set its [lifespan](Equipment-Lifecycle.md#archive-or-restore-a-device-type) independently.
 
-*The warning explains what deleting an in-use type would do to its Devices. Unknown remains protected.*
+![Manage Device Types showing the protected NVR and a separate NVR (Manually Added).](screenshots/device-types-1440-light.png)
+
+*Both entries can be archived. Only the manually added entry can be renamed or deleted.*
 
 ## Maintain Hardware, Software And Service Catalogues
 

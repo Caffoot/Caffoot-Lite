@@ -4,6 +4,10 @@
 
 ## Changes
 
+- [Record twelve more physical Device Types](../../how-tos/features-and-instructions/v2.3.4/Devices.md#record-physical-equipment), including NVR and Drive Array. Choose Printer and Scanner classifications on General, including Handheld scanners. Older matching names appear separately with **(Manually Added)**.
+- [Manage Device Types](../../how-tos/features-and-instructions/v2.3.4/Devices.md#manage-device-types-and-locations) protects all built-ins against rename and deletion. Archive ordinary physical types to hide them from new selections. Existing names, availability and lifespans are retained.
+- [Legacy imports](../../how-tos/features-and-instructions/v2.3.4/Legacy-Import-and-Docker-Upgrade.md#if-a-device-type-name-matches-a-built-in) now stop before replacing inventory if an IP Camera or IP Phone reference could inherit a built-in type’s settings. The warning identifies the affected types. Complete SQLite backup recovery is unchanged.
+
 - Record [IP Cameras and IP Phones](../../how-tos/features-and-instructions/v2.3.4/Devices.md#record-an-ip-camera-or-ip-phone) in Devices. Choose Camera Type under Device Identity on General. Check it on Overview in Device Details. Record Power Input on Hardware when known. IP Phones support Mobile and optional Battery power. The existing field is now called **Placement**. Saved values and Phone System records stay intact.
 
 - Choosing a different section from the main menu now opens it at the top. You can see the heading without scrolling back up.

@@ -52,6 +52,206 @@ class ImportAndRecoveryTests(unittest.TestCase):
     def raw(self, value=None):
         return json.dumps(self.backup if value is None else value).encode()
 
+    def test_legacy_ip_type_references_refuse_preview_and_offline_replacement(self):
+        from backend.device_catalogue import seed_device_types
+        from backend.import_commit import restore_reviewed_export_offline
+        from backend.inventory import LegacyTypeConflict
+        with self.database:
+            seed_device_types(self.database)
+            self.database.execute("UPDATE equipment_lifecycle_types SET years=6,archived=1 WHERE name='IP Phone'")
+            self.database.execute("UPDATE equipment_lifecycle_types SET years=8,archived=1 WHERE name='IP Camera'")
+        phone, camera = 'IP Phone', 'IP Camera'
+        device = self.backup['devices'][0]
+        for names, fields in (
+                ('IP Camera and IP Phone', dict(devices=[dict(device, type=phone)], deviceTypes=[camera])),
+                (camera, dict(devices=[dict(device, type='ip CAMERA')])),
+                (phone, dict(devices=[dict(device, previousTypeDetails=[dict(type=phone)])])),
+                (camera, dict(deviceTypeGraphics={'ip camera': 'old'})),
+                (phone, dict(hardwareCatalogue=[dict(type=phone)])),
+                (phone, dict(hardwareSeedPreferences={'model:' + json.dumps([phone, 'A', 'B']): {}})),
+                (camera, dict(installedSoftware=[dict(deviceTypes=['IP CAMERA'])])),
+                (phone, dict(softwareTypeExclusions={'Tool': [' ip phone ']}))):
+            with self.subTest(fields=fields):
+                raw = self.raw(dict(self.backup, **fields))
+                before = list(self.database.iterdump())
+                with self.assertRaisesRegex(LegacyTypeConflict, names) as preview:
+                    ImportDrafts().begin(self.database, raw, **self.proofs)
+                with self.assertRaisesRegex(LegacyTypeConflict, names) as offline:
+                    restore_reviewed_export_offline(self.database, raw, final_confirmed=True)
+                self.assertEqual(str(offline.exception), str(preview.exception))
+                self.assertIn('administrator', str(preview.exception))
+                self.assertFalse(self.database.in_transaction)
+                self.assertEqual(list(self.database.iterdump()), before)
+
+    def test_legacy_ip_type_rechecked_under_write_lock_after_preview(self):
+        from backend.device_catalogue import seed_device_types
+        from backend.inventory import LegacyTypeConflict
+        self.backup['deviceTypes'].append('Office Handsets')
+        drafts = ImportDrafts()
+        identity, _ = drafts.begin(self.database, self.raw(), **self.proofs)
+        # Simulate a previously renamed built-in appearing after the read-only review.
+        with self.database:
+            seed_device_types(self.database)
+            self.database.execute("UPDATE equipment_lifecycle_types SET name='Office Handsets' WHERE name='IP Phone'")
+        before = list(self.database.iterdump())
+        with self.assertRaises(PermissionError):
+            drafts.confirm(self.database, identity, replacement_confirmed=True,
+                           **dict(self.proofs, csrf_header='wrong'))
+        with self.assertRaisesRegex(ValueError, 'explicit confirmation'):
+            drafts.confirm(self.database, identity, **self.proofs)
+        statements = []
+        self.database.set_trace_callback(statements.append)
+        try:
+            with self.assertRaisesRegex(LegacyTypeConflict, 'Office Handsets .*IP Phone'):
+                drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
+        finally:
+            self.database.set_trace_callback(None)
+        locked = statements[statements.index('BEGIN IMMEDIATE'):]
+        self.assertTrue(any('FROM equipment_lifecycle_types' in sql for sql in locked))
+        self.assertEqual(locked[-1], 'ROLLBACK')
+        self.assertFalse(any(sql.startswith(('INSERT', 'UPDATE', 'DELETE')) for sql in locked))
+        with self.assertRaisesRegex(ValueError, 'no longer available'):
+            drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
+        self.assertEqual(list(self.database.iterdump()), before)
+
+    def test_legacy_ip_type_conflict_ends_access_point_review(self):
+        from backend.device_catalogue import seed_device_types
+        from backend.inventory import LegacyTypeConflict
+        self.backup['devices'][0].update(type='Access Point', rackId='old-rack', mountType='Rack Mounted')
+        self.backup['deviceTypes'].append('IP Camera')
+        drafts = ImportDrafts()
+        identity, preview = drafts.begin(self.database, self.raw(), **self.proofs)
+        self.assertTrue(preview['requiresAccessPointMountReview'])
+        with self.database:
+            seed_device_types(self.database)
+        before = list(self.database.iterdump())
+        with self.assertRaisesRegex(LegacyTypeConflict, 'IP Camera'):
+            drafts.choose_access_point_mounts(self.database, identity, ['On A Desk'], **self.proofs)
+        with self.assertRaisesRegex(ValueError, 'no longer available'):
+            drafts.choose_access_point_mounts(self.database, identity, ['On A Desk'], **self.proofs)
+        with self.assertRaisesRegex(LegacyTypeConflict, 'IP Camera'):
+            drafts.begin(self.database, self.raw(), **self.proofs)
+        self.assertEqual(list(self.database.iterdump()), before)
+
+    def test_legacy_ip_type_checks_leave_unrelated_text_and_manual_identities_alone(self):
+        from backend.device_catalogue import seed_device_types
+        with self.database:
+            self.database.execute("INSERT INTO equipment_lifecycle_types(name,years) VALUES('ip phone',4)")
+            seed_device_types(self.database)
+        self.backup['devices'][0].update(type='ip phone', name='IP Camera', notes='IP Camera',
+                                         model='IP Camera', location='IP Camera')
+        self.backup['deviceTypes'].extend(['Phone System', 'IP Camera Stand'])
+        self.backup['hardwareCatalogue'] = [dict(type='Printer', model='IP Camera')]
+        drafts = ImportDrafts()
+        identity, _ = drafts.begin(self.database, self.raw(), **self.proofs)
+        drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
+        self.assertEqual(reconstruct_inventory(self.database)['devices'], self.backup['devices'])
+        self.assertEqual(self.database.execute(
+            "SELECT years,original_name FROM equipment_lifecycle_types WHERE name='ip phone'"
+        ).fetchone(), (4, None))
+
+    def test_reserved_device_type_claims_are_rejected_before_writes(self):
+        from backend.device_catalogue import seed_device_types
+        from backend.device_types import PROFILES
+        key = next(iter(PROFILES)).upper()
+        for setting, value in (
+                ('deviceTypes', [key]), ('deviceTypeGraphics', {key: 'existing'}),
+                ('hardwareCatalogue', [{'type': key}]),
+                ('hardwareSeedPreferences', {'model:' + json.dumps([key, 'Maker', 'Model']): {}}),
+                ('installedSoftware', [{'deviceTypes': [key]}]), ('softwareTypeExclusions', {'Name': [key]})):
+            with self.subTest(setting=setting):
+                self.database.execute('INSERT INTO inventory_settings VALUES(?,?)', (setting, json.dumps(value)))
+                before = list(self.database.iterdump())
+                with self.assertRaisesRegex(ValueError, 'reserved Device Type'):
+                    seed_device_types(self.database)
+                with self.assertRaisesRegex(ValueError, 'reserved Device Type'):
+                    ImportDrafts().begin(self.database, self.raw(dict(self.backup, **{setting: value})), **self.proofs)
+                self.assertEqual(list(self.database.iterdump()), before)
+                self.database.rollback()
+        # Unrelated legacy preference names do not identify a type.
+        with self.database:
+            self.database.execute('INSERT INTO inventory_settings VALUES(?,?)',
+                                  ('hardwareSeedPreferences', json.dumps({'model:old': {'hidden': True}})))
+        for name, original in ((key, None), ('Renamed', key), (key.lower(), None)):
+            self.database.execute('INSERT INTO equipment_lifecycle_types(name,original_name) VALUES(?,?)',
+                                  (name, original))
+            before = list(self.database.iterdump())
+            with self.assertRaisesRegex(ValueError, 'reserved Device Type'):
+                seed_device_types(self.database)
+            self.assertEqual(list(self.database.iterdump()), before)
+            self.database.rollback()
+        self.database.execute('INSERT INTO device_inventory_view_preferences VALUES(?,1,NULL,?)',
+                              (self.owner, json.dumps([{'filters': {'type': key}}])))
+        with self.assertRaisesRegex(ValueError, 'reserved Device Type'):
+            seed_device_types(self.database)
+        self.database.rollback()
+        with self.database:
+            seed_device_types(self.database)
+        for name in PROFILES:
+            self.backup['devices'][0]['type'] = name
+            before = list(self.database.iterdump())
+            with self.assertRaisesRegex(ValueError, 'reserved Device Type'):
+                ImportDrafts().begin(self.database, self.raw(), **self.proofs)
+            self.assertEqual(list(self.database.iterdump()), before)
+
+    def test_physical_type_collisions_across_import_and_restart(self):
+        from backend import server
+        from backend.device_catalogue import seed_device_types, change_device_catalogue
+        from backend.device_types import PROFILES
+        from backend.equipment_lifecycle import lifecycle_types, project_device_lifecycle
+        manual = [name for profile in PROFILES.values() for name in (profile['label'], profile['label'].swapcase())]
+        devices = [dict(self.backup['devices'][0], id=str(i), name='Manual '+str(i), type=name)
+                   for i, name in enumerate(manual)]
+        self.backup.update(devices=devices, deviceTypes=manual)
+        with self.database:
+            self.database.execute("INSERT INTO inventory_settings VALUES('deviceTypes',?)", (json.dumps(manual),))
+            self.database.executemany("INSERT INTO equipment_lifecycle_types(name,years) VALUES(?,3)",
+                                      [(name,) for name in manual])
+            seed_device_types(self.database)
+            self.database.executemany("UPDATE equipment_lifecycle_types SET years=6 WHERE name=?",
+                                      [(key,) for key in PROFILES])
+        for key in PROFILES:
+            change_device_catalogue(self.database, self.owner, 'type', 'archive', key, '', [])
+        drafts = ImportDrafts()
+        identity, _ = drafts.begin(self.database, self.raw(), **self.proofs)
+        drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
+        with tempfile.TemporaryDirectory() as folder, patch.object(server, 'DB_PATH', Path(folder)/'inventory.sqlite3'):
+            with closing(sqlite3.connect(server.DB_PATH)) as backup:
+                self.database.backup(backup)
+            server.initialise_database()
+            with closing(server.connect()) as restored:
+                state = reconstruct_inventory(restored)
+                self.assertEqual(state['devices'], devices)
+                self.assertEqual(restored.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
+                self.assertEqual(restored.execute('PRAGMA foreign_key_check').fetchall(), [])
+                types = {row['name']: row for row in lifecycle_types(restored)}
+                for key, profile in PROFILES.items():
+                    self.assertEqual(state['deviceTypes'].count(key), 1)
+                    self.assertEqual(types[key], dict(name=key, label=profile['label'], years=6, archived=True))
+                for name in manual:
+                    self.assertEqual(types[name], dict(name=name, label=name+' (Manually Added)', years=3, archived=False))
+                projection = project_device_lifecycle(restored, devices)
+                self.assertEqual([d['lifespan'] for d in projection['devices']], [3]*len(manual))
+                change_device_catalogue(restored, self.owner, 'type', 'rename', 'NVR', 'Recorder', [str(manual.index('NVR'))])
+                self.assertEqual(next(row for row in lifecycle_types(restored) if row['name']=='Recorder')['years'], 3)
+
+    def test_offline_restore_checks_and_reinstates_registered_types(self):
+        from backend.import_commit import restore_reviewed_export_offline
+        from backend.device_types import PROFILES
+        from backend.device_catalogue import seed_device_types
+        with self.database:
+            seed_device_types(self.database)
+        self.backup['devices'][0]['type'] = 'NVR'
+        restore_reviewed_export_offline(self.database, self.raw(), final_confirmed=True)
+        names = reconstruct_inventory(self.database)['deviceTypes']
+        self.assertIn('NVR', names)
+        self.assertTrue(PROFILES.keys() <= set(names))
+        self.backup['devices'][0]['type'] = '__caffoot_builtin_nvr__'
+        before = list(self.database.iterdump())
+        with self.assertRaisesRegex(ValueError, 'reserved Device Type'):
+            restore_reviewed_export_offline(self.database, self.raw(), final_confirmed=True)
+        self.assertEqual(list(self.database.iterdump()), before)
+
     def test_optional_network_details_import_and_sqlite_recovery(self):
         # The historical import keeps optional details; it is not a new JSON export.
         details = [{}, {'portCount': '10', 'legacyNote': 'Keep fictional detail'},

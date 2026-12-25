@@ -16,6 +16,7 @@ from .device_rack_fields import prepare_device_rack_fields
 from .device_placement import validate_new_device_placement
 from .dhcp_claims import require_address_review, pool_networks, expected_status, STATIC_CONFIRMATION, RESERVATION
 from .device_storage import validate_device_storage
+from .device_types import POE_TYPES
 from .device_hardware import validate_device_hardware
 from .equipment_lifecycle import (UNCHANGED_LIFECYCLE, require_selectable_device_type,
                                   write_device_lifecycle)
@@ -71,12 +72,12 @@ def validate_device_poe(record, previous=None):
         return
     if not any(key in details for key in keys):
         return
-    if record.get('type') not in ('Switch', 'Layer 3 Switch', 'Router', 'Firewall') or _is_vm(record):
+    if record.get('type') not in POE_TYPES or _is_vm(record):
         if previous is not None and record.get('type') == previous.get('type') and _is_vm(record) == _is_vm(previous) and all(
                 (key in details, type(details.get(key)), details.get(key)) ==
                 (key in older, type(older.get(key)), older.get(key)) for key in keys):
             return
-        raise ValueError('PoE output details are only available for physical Switch, Layer 3 Switch, Router and Firewall devices.')
+        raise ValueError('PoE output details are only available for physical Switch, Layer 3 Switch, Router, Firewall and NVR devices.')
     support = details.get('poeSupport')
     if support not in ('none', 'all', 'some'):
         raise ValueError('Select a valid PoE capability, or leave it Not Recorded.')
@@ -225,7 +226,7 @@ def _prepare_related_guests(connection, candidate, host_id, related_devices, acc
                    if previous.get(key) != record.get(key)}
         if not changed or not changed.issubset(_GUEST_FIELDS):
             raise ValueError("Unsupported related device change")
-        require_selectable_device_type(connection, record.get('type'), previous.get('type'))
+        require_selectable_device_type(connection, record, previous)
         _validate_device_identity_change(connection, previous, record)
         row = connection.execute(
             "SELECT revision FROM inventory_devices WHERE id=?", (guest_id,)
@@ -357,7 +358,7 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
                 raise PermissionError("Racks edit permission required for rack placement changes")
         validate_device_catalogue_selections(record, previous, candidate)
         validate_device_location(record, previous, candidate)
-        require_selectable_device_type(connection, record.get('type'), previous.get('type'))
+        require_selectable_device_type(connection, record, previous)
         _validate_device_identity_change(connection, previous, record)
         _validate_vm_record(candidate["devices"], record, previous)
         drives = stage_virtual_drives(connection, account_id, candidate, record,
@@ -518,7 +519,7 @@ def create_device_in_transaction(connection, account_id, record, *, address_revi
         raise PermissionError("Racks edit permission required to add a rack-mounted device")
     if not can_access(connection, account_id, "Devices", edit=True):
         raise PermissionError("Section edit permission was revoked")
-    require_selectable_device_type(connection, record.get('type'))
+    require_selectable_device_type(connection, record)
     record = preserve_device_collisions(record, {})
     record = prepare_device_rack_fields(connection, record)
     validate_new_device_placement(record)

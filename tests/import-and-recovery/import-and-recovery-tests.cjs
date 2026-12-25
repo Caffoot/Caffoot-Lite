@@ -40,6 +40,19 @@ async function checkImportPreview({page}) {
   }
   // Hold actual preview results so either selection order is deterministic.
   const choose=async(value,name)=>page.locator('#import-file').setInputFiles({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(value))});
+  const blocked=page.waitForResponse(r=>r.url().endsWith('/api/import/preview'));
+  await choose({...backup,deviceTypes:['IP Phone'],deviceTypeGraphics:{'IP CAMERA':'old'}},'legacy-types.json');
+  const refusal=await blocked;
+  assert.equal(refusal.status(),400);
+  assert.equal((await refusal.json()).code,'legacy_type_conflict');
+  const warning=page.locator('#modal-content [role="alert"]');
+  await warning.waitFor();
+  assert.match(await warning.innerText(),/IP Camera and IP Phone/);
+  assert.match(await warning.innerText(),/Keep the original export/);
+  assert.equal(await page.locator('#legacy-import-replacement-confirmation').count(),0);
+  await warning.getByRole('button',{name:'Close'}).press('Enter');
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  assert.deepEqual(await state(page),before);
   const two={...backup,devices:[...backup.devices,{...backup.devices[0],id:'second-printer',name:'Second Printer'}]};
   const row=page.locator('#modal-content tr').filter({has:page.locator('th',{hasText:/^Devices$/})});
   const pending=()=>{

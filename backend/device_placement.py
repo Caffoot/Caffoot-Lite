@@ -1,7 +1,11 @@
 """Classify Device placement independently of central rack occupancy."""
 
 
-IP_DEVICE_PLACEMENTS = {
+from .device_types import PROFILES
+
+
+PHYSICAL_PLACEMENTS = {
+    **{key: profile['placements'] for key, profile in PROFILES.items()},
     'IP Camera': ('On A Desk', 'Ceiling Mounted', 'Wall Mounted', 'Pole Mounted'),
     'IP Phone': ('On A Desk', 'Mobile'),
 }
@@ -43,24 +47,37 @@ def validate_device_placement(device):
 
 def validate_new_device_placement(device, previous=None):
     """Keep historical placements but prevent newly restricted associations."""
-    placements = IP_DEVICE_PLACEMENTS.get(str(device.get('type')))
+    kind = str(device.get('type'))
+    previous = previous or {}
+    details = device.get('typeDetails')
+    handheld = kind == 'Scanner' and isinstance(details, dict) and details.get('scannerType') == 'Handheld'
+    placements = PHYSICAL_PLACEMENTS.get(kind)
+    if handheld:
+        placements = ('Handheld', 'On A Desk', 'Shelf Mounted', 'Unknown')
     if placements:
-        previous = previous or {}
-        same_type = device.get('type') == previous.get('type')
-        # An unrelated edit can retain a historical association, but cannot move it.
+        same_type = device.get('type') == previous.get('type') and (
+            not handheld or (previous.get('typeDetails') or {}).get('scannerType') == 'Handheld')
         for key in ('isVirtual', 'virtualHostId'):
             if device.get(key) and (not same_type or device[key] != previous.get(key)):
-                raise ValueError('IP Cameras and IP Phones must be physical Devices.')
-        if (device.get('mountType') not in placements or device.get('rackId')
-                or device.get('rackShelfAccessoryId')
-                or any(device.get(key) for key in ('rackUStart', 'rackUEnd', 'rackUHeight'))):
+                raise ValueError('Choose a physical Device for this Device Type.')
+        mount = device.get('mountType')
+        shelf = bool(device.get('rackShelfAccessoryId'))
+        if shelf and mount == 'Tabletop / Shelf Mounted':
+            mount = 'Shelf Mounted'
+        direct = bool(device.get('rackId') or any(device.get(key) for key in
+                      ('rackUStart', 'rackUEnd', 'rackUHeight'))) and not shelf
+        if (mount not in placements or shelf and mount != 'Shelf Mounted' or
+                direct and mount != 'Rack Mounted'):
             fields = ('mountType', 'rackId', 'rackShelfAccessoryId', 'rackUStart', 'rackUEnd', 'rackUHeight')
             if device.get('rackId'):
                 fields += ('face', 'rackFace', 'rackSide')
             if not same_type or any((device.get(key) or None) != (previous.get(key) or None)
                                     for key in fields):
-                raise ValueError('Choose a valid Placement without a rack or shelf.')
+                raise ValueError('Choose a valid Placement and a compatible rack or shelf.')
         return
+    if kind == 'Scanner' and device.get('mountType') == 'Handheld' and (
+            previous.get('mountType') != 'Handheld' or (previous.get('typeDetails') or {}).get('scannerType') == 'Handheld'):
+        raise ValueError('Choose Handheld as the Scanner Type or change Placement.')
     kind = str(device.get('type', '')).strip().lower()
     if kind not in ('printer', 'scanner', 'laptop', 'tablet'):
         return

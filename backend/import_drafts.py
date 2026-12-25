@@ -11,7 +11,7 @@ from backend.http_security import read_session_cookie
 from backend.import_service import (
     preview_published_export, replace_from_published_export,
 )
-from backend.inventory import ProtectedDeviceConflict
+from backend.inventory import LegacyTypeConflict, ProtectedDeviceConflict
 
 
 class ImportDrafts:
@@ -75,7 +75,7 @@ class ImportDrafts:
                     origin=origin, allowed_origin=allowed_origin,
                     csrf_header=csrf_header, access_point_choices=choices, now=now,
                 )
-            except ProtectedDeviceConflict:
+            except (LegacyTypeConflict, ProtectedDeviceConflict):
                 self._drafts.pop(draft_id)
                 raise
             if preview["requiresAccessPointMountReview"]:

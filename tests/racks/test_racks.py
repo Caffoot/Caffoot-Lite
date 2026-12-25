@@ -145,6 +145,30 @@ class RackTests(unittest.TestCase):
             self.rejected(ValueError, 'cannot be newly mounted', self.reservations.save,
                           self.database, 1, identifier, revision, placed, section='Racks')
 
+    def test_new_physical_rack_and_shelf_choices(self):
+        from backend.device_catalogue import seed_device_types
+        from backend.device_types import PROFILES
+        with self.database:
+            seed_device_types(self.database)
+        self.save('rackAccessories', self.accessory('equipment-shelf', 'shelf', 10))
+        position = 1
+        for key, profile in PROFILES.items():
+            for mount in ('Rack Mounted', 'Shelf Mounted'):
+                record = dict(id=key+mount, name=profile['label']+mount, type=key, status='Active',
+                              rackId='rack', mountType=mount, location='Room', primaryIp='')
+                if mount == 'Shelf Mounted':
+                    record.update(mountType='Tabletop / Shelf Mounted', rackShelfAccessoryId='equipment-shelf',
+                                  face=None, rackUStart=None, rackUEnd=None, rackUHeight=None)
+                else:
+                    record.update(face='front', rackUStart=position, rackUEnd=position, rackUHeight=1)
+                if mount in profile['placements']:
+                    create_device(self.database, 1, record)
+                    self.assertEqual(self.record('devices', record['id'])['type'], key)
+                    if mount == 'Rack Mounted':
+                        position += 1
+                else:
+                    self.rejected(ValueError, 'Placement', create_device, self.database, 1, record)
+
     def test_historical_ip_placements_cannot_be_moved_to_another_slot_or_shelf(self):
         shelf = self.accessory('old-shelf', 'shelf', 4)
         self.save('rackAccessories', shelf)

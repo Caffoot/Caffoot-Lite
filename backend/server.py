@@ -23,7 +23,8 @@ from .collection_saves import (StaleIpamReview, change_inventory_record, remove_
                                change_ipam_subnet_and_vlan_records,
                                delete_subnet_with_dependencies)
 from .settings_saves import save_inventory_setting
-from .inventory import ProtectedDeviceConflict, ReviewedInventoryConflict, reconstruct_inventory
+from .inventory import (LegacyTypeConflict, ProtectedDeviceConflict, ReviewedInventoryConflict,
+                        reconstruct_inventory)
 from .device_inventory_views import (read_inventory_views, save_inventory_view,
                                       unique_view_fields, InventoryViewConflict, InventoryViewInputError)
 from .inventory_projection import project_inventory_response
@@ -46,7 +47,7 @@ from .email_templates import (MAX_BRANDING_REQUEST_BYTES, mutate_email_templates
 from .permissions import _admin
 from .smtp_settings import (config_path as smtp_config_path, public_settings as smtp_public_settings,
                             save_settings as save_smtp_settings, send_test_email)
-from .device_catalogue import change_device_catalogue, seed_ip_device_types
+from .device_catalogue import change_device_catalogue, seed_device_types
 from .reset_inventory import reset_inventory
 from .service_desk import (read_ticket, read_ticket_assignment_choices, read_ticket_attachment,
                            read_ticket_categories, read_ticket_equipment_choices, read_ticket_list,
@@ -131,7 +132,8 @@ INTERFACE_FILES = {
     "/interface/" + str(path.relative_to(INTERFACE_ROOT)): path
     for path in INTERFACE_ROOT.rglob("*")
     if path.is_file() and (path.suffix in (".html", ".css", ".js")
-                           or path == INTERFACE_ROOT / "installed-software-catalogue.json")
+                           or path == INTERFACE_ROOT / "installed-software-catalogue.json"
+                           or path == INTERFACE_ROOT / "device-type-profiles.json")
 }
 
 IMPORT_DRAFTS = ImportDrafts()
@@ -173,7 +175,7 @@ def initialise_database():
         reconcile_saved_staff_profiles(connection)
         activate_application_release(connection, APPLICATION_RELEASE)
         connection.execute("BEGIN IMMEDIATE")
-        seed_ip_device_types(connection)
+        seed_device_types(connection)
         connection.commit()
 
 
@@ -2159,8 +2161,8 @@ class Handler(BaseHTTPRequestHandler):
         except PermissionError:
             self.respond(403, {"error": "forbidden"})
             return
-        except ProtectedDeviceConflict as exc:
-            self.respond(400, {"error": str(exc), "code": "protected_devices"})
+        except (LegacyTypeConflict, ProtectedDeviceConflict) as exc:
+            self.respond(400, {"error": str(exc), "code": exc.code})
             return
         except (ValueError, TypeError) as exc:
             self.respond(400, {"error": str(exc)})
