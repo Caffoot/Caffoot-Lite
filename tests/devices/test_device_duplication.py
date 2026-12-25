@@ -1,6 +1,8 @@
 """Check atomic copies, explicit VM status, safe children and permission-aware retries."""
 import copy
 import json
+import sqlite3
+from contextlib import closing
 import unittest
 from unittest.mock import patch
 from uuid import uuid4
@@ -46,10 +48,14 @@ class DeviceDuplicationTests(unittest.TestCase):
             'PoE Injector': dict(poeChannelCount=2, powerInputCount=1),
         }
         cases = [(key, 'Unknown', examples.get(profile['label'], {})) for key, profile in PROFILES.items()]
-        cases += [('Scanner', 'Handheld', dict(scannerType='Handheld', scannerConnectionMethod='USB')),
+        cases += [('Scanner', 'Not Applicable', dict(scannerType='Handheld', scannerConnectionMethod='USB')),
                   ('Printer', 'On A Desk', dict(printerType='Multifunction', printerColour='Colour'))]
         for index, (kind, placement, details) in enumerate(cases):
-            details['networkCard'] = 'Example'
+            if PROFILES.get(kind, {}).get('networkSummary') is False:
+                with self.assertRaises(ValueError):
+                    self.device('invalid', type=kind, mountType=placement, typeDetails=dict(networkCard='Example'))
+            else:
+                details['networkCard'] = 'Example'
             self.device(str(index), type=kind, mountType=placement, typeDetails=details)
             request = self.request(self.preview(str(index)), mountType=placement)
             request['rows'][0]['name'] = 'Example copy '+str(index)
@@ -59,9 +65,106 @@ class DeviceDuplicationTests(unittest.TestCase):
             self.assertEqual(record['type'], kind)
             self.assertFalse(record.get('serialNumber') or record.get('primaryIp'))
 
+    def test_asymmetric_storage_groups_and_history(self):
+        from backend.device_catalogue import seed_device_types
+        with self.database:
+            seed_device_types(self.database)
+        method = 'Fibre Channel'
+        rows = [dict(countAppliesTo='Specific Controller', controllerLabel='Controller '+str(i),
+                     portUse='Host', count=count, ratedSpeed=speed) for i, count, speed in [(1, 2, 8), (2, 4, 16), (2, 1, 8)]]
+        details = dict(storageConnectionMethods=[method, 'SAS'], storagePortGroups={method: rows, 'SAS': [{}]})
+        source = self.device('source', type='__caffoot_builtin_drive_array__', mountType='Unknown', typeDetails=details)
+        copies = self.save(self.request(count=2))['deviceIds']
+        for copy_id in copies:
+            self.assertEqual(self.preview(copy_id)['specifications']['typeDetails'], details)
+        revision = self.reservations.reserve('source', self.owner, None, None)
+        for invalid in [dict(count=0), dict(count=1.5), dict(ratedSpeed=0), dict(countAppliesTo='Each Controller',
+                        controllerLabel='Hidden'), dict(portUse='Invalid'), dict(countAppliesTo='Named Controller')]:
+            with self.assertRaises(ValueError):
+                self.reservations.save(self.database, self.owner, 'source', revision, dict(source,
+                    typeDetails=dict(details, storagePortGroups={method: [invalid]})))
+        with self.assertRaises(ValueError):
+            self.reservations.save(self.database, self.owner, 'source', revision, dict(source,
+                typeDetails=dict(details, storageConnectionMethods=['SAS'])))
+        for key, value in [('count', True), ('count', 1.0), ('method', None)]:
+            altered = copy.deepcopy(source)
+            if key == 'method':
+                del altered['typeDetails']['storageConnectionMethods']
+            else:
+                altered['typeDetails']['storagePortGroups'][method][-1][key] = value
+            with self.assertRaises(ValueError):
+                self.reservations.save(self.database, self.owner, 'source', revision, altered)
+        changed = copy.deepcopy(source)
+        changed['typeDetails']['storagePortGroups'][method][1] = dict(countAppliesTo='Whole Device', count=3)
+        self.reservations.save(self.database, self.owner, 'source', revision, changed)
+        saved = next(d for d in reconstruct_inventory(self.database)['devices'] if d['id'] == 'source')
+        self.assertEqual(saved['previousTypeDetails'][-1]['details']['storagePortGroups'], details['storagePortGroups'])
+        self.assertEqual(saved['typeDetails'], changed['typeDetails'])
+        with closing(sqlite3.connect(':memory:')) as restored:
+            self.database.backup(restored)
+            self.assertEqual(restored.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
+            self.assertFalse(restored.execute('PRAGMA foreign_key_check').fetchall())
+            self.assertEqual(reconstruct_inventory(restored), reconstruct_inventory(self.database))
+        self.assertEqual(self.preview(copies[0])['specifications']['typeDetails'], details)
+        tape = '__caffoot_builtin_tape_drive__'
+        for invalid in (dict(storageConnectionMethods=['USB']), dict(storageConnectionMethods=['iSCSI', 'iSCSI']),
+                        dict(storageConnectionMethods=['SAS'], storagePortGroups={'iSCSI': [{}]}), details):
+            with self.assertRaises(ValueError):
+                self.device('invalid', type=tape, mountType='Unknown', typeDetails=invalid)
+        self.device('tape', type=tape, mountType='Unknown', typeDetails=dict(storageConnectionMethods=['SAS'],
+                    storagePortGroups={'SAS': [dict(count=1, ratedSpeed=6.5)]}))
+
+    def test_tape_storage_and_management_are_independent(self):
+        from backend.device_catalogue import seed_device_types
+        from backend.device_saves import create_device
+        with self.database:
+            seed_device_types(self.database)
+        tape = '__caffoot_builtin_tape_drive__'
+        allocations = reconstruct_inventory(self.database)['ipAllocations']
+        standalone = dict(tapeDriveType='Standalone Tape Drive', storageConnectionMethods=['iSCSI'])
+        self.device('standalone', type=tape, typeDetails=standalone)
+        self.assertEqual(self.preview('standalone')['specifications']['typeDetails'], standalone)
+        groups = {'iSCSI': [dict(portUse='Host', connector='RJ45', count=2, ratedSpeed=10), dict(count=1)],
+                  'Fibre Channel': [{}], 'SAS': [dict(count=1, ratedSpeed=6.5)], 'Other': [{}]}
+        library = dict(tapeDriveType='Tape Library', tapeSlotCount=16, storagePortGroups=groups,
+                       storageConnectionMethods=['Fibre Channel', 'iSCSI', 'SAS', 'Other'])
+        self.device('source', type=tape, typeDetails=library)
+        copies = self.save(self.request(count=2))['deviceIds']
+        for identity in copies:
+            self.assertEqual(self.preview(identity)['specifications']['typeDetails'], library)
+        state = reconstruct_inventory(self.database)
+        self.assertEqual(state['ipAllocations'], allocations)
+        for record in state['devices']:
+            self.assertFalse(record.get('primaryIp'))
+            self.assertNotIn(record['id'], active_records(state, 'devices'))
+
+        # An explicitly recorded management interface must survive a change to the storage methods.
+        self.add_network()
+        address = 'new-' + uuid4().hex
+        network = dict(primaryAddressId=address, networkInterfaces=[dict(id='new-' + uuid4().hex, name='Management',
+                       addresses=[dict(id=address, family=4, address='192.0.2.21', mode='managed', subnetId='v4')])])
+        create_device(self.database, self.owner, dict(id='managed', name='Managed Tape', type=tape,
+                      mountType='Unknown', location='Office', primaryIp='', typeDetails=dict(tapeDriveType='Tape Library')),
+                      networking=dict(details=network, reviews={}))
+        before = reconstruct_inventory(self.database)
+        managed = next(row for row in before['devices'] if row['id'] == 'managed')
+        revision = self.reservations.reserve('managed', self.owner, None, None)
+        for invalid in (dict(count=1.5), dict(count=0), dict(countAppliesTo='Whole Device'), dict(controllerLabel='A')):
+            with self.assertRaises(ValueError):
+                self.reservations.save(self.database, self.owner, 'managed', revision, dict(managed,
+                    typeDetails=dict(library, storagePortGroups={'iSCSI': [invalid]})))
+        self.reservations.save(self.database, self.owner, 'managed', revision, dict(managed, typeDetails=library))
+        after = reconstruct_inventory(self.database)
+        saved = next(row for row in after['devices'] if row['id'] == 'managed')
+        self.assertEqual(saved['primaryIp'], '192.0.2.21')
+        self.assertEqual(saved['typeDetails'], library)
+        self.assertEqual(active_records(after, 'devices'), active_records(before, 'devices'))
+        self.assertEqual(after['ipAllocations'], before['ipAllocations'])
+        self.assertEqual(after['ipAllocations']['192.0.2.21']['deviceId'], 'managed')
+
     def test_mobile_phones_and_camera_copies(self):
         for kind, placement, details in (
-                ('IP Phone', 'Mobile', dict(powerInput='Battery')),
+                ('IP Phone', 'Not Applicable', dict(ipPhoneType='Mobile', powerInput='Battery')),
                 ('IP Camera', 'Pole Mounted', dict(cameraType='PTZ Camera', powerInput='PoE'))):
             self.device(kind, type=kind, mountType=placement, typeDetails=details)
             payload = self.request(self.preview(kind), count=2, mountType=placement)
@@ -110,7 +213,7 @@ class DeviceDuplicationTests(unittest.TestCase):
             ('Router',{'softwarePlatform':'OpenWrt','softwareVersion':'24.10'}),
             ('Firewall',{'softwarePlatform':'OPNsense Community','softwareVersion':'26.1'}),
             ('NAS',{'softwarePlatform':'Synology DSM','softwareVersion':'7.2','storage':'24',
-                    'storageUnit':'TB','raid':'RAID 6','driveCount':'6','storageType':'SATA HDD'}),
+                    'storageUnit':'TB','raid':'RAID 6','installedDriveCount':'6','storageType':'SATA HDD'}),
             ('Tape Drive',{'driveCount':'2'}),
         ]
         for index,(kind,expected) in enumerate(cases):
@@ -176,6 +279,26 @@ class DeviceDuplicationTests(unittest.TestCase):
             self.assertEqual(interface['addresses'],[])
         self.assertEqual(len(children),len(set(children)))
         self.assertTrue(set(children).isdisjoint({'pool','vdev','extra','interface'}))
+
+    def test_historical_groups_do_not_become_new_server_hardware_on_copy(self):
+        self.device('source', type='Server - Physical')
+        group = dict(id=uuid4().hex, count=6)
+        original = dict(portGroups=[group], networkInterfaces=[
+            dict(id=uuid4().hex, name='Management', addresses=[], portGroupId=group['id'])])
+        self.database.execute('BEGIN IMMEDIATE')
+        write_advanced_inventory(self.database, 'devices', 'source', original)
+        self.database.commit()
+        preview = self.preview()
+        self.assertFalse(preview['networking'].get('portGroups'))
+        request = self.request(preview, mountType='Unknown')
+        request['rows'][0]['networking'] = dict(details=preview['networking'], reviews={})
+        identity, = self.save(request)['deviceIds']
+        active = active_records(reconstruct_inventory(self.database), 'devices')
+        self.assertEqual(active['source'], original)
+        self.assertNotIn('portGroups', active[identity])
+        interface, = active[identity]['networkInterfaces']
+        self.assertEqual(interface['name'], 'Management')
+        self.assertNotIn('portGroupId', interface)
 
     def test_hardware_only_port_groups_copy_without_address_conversion(self):
         self.device('source',type='Switch',mountType='On A Desk')

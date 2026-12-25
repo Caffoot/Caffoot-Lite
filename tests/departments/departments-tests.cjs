@@ -42,8 +42,8 @@ async function prepareStaffEquipment(session) {
  const save=async(route,data)=>{const r=await context.request.post(address+route,{headers,data});assert.equal(r.status(),200,await r.text());return r.json();};
  const department=(await save('/api/departments',{name:'Fictional Operations'})).department;
  const person=(await save('/api/staff-members',{firstName:'Morgan',lastName:'Reed',email:'morgan@example.test',departmentId:department.id,login:{username:'morgan.reed',password:'Fictional-Password-2026!'}})).staffMember;
- const deviceId='correction-printer';await save('/api/devices/create',{record:{id:deviceId,name:'Fictional Shared Printer',type:'Printer',status:'Active',primaryIp:'',typeDetails:{},mountType:'Desktop'}});
- await save('/api/devices/create',{record:{id:'correction-laptop',name:'Fictional Personal Laptop',type:'Laptop',status:'Active',primaryIp:'',typeDetails:{},mountType:'Desktop'}});
+ const deviceId='correction-printer';await save('/api/devices/create',{record:{id:deviceId,name:'Fictional Shared Printer',type:'Printer',status:'Active',primaryIp:'',typeDetails:{},mountType:'Unknown'}});
+ await save('/api/devices/create',{record:{id:'correction-laptop',name:'Fictional Personal Laptop',type:'Laptop',status:'Active',primaryIp:'',typeDetails:{},mountType:'Not Applicable'}});
  await save('/api/equipment/assignments',{recipientKind:'staff',recipientId:person.id,devices:[{id:'correction-laptop',revision:0}]});
 
 Object.assign(session,{department,person,deviceId});

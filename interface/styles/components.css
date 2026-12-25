@@ -812,8 +812,8 @@ fieldset.form-section-card > label {display:inline-block}
 
 /* Keep related network actions together while allowing narrow rows to wrap. */
 :is(#device-interface-editor,#device-address-editor) .device-network-actions {display:flex;flex-wrap:wrap;column-gap:10px;row-gap:12px;margin-top:12px}
-:is(#device-interface-editor,#device-address-editor,#device-interface-hardware,#device-port-groups,#device-simple-networking) .device-review-field > span {font-size:12px;font-weight:750;color:#34526c}
-html.dark :is(#device-interface-editor,#device-address-editor,#device-interface-hardware,#device-port-groups,#device-simple-networking) .device-review-field > span {color:var(--muted)}
+:is(#device-interface-editor,#device-address-editor,#device-interface-hardware,#device-port-groups,#device-simple-networking,.device-storage-ports) .device-review-field > span {font-size:12px;font-weight:750;color:#34526c}
+html.dark :is(#device-interface-editor,#device-address-editor,#device-interface-hardware,#device-port-groups,#device-simple-networking,.device-storage-ports) .device-review-field > span {color:var(--muted)}
 
 /* Keep record labels consistent without changing optional markers or help. */
 form.aligned-record-form .record-form-field > label {
@@ -981,3 +981,16 @@ form.aligned-record-form .record-form-field > label {
  #staff-department-form .modal-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
  #staff-department-form .modal-actions > [data-staff-action="department-toggle"]:first-child:nth-last-child(3){grid-column:1/-1}
 }
+
+/* Give selected Device Type checkboxes a visible edge against the white panel. */
+html:not(.dark) :is(#device-form-panel-general, #device-form-panel-hardware) .device-review-checkbox input {
+ accent-color:var(--light-selected);
+}
+
+/* Each selected storage method owns its optional connector groups. */
+.device-storage-ports {grid-column:1/-1; min-width:0}
+.device-storage-ports fieldset {min-width:0; margin-block:12px; padding:0; border:0}
+.device-storage-ports legend {font-weight:700; margin-bottom:8px}
+.device-storage-ports [data-storage-port] {padding:12px; border:1px solid var(--line); border-radius:12px}
+.device-storage-ports .btn {white-space:normal; max-width:100%; height:auto; min-height:44px}
+.device-storage-ports [data-controller-label] {min-width:0}

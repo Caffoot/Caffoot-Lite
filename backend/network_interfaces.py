@@ -4,6 +4,7 @@ import re
 import uuid
 
 from .advanced_inventory_storage import active_records
+from .device_types import PORT_GROUP_TYPES, HARDWARE_POLICY
 
 ROUTING_TYPES = ('Router', 'Firewall', 'Layer 3 Switch')
 NETWORK_FIELDS = {'networkInterfaces', 'portGroups', 'wanConnections', 'primaryAddressId'}
@@ -225,17 +226,44 @@ def _wan(row, old, refs, interfaces):
     return result
 
 
-def validate_interface_input(record, previous, submitted):
+def _virtual_device(record):
+    return bool(record.get('isVirtual')) or record.get('type') in ('Virtual Machine', 'Server - Virtual')
+
+
+def validate_port_groups(record, groups, previous=None, old_groups=None):
+    """Allow corrections to saved physical groups and check comparable Ethernet counts."""
+    previous = previous or {}
+    total = (record.get('typeDetails') or {}).get('portCount')
+    same_device = (bool(previous.get('id')) and previous['id'] == record.get('id')
+                   and previous.get('type') == record.get('type')
+                   and bool(previous.get('isVirtual')) == bool(record.get('isVirtual')))
+    if same_device and groups == old_groups and total == (previous.get('typeDetails') or {}).get('portCount'):
+        return
+    if groups and _virtual_device(record):
+        raise ValueError('Port Groups require supported physical network equipment.')
+    if groups and record.get('type') not in PORT_GROUP_TYPES:
+        # A replacement is a new group even if the number of rows stays the same.
+        saved_ids = {row['id'] for row in old_groups or ()} if same_device else set()
+        if any(row['id'] not in saved_ids for row in groups):
+            raise ValueError('Port Groups require supported physical network equipment.')
+    if isinstance(total, str) and total.isascii() and total.isdigit():
+        total = int(total)
+    for row in groups:
+        label = row.get('portType', '').strip().lower()
+        if type(total) is int and total > 0 and label in HARDWARE_POLICY['ethernetLabels'] and row.get('count', 0) > total:
+            raise ValueError('An Ethernet Port Count cannot exceed Number Of Ports.')
+
+
+def validate_interface_input(record, previous, submitted, previous_device=None):
     """Return validated canonical active networking details for a Device save."""
     if not isinstance(submitted, dict) or not submitted.keys() <= NETWORK_FIELDS:
         raise ValueError('Invalid Network Interfaces input')
-    virtual = bool(record.get('isVirtual')) or record.get('type') in ('Virtual Machine', 'Server - Virtual')
+    virtual = _virtual_device(record)
     port_refs, interface_refs, address_refs, wan_refs = {}, {}, {}, {}
     old_groups = {row['id']: row for row in previous.get('portGroups', [])}
     groups = [_port_group(row, old_groups, port_refs)
               for row in bounded_rows(submitted.get('portGroups', []), 'Port groups')]
-    if virtual and groups:
-        raise ValueError('Port groups require a physical Device')
+    validate_port_groups(record, groups, previous_device, previous.get('portGroups', []))
     old_interfaces = {row['id']: row for row in previous.get('networkInterfaces', [])}
     # An address can move between this Device's interfaces without changing identity.
     old_addresses = {address['id']: address for interface in old_interfaces.values()

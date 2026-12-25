@@ -32,7 +32,7 @@ class NetworkServiceTests(unittest.TestCase):
         confirm_admin_mfa(self.db, self.actor, code_at(secret, time.time()))
         self.network = self.add_subnet('office', '192.0.2.0/24')
         self.add_subnet('infra', '198.51.100.0/24')
-        self.device = dict(id='dns-router', name='Private Device label', type='Router', mountType='Desktop',
+        self.device = dict(id='dns-router', name='Private Device label', type='Router', mountType='Unknown',
                            location='Unknown', primaryIp='198.51.100.53')
         create_device(self.db, self.actor, self.device)
         self.reservations = DeviceReservationFixtures(self.db, None)
@@ -145,7 +145,7 @@ class NetworkServiceTests(unittest.TestCase):
     def test_basic_address_honeypot_stays_with_its_recorded_owner(self):
         self.db.execute("UPDATE organisation_features SET enabled=0 WHERE feature='ipam'")
         self.db.commit()
-        device = dict(id='basic', name='Basic Device', type='Printer', mountType='Desktop',
+        device = dict(id='basic', name='Basic Device', type='Printer', mountType='Unknown',
                       location='Unknown', primaryIp='203.0.113.5')
         create_device(self.db,self.actor,device)
         saved = next(record for record in reconstruct_inventory(self.db)['devices'] if record['id']=='basic')

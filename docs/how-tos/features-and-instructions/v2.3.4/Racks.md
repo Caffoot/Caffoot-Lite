@@ -67,7 +67,7 @@ Open **Training Rack** in the **Server Room** with Racks Read and Devices Read. 
 
 ## Choose How The Device Is Installed
 
-- **Rack Mounted** gives a Device its own rack position. A NAS suggests this method in **Add Device** when Network Racks is enabled, but the default does not place it in a rack. Check the enclosure, face and free rack units before recording a position.
+- **Rack Mounted** gives a Device its own rack position. A new NAS starts at **Unknown** in **Add Device** unless you deliberately select a placement or start from a rack position. Choose **Rack Mounted** when it reflects the actual installation, then check the enclosure, face and free rack units before recording a position.
 - **Free Standing** is the current label for the old **Desktop** placement. **On A Desk** and **Under A Desk** are separate choices. None of these gives a Device a rack position or a shelf association.
 - **On A Shelf** works for equipment on a standalone shelf or an existing rack shelf. A Device linked to a rack shelf takes its displayed rack, face and U position from the shelf. It does not take up a separate position on the rack diagram.
 
@@ -139,11 +139,11 @@ After removal, the recorded placement depends on the Device:
 | Device | Placement Recorded |
 | --- | --- |
 | Historical directly mounted Laptop or Tablet | **Not Applicable**. The ordinary portable Device form still has no placement selector. |
-| Historical directly mounted IP Camera or IP Phone | **On A Desk**. Check the actual placement in Devices. You cannot assign another rack or shelf. |
-| Historical directly mounted Printer or Scanner | **Unknown**. A new direct rack placement is not available. |
+| Historical directly mounted IP Camera or IP Phone | **Unknown** for a camera or an unclassified or Desktop phone. **Not Applicable** for a Mobile phone. Check the actual placement in Devices. You cannot assign another rack or shelf. |
+| Historical directly mounted Printer or Scanner | **Unknown**, or **Not Applicable** for Handheld. A new direct rack placement is not available. |
 | Vertical PDU Device | **Unknown**. Use the separate **Unmount Device** confirmation described below. |
 | Drive Array, Environmental Sensor, Media Converter, Modem, NVR, PoE Injector, Print Server, Tape Drive or VoIP Gateway | **Unknown**. Check the actual placement in Devices. |
-| Other ordinary rack-mounted Device | **Free Standing**. |
+| Other ordinary rack-mounted Device | **Unknown**. Choose the actual placement in Devices once you know it. |
 
 If removal is rejected by placement validation or a protected relationship, keep the record and use the Device editor to choose a valid type-appropriate non-Rack placement with the required permissions. A Retired status alone does not unmount a Device. Do not delete or duplicate equipment to bypass placement validation. If a submitted placement cannot be confirmed, check the saved Device or its history before trying again. A confirmed placement remains saved even if the inventory cannot refresh. Moving to another Rack view or opening another editor does not cancel a submitted move; the result does not replace the new view or draft.
 
@@ -228,7 +228,7 @@ A separately saved shelf remains if you cancel the Device draft. **Duplicate** c
 
 ### Remove A Shelf That Holds Devices
 
-Check [Device Types And Placement Defaults](Devices.md#device-types-and-placement-defaults) before moving equipment. Only types offering **On A Shelf** can take a new shelf placement. An IP Intercom, IP Camera or IP Phone cannot be reassigned to another shelf. If it remains in use, edit the Device first, choose its current [placement](Devices.md#record-an-ip-camera-or-ip-phone) and save. Reopen the shelf review after checking that the old link has cleared.
+Check [Device Types And Placement Defaults](Devices.md#device-types-and-placement-defaults) before moving equipment. Only types offering **On A Shelf** can take a new shelf placement. An IP Intercom, IP Camera, IP Phone or Handheld scanner cannot be reassigned to another shelf. If the equipment remains in use, review its classification and available placement choices in Devices. Confirm release only if you intend to remove the link, then save. Cancel to keep the existing association. Reopen the shelf review after checking that the old link has cleared.
 
 1. Open the shelf's accessory editor and choose **Remove Accessory**. With linked Devices, this opens **Remove Rack Shelf**, not the ordinary accessory deletion confirmation.
 2. With both Edit grants, review every linked Device. Choose an existing replacement shelf (including one in another rack), or **Retired**, marked **Clear Active Rack And Shelf** for each.

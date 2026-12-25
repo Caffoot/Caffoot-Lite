@@ -173,7 +173,7 @@ class StockTests(unittest.TestCase):
 
     def test_unassigned_device_return_requires_physical_confirmation_and_preparation(self):
         create_device(self.database, self.owner, dict(id='returned', name='Returned Printer', type='Printer',
-                      mountType='Desktop', primaryIp='', location='Office'))
+                      mountType='Unknown', primaryIp='', location='Office'))
         choice = canonical_device_choice(self.database, 'returned')
         returned = dict(operationId=uuid4().hex, deviceId='returned', physicalReturnConfirmed=True,
             version=choice['version'], quantityReturned=1, readyQuantity=0, writeOffQuantity=0,

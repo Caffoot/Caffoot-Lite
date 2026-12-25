@@ -190,7 +190,7 @@ class InventoryViewTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.save('create',name='Old Type',filters=filters(type='Switch'))
         current=self.save('create',name='Renamed Type',filters=filters(type='Fictional Edge Switch'))
         self.assertEqual(current['views'][-1]['unavailable'],[])
-        self.device('legacy-server',type='Server',mountType='Desktop')
+        self.device('legacy-server',type='Server',mountType='Unknown')
         current=self.save('create',name='Recorded Legacy Server',filters=filters(type='Server'))
         self.assertEqual(current['views'][-1]['unavailable'],[])
 
@@ -200,8 +200,11 @@ class InventoryViewTests(unittest.TestCase):
             dict(key='customSoftware_archived',label='Archived Tool',archived=True)])
         save_inventory_setting(self.database,self.owner,'serverFunctions',[
             dict(key='customService_fictional',label='Fictional Service')])
-        self.device('legacy',type='Desktop',location='Office',mountType='Desktop',
+        self.device('legacy',type='Desktop',location='Office',mountType='Unknown',
                     typeDetails={'softwarePlatform':'Windows','softwareVersion':'11','Swan':True})
+        self.database.execute("UPDATE inventory_devices SET record_json=json_set(record_json, "
+                              "'$.mountType','Desktop') WHERE id='legacy'")
+        self.database.commit()
         for key,value in [('type','Desktop'),('status','Active'),('location','Mobile Working'),
                           ('os','Windows'),('hardware',{'field':'mountType','value':'Free Standing'}),
                           ('service','customSoftware_fictional'),('service','customService_fictional'),

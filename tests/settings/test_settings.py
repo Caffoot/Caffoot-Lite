@@ -45,7 +45,7 @@ class SettingsTests(unittest.TestCase):
 
     def test_feature_choices_hide_without_destroying_saved_data(self):
         create_device(self.database, self.owner, dict(id='desktop', name='Saved workstation', type='Desktop',
-                      mountType='Desktop', primaryIp='', location='Office'))
+                      mountType='Unknown', primaryIp='', location='Office'))
         before = reconstruct_inventory(self.database)
         with self.assertRaises(ValueError):
             save_feature_setting(self.database, self.owner, self.token, dict(feature='devices', enabled=False))
@@ -120,7 +120,7 @@ class SettingsTests(unittest.TestCase):
             dict(collection='subnets', id=subnet['id'], record=subnet, expected=None)
         ], expected_vlans=[])
         create_device(self.database, self.owner, dict(id='desktop', name='Saved workstation',
-                      type='Desktop', mountType='Desktop', primaryIp='', dhcpAssigned=True,
+                      type='Desktop', mountType='Unknown', primaryIp='', dhcpAssigned=True,
                       dhcpSubnetId=subnet['id']))
         categories_query = 'SELECT id,name,hidden FROM service_desk_categories ORDER BY id'
         default_categories = self.database.execute(categories_query).fetchall()
@@ -156,7 +156,7 @@ class SettingsTests(unittest.TestCase):
 
     def test_clean_start_rechecks_authorisation_after_waiting_for_writer(self):
         create_device(self.database, self.owner, dict(id='desktop', name='Saved workstation', type='Desktop',
-                      mountType='Desktop', primaryIp=''))
+                      mountType='Unknown', primaryIp=''))
         # Keep full section grants after losing administrator status.
         with self.database:
             self.database.executemany('INSERT INTO account_permission_overrides VALUES(?,?,?)',

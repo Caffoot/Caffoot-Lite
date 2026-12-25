@@ -8,8 +8,10 @@ import uuid
 from pathlib import Path
 
 from .advanced_inventory_storage import active_records
-from .device_types import POE_TYPES, PROFILES
-from .device_hardware import inactive_hardware_fields
+from .device_types import POE_TYPES, PROFILES, PORT_GROUP_TYPES
+from .device_placement import placement_options
+from .device_hardware import (inactive_hardware_fields, power_inputs, hardware_count, PROFILE_COUNTS,
+                              OTHER_COUNTS, validate_storage_ports)
 from .device_saves import create_device_in_transaction, _is_vm
 from .inventory import reconstruct_inventory
 from .permissions import can_access, feature_enabled
@@ -74,7 +76,17 @@ def copied_detail_fields(source, state):
     details = source.get('typeDetails') or {}
     if kind in PROFILES and not virtual:
         allowed.update(DETAIL_PROFILES['network'], PROFILES[kind]['fields'])
-    allowed -= inactive_hardware_fields(details)
+    if not virtual:
+        allowed.update({'Switch': ('management',), 'Printer': ('printerConnectionMethod',),
+                        'IP Phone': ('ipPhoneType',), 'Wireless LAN Controller': ('powerInput',),
+                        'NAS': ('driveBayCount', 'installedDriveCount')}.get(kind, ()))
+        if kind == 'NAS':
+            allowed.discard('driveCount')
+        if kind in POE_TYPES:
+            allowed.add('poeBudget')
+    allowed -= inactive_hardware_fields(kind, details)
+    if details.get('powerInput') not in power_inputs(kind, details):
+        allowed.discard('powerInput')
     allowed |= {'softwarePlatform','softwareVersion'}
     saved = state.get('installedSoftware', [])
     configured_keys = {row['key'] for row in saved}
@@ -109,6 +121,17 @@ def copied_detail_fields(source, state):
     if kind == 'Server - Physical':
         allowed |= {'hypervisorProduct','hypervisorVersion'}
     result = {key:copy.deepcopy(value) for key,value in details.items() if key in allowed}
+    for key in result.keys() & (PROFILE_COUNTS.keys() | OTHER_COUNTS.keys() | {'portCount', 'poePortCount', 'pduOutletCount'}):
+        zero = key == 'installedDriveCount' or OTHER_COUNTS.get(key, ('', False))[1] and kind not in PROFILES
+        try:
+            hardware_count(result[key], key, zero=zero)
+        except ValueError:
+            del result[key]
+    if 'poePortCount' in result and (result.get('poeSupport') != 'some' or not result.get('portCount')
+                                     or int(result['poePortCount']) >= int(result['portCount'])):
+        del result['poePortCount']
+    if 'storagePortGroups' in result:
+        validate_storage_ports(result, 'controllerCount' in PROFILES[kind]['fields'])
     for key in choices:
         value = details.get(key, source.get(key))
         if type(value) is bool:
@@ -153,10 +176,16 @@ def shared_specifications(source, state):
         record['mountType'] = 'Not Applicable'
         record.pop('rackUHeight', None)
     record['typeDetails'] = copied_detail_fields(source, state)
+    options = placement_options(record)
+    if record.get('mountType') not in options:
+        record['mountType'] = 'Unknown' if 'Unknown' in options else options[0]
+        record.pop('rackUHeight', None)
     return record
 
 
-def empty_network(active):
+def empty_network(active, source):
+    if source.get('type') not in PORT_GROUP_TYPES or _is_vm(source):
+        active = {key: value for key, value in active.items() if key != 'portGroups'}
     named_interfaces = [row for row in active.get('networkInterfaces', []) if row.get('name') is not None and 'adapterNumber' not in row]
     if not named_interfaces and not active.get('portGroups'):
         return None
@@ -198,7 +227,7 @@ def preview_duplication(connection, actor, token, payload):
         # Preview carries no custody, notes, source addresses, MAC or private history.
         result = {'sourceId':source['id'], 'sourceName':source['name'], 'sourceRevision':revision,
                   'sourceFingerprint':fingerprint, 'specifications':specifications,
-                  'location':source.get('location') or 'Unknown', 'networking':empty_network(active),
+                  'location':source.get('location') or 'Unknown', 'networking':empty_network(active, source),
                   'virtualDrives':[{key:row[key] for key in ('name','purpose','capacity','unit') if key in row}
                                    for row in active.get('typeDetails',{}).get('virtualDrives',[])]}
         connection.commit()
@@ -303,7 +332,7 @@ def duplicate_devices(connection, actor, token, payload):
             networking = copy.deepcopy(row.get('networking'))
             if networking is not None and (not isinstance(networking,dict) or set(networking) != {'details','reviews'}):
                 raise DuplicationRowError(index,'networking','Review the network address inputs.')
-            shared_network = empty_network(active)
+            shared_network = empty_network(active, source)
             if shared_network is not None:
                 if networking is None:
                     networking = {'details':shared_network, 'reviews':{}}
