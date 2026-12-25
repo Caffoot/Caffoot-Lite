@@ -115,7 +115,7 @@ A user-created type with the same name appears as **Workstation PC (Manually Add
 
 With **Devices Edit**, open **Devices → Add Device** and choose the type. Review **General → Placement & Location** before saving. **Unknown** means the equipment could have a placement but you have not recorded it. **Not Applicable** means it needs none. Keep the physical Location separate. Starting from a rack slot or shelf uses the position you chose, subject to your access.
 
-<!-- Device examples with the device- prefix in this section and below are original Light Mode captures at 1440 × 950 from 0bd2ff3f1277e8f2c2548e1a48d5599fb39c00c5, except device-array-add-1440-light.png, device-array-edit-1440-light.png and device-tape-group-1440-light.png, refreshed at 8d39b9fbb098732e02d0689cf06ac59f3a71f7a8. Chromium 156.0.8078.79, disposable HTTPS inventory, 25 December 2026. -->
+<!-- Device examples with the device- prefix in this section and below are original Light Mode captures at 1440 × 950 from 0bd2ff3f1277e8f2c2548e1a48d5599fb39c00c5, except device-array-add-1440-light.png and device-array-edit-1440-light.png, refreshed at 8d39b9fbb098732e02d0689cf06ac59f3a71f7a8. The Tape Drive images device-tape-group-1440-light.png, device-tape-iscsi-1440-light.png and device-tape-iscsi-groups-1440-light.png use 77a8fbabb40b1596af4cf8acd79105fb575431de. Chromium 156.0.8078.79, disposable HTTPS inventory, 25 December 2026. -->
 
 | Device Type | Default | Other Choices |
 | --- | --- | --- |
@@ -206,7 +206,7 @@ On **Hardware**, enter **Number Of Drive Bays** for the enclosure and **Number O
 
 ### Record Storage Ports
 
-For a physical **Drive Array** or external **Tape Drive**, open **Hardware**. Under **Storage Connection Method**, tick any that apply in the list of **Fibre Channel**, **iSCSI**, **SAS** and **Other**. Leave all four clear if you are unsure. You can save a method without adding any groups.
+For a physical **Drive Array** or external **Tape Drive**, open **Hardware**. Under **Storage Connection Method**, choose any combination of **Fibre Channel**, **iSCSI**, **SAS** and **Other**. Leave all four clear if you are unsure. You can save a method without adding any groups.
 
 Both **Standalone Tape Drive** and **Tape Library** offer the same choices. A Tape Library can also record a positive **Number Of Tape Slots**. This counts cartridge positions. A historical drive count describes drives and cannot tell you how many slots or cartridges you have.
 
@@ -227,13 +227,21 @@ Both **Standalone Tape Drive** and **Tape Library** offer the same choices. A Ta
 
 *Check each group’s speed, count and basis. The application leaves the counts as entered.*
 
-![Tape Drive with one SAS connector rated at 6 Gb/s per lane.](screenshots/device-tape-group-1440-light.png)
+![Tape Library with SAS selected, iSCSI available and one SAS connector rated at 6 Gb/s per lane.](screenshots/device-tape-group-1440-light.png)
 
 *Tape Drive counts cover the whole unit. There is no controller question.*
 
 Tick **iSCSI** if the equipment supports carrying storage traffic over IP. This leaves any existing network settings unchanged. It creates no interface, address, physical link or Ethernet port count. If the drive shares an Ethernet socket with another function, count the socket once.
 
-If the unit has a separate management interface, you can record it under **Hardware → Add Network Interface**. Enter any known IP addresses under **Networking**. You can leave both sections of network information blank.
+![Standalone Tape Drive with iSCSI selected, no storage groups and no network interface added.](screenshots/device-tape-iscsi-1440-light.png)
+
+*If you only know the drive supports iSCSI, choose **Save Device** here. You can add the connector details later.*
+
+![Edit Device showing two separate iSCSI groups, one for two RJ45 ports and one for a single SFP+ port.](screenshots/device-tape-iscsi-groups-1440-light.png)
+
+*The two RJ45 ports run at 10 Gb/s each. The SFP+ speed is unknown, so its **Rated Speed (Gb/s)** is blank.*
+
+If the unit has a separate management interface, open **Hardware → Individual Network Cards & Ports (Optional)** and choose **Add Network Interface**. Give it a name, such as **Management LAN**. You can then record its IP address under **Networking**. Both the interface and address are optional.
 
 ### Record An IP Camera Or IP Phone
 
