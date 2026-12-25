@@ -2,10 +2,16 @@
 from .device_storage import storage_number
 
 
+POWER_INPUTS = ('PoE', 'PoE+', 'PoE++', 'Passive PoE', 'DC Adapter', 'AC Mains', 'Other')
+POWER_INPUTS_BY_TYPE = {
+    'Access Point': POWER_INPUTS,
+    'IP Camera': POWER_INPUTS,
+    'IP Phone': (*POWER_INPUTS, 'Battery'),
+}
 HARDWARE_CHOICES = {
     'wifiGeneration': ('Access Point', ('802.11a/b/g', 'Wi-Fi 4', 'Wi-Fi 5', 'Wi-Fi 6', 'Wi-Fi 6E', 'Wi-Fi 7', 'Other')),
     'uplinkSpeed': ('Access Point', ('10 Mbps', '100 Mbps', '1 Gbps', '2.5 Gbps', '5 Gbps', '10 Gbps', 'Other')),
-    'powerInput': ('Access Point', ('PoE', 'PoE+', 'PoE++', 'Passive PoE', 'DC Adapter', 'AC Mains', 'Other')),
+    'cameraType': ('IP Camera', ('Bullet Camera', 'Dome Camera', 'Turret Camera', 'PTZ Camera')),
     'pduType': ('PDU', ('Basic', 'Metered', 'Monitored', 'Switched', 'Other')),
     'scannerType': ('Scanner', ('Flatbed', 'Sheet-fed', 'Flatbed with Feeder', 'Portable', 'Other')),
     'scannerDocumentSize': ('Scanner', ('A6', 'A5', 'A4', 'A3', 'A2', 'Letter', 'Legal', 'Other')),
@@ -31,10 +37,15 @@ def validate_device_hardware(record, previous=None):
     older = older if isinstance(older, dict) else {}
     virtual = bool(record.get('isVirtual')) or record.get('type') in ('Server - Virtual', 'Virtual Machine')
     same_identity = previous is not None and record.get('type') == previous.get('type') and virtual == bool(previous.get('isVirtual'))
+    if 'powerInput' in details and not (same_identity and unchanged(details, older, 'powerInput')):
+        if virtual or details['powerInput'] not in POWER_INPUTS_BY_TYPE.get(str(record.get('type')), ()):
+            raise ValueError('Choose a valid Power Input for this physical Device or leave it blank.')
     for key, (kind, choices) in HARDWARE_CHOICES.items():
         if key not in details or same_identity and unchanged(details, older, key):
             continue
         if virtual or record.get('type') != kind or not isinstance(details[key], str) or details[key] not in choices:
+            if key == 'cameraType':
+                raise ValueError('Choose a valid Camera Type for a physical IP Camera or leave it blank.')
             raise ValueError('Choose a valid physical ' + kind + ' ' + key + ', or remove the field.')
     for key, (kind, whole) in HARDWARE_NUMBERS.items():
         if key not in details or same_identity and unchanged(details, older, key):

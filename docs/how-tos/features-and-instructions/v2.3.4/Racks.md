@@ -68,7 +68,7 @@ Open **Training Rack** in the **Server Room** with Racks Read and Devices Read. 
 ## Choose How The Device Is Installed
 
 - **Rack Mounted** gives a Device its own rack position. A NAS suggests this method in **Add Device** when Network Racks is enabled, but the default does not place it in a rack. Check the enclosure, face and free rack units before recording a position.
-- **Free Standing** is the current label for the old **Desktop** mounting method. **On A Desk** and **Under A Desk** are separate choices. None of these gives a Device a rack position or a shelf association.
+- **Free Standing** is the current label for the old **Desktop** placement. **On A Desk** and **Under A Desk** are separate choices. None of these gives a Device a rack position or a shelf association.
 - **On A Shelf** works for equipment on a standalone shelf or an existing rack shelf. A Device linked to a rack shelf takes its displayed rack, face and U position from the shelf. It does not take up a separate position on the rack diagram.
 
 <a id="shared-location-area"></a>
@@ -131,19 +131,20 @@ For new Racks or a change to an existing Rack’s height, enter a whole number f
 
 1. In Rack View, use the mounted item's **Edit placement** action to choose another offered face/start position and save with **Mount Device**. Check the result before making another change. Cancel leaves the prior position.
 2. Alternatively drag a mounted Device to a new valid U position. Check the U position shown beside the pointer and the highlighted target before dropping. A drop is a save action; there is no later page-wide Save. Invalid or colliding targets are rejected with the original position retained.
-3. For an eligible Device, use **Device Details → Edit Device → General → Mounting & Rack Configuration** with Devices Edit and Racks Edit to select the destination rack, face, start U and height, then **Save Device**. Check the actual location separately. Do not unmount as a shortcut: a historical placement may not be available again after removal.
+3. For an eligible Device, use **Device Details → Edit Device → General → Placement & Location** with Devices Edit and Racks Edit to select the destination rack, face, start U and height, then **Save Device**. Check the actual location separately. Do not unmount as a shortcut: a historical placement may not be available again after removal.
 4. **Remove from rack** clears the current placement immediately when permitted. Check the named Device before selecting it; the ordinary action has no separate confirmation. It preserves the Device and its Location Area. It does not release its IP, end custody or physically move equipment.
 
-After removal, the recorded mounting depends on the Device:
+After removal, the recorded placement depends on the Device:
 
-| Device | Mounting Recorded |
+| Device | Placement Recorded |
 | --- | --- |
-| Historical directly mounted Laptop or Tablet | **Not Applicable**. The ordinary portable Device form still has no mounting selector. |
+| Historical directly mounted Laptop or Tablet | **Not Applicable**. The ordinary portable Device form still has no placement selector. |
+| Historical directly mounted IP Camera or IP Phone | **On A Desk**. Check the actual placement in Devices. You cannot assign another rack or shelf. |
 | Historical directly mounted Printer or Scanner | **Unknown**. A new direct rack placement is not available. |
 | Vertical PDU Device | **Unknown**. Use the separate **Unmount Device** confirmation described below. |
 | Other ordinary rack-mounted Device | **Free Standing**. |
 
-If removal is rejected by type/mounting validation or a protected relationship, keep the record and use the Device editor to choose a valid type-appropriate non-Rack mounting method with the required permissions. A Retired status alone does not unmount a Device. Do not delete or duplicate equipment to bypass placement validation. If a submitted placement cannot be confirmed, check the saved Device or its history before trying again. A confirmed placement remains saved even if the inventory cannot refresh. Moving to another Rack view or opening another editor does not cancel a submitted move; the result does not replace the new view or draft.
+If removal is rejected by placement validation or a protected relationship, keep the record and use the Device editor to choose a valid type-appropriate non-Rack placement with the required permissions. A Retired status alone does not unmount a Device. Do not delete or duplicate equipment to bypass placement validation. If a submitted placement cannot be confirmed, check the saved Device or its history before trying again. A confirmed placement remains saved even if the inventory cannot refresh. Moving to another Rack view or opening another editor does not cancel a submitted move; the result does not replace the new view or draft.
 
 ## Add And Maintain Horizontal Accessories
 
@@ -168,7 +169,7 @@ If removal is rejected by type/mounting validation or a protected relationship, 
 Choose **Front** or **Rear** for the selected rack; U1 is at the bottom. Each side rail has a boundary aligned with every central U position. A vertical accessory uses its rail, not the central U positions. The marks show recorded height, not physical fit. At viewport widths of 360 px or less, the header wraps to keep its action button in view. On a narrow screen, scroll the elevation to inspect other heights.
 
 1. In **Rack View**, choose the intended face. Use the left or right side's **Add Vertical Accessory** control; these accessories are not added through the central horizontal placement dialogue.
-2. In **Add Vertical Accessory**, choose **Vertical PDU** or **Vertical Cable Manager** as the **Vertical Accessory Type** and enter a useful **Name**. For **Vertical PDU**, **Number Of Power Outlets (Optional)** accepts a positive whole number. Leave it blank if the count is unknown. The field is not shown for a **Vertical Cable Manager**. If the PDU already has a Device record, use its Device mounting form instead.
+2. In **Add Vertical Accessory**, choose **Vertical PDU** or **Vertical Cable Manager** as the **Vertical Accessory Type** and enter a useful **Name**. For **Vertical PDU**, **Number Of Power Outlets (Optional)** accepts a positive whole number. Leave it blank if the count is unknown. The field is not shown for a **Vertical Cable Manager**. If the PDU already has a Device record, use its Device editor instead.
 3. The form opens directly with the selected **Face** and **Side**. Check those values, then set **Vertical Span (U)** and choose an available **Start U**. Left/right is as viewed from that face, not from the opposite face.
 4. Select **Place Accessory** and check the correct rail. A vertical item can span up to the rack height and must fit within it. Another vertical item cannot overlap it on the same face and rail. It does not consume central U positions.
 5. Open an existing rail item to edit it and select **Save Changes**, or drag it to an available position on the intended rail using the preview. To remove an outlet count, clear the field and save. Invalid span/collision rejects the change. **Cancel** in the editor preserves saved values. If the draft changed, choose whether to keep editing or discard it.
@@ -197,7 +198,7 @@ If the PDU already has a Device record, use that record. Choose **Add Vertical A
 
 If the position is rejected, check the current rack and Device records before trying again. If the Device is no longer eligible, reopen the placement review.
 
-To remove the placement, choose **Unmount Device** and review the confirmation. Confirming sets the mounting to **Unknown** and clears the rail position. You keep the Device, its orientation and its Location Area.
+To remove the placement, choose **Unmount Device** and review the confirmation. Confirming sets the placement to **Unknown** and clears the rail position. You keep the Device, its orientation and its Location Area.
 
 ![Front rack elevation with Training Rack PDU on the right side rail, beside the central positions and capacity panel.](../v2.3.2/screenshots/rack-front-right-vertical-pdu-device-desktop-light.png)
 
@@ -211,13 +212,13 @@ Existing shelf links stay in place and now display **On A Shelf**. Legacy **Tabl
 
 For an existing shelf-linked Laptop or Tablet, use [Recorded Rack Shelf in the Device editor](Devices.md#laptops-and-tablets) with Devices Edit and Racks Edit. To detach only that Device, select **Remove From Shelf** and **Save Device**. This records **Not Applicable** without retiring the Device or removing the shelf. To remove the shelf itself, use [Remove A Shelf That Holds Devices](#remove-a-shelf-that-holds-devices) instead.
 
-See [Device Types And Mounting Defaults](Devices.md#device-types-and-mounting-defaults) and [the shelf procedures below](#record-equipment-resting-on-a-shelf).
+See [Device Types And Placement Defaults](Devices.md#device-types-and-placement-defaults) and [the shelf procedures below](#record-equipment-resting-on-a-shelf).
 
 ## Record Equipment Resting On A Shelf
 
 Use a shelf for supported physical **On A Shelf** equipment. An actual **Rack shelf** accessory must exist in the selected rack.
 
-1. Open the Device's editor with Devices Edit and Racks Edit. On **General → Mounting & Rack Configuration**, choose **On A Shelf**.
+1. Open the Device's editor with Devices Edit and Racks Edit. On **General → Placement & Location**, choose **On A Shelf**.
 2. Leave **Rack (Optional)** empty for equipment outside a rack. If choosing a rack, choose its existing shelf. A rack with no shelf cannot substitute for one.
 3. Use **+ Add Rack Shelf** if you need to record a real missing shelf. Complete its existing Horizontal Accessory editor and **Place Accessory**. This saves the shelf immediately and returns you to the Device draft. Your original editing reservation remains in place, without extending its expiry. If that Device edit is no longer current, reopen its saved details before making further Device changes.
 4. Select **Save Device**, then check **Details → Location**. The Device uses the shelf’s rack, face and U position. It does not occupy a separate position on the rack diagram.
@@ -225,6 +226,8 @@ Use a shelf for supported physical **On A Shelf** equipment. An actual **Rack sh
 A separately saved shelf remains if you cancel the Device draft. **Duplicate** can copy an eligible shelf association, but creates a separate Device identity; check actual equipment before saving. Read [Devices](Devices.md#shelves-and-recorded-software) for the complete Device-side context.
 
 ### Remove A Shelf That Holds Devices
+
+A historical IP Camera or IP Phone cannot be reassigned to another shelf. If it remains in use, edit the Device first, choose its current [placement](Devices.md#record-an-ip-camera-or-ip-phone) and save. Reopen the shelf review after checking that the old link has cleared.
 
 1. Open the shelf's accessory editor and choose **Remove Accessory**. With linked Devices, this opens **Remove Rack Shelf**, not the ordinary accessory deletion confirmation.
 2. With both Edit grants, review every linked Device. Choose an existing replacement shelf (including one in another rack), or **Retired**, marked **Clear Active Rack And Shelf** for each.

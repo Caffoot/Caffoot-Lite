@@ -1,4 +1,4 @@
-"""Published v1.3.3 Access Point import mounting review, detached from storage.
+"""Published v1.3.3 Access Point import placement review, detached from storage.
 
 Source order: inspect raw backup, collect explicit choices, apply on a copy,
 then run the existing normalisation and integrity review. Cancellation is
@@ -49,7 +49,7 @@ def apply_access_point_mount_choices(raw, conflicts, choices):
     if len(choices) != len(conflicts) or any(
         choice not in AP_CHOICES for choice in choices
     ):
-        raise ValueError("Select a valid mounting type for every Access Point.")
+        raise ValueError("Select a valid placement for every Access Point.")
     candidate = copy.deepcopy(raw)
     for conflict, choice in zip(conflicts, choices):
         device = next(
@@ -59,7 +59,7 @@ def apply_access_point_mount_choices(raw, conflicts, choices):
         if (device is None or
                 str(device.get("type") or "").strip().lower() not in AP_TYPES or
                 choice not in RECOGNISED_MOUNTS):
-            raise ValueError("Invalid Access Point mounting selection.")
+            raise ValueError("Invalid Access Point placement selection.")
         device.update({
             "mountType": choice, "rackId": "", "face": "front",
             "rackUStart": None, "rackUEnd": None, "rackUHeight": None,

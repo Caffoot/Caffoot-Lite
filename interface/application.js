@@ -5,7 +5,7 @@ const defaultData = {
             racks: [],
             devices: [],
             rackAccessories: [],
-            deviceTypes: ['Server - Physical', 'Server - Virtual', 'Desktop', 'Laptop', 'Tablet', 'Switch', 'Layer 3 Switch', 'Router', 'Firewall', 'NAS', 'Printer', 'Scanner', 'Access Point', 'Wireless LAN Controller', 'PDU', 'UPS', 'Unknown'],
+            deviceTypes: ['Server - Physical', 'Server - Virtual', 'Desktop', 'Laptop', 'Tablet', 'Switch', 'Layer 3 Switch', 'Router', 'Firewall', 'NAS', 'Printer', 'Scanner', 'IP Camera', 'IP Phone', 'Access Point', 'Wireless LAN Controller', 'PDU', 'UPS', 'Unknown'],
             deviceTypeGraphics: {},
             deviceLocations: ['Unknown'],
             ipAllocations: {},
@@ -502,7 +502,7 @@ function hierarchyValidateTypes(subnets) {
             appState.devices.forEach(device => {
                 if (!device.id || deviceIds.has(device.id)) errors.push(`Duplicate or missing device ID: ${device.id || '(missing)'}`);
                 deviceIds.add(device.id);
-                if (!getRecognisedDeviceMountTypes(device.type).includes(device.mountType || (device.rackId ? 'Rack Mounted' : 'Desktop'))) errors.push(`Device ${device.name} has an incompatible mounting type for ${publicDeviceTypeName(device.type)}.`);
+                if (!getRecognisedDeviceMountTypes(device.type).includes(device.mountType || (device.rackId ? 'Rack Mounted' : 'Desktop'))) errors.push(`Device ${device.name} has an incompatible placement for ${publicDeviceTypeName(device.type)}.`);
                 if (device.location === 'Blank') errors.push(`Device ${device.name} still uses the retired Blank location.`);
                 if (device.primaryIp) {
                     if (primaryIps.has(device.primaryIp)) errors.push(`Duplicate primary IP: ${device.primaryIp}.`);
@@ -916,7 +916,7 @@ function hierarchyValidateTypes(subnets) {
         // names must not be inferred from today's inventory or Supplier catalogue.
         const AUDIT_FIELD_LABELS=Object.freeze({
           name:'Name',type:'Type',status:'Status',location:'Location',manufacturer:'Manufacturer',model:'Model',
-          assetTag:'Asset Tag',serialNumber:'Serial Number',mountType:'Mount Type',rackId:'Rack Reference',
+          assetTag:'Asset Tag',serialNumber:'Serial Number',mountType:'Placement',rackId:'Rack Reference',
           rackUStart:'Rack Start U',rackUEnd:'Rack End U',rackUHeight:'Rack Height (U)',face:'Rack Face',
           rackShelfAccessoryId:'Rack Shelf Reference',virtualHostId:'Virtual Host Reference',
           virtualPlatform:'Virtual Platform',primaryIp:'Primary IP Address',ipReserved:'IP Reserved',dhcpAssigned:'DHCP Assigned',dhcpSubnetId:'DHCP Subnet Reference',dhcpPool:'DHCP Pool',dhcpReservation:'DHCP Reservation',staticInDhcpPoolConfirmed:'Static Address in DHCP Pool Confirmed',pduMountingOrientation:'PDU Mounting Orientation',rackSide:'Side Rail',
@@ -1547,8 +1547,9 @@ function hierarchyValidateTypes(subnets) {
                 const rules = [
                     [/rack name/i, 'rack-name'],
                     [/device name|hostname|unique device name/i, 'dev-name'],
+                    [/camera type/i,'device-detail-camera-type'],[/power input/i,'device-detail-power-input'],
                     [/device type/i, 'dev-type'],
-                    [/mounting option/i, 'dev-mount-type'],
+                    [/placement option/i, 'dev-mount-type'],
                     [/select a location/i, 'dev-location'],
                     [/existing subnet|selected subnet/i, 'dev-subnet'],
                     [/primary ip|ip address/i, 'dev-ip'],
@@ -2860,7 +2861,7 @@ function hierarchyValidateTypes(subnets) {
                 (selected&&modified?'<button type="button" class="btn btn-outline" data-view-update>Update View</button><button type="button" class="btn btn-outline" data-view-new>Save As New View</button>':'')+
                 '<button type="button" class="btn btn-outline" data-view-manage>Manage Views</button></div>'+
                 '<p class="inventory-view-readout" id="inventory-view-readout">'+escapeHtml(selected?.name||'All Devices')+(inventoryViews.context?' · Temporary Filters':modified?' · Modified':temporary?' · Temporary Filters':'')+'</p>'+
-                (inventoryViews.unavailable.length?'<p role="status" class="inventory-view-warning">Unavailable: '+inventoryViews.unavailable.map(key=>escapeHtml(({type:'Device Type',status:'Device Status',location:'Location',os:'Operating System',service:'Software / Service',assignment:'Network Assignment',mounting:'Mounting',missing:'Data Quality',hardware:'Hardware',preferences:'Saved Views'})[key]||key)).join(', ')+'. No matching devices are shown. Correct the filter or select All Devices.</p>':'')+
+                (inventoryViews.unavailable.length?'<p role="status" class="inventory-view-warning">Unavailable: '+inventoryViews.unavailable.map(key=>escapeHtml(({type:'Device Type',status:'Device Status',location:'Location',os:'Operating System',service:'Software / Service',assignment:'Network Assignment',mounting:'Placement',missing:'Data Quality',hardware:'Hardware',preferences:'Saved Views'})[key]||key)).join(', ')+'. No matching devices are shown. Correct the filter or select All Devices.</p>':'')+
                 (inventoryViews.error?'<p role="alert">'+escapeHtml(inventoryViews.error)+' <button type="button" class="btn btn-outline" data-view-reload>Reload Views</button></p>':'');
             toolbar.prepend(root);
             if(inventoryViews.requiresReload)root.querySelectorAll('select,[data-view-save],[data-view-update],[data-view-new]').forEach(control=>control.disabled=true);
@@ -3536,7 +3537,7 @@ function hierarchyValidateTypes(subnets) {
 
             const activeSpecialistFilters = [
                 ['assignment', 'Network Assignment', {assigned:'Assigned', unassigned:'Unassigned', dhcp:'DHCP Assigned'}[deviceAssignmentFilter]],
-                ['mounting', 'Mounting', {racked:'Rack Mounted', unracked:'Not In Rack'}[deviceMountFilter]]
+                ['mounting', 'Placement', {racked:'Rack Mounted', unracked:'Not In Rack'}[deviceMountFilter]]
             ].filter(([, , value]) => value);
             const specialistFilterValues = activeSpecialistFilters.map(([key, label, value]) =>
                 '<li><button type="button" class="btn btn-outline" data-action="remove-device-filter" data-filter="'+key+
@@ -3611,7 +3612,7 @@ function hierarchyValidateTypes(subnets) {
                                 const groups=[...counts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
                                 const max=Math.max(1,...groups.map(g=>g[1]));
                                 return renderInterfaceTemplate("devices/render-devices-html-3",[field==='type'?'orange':'',field==='type'?'#i-box':'#i-network',heading,field==='type'?'Equipment classification across your inventory.':'Physical areas associated with your devices.',groups.length?groups.map(([name,count])=>{const label=field==='type'?publicDeviceTypeName(name):name;return renderInterfaceTemplate("devices/render-devices-html-2",[field,escapeHtml(name),escapeHtml(label),formatInventoryCount(count,'device'),escapeHtml(label),count,field==='type'?'orange':'blue',(count/max)*100]);}).join(''):'<p class="intelligence-empty">No devices recorded yet.</p>']);
-                            }).join(''),deviceIntelligenceTab==='hardware'?'':'hidden',[['Manufacturers','manufacturer','i-box','orange'],['Models','model','i-grid',''],['Mounting Methods','mountType','i-rack','']].map(([label,field,icon,tone])=>renderHardwareMetric(label,field,icon,tone)).join(''),renderHardwareChart('manufacturer','orange'),renderHardwareChart('model'),renderHardwareChart('mountType','green'),deviceIntelligenceTab==='os'?'':'hidden',renderDeviceInsightChart('os'),deviceIntelligenceTab==='software'?'':'hidden',renderDeviceInsightChart('software'),renderArchivedSoftware(),deviceIntelligenceTab==='quality'?'':'hidden',renderDeviceQualityCards(),activeDeviceDetailsTab==='inventory'?'':'hidden',escapeHtml(deviceSearchTerm),deviceAssignmentFilter===''?'selected':'',deviceAssignmentFilter==='assigned'?'selected':'',deviceAssignmentFilter==='unassigned'?'selected':'',getUniqueDeviceTypes().sort((a,b)=>publicDeviceTypeName(a).localeCompare(publicDeviceTypeName(b),'en-GB',{sensitivity:'base'})).map(t=>`<option value="${escapeHtml(t)}" ${deviceTypeFilter === t ? 'selected' : ''}>${escapeHtml(publicDeviceTypeName(t))}</option>`).join(''),[...new Set(['Active','Maintenance','Retired','Powered On','Powered Off',...appState.devices.map(recordedDeviceStatus)])].map(v=>`<option value="${escapeHtml(v)}" ${deviceStatusFilter===v?'selected':''}>${escapeHtml(deviceStatusLabel(v))}</option>`).join(''),[...new Set(appState.devices.map(d=>d.location||'Unknown'))].sort((a,b)=>a.localeCompare(b)).map(v=>`<option value="${escapeHtml(v)}" ${deviceLocationFilter===v?'selected':''}>${escapeHtml(v)}</option>`).join(''),deviceMountFilter==='racked'?'selected':'',deviceMountFilter==='unracked'?'selected':'',(deviceOsFilter || deviceServiceFilter || deviceMissingFilter || deviceHardwareFilter)?'':'hidden',escapeHtml(deviceOsFilter?'Operating System: '+deviceOsFilter:deviceServiceFilter?'Software / Service: '+getDeviceDetailFieldLabel(deviceServiceFilter):deviceMissingFilter?({ip:'Network Address Not Recorded',type:'Device Type Not Recorded',location:'Location Not Established','needs-attention':'Needs Attention'}[deviceMissingFilter]||'Data Quality'):deviceHardwareFilter?({manufacturer:'Manufacturer',model:'Model',mountType:'Mounting Method'}[deviceHardwareFilter.field]||'Hardware')+': '+deviceHardwareFilter.value:''),getVisibleDevices().length,appState.devices.length,[['name-asc','Name A–Z'],['name-desc','Name Z–A'],['type-asc','Type A–Z'],['type-desc','Type Z–A'],['location-asc','Location A–Z'],['location-desc','Location Z–A'],['ip-asc','IP Address ↑'],['ip-desc','IP Address ↓']].map(([value,label])=>`<option value="${value}" ${deviceSort === value ? 'selected' : ''}>${label}</option>`).join(''),getVisibleDevices().map(d => {
+                            }).join(''),deviceIntelligenceTab==='hardware'?'':'hidden',[['Manufacturers','manufacturer','i-box','orange'],['Models','model','i-grid',''],['Placement','mountType','i-rack','']].map(([label,field,icon,tone])=>renderHardwareMetric(label,field,icon,tone)).join(''),renderHardwareChart('manufacturer','orange'),renderHardwareChart('model'),renderHardwareChart('mountType','green'),deviceIntelligenceTab==='os'?'':'hidden',renderDeviceInsightChart('os'),deviceIntelligenceTab==='software'?'':'hidden',renderDeviceInsightChart('software'),renderArchivedSoftware(),deviceIntelligenceTab==='quality'?'':'hidden',renderDeviceQualityCards(),activeDeviceDetailsTab==='inventory'?'':'hidden',escapeHtml(deviceSearchTerm),deviceAssignmentFilter===''?'selected':'',deviceAssignmentFilter==='assigned'?'selected':'',deviceAssignmentFilter==='unassigned'?'selected':'',getUniqueDeviceTypes().sort((a,b)=>publicDeviceTypeName(a).localeCompare(publicDeviceTypeName(b),'en-GB',{sensitivity:'base'})).map(t=>`<option value="${escapeHtml(t)}" ${deviceTypeFilter === t ? 'selected' : ''}>${escapeHtml(publicDeviceTypeName(t))}</option>`).join(''),[...new Set(['Active','Maintenance','Retired','Powered On','Powered Off',...appState.devices.map(recordedDeviceStatus)])].map(v=>`<option value="${escapeHtml(v)}" ${deviceStatusFilter===v?'selected':''}>${escapeHtml(deviceStatusLabel(v))}</option>`).join(''),[...new Set(appState.devices.map(d=>d.location||'Unknown'))].sort((a,b)=>a.localeCompare(b)).map(v=>`<option value="${escapeHtml(v)}" ${deviceLocationFilter===v?'selected':''}>${escapeHtml(v)}</option>`).join(''),deviceMountFilter==='racked'?'selected':'',deviceMountFilter==='unracked'?'selected':'',(deviceOsFilter || deviceServiceFilter || deviceMissingFilter || deviceHardwareFilter)?'':'hidden',escapeHtml(deviceOsFilter?'Operating System: '+deviceOsFilter:deviceServiceFilter?'Software / Service: '+getDeviceDetailFieldLabel(deviceServiceFilter):deviceMissingFilter?({ip:'Network Address Not Recorded',type:'Device Type Not Recorded',location:'Location Not Established','needs-attention':'Needs Attention'}[deviceMissingFilter]||'Data Quality'):deviceHardwareFilter?({manufacturer:'Manufacturer',model:'Model',mountType:'Placement'}[deviceHardwareFilter.field]||'Hardware')+': '+deviceHardwareFilter.value:''),getVisibleDevices().length,appState.devices.length,[['name-asc','Name A–Z'],['name-desc','Name Z–A'],['type-asc','Type A–Z'],['type-desc','Type Z–A'],['location-asc','Location A–Z'],['location-desc','Location Z–A'],['ip-asc','IP Address ↑'],['ip-desc','IP Address ↓']].map(([value,label])=>`<option value="${value}" ${deviceSort === value ? 'selected' : ''}>${label}</option>`).join(''),getVisibleDevices().map(d => {
                                     const rack = appState.racks.find(r => String(r.id) === String(d.rackId));
                                     const isUnknownLocation = !d.location || d.location === 'Unknown' || !getUniqueDeviceLocations().includes(d.location);
                                     const locText = isUnknownLocation ? 'Unknown' : d.location;
@@ -3635,7 +3636,7 @@ function hierarchyValidateTypes(subnets) {
             return [...new Set(values.filter(value=>kind==='type'?Boolean(value):typeof value==='string'&&value.trim()&&!['Blank','Racked','__caffoot_create_location__'].includes(value)))]
                 .sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'}));
         }
-        function getUniqueDeviceTypes() { return [...new Set([...getManagedDeviceTypeOrLocationNames('type'), ...defaultData.deviceTypes.filter(name=>!deviceTypeAvailability.renamed.includes(name))])].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'})); }
+        function getUniqueDeviceTypes() { return [...new Set([...getManagedDeviceTypeOrLocationNames('type'), ...defaultData.deviceTypes.filter(name=>!isIpEndpointType(name)&&!deviceTypeAvailability.renamed.includes(name))])].sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'})); }
         function getUniqueDeviceLocations() { return getManagedDeviceTypeOrLocationNames('location'); }
         function isProtectedDeviceTypeOrLocation(kind,name) {
             return name.toLowerCase()==='unknown';
@@ -6464,7 +6465,7 @@ function openIpModal(ip) {
                 // Preserve the physical location when unassigning a rack.
                 const portable=isPortableDeviceType(device.type), restricted=isPrinterOrScanner(device.type);
                 if(portable||restricted){device.rackUHeight=null;device.face=null;}
-                device.mountType = portable?'Not Applicable':isVerticalPduDevice(device)||restricted?'Unknown':'Desktop';
+                device.mountType = isIpEndpointType(device.type)?'On A Desk':portable?'Not Applicable':isVerticalPduDevice(device)||restricted?'Unknown':'Desktop';
                 if (!rackPersistenceBridge || !await rackPersistenceBridge.savePlacement(deviceId,undefined,ownsPlacement)) {
                     if(appState===optimisticState)appState = JSON.parse(before);
                     if(ownsPlacement()){
@@ -6748,7 +6749,7 @@ function openIpModal(ip) {
             const allKeys = [...keys, ...historical].filter(key=>!sharedStorage||!storageSummaryKeys.includes(key));
             const flags = new Set([...booleanDeviceDetailFields, ...getAvailableServerServiceFieldKeys(), ...getAvailableSoftwareCatalogueEntries().map(x=>x.key)]);
             const serviceKeys=new Set([...builtInServerServiceSuggestions,...getConfiguredServerServiceCatalogueEntries()].map(x=>x.key));
-            const rows = allKeys.filter(key => key==='poeSupport' || key!=='poePortCount' && !serviceKeys.has(key) && !['softwarePlatform','softwareVersion','windowsLicence'].includes(key) && ![...getAvailableSoftwareCatalogueEntries(),...getConfiguredSoftwareCatalogueEntries()].some(x=>x.key===key) && details[key] !== '' && details[key] !== null && details[key] !== undefined)
+            const rows = allKeys.filter(key => key==='poeSupport' || key!=='cameraType' && key!=='poePortCount' && !serviceKeys.has(key) && !['softwarePlatform','softwareVersion','windowsLicence'].includes(key) && ![...getAvailableSoftwareCatalogueEntries(),...getConfiguredSoftwareCatalogueEntries()].some(x=>x.key===key) && details[key] !== '' && details[key] !== null && details[key] !== undefined)
                 .map(key => {
                     if(key==='poeSupport')return devicePoeDetailRows(device.type,details,field,isRecordedVirtualMachine(device));
                     const value = details[key];
@@ -6835,10 +6836,12 @@ function openIpModal(ip) {
             const linkedTickets = window.caffootServiceDesk.canRead() && inventoryIntegrityRepairBridge?.canViewSection('Devices')
                 ? window.caffootServiceDesk.equipmentPanel('device', d.id) : '';
             openDeviceReviewModal(renderInterfaceTemplate("devices/open-device-detail-view-7",[safe(d.name),safe(publicDeviceTypeName(d.type)),safe(d.location),safe(status),[['overview','Overview'],...(showVirtualMachinesTab ? [['virtual-machines','Virtual Machines']] : []),...(!isVirtualDevice ? [['hardware','Hardware']] : []),['network','Network'],['software','Software'],['location','Location'],...(!isVirtualDevice ? [['assigned','Assigned To']] : []),...(window.caffootEquipment?.canReadAssociations()?[['associated','Associated Equipment']]:[]),...(historyRows?[['history','History']]:[]),...(linkedTickets?[['tickets','Tickets']]:[])].map(([key,label],i)=>`<button type="button" role="tab" id="device-details-tab-${key}" aria-controls="device-details-panel-${key}" aria-selected="${i===0?'true':'false'}" tabindex="${i===0?'0':'-1'}" data-action="select-device-details-tab" data-name="${key}" class="device-details-tab device-review-tab ${i===0?'device-details-tab-active':''}">${label}</button>`).join(''),section('Device Overview', 'fa-circle-info',
-                            field('Device Name',d.name)+field('Type',publicDeviceTypeName(d.type))+field('Status',status)+field('Primary IP',recordedPrimaryIp(d))+field('Location Area',d.location)+field('Operating System',getEffectiveDevicePlatform(d))+supplierField, false, 'Recorded identity and status'),isVirtualDevice ? virtualHardware :
+                            field('Device Name',d.name)+field('Type',publicDeviceTypeName(d.type))+
+                            (activeFields.has('cameraType')?field('Camera Type',deviceDetails.cameraType||'Not Recorded'):'')+
+                            field('Status',status)+field('Primary IP',recordedPrimaryIp(d))+field('Location Area',d.location)+field('Operating System',getEffectiveDevicePlatform(d))+supplierField, false, 'Recorded identity and status'),isVirtualDevice ? virtualHardware :
                             section('At A Glance','fa-microchip',
                               field('Manufacturer',d.manufacturer)+field('Model',d.model)+field('Serial Number',d.serialNumber)+
-                              field('Mounting',publicDeviceMountName(d.mountType||(mounted?'Rack Mounted':'Desktop'),d.rackShelfAccessoryId))+field('Rack',d.rackShelfAccessoryId?getRackShelfLocation(d):mounted?rack.name:'Not Racked'), false, 'Existing inventory and mounting details'),d.type==='Server - Physical'?'':hostingSection,d.notes?safe(d.notes):'No additional notes have been recorded.',showVirtualMachinesTab ? renderInterfaceTemplate("devices/open-device-detail-view-1",[hypervisorNotice,hostingSection]) : '',!isVirtualDevice ? renderInterfaceTemplate("devices/open-device-detail-view-3",[section('Hardware & Lifecycle', 'fa-microchip', hardware + field('Device Type', publicDeviceTypeName(d.type)) + field('Status', status) + field('Mount Type', publicDeviceMountName(d.mountType || (mounted ? 'Rack Mounted' : 'Desktop'),d.rackShelfAccessoryId)) + (detailRows ? renderInterfaceTemplate("devices/open-device-detail-view-2",[safe(publicDeviceTypeName(d.type)),detailRows]) : ''), true, 'Physical hardware and device identity')]) : '',section('Network Identity', 'fa-network-wired', field('Primary IP', recordedPrimaryIp(d)) + field('Subnet', subnetLabel) + field('IP Reserved', d.ipReserved ? 'Yes' : 'No') + field('Status', status) + (deviceIpamLinkBridge?.canLink(d)?renderInterfaceTemplate("device-details/link-ipam-action",[safe(d.id)]):''), true, 'Recorded IPAM information'),section('Operating System / Platform', 'fa-desktop',platformDetails || field('Operating System','Not Recorded'), false, 'Recorded software platform'),section('Installed Software', 'fa-laptop-code', installedSoftware || '<p class="device-review-quiet">No installed software recorded.</p>', false, 'Installed on this device', true),isHypervisorHost ? section('Hypervisor Service', 'fa-server', field('Hosts Virtual Machines','Yes') + field('Hypervisor Software',deviceDetails.hypervisorProduct || 'Not Recorded') + field('Version', deviceDetails.hypervisorVersion || 'Not Recorded'), true, 'The virtualisation product is recorded on the physical host.') : '',serverServices?section('Server Services', 'fa-server',serverServices):'',section('Mounting & Location', 'fa-location-dot', isVirtualDevice ? field('Location Area', d.location) + field('Physical Host', d.virtualHostId ? (appState.devices.find(host => host.id === d.virtualHostId)?.name || 'Missing or unavailable host (legacy reference preserved)') : 'Not Assigned') : field('Location Area', d.location) + field('Mounting', publicDeviceMountName(d.mountType || (mounted ? 'Rack Mounted' : 'Desktop'),d.rackShelfAccessoryId)) + rackRows, true, 'Virtual machines are not physically mounted in racks.'),mounted && !isVirtualDevice ? renderInterfaceTemplate("devices/open-device-detail-view-4",[safe(d.id)]) : '',historyRows?renderInterfaceTemplate("devices/open-device-detail-view-5",[historyRows,scannerHistory?'Previously Recorded Details':'Previous Device Type Details']):'',safe(d.id),mounted ? renderInterfaceTemplate("devices/open-device-detail-view-6",[safe(d.id)]) : '',safe(d.id),safe(d.id),linkedTickets ? renderInterfaceTemplate("devices/device-tickets-panel",[linkedTickets]) : '',!isVirtualDevice ? renderInterfaceTemplate("devices/device-assigned-panel",[]) : '']));
+                              field('Placement',publicDeviceMountName(d.mountType||(mounted?'Rack Mounted':'Desktop'),d.rackShelfAccessoryId))+field('Rack',d.rackShelfAccessoryId?getRackShelfLocation(d):mounted?rack.name:'Not Racked'), false, 'Existing inventory and placement details'),d.type==='Server - Physical'?'':hostingSection,d.notes?safe(d.notes):'No additional notes have been recorded.',showVirtualMachinesTab ? renderInterfaceTemplate("devices/open-device-detail-view-1",[hypervisorNotice,hostingSection]) : '',!isVirtualDevice ? renderInterfaceTemplate("devices/open-device-detail-view-3",[section('Hardware & Lifecycle', 'fa-microchip', hardware + field('Device Type', publicDeviceTypeName(d.type)) + field('Status', status) + field('Placement', publicDeviceMountName(d.mountType || (mounted ? 'Rack Mounted' : 'Desktop'),d.rackShelfAccessoryId)) + (detailRows ? renderInterfaceTemplate("devices/open-device-detail-view-2",[safe(publicDeviceTypeName(d.type)),detailRows]) : ''), true, 'Physical hardware and device identity')]) : '',section('Network Identity', 'fa-network-wired', field('Primary IP', recordedPrimaryIp(d)) + field('Subnet', subnetLabel) + field('IP Reserved', d.ipReserved ? 'Yes' : 'No') + field('Status', status) + (deviceIpamLinkBridge?.canLink(d)?renderInterfaceTemplate("device-details/link-ipam-action",[safe(d.id)]):''), true, 'Recorded IPAM information'),section('Operating System / Platform', 'fa-desktop',platformDetails || field('Operating System','Not Recorded'), false, 'Recorded software platform'),section('Installed Software', 'fa-laptop-code', installedSoftware || '<p class="device-review-quiet">No installed software recorded.</p>', false, 'Installed on this device', true),isHypervisorHost ? section('Hypervisor Service', 'fa-server', field('Hosts Virtual Machines','Yes') + field('Hypervisor Software',deviceDetails.hypervisorProduct || 'Not Recorded') + field('Version', deviceDetails.hypervisorVersion || 'Not Recorded'), true, 'The virtualisation product is recorded on the physical host.') : '',serverServices?section('Server Services', 'fa-server',serverServices):'',section('Placement & Location', 'fa-location-dot', isVirtualDevice ? field('Location Area', d.location) + field('Physical Host', d.virtualHostId ? (appState.devices.find(host => host.id === d.virtualHostId)?.name || 'Missing or unavailable host (legacy reference preserved)') : 'Not Assigned') : field('Location Area', d.location) + field('Placement', publicDeviceMountName(d.mountType || (mounted ? 'Rack Mounted' : 'Desktop'),d.rackShelfAccessoryId)) + rackRows, true, 'Virtual machines are not physically mounted in racks.'),mounted && !isVirtualDevice ? renderInterfaceTemplate("devices/open-device-detail-view-4",[safe(d.id)]) : '',historyRows?renderInterfaceTemplate("devices/open-device-detail-view-5",[historyRows,scannerHistory?'Previously Recorded Details':'Previous Device Type Details']):'',safe(d.id),mounted ? renderInterfaceTemplate("devices/open-device-detail-view-6",[safe(d.id)]) : '',safe(d.id),safe(d.id),linkedTickets ? renderInterfaceTemplate("devices/device-tickets-panel",[linkedTickets]) : '',!isVirtualDevice ? renderInterfaceTemplate("devices/device-assigned-panel",[]) : '']));
             const documentation = renderDeviceDocumentationReasons(d);
             if (documentation) document.querySelector('#device-details-panel-overview')
                 ?.insertAdjacentHTML('afterbegin', section('Needs Attention', 'fa-list-check', documentation, true,
@@ -7022,7 +7025,7 @@ function openIpModal(ip) {
             const field=(label,value)=>'<div><dt>'+escapeHtml(label)+'</dt><dd>'+escapeHtml(value||'Not Recorded')+'</dd></div>';
             let details=field('Source Device',preview.sourceName)+field('Device Type',publicDeviceTypeName(source.type))+
                 field('Manufacturer',source.manufacturer)+field('Model',source.model)+field('Starting Location',preview.location)+
-                field('Mounting Method',publicDeviceMountName(source.mountType))+
+                field('Placement',publicDeviceMountName(source.mountType))+
                 (source.rackUHeight?field('U Height',String(source.rackUHeight)):'')+
                 (source.pduMountingOrientation?field('Mounting Orientation',source.pduMountingOrientation):'')+
                 (isRecordedVirtualMachine(source)?field('Virtual Platform',source.virtualPlatform)+field('Physical Hypervisor Host',appState.devices.find(device=>device.id===source.virtualHostId)?.name||'Unavailable'):'');
@@ -7190,7 +7193,7 @@ function openIpModal(ip) {
             const mounts=virtual?['Not Applicable']:getSuggestedMountTypes(source.type);
             let fields=virtual?duplicationField(index,'status','Device Status',row.status,[['','Select Device Status'],['Powered On','Powered On'],['Powered Off','Powered Off']],true)+
                 duplicationField(index,'virtualHostId','Physical Hypervisor Host',row.virtualHostId,[['','Select A Physical Host'],...appState.devices.filter(isEligiblePhysicalHypervisor).map(device=>[device.id,device.name])],true):
-                duplicationField(index,'mountType','Mounting Method',row.mountType,[['','Select A Mounting Method'],...mounts.map(value=>[value,publicDeviceMountName(value)])],true);
+                duplicationField(index,'mountType','Placement',row.mountType,[['','Select Placement'],...mounts.map(value=>[value,publicDeviceMountName(value)])],true);
             if(!virtual&&row.mountType==='Rack Mounted'){
                 fields+=duplicationField(index,'rackId','Network Rack',row.rackId,[['','Select A Network Rack'],...appState.racks.map(rack=>[rack.id,rack.name])],true)+
                     duplicationField(index,'face','Face',row.face,[['','Select A Face'],['front','Front'],['rear','Rear']],true)+
@@ -7384,11 +7387,12 @@ function openIpModal(ip) {
             const subnet = source.primaryIp ? getSubnetForIp(source.primaryIp) : null;
             // Virtual devices are hosted by a hypervisor, never mounted in a rack themselves.
             const portable=isPortableDeviceType(source.type);
-            const mounted = !portable && !isPrinterOrScanner(source.type) && !(source.isVirtual === true || source.type === 'Server - Virtual') && isRackMountedDevice(source);
+            const endpoint=isIpEndpointType(source.type);
+            const mounted = !endpoint && !portable && !isPrinterOrScanner(source.type) && !(source.isVirtual === true || source.type === 'Server - Virtual') && isRackMountedDevice(source);
             const height = Math.max(1, Number(source.rackUHeight) || (Number(source.rackUEnd) - Number(source.rackUStart) + 1) || 1);
             const mountType = source.rackShelfAccessoryId ? 'Shelf Mounted' : source.mountType;
-            const restrictedType = portable || isPrinterOrScanner(source.type) || ['desktop','layer 3 switch'].includes(String(source.type||'').trim().toLowerCase());
-            const retiredMount = ['Mobile', 'Tower / Floor Standing', 'Not Applicable', 'Tabletop / Shelf Mounted'].includes(mountType) ||
+            const restrictedType = endpoint || portable || isPrinterOrScanner(source.type) || ['desktop','layer 3 switch'].includes(String(source.type||'').trim().toLowerCase());
+            const retiredMount = (mountType==='Mobile'&&source.type!=='IP Phone') || ['Tower / Floor Standing', 'Not Applicable', 'Tabletop / Shelf Mounted'].includes(mountType) ||
                 (restrictedType && !getSuggestedMountTypes(source.type).includes(mountType));
             const draft = {
                 ...(source.pduMountingOrientation?{pduMountingOrientation:source.pduMountingOrientation}:{}),
@@ -7396,7 +7400,7 @@ function openIpModal(ip) {
                 subnetId:subnet?.id || '', type:source.type || '', isVirtual:source.isVirtual === true || source.type === 'Server - Virtual',
                 location:source.location || '', mountType:portable||isRecordedVirtualMachine(source) ? 'Not Applicable'
                     : mounted ? 'Rack Mounted' : !mountType || retiredMount ? getDefaultMountType(source.type) : mountType,
-                rackId:!portable&&(mounted||source.rackShelfAccessoryId) ? source.rackId || '' : '', rackShelfAccessoryId:portable?'':source.rackShelfAccessoryId||'', face:portable?'front':source.face || 'front',
+                rackId:!endpoint&&!portable&&(mounted||source.rackShelfAccessoryId) ? source.rackId || '' : '', rackShelfAccessoryId:portable||endpoint?'':source.rackShelfAccessoryId||'', face:portable?'front':source.face || 'front',
                 rackUHeight:portable?1:height, rackUStart:1, ipReserved:!!source.ipReserved,
                 status:isRecordedVirtualMachine(source) ? '' : (source.status || 'Active'), manufacturer:source.manufacturer || '',
                 model:source.model || '', serialNumber:'', notes:source.notes || '',
@@ -7423,7 +7427,7 @@ function openIpModal(ip) {
                     draft.rackId = '';
                     draft.rackUStart = 1;
                     draft.location = source.location === 'Racked' ? '' : (source.location || '');
-                    draft.editorWarning = 'No free rack slot was found. Select another rack position or change the mounting choice before saving the new Device.';
+                    draft.editorWarning = 'No free rack slot was found. Select another rack position or change the placement choice before saving the new Device.';
                 }
             }
             deviceFormDraft = draft;
@@ -7439,6 +7443,8 @@ function openIpModal(ip) {
         deviceDetailFieldProfiles.switch=['portCount','networkCard','networkConnection'];
         deviceDetailFieldProfiles.router=['portCount','networkConnection'];
         deviceDetailFieldProfiles.scanner=['networkCard','networkConnection','scannerType','scannerDocumentSize','scannerAdf','scannerDuplex'];
+        deviceDetailFieldProfiles.camera=['networkCard','networkConnection','cameraType','powerInput'];
+        deviceDetailFieldProfiles.ipPhone=['networkCard','networkConnection','powerInput'];
         deviceDetailFieldProfiles.ap=['wifiGeneration','uplinkSpeed','powerInput'];
         deviceDetailFieldProfiles.ups.push('upsRatingVA','upsRatingW');
         deviceDetailFieldProfiles.pdu=['pduType','pduCurrentRating','pduOutletCount'];
@@ -7837,16 +7843,17 @@ function openIpModal(ip) {
             storageType:['HDD','SATA HDD','SAS HDD','SATA SSD','SAS SSD','NVMe SSD','Other'],
             raid:['None','RAID 0','RAID 1','RAID 5','RAID 6','RAID 10','Other']
         };
-        Object.assign(deviceDetailFieldLabels,{portCount:'Number Of Ports',wifiGeneration:'Wi-Fi Generation',uplinkSpeed:'Uplink Speed',powerInput:'Power Input',upsRatingVA:'Power Rating (VA)',upsRatingW:'Power Rating (W)',pduType:'PDU Type',pduCurrentRating:'Current Rating (A)',pduOutletCount:'Number Of Power Outlets',scannerType:'Scanner Type',scannerDocumentSize:'Maximum Document Size',scannerAdf:'Automatic Document Feeder',scannerDuplex:'Duplex Scanning'});
+        Object.assign(deviceDetailFieldLabels,{portCount:'Number Of Ports',wifiGeneration:'Wi-Fi Generation',uplinkSpeed:'Uplink Speed',cameraType:'Camera Type',powerInput:'Power Input',upsRatingVA:'Power Rating (VA)',upsRatingW:'Power Rating (W)',pduType:'PDU Type',pduCurrentRating:'Current Rating (A)',pduOutletCount:'Number Of Power Outlets',scannerType:'Scanner Type',scannerDocumentSize:'Maximum Document Size',scannerAdf:'Automatic Document Feeder',scannerDuplex:'Duplex Scanning'});
         Object.assign(deviceDetailFieldChoices,{
             wifiGeneration:['802.11a/b/g','Wi-Fi 4','Wi-Fi 5','Wi-Fi 6','Wi-Fi 6E','Wi-Fi 7','Other'],
             uplinkSpeed:['10 Mbps','100 Mbps','1 Gbps','2.5 Gbps','5 Gbps','10 Gbps','Other'],
+            cameraType:['Bullet Camera','Dome Camera','Turret Camera','PTZ Camera'],
             powerInput:['PoE','PoE+','PoE++','Passive PoE','DC Adapter','AC Mains','Other'],
             pduType:['Basic','Metered','Monitored','Switched','Other'],scannerType:['Flatbed','Sheet-fed','Flatbed with Feeder','Portable','Other'],
             scannerDocumentSize:['A6','A5','A4','A3','A2','Letter','Legal','Other'],scannerAdf:['yes','no'],scannerDuplex:['yes','no']
         });
         const optionalHardwareNumbers = new Set(['upsRatingVA','upsRatingW','pduCurrentRating','pduOutletCount']);
-        const optionalPhysicalHardwareFields = new Set(['wifiGeneration','uplinkSpeed','powerInput','pduType','scannerType','scannerDocumentSize','scannerAdf','scannerDuplex',...optionalHardwareNumbers]);
+        const optionalPhysicalHardwareFields = new Set(['wifiGeneration','uplinkSpeed','cameraType','powerInput','pduType','scannerType','scannerDocumentSize','scannerAdf','scannerDuplex',...optionalHardwareNumbers]);
         function hardwareDetailValue(key,value) {
             if(key==='storageType')return storageMediumLabel(value);
             if(key==='poeSupport')return ({none:'No PoE Ports',all:'All Ports Support PoE',some:'Some Ports Support PoE'})[value]||value;
@@ -8000,7 +8007,7 @@ function openIpModal(ip) {
         }
         const historicalTabletHardwareFields=['graphics','networkCard'];
         function getDetailFieldsForDeviceType(type,virtual=false) {
-            const group=deviceTypeDetailGroups[String(type||'').toLowerCase().trim()];
+            const group=type==='IP Camera'?'camera':type==='IP Phone'?'ipPhone':deviceTypeDetailGroups[String(type||'').toLowerCase().trim()];
             if(supportsPhysicalDevicePoe(type,virtual))return ['portCount','poeSupport','poePortCount',
                 ...(type==='Layer 3 Switch'?deviceDetailFieldProfiles.network:(deviceDetailFieldProfiles[group]||[])).filter(key=>key!=='portCount'),...getSoftwareFieldsForDeviceType(type)];
             if(group==='computer')return [...(['Desktop','Laptop'].includes(type)?['storageType']:[]),...deviceDetailFieldProfiles.computer.filter(k=>!legacySoftwareFieldKeys.includes(k)&&(type!=='Tablet'||!historicalTabletHardwareFields.includes(k))),...getSoftwareFieldsForDeviceType(type)];
@@ -8078,8 +8085,9 @@ function openIpModal(ip) {
                 [/physical.*host|host.*eligible|eligible.*host/i,'dev-virtual-host'],
                 [/vCPU/i,'dev-vm-vcpu'],[/allocated ram/i,'dev-vm-ram-gb'],[/virtual disk/i,'dev-vm-disk-gb'],[/network adapters/i,'dev-vm-nic-count'],
                 [/VM purpose|virtual machine purpose/i,'dev-vm-purpose'],
+                [/camera type/i,'device-detail-camera-type'],[/power input/i,'device-detail-power-input'],
                 [/device type/i,'dev-type'],[/powered on|power status|device status/i,'dev-status'],
-                [/mounting/i,'dev-mount-type'],[/location/i,'dev-location'],
+                [/mounting|placement/i,'dev-mount-type'],[/location/i,'dev-location'],
                 [/DHCP Assigned/i,'dev-dhcp-assigned'],[/subnet/i,'dev-subnet'],
                 [/primary ip|ip address|device\/ipam|fixed ip/i,'dev-ip']
             ];
@@ -8952,7 +8960,10 @@ function openIpModal(ip) {
                 }
                 const physicalPortCount=key==='portCount'&&supportsPhysicalDevicePoe(type,virtual);
                 if(physicalPortCount||optionalHardwareNumbers.has(key))return `<div class="device-review-field"><label for="device-detail-${deviceFieldDomKey(key)}">${escapeHtml(label)}</label><input id="device-detail-${deviceFieldDomKey(key)}" data-device-detail-field="${key}" type="text" inputmode="${physicalPortCount||key==='pduOutletCount'?'numeric':'decimal'}" value="${escapeHtml(String(value))}" ${physicalPortCount?'aria-describedby="device-port-count-help"':''} class="w-full border rounded-xl px-3 py-2 text-sm dark:bg-slate-700">${physicalPortCount?'<p id="device-port-count-help" class="device-review-quiet">Count Ethernet ports only. Leave blank if unknown.</p>':''}</div>`;
-                const choices=['storageType','raid'].includes(key)?[...new Set([...deviceDetailFieldChoices[key],...(value?[String(value)]:[])])]:optionalPhysicalHardwareFields.has(key)&&deviceDetailFieldChoices[key]?[...new Set([...deviceDetailFieldChoices[key],...(value!==''?[String(value)]:[])])]:deviceDetailFieldChoices[key];
+                let choices=deviceDetailFieldChoices[key];
+                if(key==='powerInput'&&type==='IP Phone')choices=[...choices,'Battery'];
+                const retainChoice=['storageType','raid'].includes(key)?Boolean(value):optionalPhysicalHardwareFields.has(key)&&value!=='';
+                if(choices&&retainChoice&&!choices.includes(String(value)))choices=[...choices,String(value)];
                 if(choices) return renderInterfaceTemplate("devices/render-device-detail-fields-3",[escapeHtml(deviceFieldDomKey(key)),escapeHtml(label),escapeHtml(deviceFieldDomKey(key)),escapeHtml(key),choices.map(opt=>`<option value="${escapeHtml(opt)}" ${(optionalPhysicalHardwareFields.has(key)?String(value)===opt:value===opt)?'selected':''}>${escapeHtml(key==='storageType'?storageMediumLabel(opt):['scannerAdf','scannerDuplex'].includes(key)?(opt==='yes'?'Yes':'No'):opt)}</option>`).join('')]);
                 return renderInterfaceTemplate("devices/render-device-detail-fields-4",[escapeHtml(deviceFieldDomKey(key)),escapeHtml(label),escapeHtml(deviceFieldDomKey(key)),escapeHtml(key),numericDeviceDetailFields.has(key)?'number':'text',numericDeviceDetailFields.has(key)?'min="0" step="any"':'',escapeHtml(String(value))]);
             }).join('')+'</div>'+historicalTabletEditor+((section==='all'||section==='hardware')&&sharedStorage?renderDeviceStorageFields(type,values):'');
@@ -9563,6 +9574,16 @@ function openIpModal(ip) {
             }
             return JSON.parse(JSON.stringify(deviceDetailFormValues));
         }
+        // Keep the shared detail control and its draft value with the physical classification.
+        function placeCameraTypeField(form) {
+            const classification=form.querySelector('.device-editor-identity-fields #device-form-physical-purpose');
+            if(!classification)return;
+            form.querySelector('.device-editor-identity-fields #device-detail-camera-type')?.closest('.device-review-field')?.remove();
+            const camera=form.querySelector('#device-detail-fields-panel #device-detail-camera-type');
+            if(!camera)return;
+            camera.options[0].textContent='Not Recorded';
+            classification.after(camera.closest('.device-review-field'));
+        }
         function layoutDeviceHardwareFields(form) {
             const fields = form.querySelector('#device-detail-fields-panel > .device-review-form-grid');
             const interfaceCard = form.querySelector('#device-interface-hardware')?.parentElement;
@@ -9591,8 +9612,14 @@ function openIpModal(ip) {
                 const form = panel.closest('form');
                 const interfaceCard = form?.querySelector('#device-interface-hardware')?.parentElement;
                 if (interfaceCard && panel.contains(interfaceCard)) form.querySelector('#device-form-panel-hardware .device-review-grid').append(interfaceCard);
+                // Preserve recorded values on Edit. A new draft cannot carry Battery into another type.
+                if(type!=='IP Phone'&&deviceDetailFormValues.powerInput==='Battery'&&!panel.closest('form')?.dataset.deviceId)
+                    delete deviceDetailFormValues.powerInput;
                 panel.innerHTML=renderDeviceDetailFields(type,deviceDetailFormValues,'hardware');
-                if (form) layoutDeviceHardwareFields(form);
+                if (form) {
+                    placeCameraTypeField(form);
+                    layoutDeviceHardwareFields(form);
+                }
             }
             const serviceFields = document.getElementById('server-services-fields');
             if(serviceFields) serviceFields.innerHTML=renderInlineDevicePicker('services',type,deviceDetailFormValues);
@@ -9617,8 +9644,12 @@ function openIpModal(ip) {
 
         function isPortableDeviceType(type){return ['laptop','tablet'].includes(String(type||'').trim().toLowerCase());}
         const portablePlacementFields=['mountType','rackId','rackUStart','rackUEnd','rackUHeight','face','rackFace','rackShelfAccessoryId','pduMountingOrientation','rackSide'];
+        function isIpEndpointType(type) {
+            return type==='IP Camera'||type==='IP Phone';
+        }
         function isPrinterOrScanner(type){return ['printer','scanner'].includes(String(type||'').trim().toLowerCase());}
         function canUseDirectRackPlacement(device){
+            if(isIpEndpointType(device.type))return false;
             // Existing direct placements remain editable; a retired choice cannot create a new placement.
             return !(isPrinterOrScanner(device.type)||isPortableDeviceType(device.type)) || (!!device.rackId && !device.rackShelfAccessoryId && isRackMountedDevice(device));
         }
@@ -9632,6 +9663,8 @@ function openIpModal(ip) {
         // Narrower, device-appropriate suggestions shown when adding or changing a device.
         function getSuggestedMountTypes(type){
             const normalisedDeviceType=String(type||'').trim().toLowerCase();
+            if(type==='IP Phone')return ['On A Desk','Mobile'];
+            if(type==='IP Camera')return ['On A Desk','Ceiling Mounted','Wall Mounted','Pole Mounted'];
             if(isPortableDeviceType(type)) return ['Not Applicable'];
             if(normalisedDeviceType==='desktop') return ['On A Desk','Under-Desk Mounted','Shelf Mounted','Floor Standing','Unknown'];
             if(isWirelessAccessPointDeviceType(type)) return ['Ceiling Mounted','Wall Mounted','Pole Mounted','On A Desk','Shelf Mounted','Unknown'];
@@ -9688,7 +9721,7 @@ function openIpModal(ip) {
                     ? previous : getDefaultMountType(type));
             mount.dataset.previousType=type;
             mount.dataset.wasVirtual=String(virtual);
-            mount.innerHTML='<option value="" disabled>Select Mounting Type...</option>'+ (virtual?'<option value="Not Applicable">Not Applicable</option>':renderDeviceMountOptions(type,chosen));
+            mount.innerHTML='<option value="" disabled>Select Placement...</option>'+ (virtual?'<option value="Not Applicable">Not Applicable</option>':renderDeviceMountOptions(type,chosen));
             mount.value=chosen;
             if(window.nextDeviceAddressPolicy?.racksEnabled===false){
                 [...mount.options].filter(option=>option.value==='Rack Mounted').forEach(option=>option.remove());
@@ -10073,9 +10106,10 @@ function openIpModal(ip) {
                 (isVirtualDevice?identityFields:recordFields).append(statusField);
             }
             sections[0].append(identityFields, recordFields);
+            placeCameraTypeField(form);
             const mountingHeading = sections[2].querySelector(':scope > .form-section-heading');
             const mountingTitle = document.createElement('h3');
-            mountingTitle.innerHTML = '<span class="mini-icon" aria-hidden="true">▣</span>Mounting & Rack Configuration';
+            mountingTitle.innerHTML = '<span class="mini-icon" aria-hidden="true">▣</span>Placement & Location';
             mountingHeading?.replaceWith(mountingTitle);
             const mountingFields = document.createElement('div');
             mountingFields.className = 'device-review-form-grid';
@@ -10340,7 +10374,7 @@ function openIpModal(ip) {
             const requestedMountType = isExistingVirtual||isPortableDeviceType(currentType) ? 'Not Applicable' :
                 recordedMountType==='Tabletop / Shelf Mounted' && (draft?.rackShelfAccessoryId ?? device?.rackShelfAccessoryId)
                     ? 'Shelf Mounted' : (recordedMountType ?? (device?.rackId ? 'Rack Mounted' : getDefaultMountType(currentType)));
-            const restrictedMountChoices=isPrinterOrScanner(currentType)||['desktop','layer 3 switch'].includes(String(currentType||'').trim().toLowerCase());
+            const restrictedMountChoices=isIpEndpointType(currentType)||isPrinterOrScanner(currentType)||['desktop','layer 3 switch'].includes(String(currentType||'').trim().toLowerCase());
             const mountType = getRecognisedDeviceMountTypes(currentType).includes(requestedMountType) &&
                 (device||!restrictedMountChoices||getSuggestedMountTypes(currentType).includes(requestedMountType))
                 ? requestedMountType : getDefaultMountType(currentType);
@@ -11359,7 +11393,7 @@ function openIpModal(ip) {
             previousDeviceLocationSelection = select.value;
             select.dataset.previousLocation = select.value;
             panel.hidden = true;
-            // Rack mounting is controlled independently by the device mounting type.
+            // Rack mounting is controlled independently by the device placement.
         }
         function cancelCustomDeviceLocation() {
             const select = document.getElementById('dev-location');
@@ -11371,7 +11405,7 @@ function openIpModal(ip) {
             const input = document.getElementById('dev-custom-location');
             if (input) { input.value = ''; const form=input.form; if(form?.deviceEditorErrorScope?.contains(input))form.clearDeviceEditorFeedback?.(); }
             refreshDeviceEditorDropdowns();
-            // Rack mounting is controlled independently by the device mounting type.
+            // Rack mounting is controlled independently by the device placement.
         }
         async function addCustomLocationOption() {
             const input = document.getElementById('dev-custom-location');
@@ -11401,7 +11435,7 @@ function openIpModal(ip) {
             refreshDeviceEditorDropdowns();
             document.getElementById('dev-create-location-panel').hidden = true;
             input.value = '';
-            // Rack mounting is controlled independently by the device mounting type.
+            // Rack mounting is controlled independently by the device placement.
         }
 
         function requestHypervisorGuestReassignment(hostName, guests, hostId) {
@@ -11605,9 +11639,9 @@ function openIpModal(ip) {
             const nameMessage=deviceNameMessage(name,deviceId);
             if(nameMessage)return showDeviceEditorFeedback(nameMessage,'dev-name');
             if (!type) return showDeviceEditorFeedback('Select a device type.','dev-type');
-            if (!mountType || (!isVirtualServer && !getRecognisedDeviceMountTypes(type).includes(mountType))) return showDeviceEditorFeedback('Select a valid mounting option for this device type.','dev-mount-type');
+            if (!mountType || (!isVirtualServer && !getRecognisedDeviceMountTypes(type).includes(mountType))) return showDeviceEditorFeedback('Select a valid placement option for this device type.','dev-mount-type');
             if(isPrinterOrScanner(type)&&mountType==='Rack Mounted'&&(!originalDevice||!canUseDirectRackPlacement(originalDevice)))
-                return showDeviceEditorFeedback('Choose a desk, shelf, floor or unknown mounting option.','dev-mount-type');
+                return showDeviceEditorFeedback('Choose a desk, shelf, floor or unknown placement option.','dev-mount-type');
             if (!location) return showDeviceEditorFeedback('Choose a location or select Unknown.','dev-location');
             if (primaryIp && !isValidIpv4(primaryIp)) return showDeviceEditorFeedback('Enter a valid IPv4 address.','dev-ip');
             if(!advancedNetworking&&dhcpReservation&&(!primaryIp||!appState.subnets.some(s=>isDhcpPoolAddress(s,primaryIp))))return showDeviceEditorFeedback('Choose a fixed IP in a documented DHCP pool.','dev-ip');
@@ -14033,7 +14067,7 @@ void (async () => {
       if (mount && existing && (existing.rackId || existing.mountType === 'Rack Mounted')) {
         mount.disabled = true;
       } else if (mount) {
-        // Keep non-rack mounting choices editable without granting rack placement.
+        // Keep non-rack placement choices editable without granting rack placement.
         const forbidRackMount = () => {
           for (const option of mount.options) {
             if (option.value === 'Rack Mounted') option.disabled = true;
@@ -16042,7 +16076,7 @@ void (async () => {
   // the server draft; no inventory data is written to browser storage.
   let importDraft=null;
   let importConfirmationPending=false;
-  const protectedImportGuidance='Keep the original backup. Check that you selected the intended file and review any mounting choices. The import can continue only with a backup that leaves every listed Device unchanged.';
+  const protectedImportGuidance='Keep the original backup. Check that you selected the intended file and review any placement choices. The import can continue only with a backup that leaves every listed Device unchanged.';
   const accessPointMounts=getSuggestedMountTypes('Access Point');
   function importPanel(body) {
     openModal('<div class="p-6 sm:p-7 space-y-4 text-slate-900 dark:text-white">' +
@@ -16069,7 +16103,7 @@ void (async () => {
         rows+='<label class="block text-sm font-semibold">' + escapeHtml(item.name||item.id||'Access Point') +
           ' — ' + escapeHtml(item.mountType||'Unknown') + ' (' + escapeHtml(item.rack||'none') + ')' +
           '<select data-legacy-import-access-point-mount class="block w-full border rounded-xl p-2 mt-1 bg-white dark:bg-slate-700" required>' +
-          '<option value="">Select Mounting Type...</option>';
+          '<option value="">Select Placement...</option>';
         for (const mount of accessPointMounts) rows+='<option value="' + escapeHtml(mount) + '">' + escapeHtml(publicDeviceMountName(mount)) + '</option>';
         rows+='</select></label>';
       }
@@ -16089,7 +16123,7 @@ void (async () => {
     body+='</tbody></table></div><p class="text-sm">Missing rack dimensions remain unrecorded. Use Correct Rack Specifications to enter and confirm measured dimensions after import.</p>';
     if (review.requiresLegacyMountReview) {
       const fixes=review.legacyMountRepairs||[];
-      body+='<div class="border border-amber-500 rounded-xl p-3 space-y-2"><h3 class="font-bold">Review Legacy Computer Mounting Corrections</h3>';
+      body+='<div class="border border-amber-500 rounded-xl p-3 space-y-2"><h3 class="font-bold">Review Legacy Computer Placement Corrections</h3>';
       for (const item of fixes)
         body+='<p class="text-sm">' + escapeHtml(item.name||item.id||'Device') + ': ' +
           escapeHtml(item.mountType||'Unknown') + ' → ' + escapeHtml(item.proposedMountType||'Desktop') +
@@ -16164,7 +16198,7 @@ void (async () => {
       let firstMissing;
       selectors.forEach((input,index)=>{
         if(accessPointMounts.includes(input.value))return;
-        importFieldError(input,'Select a mounting type for this Access Point.',index);
+        importFieldError(input,'Select a placement for this Access Point.',index);
         firstMissing??=input;
       });
       if(firstMissing){firstMissing.focus();return;}
@@ -16175,7 +16209,7 @@ void (async () => {
       const mounting=document.getElementById('legacy-import-mounting-confirmation');
       if (!replacement) {showToast('Unable to verify the import. Cancel and select the file again.','error');return;}
       if (!replacement.checked) importFieldError(replacement,'Confirm that this import replaces existing inventory.');
-      if (mounting && !mounting.checked) importFieldError(mounting,'Review and approve the mounting corrections.',1);
+      if (mounting && !mounting.checked) importFieldError(mounting,'Review and approve the placement corrections.',1);
       if (!replacement.checked || (mounting && !mounting.checked)) {
         (mounting&&!mounting.checked?mounting:replacement).focus();
         return;

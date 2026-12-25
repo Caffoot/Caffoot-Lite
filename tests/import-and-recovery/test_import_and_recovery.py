@@ -70,6 +70,14 @@ class ImportAndRecoveryTests(unittest.TestCase):
             isVirtual=True, virtualHostId='import-host', virtualPlatform='KVM', status='Powered Off',
             mountType='Not Applicable', location='Office', primaryIp='',
             typeDetails={'legacyNote': 'Unrelated virtual detail', 'portCount': 10}) for kind in ('Router', 'Firewall')]
+        self.backup['devices'].extend([
+            dict(id='old-phone', name='Existing phone', type='IP Phone', mountType='Mobile',
+                 location='Office', primaryIp='', typeDetails={'powerInput': 'Battery'}),
+            dict(id='old-camera', name='Existing camera', type='IP Camera', mountType='Pole Mounted',
+                 location='Office', primaryIp='', typeDetails={'cameraType': 'Bullet Camera'}),
+            dict(id='pbx', name='Phone system', type='Phone System', mountType='Desktop',
+                 location='Office', primaryIp='', typeDetails={'handsetCount': '14'}),
+        ])
         expected = [item['typeDetails'] for item in self.backup['devices']]
         drafts = ImportDrafts()
         identity, _ = drafts.begin(self.database, self.raw(), **self.proofs)

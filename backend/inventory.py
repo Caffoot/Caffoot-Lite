@@ -371,7 +371,7 @@ def _write_detached(connection: sqlite3.Connection, data, *, clean_start=False):
             )
 
 
-def stage_inventory(connection: sqlite3.Connection, data, *, pre_write_check=None):
+def stage_inventory(connection: sqlite3.Connection, data, *, pre_write_check=None, update_catalogue=None):
     """Save already-reviewed inventory as one complete database transaction.
 
     The protected import service calls this after its permission and review checks.
@@ -381,6 +381,8 @@ def stage_inventory(connection: sqlite3.Connection, data, *, pre_write_check=Non
         if pre_write_check is not None:
             pre_write_check(connection)
         _write_detached(connection, data)
+        if update_catalogue:
+            update_catalogue(connection)
         connection.commit()
     except BaseException:
         connection.rollback()

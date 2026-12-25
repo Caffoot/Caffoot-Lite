@@ -186,6 +186,12 @@ Department details paginate Staff membership only with Staff Read, and retrieve 
 
 ## Devices, Hardware, Software And Locations
 
+### IP Cameras And IP Phones
+
+[Device catalogue startup](../../backend/device_catalogue.py) adds missing names to the existing managed list inside the server startup transaction. It checks recorded types and lifecycle names, including previous names, before inserting. The authenticated legacy import runs the same check in its replacement transaction. [Clean Start](../../backend/reset_inventory.py) adds both names to a copy of the published defaults. Lifespans start blank. Schema 38 and the v1.3.3 normalisation contract are unchanged.
+
+The [shared editor](../../interface/application.js) stores Placement in `mountType`. [Placement checks](../../backend/device_placement.py) run for creation, editing and shelf reassignment. [Hardware validation](../../backend/device_hardware.py) checks optional `typeDetails.cameraType` and `typeDetails.powerInput`. For physical IP Cameras, `placeCameraTypeField` moves the shared choice into Device Identity on General during initialisation and type changes. Details shows it once on Overview. Power Input stays on Hardware. Battery belongs only to IP Phones. [Multiple copies](../../backend/device_duplication.py) retain these specifications and use the same creation checks. Phone System keeps its own profile.
+
 ### Software And Server Service Catalogues
 
 The [built-in catalogue](../../interface/installed-software-catalogue.json) supplies the same software suggestions and service names to the browser and server. In [application.js](../../interface/application.js), `catalogueNameInUse` compares trimmed names without regard to case, excluding the entry’s own key. Both managers use the main removal confirmations. `saveCatalogueEntries` waits for confirmation before applying a change. On return, `refreshDeviceCataloguePickers` removes newly archived selections from the draft and keeps assignments already saved on that Device.

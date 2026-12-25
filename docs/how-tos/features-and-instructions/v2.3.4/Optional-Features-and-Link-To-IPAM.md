@@ -189,17 +189,17 @@ After successful linking, the existing managed-IP permissions apply. Disabling I
 
 ## Preserve Devices When Network Racks Is Off
 
-Turning off Network Racks hides Rack-specific controls while retaining the saved placement. Ordinary, type-appropriate non-Rack mounting choices remain available for equipment without a protected Rack placement.
+Turning off Network Racks hides Rack-specific controls while retaining the saved placement. Ordinary, type-appropriate non-Rack placement choices remain available for equipment without a protected Rack placement.
 
 For a fictional switch already mounted in **Training Rack**, an authorised Devices editor can update an unrelated field while Network Racks is off:
 
 1. Open the Device's **Details**, then **Edit Device**.
 2. Change the intended ordinary field, such as **Notes**.
-3. Leave the protected mounting and location information alone. Existing Rack-mounted or shelf-associated equipment has its placement controls hidden and its saved **Location** protected while Racks is disabled.
+3. Leave the protected placement and location information alone. Existing Rack-mounted or shelf-associated equipment has its placement controls hidden and its saved **Location** protected while Racks is disabled.
 4. Select **Save Device** and confirm the intended ordinary change.
 5. When the administrator re-enables Network Racks, reopen the Device and rack to verify the retained placement.
 
-The saved mount type, Rack reference, U position/span, face, shelf association and ordinary Location text remain unchanged by that unrelated edit. The server preserves omitted hidden values and rejects attempts to change protected placement. A hidden Rack is not a missing record, and disabling the feature is not an unmounting operation.
+The saved placement, Rack reference, U position/span, face, shelf association and ordinary Location text remain unchanged by that unrelated edit. The server preserves omitted hidden values and rejects attempts to change protected placement. A hidden Rack is not a missing record, and disabling the feature is not an unmounting operation.
 
 When Rack information is unavailable, related views may show **Rack information is not available with your current access.** Do not recreate a rack or shelf merely because its details are hidden. To deliberately move or unmount equipment, re-enable Network Racks and use the existing placement workflow with the required permissions.
 

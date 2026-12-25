@@ -30,9 +30,9 @@ def restore_reviewed_export_offline(connection, raw_bytes, *,
         legacy_mount_approved=legacy_mount_approved,
     )
     if review.get("requiresAccessPointMountReview"):
-        raise RestoreCancelled("Access Point mounting review is required.")
+        raise RestoreCancelled("Access Point placement review is required.")
     if review["requiresLegacyMountReview"] and not legacy_mount_approved:
-        raise RestoreCancelled("Legacy mounting review is required.")
+        raise RestoreCancelled("Legacy placement review is required.")
     candidate = review["candidate"]
     connection.execute("BEGIN IMMEDIATE")
     try:

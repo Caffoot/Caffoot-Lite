@@ -145,6 +145,33 @@ class RackTests(unittest.TestCase):
             self.rejected(ValueError, 'cannot be newly mounted', self.reservations.save,
                           self.database, 1, identifier, revision, placed, section='Racks')
 
+    def test_historical_ip_placements_cannot_be_moved_to_another_slot_or_shelf(self):
+        shelf = self.accessory('old-shelf', 'shelf', 4)
+        self.save('rackAccessories', shelf)
+        self.save('rackAccessories', self.accessory('next-shelf', 'shelf', 8))
+        self.mounted_device('camera', 2)
+        create_device(self.database, 1, dict(id='phone', name='Handset', type='Printer', status='Active',
+            mountType='Tabletop / Shelf Mounted', rackId='rack', rackShelfAccessoryId='old-shelf',
+            face=None, rackUStart=None, rackUEnd=None, rackUHeight=None, location='Room', primaryIp=''))
+        # Reproduce earlier custom names without using today's restricted creation path.
+        self.database.executemany("UPDATE inventory_devices SET record_json=json_set(record_json,'$.type',?) WHERE id=?",
+                                  [('IP Camera', 'camera'), ('IP Phone', 'phone')])
+        self.database.commit()
+        self.rejected(ValueError, 'Placement', remove_linked_rack_shelf, self.database, 1, 'old-shelf', shelf,
+                      [dict(deviceId='phone', revision=0, action='reassign', rackId='rack', shelfId='next-shelf')])
+        for identity, change in [('camera', dict(rackUStart=3, rackUEnd=3)),
+                                 ('phone', dict(rackShelfAccessoryId='next-shelf'))]:
+            saved = self.record('devices', identity)
+            revision = self.reserve(identity)
+            self.rejected(ValueError, 'Placement', self.reservations.save, self.database, 1, identity,
+                          revision, dict(saved, **change), section='Racks')
+            self.reservations.save(self.database, 1, identity, revision, dict(saved, notes='Reviewed'))
+            self.assertEqual(self.record('devices', identity), dict(saved, notes='Reviewed'))
+            self.reservations.save(self.database, 1, identity, self.reserve(identity),
+                                   dict(saved, mountType='On A Desk', rackId='', rackShelfAccessoryId='',
+                                        rackUStart=None, rackUEnd=None, rackUHeight=None, face=None))
+            self.assertEqual(self.record('devices', identity)['mountType'], 'On A Desk')
+
     def test_historical_portable_shelf_can_be_moved_or_removed_individually(self):
         for name, start in [('old-shelf', 4), ('new-shelf', 8)]:
             self.save('rackAccessories', self.accessory(name, 'shelf', start))

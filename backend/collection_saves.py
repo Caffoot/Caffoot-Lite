@@ -5,6 +5,7 @@ import time
 from datetime import datetime, timezone
 
 from .application_integrity import validate_live_application_state as validate_detached_application_state
+from .device_placement import validate_new_device_placement
 from .inventory import ReviewedInventoryConflict, COLLECTIONS, reconstruct_inventory, shared_location_names, retain_location_names
 from .device_saves import require_host_guests_resolved
 from .device_edit_reservations import active_device_reservation
@@ -589,6 +590,7 @@ def remove_linked_rack_shelf(connection, account_id, shelf_id, expected_shelf, d
                         or not item["rackId"] or not item["shelfId"] or item["shelfId"] == shelf_id):
                     raise ValueError("Choose another existing rack shelf for reassignment")
                 record.update(rackId=item["rackId"], rackShelfAccessoryId=item["shelfId"])
+                validate_new_device_placement(record, previous)
             # Shelf placement is always derived, including when retiring a linked device.
             record.update(face=None, rackUStart=None, rackUEnd=None, rackUHeight=None)
             updates[identifier] = record

@@ -63,7 +63,7 @@ def source_context(connection, source_id):
 def copied_detail_fields(source, state):
     """Use the approved current type profiles, excluding identities and history."""
     kind, virtual = source.get('type', ''), _is_vm(source)
-    group = TYPE_GROUPS.get(kind.strip().lower())
+    group = {'IP Camera': 'camera', 'IP Phone': 'ipPhone'}.get(kind, TYPE_GROUPS.get(kind.strip().lower()))
     allowed = set(DETAIL_PROFILES.get(group, ()))
     software = json.loads((Path(__file__).resolve().parents[1] / 'interface/installed-software-catalogue.json').read_text())
     allowed -= set(software['legacyLabels']) | LEGACY_SERVICES | {'windowsLicence'}
@@ -96,7 +96,7 @@ def copied_detail_fields(source, state):
     if not virtual and kind in ('Switch','Layer 3 Switch','Router','Firewall'):
         allowed |= {'portCount','poeSupport','poePortCount'}
     if virtual:
-        allowed -= {'wifiGeneration','uplinkSpeed','powerInput','pduType','scannerType',
+        allowed -= {'wifiGeneration','uplinkSpeed','powerInput','cameraType','pduType','scannerType',
                     'scannerDocumentSize','scannerAdf','scannerDuplex','upsRatingVA','upsRatingW',
                     'pduCurrentRating','pduOutletCount','storageType'}
         allowed |= {'vmVcpu','vmRamGb','vmNicCount'}
@@ -388,6 +388,8 @@ DETAIL_PROFILES = {'network': ['networkCard', 'networkConnection'],
  'phone': ['handsetCount'],
  'ups': ['powerOutlets', 'serialPort', 'usbPort', 'upsRatingVA', 'upsRatingW'],
  'tape': ['networkCard', 'networkConnection', 'driveCount'],
+ 'camera': ['networkCard', 'networkConnection', 'cameraType', 'powerInput'],
+ 'ipPhone': ['networkCard', 'networkConnection', 'powerInput'],
  'ap': ['wifiGeneration', 'uplinkSpeed', 'powerInput'],
  'switch': ['portCount', 'networkCard', 'networkConnection'],
  'router': ['portCount', 'networkConnection'],

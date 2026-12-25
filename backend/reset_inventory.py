@@ -7,6 +7,7 @@ from .application_integrity import validate_detached_application_state
 from .audit_events import attribute_event, audit_subject
 from .equipment_lifecycle_schema import seed_equipment_lifecycle_defaults
 from .inventory import _write_detached, reconstruct_inventory
+from .device_catalogue import IP_DEVICE_TYPES
 from .normalisation_pipeline import PUBLISHED_DEFAULTS
 from .permissions import _admin, can_access
 from .sessions import session_account
@@ -51,6 +52,9 @@ def _restore_operational_defaults(connection, tables):
                                    ((name, name.casefold()) for name in names))
     if 'equipment_lifecycle_settings' in tables:
         seed_equipment_lifecycle_defaults(connection)
+        connection.executemany(
+            "INSERT INTO equipment_lifecycle_types(name,original_name) VALUES(?,?)",
+            ((name, name) for name in IP_DEVICE_TYPES))
 
 
 def _clear_operational_records(connection):
@@ -95,6 +99,7 @@ def _clear_operational_records(connection):
 def reset_inventory(connection, account_id, *, session_token):
     """Reset operational data and retain accounts and central Change History."""
     clean = copy.deepcopy(PUBLISHED_DEFAULTS)
+    clean['deviceTypes'].extend(IP_DEVICE_TYPES)
     clean['deviceLocations'].append('Mobile Working')
     clean["managedOptionsCleared"] = True
     clean["stateVersion"] = 3

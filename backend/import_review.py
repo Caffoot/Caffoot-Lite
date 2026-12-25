@@ -25,7 +25,7 @@ def prepare_detached_import_review(raw):
     invalid_mounts = inspect_device_mounts(candidate)
     if invalid_mounts:
         names = ", ".join(str(d.get("name")) for d in invalid_mounts[:4])
-        raise ValueError("Backup contains unsupported device mounting types: " + names)
+        raise ValueError("Backup contains unsupported device placements: " + names)
     issues = validate_detached_application_state(candidate)
     issues.extend(find_rack_import_conflicts(candidate))
     if issues:
@@ -71,7 +71,7 @@ def prepare_published_export_review(raw_bytes, access_point_choices=None):
             }
         raw = apply_access_point_mount_choices(raw, conflicts, access_point_choices)
     elif access_point_choices is not None and access_point_choices:
-        raise ValueError("No Access Point mounting choices are required.")
+        raise ValueError("No Access Point placement choices are required.")
     review = prepare_detached_import_review(raw)
     review["accessPointMountConflicts"] = conflicts
     review["requiresAccessPointMountReview"] = False
@@ -87,18 +87,18 @@ def confirm_detached_import_review(review, *, legacy_mount_approved=False,
     authorisation, or a live import endpoint.
     """
     if not isinstance(review, dict) or review.get("requiresAccessPointMountReview"):
-        raise ValueError("Access Point mounting review must be completed first.")
+        raise ValueError("Access Point placement review must be completed first.")
     if not isinstance(review.get("candidate"), dict):
         raise ValueError("A fully validated import candidate is required.")
     if review.get("requiresLegacyMountReview") and not legacy_mount_approved:
-        raise ValueError("Legacy mounting corrections require explicit approval.")
+        raise ValueError("Legacy placement corrections require explicit approval.")
     if not replacement_confirmed:
         raise ValueError("Inventory replacement requires explicit confirmation.")
     # Review objects are detached data, not trusted authorisation tokens.
     # Recheck integrity in case a caller changed the candidate after preview.
     candidate = review["candidate"]
     if inspect_device_mounts(candidate):
-        raise ValueError("Reviewed candidate has unsupported mounting types.")
+        raise ValueError("Reviewed candidate has unsupported placements.")
     issues = validate_detached_application_state(candidate)
     issues.extend(find_rack_import_conflicts(candidate))
     if issues:

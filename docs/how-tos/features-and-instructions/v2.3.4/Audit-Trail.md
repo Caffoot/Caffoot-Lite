@@ -56,7 +56,7 @@ Removing a rack shelf records the shelf and former placement where available. **
 
 Older Staff, stock and inventory events can show a record type and **Historical name not recorded** rather than an internal identifier. Long Staff names may end in an ellipsis in new events; the directory entry itself is unchanged. Older Department names can appear where the original event recorded them, including after deletion. IP addresses, network ranges, VLAN numbers and receipt numbers remain useful search references.
 
-Equipment allocation and stock movement can have a short summary without a before-and-after comparison. This does not imply that an earlier value was recorded. The saved field values remain in **Technical Details** where your access allows. Known Settings names and IPAM subnet counts are presented in plain English without changing the original export. The Dashboard activity summary uses the same recorded names. In Device field changes, familiar Device Type, mounting and side rail names are shown; **Technical Details** retains the original recorded values.
+Equipment allocation and stock movement can have a short summary without a before-and-after comparison. This does not imply that an earlier value was recorded. The saved field values remain in **Technical Details** where your access allows. Known Settings names and IPAM subnet counts are presented in plain English without changing the original export. The Dashboard activity summary uses the same recorded names. In Device field changes, familiar Device Type, placement and side rail names are shown; **Technical Details** retains the original recorded values.
 
 ### Supplier Association Changes
 
