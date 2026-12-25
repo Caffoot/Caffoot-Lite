@@ -9,7 +9,7 @@ from .interface_address_saves import (change_address_ownership, prepare_interfac
                                       persist_interface_allocations)
 from .virtual_drives import preserve_virtual_disk_history, stage_virtual_drives, persist_virtual_drives
 from .honeypots import require_honeypot_release, stage_device_designations
-from .network_interfaces import SUMMARY_FIELDS, canonical_ip, effective_addresses
+from .network_interfaces import SUMMARY_FIELDS, canonical_ip, effective_addresses, validate_port_groups
 from .application_integrity import validate_live_application_state as validate_detached_application_state
 from .device_addresses import prepare_device_address, prepare_device_dhcp, is_basic_address
 from .device_rack_fields import prepare_device_rack_fields
@@ -17,7 +17,7 @@ from .device_placement import validate_new_device_placement
 from .dhcp_claims import require_address_review, pool_networks, expected_status, STATIC_CONFIRMATION, RESERVATION
 from .device_storage import validate_device_storage
 from .device_types import POE_TYPES
-from .device_hardware import validate_device_hardware
+from .device_hardware import preserve_hardware_history, validate_device_hardware
 from .equipment_lifecycle import (UNCHANGED_LIFECYCLE, require_selectable_device_type,
                                   write_device_lifecycle)
 from .equipment_suppliers import device_supplier_values, write_device_supplier
@@ -77,7 +77,7 @@ def validate_device_poe(record, previous=None):
                 (key in details, type(details.get(key)), details.get(key)) ==
                 (key in older, type(older.get(key)), older.get(key)) for key in keys):
             return
-        raise ValueError('PoE output details are only available for physical Switch, Layer 3 Switch, Router, Firewall and NVR devices.')
+        raise ValueError('PoE output details are only available for supported physical Devices.')
     support = details.get('poeSupport')
     if support not in ('none', 'all', 'some'):
         raise ValueError('Select a valid PoE capability, or leave it Not Recorded.')
@@ -326,7 +326,12 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
             if address_review is not None:
                 raise ValueError('Review each address through its network interface')
             record = advanced[0]
+        if networking is None and advanced is None:
+            groups = active_records(candidate, 'devices').get(device_id, {}).get('portGroups', [])
+            validate_port_groups(record, groups, previous, groups)
         validate_device_hardware(record, previous)
+        if section == 'Devices':
+            preserve_hardware_history(record, previous)
         validate_device_storage(record, previous)
         validate_device_poe(record, previous)
         changed = {key for key in set(previous) | set(record)

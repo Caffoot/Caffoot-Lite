@@ -211,7 +211,7 @@ async function checkSuppliers({page, context, address}) {
   const savedDevice = await context.request.post(address + '/api/devices/create', {
     headers: {Origin: address, 'X-CSRF-Token': session.csrf_token},
     data: {record: {id: deviceId, name: 'Fictional Purchasing Laptop', type: 'Laptop', status: 'Active',
-      primaryIp: '', typeDetails: {}, mountType: 'Desktop'}}});
+      primaryIp: '', typeDetails: {}, mountType: 'Not Applicable'}}});
   assert.equal(savedDevice.status(), 200, await savedDevice.text());
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();

@@ -27,7 +27,8 @@ def stage_independent_port_groups(connection, actor, state, record, request, sec
         raise ValueError('Keep the recorded Network Interfaces when updating Port Groups')
     updated = dict(previous)
     updated.pop('portGroups', None)
-    updated.update(validate_interface_input(record, previous, details))
+    source = next((item for item in state['devices'] if item['id'] == record['id']), None)
+    updated.update(validate_interface_input(record, previous, details, source))
     if updated:
         devices[record['id']] = updated
     else:
@@ -47,7 +48,7 @@ def prepare_interface_save(connection, actor, state, previous, record, request, 
         if any(record.get(key) != previous.get(key) for key in SUMMARY_FIELDS):
             raise ValueError('Edit addresses through the recorded network interface')
         # Existing hardware rights must still hold if VM or Device type changes.
-        validate_interface_input(record, old, {key: old[key] for key in NETWORK_FIELDS & old.keys()})
+        validate_interface_input(record, old, {key: old[key] for key in NETWORK_FIELDS & old.keys()}, previous)
         reviews = {}
     else:
         if not isinstance(request, dict) or set(request) != {'details', 'reviews'}:
@@ -59,7 +60,7 @@ def prepare_interface_save(connection, actor, state, previous, record, request, 
             raise PermissionError('Devices edit permission required')
         for key in NETWORK_FIELDS:
             new.pop(key, None)
-        new.update(validate_interface_input(record, old, request['details']))
+        new.update(validate_interface_input(record, old, request['details'], previous))
         if 'networkInterfaces' not in new:
             if 'networkInterfaces' in old:
                 raise ValueError('Remove individual interfaces and review their addresses first')

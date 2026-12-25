@@ -46,10 +46,14 @@ class DeviceDuplicationTests(unittest.TestCase):
             'PoE Injector': dict(poeChannelCount=2, powerInputCount=1),
         }
         cases = [(key, 'Unknown', examples.get(profile['label'], {})) for key, profile in PROFILES.items()]
-        cases += [('Scanner', 'Handheld', dict(scannerType='Handheld', scannerConnectionMethod='USB')),
+        cases += [('Scanner', 'Not Applicable', dict(scannerType='Handheld', scannerConnectionMethod='USB')),
                   ('Printer', 'On A Desk', dict(printerType='Multifunction', printerColour='Colour'))]
         for index, (kind, placement, details) in enumerate(cases):
-            details['networkCard'] = 'Example'
+            if PROFILES.get(kind, {}).get('networkSummary') is False:
+                with self.assertRaises(ValueError):
+                    self.device('invalid', type=kind, mountType=placement, typeDetails=dict(networkCard='Example'))
+            else:
+                details['networkCard'] = 'Example'
             self.device(str(index), type=kind, mountType=placement, typeDetails=details)
             request = self.request(self.preview(str(index)), mountType=placement)
             request['rows'][0]['name'] = 'Example copy '+str(index)
@@ -59,9 +63,44 @@ class DeviceDuplicationTests(unittest.TestCase):
             self.assertEqual(record['type'], kind)
             self.assertFalse(record.get('serialNumber') or record.get('primaryIp'))
 
+    def test_asymmetric_storage_groups_and_history(self):
+        from backend.device_catalogue import seed_device_types
+        with self.database:
+            seed_device_types(self.database)
+        method = 'Fibre Channel'
+        rows = [dict(countAppliesTo='Specific Controller', controllerLabel='Controller '+str(i),
+                     portUse='Host', count=count, ratedSpeed=speed) for i, count, speed in [(1, 2, 8), (2, 4, 16), (2, 1, 8)]]
+        details = dict(storageConnectionMethods=[method, 'SAS'], storagePortGroups={method: rows, 'SAS': [{}]})
+        source = self.device('source', type='__caffoot_builtin_drive_array__', mountType='Unknown', typeDetails=details)
+        copies = self.save(self.request(count=2))['deviceIds']
+        for copy_id in copies:
+            self.assertEqual(self.preview(copy_id)['specifications']['typeDetails'], details)
+        revision = self.reservations.reserve('source', self.owner, None, None)
+        for invalid in [dict(count=0), dict(count=1.5), dict(ratedSpeed=0), dict(countAppliesTo='Each Controller',
+                        controllerLabel='Hidden'), dict(portUse='Invalid'), dict(countAppliesTo='Named Controller')]:
+            with self.assertRaises(ValueError):
+                self.reservations.save(self.database, self.owner, 'source', revision, dict(source,
+                    typeDetails=dict(details, storagePortGroups={method: [invalid]})))
+        with self.assertRaises(ValueError):
+            self.reservations.save(self.database, self.owner, 'source', revision, dict(source,
+                typeDetails=dict(details, storageConnectionMethods=['SAS'])))
+        changed = copy.deepcopy(source)
+        changed['typeDetails']['storagePortGroups'][method][1] = dict(countAppliesTo='Whole Device', count=3)
+        self.reservations.save(self.database, self.owner, 'source', revision, changed)
+        saved = next(d for d in reconstruct_inventory(self.database)['devices'] if d['id'] == 'source')
+        self.assertEqual(saved['previousTypeDetails'][-1]['details']['storagePortGroups'], details['storagePortGroups'])
+        self.assertEqual(saved['typeDetails'], changed['typeDetails'])
+        self.assertEqual(self.preview(copies[0])['specifications']['typeDetails'], details)
+        tape = '__caffoot_builtin_tape_drive__'
+        for invalid in (dict(storageConnectionMethods=['iSCSI']), details):
+            with self.assertRaises(ValueError):
+                self.device('invalid', type=tape, mountType='Unknown', typeDetails=invalid)
+        self.device('tape', type=tape, mountType='Unknown', typeDetails=dict(storageConnectionMethods=['SAS'],
+                    storagePortGroups={'SAS': [dict(count=1, ratedSpeed=6.5)]}))
+
     def test_mobile_phones_and_camera_copies(self):
         for kind, placement, details in (
-                ('IP Phone', 'Mobile', dict(powerInput='Battery')),
+                ('IP Phone', 'Not Applicable', dict(ipPhoneType='Mobile', powerInput='Battery')),
                 ('IP Camera', 'Pole Mounted', dict(cameraType='PTZ Camera', powerInput='PoE'))):
             self.device(kind, type=kind, mountType=placement, typeDetails=details)
             payload = self.request(self.preview(kind), count=2, mountType=placement)
@@ -110,7 +149,7 @@ class DeviceDuplicationTests(unittest.TestCase):
             ('Router',{'softwarePlatform':'OpenWrt','softwareVersion':'24.10'}),
             ('Firewall',{'softwarePlatform':'OPNsense Community','softwareVersion':'26.1'}),
             ('NAS',{'softwarePlatform':'Synology DSM','softwareVersion':'7.2','storage':'24',
-                    'storageUnit':'TB','raid':'RAID 6','driveCount':'6','storageType':'SATA HDD'}),
+                    'storageUnit':'TB','raid':'RAID 6','installedDriveCount':'6','storageType':'SATA HDD'}),
             ('Tape Drive',{'driveCount':'2'}),
         ]
         for index,(kind,expected) in enumerate(cases):

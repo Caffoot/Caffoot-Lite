@@ -97,7 +97,7 @@ class SupplierTests(unittest.TestCase):
         company = self.company()
         identity = company['id']
         create_device(self.database, self.owner, dict(id='desktop', name='Fictional Workstation', type='Desktop',
-                      mountType='Desktop', primaryIp='', location='Office'))
+                      mountType='Unknown', primaryIp='', location='Office'))
         payload = dict(operationId=uuid4().hex, confirmed=True, supplierId=identity, records=[dict(id='desktop', revision=0)])
         self.assertEqual(assign_equipment_supplier(self.database, self.owner, self.token, 'Devices', payload), {'updated': 1})
         self.assertEqual(assign_equipment_supplier(self.database, self.owner, self.token, 'Devices', payload), {'updated': 1})

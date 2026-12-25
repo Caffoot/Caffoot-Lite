@@ -53,7 +53,7 @@ class ServiceDeskTests(unittest.TestCase):
             dict(firstName='Morgan', lastName='Reed', login=dict(username='morgan', password='Fictional staff password')))
         self.employee = person['accountId']
         create_device(self.database, self.owner, dict(id='laptop', name='Fictional Laptop', type='Laptop',
-            mountType='Desktop', primaryIp='', location='Office', notes='Private inventory note'))
+            mountType='Not Applicable', primaryIp='', location='Office', notes='Private inventory note'))
         assign_devices(self.database, self.owner, self.token,
                        dict(recipientKind='staff', recipientId=person['id'], devices=[dict(id='laptop', revision=0)]))
         self.category = read_ticket_categories(self.database, self.employee, 'personal')['categories'][0]['id']

@@ -47,8 +47,10 @@ class DeviceTests(unittest.TestCase):
         self.reservations = DeviceReservationFixtures(self.database, {self.owner: self.token})
 
     def device(self, identity='desktop', **values):
-        record = dict(id=identity, name=identity, type='Desktop', status='Active', mountType='Desktop',
+        record = dict(id=identity, name=identity, type='Desktop', status='Active', mountType='Unknown',
                       location='Office', primaryIp='', notes='Private device note', typeDetails={})
+        if values.get('type') in ('Laptop', 'Tablet') or values.get('isVirtual'):
+            record['mountType'] = 'Not Applicable'
         record.update(values)
         create_device(self.database, self.owner, record)
         return next(item for item in reconstruct_inventory(self.database)['devices'] if item['id'] == identity)
@@ -238,9 +240,10 @@ class DeviceTests(unittest.TestCase):
         fields = [*HARDWARE_CHOICES.items(), *(('powerInput', item) for item in POWER_INPUTS_BY_TYPE.items())]
         for key, (kind, choices) in fields:
             subtype = {'scannerType': 'Handheld'} if key == 'scannerConnectionMethod' else {}
-            mount = 'Unknown' if kind in PROFILES else 'On A Desk'
+            mount = 'Unknown' if kind in PROFILES or kind == 'IP Phone' else 'On A Desk'
             for index, value in enumerate(choices):
-                record = self.device(f'{kind}-{key}-{index}', type=kind, mountType=mount,
+                placement = 'Not Applicable' if subtype or value in ('Handheld', 'Mobile') else mount
+                record = self.device(f'{kind}-{key}-{index}', type=kind, mountType=placement,
                                      typeDetails={key:value, 'custom':'Retain', **subtype})
                 self.assertEqual(record['typeDetails'][key], value)
             for value in ('', None, True, 'Unexpected'):
@@ -742,12 +745,12 @@ with sqlite3.connect(values["path"]) as db:
                 ('Modem', dict(modemType='Dial-up')), ('Wireless Bridge', dict(powerInput='Battery')),
                 ('Environmental Sensor', dict(sensorType='Noise')), ('Printer', dict(printerType='Laser')),
                 ('Scanner', dict(scannerType='Handheld', scannerDocumentSize='A4')),
-                ('Scanner', dict(scannerType='Portable', scannerConnectionMethod='USB'))):
+                ('Scanner', dict(scannerType='Portable', scannerConnectionMethod='Serial'))):
             with self.subTest(label=label, details=details):
                 self.reject_unchanged(ValueError, self.device, 'invalid', type=keys.get(label, label),
                                       mountType='Unknown' if label != 'Scanner' else 'On A Desk', typeDetails=details)
         for label in ('NVR', 'Modem', 'Tape Drive'):
-            self.device(label, type=label, mountType='Desktop')
+            self.device(label, type=label, mountType='Unknown')
             self.reject_unchanged(ValueError, self.device, 'manual', type=label,
                                   mountType='On A Desk', typeDetails={'cameraChannelCount': 4})
 
@@ -757,19 +760,19 @@ with sqlite3.connect(values["path"]) as db:
             self.device(camera, type='IP Camera', mountType=placement,
                         typeDetails=dict(cameraType=camera, powerInput='PoE+'))
         for kind in ('IP Phone', 'IP Camera'):
-            self.assertEqual(self.device(kind, type=kind, mountType='On A Desk')['typeDetails'], {})
+            self.assertEqual(self.device(kind, type=kind, mountType='Unknown')['typeDetails'], {})
             for extra in (dict(mountType='Rack Mounted'), dict(mountType='Shelf Mounted'),
                           dict(rackId='rack'), dict(rackShelfAccessoryId='shelf'), dict(isVirtual=True),
                           dict(virtualHostId='host'), dict(typeDetails={'powerInput': 'Solar'})):
                 self.reject_unchanged(ValueError, self.device, 'invalid', type=kind,
-                                      **dict({'mountType': 'On A Desk'}, **extra))
+                                      **dict({'mountType': 'Unknown'}, **extra))
         for kind, details in [('IP Camera', {'cameraType': 'Other'}), ('IP Phone', {'cameraType': 'PTZ Camera'}),
                               ('IP Camera', {'powerInput': 'Battery'}), ('Access Point', {'powerInput': 'Battery'})]:
             self.reject_unchanged(ValueError, self.device, 'invalid', type=kind, mountType='On A Desk',
                                   typeDetails=details)
-        self.device('old', type='IP Phone', mountType='Mobile', typeDetails={'powerInput': 'Battery'})
+        self.device('old', type='IP Phone', mountType='Unknown', typeDetails={'powerInput': 'Battery'})
         self.database.execute("UPDATE inventory_devices SET record_json=json_set(record_json, "
-                              "'$.mountType','Unknown','$.typeDetails.powerInput','Legacy') WHERE id='old'")
+                              "'$.mountType','Mobile','$.typeDetails.powerInput','Legacy') WHERE id='old'")
         self.database.commit()
         old = next(d for d in reconstruct_inventory(self.database)['devices'] if d['id'] == 'old')
         revision = self.reserve('old')
@@ -777,12 +780,65 @@ with sqlite3.connect(values["path"]) as db:
         saved = next(d for d in reconstruct_inventory(self.database)['devices'] if d['id'] == 'old')
         self.assertEqual(saved, dict(old, notes='Kept'))
 
+    def test_placement_counts_and_output_eligibility(self):
+        from backend.device_hardware import validate_device_hardware
+        from backend.device_placement import validate_new_device_placement
+        from backend.network_interfaces import validate_interface_input
+        from backend.device_types import PORT_GROUP_TYPES, POE_TYPES
+        for kind, placement, details in [
+                ('Desktop', 'Desktop', {}), ('Scanner', 'Pole Mounted', {}), ('Laptop', 'On A Desk', {}),
+                ('IP Phone', 'Mobile', {}), ('IP Phone', 'On A Desk', {}),
+                ('Scanner', 'Shelf Mounted', {'scannerType': 'Handheld'}),
+                ('Scanner', 'Not Applicable', {'scannerType': 'Sheet-fed'}),
+                ('__caffoot_builtin_modem__', 'Not Applicable', {'modemType': 'DSL'})]:
+            old = dict(type=kind, mountType=placement, typeDetails=details)
+            validate_new_device_placement(old, old)
+            with self.assertRaises(ValueError):
+                validate_new_device_placement(old)
+        for kind, key, minimum in [('NAS', 'installedDriveCount', 0), ('NAS', 'driveBayCount', 1),
+                                   ('UPS', 'powerOutlets', 1), ('Phone System', 'handsetCount', 0),
+                                   ('Tape Drive', 'driveCount', 0)]:
+            for value in (minimum - 1, True, 1.5, '1.5', '1e2', 2**53):
+                old = dict(type=kind, typeDetails={key: value})
+                validate_device_hardware(old, old)
+                with self.assertRaises(ValueError):
+                    validate_device_hardware(old)
+            for value in (minimum, 5):
+                validate_device_hardware(dict(type=kind, typeDetails={key: value}))
+        for kind in POE_TYPES:
+            validate_device_hardware(dict(type=kind, typeDetails=dict(poeSupport='all', poeBudget=12.5)))
+            for value in (True, 0, -1, 'Infinity'):
+                with self.assertRaises(ValueError):
+                    validate_device_hardware(dict(type=kind, typeDetails=dict(poeSupport='some', poeBudget=value)))
+        for kind, details in [
+                ('Scanner', dict(scannerType='Flatbed with Feeder', scannerAdf='yes')),
+                ('NAS', dict(driveCount=1)), ('NAS', dict(driveBayCount=1, installedDriveCount=2)),
+                ('Switch', dict(management='Unmanaged', networkConnection='Ethernet')),
+                ('Switch', dict(poeSupport='none', poeBudget=1)), ('Layer 3 Switch', dict(management='Managed')),
+                ('Desktop', dict(networkConnection='Cellular')), ('UPS', dict(serialPort=1)),
+                ('__caffoot_builtin_modem__', dict(modemType='DSL', powerInput='USB'))]:
+            with self.assertRaises(ValueError):
+                validate_device_hardware(dict(type=kind, typeDetails=details))
+        def check(kind, *groups):
+            validate_interface_input(dict(type=kind, typeDetails=dict(portCount=5)), {}, dict(
+                portGroups=[dict(id='new-'+str(uuid4()), portType=label, count=n) for label, n in groups]))
+        for kind in PORT_GROUP_TYPES:
+            check(kind, ('RJ45', 3), ('RJ45', 4), ('FXS', 8), ('Console', 9), ('Combo', 10))
+        with self.assertRaises(ValueError):
+            check('Switch', ('RJ45', 8))
+        with self.assertRaises(ValueError):
+            check('__caffoot_builtin_drive_array__', ('SAS', 2))
+
     def test_mounting_values_preserve_existing_records(self):
         # New desk and standalone shelf records and all retired historical values stay intact.
         for index, mount in enumerate(('On A Desk', 'Shelf Mounted', 'Tabletop / Shelf Mounted',
                                       'Under-Desk Mounted', 'Tower / Floor Standing', 'Mobile', 'Not Applicable')):
             identity = 'mount-' + str(index)
-            record = self.device(identity, mountType=mount)
+            self.device(identity, mountType='Unknown')
+            self.database.execute("UPDATE inventory_devices SET record_json=json_set(record_json, "
+                                  "'$.mountType',?) WHERE id=?", (mount, identity))
+            self.database.commit()
+            record = next(d for d in reconstruct_inventory(self.database)['devices'] if d['id'] == identity)
             self.assertEqual(record['mountType'], mount)
             revision = self.reserve(identity)
             self.reservations.save(self.database, self.owner, identity, revision, dict(record, notes='Edited notes'))
@@ -830,7 +886,7 @@ with sqlite3.connect(values["path"]) as db:
         self.assertEqual(copies['guest']['typeDetails']['virtualDrives'], original)
         self.assertNotEqual(copies['copy']['typeDetails']['virtualDrives'][0]['id'], original[0]['id'])
         self.reject_unchanged(ValueError, create_device, self.database, self.owner,
-                              dict(id='physical', name='physical', type='Desktop', location='Office', mountType='Desktop'),
+                              dict(id='physical', name='physical', type='Desktop', location='Office', mountType='Unknown'),
                               virtual_drives=rows)
         revision = self.reserve('guest')
         self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
@@ -1062,7 +1118,7 @@ with sqlite3.connect(values["path"]) as db:
         self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
                               'workstation', revision, dict(workstation, typeDetails=dict(linked, zfsPools=[])))
         legacy = dict(storage='512', storageUnit='GB', storageType='NVMe SSD')
-        laptop = self.device('laptop', type='Laptop', mountType='On A Desk', typeDetails=legacy)
+        laptop = self.device('laptop', type='Laptop', mountType='Not Applicable', typeDetails=legacy)
         revision = self.reserve('laptop')
         self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
                               'laptop', revision, dict(laptop, typeDetails=details))
@@ -1166,7 +1222,7 @@ with sqlite3.connect(values["path"]) as db:
         source = device_stock_sources(self.database, self.owner)['sources'][0]
         payload = dict(operationId=uuid4().hex, stockItemId=receipt['stockItemId'], version=source['version'],
             record=dict(id='registered', name='Registered Laptop', type='Laptop', status='Active',
-                        mountType='Desktop', primaryIp='', location='Office', typeDetails={}))
+                        mountType='Not Applicable', primaryIp='', location='Office', typeDetails={}))
         registered = register_stock_device(self.database, self.owner, self.token, payload)
         self.assertEqual(register_stock_device(self.database, self.owner, self.token, payload), registered)
         self.assertEqual(stock_item(self.database, receipt['stockItemId'])['balances']['physicallyHeld'], 2)

@@ -119,7 +119,7 @@ async function checkPhysicalCatalogue({page}, capture=async()=>{}) {
   await page.evaluate(()=>{switchTab('devices');openManageTypesModal();});
   const manager=page.locator('.device-catalogue-manager');
   const button=(action,name)=>manager.locator('[data-action="'+action+'"][data-name="'+name+'"]');
-  const profiles=require('../../interface/device-type-profiles.json');
+  const profiles=require('../../interface/device-type-profiles.json').profiles;
   for(const key of ['Unknown','Server - Virtual','IP Phone','Desktop',...Object.keys(profiles)]){
     assert.ok(await button('rename-device-catalogue-entry',key).isDisabled());
     assert.ok(await button('delete-device-type-or-location',key).isDisabled());
@@ -2451,7 +2451,7 @@ async function checkVirtualMachines({page, context, address}) {
   const headers = {Origin: address, 'X-CSRF-Token': session.csrf_token};
   const response = await context.request.post(address + '/api/devices/create', {headers, data: {record: {
     id: 'test-hypervisor-02', name: 'Test Hypervisor 02', type: 'Server - Physical', status: 'Active',
-    mountType: 'Desktop', location: 'Server Room', primaryIp: '',
+    mountType: 'Unknown', location: 'Server Room', primaryIp: '',
     typeDetails: {serverService_Hypervisor: true, hypervisorProduct: 'KVM'}
   }}});
   assert.equal(response.status(), 200, await response.text());
@@ -2922,7 +2922,7 @@ async function checkSwitchPoe({page,context,address,python,tmp}) {
   const session=await(await context.request.get(address+'/api/session')).json();
   const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
   for(const type of ['Router','Firewall']) {
-    const record={id:'poe-'+type.toLowerCase(),name:'Fictional '+type,type,mountType:'Desktop',location:'Office',primaryIp:'',status:'Active',
+    const record={id:'poe-'+type.toLowerCase(),name:'Fictional '+type,type,mountType:'Unknown',location:'Office',primaryIp:'',status:'Active',
       typeDetails:{portCount:'10',networkCard:'Fictional Ethernet',networkConnection:'Ethernet',legacyNote:'Preserve'}};
     const response=await context.request.post(address+'/api/devices/create',{headers,data:{record}});
     assert.equal(response.status(),200,await response.text());
@@ -3014,7 +3014,7 @@ async function checkSwitchPoe({page,context,address,python,tmp}) {
     }
   }
   // An absent legacy total stays absent after an ordinary edit and after recording unknown capability.
-  const record={id:'unknown-ports',name:'Fictional Unknown Ports',type:'Switch',mountType:'Desktop',location:'Office',primaryIp:'',status:'Active',typeDetails:{legacyNote:'Unknown total'}};
+  const record={id:'unknown-ports',name:'Fictional Unknown Ports',type:'Switch',mountType:'Unknown',location:'Office',primaryIp:'',status:'Active',typeDetails:{legacyNote:'Unknown total'}};
   const created=await context.request.post(address+'/api/devices/create',{headers,data:{record}});
   assert.equal(created.status(),200,await created.text());
   await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();

@@ -2,15 +2,17 @@
 import json
 from pathlib import Path
 
-PROFILES = json.loads((Path(__file__).resolve().parents[1] / 'interface' /
-                       'device-type-profiles.json').read_text(encoding='utf-8'))
+HARDWARE_POLICY = json.loads((Path(__file__).resolve().parents[1] / 'interface' /
+                              'device-type-profiles.json').read_text(encoding='utf-8'))
+PROFILES = HARDWARE_POLICY['profiles']
 IP_DEVICE_TYPES = ('IP Camera', 'IP Phone')
 TYPE_LABELS = {'Server - Physical': 'Server', 'Desktop': 'Workstation PC',
                'Server - Virtual': 'Virtual Machine',
                **{key: profile['label'] for key, profile in PROFILES.items()}}
 MANUAL_COLLISIONS = {label.casefold() for label in TYPE_LABELS.values()} - {'virtual machine'}
-POE_TYPES = {'Switch', 'Layer 3 Switch', 'Router', 'Firewall'} | {
+POE_TYPES = set(HARDWARE_POLICY['poeTypes']) | {
     key for key, profile in PROFILES.items() if 'poeSupport' in profile['fields']}
+PORT_GROUP_TYPES = POE_TYPES | {key for key, profile in PROFILES.items() if profile.get('portGroups')}
 
 
 def display_type(name):

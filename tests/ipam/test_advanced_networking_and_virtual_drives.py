@@ -33,7 +33,7 @@ class Batch1NetworkingTests(unittest.TestCase):
         enable_inventory_features(self.db)
         self.actor, secret = bootstrap_first_admin(self.db, 'test-owner', 'Fictional password')
         confirm_admin_mfa(self.db, self.actor, code_at(secret, time.time()))
-        self.simple = dict(id='router', type='Router', name='Router', mountType='Desktop', location='Unknown',
+        self.simple = dict(id='router', type='Router', name='Router', mountType='Unknown', location='Unknown',
                            primaryIp='192.0.2.20')
         legacy = {**self.simple, 'networkInterfaces': [{'id': 'opaque', 'name': 'Legacy LAN'}],
                   'wanConnections': 'Historical uplink', 'typeDetails': {'virtualDrives': 'Historical capacity'}}

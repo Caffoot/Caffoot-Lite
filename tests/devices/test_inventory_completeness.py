@@ -18,6 +18,9 @@ class InventoryCompletenessTests(unittest.TestCase):
         return device_documentation_reasons(dict(devices=[record], **state), racks_visible=True)['device']
 
     def test_network_matrix_and_optional_information(self):
+        self.assertEqual(self.reasons(self.record(typeDetails={'management': 'Unmanaged'})), [])
+        self.assertEqual(self.reasons(self.record(typeDetails={'management': 'Managed'})), ['ip'])
+        self.assertEqual(self.reasons(self.record('Printer', typeDetails={'printerConnectionMethod': 'Wi-Fi'})), [])
         for kind in ('Router', 'Firewall', 'Switch', 'Layer 3 Switch', 'Access Point', 'AP',
                      'Wireless Access Point', 'Wireless LAN Controller', 'Print Server',
                      'Print Servers', '__caffoot_builtin_print_server__', 'NAS', 'Server', 'Server - Physical', 'Physical Server',

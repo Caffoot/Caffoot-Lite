@@ -191,10 +191,11 @@ class RackTests(unittest.TestCase):
                           revision, dict(saved, **change), section='Racks')
             self.reservations.save(self.database, 1, identity, revision, dict(saved, notes='Reviewed'))
             self.assertEqual(self.record('devices', identity), dict(saved, notes='Reviewed'))
+            released = 'Unknown' if identity == 'phone' else 'On A Desk'
             self.reservations.save(self.database, 1, identity, self.reserve(identity),
-                                   dict(saved, mountType='On A Desk', rackId='', rackShelfAccessoryId='',
+                                   dict(saved, mountType=released, rackId='', rackShelfAccessoryId='',
                                         rackUStart=None, rackUEnd=None, rackUHeight=None, face=None))
-            self.assertEqual(self.record('devices', identity)['mountType'], 'On A Desk')
+            self.assertEqual(self.record('devices', identity)['mountType'], released)
 
     def test_historical_portable_shelf_can_be_moved_or_removed_individually(self):
         for name, start in [('old-shelf', 4), ('new-shelf', 8)]:

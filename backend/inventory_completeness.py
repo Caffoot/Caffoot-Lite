@@ -75,7 +75,9 @@ def device_documentation_reasons(state, *, racks_visible):
             details = device.get('typeDetails') or {}
             connection = details.get('networkConnection', device.get('networkConnection'))
             connected = connection in ('Ethernet', 'Wi-Fi', 'Fibre', 'Other') or has_address or has_dhcp
-            if (kind in NETWORK_TYPES or kind in CONDITIONAL_NETWORK_TYPES and connected) and not (has_address or has_dhcp):
+            unmanaged = device.get('type') == 'Switch' and not _is_vm(device) and details.get('management') == 'Unmanaged'
+            if (kind in NETWORK_TYPES or kind in CONDITIONAL_NETWORK_TYPES and connected) and not (
+                    unmanaged or has_address or has_dhcp):
                 reasons.append('ip')
         result[identity] = reasons
     return result

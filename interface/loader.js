@@ -259,7 +259,7 @@ async function loadInterfaceText(path) {
     if (!response.ok) throw new Error('Unable to load the interface. Please sign in again.');
     return response.text();
 }
-let installedSoftwareCatalogue, deviceTypeProfiles;
+let installedSoftwareCatalogue, deviceTypeProfiles, deviceHardwarePolicy;
 async function initialiseInterface() {
     const screenNames = [
         'audit-trail', 'dashboard', 'migration', 'my-account', 'users',
@@ -272,7 +272,8 @@ async function initialiseInterface() {
         ...screenNames.map(name => loadInterfaceText('screens/' + name + '.html'))
     ]);
     installedSoftwareCatalogue = JSON.parse(catalogueText);
-    deviceTypeProfiles = JSON.parse(profilesText);
+    deviceHardwarePolicy = JSON.parse(profilesText);
+    deviceTypeProfiles = deviceHardwarePolicy.profiles;
     for (const text of files) {
         for (const match of text.matchAll(/<!-- interface-template:([^ ]+) -->([\s\S]*?)<!-- \/interface-template -->/g)) {
             if (interfaceTemplates.has(match[1])) throw new Error('Duplicate interface template: ' + match[1]);
