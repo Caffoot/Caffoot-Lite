@@ -31,6 +31,12 @@ class ImportRejected(ValueError):
 
 class ProtectedDeviceConflict(ImportRejected):
     """An inventory replacement would remove or change protected Devices."""
+    code = 'protected_devices'
+
+
+class LegacyTypeConflict(ImportRejected):
+    """A legacy type reference could inherit a built-in identity."""
+    code = 'legacy_type_conflict'
 
 
 class ReviewedInventoryConflict(FileExistsError):

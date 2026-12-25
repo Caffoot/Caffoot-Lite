@@ -201,8 +201,14 @@ async function checkPhysicalCatalogue({page}, capture=async()=>{}) {
       await form.locator('#device-editor-field-error').waitFor();
       assert.equal(await page.evaluate(()=>document.activeElement.id),'device-detail-installed-drive-count');
       await control('installed-drive-count').fill('0');
-      await form.getByLabel('Fibre Channel',{exact:true}).check();
-      await form.getByLabel('iSCSI',{exact:true}).check();
+      const connections=form.getByRole('group',{name:'Storage Connection Method'});
+      const fibre=connections.getByRole('checkbox',{name:'Fibre Channel'});
+      const iscsi=connections.getByRole('checkbox',{name:'iSCSI'});
+      await fibre.press('Space');
+      await page.keyboard.press('Tab');
+      assert.ok(await iscsi.evaluate(input=>input===document.activeElement));
+      await page.keyboard.press('Space');
+      assert.ok(await fibre.isChecked()&&await iscsi.isChecked());
       await capture(page,'drive-array');
     }
     assert.doesNotMatch(await page.locator('#modal-content').innerText(),/__caffoot/);

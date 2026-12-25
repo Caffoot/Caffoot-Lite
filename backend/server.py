@@ -23,7 +23,8 @@ from .collection_saves import (StaleIpamReview, change_inventory_record, remove_
                                change_ipam_subnet_and_vlan_records,
                                delete_subnet_with_dependencies)
 from .settings_saves import save_inventory_setting
-from .inventory import ProtectedDeviceConflict, ReviewedInventoryConflict, reconstruct_inventory
+from .inventory import (LegacyTypeConflict, ProtectedDeviceConflict, ReviewedInventoryConflict,
+                        reconstruct_inventory)
 from .device_inventory_views import (read_inventory_views, save_inventory_view,
                                       unique_view_fields, InventoryViewConflict, InventoryViewInputError)
 from .inventory_projection import project_inventory_response
@@ -2160,8 +2161,8 @@ class Handler(BaseHTTPRequestHandler):
         except PermissionError:
             self.respond(403, {"error": "forbidden"})
             return
-        except ProtectedDeviceConflict as exc:
-            self.respond(400, {"error": str(exc), "code": "protected_devices"})
+        except (LegacyTypeConflict, ProtectedDeviceConflict) as exc:
+            self.respond(400, {"error": str(exc), "code": exc.code})
             return
         except (ValueError, TypeError) as exc:
             self.respond(400, {"error": str(exc)})

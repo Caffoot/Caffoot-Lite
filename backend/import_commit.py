@@ -3,7 +3,7 @@
 The authenticated import service checks source compatibility, review and
 permissions before using this transaction. Account data is preserved."""
 from backend.device_catalogue import seed_device_types
-from backend.import_review import prepare_published_export_review
+from backend.import_review import prepare_published_export_review, require_unambiguous_legacy_types
 from backend.inventory import (
     _write_detached, reconstruct_inventory, preview_inventory_counts,
 )
@@ -37,6 +37,7 @@ def restore_reviewed_export_offline(connection, raw_bytes, *,
     candidate = review["candidate"]
     connection.execute("BEGIN IMMEDIATE")
     try:
+        require_unambiguous_legacy_types(connection, candidate)
         current = reconstruct_inventory(connection)
         if current["networkGroups"] != (expected_groups or []):
             raise ValueError("Review the current Network Groups before replacing inventory.")

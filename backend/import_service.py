@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from backend.audit_events import attribute_event, audit_subject
 
 from backend.import_review import (
-    prepare_published_export_review, confirm_detached_import_review,
+    prepare_published_export_review, confirm_detached_import_review, require_unambiguous_legacy_types,
 )
 from backend.inventory import (
     stage_inventory, reconstruct_inventory, preview_inventory_counts, retain_protected_devices,
@@ -48,6 +48,7 @@ def replace_from_published_export(connection, raw_bytes, *,
         )
         if actor is None:
             raise PermissionError('Inventory import permission was revoked')
+        require_unambiguous_legacy_types(locked_connection, candidate)
         groups = reconstruct_inventory(locked_connection)['networkGroups']
         if groups != (expected_groups or []):
             raise ValueError('Network Groups changed or were not reviewed. Begin the import again before replacing them.')
@@ -77,7 +78,7 @@ def preview_published_export(connection, raw_bytes, *,
         connection, cookie_header, origin, allowed_origin, csrf_header, now=now
     ) is None:
         raise PermissionError("Authenticated full inventory edit access required")
-    review = prepare_published_export_review(raw_bytes, access_point_choices)
+    review = prepare_published_export_review(raw_bytes, access_point_choices, connection=connection)
     if review.get("requiresAccessPointMountReview"):
         return {
             "requiresAccessPointMountReview": True,

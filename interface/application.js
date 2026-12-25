@@ -9031,7 +9031,7 @@ function openIpModal(ip) {
                     return tile ? renderInterfaceTemplate("devices/render-device-detail-fields-1",[escapeHtml(key),value===true?'checked':'',escapeHtml(label)]) : renderInterfaceTemplate("devices/render-device-detail-fields-2",[escapeHtml(key),value===true?'checked':'',escapeHtml(label)]);
                 }
                 if(key==='storageConnectionMethods'){
-                    return '<fieldset class="device-review-field"><legend class="form-label">Storage Connection Method</legend>'+
+                    return '<fieldset class="device-review-field"><legend>'+escapeHtml(label)+'</legend>'+
                         deviceDetailFieldChoices[key].map(method=>`<label class="device-review-checkbox"><input type="checkbox" data-storage-connection value="${method}" ${Array.isArray(value)&&value.includes(method)?'checked':''}><span>${method}</span></label>`).join('')+'</fieldset>';
                 }
                 const physicalPortCount=key==='portCount'&&supportsPhysicalDevicePoe(type,virtual);
@@ -16177,7 +16177,10 @@ void (async () => {
   // the server draft; no inventory data is written to browser storage.
   let importDraft=null;
   let importConfirmationPending=false;
-  const protectedImportGuidance='Keep the original backup. Check that you selected the intended file and review any placement choices. The import can continue only with a backup that leaves every listed Device unchanged.';
+  const importConflictGuidance=new Map([
+    ['legacy_type_conflict','Keep the original export and your complete backup unchanged. The import cannot separate records that already share a name.'],
+    ['protected_devices','Keep the original backup. Check that you selected the intended file and review any placement choices. The import can continue only with a backup that leaves every listed Device unchanged.']
+  ]);
   const accessPointMounts=getSuggestedMountTypes('Access Point');
   function importPanel(body) {
     openModal('<div class="p-6 sm:p-7 space-y-4 text-slate-900 dark:text-white">' +
@@ -16260,7 +16263,8 @@ void (async () => {
       showImportReview(payload.review);
     } catch(error) {
       if(!ownsSelection())return;
-      if(error.code==='protected_devices')showBackupImportError(error.message,protectedImportGuidance);
+      const guidance=importConflictGuidance.get(error.code);
+      if(guidance)showBackupImportError(error.message,guidance);
       else showToast(error.message,'error');
     }
   }
@@ -16343,8 +16347,9 @@ void (async () => {
       }
     } catch(error) {
       const current=ownsReview();
-      if((action==='confirm'||error.code==='protected_devices')&&importDraft===draft)importDraft=null;
-      if(current&&error.code==='protected_devices')showBackupImportError(error.message, protectedImportGuidance);
+      const guidance=importConflictGuidance.get(error.code);
+      if((action==='confirm'||guidance)&&importDraft===draft)importDraft=null;
+      if(current&&guidance)showBackupImportError(error.message,guidance);
       else if(current)showToast(error.message,'error');
       else if(action==='confirm')showNotification(error.message,'error');
     } finally {

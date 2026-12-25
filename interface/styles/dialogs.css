@@ -445,7 +445,9 @@
 .device-review-form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .device-review-field{display:flex;flex-direction:column;gap:6px;min-width:0}
 .device-review-field.wide{grid-column:1/-1}
-.device-review-field label{font-size:12px;font-weight:750;color:#34526c}
+fieldset.device-review-field{border:0;margin:0;padding:0}
+.device-review-field legend{padding:0;margin-bottom:6px}
+.device-review-field :is(label,legend){font-size:12px;font-weight:750;color:#34526c}
 .device-review-field input,.device-review-field select,.device-review-field textarea{height:42px;border:1px solid #d2dfeb;border-radius:9px;background:#fff;color:#223b53;padding:9px 11px;min-width:0;width:100%;font-size:13px}
 .device-review-field textarea{height:auto;min-height:125px;resize:vertical;line-height:1.6}
 .device-review-field input:focus,.device-review-field select:focus,.device-review-field textarea:focus{outline:2px solid #fac59e;outline-offset:1px}
