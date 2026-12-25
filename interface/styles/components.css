@@ -982,6 +982,11 @@ form.aligned-record-form .record-form-field > label {
  #staff-department-form .modal-actions > [data-staff-action="department-toggle"]:first-child:nth-last-child(3){grid-column:1/-1}
 }
 
+/* Give selected Device Type checkboxes a visible edge against the white panel. */
+html:not(.dark) :is(#device-form-panel-general, #device-form-panel-hardware) .device-review-checkbox input {
+ accent-color:var(--light-selected);
+}
+
 /* Each selected storage method owns its optional connector groups. */
 .device-storage-ports {grid-column:1/-1; min-width:0}
 .device-storage-ports fieldset {min-width:0; margin-block:12px; padding:0; border:0}

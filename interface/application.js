@@ -10573,8 +10573,8 @@ function openIpModal(ip) {
                     if (id) activate(id);
                 }
             }, true);
-            // Field labels use the pinned form's typography rather than legacy utility classes.
-            form.querySelectorAll('.device-review-field label:not(.device-storage-boot-toggle)').forEach(label=>{label.className='';});
+            // Clear legacy label utilities, keeping the shared sizing and alignment of checkbox rows.
+            form.querySelectorAll('.device-review-field label:not(.device-review-checkbox)').forEach(label=>{label.className='';});
             form.querySelector('label[for="dev-mount-type"] .required-mark')?.remove();
             activate(active);
             // Use the approved dialog's fixed header/footer and scrolling body.

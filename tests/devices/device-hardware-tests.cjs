@@ -3,6 +3,37 @@ const assert=require('node:assert/strict');
 const {run,state}=require('../fixtures/browser-session.cjs');
 const {checkControlAppearance}=require('../fixtures/ui-layout.cjs');
 
+const selectedAccent={light:'rgb(173, 80, 16)',dark:'rgb(232, 129, 48)'};
+const storageMethodChoices=['Fibre Channel','iSCSI','SAS','Other'];
+
+// A field can fit inside the panel even when a full-width checkbox has pushed its caption below it.
+async function checkStorageMethods(page,context,theme){
+  const methods=page.locator('[data-storage-connection]');
+  const options=await methods.evaluateAll(inputs=>inputs.map(input=>{
+    const label=input.labels[0],caption=label?.querySelector('span');
+    const box=input.getBoundingClientRect(),text=caption?.getBoundingClientRect();
+    return {value:input.value,label:caption?.textContent,associated:label?.control===input,
+      width:box.width,height:box.height,gap:text?.left-box.right,
+      offset:Math.abs(text?.top+text?.height/2-box.top-box.height/2),
+      accent:getComputedStyle(input).accentColor};
+  }));
+  assert.deepEqual(options.map(option=>option.value),storageMethodChoices,context);
+  for(const option of options){
+    const name=context+' '+option.value;
+    assert.ok(option.associated&&option.label===option.value,name+' label');
+    assert.deepEqual([option.width,option.height],[17,17],name+' compact checkbox');
+    assert.equal(option.accent,selectedAccent[theme],name+' selected colour');
+    assert.ok(option.gap>=6&&option.gap<=16&&option.offset<=3,name+' caption beside checkbox');
+  }
+  await methods.last().evaluate(el=>el.closest('fieldset').scrollIntoView({block:'center',behavior:'instant'}));
+  await methods.nth(2).press('Tab');
+  assert.ok(await methods.last().evaluate(el=>{
+    const box=el.getBoundingClientRect();
+    return el.matches(':focus-visible')&&parseFloat(getComputedStyle(el).outlineWidth)>0&&
+      document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)===el;
+  }),context+' Other reachable by keyboard');
+}
+
 async function checkStorageView(page,capture,name,focus,expectedLabels){
   for(const width of [1440,390,320])for(const theme of ['light','dark']){
     await page.setViewportSize({width,height:width===1440?950:844});
@@ -14,13 +45,15 @@ async function checkStorageView(page,capture,name,focus,expectedLabels){
       return document.documentElement.scrollWidth<=innerWidth+1&&bounds.left>=0&&bounds.right<=innerWidth+1&&
         el.closest('[role="tabpanel"]').scrollWidth<=el.closest('[role="tabpanel"]').clientWidth+1;
     }),name+' '+width+' '+theme);
-    // Each row has four common fields. Arrays add a count basis and, for Specific Controller, a label.
-    if(expectedLabels){
+    if(expectedLabels!==undefined){
+      const context=name+' '+width+' '+theme;
+      await checkStorageMethods(page,context,theme);
+      await focus.scrollIntoViewIfNeeded();
+      // Each row has four common fields. Arrays add a count basis and, for Specific Controller, a label.
       const labels=await page.locator('[data-storage-port] label > span:visible').evaluateAll(spans=>spans.map(span=>{
         const style=getComputedStyle(span);
         return [style.fontSize,style.fontWeight,style.color,span.parentElement.control?.getAttribute('data-field')];
       }));
-      const context=name+' '+width+' '+theme;
       assert.equal(labels.length,expectedLabels,context);
       for(const [size,weight,colour,field] of labels){
         assert.ok(field,context+' label associated with its control');
@@ -49,6 +82,18 @@ async function checkHardware({page},capture=async()=>{}){
     await form.locator('#dev-location').selectOption('Office');
     await form.locator('#dev-type').selectOption({value:type});
   };
+  await add('Server - Physical','Training Server');
+  for(const [panel,selector] of [['general','#device-hosting-enabled'],['hardware','[data-device-boot-enabled]']]){
+    await tab(panel);
+    const toggle=form.locator(selector);
+    await toggle.check();
+    for(const theme of ['dark','light']){
+      await page.evaluate(mode=>caffootSetTheme(mode),theme);
+      assert.deepEqual(await toggle.evaluate(el=>[el.offsetWidth,el.offsetHeight,getComputedStyle(el).accentColor]),
+        [17,17,selectedAccent[theme]],selector+' '+theme);
+    }
+  }
+  await close();
   await add('__caffoot_builtin_drive_array__','Training Array');
   await tab('hardware');
   const method=name=>form.getByRole('checkbox',{name,exact:true});
@@ -278,7 +323,7 @@ async function checkConditionalHardware({page},capture=async()=>{}){
   const iscsi=form.getByRole('checkbox',{name:'iSCSI',exact:true});
   const methods=form.locator('[data-storage-connection]');
   const checkTapeMethods=async()=>{
-    assert.deepEqual(await methods.evaluateAll(inputs=>inputs.map(input=>input.value)),['Fibre Channel','iSCSI','SAS','Other']);
+    assert.deepEqual(await methods.evaluateAll(inputs=>inputs.map(input=>input.value)),storageMethodChoices);
     assert.equal(await form.locator('[data-storage-connection]:checked').count(),0);
   };
   await add(tapeType,'Archive Drive');
@@ -318,7 +363,7 @@ async function checkConditionalHardware({page},capture=async()=>{}){
   await page.keyboard.press('Space');
   assert.ok(await iscsi.isChecked());
   assert.equal(await tapeGroups.count(),0);
-  await capture(page,'tape-iscsi',iscsi,1440,'light');
+  await checkStorageView(page,capture,'tape-iscsi',iscsi,0);
   const appliance=await save('Archive Appliance');
   assert.deepEqual(appliance.typeDetails.storageConnectionMethods,['iSCSI']);
   assert.equal(appliance.typeDetails.tapeDriveType,'Standalone Tape Drive');
