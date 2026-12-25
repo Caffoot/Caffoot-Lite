@@ -684,8 +684,8 @@ async function checkStock({page, context, address, python, tmp}) {
   await editor.locator('#device-stock-source').selectOption({value: String(workstation.id)});
   assert.equal(await editor.locator('#dev-type').inputValue(), 'Desktop');
   assert.equal(await editor.locator('#dev-type option:checked').innerText(), 'Workstation PC');
-  assert.equal(await editor.locator('#dev-mount-type').inputValue(), 'On A Desk');
-  assert.equal(await editor.locator('#dev-mount-type option:checked').innerText(), 'On A Desk');
+  assert.equal(await editor.locator('#dev-mount-type').inputValue(), 'Unknown');
+  assert.equal(await editor.locator('#dev-mount-type option:checked').innerText(), 'Unknown');
   assert.equal(await editor.locator('#dev-model').inputValue(), 'Fictional Workstation');
   assert.deepEqual(await stock(), beforeRegistration);
   assert.deepEqual((await state(page)).devices, inventoryBefore.devices);

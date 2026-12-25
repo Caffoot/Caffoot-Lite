@@ -311,5 +311,47 @@ async function checkHostAndPlacement({page,context,address},capture=async()=>{})
   assert.equal(host.mountType,'Unknown');
   assert.ok(!host.rackId);
 }
-module.exports={checkHardware,checkConditionalHardware,checkHostAndPlacement};
-if(require.main===module)run(checkHardware).then(()=>run(checkConditionalHardware)).then(()=>run(checkHostAndPlacement));
+// Start with a recorded shelf and an explicit feeder answer in the disposable placement inventory.
+function prepareShelfScanner({python,tmp}){
+  python(`import sqlite3,sys
+with sqlite3.connect(sys.argv[1]) as db:
+    db.execute("UPDATE inventory_devices SET record_json=json_set(record_json,'$.type','Scanner',"
+               "'$.name','Shelf Scanner','$.typeDetails',json_object('scannerType','Flatbed','scannerAdf','no')) WHERE id='shelf'")
+    db.execute("UPDATE organisation_features SET enabled=0 WHERE feature='racks'")`,[tmp+'/inventory.sqlite3']);
+}
+async function checkShelfScanner({page,python,tmp},capture=async()=>{}){
+  const scanner=async()=>(await state(page)).devices.find(row=>row.id==='shelf');
+  const type=page.locator('#device-detail-scanner-type');
+  const open=async()=>{
+    await page.evaluate(()=>{switchTab('devices');openDeviceModal('shelf');});
+    await type.waitFor();
+  };
+  await open();
+  await type.selectOption('Handheld');
+  assert.equal(await type.inputValue(),'Flatbed');
+  assert.match(await page.locator('#device-editor-field-error').innerText(),/Rack editing access/);
+  await capture(page,'scanner-shelf',type,1440,'light');
+  await page.evaluate(()=>closeModal(true));
+  python(`import sqlite3,sys
+with sqlite3.connect(sys.argv[1]) as db:
+    db.execute("UPDATE organisation_features SET enabled=1 WHERE feature='racks'")`,[tmp+'/inventory.sqlite3']);
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await open();
+  for(const approve of [false,true]){
+    page.once('dialog',dialog=>approve?dialog.accept():dialog.dismiss());
+    await type.selectOption('Handheld');
+    assert.equal(await type.inputValue(),approve?'Handheld':'Flatbed');
+    assert.equal((await scanner()).rackShelfAccessoryId,'shelf-a');
+  }
+  await page.locator('button[form="device-editor-form"][type=submit]').click();
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  const saved=await scanner();
+  assert.ok(!saved.rackId&&!saved.rackShelfAccessoryId);
+  assert.equal(saved.mountType,'Not Applicable');
+  assert.equal(saved.typeDetails.scannerAdf,'no');
+  assert.equal(saved.previousTypeDetails.at(-1).details.scannerType,'Flatbed');
+}
+module.exports={checkHardware,checkConditionalHardware,checkHostAndPlacement,checkShelfScanner,prepareShelfScanner};
+if(require.main===module)run(checkHardware).then(()=>run(checkConditionalHardware)).then(()=>run(checkHostAndPlacement))
+  .then(()=>run(checkShelfScanner,{profile:'placement',prepare:prepareShelfScanner}));

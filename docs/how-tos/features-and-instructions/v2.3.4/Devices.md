@@ -52,7 +52,7 @@ You need Devices Read to inspect documentation gaps. Devices Edit is required to
 
 **Device Type Not Recorded** means the type is blank or Unknown. Custom types count as recorded. **Location Not Established** means there is no meaningful own location and no known location from the actual rack, rack shelf or eligible physical VM host, including that host's rack. Mobile Working counts as a recorded location. Blank, Unknown and historical Blank/Racked placeholders do not. A restricted inheritance source does not cause a location warning or a claim that the record is complete. Ask someone with appropriate access to check the source if needed.
 
-**Network Address Not Recorded** applies to Routers, Firewalls, Switches, Layer 3 Switches, Access Points, Wireless LAN Controllers, Print Servers, NAS and Servers when neither an effective address nor DHCP assignment is recorded. Printers, Scanners, UPS and PDU equipment are checked only with a recorded Ethernet, Wi-Fi, Fibre or Other connection, or actual address/DHCP evidence. Unused interfaces, network-card specifications and port counts do not establish a connection. Workstation PCs, Laptops, Tablets, IP Cameras, IP Phones, Phone Systems, Tape Drives and custom types are not inferred to require an address.
+**Network Address Not Recorded** applies to Routers, Firewalls, Switches, Layer 3 Switches, Access Points, Wireless LAN Controllers, Print Servers, NAS and Servers when neither an effective address nor DHCP assignment is recorded. Printers, Scanners, UPS and PDU equipment are checked only with a recorded Ethernet, Wi-Fi, Fibre or Other connection, or actual address/DHCP evidence. A physical Switch marked **Unmanaged** has no missing-address reminder. **Managed** and **Not Recorded** retain the usual check. A direct printer or scanner connection, unused interface, network card model or port count alone does not establish a network connection. Workstation PCs, Laptops, Tablets, IP Cameras, IP Phones, Phone Systems, Tape Drives and custom types are not inferred to require an address.
 
 Any recorded valid effective IPv4 or IPv6 address counts, including WAN upstream and interface-local addresses. A DHCP assignment counts without a concrete IP. You do not need an address on every interface, a Primary IP, an IPAM subnet or DNS record merely to clear this reason. Serial number, manufacturer/model, warranty, notes and software remain optional.
 
@@ -113,81 +113,123 @@ In the physical Device Type picker in **Add Device** and **Edit Device**, select
 
 A user-created type with the same name appears as **Workstation PC (Manually Added)** so you can tell it apart from the built-in type. **(Manually Added)** is a display suffix, not part of the saved name. Existing Device records and custom type names are not automatically renamed or converted.
 
-With **Devices Edit**, open **Devices → Add Device** and choose the type. Review **General → Placement & Location** before saving. These are the starting choices for a new Device, not instructions for installing hardware.
+With **Devices Edit**, open **Devices → Add Device** and choose the type. Review **General → Placement & Location** before saving. **Unknown** means the equipment could have a placement but you have not recorded it. **Not Applicable** means it needs none. Keep the physical Location separate. Starting from a rack slot or shelf uses the position you chose, subject to your access.
+
+<!-- Device examples with the device- prefix in this section and below are original Light Mode captures at 1440 × 950 from 0bd2ff3f1277e8f2c2548e1a48d5599fb39c00c5, Chromium 156.0.8078.79, disposable HTTPS inventory, 25 December 2026. -->
 
 | Device Type | Default | Other Choices |
 | --- | --- | --- |
-| Server | Rack Mounted | Floor Standing, On A Shelf, On A Desk, Unknown |
-| Workstation PC | On A Desk | Under A Desk, On A Shelf, Floor Standing, Unknown |
+| Server | Unknown | Rack Mounted, Floor Standing, On A Shelf, On A Desk |
+| Workstation PC | Unknown | On A Desk, Under A Desk, On A Shelf, Floor Standing |
 | Laptop | No placement selection | None |
 | Tablet | No placement selection | None |
-| Switch | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted, Unknown |
-| Layer 3 Switch | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted, Unknown |
-| Router | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted, Unknown |
-| Firewall | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted, Unknown |
-| NAS | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Floor Standing, Unknown |
-| Printer | On A Desk | On A Shelf, Floor Standing, Unknown |
-| Scanner | On A Desk | On A Shelf, Floor Standing, Unknown |
-| IP Camera | On A Desk | Ceiling Mounted, Wall Mounted, Pole Mounted |
-| IP Phone | On A Desk | Mobile |
-| Access Point | Ceiling Mounted | Wall Mounted, Pole Mounted, On A Desk, On A Shelf, Unknown |
-| Wireless LAN Controller | Rack Mounted | On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted, Unknown |
-| PDU | Rack Mounted | Under A Desk, On A Desk, On A Shelf, Wall Mounted, Floor Standing, Unknown |
-| UPS | Rack Mounted | Under A Desk, On A Desk, On A Shelf, Floor Standing, Unknown |
-| Scanner with Handheld selected | Handheld | On A Desk, On A Shelf, Unknown |
-| Access Control Controller | Wall Mounted | DIN Rail Mounted, On A Shelf, Unknown |
-| Drive Array | Rack Mounted | On A Desk, On A Shelf, Floor Standing, Unknown |
+| Switch | Unknown | Rack Mounted, On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted |
+| Layer 3 Switch | Unknown | Rack Mounted, On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted |
+| Router | Unknown | Rack Mounted, On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted |
+| Firewall | Unknown | Rack Mounted, On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted |
+| NAS | Unknown | Rack Mounted, On A Desk, Under A Desk, On A Shelf, Floor Standing |
+| Printer | Unknown | On A Desk, On A Shelf, Floor Standing |
+| Scanner | Unknown | On A Desk, On A Shelf, Floor Standing, Not Applicable for Portable. Handheld always uses Not Applicable. |
+| IP Camera | Unknown | On A Desk, Ceiling Mounted, Wall Mounted, Pole Mounted |
+| IP Phone | Unknown | Hidden until classified. Desktop offers On A Desk and Wall Mounted. Mobile uses Not Applicable. |
+| Access Point | Unknown | Ceiling Mounted, Wall Mounted, Pole Mounted, On A Desk, On A Shelf |
+| Wireless LAN Controller | Unknown | Rack Mounted, On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted |
+| PDU | Unknown | Rack Mounted, Under A Desk, On A Desk, On A Shelf, Wall Mounted, Floor Standing |
+| UPS | Unknown | Rack Mounted, Under A Desk, On A Desk, On A Shelf, Floor Standing |
+| Access Control Controller | Unknown | Wall Mounted, DIN Rail Mounted, On A Shelf |
+| Drive Array | Unknown | Rack Mounted, On A Desk, On A Shelf, Floor Standing |
 | Environmental Sensor | Unknown | On A Desk, On A Shelf, Wall Mounted, Ceiling Mounted, Rack Mounted |
-| IP Intercom | Wall Mounted | On A Desk, Pole Mounted, Unknown |
-| Media Converter | On A Desk | On A Shelf, DIN Rail Mounted, Rack Mounted, Wall Mounted, Unknown |
-| Modem | On A Desk | On A Shelf, Wall Mounted, Rack Mounted, Unknown |
-| NVR | On A Desk | On A Shelf, Rack Mounted, Unknown |
+| IP Intercom | Unknown | Wall Mounted, On A Desk, Pole Mounted |
+| Media Converter | Unknown | On A Desk, On A Shelf, DIN Rail Mounted, Rack Mounted, Wall Mounted |
+| Modem | Unknown | On A Desk, On A Shelf, Wall Mounted, Rack Mounted, Not Applicable for Cellular |
+| NVR | Unknown | On A Desk, On A Shelf, Rack Mounted |
 | PoE Injector | Unknown | On A Desk, On A Shelf, Rack Mounted, Wall Mounted |
-| Print Server | On A Desk | On A Shelf, Floor Standing, Rack Mounted, Unknown |
+| Print Server | Unknown | On A Desk, On A Shelf, Floor Standing, Rack Mounted |
 | Tape Drive | Unknown | On A Desk, On A Shelf, Rack Mounted |
-| VoIP Gateway | On A Desk | On A Shelf, Rack Mounted, Wall Mounted, Unknown |
+| VoIP Gateway | Unknown | On A Desk, On A Shelf, Rack Mounted, Wall Mounted |
 | Wireless Bridge | Unknown | Wall Mounted, Pole Mounted, On A Desk, On A Shelf |
 | Unknown or unrecognised custom type | Unknown | On A Desk, On A Shelf, Rack Mounted, Wall Mounted, Floor Standing |
 | Virtual Machine | Not Applicable | None |
 
 ### Record Physical Equipment
 
-With **Devices Edit**, open **IT → Devices → Device Inventory → Add Device**. Choose **Physical Device** on **General**. Select the type, check its suggested placement and record the location. Choose the built-in type for a new record when you need its specific fields. An older **NVR (Manually Added)** keeps its own settings and equipment. The suffix distinguishes the two entries even if the spelling differs only in capital letters.
+With **Devices Edit**, open **IT → Devices → Device Inventory → Add Device**. Choose **Physical Device** on **General**. Select the type, check its placement and record the location. Choose the built-in type for a new record when you need its specific fields. An older **NVR (Manually Added)** keeps its own settings and equipment. The suffix distinguishes the two entries even if the spelling differs only in capital letters.
 
 Where a second choice appears in **Device Identity**, leave **Not Recorded** selected if unsure. Check the saved choice under **Device Details → Overview**. Record specifications on **Hardware**.
 
 | Device Type | What To Record |
 | --- | --- |
 | Printer | Choose Standard, Multifunction or Label Printer. Use one Printer record for a multifunction unit. |
-| Scanner | Choose the Scanner Type. For Handheld, check the suggested Handheld placement and choose USB, Bluetooth, Wi-Fi or Other as the scanner connection if known. Document size, feeder and duplex apply to document scanners. |
-| Modem | Choose Cable, DSL, Fibre, Cellular or Other. |
+| Scanner | Choose Flatbed, Sheet-fed, Flatbed with Feeder, Portable, Handheld or Other. Use Not Recorded if unsure. |
+| Modem | Choose Cable, DSL, Fibre, Cellular or Other. For a portable Cellular unit, choose Not Applicable yourself. Fixed cellular equipment keeps the ordinary placement choices. |
 | Environmental Sensor | Choose Temperature, Humidity, Temperature And Humidity or Other. |
 | Tape Drive | Choose Standalone Tape Drive or Tape Library. For a library, enter the number of cartridge slots. Leave it blank if unknown. Record internal server drives in the Server’s Notes. |
 | PoE Injector | Record the number of PoE channels and the number of power inputs separately. |
 | Print Server | Record the physical unit and its network details. |
 
-![Handheld selected under Scanner Type on General.](screenshots/handheld-scanner-1440-light.png)
+A **Handheld** scanner keeps Location and hides Placement and document questions. A **Portable** document scanner can have a fixed placement. Select **Not Applicable** only if it has none. For **Flatbed with Feeder**, the editor omits the separate Automatic Document Feeder question. It does not enter Yes for you. Review any earlier answer in **History**.
 
-*Choose Handheld for a barcode scanner. Check Placement separately if you keep it on a desk or shelf.*
+![Handheld Scanner Type and Office Location on General with Placement hidden.](screenshots/device-scanner-handheld-1440-light.png)
 
-When changing a selection, review the fields that apply to the new choice. Clear incompatible draft values before switching if prompted. Saved historical details remain available for reference.
+*The scanner can move around the office. Its Location still identifies where to find it.*
 
-For an **Access Control Controller**, **Environmental Sensor**, **IP Intercom**, **Media Converter**, **Modem**, **VoIP Gateway** or **Wireless Bridge**, choose **Power Input** if known. Choose PoE, PoE+, PoE++, Passive PoE, DC Adapter, AC Mains or Other. The Environmental Sensor also offers Battery. Record the network connection independently.
+For any Scanner or Printer, open **Hardware**. Choose **Scanner Connection Method** or **Printer Connection Method** for a direct connection to a computer or cradle. Choose USB, Bluetooth, Wi-Fi (including Wi-Fi Direct) or Other, or leave **Not Recorded**. Record a separate LAN or wireless network connection only if one exists. Direct connection choices do not allocate an IP address.
+
+![Printer Connection Method set to Wi-Fi with the separate Network Connection Method blank.](screenshots/device-printer-direct-1440-light.png)
+
+*Use this combination for a printer used over Wi-Fi Direct only.*
+
+Use **Power Input** for an Access Point, Access Control Controller, Environmental Sensor, IP Intercom, Media Converter, Modem, VoIP Gateway, Wireless Bridge, NVR or Wireless LAN Controller when known. Choose PoE, PoE+, PoE++, Passive PoE, DC Adapter, AC Mains or Other. The Environmental Sensor also offers Battery. The Wireless LAN Controller adds USB. A Cellular Modem adds USB and Battery. Selecting Cellular leaves power and portability for you to confirm. Record unusual connections in Notes.
 
 ### Record A Recorder Or Drive Array
 
-Use positive whole numbers for known counts, except that an empty Drive Array can have zero installed drives. Leave unknown counts blank. For either type, record storage size, unit, storage type and RAID only where known.
+Use positive whole numbers for known counts. An empty NAS or Drive Array can have zero installed drives. Leave unknown counts blank. Record capacity, unit, medium and RAID only where known. A model name alone cannot tell you the installed configuration.
 
 - For an **NVR**, record camera channels and hard drives separately. For example, a recorder with 16 channels might have eight Ethernet ports, four of which supply PoE. Use the [port and PoE fields](#record-physical-network-ports-and-poe) for those eight ports.
 - For a **Drive Array**, count the drive bays, installed drives and controllers separately. Installed drives cannot exceed known bays. Tick every applicable **Storage Connection Method** from Fibre Channel, iSCSI, SAS and Other. Use **Tab** to move between the checkboxes and **Space** to tick or clear each one. Leave them all clear if the connections are unknown. This records capabilities without creating connections.
 
-![NVR Hardware with 16 channels, two drives, 8 TB, eight ports and four PoE ports.](screenshots/nvr-hardware-1440-light.png)
+![NVR Hardware with 16 channels, two drives, 8 TB, eight ports and four PoE ports.](screenshots/device-nvr-hardware-1440-light.png)
 
 *Camera channels describe recording capacity. Count physical ports separately.*
 
-![Drive Array with eight bays, no installed drives, two controllers and both Fibre Channel and iSCSI selected.](screenshots/drive-array-connections-1440-light.png)
+![Drive Array with Fibre Channel and iSCSI selected and an Add Storage Port Group button for each method.](screenshots/device-drive-array-1440-light.png)
 
-*An empty enclosure has zero installed drives. Leave the field blank when you have not checked.*
+*Selecting a method creates no rows. You can save it without knowing any port details.*
+
+### Record NAS Bays And Installed Drives
+
+On **Hardware**, enter **Number Of Drive Bays** for the enclosure and **Number Of Installed Drives** for the drives actually fitted. Four bays with no drives means 4 and 0. If you have not checked inside, leave the installed count blank. It cannot exceed a known bay count. For **RAID Type**, choose None, RAID 0, 1, 5, 6 or 10, JBOD, Synology Hybrid RAID (SHR) or Other. Leave an unknown layout unrecorded. Only NAS offers JBOD and SHR. Record memory and storage separately. No usable capacity is calculated.
+
+![NAS Hardware with four bays, zero installed drives and RAID Type Not Recorded.](screenshots/device-nas-empty-1440-light.png)
+
+*An empty NAS has a known installed count. History retains the earlier Number Of Hard Drives even after you enter new counts.*
+
+### Record Storage Ports
+
+For a physical **Drive Array** or external **Tape Drive**, open **Hardware** and tick the known **Storage Connection Method** choices. Tape Drive offers Fibre Channel, SAS and Other. A Tape Library can also record a positive **Number Of Tape Slots**. This counts cartridge positions. A historical drive count describes drives and cannot tell you how many slots or cartridges you have.
+
+1. Under a selected method, choose **Add Storage Port Group** for each set of fitted connectors with the same specification. Leave all unknown details blank. **Port Use** offers Not Recorded, Host, Expansion or Other.
+2. Enter the **Connector** if known, such as SFP+, SFF-8088 or SFF-8644. **Rated Speed (Gb/s)** is a positive nominal rate per port, or per lane for SAS. Decimals are allowed. **Port Count** is a positive whole number of physical connectors. A four-lane SAS connector counts as one.
+3. For an array, leave **Count Applies To** at **Not Recorded** if unsure. Choose **Whole Device** for the entire enclosure, **Each Controller** only for a known common quantity, or **Specific Controller** to reveal the optional **Controller Label**. Use the same label on several independent rows if needed. No totals or controller identities are generated.
+4. Choose **Save Device** and review **Device Details → Hardware**. To change one row, choose **Edit Device** and edit just that group. To remove a method, first choose **Remove Storage Port Group** on each of its rows. Review earlier saved groups in **History**. Cancel and discard the draft to keep the last save.
+
+![Two Fibre Channel Host groups with Controller Label and Add Storage Port Group visible.](screenshots/device-array-add-1440-light.png)
+
+*In this example Controller 1 has two 8 Gb/s ports and Controller 2 has four 16 Gb/s ports. You can add another group under Fibre Channel.*
+
+![A third Fibre Channel group uses Each Controller and hides its Controller Label.](screenshots/device-array-edit-1440-light.png)
+
+*Here the third group describes additional connectors common to both controllers. Keep it separate from the ports already counted.*
+
+![Saved Hardware lists three separate Fibre Channel groups and the two specific controller labels.](screenshots/device-array-details-1440-light.png)
+
+*Check each group’s speed, count and basis. The application leaves the counts as entered.*
+
+![Tape Drive with one SAS connector rated at 6 Gb/s per lane.](screenshots/device-tape-group-1440-light.png)
+
+*Tape Drive counts cover the whole unit. There is no controller question.*
+
+Avoid counting a connector in both a total and an overlapping group. Record management Ethernet and actual IP addresses in **Networking**. An iSCSI capability can use an existing Ethernet interface. You need not repeat its sockets. Storage Ports create no Ethernet totals, IP addresses or physical links.
 
 ### Record An IP Camera Or IP Phone
 
@@ -195,25 +237,31 @@ With **Devices Edit**, open **IT → Devices → Device Inventory → Add Device
 
 For an **IP Camera**, choose **Camera Type** in **Device Identity** on **General**. Choose **Bullet Camera**, **Dome Camera**, **Turret Camera** or **PTZ Camera**. Leave **Not Recorded** selected if you are unsure. When editing, choose **Not Recorded** to clear the previous choice. IP Phones have no Camera Type or handset count field. Existing **Phone System** records keep their own details.
 
-![Add New Device on General with PTZ Camera selected in Device Identity above Placement and Location.](screenshots/camera-add-1440-light.png)
+![Add New Device on General with PTZ Camera selected in Device Identity above Placement and Location.](screenshots/device-camera-add-1440-light.png)
 
 *Camera Type describes the design. You can change where the camera sits without changing its type.*
 
-Choose the **Location**, or **Unknown** if you need to check it. Under **Placement & Location**, check **Placement**. Both types start with **On A Desk**. For a camera on an outside pole, choose **Pole Mounted**. Neither type can be newly assigned to a rack or rack shelf.
+Choose the **Location**, or **Unknown** if you need to check it. Under **Placement & Location**, check **Placement**. Camera Placement starts at **Unknown**. For a camera on an outside pole, choose **Pole Mounted**. Neither type can be newly assigned to a rack or rack shelf.
 
 On **Hardware**, record **Power Input** if you know how the device receives power.
 
-![IP Camera Hardware with PoE selected and no network connection method selected.](screenshots/camera-hardware-1440-light.png)
+![IP Camera Hardware with PoE selected and no network connection method selected.](screenshots/device-camera-hardware-1440-light.png)
 
 *This camera receives PoE. Choosing a power input does not create a power connection or allocate an address.*
 
-![IP Phone with Office as its location and Mobile as its placement.](screenshots/phone-placement-1440-light.png)
+For a phone, choose **General → Device Identity → IP Phone Type**. **Not Recorded** hides Placement and saves **Unknown** on a new phone. **Desktop** starts at **Unknown** and offers **On A Desk** or **Wall Mounted**. **Mobile** hides Placement and saves **Not Applicable** on a new phone. Historical desk or Mobile placements stay as recorded until deliberately changed. They do not set IP Phone Type.
 
-*Choose Mobile for a portable handset. This does not change Location to Mobile Working or select Battery.*
+![Desktop IP Phone with Wall Mounted chosen under Placement and Location.](screenshots/device-phone-desktop-1440-light.png)
+
+*Desktop describes the handset design. You can mount this one on a wall.*
+
+![Mobile IP Phone with Office as its Location and no Placement selector.](screenshots/device-phone-mobile-1440-light.png)
+
+*Choosing Mobile does not change Location to Mobile Working or select Battery.*
 
 For either type, **Power Input** is optional. Choose **PoE**, **PoE+**, **PoE++**, **Passive PoE**, **DC Adapter**, **AC Mains** or **Other**. IP Phones also offer **Battery**. To find Battery with the keyboard, focus the Power Input selector, press Enter, type *Battery* and press Enter again.
 
-![IP Phone Hardware showing Battery in the Power Input selector.](screenshots/phone-hardware-1440-light.png)
+![IP Phone Hardware showing Battery in the Power Input selector.](screenshots/device-phone-power-1440-light.png)
 
 *Leave the selector blank if the power source is unknown. A new type has no assumed replacement lifespan.*
 
@@ -229,7 +277,7 @@ To abandon a draft, choose **Cancel** and **Discard Changes** if prompted. If a 
 
 ### Choosing A Placement
 
-While the placement choice is automatic, changing a Device Type updates its suggestion. A placement you deliberately select is retained when the form refreshes.
+While the placement choice is automatic, changing a Device Type updates its suggestion. The form keeps a deliberate choice while it remains applicable. If changing Placement or a classification would release a saved rack or shelf assignment, review the prompt. Cancel to keep it. Confirm only if you have Racks Edit and intend to release it on Save.
 
 If you change the type in a new Device and the choice is no longer suitable, the form uses the new type's default and clears the old unsaved rack placement.
 
@@ -261,10 +309,10 @@ Previously recorded direct rack placements can be managed through Network Racks 
 
 **Duplicate → Single Device** keeps a current placement choice and starts with the Device Type’s default if the original uses a retired value.
 
-- When you choose **Single Device** for a directly rack-mounted printer or scanner, the new Device starts with **On A Desk** and no rack placement.
+- When you choose **Single Device** for a directly rack-mounted printer or scanner, the copy has no rack placement. Its default is **Unknown**, or **Not Applicable** for Handheld.
 - For an unlinked **Tabletop / Shelf Mounted** Device, the new Device starts with the current default.
-- If the source Device is linked to a rack shelf, the new Device keeps the shelf association, only where the new Device permits a shelf. Laptops, tablets, IP Cameras, IP Phones and IP Intercoms cannot take a new shelf association.
-- Both **Single Device** and **Multiple Devices** retain Mobile on IP Phones and copy applicable classifications and hardware details, including Camera Type and Power Input. Give each copy a unique name and review its addresses separately.
+- If the source Device is linked to a rack shelf, the new Device keeps the shelf association, only where the new Device permits a shelf. Laptops, tablets, IP Cameras, IP Phones, Handheld scanners and IP Intercoms cannot take a new shelf association.
+- Both **Single Device** and **Multiple Devices** copy applicable classifications and specifications, including IP Phone Type, Camera Type, Power Input and independent Storage Port Groups. A historical Mobile placement alone does not classify a copy. Inactive values and invalid historical counts cannot become new specifications. Give each copy a unique name and review its addresses separately.
 - New or duplicated laptops and tablets have no rack or shelf association.
 - Virtual Machines retain **Not Applicable**.
 
@@ -292,7 +340,7 @@ The rack and Device save separately. If you cancel the Device draft, the saved r
 
 - **Under-Desk Mounted** now appears as **Under A Desk**, and **Tower / Floor Standing** appears as **Floor Standing**. The saved legacy values are not automatically rewritten.
 - A historical **Tabletop / Shelf Mounted** record linked to a rack shelf, or a record already saved as **Shelf Mounted**, appears as **On A Shelf**. An old **Tabletop / Shelf Mounted** record with no shelf link keeps its original wording. The application cannot tell whether the item was on a desk or a shelf; change it only after checking where it really is.
-- Only IP Phones offer **Mobile** when creating a Device. **Tower / Floor Standing** is a historical value. **Not Applicable** is recorded for new VMs, laptops and tablets. An existing recognised historical selection can be retained when editing. Older wording can still appear in exports and historical audit entries.
+- **Mobile** is now an IP Phone Type. Older saved placements can still say Mobile. **Tower / Floor Standing** is a historical value. **Not Applicable** is recorded for new VMs, laptops and tablets. An existing recognised historical selection can be retained when editing. Older wording can still appear in exports and historical audit entries.
 
 ### Keep A Matching Backup Before An Upgrade
 
@@ -408,13 +456,9 @@ The **Details** action opens the read-only Device view. Opening and viewing a De
 
 Available tabs and fields depend on type, recorded information, enabled features and effective access. Virtual machines do not have an **Assigned To** tab in Device Details because they cannot be physically allocated. Other applicable Device Details tabs remain available according to the existing permissions and feature settings. Physical Devices retain the Assigned To tab, including any saved assignment history. See the [virtual and physical Device examples](Device-Assignments-and-My-Equipment.md#choose-the-correct-workflow) and [desktop navigation guidance](README.md#move-around-the-application). Missing related data is not proof that no relationship exists. **My Equipment** is a separate restricted employee view, not an alternative route into the IT Device Inventory.
 
-![Device Details for the Reception handset showing its type and placement.](screenshots/phone-overview.png)
+![Office Phone Overview showing Mobile under IP Phone Type and Not Applicable under Placement.](screenshots/device-phone-overview-1440-light.png)
 
-*Overview shows the saved handset. Edit and Duplicate require Devices Edit.*
-
-![The Reception handset Hardware tab showing Mobile and Battery.](screenshots/phone-details.png)
-
-*Hardware Details shows the recorded values. Caffoot Lite does not discover the specification from the equipment.*
+*Check the saved classification on Overview and the power source on Hardware. Editing and duplicating require Devices Edit.*
 
 ![Read-only Network tab for Basic Inside showing primary IP 10.0.0.20 and its managed subnet 10.0.0.0/24.](../v2.3.3/screenshots/device-network-managed-current.png)
 
@@ -496,7 +540,7 @@ If the source changes or is deleted while you are reviewing **Multiple Devices**
 
 *In this example, the source phone’s model changed while two new phones were being reviewed. Create Devices was rejected. Reload Source appears at the bottom of the dialogue; your entries remain but must be reviewed again.*
 
-<!-- Camera Add, Hardware and Overview captured from 1e05cd5d206669b742b6b65d34e17d64ec9506e0. IP Phone, other placement and duplication examples captured from 2ff7baa531469105f9be365e3c09a4b7294ea315 in Chromium 156 at 1440 × 950, Light Mode, using isolated fictional records. -->
+<!-- Earlier Camera Overview captured from 1e05cd5d206669b742b6b65d34e17d64ec9506e0. Earlier duplication and placement examples captured from 2ff7baa531469105f9be365e3c09a4b7294ea315 in Chromium 156 at 1440 × 950, Light Mode, using isolated fictional records. -->
 
 Compatible per-row addresses, MAC addresses, DHCP choices and WAN inputs remain. If an interface specification changes, **Network Inputs Need Review** shows the previous inputs using the same address and WAN terms as the editor. The inputs are not applied to changed interfaces. Review and re-enter the applicable inputs in that row’s details. Address approvals are checked again before final confirmation.
 
@@ -506,7 +550,7 @@ If completion is uncertain after a network failure, keep the dialogue open and r
 
 For example, create two new fictional Switches named `Training Switch A` and `Training Switch B`. They share the recorded port specifications, but require their own placement and any deliberately entered addressing. Their optional serials can both be blank. Two new VMs instead require an explicit power status for each, even if the source VM is Powered Off.
 
-Each new Device has its own storage, interfaces and drives. Its pool and port links refer to records in that Device, not records in the original. Current firmware platform/version fields, ordinary NAS storage specifications and Tape Drive counts are included. Missing recorded capacities remain missing; historical aggregate capacities are not converted into new drives. Per-device licences, custody, supplier/lifecycle/stock links, notes, photos, credentials, history, tickets, honeypot designation and edit reservations are not copied. The original Device and its children remain unchanged.
+Each new Device has its own storage, interfaces and drives. Its pool and port links refer to records in that Device, not records in the original. Current firmware platform/version fields, applicable NAS specifications and Tape Library slots are included. The older manually added Tape Drive can retain a valid drive count. Legacy handset and tape drive counts accept whole numbers including zero. Missing recorded capacities remain missing; historical aggregate capacities are not converted into new drives. Per-device licences, custody, supplier/lifecycle/stock links, notes, photos, credentials, history, tickets, honeypot designation and edit reservations are not copied. The original Device and its children remain unchanged.
 
 ## Remove Or Retire A Device
 
@@ -547,6 +591,10 @@ Use **Add Virtual Drive** for each drive. For example, name the system drive and
 ## Update A VM's Power Status Or Host
 
 To check where a VM runs, open its **Device Details → Overview**. Under **Physical Host**, select **View Host** to open the physical server’s record. The button appears only when Caffoot Lite can find the linked host. If the host is missing or unassigned, check the actual equipment before changing the record.
+
+![Virtual Router Overview with Physical Host and the View Host button.](screenshots/device-router-host-1440-light.png)
+
+*View Host works for Server, Workstation PC, Router, Firewall, NAS and Wireless LAN Controller VMs with an available host.*
 
 To change the VM’s record, open the VM’s own details, choose **Edit Device** and use **General**:
 
@@ -636,7 +684,7 @@ The following workflows depend on the relevant enabled sections and Edit access.
 
 For physical **On A Shelf** equipment, open **General → Placement & Location**. Leaving **Rack (Optional)** empty records no rack association. Selecting a rack requires an actual **Rack Shelf** in that rack. **+ Add Rack Shelf** opens the existing Horizontal Accessory editor and returns to your Device draft. A successfully saved shelf remains in inventory even if you cancel the Device draft. The device uses the shelf's current location without occupying another U. Details shows the rack, current shelf U and face. Single Device duplication can retain the shelf association while requiring a new identity and a unique address if supplied; check the actual location before saving.
 
-When removing a shelf that holds devices, choose another shelf, a newly created replacement or **Retired** for each device. A historical IP Camera or IP Phone cannot move to another shelf. First save an allowed placement in Devices if the equipment is staying in service. Retirement keeps the record and clears its active rack/shelf association; history retains the former location. All reviewed changes save together or none do. Any active edit reservation on an affected Device prevents the operation, including an edit in another window using your account. Finish the edit or wait for expiry, then review the shelf again. Devices and Racks edit access are required.
+When removing a shelf that holds devices, choose another shelf, a newly created replacement or **Retired** for each device. An IP Camera, IP Phone or Handheld scanner with a historical shelf link cannot move to another shelf. First save an allowed placement in Devices if the equipment is staying in service. Retirement keeps the record and clears its active rack/shelf association; history retains the former location. All reviewed changes save together or none do. Any active edit reservation on an affected Device prevents the operation, including an edit in another window using your account. Finish the edit or wait for expiry, then review the shelf again. Devices and Racks edit access are required.
 
 OS/version lists are offline suggestions, with **Custom / Other** for saved or unlisted values. Ubuntu Server offers LTS releases; desktop Ubuntu also offers interim releases. pfSense and OPNsense editions have separate release lists. Installed Software suggestions depend on this device's type and OS, including a VM's own guest OS. Check actual package availability for its edition, release and model; a suggestion does not mean it is installed or supported everywhere.
 
@@ -675,7 +723,7 @@ Check the saved Device after a permitted catalogue change. Cancel a change you d
 
 ## Record Port Groups
 
-Add Port Groups on a physical Switch, Layer 3 Switch, Router or Firewall to record ports of different types or speeds. Groups already recorded on other Device types remain available to review or correct, but you cannot add another there. For example, record eight 1 Gbit/s RJ45 ports as one group and two 10 Gbit/s SFP+ ports as another. You don't need to list each individual port.
+Use **Port Groups** on a physical Switch, Layer 3 Switch, Router, Firewall, NVR, Media Converter, VoIP Gateway, Access Control Controller or Access Point. Add only the groups you know. A Media Converter or VoIP Gateway can have groups without an Ethernet total or PoE count. Keep camera channels, storage connectors, telephony and relays separate from Ethernet.
 
 1. Open the Device editor and select **Hardware → Port Groups → Add Port Group**.
 2. Record the known **Port Type**, **Maximum Port Speed** and **Port Count**. Leave unknown details blank. Add another group if needed.
@@ -683,9 +731,11 @@ Add Port Groups on a physical Switch, Layer 3 Switch, Router or Firewall to reco
 
 This does not enter or move a Primary IP, create a network interface, or change DHCP or IPAM. If you already record individual Network Interfaces, you can select a saved group on a physical interface. Removing a group clears that association, not the interface or any address.
 
-![Hardware tab showing separate groups of eight 1 Gbit/s RJ45 ports and two 10 Gbit/s SFP+ ports.](../v2.3.2/screenshots/switch-hardware-port-groups.png)
+Use descriptions such as RJ45, SFP or SFP+ and the rated speed, for example 100 Mb/s, 1 Gb/s, 2.5 Gb/s or 10 Gb/s. Leave Ethernet speed blank for FXS and FXO telephone ports. Count a shared combo socket once. With five Ethernet ports, a group of eight RJ45 ports needs correction. Four is fine if the fifth port is different or unknown. Groups may overlap, so the application cannot safely add arbitrary text descriptions together.
 
-*The eight RJ45 ports and two faster SFP+ ports form separate groups. Enter the count for each group.*
+![A Port Group with four RJ45 connectors rated at 1 Gb/s.](screenshots/device-switch-group-1440-light.png)
+
+*This group describes part of the switch. You can leave the remaining port unrecorded.*
 
 ## Record Physical Network Ports And PoE
 
@@ -693,11 +743,12 @@ Power over Ethernet (**PoE**) lets a network port supply power to compatible equ
 
 Before starting, enable Devices and obtain **Devices Edit** to add, duplicate or edit a Device. **Devices Read** is enough to view saved information. Existing Rack/IPAM permissions still apply to any placement or address changes made in the same form.
 
-1. Open **Devices → Add Device**, or open an existing Device's **Details → Edit Device**. For a new physical Device, choose **Switch**, **Layer 3 Switch**, **Router**, **Firewall** or **NVR** on **General**. Existing Devices keep their protected type.
+1. Open **Devices → Add Device**, or open an existing Device's **Details → Edit Device**. For a new physical Device, choose **Switch**, **Layer 3 Switch**, **Router**, **Firewall**, **NVR**, **Access Point** or **Access Control Controller** on **General**. Existing Devices keep their protected type.
 2. Open **Hardware**. Record **Number Of Ports** if known. Enter the actual total as a positive whole number, for example 10. Count physical Ethernet ports, including Ethernet SFP ports; count a shared combo port only once. Exclude console and USB. A previously recorded nonstandard total is preserved; leave the total blank if unknown.
 3. Select **PoE Support** immediately after the total. Use the table below to describe capability accurately.
 4. For **Some Ports Support PoE**, optionally enter **Number Of PoE Ports (Optional)**. Leave it blank if unknown. An entered value must be a positive whole number strictly below a known positive whole total. For example, a fictional 24-port switch with 8 PoE ports has 16 non-PoE ports. A partial count of 24 on that switch is invalid; choose **All Ports Support PoE** if every port supports PoE.
-5. Complete the other required Device fields and select **Save Device**. Reopen **Device Details → Hardware** to check **PoE Support**, **Number Of PoE Ports**, and **Number Of Non-PoE Ports** where both counts are known. These displayed counts are calculated from the recorded capability and total; they are not separate fields to maintain.
+5. For **Some Ports Support PoE** or **All Ports Support PoE**, enter the optional **PoE Budget (W)** if you know the available output power. A positive decimal such as 32.5 is valid. Leave it blank if unsure. Changing to No PoE Ports or Not Recorded hides the budget and keeps a saved value in History.
+6. Complete the other required Device fields and select **Save Device**. Reopen **Device Details → Hardware** to check **PoE Support**, **Number Of PoE Ports**, and **Number Of Non-PoE Ports** where both counts are known. These displayed counts are calculated from the recorded capability and total; they are not separate fields to maintain.
 
 | PoE Support | What To Record | Device Details |
 | --- | --- | --- |
@@ -710,7 +761,11 @@ Changing the total never silently reduces a recorded PoE count. Correct an inval
 
 Changing away from **Some Ports Support PoE** hides the optional count. Switching back before saving restores your draft count. **Save Device** removes an obsolete count when another capability is selected. Close the editor and choose **Discard Changes** to keep the saved record. A duplicate starts a separate Device draft with the recorded capability; provide a unique name and check all other fields before saving. The source Device is unchanged.
 
-All five supported physical types use the same port-total entry, PoE rules and derived Hardware Details. Record **Network Card** and **Network Connection Method** if known. Routers retain the WAN connection field. Physical Firewalls and Layer 3 Switches retain their other network fields.
+Only **Switch** asks for **Management**. Leave **Not Recorded** unless you know the switch is **Managed** or **Unmanaged**. Unmanaged hides the Network Card and Network Connection Method summaries and removes the missing-address reminder. It preserves saved facts and real interfaces. A Layer 3 Switch keeps its usual controls.
+
+**Network Card** identifies an adapter model. Expand the optional detail where offered. Use **Network Connection Method** only for a real network endpoint. Ethernet, Wi-Fi, Fibre and Other remain available. Physical Laptops and Tablets also offer Cellular. Use named interfaces for actual connections. The Router has **WAN Connection Method** as an optional summary. Prefer the WAN entry for a named interface when you have the details. You need not enter the same fact twice.
+
+A **PoE Injector** and a **Media Converter** omit the two general network summaries. If the equipment has a separate management interface, record it by name. An injector’s channels and power inputs do not imply a switch total or budget. A receiving Access Point can also supply downstream ports. Only record output when you know it exists. Power Input never determines a budget or creates a cable or address.
 
 Virtual Routers, virtual Firewalls and other Device types do not gain these physical PoE controls. Virtual Firewalls do not gain the physical port field; existing virtual Router port behaviour and unrelated virtual detail fields are unchanged. For missing controls, check deployment, Device type, feature availability and permissions.
 
@@ -720,9 +775,9 @@ The Audit Trail retains its existing Device update event, without PoE field-leve
 
 For example, a physical branch Router with 24 total ports and 8 PoE ports shows 16 non-PoE ports. A physical Firewall with 8 ports and **All Ports Support PoE** shows 8 PoE and 0 non-PoE. Neither virtual equivalent has a physical PoE editor.
 
-![Switch Hardware showing Manage Hardware Catalogue above the specifications, with 10 ports, Some Ports Support PoE and three PoE ports.](../v2.3.2/screenshots/switch-hardware-poe-ports-desktop-light.png)
+![Unmanaged Switch with five Ethernet ports, three PoE ports and a 32.5 W budget.](screenshots/device-switch-output-1440-light.png)
 
-*Record the actual Ethernet port total and, when known, the number capable of supplying PoE.*
+*The switch can supply power without having a management address.*
 
 ![Firewall Hardware & Lifecycle showing eight ports, All Ports Support PoE and the calculated port counts.](../v2.3.3/screenshots/device-firewall-hardware-poe.png)
 
@@ -730,7 +785,11 @@ For example, a physical branch Router with 24 total ports and 8 PoE ports shows 
 
 ## Record Additional Physical Hardware Specifications
 
-Fill in only the specifications you know. **Access Points** can record Wi-Fi generation, uplink speed and power input. Choose [Scanner Type](#record-physical-equipment) on General. Document scanners can record maximum document size, automatic document feeder and duplex capability. Older Scanner printer fields are retained as read-only reference in **History** where present; they are not converted into Scanner fields. **UPS** records can hold separate VA and W ratings. **PDU** records can hold type, current rating and number of outlets. Record NAS and other storage media as actually fitted; select the appropriate drive type, such as SAS, SATA or NVMe, where the field is offered. These are inventory specifications, not live measurements.
+Fill in only the specifications you know. **Access Points** can record Wi-Fi Generation, Maximum Uplink Speed and Power Input. Maximum Uplink Speed describes the rated uplink. Radio rate and current negotiated speed can differ. Skip the summary if the named uplink already provides the detail. Choose [Scanner Type](#record-physical-equipment) on General. Document scanners can record maximum document size, automatic document feeder and duplex capability. Older Scanner printer fields are retained as read-only reference in **History** where present; they are not converted into Scanner fields. **UPS** records can hold separate VA and W ratings, including decimals. Enter a positive whole number for **UPS Power Outlets**, or leave it blank. **UPS Serial Port** and **UPS USB Port** each start at **Not Recorded**. Choose Yes or No only when known. Earlier recorded answers stay as saved. **PDU** records can hold type, current rating and number of outlets. Record NAS and other storage media as actually fitted; select the appropriate drive type, such as SAS, SATA or NVMe, where the field is offered. These are inventory specifications, not live measurements.
+
+![UPS outlet error for 2.5 with Serial Port No and USB Port Not Recorded.](screenshots/device-ups-count-1440-light.png)
+
+*Correct the highlighted count or leave it blank. No records a known absence. Not Recorded leaves the answer open.*
 
 For a PDU installed vertically, use its vertical 0U mounting option and record the approved rail placement. See [Place A Vertical PDU Device](Racks.md#place-a-vertical-pdu-device). A vertical span describes rail space and uses no numbered central U.
 
@@ -748,7 +807,7 @@ For more detailed recording, open **Advanced Storage Configuration**. Existing a
 
 ### Advanced Storage Configuration
 
-Physical Servers and Workstation PCs support **Boot Storage** and **Additional Storage**. Laptops support Boot Storage only. NAS and virtual machines retain their existing fields. On a Server, these sections appear directly; on a laptop or workstation, use Advanced Storage Configuration.
+Physical Servers and Workstation PCs support **Boot Storage** and **Additional Storage**. Laptops support Boot Storage only. For NAS, see [Record NAS Bays And Installed Drives](#record-nas-bays-and-installed-drives). Virtual machines keep their own storage controls. On a Server, these sections appear directly; on a laptop or workstation, use Advanced Storage Configuration.
 
 - **Boot Storage:** select **Record Boot Storage** and enter the information you know. Choose **Configuration Method**: Not Recorded, No RAID, Hardware RAID (0 or 1), ZFS (Single or Mirror, with a pool name), or Other. Enter the capacity and unit as labelled. On a Server or Workstation, choose **Use An Existing ZFS Pool** in the same dropdown to select a recorded pool instead of entering separate drive details. The pool and its VDEVs are recorded once in Additional Storage.
 - **Additional Storage:** choose the new storage configuration and select **Add Storage**. Record a name if useful, drive type/count and the recorded storage size and unit. Hardware RAID offers 0, 1, 5, 6, 10, 50 and 60. For ZFS, name the storage pool and record at least one group of drives (a virtual device, or VDEV). For each group, enter its layout, drive count, capacity per drive, unit and drive type. Use **Add VDEV** for further VDEVs. A boot-linked pool cannot be removed until its boot reference is changed or removed. Each pool needs at least one VDEV. The minimum drives per VDEV are one for Single, two for Mirror, three for RAIDZ1, four for RAIDZ2 and five for RAIDZ3. A recorded Boot Storage mirror drive count must be at least two.

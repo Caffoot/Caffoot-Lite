@@ -4,11 +4,16 @@
 
 ## Changes
 
+- New [Device placements](../../how-tos/features-and-instructions/v2.3.4/Devices.md#device-types-and-placement-defaults) start at Unknown where applicable. Handheld scanners keep Location without a placement question. Portable document scanners and Cellular modems can explicitly use Not Applicable. Earlier installations and classifications remain available.
+- [Physical hardware](../../how-tos/features-and-instructions/v2.3.4/Devices.md#record-additional-physical-hardware-specifications) distinguishes unknown UPS port answers from No, validates whole quantities and retains decimal ratings. Printers and scanners can record direct connections. Every available VM purpose can open its linked physical host.
+- [Network hardware](../../how-tos/features-and-instructions/v2.3.4/Devices.md#record-port-groups) adds eligible Port Groups, power input and optional PoE budgets. An explicitly Unmanaged Switch no longer prompts for a missing address. A known Ethernet group cannot exceed the Ethernet total.
+- NAS records bays and installed drives separately, including empty units, with JBOD and Synology Hybrid RAID choices. [Storage Ports](../../how-tos/features-and-instructions/v2.3.4/Devices.md#record-storage-ports) can describe different controllers under one Drive Array protocol. Tape Drive counts cover the whole device.
+
 - [Record twelve more physical Device Types](../../how-tos/features-and-instructions/v2.3.4/Devices.md#record-physical-equipment), including NVR and Drive Array. Choose Printer and Scanner classifications on General, including Handheld scanners. Older matching names appear separately with **(Manually Added)**.
 - [Manage Device Types](../../how-tos/features-and-instructions/v2.3.4/Devices.md#manage-device-types-and-locations) protects all built-ins against rename and deletion. Archive ordinary physical types to hide them from new selections. Existing names, availability and lifespans are retained.
 - [Legacy imports](../../how-tos/features-and-instructions/v2.3.4/Legacy-Import-and-Docker-Upgrade.md#if-a-device-type-name-matches-a-built-in) now stop before replacing inventory if an IP Camera or IP Phone reference could inherit a built-in type’s settings. The warning identifies the affected types. Complete SQLite backup recovery is unchanged.
 
-- Record [IP Cameras and IP Phones](../../how-tos/features-and-instructions/v2.3.4/Devices.md#record-an-ip-camera-or-ip-phone) in Devices. Choose Camera Type under Device Identity on General. Check it on Overview in Device Details. Record Power Input on Hardware when known. IP Phones support Mobile and optional Battery power. The existing field is now called **Placement**. Saved values and Phone System records stay intact.
+- Record [IP Cameras and IP Phones](../../how-tos/features-and-instructions/v2.3.4/Devices.md#record-an-ip-camera-or-ip-phone) in Devices. Choose Camera Type under Device Identity on General. Check it on Overview in Device Details. Record Power Input on Hardware when known. IP Phone Type can be Desktop or Mobile. A Mobile phone keeps its Location and needs no placement. Battery power is optional. The existing field is now called **Placement**. Saved values and Phone System records stay intact.
 
 - Choosing a different section from the main menu now opens it at the top. You can see the heading without scrolling back up.
 

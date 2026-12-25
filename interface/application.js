@@ -9847,13 +9847,15 @@ function openIpModal(ip) {
             control.options[0].textContent='Not Recorded';
             classification.after(wrapper);
             if(['scannerType','tapeDriveType','ipPhoneType','modemType'].includes(control.dataset.deviceDetailField)){
-                control.addEventListener('change',()=>{
+                control.addEventListener('change',event=>{
                     const mount=form.querySelector('#dev-mount-type');
                     const type=form.querySelector('#dev-type').value;
                     const key=control.dataset.deviceDetailField;
                     const next=getSuggestedMountTypes(type,{...deviceDetailFormValues,[key]:control.value});
                     if(!next.includes(mount.value)&&key!=='tapeDriveType'){
                         if(!confirmDevicePlacementRelease(mount,control)){
+                            // A rejected choice must not clear its own feedback as the event bubbles.
+                            event.stopPropagation();
                             control.value=deviceDetailFormValues[key]||'';
                             return;
                         }
