@@ -1,6 +1,8 @@
 """Check atomic copies, explicit VM status, safe children and permission-aware retries."""
 import copy
 import json
+import sqlite3
+from contextlib import closing
 import unittest
 from unittest.mock import patch
 from uuid import uuid4
@@ -84,12 +86,25 @@ class DeviceDuplicationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.reservations.save(self.database, self.owner, 'source', revision, dict(source,
                 typeDetails=dict(details, storageConnectionMethods=['SAS'])))
+        for key, value in [('count', True), ('count', 1.0), ('method', None)]:
+            altered = copy.deepcopy(source)
+            if key == 'method':
+                del altered['typeDetails']['storageConnectionMethods']
+            else:
+                altered['typeDetails']['storagePortGroups'][method][-1][key] = value
+            with self.assertRaises(ValueError):
+                self.reservations.save(self.database, self.owner, 'source', revision, altered)
         changed = copy.deepcopy(source)
         changed['typeDetails']['storagePortGroups'][method][1] = dict(countAppliesTo='Whole Device', count=3)
         self.reservations.save(self.database, self.owner, 'source', revision, changed)
         saved = next(d for d in reconstruct_inventory(self.database)['devices'] if d['id'] == 'source')
         self.assertEqual(saved['previousTypeDetails'][-1]['details']['storagePortGroups'], details['storagePortGroups'])
         self.assertEqual(saved['typeDetails'], changed['typeDetails'])
+        with closing(sqlite3.connect(':memory:')) as restored:
+            self.database.backup(restored)
+            self.assertEqual(restored.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
+            self.assertFalse(restored.execute('PRAGMA foreign_key_check').fetchall())
+            self.assertEqual(reconstruct_inventory(restored), reconstruct_inventory(self.database))
         self.assertEqual(self.preview(copies[0])['specifications']['typeDetails'], details)
         tape = '__caffoot_builtin_tape_drive__'
         for invalid in (dict(storageConnectionMethods=['iSCSI']), details):

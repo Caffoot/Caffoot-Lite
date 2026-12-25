@@ -518,7 +518,7 @@ class ImportAndRecoveryTests(unittest.TestCase):
                        cidr='10.64.0.0/24', gateway='10.64.0.1', gatewayState='configured', dhcpPool={'mode':'all'})
         change_ipam_subnet_and_vlan_records(self.database, self.owner,
             [dict(collection='subnets', id='network', record=network, expected=None)], expected_vlans=[])
-        create_device(self.database, self.owner, dict(self.backup['devices'][0],
+        create_device(self.database, self.owner, dict(self.backup['devices'][0], mountType='Unknown',
                       dhcpAssigned=True, dhcpSubnetId='network'))
         before = list(self.database.iterdump())
         with self.assertRaises(ProtectedDeviceConflict) as error:
@@ -527,7 +527,7 @@ class ImportAndRecoveryTests(unittest.TestCase):
         self.assertEqual(list(self.database.iterdump()), before)
 
     def test_http_import_rechecks_new_protected_dependency_after_preview(self):
-        create_device(self.database, self.owner, self.backup['devices'][0])
+        create_device(self.database, self.owner, dict(self.backup['devices'][0], mountType='Unknown'))
         department = save_department(self.database, self.owner, self.token, {'name': 'Operations'})
         directory = self.enterContext(tempfile.TemporaryDirectory())
         path = Path(directory) / 'import.sqlite3'
@@ -566,7 +566,7 @@ class ImportAndRecoveryTests(unittest.TestCase):
             self.assertEqual(list(db.iterdump()), before)
 
     def test_local_sole_administrator_recovery(self):
-        create_device(self.database, self.owner, self.backup['devices'][0])
+        create_device(self.database, self.owner, dict(self.backup['devices'][0], mountType='Unknown'))
         inventory = reconstruct_inventory(self.database)
         with self.assertRaises(ValueError):
             recover_sole_administrator(self.database, 'different username', 'New password')

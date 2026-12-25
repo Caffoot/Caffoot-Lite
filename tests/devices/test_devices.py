@@ -816,6 +816,8 @@ with sqlite3.connect(values["path"]) as db:
                 ('Switch', dict(management='Unmanaged', networkConnection='Ethernet')),
                 ('Switch', dict(poeSupport='none', poeBudget=1)), ('Layer 3 Switch', dict(management='Managed')),
                 ('Desktop', dict(networkConnection='Cellular')), ('UPS', dict(serialPort=1)),
+                ('Printer', dict(powerOutlets=3)), ('Printer', dict(handsetCount=2)),
+                ('Printer', dict(networkConnection='USB')),
                 ('__caffoot_builtin_modem__', dict(modemType='DSL', powerInput='USB'))]:
             with self.assertRaises(ValueError):
                 validate_device_hardware(dict(type=kind, typeDetails=details))
@@ -1169,6 +1171,22 @@ with sqlite3.connect(values["path"]) as db:
         result = reassign_device(self.database, self.owner, self.token, payload)
         self.assertEqual(reassign_device(self.database, self.owner, self.token, payload), result)
         self.assertEqual(len(read_assignments(self.database, self.owner, device_id='printer')['history']), 2)
+
+    def test_stock_registration_checks_hardware_before_consuming_a_unit(self):
+        receipt = self.receipt('Laptop', 'Fictional Laptop')
+        source = device_stock_sources(self.database, self.owner)['sources'][0]
+        record = dict(id='cellular', name='Travel Laptop', type='Laptop', status='Active',
+                      mountType='Not Applicable', primaryIp='', location='Office',
+                      typeDetails=dict(networkConnection='Cellular', powerOutlets=1))
+        payload = dict(operationId=uuid4().hex, stockItemId=receipt['stockItemId'],
+                       version=source['version'], record=record)
+        self.reject_unchanged(ValueError, register_stock_device, self.database, self.owner, self.token, payload)
+        del record['typeDetails']['powerOutlets']
+        register_stock_device(self.database, self.owner, self.token, payload)
+        saved = next(row for row in reconstruct_inventory(self.database)['devices'] if row['id'] == 'cellular')
+        self.assertEqual(saved['typeDetails']['networkConnection'], 'Cellular')
+        self.assertEqual(device_stock_sources(self.database, self.owner)['sources'][0]['ready'], 1)
+        self.assertEqual(stock_item(self.database, receipt['stockItemId'])['balances']['physicallyHeld'], 2)
 
     def test_stock_registration_rejects_new_portable_placement_atomically(self):
         from backend.collection_saves import change_inventory_record

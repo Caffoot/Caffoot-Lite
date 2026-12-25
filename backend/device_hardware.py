@@ -1,4 +1,6 @@
 """Validate reviewed optional physical hardware without rewriting historical values."""
+import json
+
 from .device_storage import STORAGE_UNITS, storage_number, storage_text
 from .device_types import HARDWARE_POLICY, POE_TYPES, PROFILES
 
@@ -114,7 +116,8 @@ def validate_profile_fields(kind, details, older, virtual):
                 raise ValueError('Choose each Storage Connection Method once or leave it blank.')
         elif value not in PROFILE_CHOICES[key]:
             raise ValueError('Choose a listed Device Type option or leave it blank.')
-    if 'storagePortGroups' in changed or ('storageConnectionMethods' in changed and 'storagePortGroups' in details):
+    if 'storagePortGroups' in details and (
+            'storagePortGroups' in changed or not unchanged(details, older, 'storageConnectionMethods')):
         if virtual or 'storagePortGroups' not in fields:
             raise ValueError('Storage Ports require a physical Drive Array or Tape Drive.')
         validate_storage_ports(details, 'controllerCount' in fields)
@@ -167,6 +170,9 @@ def validate_storage_ports(details, controllers):
 
 
 def unchanged(details, older, key):
+    # Python considers nested True, 1 and 1.0 equal. Do not exempt a changed count.
+    if key == 'storagePortGroups' and key in details and key in older:
+        return json.dumps(details[key], sort_keys=True) == json.dumps(older[key], sort_keys=True)
     return ((key in details, type(details.get(key)), details.get(key)) ==
             (key in older, type(older.get(key)), older.get(key)))
 
@@ -176,7 +182,9 @@ def preserve_hardware_history(record, previous):
     before = previous.get('typeDetails') or {}
     after = record.get('typeDetails') or {}
     archived = {}
-    if before.get('storagePortGroups') and before.get('storagePortGroups') != after.get('storagePortGroups'):
+    if before.get('storageConnectionMethods') and not unchanged(after, before, 'storageConnectionMethods'):
+        archived['storageConnectionMethods'] = before['storageConnectionMethods']
+    if before.get('storagePortGroups') and not unchanged(after, before, 'storagePortGroups'):
         archived['storagePortGroups'] = before['storagePortGroups']
     if previous.get('mountType') and previous.get('mountType') != record.get('mountType') and (
             record.get('type') in ('Scanner', 'IP Phone') or PROFILES.get(record.get('type'), {}).get('portableWhen')):
@@ -203,6 +211,9 @@ def validate_device_hardware(record, previous=None):
     older = older if same_identity else {}
     validate_profile_fields(kind, details, older, virtual)
     changed = {key for key in details if not unchanged(details, older, key)}
+    for key, owner in (('powerOutlets', 'UPS'), ('handsetCount', 'Phone System')):
+        if key in changed and (virtual or kind.casefold() != owner.casefold()):
+            raise ValueError(f'{OTHER_COUNTS[key][0]} applies only to physical {owner} equipment.')
     for key in changed & OTHER_COUNTS.keys():
         label, zero = OTHER_COUNTS[key]
         if details[key] != '':
@@ -212,6 +223,9 @@ def validate_device_hardware(record, previous=None):
     for key in ('serialPort', 'usbPort'):
         if key in changed and (kind != 'UPS' or virtual or type(details[key]) is not bool):
             raise ValueError('Choose Yes or No for the UPS port or leave it Not Recorded.')
+    if 'networkConnection' in changed and details['networkConnection'] not in (
+            '', 'Ethernet', 'Wi-Fi', 'Fibre', 'Other', 'Cellular'):
+        raise ValueError('Choose a listed network connection method or leave it blank.')
     if 'networkConnection' in changed and details['networkConnection'] == 'Cellular' and (
             virtual or kind not in ('Laptop', 'Tablet')):
         raise ValueError('Cellular requires a physical Laptop or Tablet.')
