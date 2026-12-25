@@ -1,11 +1,14 @@
 """Focused checks for the safe, reusable release preflight."""
 
 import hashlib
+import json
+import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 import unittest
 from pathlib import Path
 from urllib.parse import unquote
@@ -1047,7 +1050,8 @@ class RepositoryStandardsTests(unittest.TestCase):
             self.assertRegex(file.name, r'^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.js$')
 
     def test_application_section_selection(self):
-        from select_test_groups import APPLICATION_GROUPS, native_test_files, requested_sections, select_test_groups
+        from select_test_groups import (APPLICATION_GROUPS, browser_matrix, native_test_files,
+                                        requested_sections, select_test_groups)
 
         self.assertEqual(select_test_groups(' racks, devices, racks '), ['racks', 'devices'])
         self.assertEqual(select_test_groups('', release_verification=True), list(APPLICATION_GROUPS))
@@ -1057,7 +1061,7 @@ class RepositoryStandardsTests(unittest.TestCase):
         self.assertEqual(select_test_groups('dashboard'), ['dashboard'])
         with self.assertRaises(ValueError):
             select_test_groups('dashboard', backend=True)
-        for sections in ('', 'racks,', 'unknown', 'release'):
+        for sections in ('', '  ', ',devices', 'racks,', 'racks,,devices', 'unknown', 'release'):
             with self.subTest(sections=sections), self.assertRaises(ValueError):
                 select_test_groups(sections)
         message = 'Correct Device editing tests\n\nBrowser-Tests: devices, racks\nBackend-Tests: devices'
@@ -1083,12 +1087,80 @@ class RepositoryStandardsTests(unittest.TestCase):
         exported = [path.relative_to(tests).as_posix() for path in browser_files
                     if 'module.exports.runNative' in path.read_text(encoding='utf-8')]
         self.assertCountEqual(native_test_files(APPLICATION_GROUPS), exported)
+        # Compare with the files on disk, independently of the job names.
+        self.assertEqual((len(APPLICATION_GROUPS), len(browser_files), len(exported)), (14, 36, 6))
+        for groups in [list(APPLICATION_GROUPS), *([name] for name in APPLICATION_GROUPS),
+                       select_test_groups('devices, authentication, import-and-recovery, devices')]:
+            jobs = browser_matrix(groups)['include']
+            names = [job['shard'] for job in jobs]
+            self.assertCountEqual(names, groups + (['devices-other'] if 'devices' in groups else []))
+            self.assertTrue(all(job['files'].strip() for job in jobs))
+            self.assertCountEqual([file for job in jobs for file in job['files'].split()],
+                                  [file.relative_to(tests).as_posix() for file in browser_files
+                                   if file.parent.name in groups])
+        main, others = browser_matrix(['devices'])['include']
+        self.assertEqual(main, {'shard': 'devices', 'files': 'devices/devices-tests.cjs'})
+        self.assertEqual(len(others['files'].split()), 6)
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory) / 'devices'
+            folder.mkdir()
+            for filename in (None, 'devices-tests.cjs', 'bad name.cjs'):
+                if filename:
+                    (folder / filename).touch()
+                with self.assertRaises(ValueError):
+                    browser_matrix(['devices'], Path(directory))
         for group in APPLICATION_GROUPS:
             self.assertTrue(list((root / 'tests' / group).glob('*.cjs')), group)
         for group in select_test_groups('', release_verification=True, backend=True):
             self.assertTrue(list((root / 'tests' / group).glob('test_*.py')), group)
         for file in native_test_files(APPLICATION_GROUPS):
             self.assertTrue((root / 'tests' / file).is_file(), file)
+
+    def test_browser_workflow_results(self):
+        """Exercise the final check without starting a release or any browsers."""
+        from select_test_groups import APPLICATION_GROUPS, browser_matrix
+
+        workflows = Path(__file__).resolve().parents[2] / '.github/workflows'
+        workflow = (workflows / 'browser-compat.yml').read_text(encoding='utf-8')
+        self.assertEqual(workflow.count('scripts/select_test_groups.py browser'), 1)
+        self.assertIn('fail-fast: false\n      max-parallel: 4', workflow)
+        self.assertIn('needs: [selection, chromium, native-select-engines, native-select-webkit]', workflow)
+        self.assertIn('if: always() &&', workflow)
+        caller = (workflows / 'publish-release.yml').read_text(encoding='utf-8')
+        self.assertIn('uses: ./.github/workflows/browser-compat.yml\n    with:\n      release_verification: true', caller)
+        self.assertIn('needs: [preflight, backend, browser, docker, documentation, history_scan]', caller)
+
+        matrix = browser_matrix(APPLICATION_GROUPS)
+        completed = {job['shard']: job['files'] for job in matrix['include']}
+        for name in completed:
+            self.assertIn(name + ': ${{ steps.tests.outputs.' + name + ' }}', workflow)
+        results = {name: {'result': 'success'} for name in
+                   ('selection', 'chromium', 'native-select-engines', 'native-select-webkit')}
+        results['selection']['outputs'] = {'matrix': json.dumps(matrix)}
+        results['chromium']['outputs'] = completed
+        # Run the actual Python aggregation step with simulated Actions job results.
+        script = textwrap.dedent(workflow.split('      - name: Check browser results')[1].split('run: |')[1])
+
+        def check_result(passed):
+            env = dict(os.environ, RESULTS=json.dumps(results), GITHUB_STEP_SUMMARY=os.devnull)
+            result = subprocess.run([sys.executable, '-c', script], env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode == 0, passed, result.stderr)
+
+        check_result(True)
+        for job in results.values():
+            for status in ('failure', 'skipped', 'cancelled'):
+                job['result'] = status
+                check_result(False)
+            job['result'] = 'success'
+        for value in ('', 'devices/devices-tests.cjs', None):
+            if value is None:
+                del completed['devices-other']
+            else:
+                completed['devices-other'] = value
+            check_result(False)
+        results['selection']['outputs']['matrix'] = '{"include": []}'
+        results['chromium']['outputs'] = {}
+        check_result(False)
 
 
 if __name__ == "__main__":

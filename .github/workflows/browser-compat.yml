@@ -22,8 +22,47 @@ permissions:
   contents: read
 
 jobs:
-  browser-compat:
+  selection:
     if: github.event_name != 'push' || contains(github.event.head_commit.message, 'Browser-Tests:')
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.selection.outputs.matrix }}
+      native_files: ${{ steps.selection.outputs.native_files }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate application section selection
+        id: selection
+        env:
+          SECTIONS: ${{ inputs.sections }}
+          RELEASE_VERIFICATION: ${{ inputs.release_verification }}
+          TEST_REQUEST: ${{ github.event_name == 'push' && github.event.head_commit.message || '' }}
+        run: python3 scripts/select_test_groups.py browser
+
+  chromium:
+    needs: selection
+    name: Chromium (${{ matrix.shard }})
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: ${{ fromJSON(needs.selection.outputs.matrix) }}
+    # Matrix jobs finish in any order. Each reports its own completed files
+    # so one successful job cannot overwrite another job's result.
+    outputs:
+      audit: ${{ steps.tests.outputs.audit }}
+      authentication: ${{ steps.tests.outputs.authentication }}
+      dashboard: ${{ steps.tests.outputs.dashboard }}
+      departments: ${{ steps.tests.outputs.departments }}
+      devices: ${{ steps.tests.outputs.devices }}
+      devices-other: ${{ steps.tests.outputs.devices-other }}
+      import-and-recovery: ${{ steps.tests.outputs.import-and-recovery }}
+      ipam: ${{ steps.tests.outputs.ipam }}
+      racks: ${{ steps.tests.outputs.racks }}
+      service-desk: ${{ steps.tests.outputs.service-desk }}
+      settings: ${{ steps.tests.outputs.settings }}
+      staff: ${{ steps.tests.outputs.staff }}
+      stock: ${{ steps.tests.outputs.stock }}
+      suppliers: ${{ steps.tests.outputs.suppliers }}
+      users-and-permissions: ${{ steps.tests.outputs.users-and-permissions }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     container:
@@ -32,13 +71,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Validate application section selection
-        id: selection
-        env:
-          SECTIONS: ${{ inputs.sections }}
-          RELEASE_VERIFICATION: ${{ inputs.release_verification }}
-          TEST_REQUEST: ${{ github.event_name == 'push' && github.event.head_commit.message || '' }}
-        run: python3 scripts/select_test_groups.py browser
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -49,54 +81,63 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/caffoot-browser-tests" --no-save --no-package-lock --no-audit --no-fund playwright@1.56.1 axe-core@4.14.0
       - name: Run selected application browser tests
+        id: tests
         env:
           NODE_PATH: ${{ runner.temp }}/caffoot-browser-tests/node_modules
           CAFFOOT_AXE_SOURCE: ${{ runner.temp }}/caffoot-browser-tests/node_modules/axe-core/axe.min.js
-          APPLICATION_SECTIONS: ${{ steps.selection.outputs.groups }}
+          SHARD: ${{ matrix.shard }}
+          TEST_FILES: ${{ matrix.files }}
+          JOB_INDEX: ${{ strategy.job-index }}
         shell: bash
         run: |
           set -euo pipefail
           export PYTHONPATH=.:tests:$(printf '%s:' tests/*/)
           failed=0
-          echo '### Chromium results' >> "$GITHUB_STEP_SUMMARY"
-          echo '::group::UI layout checker self-tests'
-          if timeout --kill-after=10s 5m node tests/fixtures/ui-layout-test.cjs; then
-              echo 'UI layout checker self-tests: Passed' | tee -a "$GITHUB_STEP_SUMMARY"
-          else
-              status=$?
-              failed=1
-              echo "::error::UI layout checker self-tests failed (exit $status)"
-              echo "UI layout checker self-tests: Failed (exit $status)" >> "$GITHUB_STEP_SUMMARY"
+          completed=()
+          echo "### Chromium results ($SHARD)" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$JOB_INDEX" == 0 ]]; then
+              echo '::group::UI layout checker self-tests'
+              if timeout --kill-after=10s 5m node tests/fixtures/ui-layout-test.cjs; then
+                  echo 'UI layout checker self-tests: Passed' | tee -a "$GITHUB_STEP_SUMMARY"
+              else
+                  status=$?
+                  failed=1
+                  echo "::error::UI layout checker self-tests failed (exit $status)"
+                  echo "UI layout checker self-tests: Failed (exit $status)" >> "$GITHUB_STEP_SUMMARY"
+              fi
+              echo '::endgroup::'
           fi
-          echo '::endgroup::'
-          for section in $APPLICATION_SECTIONS; do
-              result=Passed
-              echo "::group::$section"
-              for test in "tests/$section/"*.cjs; do
-                  # The complete Devices journey now contains 11 independent fixture runs.
-                  # Keep the ordinary five-minute cap and allow this longer program to finish.
-                  limit=5
-                  if [[ "$test" == "tests/devices/devices-tests.cjs" ]]; then
-                      limit=10
-                  fi
-                  echo "Starting $test ($limit-minute limit)"
-                  if timeout --kill-after=10s "${limit}m" node "$test"; then
-                      echo "$test: Passed"
-                  else
-                      status=$?
-                      result=Failed
-                      failed=1
-                      echo "::error::$test failed (exit $status; 124 or 137 indicates timeout or forced termination)"
-                      echo "$test: Failed (exit $status)" >> "$GITHUB_STEP_SUMMARY"
-                  fi
-              done
-              echo "::endgroup::"
-              echo "$section: $result" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "::group::$SHARD"
+          for file in $TEST_FILES; do
+              test="tests/$file"
+              limit=5
+              if [[ "$test" == "tests/devices/devices-tests.cjs" ]]; then
+                  limit=10
+              fi
+              echo "Starting $test ($limit-minute limit)"
+              if [[ ! -s "$test" ]]; then
+                  echo "::error::Missing or empty test file $test"
+                  failed=1
+              elif timeout --kill-after=10s "${limit}m" node "$test"; then
+                  echo "$test: Passed"
+                  completed+=("$file")
+              else
+                  status=$?
+                  failed=1
+                  echo "::error::$test failed (exit $status; 124 or 137 indicates timeout or forced termination)"
+                  echo "$test: Failed (exit $status)" >> "$GITHUB_STEP_SUMMARY"
+              fi
           done
-          exit "$failed"
+          echo '::endgroup::'
+          if (( failed || ! ${#completed[@]} )); then
+              echo "$SHARD: Failed" | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 1
+          fi
+          echo "$SHARD: Passed" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "$SHARD=${completed[*]}" >> "$GITHUB_OUTPUT"
 
   native-select-engines:
-    if: github.event_name != 'push' || contains(github.event.head_commit.message, 'Browser-Tests:')
+    needs: selection
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     container:
@@ -109,13 +150,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Validate application section selection
-        id: selection
-        env:
-          SECTIONS: ${{ inputs.sections }}
-          RELEASE_VERIFICATION: ${{ inputs.release_verification }}
-          TEST_REQUEST: ${{ github.event_name == 'push' && github.event.head_commit.message || '' }}
-        run: python3 scripts/select_test_groups.py browser
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -132,15 +166,17 @@ jobs:
           CAFFOOT_BROWSER_ENGINE: ${{ matrix.engine }}
           CAFFOOT_ROLES_ENGINE: ${{ matrix.engine }}
           CAFFOOT_AXE_SOURCE: ${{ runner.temp }}/caffoot-browser-tests/node_modules/axe-core/axe.min.js
-          NATIVE_TEST_FILES: ${{ steps.selection.outputs.native_files }}
+          NATIVE_TEST_FILES: ${{ needs.selection.outputs.native_files }}
         shell: bash
-        run: |
+        run: &native-tests |
           set -euo pipefail
           export PYTHONPATH=.:tests:$(printf '%s:' tests/*/)
           failed=0
           echo "### $CAFFOOT_BROWSER_ENGINE results" >> "$GITHUB_STEP_SUMMARY"
-          if [[ -z "$NATIVE_TEST_FILES" ]]; then
+          : "${NATIVE_TEST_FILES:?Missing native browser selection}"
+          if [[ "$NATIVE_TEST_FILES" == none ]]; then
               echo 'No applicable native tests selected.' >> "$GITHUB_STEP_SUMMARY"
+              exit 0
           fi
           for test in $NATIVE_TEST_FILES; do
               section=${test%%/*}
@@ -162,7 +198,7 @@ jobs:
           exit "$failed"
 
   native-select-webkit:
-    if: github.event_name != 'push' || contains(github.event.head_commit.message, 'Browser-Tests:')
+    needs: selection
     name: native-select-engines (webkit)
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -172,13 +208,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Validate application section selection
-        id: selection
-        env:
-          SECTIONS: ${{ inputs.sections }}
-          RELEASE_VERIFICATION: ${{ inputs.release_verification }}
-          TEST_REQUEST: ${{ github.event_name == 'push' && github.event.head_commit.message || '' }}
-        run: python3 scripts/select_test_groups.py browser
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -194,31 +223,41 @@ jobs:
           CAFFOOT_BROWSER_ENGINE: webkit
           CAFFOOT_ROLES_ENGINE: webkit
           CAFFOOT_AXE_SOURCE: ${{ runner.temp }}/caffoot-browser-tests/node_modules/axe-core/axe.min.js
-          NATIVE_TEST_FILES: ${{ steps.selection.outputs.native_files }}
+          NATIVE_TEST_FILES: ${{ needs.selection.outputs.native_files }}
         shell: bash
+        run: *native-tests
+
+  # Keep the existing check name and reject skipped or incomplete work,
+  # even when the matrix itself did not produce a failure.
+  browser-compat:
+    needs: [selection, chromium, native-select-engines, native-select-webkit]
+    if: always() && (github.event_name != 'push' || contains(github.event.head_commit.message, 'Browser-Tests:'))
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check browser results
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        shell: python
         run: |
-          set -euo pipefail
-          export PYTHONPATH=.:tests:$(printf '%s:' tests/*/)
-          failed=0
-          echo "### $CAFFOOT_BROWSER_ENGINE results" >> "$GITHUB_STEP_SUMMARY"
-          if [[ -z "$NATIVE_TEST_FILES" ]]; then
-              echo 'No applicable native tests selected.' >> "$GITHUB_STEP_SUMMARY"
-          fi
-          for test in $NATIVE_TEST_FILES; do
-              section=${test%%/*}
-              result=Passed
-              echo "::group::$section"
-              echo "Starting $test (5-minute limit)"
-              if TEST_FILE="./tests/$test" timeout --kill-after=10s 5m node -e 'require(process.env.TEST_FILE).runNative().catch(error => { console.error(error); process.exitCode = 1; });'; then
-                  echo "$test: Passed"
-              else
-                  status=$?
-                  result=Failed
-                  failed=1
-                  echo "::error::$test failed (exit $status; 124 or 137 indicates timeout or forced termination)"
-                  echo "$test: Failed (exit $status)" >> "$GITHUB_STEP_SUMMARY"
-              fi
-              echo "::endgroup::"
-              echo "$section: $result" | tee -a "$GITHUB_STEP_SUMMARY"
-          done
-          exit "$failed"
+          import json
+          import os
+
+          results = json.loads(os.environ['RESULTS'])
+          for job in ('selection', 'chromium', 'native-select-engines', 'native-select-webkit'):
+              details = results[job]
+              if details['result'] != 'success':
+                  raise SystemExit(f"{job} did not succeed ({details['result']}).")
+          plan = json.loads(results['selection']['outputs']['matrix'])['include']
+          expected = {job['shard']: job['files'] for job in plan}
+          completed = results['chromium']['outputs']
+          if not plan or len(plan) != len(expected) or any(not files.strip() for files in expected.values()):
+              raise SystemExit('Invalid Chromium selection.')
+          files = [file for names in expected.values() for file in names.split()]
+          if len(files) != len(set(files)):
+              raise SystemExit('A Chromium file was selected more than once.')
+          if completed != expected:
+              raise SystemExit('Completed Chromium files do not match the selection.')
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as summary:
+              print('### Browser checks passed', file=summary)
+              print(f'{len(files)} Chromium files passed across {len(plan)} jobs.', file=summary)
+              print('Completed jobs: ' + ', '.join(expected), file=summary)
