@@ -115,7 +115,7 @@ A user-created type with the same name appears as **Workstation PC (Manually Add
 
 With **Devices Edit**, open **Devices → Add Device** and choose the type. Review **General → Placement & Location** before saving. **Unknown** means the equipment could have a placement but you have not recorded it. **Not Applicable** means it needs none. Keep the physical Location separate. Starting from a rack slot or shelf uses the position you chose, subject to your access.
 
-<!-- Device examples with the device- prefix in this section and below are original Light Mode captures at 1440 × 950 from 0bd2ff3f1277e8f2c2548e1a48d5599fb39c00c5, Chromium 156.0.8078.79, disposable HTTPS inventory, 25 December 2026. -->
+<!-- Device examples with the device- prefix in this section and below are original Light Mode captures at 1440 × 950 from 0bd2ff3f1277e8f2c2548e1a48d5599fb39c00c5, except device-array-add-1440-light.png, device-array-edit-1440-light.png and device-tape-group-1440-light.png, refreshed at 8d39b9fbb098732e02d0689cf06ac59f3a71f7a8. Chromium 156.0.8078.79, disposable HTTPS inventory, 25 December 2026. -->
 
 | Device Type | Default | Other Choices |
 | --- | --- | --- |
@@ -291,7 +291,7 @@ Opening an existing Device keeps its recorded placement, including previously sa
 
 Existing directly mounted printers and scanners can be moved or removed with the appropriate permissions, but cannot be newly mounted directly in a rack.
 
-Removing one from the rack through Network Racks records **Unknown** rather than guessing its new placement.
+Removing one from the rack through Network Racks records **Unknown**, or **Not Applicable** for a Handheld scanner, rather than guessing its new placement. See [Move Or Remove A Device From A Rack](Racks.md#move-or-remove-a-device-from-a-rack).
 
 ### Laptops And Tablets
 
@@ -684,7 +684,7 @@ The following workflows depend on the relevant enabled sections and Edit access.
 
 For physical **On A Shelf** equipment, open **General → Placement & Location**. Leaving **Rack (Optional)** empty records no rack association. Selecting a rack requires an actual **Rack Shelf** in that rack. **+ Add Rack Shelf** opens the existing Horizontal Accessory editor and returns to your Device draft. A successfully saved shelf remains in inventory even if you cancel the Device draft. The device uses the shelf's current location without occupying another U. Details shows the rack, current shelf U and face. Single Device duplication can retain the shelf association while requiring a new identity and a unique address if supplied; check the actual location before saving.
 
-When removing a shelf that holds devices, choose another shelf, a newly created replacement or **Retired** for each device. An IP Camera, IP Phone or Handheld scanner with a historical shelf link cannot move to another shelf. First save an allowed placement in Devices if the equipment is staying in service. Retirement keeps the record and clears its active rack/shelf association; history retains the former location. All reviewed changes save together or none do. Any active edit reservation on an affected Device prevents the operation, including an edit in another window using your account. Finish the edit or wait for expiry, then review the shelf again. Devices and Racks edit access are required.
+When removing a shelf that holds devices, choose another shelf, a newly created replacement or **Retired** for each device. An IP Intercom, IP Camera, IP Phone or Handheld scanner with a historical shelf link cannot move to another shelf. First save an allowed placement in Devices if the equipment is staying in service. Retirement keeps the record and clears its active rack/shelf association; history retains the former location. All reviewed changes save together or none do. Any active edit reservation on an affected Device prevents the operation, including an edit in another window using your account. Finish the edit or wait for expiry, then review the shelf again. Devices and Racks edit access are required.
 
 OS/version lists are offline suggestions, with **Custom / Other** for saved or unlisted values. Ubuntu Server offers LTS releases; desktop Ubuntu also offers interim releases. pfSense and OPNsense editions have separate release lists. Installed Software suggestions depend on this device's type and OS, including a VM's own guest OS. Check actual package availability for its edition, release and model; a suggestion does not mean it is installed or supported everywhere.
 
