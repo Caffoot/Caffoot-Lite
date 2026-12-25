@@ -139,15 +139,19 @@ With **Devices Edit**, open **Devices → Add Device** and choose the type. Revi
 
 ### Record An IP Camera Or IP Phone
 
-With **Devices Edit**, open **IT → Devices → Device Inventory → Add Device**. On **General**, enter a unique Device Name, choose **Physical Device** and select **IP Camera** or **IP Phone**. Choose the actual **Location**, or **Unknown** if you need to check it. Under **Placement & Location**, check **Placement**. Both types start with **On A Desk**. Neither can be newly assigned to a rack or shelf.
+With **Devices Edit**, open **IT → Devices → Device Inventory → Add Device**. On **General**, enter a unique Device Name, choose **Physical Device** and select **IP Camera** or **IP Phone**.
 
-![Physical IP Camera in the Office with Pole Mounted selected under Placement & Location.](screenshots/camera-placement-1440-light.png)
+For an **IP Camera**, choose **Camera Type** in **Device Identity** on **General**. Choose **Bullet Camera**, **Dome Camera**, **Turret Camera** or **PTZ Camera**. Leave **Not Recorded** selected if you are unsure. When editing, choose **Not Recorded** to clear the previous choice. IP Phones have no Camera Type or handset count field. Existing **Phone System** records keep their own details.
 
-*For a camera on an outside pole, choose Pole Mounted. The location is recorded separately.*
+![Add New Device on General with PTZ Camera selected in Device Identity above Placement and Location.](screenshots/camera-add-1440-light.png)
 
-On **Hardware**, leave **Camera Type** blank if you do not know it. Choose **Bullet Camera**, **Dome Camera**, **Turret Camera** or **PTZ Camera** when known. An IP Phone has no camera or handset count field. Existing **Phone System** records keep their own details.
+*Camera Type describes the design. You can change where the camera sits without changing its type.*
 
-![IP Camera Hardware with PTZ Camera and PoE selected and no network connection method selected.](screenshots/camera-hardware-1440-light.png)
+Choose the **Location**, or **Unknown** if you need to check it. Under **Placement & Location**, check **Placement**. Both types start with **On A Desk**. For a camera on an outside pole, choose **Pole Mounted**. Neither type can be newly assigned to a rack or rack shelf.
+
+On **Hardware**, record **Power Input** if you know how the device receives power.
+
+![IP Camera Hardware with PoE selected and no network connection method selected.](screenshots/camera-hardware-1440-light.png)
 
 *This camera receives PoE. Choosing a power input does not create a power connection or allocate an address.*
 
@@ -161,7 +165,13 @@ For either type, **Power Input** is optional. Choose **PoE**, **PoE+**, **PoE++*
 
 *Leave the selector blank if the power source is unknown. A new type has no assumed replacement lifespan.*
 
-Record only known connection details. Use **Networking** for addresses and check the subnet and VLAN before saving. Choose **Save Device** and reopen **Device Details** to check **Overview** and **Hardware**. To abandon a draft, choose **Cancel** and **Discard Changes** if prompted. If a type is missing, check the managed list for an archived, renamed or similarly named entry before creating anything. Upgrades retain existing names and settings. Review historical placements before changing them.
+Record only known connection details. Use **Networking** for addresses and check the subnet and VLAN before saving. Choose **Save Device** and reopen **Device Details** to check **Camera Type** on **Overview** for a camera and **Power Input** on **Hardware** for either device.
+
+![Read-only Device Overview showing Dome Camera below IP Camera.](screenshots/camera-details-overview-1440-light.png)
+
+*With Devices Read you can check the door camera’s design without opening the editor.*
+
+To abandon a draft, choose **Cancel** and **Discard Changes** if prompted. If a type is missing, check the managed list for an archived, renamed or similarly named entry before creating anything. Upgrades retain existing names and settings. Review historical placements before changing them.
 
 <a id="choosing-a-mounting-method"></a>
 
@@ -434,7 +444,7 @@ If the source changes or is deleted while you are reviewing **Multiple Devices**
 
 *In this example, the source phone’s model changed while two new phones were being reviewed. Create Devices was rejected. Reload Source appears at the bottom of the dialogue; your entries remain but must be reviewed again.*
 
-<!-- IP Camera, IP Phone, placement and duplication examples captured from 2ff7baa531469105f9be365e3c09a4b7294ea315 in Chromium 156 at 1440 × 950, Light Mode, using isolated fictional records. -->
+<!-- Camera Add, Hardware and Overview captured from 1e05cd5d206669b742b6b65d34e17d64ec9506e0. IP Phone, other placement and duplication examples captured from 2ff7baa531469105f9be365e3c09a4b7294ea315 in Chromium 156 at 1440 × 950, Light Mode, using isolated fictional records. -->
 
 Compatible per-row addresses, MAC addresses, DHCP choices and WAN inputs remain. If an interface specification changes, **Network Inputs Need Review** shows the previous inputs using the same address and WAN terms as the editor. The inputs are not applied to changed interfaces. Review and re-enter the applicable inputs in that row’s details. Address approvals are checked again before final confirmation.
 

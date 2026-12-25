@@ -4,7 +4,7 @@
 
 ## Changes
 
-- Record [IP Cameras and IP Phones](../../how-tos/features-and-instructions/v2.3.4/Devices.md#record-an-ip-camera-or-ip-phone) in Devices. Choose a camera type or record the power input when known. IP Phones support Mobile and optional Battery power. The existing field is now called **Placement**. Saved values and Phone System records stay intact.
+- Record [IP Cameras and IP Phones](../../how-tos/features-and-instructions/v2.3.4/Devices.md#record-an-ip-camera-or-ip-phone) in Devices. Choose Camera Type under Device Identity on General. Check it on Overview in Device Details. Record Power Input on Hardware when known. IP Phones support Mobile and optional Battery power. The existing field is now called **Placement**. Saved values and Phone System records stay intact.
 
 - Choosing a different section from the main menu now opens it at the top. You can see the heading without scrolling back up.
 
