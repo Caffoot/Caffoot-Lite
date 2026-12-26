@@ -263,7 +263,10 @@ async function checkStockReadinessFeedback({page,context,address}, individual=fa
   const response=()=>page.waitForResponse(r=>r.url()===address+'/api/it-assets/readiness'&&r.request().method()==='POST');
   if(individual){
     assert.ok(await quantity.evaluate(element=>element.readOnly));
-    await form.locator('[name=readyUnitIds]').check();
+    const unit=form.locator('[name=readyUnitIds]');
+    assert.equal(await unit.getAttribute('aria-label'),'Ready: FICT-IC005-001');
+    assert.ok(!(await form.innerText()).includes(await unit.inputValue()));
+    await unit.check();
     assert.equal(await quantity.inputValue(),'1');
   }else await quantity.fill('1');
   const rejected=response();

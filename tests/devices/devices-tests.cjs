@@ -28,6 +28,7 @@ async function checkDeviceSuggestions(page) {
         new Set(hardware.map(row=>JSON.stringify(row.slice(1)))).size,new Set(hardware.map(row=>JSON.stringify(row))).size,
         routes.length,new Set(routes.flatMap(row=>row[1])).size,versions.length,versions.flatMap(getPlatformVersionOptions).length,
         softwareByKey.size,new Set(pairs).size,pairs.length],
+      vyos:getPlatformVersionOptions('VyOS'),
       tape:[platforms(tape),platforms(tape,{tapeDriveType:'Tape Library'}),platforms(tape,{tapeDriveType:'Standalone Tape Drive'})],
       required:[platforms('Print Server').includes('FortiOS'),platforms('__caffoot_builtin_print_server__').includes('Print Server Firmware'),
         platforms('Tablet').includes('iPadOS'),platforms('Tablet').includes('Android'),
@@ -50,6 +51,7 @@ async function checkDeviceSuggestions(page) {
     };
   });
   assert.deepEqual(result.totals,[55,126,2151,2161,37,90,43,447,214,171,2639]);
+  assert.deepEqual(result.vyos,['1.5','1.4','1.3','1.2']);
   assert.deepEqual(result.tape,[[],['Tape Library Firmware'],['Tape Drive Firmware']]);
   assert.ok(result.required.every(Boolean),JSON.stringify(result.required));
   assert.ok(!result.forbidden.some(Boolean),JSON.stringify(result.forbidden));
@@ -61,6 +63,7 @@ async function checkDeviceSuggestions(page) {
       const service={key:'customServerFunction_mail',label:'Mail Server',archived:true};
       appState={...previous,installedSoftware:[software],serverFunctions:[service],
         hardwareCatalogue:[{id:'local',type:'Switch',manufacturer:'MikroTik',model:''},
+          {id:'localCisco',type:'IP Phone',manufacturer:'Cisco',model:''},
           {id:'customRouter',type:'Router',manufacturer:'DrayTek',model:'Training Router'}],
         hardwareSeedPreferences:{'maker:dell':{label:'Acer'},'model:["Laptop","Dell","Latitude 5450"]':{label:'Latitude 5440'}}};
       const hardware=getVisibleBuiltInHardwareSuggestions();
@@ -68,7 +71,10 @@ async function checkDeviceSuggestions(page) {
         !getAvailableSoftwareCatalogueEntries().some(item=>item.key==='catalogSoftware_pi_hole'),
         !getAvailableServerServiceFieldKeys().includes('serverService_Mail'),
         !catalogueNameInUse(service.label,service.key,'server service'),catalogueNameInUse('Pi-hole','','software'),
-        !hardware.Switch.MikroTik,hardware.Router.DrayTek?.length>0,
+        hardware.Switch.MikroTik.includes('RB260GS'),!hardware.Router.MikroTik,
+        !hardwareManufacturerSeed('MikroTik').builtIn,hardware.Router.DrayTek?.length>0,
+        hardware['IP Phone'].Cisco.includes('7811'),!hardwareManufacturerSeed('Cisco').seedTypes.includes('IP Phone'),
+        hardware.Laptop.Acer.includes('TravelMate P2 14'),
         reservedHardwareChoice('Laptop','Acer','Latitude 5450'),reservedHardwareChoice('Laptop','Dell','Latitude 5440'),
         hardware.Laptop.Acer.filter(name=>name==='Latitude 5440').length===1];
     }finally{appState=previous;}
@@ -178,18 +184,59 @@ function editorLayout(required,extra={},edit=false) {
     }};
 }
 
-async function prepareManualRecorder({python,tmp}) {
+async function prepareManualRecorder({page,python,tmp}) {
+  await checkDeviceSuggestions(page);
   python(`import sqlite3, sys, json
 from pathlib import Path
 with sqlite3.connect(Path(sys.argv[1]) / 'inventory.sqlite3') as db:
     db.execute("UPDATE inventory_settings SET value_json=json_insert(value_json,'$[#]','NVR') WHERE key='deviceTypes'")
-    db.execute("INSERT INTO equipment_lifecycle_types(name,years) VALUES('NVR',3)")`,[tmp]);
+    db.execute("INSERT INTO equipment_lifecycle_types(name,years) VALUES('NVR',3)")
+    # Simulate an older installation before the new suggestions are loaded.
+    settings = {
+        'hardwareCatalogue': [dict(id='localMaker', type='Switch', manufacturer='MikroTik', model=''),
+                              dict(id='localModel', type='Switch', manufacturer='MikroTik', model='RB260GS')],
+        'hardwareSeedPreferences': {
+            'model:["Switch","MikroTik","RB260GSP"]': dict(label='Training Switch', hidden=False),
+            'model:["Switch","MikroTik","CSS318-16G-2S+IN"]': dict(label='Hidden Switch', hidden=True)},
+        'installedSoftware': [dict(key='customSoftware_dns', label='Pi hole', deviceTypes=['Desktop'], archived=True),
+                              dict(key='customSoftware_filter', label='Pi-hole', deviceTypes=['Desktop'])]
+    }
+    for key, value in settings.items():
+        db.execute("INSERT OR REPLACE INTO inventory_settings VALUES(?,?)", (key,json.dumps(value)))`,[tmp]);
 }
 
 // Exercise the shared controls and real saves with a disposable catalogue.
 async function checkPhysicalCatalogue({page}, capture=async()=>{}) {
-  await checkDeviceSuggestions(page);
-  await page.evaluate(()=>{switchTab('devices');openManageTypesModal();});
+  await page.evaluate(()=>{switchTab('devices');activeDeviceDetailsTab='models';renderContent();});
+  await page.locator('#model-search').fill('MikroTik');
+  const models=page.locator('[data-model-row]:not([hidden])');
+  assert.equal(await models.count(),11);
+  assert.equal(await models.locator('[data-action="model-edit"][data-name="localModel"]').count(),1);
+  assert.equal(await models.locator('[data-action="built-in-model-edit"]').count(),10);
+  assert.equal(await models.getByText('Training Switch',{exact:true}).count(),1);
+  await page.evaluate(()=>openHardwareManufacturerManager('localMaker'));
+  const scope=page.locator('#manufacturer-form input:checked');
+  assert.deepEqual(await scope.evaluateAll(nodes=>nodes.map(node=>[node.value,node.disabled])),[['Switch',false]]);
+  assert.doesNotMatch(await page.locator('#manufacturer-form').innerText(),/__caffoot_builtin_/);
+  await page.evaluate(()=>{closeModal(true);openDeviceModal();});
+  await page.locator('#dev-type').selectOption('Switch');
+  await page.locator('#device-form-tab-hardware').click();
+  await page.locator('#dev-manufacturer-select + .caffoot-select-host button').press('Enter');
+  await page.getByRole('listbox').getByRole('option',{name:'MikroTik',exact:true}).press('Enter');
+  const modelChoices=await page.locator('#dev-model-select option').allTextContents();
+  assert.equal(modelChoices.filter(name=>name==='RB260GS').length,1);
+  assert.ok(modelChoices.includes('Training Switch')&&modelChoices.includes('CRS305-1G-4S+IN'));
+  assert.ok(!modelChoices.includes('RB260GSP')&&!modelChoices.includes('Hidden Switch')&&!modelChoices.includes('CSS318-16G-2S+IN'));
+  await page.locator('#device-form-tab-general').click();
+  await page.locator('#dev-type').selectOption('Router');
+  assert.equal(await page.locator('#dev-manufacturer-select option[value="MikroTik"]').count(),0);
+  await page.evaluate(()=>{closeModal(true);activeDeviceDetailsTab='software';renderContent();});
+  await page.locator('[data-action="software-custom-restore"][data-name="customSoftware_dns"]').press('Enter');
+  const restored=await persisted(page,s=>s.settings.installedSoftware.some(x=>x.key==='customSoftware_dns'&&x.archived===false),'Pi hole');
+  assert.deepEqual(restored.settings.installedSoftware.map(x=>[x.key,x.label]),
+    [['customSoftware_dns','Pi hole'],['customSoftware_filter','Pi-hole']]);
+  assert.equal(await page.locator('[data-name="catalogSoftware_pi_hole"]').count(),0);
+  await page.evaluate(()=>{activeDeviceDetailsTab='overview';switchTab('devices');openManageTypesModal();});
   const manager=page.locator('.device-catalogue-manager');
   const button=(action,name)=>manager.locator('[data-action="'+action+'"][data-name="'+name+'"]');
   const profiles=require('../../interface/device-type-profiles.json').profiles;
@@ -3192,6 +3239,7 @@ async function checkPhysicalPoeScope({page,context,address}) {
   await page.locator('#device-detail-poe-support').selectOption('some');
   await page.locator('#device-detail-poe-port-count').fill('8');
   await page.locator('#device-form-tab-general').click();
+  await page.locator('#device-form-tab-general').click();
   await page.locator('#dev-type').selectOption('Router');
   await page.locator('#device-form-tab-hardware').click();
   assert.equal(await page.locator('#device-detail-port-count').inputValue(),'24');
@@ -3202,6 +3250,7 @@ async function checkPhysicalPoeScope({page,context,address}) {
   await page.locator('#device-form-tab-hardware').click();
   for(const field of ['port-count','poe-support','poe-port-count'])
     assert.equal(await page.locator('#device-detail-'+field).count(),0);
+  await page.locator('#device-form-tab-general').click();
   await page.locator('#device-form-tab-general').click();
   await page.locator('#dev-type').selectOption('Router');
   await page.locator('#device-form-tab-hardware').click();

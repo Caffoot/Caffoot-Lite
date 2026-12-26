@@ -82,7 +82,14 @@ def validate_catalogue_change(connection, key, previous, value):
         identity = catalogue_identity(label, software)
         reserved = original.get(identity)
         reclaiming = restoring and not renamed and reserved in additions and reserved not in proposed
-        if names[identity] - {code} or (reserved and reserved != code and not reclaiming):
+        conflicts = names[identity] - {code}
+        if software and restoring and not renamed:
+            # Older backups allowed punctuation variants under separate keys.
+            # Only the same saved pair can coexist. Exact duplicates stay reserved.
+            conflicts = {other for other in conflicts
+                         if saved.get(other, {}).get("label") != proposed[other]["label"]
+                         or proposed[other]["label"].strip().lower() == label.strip().lower()}
+        if conflicts or (reserved and reserved != code and not reclaiming):
             raise ValueError("That catalogue name already exists. Choose a different name.")
 
 

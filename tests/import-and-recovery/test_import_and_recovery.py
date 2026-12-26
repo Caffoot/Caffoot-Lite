@@ -263,6 +263,34 @@ class ImportAndRecoveryTests(unittest.TestCase):
             self.assertEqual({field: result[field] for field in settings}, settings)
             self.assertEqual(restored.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
 
+    def test_restore_distinct_local_software_titles_after_upgrade(self):
+        from backend.import_commit import restore_reviewed_export_offline
+        from backend.settings_saves import save_inventory_setting
+        from backend.ticket_software import available_defaults, employee_installed_software
+
+        first = dict(key='customSoftware_dns', label='Pi hole', deviceTypes=['Desktop'], archived=True)
+        second = dict(first, key='customSoftware_filter', label='Pi-hole', archived=False)
+        previous = self.backup['installedSoftware'] = [first, second]
+        record = self.backup['devices'][0]
+        record.update(customSoftware_dns=True, typeDetails=dict(customSoftware_dns=False, customSoftware_filter=False))
+        restore_reviewed_export_offline(self.database, self.raw(), final_confirmed=True)
+        # Restore either title while its punctuation variant is still present.
+        for entries in ([dict(first, archived=False), second],
+                        [dict(first, archived=False), dict(second, archived=True)],
+                        [dict(first, archived=False), second]):
+            save_inventory_setting(self.database, self.owner, 'installedSoftware', entries,
+                                   reviewed=True, expected=previous)
+            actual = reconstruct_inventory(self.database)
+            self.assertEqual(actual['installedSoftware'], entries)
+            self.assertEqual(actual['devices'], [record])
+            self.assertEqual(employee_installed_software(self.database, record), [])
+            self.assertNotIn('catalogSoftware_pi_hole', available_defaults(entries, True))
+            previous = entries
+        for extra in (dict(second, key='new', label='PI.HOLE'), dict(second, key='catalogSoftware_pi_hole')):
+            with self.assertRaisesRegex(ValueError, 'already exists'):
+                save_inventory_setting(self.database, self.owner, 'installedSoftware', previous + [extra])
+        self.assertEqual(reconstruct_inventory(self.database)['installedSoftware'], previous)
+
     def test_offline_restore_checks_and_reinstates_registered_types(self):
         from backend.import_commit import restore_reviewed_export_offline
         from backend.device_types import PROFILES
