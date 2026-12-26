@@ -263,7 +263,7 @@ Badges update when you return, move between screens, complete relevant ticket ac
 
 Each request checks current permissions, equipment features and custody. Ask an administrator to check your access if necessary. Do not widen access just to clear a badge.
 
-For an IT Asset ticket, the ticket heading combines its name and recorded category when both are available. **Equipment & Requester** in the IT view and **Linked Equipment** in the employee view show **Equipment Type** separately. If the category is missing, the heading uses the name alone and the separate field shows **Not Recorded**. Device tickets retain their existing equipment identification.
+For an IT Asset ticket, the ticket heading combines its name and recorded category when both are available. **Equipment & Requester** in the IT view and **Linked Equipment** in the employee view show **Equipment Type** separately. If the category is missing, the heading uses the name alone and the separate field shows **Not Recorded**. If the linked equipment name is unavailable, **Device / Asset** shows **Not Recorded**. Use the ticket reference when asking the Service Desk to check the link.
 
 ![Ticket for Board showing Keyboard as the Equipment Type and Peripherals / Accessories as the Ticket Category.](screenshots/ticket-keyboard.png)
 

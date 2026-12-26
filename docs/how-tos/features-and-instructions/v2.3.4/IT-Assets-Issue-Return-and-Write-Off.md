@@ -57,7 +57,7 @@ An **Active**, **Maintenance** or **Retired** Device status describes its operat
 ## Issue Equipment
 
 1. Open **Issue Equipment**. In **Ready Equipment**, select the stock item. Read **Ready To Issue For This Item**: it is the selected item's actual available quantity for this workflow.
-2. For quantity stock, enter a positive whole **Quantity To Issue** within that balance. For individual stock, select each actual unit; the quantity follows the selection. Serial numbers and asset tags may be absent without losing individual identity.
+2. For quantity stock, enter a positive whole **Quantity To Issue** within that balance. For individual stock, select each actual unit; the quantity follows the selection. Look for the serial number or asset tag. **Not Recorded** means neither is available. If you cannot tell two units apart, check the stock records before you select one.
 3. Set **Assign To** to **Staff Member** or **Department**. Use **Find A Recipient**, then select the actual name in **Staff Member Or Department**. Only active Staff Members and unarchived Departments can receive new equipment. Check similarly named recipients carefully.
 4. Enter **Date Issued** and an optional **Issue Note**, then choose **Issue Equipment**. This opens **Confirm Issue Equipment**; it does not record stock yet.
 5. Check the equipment, quantity and actual Staff Member or Department name. For individually tracked equipment, check the selected units, including serial numbers and asset tags where recorded.
