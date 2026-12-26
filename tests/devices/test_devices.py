@@ -153,6 +153,42 @@ class DeviceTests(unittest.TestCase):
                 self.reject_unchanged(ValueError, save_inventory_setting, self.database, self.owner, field,
                                       [dict(saved[0], archived=False), *saved[1:]])
 
+    def test_software_names_reserve_the_generated_key_before_and_after_rename(self):
+        original = dict(key='catalogSoftware_google_chrome', label='Edited Browser')
+        save_inventory_setting(self.database, self.owner, 'installedSoftware', [original])
+        for label in (' Google-Chrome ', 'EDITED_BROWSER', 'edited.browser'):
+            proposed = [original, dict(key='customSoftware_extra', label=label)]
+            self.reject_unchanged(ValueError, save_inventory_setting, self.database, self.owner,
+                                  'installedSoftware', proposed, reviewed=True, expected=[original])
+
+    def test_pre_existing_local_names_survive_catalogue_expansion(self):
+        for field, local, builtin, label in (
+                ('installedSoftware', 'customSoftware_pi', 'catalogSoftware_pi_hole', 'Pi hole'),
+                ('installedSoftware', 'customSoftware_dns', 'catalogSoftware_adguard_home', 'AdGuard Home'),
+                ('serverFunctions', 'customServerFunction_mail', 'serverService_Mail', ' Mail SERVER ')):
+            with self.subTest(label=label):
+                entry = dict(key=local, label=label, archived=True)
+                if field == 'installedSoftware':
+                    entry['deviceTypes'] = ['Laptop']
+                with self.database:
+                    self.database.execute('INSERT OR REPLACE INTO inventory_settings VALUES(?,?)',
+                                          (field, json.dumps([entry])))
+                active = dict(entry, archived=False)
+                self.reject_unchanged(PermissionError, save_inventory_setting, self.database, 2, field, [active])
+                self.reject_unchanged(ValueError, save_inventory_setting, self.database, self.owner,
+                                      field, [dict(active, label='Replaced')])
+                save_inventory_setting(self.database, self.owner, field, [active], reviewed=True, expected=[entry])
+                self.assertEqual(reconstruct_inventory(self.database)[field], [active])
+                for other in (dict(key='new', label=label.strip()), dict(key=builtin, label='Renamed default')):
+                    self.reject_unchanged(ValueError, save_inventory_setting, self.database, self.owner,
+                                          field, [active, other])
+                self.reject_unchanged(ReviewedInventoryConflict, save_inventory_setting, self.database,
+                                      self.owner, field, [entry], reviewed=True, expected=[entry])
+                record = self.device(local, type='Laptop', typeDetails={local: False}, **{local: True})
+                self.assertEqual(employee_installed_software(self.database, record), [])
+                self.reject_unchanged(ReviewedInventoryConflict, save_inventory_setting, self.database,
+                                      self.owner, field, [entry], reviewed=True, expected=[active])
+
     def test_device_save_rechecks_archives_and_keeps_the_reservation_for_retry(self):
         record = self.device()
         revision = self.reserve(record['id'])

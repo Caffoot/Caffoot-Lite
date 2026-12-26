@@ -31,7 +31,7 @@ Use this route when the accessory is physically available and has not yet been i
 1. In **Device Details → Associated Equipment**, choose **Add Equipment**.
 2. In **Add Equipment From**, keep **Issue And Associate** selected. Check **Issued To** for the Device’s current Staff Member or Departments. When several Departments share the Device, the new accessory issue records the Device’s custody as its recipient.
 3. Choose the item under **Ready Equipment**. Read the availability for that selected item.
-4. Enter a whole **Quantity To Issue** within its Ready balance. For individually tracked equipment, select the actual Ready units; check their serial numbers or asset tags where recorded. A unit without either identifier still keeps its individual identity.
+4. Enter a whole **Quantity To Issue** within its Ready balance. For individually tracked equipment, select the actual Ready units; check their serial numbers or asset tags where recorded. If both are missing, [match the receipt reference](IT-Assets-Stock-Intake.md#check-history-and-resolve-mistakes) to the equipment first.
 5. Enter **Date Issued** and an optional **Issue Note**. Review **Selected Equipment** and the fixed recipient.
 6. Choose **Add Equipment**. On success, the application returns to the Device's **Associated Equipment** tab. Check the new outstanding association and its original issue.
 
@@ -51,7 +51,7 @@ Use this route when the right equipment has already been issued to this exact ho
 
 1. Open **Device Details → Associated Equipment → Add Equipment**.
 2. Choose **Associate Already Issued Equipment** under **Add Equipment From**.
-3. Select **Already Issued Equipment**. Check its equipment identity, original issue reference, date and outstanding quantity. For individually tracked equipment, inspect its recorded serial number or asset tag.
+3. Select **Already Issued Equipment**. Check its equipment identity, original issue reference, date and outstanding quantity. For individually tracked equipment, check its serial number, asset tag or original receipt reference.
 4. Check the original **Issued To** holder against the Device’s current assignment. For Department custody, the original issue must match an eligible Department currently sharing the Device.
 5. Choose **Add Equipment**, then check the association on the Device.
 

@@ -2,10 +2,8 @@
 import copy
 import hashlib
 import json
-import re
 import time
 import uuid
-from pathlib import Path
 
 from .advanced_inventory_storage import active_records
 from .device_types import POE_TYPES, PROFILES, PORT_GROUP_TYPES
@@ -16,6 +14,7 @@ from .device_saves import create_device_in_transaction, _is_vm
 from .inventory import reconstruct_inventory
 from .permissions import can_access, feature_enabled
 from .sessions import session_account
+from .ticket_software import CATALOGUE, available_defaults
 
 
 class DuplicationConflict(ValueError):
@@ -36,9 +35,6 @@ ROW_FIELDS = {'name', 'serialNumber', 'location', 'mountType', 'rackId', 'rackSh
               'networking', 'addressReview', 'status'}
 STORAGE_FIELDS = {'driveType','name','description','poolName','driveCount','capacity','unit',
                   'method','raidLevel','configuration','capacityMeaning'}
-SERVICE_KEYS = {'ActiveDirectory','DNS','DHCP','printserver','BackupSoftware','serverService_File',
-                'serverService_Web','serverService_Database','serverService_Hypervisor',
-                'serverService_RemoteDesktop','serverService_Monitoring','serverService_VPN'}
 
 
 def digest(value):
@@ -69,7 +65,7 @@ def copied_detail_fields(source, state):
     kind, virtual = source.get('type', ''), _is_vm(source)
     group = {'IP Camera': 'camera', 'IP Phone': 'ipPhone'}.get(kind, TYPE_GROUPS.get(kind.strip().lower()))
     allowed = set(DETAIL_PROFILES.get(group, ()))
-    software = json.loads((Path(__file__).resolve().parents[1] / 'interface/installed-software-catalogue.json').read_text())
+    software = CATALOGUE
     allowed -= set(software['legacyLabels']) | LEGACY_SERVICES | {'windowsLicence'}
     if group != 'nas':allowed -= {'storage','storageUnit','raid'}
     if group not in ('nas','tape'):allowed.discard('driveCount')
@@ -89,20 +85,17 @@ def copied_detail_fields(source, state):
         allowed.discard('powerInput')
     allowed |= {'softwarePlatform','softwareVersion'}
     saved = state.get('installedSoftware', [])
-    configured_keys = {row['key'] for row in saved}
-    configured_names = {row.get('label','').strip().casefold() for row in saved}
     entries = [row for row in saved if not row.get('archived')]
-    for row in software['suggestions']:
-        key = 'catalogSoftware_' + re.sub(r'[^a-z0-9]+', '_', row['name'].lower()).strip('_')
-        if key not in configured_keys and row['name'].casefold() not in configured_names and kind not in state.get('softwareTypeExclusions',{}).get(row['name'],[]):
-            entries.append({'key':key, 'deviceTypes':row['types']})
+    for key, row in available_defaults(saved, True).items():
+        if kind not in state.get('softwareTypeExclusions', {}).get(row['name'], []):
+            entries.append({'key': key, 'deviceTypes': row['types']})
     choices = {row['key'] for row in entries if not row.get('deviceTypes') or
                kind.casefold() in [value.casefold() for value in row['deviceTypes']]}
     if group == 'server':
         if kind == 'Server - Physical':
             allowed.add('storageType')
         services = state.get('serverFunctions', [])
-        choices |= SERVICE_KEYS - {row['key'] for row in services}
+        choices.update(available_defaults(services, False))
         choices |= {row['key'] for row in services if not row.get('archived')}
     if group == 'computer':
         if kind in ('Desktop','Laptop'):

@@ -8,7 +8,7 @@ from .equipment_lifecycle import validate_device_type_name
 from .device_types import check_type_claims, type_references
 from .normalisation_pipeline import PUBLISHED_DEFAULTS
 from .permissions import can_access
-from .ticket_software import SOFTWARE_CATALOGUE, built_in_software_names
+from .ticket_software import SERVICES, SOFTWARE, catalogue_identity, available_defaults
 
 SOFTWARE_SERVICE_NAME_MAX_LENGTH = 100
 
@@ -17,9 +17,8 @@ def validate_catalogue_change(connection, key, previous, value):
     """Check the submitted choices against the catalogue and Devices under the write lock."""
     if not isinstance(value, list) or not isinstance(previous, list):
         raise ValueError("Invalid software or server service catalogue.")
-    catalogue = json.loads(SOFTWARE_CATALOGUE.read_text(encoding="utf-8"))
-    defaults = (built_in_software_names(catalogue) if key == "installedSoftware" else
-                {item["key"]: item["label"] for item in catalogue["serverServices"]})
+    software = key == "installedSoftware"
+    defaults = SOFTWARE if software else SERVICES
     saved = {item["key"]: item for item in previous if isinstance(item, dict) and isinstance(item.get("key"), str)}
     if len(saved) != len(previous):
         raise ValueError("Check the existing catalogue keys before saving.")
@@ -49,14 +48,23 @@ def validate_catalogue_change(connection, key, previous, value):
     if removed:
         raise ValueError("Archive unused entries to keep them available for restoration.")
 
-    # Keep original suggestions reserved even when a user has changed their labels.
+    # Reserve original and displayed names, including the names of hidden choices.
+    # Only an unchanged local record may reclaim a name introduced by a later release.
     names = {}
-    for code, label in defaults.items():
-        names.setdefault(label.strip().lower(), set()).add(code)
+    original = {}
+    additions = set()
+    for code, row in defaults.items():
+        identity = catalogue_identity(row["name" if software else "label"], software)
+        original[identity] = code
+        if row.get("introduced"):
+            additions.add(code)
     for code, item in proposed.items():
         label = item.get("label")
         if isinstance(label, str):
-            names.setdefault(label.strip().lower(), set()).add(code)
+            names.setdefault(catalogue_identity(label, software), set()).add(code)
+    suppressed = additions - available_defaults(previous, software).keys() - saved.keys()
+    if proposed.keys() & suppressed:
+        raise ValueError("That catalogue name already exists. Choose a different name.")
     for code, item in proposed.items():
         old = saved.get(code, {})
         label = item.get("label")
@@ -71,7 +79,17 @@ def validate_catalogue_change(connection, key, previous, value):
         # The browser counts two character positions for some symbols.
         if renamed and len(label.encode("utf-16-le", errors="surrogatepass")) // 2 > SOFTWARE_SERVICE_NAME_MAX_LENGTH:
             raise ValueError("Software and service names must be 100 characters or fewer.")
-        if names[label.strip().lower()] - {code}:
+        identity = catalogue_identity(label, software)
+        reserved = original.get(identity)
+        reclaiming = restoring and not renamed and reserved in additions and reserved not in proposed
+        conflicts = names[identity] - {code}
+        if software and restoring and not renamed:
+            # Older backups allowed punctuation variants under separate keys.
+            # Only the same saved pair can coexist. Exact duplicates stay reserved.
+            conflicts = {other for other in conflicts
+                         if saved.get(other, {}).get("label") != proposed[other]["label"]
+                         or proposed[other]["label"].strip().lower() == label.strip().lower()}
+        if conflicts or (reserved and reserved != code and not reclaiming):
             raise ValueError("That catalogue name already exists. Choose a different name.")
 
 

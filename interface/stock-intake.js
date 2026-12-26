@@ -7,6 +7,7 @@
   let issues=[],deviceAssignments=[],registeredDevices=[],deviceChoices=[],movements=[],stockContext={},selectedRegisteredId=null,reissueDevices=[];
   let correction=null,correctionRequest=0,correctionTimer,returnCorrection=null;
   let receiptFocus = null;
+  let receiptLabels=new Map();
   let issueDraft=null,report=null,reportDays=30,reportCategory='',inventoryFilter=null,movementFilter=null;
   const safe = escapeHtml;
   // Display label only; stock category IDs and all stock transactions remain unchanged.
@@ -179,7 +180,15 @@
     const information=[['Equipment Type',displayStockType(item.category)],['Tracking Method',individual?'Individually Tracked':'Quantity-Based Stock'],
       ['Manufacturer',item.manufacturer||'Not Recorded'],['Model / Description',item.model],
       ['Shared Specifications',stockSpecText(item)||'Not Recorded']];
-    const units=item.units.map(unit=>`<tr><td>${safe(unit.serialNumber||'Not Recorded')}</td><td>${safe(unit.assetTag||'Not Recorded')}</td><td>${stockStateLabel(stockUnitState(unit))}</td><td>${canEdit()&&unit.held&&!unit.deviceLinked&&!unit.balances.awaiting_preparation?`<label class="stock-check"><input type="checkbox" name="readyUnitIds" value="${unit.id}" ${unit.ready?'checked':''} aria-label="Ready: ${safe(unit.serialNumber||unit.assetTag||unit.id.slice(0,8))}">Ready</label>`:unit.ready?'Ready':'—'}</td></tr>`).join('');
+    const labels=stockReceiptLabels(detail.receipts);
+    const units=item.units.map(unit=>{
+      const reference=labels.get(unit.id);
+      const selectable=canEdit()&&unit.held&&!unit.deviceLinked&&!unit.balances.awaiting_preparation;
+      const ready=selectable
+        ?`<label class="stock-check"><input type="checkbox" name="readyUnitIds" value="${unit.id}" ${unit.ready?'checked':''} aria-label="Ready: ${safe(stockUnitLabel(unit,labels))}">Ready${reference?': '+safe(reference):''}</label>`
+        :unit.ready?'Ready':'—';
+      return `<tr><td>${safe(unit.serialNumber||'Not Recorded')}</td><td>${safe(unit.assetTag||'Not Recorded')}</td><td>${stockStateLabel(stockUnitState(unit))}${reference&&!selectable?'<div class="sub">'+safe(reference)+'</div>':''}</td><td>${ready}</td></tr>`;
+    }).join('');
     const registeredReady=individual?0:item.balances.readyToIssue-(item.quantityStateBalances.ready||0);
     const edit=`<form id="stock-readiness-form" class="aligned-record-form" data-stock-cancellable="true" data-id="${item.id}" data-version="${item.version}">${individual?stockTable(['Serial Number','Asset Tag','State','Confirmed Ready'],units,'No Individual Units Recorded'):''}
       <div class="staff-fields">${stockField('New Ready To Issue Total','readyQuantity','number',item.balances.readyToIssue,`required min="${registeredReady}" max="${individual?item.units.filter(unit=>!unit.deviceLinked&&(unit.ready||unit.balances.awaiting_checks===1)).length:item.balances.readyToIssue+(item.quantityStateBalances.awaiting_checks||0)}" step="1" ${individual?'readonly':''}`)}
@@ -194,7 +203,7 @@
     return `<section id="stock-item-details" class="stock-card-stack"><div class="section-heading"><div><h2 tabindex="-1">${safe(stockLabel(item))}</h2><p>Stock Item Details</p></div>${stockButton('Close Details','close-details')}</div>${stockMetrics(item.balances)}
       ${canEdit()&&config.canEditDevices()&&item.trackingMode==='quantity'&&['Desktop','Laptop','Server - Physical'].includes(item.category)&&(item.quantityStateBalances.ready||0)>0?'<div class="record-details-actions">'+stockButton('Brand New — Get From Stock','register-device',item.id)+'</div>':''}
       ${stockCard('Current Stock Details','Manufacturer and Model remain separate from purchasing Supplier provenance.',information.map(([label,value])=>`<div class="info-row"><label>${label}</label><b>${safe(value)}</b></div>`).join(''))}
-      ${stockCard(canEdit()?'Update Ready To Issue Quantity':'Read Only','Receipt checks preserve Physically Held. Returned equipment uses the preparation checks below.',canEdit()?edit:individual?stockTable(['Serial Number','Asset Tag','State','Ready'],units,'No Individual Units Recorded'):`<p class="sub">Minimum Stock Level: ${item.minimumStockLevel??'Not Configured'}</p>`)}${renderStockPreparation(item)}${window.caffootServiceDesk?.equipmentPanel('stockItem', item.id)||''}</section>`;
+      ${stockCard(canEdit()?'Update Ready To Issue Quantity':'Read Only','Receipt checks preserve Physically Held. Returned equipment uses the preparation checks below.',canEdit()?edit:individual?stockTable(['Serial Number','Asset Tag','State','Ready'],units,'No Individual Units Recorded'):`<p class="sub">Minimum Stock Level: ${item.minimumStockLevel??'Not Configured'}</p>`)}${renderStockPreparation(item,false,labels)}${window.caffootServiceDesk?.equipmentPanel('stockItem', item.id)||''}</section>`;
   }
   const stockReportSelectionLabels={held:'Physically Held',ready:'Ready To Issue',awaiting:'Awaiting Checks Or Preparation',issued:'Currently Issued',all:'All Stock',low:'Items Below Minimum',unregistered:'Unregistered Quantity Stock',registered:'Registered Canonical Devices',individual:'Individually Tracked IT Assets'};
   function renderStockInventory(){
@@ -272,7 +281,7 @@
   function renderStockAssignments(){
     const category=inventoryFilter?.category;
     const rows=[...issues.filter(issue=>issue.outstanding>0&&(!category||issue.specification.category===category)),...deviceAssignments.filter(issue=>!category||issue.category===category)];
-    return stockCard('Currently Issued','Outstanding assignments, each counted once.',stockTable(['Equipment','Recipient','Outstanding','Issued On'],rows.map(issue=>`<tr><td>${safe(issue.name)}</td><td>${safe(issue.recipientLabel)}</td><td>${issue.outstanding}</td><td>${stockDate(issue.issuedOn)}</td></tr>`).join(''),'No Outstanding Assignments'));
+    return stockCard('Currently Issued','Outstanding assignments, each counted once.',stockTable(['Equipment','Recipient','Outstanding','Issued On'],rows.map(issue=>`<tr><td>${safe(stockIssueName(issue))}</td><td>${safe(issue.recipientLabel)}</td><td>${issue.outstanding}</td><td>${stockDate(issue.issuedOn)}</td></tr>`).join(''),'No Outstanding Assignments'));
   }
   function stockMovementMatches(event){
     if(!movementFilter)return true;
@@ -320,8 +329,11 @@
   }
   function renderStockHistory(){
     const editable = canEdit() && config.suppliersEnabled();
-    const receiptRows=receipts.map(row=>`<tr id="stock-receipt-${row.id}" tabindex="-1">
-      ${editable ? `<td class="equipment-supplier-select"><input type="checkbox" data-select-receipt-supplier="${row.id}" aria-label="Select receipt ${row.id}"></td>` : ''}<td>${stockDate(row.date)}<div class="sub">${safe(row.actor)}</div></td><td class="stock-receipt-item">${safe(stockLabel({...row.specification,name:row.name}))}<div class="sub">${safe(stockSpecText(row.specification||{}))}</div></td><td>${receiptSupplierCell(row,editable)}</td><td>${row.quantity}</td><td>${row.ready??'Not Recorded'}</td><td>${row.awaiting??'Not Recorded'}</td><td><details><summary>Receipt Checks</summary><p>Items: ${stockCheckLabel(row.checks?.itemsChecked)}<br>Condition: ${stockCheckLabel(row.checks?.conditionChecked)}</p><p>${safe(row.notes||'No receipt notes recorded.')}</p>${(row.units||[]).map(unit=>`<p>Serial Number: ${safe(unit.serialNumber||"Not Recorded")}<br>Asset Tag: ${safe(unit.assetTag||"Not Recorded")}</p>`).join('')}<p class="sub">Recorded: ${safe(stockRecordedDate(row.recordedAt))}</p></details></td></tr>`).join('');
+    const receiptRows=receipts.map(row=>{
+      const reference=receiptLabels.get(row.units?.[0]?.id);
+      return `<tr id="stock-receipt-${row.id}" tabindex="-1">
+      ${editable ? `<td class="equipment-supplier-select"><input type="checkbox" data-select-receipt-supplier="${row.id}" aria-label="Select Receipt: ${safe(row.name)} · ${safe(stockDateText(row.date))}${reference?' · '+safe(reference):''}"></td>` : ''}<td>${stockDate(row.date)}<div class="sub">${safe(row.actor)}</div></td><td class="stock-receipt-item">${reference?'<div class="sub">'+safe(reference)+'</div>':''}${safe(stockLabel({...row.specification,name:row.name}))}<div class="sub">${safe(stockSpecText(row.specification||{}))}</div></td><td>${receiptSupplierCell(row,editable)}</td><td>${row.quantity}</td><td>${row.ready??'Not Recorded'}</td><td>${row.awaiting??'Not Recorded'}</td><td><details><summary>Receipt Checks</summary><p>Items: ${stockCheckLabel(row.checks?.itemsChecked)}<br>Condition: ${stockCheckLabel(row.checks?.conditionChecked)}</p><p>${safe(row.notes||'No receipt notes recorded.')}</p>${(row.units||[]).map(unit=>`<p>Serial Number: ${safe(unit.serialNumber||"Not Recorded")}<br>Asset Tag: ${safe(unit.assetTag||"Not Recorded")}</p>`).join('')}<p class="sub">Recorded: ${safe(stockRecordedDate(row.recordedAt))}</p></details></td></tr>`;
+    }).join('');
     const changed=changes.map(row=>`<tr><td>${stockDate(row.date)}<div class="sub">${safe(row.actor)}</div></td><td>${safe(stockLabel({...row.specification,name:row.name}))}<div class="sub">${safe(stockSpecText(row.specification||{}))}</div></td><td>${row.preparation?row.quantity+' Prepared':(row.readyBefore??'Not Recorded')+' → '+(row.readyAfter??'Not Recorded')}</td><td>${safe(row.reason||'No note recorded.')}<div class="sub">${row.preparation?safe(row.checks?.workingCheckLabel||'Cleaned / Working')+': '+stockCheckLabel(row.checks?.cleanedWorking)+(row.checks?.dataCheckLabel?' · '+safe(row.checks.dataCheckLabel)+': '+stockCheckLabel(row.checks.dataPreparationConfirmed):''):'Items: '+stockCheckLabel(row.checks?.itemsChecked)+' · Condition: '+stockCheckLabel(row.checks?.conditionChecked)}</div></td></tr>`).join('');
     return `<div class="stock-card-stack"><div class="section-heading"><h2 id="stock-receipts-heading" tabindex="-1">Stock Receipts</h2>
       ${editable ? '<button class="btn" type="button" data-stock-action="assign-receipt-supplier" disabled>Assign Supplier</button>' : ''}</div>
@@ -330,6 +342,7 @@
   function clearStock(){
     error='';issueDraft=null;report=null;inventoryFilter=null;movementFilter=null;
     correction=null;returnCorrection=null;correctionRequest++;clearTimeout(correctionTimer);
+    receiptLabels.clear();
     generation++;detailRequest++;items=[];receipts=[];changes=[];issues=[];deviceAssignments=[];registeredDevices=[];deviceChoices=[];reissueDevices=[];movements=[];stockContext={};selectedRegisteredId=null;detail=null;loaded=false;loading=initialReadPending;
   }
   async function stockRequest(path,payload){
@@ -384,6 +397,7 @@
       if(request!==generation||!canRead())return;
       // A retry must not replace an ordinary form begun after the read started.
       if(draftStarted())return;
+      receiptLabels=stockReceiptLabels(result.receipts);
       report=reportResult;reissueDevices=result.reissueDevices||[];items=result.items;receipts=result.receipts;changes=result.readinessChanges;issues=result.issues||[];deviceAssignments=result.deviceAssignments||[];registeredDevices=result.registeredDevices||[];deviceChoices=result.deviceChoices||[];movements=result.movements||[];loaded=true;error='';
       if(returnCorrection){returnCorrection.refreshRequired=false;returnCorrection.form.querySelector('[data-stock-feedback]').textContent='';}
       if(detail){
@@ -686,6 +700,24 @@
     selectStockTab(buttons[index].dataset.tab);
   });
     function stockStateLabel(state){return {ready:'Ready To Issue',awaiting_checks:'Awaiting Checks',awaiting_preparation:'Awaiting Preparation',issued:'Currently Issued',written_off:'Written Off',unrecorded:'Not Recorded As Stock'}[state]||'Not Physically Held';}
+  // Each individual receipt has one unit and an existing public Movement reference.
+  // Match the saved unit, never its position in a sorted or filtered list.
+  function stockReceiptLabels(rows=[]){
+    const labels=new Map();
+    for(const row of rows){
+      if(row.units?.length!==1||!Number.isSafeInteger(row.id)||row.id<1)continue;
+      const unit=row.units[0];
+      if(unit.id&&!unit.serialNumber&&!unit.assetTag)labels.set(unit.id,'Receipt (Movement '+row.id+')');
+    }
+    return labels;
+  }
+  function stockUnitLabel(unit,labels=receiptLabels){
+    return unit?.serialNumber||unit?.assetTag||labels.get(unit?.stockUnitId||unit?.id)||'Not Recorded';
+  }
+  function stockIssueName(issue){
+    if(!issue.stockUnitId||issue.deviceId||issue.deviceAssignmentId)return issue.name;
+    return issue.name+' · '+stockUnitLabel(issue.specification);
+  }
   function stockUnitState(unit){return ['written_off','issued','ready','awaiting_preparation','awaiting_checks'].find(state=>unit.balances[state]===1)||'';}
   function stockNote(label,name){return `<div class="record-form-field"><label for="stock-${stockFieldDomKey(name)}">${label}</label><textarea class="input" id="stock-${stockFieldDomKey(name)}" name="${name}" maxlength="2000"></textarea></div>`;}
   function stockWorkflowForm(id,title,description,content,summary,action,confirmation=''){
@@ -713,7 +745,7 @@
   function stockExistingIssueLabel(issue){
     const specification=issue.specification||{};
     const identity=[specification.serialNumber?'Serial '+specification.serialNumber:'',
-      specification.assetTag?'Asset '+specification.assetTag:''].filter(Boolean).join(' · ');
+      specification.assetTag?'Asset '+specification.assetTag:''].filter(Boolean).join(' · ')||receiptLabels.get(issue.stockUnitId);
     return issue.name+' · '+(identity?identity+' · ':'')+'Issue #'+issue.id+
       ' · '+issue.outstanding+' Outstanding · Issued '+issue.issuedOn;
   }
@@ -749,7 +781,7 @@
       throw Error('Select the individual equipment to issue from Ready stock.');
     // Keep the actual form so going back or changing theme retains every entered value.
     issueDraft={form,values:JSON.stringify([...new FormData(form)]),version:item.version};
-    const identity=units.map(unit=>`<div class="info-row"><label>Individual Unit</label><b>${safe([unit.serialNumber?'Serial Number: '+unit.serialNumber:'',unit.assetTag?'Asset Tag: '+unit.assetTag:''].filter(Boolean).join(' · ')||'Individual Unit '+unit.id)}</b></div>`).join('');
+    const identity=units.map(unit=>`<div class="info-row"><label>Individual Unit</label><b>${safe([unit.serialNumber?'Serial Number: '+unit.serialNumber:'',unit.assetTag?'Asset Tag: '+unit.assetTag:''].filter(Boolean).join(' · ')||stockUnitLabel(unit))}</b></div>`).join('');
     const summary=`<div class="info-row"><label>Equipment</label><b>${safe(stockLabel(item))} · ${safe(displayStockType(item.category))}</b></div>${identity}<div class="info-row"><label>Quantity</label><b>${quantity}</b></div><div class="info-row"><label>${form.elements.recipientKind.value==='staff'?'Staff Member':'Department'}</label><b>${safe(recipient.textContent)}</b></div>`;
     for(const section of form.children)section.hidden=true;
     const confirmation=document.createElement('section');
@@ -766,9 +798,13 @@
     }
     return [...issues.filter(issue=>issue.outstanding>0).map(issue=>({...issue,key:'stock:'+issue.id})),...deviceAssignments.map(issue=>({...issue,key:'device:'+issue.id}))];
   }
+  function stockReturnLabel(source){
+    if(source.unassignedDevice)return source.name;
+    return stockIssueName(source)+' · '+source.recipientLabel+' · '+source.outstanding+' Outstanding';
+  }
   function renderStockReturn(){
     if(!canEdit())return stockNotice('Read Only','IT Assets Edit is required to return equipment.');
-    const unassigned=stockContext.returnSource?.startsWith('unassigned-device:'),sources=stockReturnSources(),choices=sources.map(source=>[source.key,source.unassignedDevice?source.name:source.name+' · '+source.recipientLabel+' · '+source.outstanding+' Outstanding']);
+    const unassigned=stockContext.returnSource?.startsWith('unassigned-device:'),sources=stockReturnSources(),choices=sources.map(source=>[source.key,stockReturnLabel(source)]);
     const content=`${stockSelect(unassigned?'Device Being Returned':'Select Issued Equipment','returnSource',choices.length?choices:[['',unassigned?'Device No Longer Eligible':'No Outstanding Equipment']], unassigned?'required disabled':'required',stockContext.returnSource)}<div class="record-details-actions"><div id="stock-original-issue"></div><span id="stock-return-correction" hidden>${stockButton('Correct Movement','correct-return-movement')}</span></div><p class="formhint" id="stock-return-refresh" role="status"></p><div class="staff-fields">
       ${stockField('Date Returned','returnedOn','date',stockTodayIso(unassigned),'required')}${stockField('Quantity Returned','quantityReturned','number','1','required min="1" step="1"')}
       ${stockField('Cleaned &amp; Checked — Ready To Issue','readyReturnQuantity','number','0','required min="0" step="1"')}${stockField('Damaged — Write Off','writeOffReturnQuantity','number','0','required min="0" step="1"')}<p id="stock-return-distribution-error" class="full" data-validation-message role="alert" hidden></p></div>
@@ -780,7 +816,7 @@
   function renderStockWriteOff(){
     if(!canEdit())return stockNotice('Read Only','IT Assets Edit is required to write off equipment.');
     const choices=[...items.map(item=>['item:'+item.id,stockLabel(item)+' · Stock Item']),
-      ...issues.filter(issue=>!issue.deviceAssignmentId&&issue.outstanding>0).map(issue=>['issue:'+issue.id,issue.name+' · Issued To '+issue.recipientLabel+' · '+issue.outstanding+' Outstanding']),
+      ...issues.filter(issue=>!issue.deviceAssignmentId&&issue.outstanding>0).map(issue=>['issue:'+issue.id,stockIssueName(issue)+' · Issued To '+issue.recipientLabel+' · '+issue.outstanding+' Outstanding']),
       ...(config.canEditDevices()?deviceChoices.filter(device=>!device.states.written_off).map(device=>['device:'+device.deviceId,device.name+' · Existing Device']):[])];
     const selected=stockContext.deviceId?'device:'+stockContext.deviceId:stockContext.issueEntryId?'issue:'+stockContext.issueEntryId:stockContext.stockItemId?'item:'+stockContext.stockItemId:null;
     const content=`${stockSelect('Equipment To Write Off','writeOffTarget',choices.length?choices:[['','No Eligible Equipment']], 'required',selected)}<div class="staff-fields">${stockSelect('Current State','writeOffState',[['','Select Equipment']],'required')}
@@ -797,12 +833,12 @@
     if(['Monitor','Keyboard','Mouse','Docking Station'].includes(item.category))return {dataConfirmationRequired:false,dataCheckLabel:'',workingCheckLabel:'Cleaned And Checked Working'};
     return {dataConfirmationRequired:true,dataCheckLabel:'Applicable Preparation Completed, Including Data Clearing Where Needed',workingCheckLabel:'Working And Condition Checked'};
   }
-  function renderStockPreparation(item,registered=false){
+  function renderStockPreparation(item,registered=false,labels=receiptLabels){
     const units=registered?[]:item.units.filter(unit=>unit.balances.awaiting_preparation===1&&!unit.deviceLinked);
     const available=registered?(item.states.awaiting_preparation||0):item.trackingMode==='quantity'?(item.quantityStateBalances.awaiting_preparation||0):units.length;
     if(!available||!(registered?canEditRegisteredStock():canEdit()))return '';
     const requirements=stockPreparationRequirement(item,registered),individual=registered||item.trackingMode==='individual';
-    const picks=!registered&&individual?units.map(unit=>`<label class="stock-check"><input type="checkbox" name="prepareUnitIds" value="${safe(unit.id)}">${safe(unit.serialNumber||unit.assetTag||'Individual Unit '+unit.id.slice(0,8))}</label>`).join(''):'';
+    const picks=!registered&&individual?units.map(unit=>`<label class="stock-check"><input type="checkbox" name="prepareUnitIds" value="${safe(unit.id)}">${safe(stockUnitLabel(unit,labels))}</label>`).join(''):'';
     const form=`<form id="stock-preparation-form" class="aligned-record-form" data-stock-cancellable="true" data-id="${safe(registered?item.stockUnitId:item.id)}" data-registered="${registered}" data-version="${safe(item.version)}" data-available="${available}">
       <p class="formhint">${available} Awaiting Preparation. Confirm only the equipment actually checked.</p>${picks}<div class="staff-fields">${stockField('Quantity Newly Checked &amp; Ready','prepareQuantity','number',registered?'1':individual?'0':'1',`required min="1" max="${available}" step="1" ${individual?'readonly':''}`)}${stockField('Date Checked','checkedOn','date',stockTodayIso(),'required')}</div>
       <label class="stock-check"><input type="checkbox" name="cleanedWorking" required>${safe(requirements.workingCheckLabel)}</label>${requirements.dataConfirmationRequired?'<label class="stock-check"><input type="checkbox" name="dataPreparationConfirmed" required>'+safe(requirements.dataCheckLabel)+'</label>':''}
@@ -818,14 +854,17 @@
   }
   function renderStockMovements(){
     const labels={received:'Received',issued:'Issued',reassigned:'Reassigned',returned:'Returned',readiness_changed:'Readiness Changed',written_off:'Written Off',registered:'Registered',corrected:'Corrected'};
-    const rows=movements.filter(stockMovementMatches).map(event=>`<tr data-movement-entry="${event.entryId}"><td>${stockDate(event.date)}<div class="sub">${safe(event.actor)}</div><div class="sub">Movement ${event.id} · Entry ${event.entryId}</div></td><td>${safe(event.name)}</td><td>${labels[event.kind]||safe(event.kind)}</td><td>${event.kind==='corrected'?`${event.previousQuantity} → ${event.correctedQuantity}<div class="sub">Original Entry ${event.correctsEntryId}</div>`:`${event.quantity}<div class="sub">Effective: ${event.effectiveQuantity}</div>`}</td><td>${safe(event.recipientLabel||'—')}</td><td>${safe(stockStateLabel(event.fromState))} → ${safe(stockStateLabel(event.toState))}</td><td>${safe(event.reason||event.note||'—')}<details><summary>Movement Details</summary><p>Recorded: ${safe(stockRecordedDate(event.recordedAt))}</p>${event.sourceIssueEntryId?`<p>Original Issue: ${event.sourceIssueEntryId}</p>`:''}${event.physicalReturnConfirmed?'<p>Physical Return Confirmed. No recorded issue or current assignment was closed.</p>':''}${event.checks?`<p>${Object.entries(event.checks).filter(([name,value])=>typeof value==='boolean'&&!(name==='dataPreparationConfirmed'&&event.checks.dataCheckLabel==='')).map(([name,value])=>`${safe({itemsChecked:'Items Checked',conditionChecked:'Condition Checked',cleanedWorking:event.checks.workingCheckLabel||'Cleaned And Checked Working',dataPreparationConfirmed:event.checks.dataCheckLabel||'Data Wiped / Reset'}[name]||name)}: ${stockCheckLabel(value)}`).join('<br>')}</p>`:''}${event.supplier?'<p>Supplier: '+safe(event.supplier)+'</p>':''}</details></td><td>${canEdit()&&event.canCorrect?stockButton('Correct Movement','correct-movement',event.entryId):'<span class="sub">'+(canEdit()?'No Quantity Correction':'Read Only')+'</span>'}</td></tr>`).join('');
+    const rows=movements.filter(stockMovementMatches).map(event=>`<tr data-movement-entry="${event.entryId}"><td>${stockDate(event.date)}<div class="sub">${safe(event.actor)}</div><div class="sub">Movement ${event.id} · Entry ${event.entryId}</div></td><td>${safe(event.name)}${event.kind!=='received'&&receiptLabels.has(event.stockUnitId)?'<div class="sub">'+safe(receiptLabels.get(event.stockUnitId))+'</div>':''}</td><td>${labels[event.kind]||safe(event.kind)}</td><td>${event.kind==='corrected'?`${event.previousQuantity} → ${event.correctedQuantity}<div class="sub">Original Entry ${event.correctsEntryId}</div>`:`${event.quantity}<div class="sub">Effective: ${event.effectiveQuantity}</div>`}</td><td>${safe(event.recipientLabel||'—')}</td><td>${safe(stockStateLabel(event.fromState))} → ${safe(stockStateLabel(event.toState))}</td><td>${safe(event.reason||event.note||'—')}<details><summary>Movement Details</summary><p>Recorded: ${safe(stockRecordedDate(event.recordedAt))}</p>${event.sourceIssueEntryId?`<p>Original Issue: ${event.sourceIssueEntryId}</p>`:''}${event.physicalReturnConfirmed?'<p>Physical Return Confirmed. No recorded issue or current assignment was closed.</p>':''}${event.checks?`<p>${Object.entries(event.checks).filter(([name,value])=>typeof value==='boolean'&&!(name==='dataPreparationConfirmed'&&event.checks.dataCheckLabel==='')).map(([name,value])=>`${safe({itemsChecked:'Items Checked',conditionChecked:'Condition Checked',cleanedWorking:event.checks.workingCheckLabel||'Cleaned And Checked Working',dataPreparationConfirmed:event.checks.dataCheckLabel||'Data Wiped / Reset'}[name]||name)}: ${stockCheckLabel(value)}`).join('<br>')}</p>`:''}${event.supplier?'<p>Supplier: '+safe(event.supplier)+'</p>':''}</details></td><td>${canEdit()&&event.canCorrect?stockButton('Correct Movement','correct-movement',event.entryId):'<span class="sub">'+(canEdit()?'No Quantity Correction':'Read Only')+'</span>'}</td></tr>`).join('');
     return `<div class="stock-card-stack">${correction&&canEdit()?renderStockCorrection():''}${movementFilter?`<div class="section-heading"><p class="sub">Dashboard movement selection${movementFilter.entryId?' · Entry '+movementFilter.entryId:' · '+movementFilter.start+' – '+movementFilter.end+(movementFilter.kind?' · Written Off':'')}.</p>${stockButton('Clear Dashboard Filters','clear-report-filters')}</div>`:''}<h2>Stock Movement History</h2><p class="sub">Original quantities and effective quantities are shown separately. Corrections retain the original reference, reason, actor and date. Each entry in a multi-entry movement is selected separately.</p><div class="card stock-movement-table">${stockTable(['Date / Actor / Reference','Equipment','Movement','Original / Effective Quantity','Original Holder','State Change','Reason / Note','Actions'],rows,'No Recorded Stock Movements')}</div></div>`;
   }
   function renderStockCorrection(){
     const selected=correction;
     const proposed=selected.draftQuantity??String(selected.effectiveQuantity),reason=selected.draftReason||'';
     const kind={received:'Received',issued:'Issued',returned:'Returned',written_off:'Written Off'}[selected.kind];
-    const details=[['Original Movement',`${selected.movementId} · Entry ${selected.entryId} · ${kind}`],['Equipment',selected.name],['Original Recorded Quantity',selected.originalQuantity],['Current Effective Quantity',selected.effectiveQuantity],['Recorded By',selected.actor],['Movement Date',stockDateText(selected.date)],['Recorded At',stockRecordedDate(selected.recordedAt)],['Supplier / Source',selected.supplier||'Not Recorded'],['Original Recipient',selected.recipientLabel||'Not Applicable'],['Original Issue',selected.sourceIssueEntryId||'Not Applicable'],['Individual Unit / Device',selected.deviceId||selected.stockUnitId||'Quantity-Based Stock']];
+    const unit=selected.deviceId||selected.stockUnitId
+      ?stockUnitLabel(selected.specification)
+      :'Quantity-Based Stock';
+    const details=[['Original Movement',`${selected.movementId} · Entry ${selected.entryId} · ${kind}`],['Equipment',selected.name],['Original Recorded Quantity',selected.originalQuantity],['Current Effective Quantity',selected.effectiveQuantity],['Recorded By',selected.actor],['Movement Date',stockDateText(selected.date)],['Recorded At',stockRecordedDate(selected.recordedAt)],['Supplier / Source',selected.supplier||'Not Recorded'],['Original Recipient',selected.recipientLabel||'Not Applicable'],['Original Issue',selected.sourceIssueEntryId||'Not Applicable'],['Individual Unit / Device',unit]];
     const original=details.map(([label,value])=>`<div class="info-row"><label>${label}</label><b>${safe(value)}</b></div>`).join('');
     const history=selected.history.length?`<ol class="stock-correction-history">${selected.history.map(row=>`<li><h4>Previous → Corrected: ${row.previousQuantity} → ${row.correctedQuantity}</h4><p>${safe(row.reason)}</p><p class="sub">${safe(row.actor)} · ${safe(stockRecordedDate(row.recordedAt))} · Correction ${row.id}</p></li>`).join('')}</ol>`:stockNotice('No Corrections Recorded','Corrections to this original entry will appear here.');
     return `<section id="stock-correction-details" class="stock-card-stack"><h2 tabindex="-1">Correct Stock Movement</h2><form id="stock-correction-form" class="aligned-record-form" data-stock-cancellable="true"><div class="staff-main-grid"><div class="stock-card-stack">${stockCard('Original Movement Details','Correcting the quantity keeps the original movement, its supplier details and all later records.',original)}${stockCard('Correction Details','Enter the corrected total for this original entry, rather than the difference.',`<div class="staff-fields">${stockField('Corrected Quantity','correctedQuantity','number',proposed,'required min="1" max="9007199254740991" step="1"')}</div><div class="record-form-field"><label for="stock-correction-reason">Reason For Correction (Required)</label><textarea class="input" id="stock-correction-reason" name="correctionReason" required maxlength="2000">${safe(reason)}</textarea></div>`)}<p class="formhint" data-stock-feedback role="alert"></p></div><aside class="staff-side-stack">${stockCard('Stock Impact Before Saving','Calculated by the server against the complete movement history.',`<div id="stock-correction-impact">${renderCorrectionImpact(selected.before,selected.preview?.after)}</div><p id="stock-correction-validation" class="stock-correction-validation" role="status" aria-live="polite">${safe(selected.preview?.message||'Enter a changed quantity and a reason to check this correction.')}</p>`)}</aside></div><div class="stock-form-actions">${stockButton('Cancel','cancel-correction')}<button class="btn btn-primary" type="submit" disabled>Save Correction</button></div></form>${stockCard('Correction History','Every correction remains linked to the original entry.',history)}</section>`;
@@ -843,7 +882,7 @@
     if(!rendered||!returnCorrection)return;
     const form=returnCorrection.form,selected=form.elements.returnSource.value,sources=stockReturnSources();
     const eligible=sources.some(source=>source.key===selected);
-    form.elements.returnSource.innerHTML='<option value="">Select Eligible Equipment</option>'+sources.map(source=>`<option value="${safe(source.key)}">${safe(source.name+' · '+source.recipientLabel+' · '+source.outstanding+' Outstanding')}</option>`).join('');
+    form.elements.returnSource.innerHTML='<option value="">Select Eligible Equipment</option>'+sources.map(source=>`<option value="${safe(source.key)}">${safe(stockReturnLabel(source))}</option>`).join('');
     form.elements.returnSource.value=eligible?selected:'';
     // Keep entered quantities visible for review, even when they are no longer valid.
     form.dataset.selected=form.elements.returnSource.value;
@@ -1056,7 +1095,7 @@
       newFields.hidden=existing;newFields.disabled=existing;
       if(existingFields){existingFields.hidden=!existing;existingFields.disabled=!existing;}
       const item=items.find(item=>item.id===issue.elements.issueItem.value),ready=stockIssueReady(item),individual=item?.trackingMode==='individual';
-      if(issue.dataset.selected!==item?.id){issue.dataset.selected=item?.id||'';issue.querySelector('#stock-issue-unit-choices').innerHTML=individual?item.units.filter(unit=>unit.ready&&!unit.deviceLinked).map(unit=>`<label class="stock-check"><input type="checkbox" name="issueUnitIds" value="${safe(unit.id)}">${safe(unit.serialNumber||unit.assetTag||'Individual Unit '+unit.id.slice(0,8))}</label>`).join(''):'';}
+      if(issue.dataset.selected!==item?.id){issue.dataset.selected=item?.id||'';issue.querySelector('#stock-issue-unit-choices').innerHTML=individual?item.units.filter(unit=>unit.ready&&!unit.deviceLinked).map(unit=>`<label class="stock-check"><input type="checkbox" name="issueUnitIds" value="${safe(unit.id)}">${safe(stockUnitLabel(unit))}</label>`).join(''):'';}
       if(individual)issue.elements.issueQuantity.value=String(issue.querySelectorAll('[name="issueUnitIds"]:checked').length);
       const quantityField=issue.elements.issueQuantity,quantityError=issue.querySelector('#stock-issue-quantity-error');
       quantityField.readOnly=individual;quantityField.max=String(ready);
@@ -1089,7 +1128,7 @@
       returned.elements.readyReturnQuantity.max=String(quantity);returned.elements.writeOffReturnQuantity.max=String(quantity);
       returned.querySelector('[data-stock-wipe]').hidden=!requirements.dataConfirmationRequired;returned.elements.dataPreparationConfirmed.disabled=unassigned||!requirements.dataConfirmationRequired;returned.querySelector('[data-stock-working-label]').textContent=requirements.workingCheckLabel;returned.querySelector('[data-stock-data-label]').textContent=requirements.dataCheckLabel;
       returned.elements.writeOffReason.closest('.record-form-field').hidden=written===0;returned.elements.writeOffReason.required=written>0;
-      returned.querySelector('#stock-original-issue').textContent=unassigned?`${source.name} · This does not close an existing issue or assignment.`:source?`${source.name} · ${source.recipientLabel} · Issued ${source.issuedOn} · ${source.outstanding} Outstanding`:'Select the issued equipment you are returning.';
+      returned.querySelector('#stock-original-issue').textContent=unassigned?`${source.name} · This does not close an existing issue or assignment.`:source?`${stockIssueName(source)} · ${source.recipientLabel} · Issued ${source.issuedOn} · ${source.outstanding} Outstanding`:'Select the issued equipment you are returning.';
       returned.querySelector('#stock-return-correction').hidden=!stockReturnCorrectionEntry(source)||!!returnCorrection?.refreshRequired;
       returned.querySelector('[data-stock-preparation-note]').textContent=unassigned?'This physical return records Awaiting Preparation only. Confirm the applicable checks later in Stock Inventory.':source?.category==='Printer'?'Clear stored documents, credentials and user data where applicable; a factory reset is not always required.':'Confirm the applicable preparation requirements before returned equipment becomes Ready.';
       const distributionError=returned.querySelector('#stock-return-distribution-error');
@@ -1121,12 +1160,12 @@
       const state=writeoff.elements.writeOffState.value,individual=kind==='issue'?!!item?.stockUnitId:kind!=='item'||item?.trackingMode==='individual';
       const units=kind==='item'&&individual?item.units.filter(unit=>!unit.deviceLinked&&unit.balances[state]===1):[];
       const unitKey=writeoff.elements.writeOffTarget.value+'|'+state;
-      if(writeoff.dataset.unitSelection!==unitKey){writeoff.dataset.unitSelection=unitKey;writeoff.querySelector('#stock-writeoff-unit-choices').innerHTML=units.map(unit=>`<label class="stock-check"><input type="checkbox" name="writeOffUnitIds" value="${safe(unit.id)}">${safe(unit.serialNumber||unit.assetTag||'Individual Unit '+unit.id.slice(0,8))}</label>`).join('');}
+      if(writeoff.dataset.unitSelection!==unitKey){writeoff.dataset.unitSelection=unitKey;writeoff.querySelector('#stock-writeoff-unit-choices').innerHTML=units.map(unit=>`<label class="stock-check"><input type="checkbox" name="writeOffUnitIds" value="${safe(unit.id)}">${safe(stockUnitLabel(unit))}</label>`).join('');}
       if(individual)writeoff.elements.writeOffQuantity.value=String(kind==='item'?writeoff.querySelectorAll('[name="writeOffUnitIds"]:checked').length:1);
       writeoff.elements.writeOffQuantity.readOnly=individual;
       const available=state==='unrecorded'?1:states[state]||0,quantity=Number(writeoff.elements.writeOffQuantity.value),valid=!!item&&Number.isSafeInteger(quantity)&&quantity>0&&quantity<=available;
       writeoff.elements.writeOffQuantity.max=String(available);
-      writeoff.querySelector('#stock-writeoff-summary').textContent=item?`${item.name||stockLabel(item)} · ${available} In Selected State. ${state==='issued'||state==='unrecorded'?'This does not record a return or add stock.':'Writing off removes the selected quantity from Physically Held.'}`:'Select equipment to write off.';
+      writeoff.querySelector('#stock-writeoff-summary').textContent=item?`${kind==='issue'?stockIssueName(item):item.name||stockLabel(item)} · ${available} In Selected State. ${state==='issued'||state==='unrecorded'?'This does not record a return or add stock.':'Writing off removes the selected quantity from Physically Held.'}`:'Select equipment to write off.';
       writeoff.querySelector('[type="submit"]').disabled=!valid||!writeoff.elements.writeOffReason.value.trim();
     }
     const preparation=document.getElementById('stock-preparation-form');

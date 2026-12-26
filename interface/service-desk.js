@@ -192,7 +192,7 @@ window.caffootServiceDesk = (() => {
 
     function ticketEquipmentHeading(ticket) {
         if (ticket.ticketKind === 'general') return 'General IT Request';
-        const name = ticket.equipmentLabel || ticket.equipmentId;
+        const name = ticket.equipmentLabel || 'Not Recorded';
         const type = ticket.equipmentKind !== 'device' && ticketEquipmentType(ticket);
         return type ? name + ' — ' + type : name;
     }
@@ -1364,7 +1364,7 @@ window.caffootServiceDesk = (() => {
             </dl><div data-ticket-classification></div></section>
           ${ticket.ticketKind === 'general' ? `<section class="device-review-panel"><h3>General IT Request</h3>
             <dl class="device-review-facts">${ticketFact('Requester', ticket.employee)}${ticketFact('Ticket Audience', 'Requester and authorised Service Desk users')}</dl></section>` : `          <section class="device-review-panel"><h3>Equipment &amp; Requester</h3><p>This ticket stays linked to its canonical Device / IT Asset.</p>
-            <dl class="device-review-facts">${ticketFact('Device / Asset', ticket.equipmentLabel || ticket.equipmentId)}
+            <dl class="device-review-facts">${ticketFact('Device / Asset', ticket.equipmentLabel || 'Not Recorded')}
               ${ticket.equipmentKind !== 'device' ? ticketFact('Equipment Type', ticketEquipmentType(ticket) || 'Not Recorded') : ''}${ticketFact('Requester', ticket.employee || ticket.author)}${ticketFact('Equipment Record', 'Linked To IT Inventory')}
               ${ticketFact('Ticket Audience', 'Derived from verified equipment assignment')}</dl></section>
 `}
@@ -1389,7 +1389,7 @@ window.caffootServiceDesk = (() => {
             </dl></section>
           ${ticket.ticketKind === 'general' ? `<section class="device-review-panel"><h3>General IT Request</h3>
             <p>Visible to you and authorised Service Desk users.</p></section>` : `          <section class="device-review-panel"><h3>Linked Equipment</h3><p>Each ticket remains linked to its original Device or IT Asset.</p>
-            <dl class="device-review-facts">${ticketFact('Device / Asset', ticket.equipmentLabel || ticket.equipmentId)}
+            <dl class="device-review-facts">${ticketFact('Device / Asset', ticket.equipmentLabel || 'Not Recorded')}
               ${ticketFact('Assignment', scope === 'personal' ? 'Assigned To Me' : 'Shared With My Department')}
               ${ticketFact('Equipment Type', ticket.equipmentKind === 'device' ? ticket.equipmentType || '—' : ticketEquipmentType(ticket) || 'Not Recorded')}${ticketFact('Last Updated', ticketDate(ticket.updatedAt))}
             </dl></section>

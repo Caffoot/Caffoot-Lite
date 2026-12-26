@@ -57,10 +57,10 @@ An **Active**, **Maintenance** or **Retired** Device status describes its operat
 ## Issue Equipment
 
 1. Open **Issue Equipment**. In **Ready Equipment**, select the stock item. Read **Ready To Issue For This Item**: it is the selected item's actual available quantity for this workflow.
-2. For quantity stock, enter a positive whole **Quantity To Issue** within that balance. For individual stock, select each actual unit; the quantity follows the selection. Serial numbers and asset tags may be absent without losing individual identity.
+2. For quantity stock, enter a positive whole **Quantity To Issue** within that balance. For individual stock, select each actual unit by its serial number or asset tag. The quantity follows the selection. If both are missing, [match the receipt reference](IT-Assets-Stock-Intake.md#check-history-and-resolve-mistakes) to the equipment first. Stop if you cannot identify the unit.
 3. Set **Assign To** to **Staff Member** or **Department**. Use **Find A Recipient**, then select the actual name in **Staff Member Or Department**. Only active Staff Members and unarchived Departments can receive new equipment. Check similarly named recipients carefully.
 4. Enter **Date Issued** and an optional **Issue Note**, then choose **Issue Equipment**. This opens **Confirm Issue Equipment**; it does not record stock yet.
-5. Check the equipment, quantity and actual Staff Member or Department name. For individually tracked equipment, check the selected units, including serial numbers and asset tags where recorded.
+5. Check the equipment, quantity and actual Staff Member or Department name. For individually tracked equipment, compare each serial number, asset tag or receipt reference with your selection. For example, **Receipt (Movement 2)** refers to the original delivery even after a return.
 6. Choose **Back To Edit** to correct anything. Your selected equipment, quantity, recipient, date and note are retained. Choose **Issue Equipment** again to review the revised details.
 7. Choose **Confirm Issue** to save. Wait for the result; the buttons are unavailable while saving. On success, the application shows the updated stock view and an equipment-issued message. Check the changed balances and the original recipient in **Movement History**. A rejected save keeps your entries and explains the problem. If stock has changed, reload and review live availability before trying again. If the connection fails, retrying the same confirmation protects against recording it twice.
 
@@ -97,7 +97,7 @@ The Department holds one shared allocation of eight. Its ten Staff Members do no
 
 ## Return Equipment
 
-1. Open **Return Equipment**. In **Select Issued Equipment**, select the original outstanding issue. Check its original issue date, recipient and outstanding quantity. An authorised **Return Equipment** link on Staff/Department equipment preselects that issue.
+1. Open **Return Equipment**. In **Select Issued Equipment**, select the original outstanding issue. Check its original issue date, recipient and outstanding quantity. When the same person or Department has several identical units, check the marking or receipt reference as well. An authorised **Return Equipment** link on Staff/Department equipment preselects that issue.
 2. Enter **Date Returned** and **Quantity Returned**. Return only what has physically come back. The remainder stays assigned to the original recipient.
 3. Enter the returned quantity which is **Cleaned & Checked** (marked **Ready To Issue**) and the quantity **Damaged** (marked **Write Off**). The summary calculates **Awaiting Preparation = Returned − Ready − Written Off**; you cannot edit that calculated balance.
 4. Complete the applicable preparation confirmations below before making any returned quantity Ready. Enter a **Damaged / Write-Off Reason** whenever damaged stock is written off. Add a **Return Note** if helpful.
@@ -177,7 +177,7 @@ For a managed laptop, use the original issue. In the November example Alex retur
 In **Stock Inventory**, choose the item's **View / Update**, then **Prepare Returned Equipment**. For a returned managed Device, use **View / Update** under **Registered Devices In Stock History**.
 
 1. Find the actual returned equipment and open **View / Update**.
-2. In **Prepare Returned Equipment**, enter **Quantity Newly Checked & Ready**, or select the actual individual units. A registered Device has a fixed quantity of one.
+2. In **Prepare Returned Equipment**, enter **Quantity Newly Checked & Ready**, or select the actual individual units using the same markings or receipt references as on return. A registered Device has a fixed quantity of one.
 3. Enter **Date Checked** and complete only the preparation confirmations for work actually done, using the table below.
 4. Add an optional **Preparation Note**, then choose **Mark Ready To Issue**.
 5. Check that Ready increases and Awaiting Preparation reduces by the same amount. Physically Held stays the same. Unprepared equipment remains held and unavailable. This records a preparation event, not another receipt.
@@ -206,7 +206,7 @@ If you leave a changed preparation form before saving, choose **Keep Editing** t
 ## Write Off Equipment
 
 1. Open **Write Off**, or choose **Write Off** beside the relevant stock item or registered Device. Confirm that this is unusable or missing equipment rather than a typing error in an earlier movement.
-2. Select **Equipment To Write Off** and the actual **Current State**. For quantity stock, enter the whole quantity from that state. For held individual stock, select each actual unit.
+2. Select **Equipment To Write Off** and the actual **Current State**. For quantity stock, enter the whole quantity from that state. For held individual stock, select each actual unit. Check the marking or receipt reference before writing off held or issued equipment.
 3. Enter **Quantity To Write Off**, **Date Written Off**, a mandatory **Write-Off Reason** and any optional **Write-Off Note**. The quantity must fit the selected state; an individually identified unit or Device remains one unit.
 4. Review **Selected Equipment**, then choose **Record Write Off**. Check the resulting stock and movement history. **Cancel** or a rejected save does not write off equipment. If you switch tabs or leave with a changed write-off draft, choose **Keep Editing** or **Discard Changes**. No stock leaves its saved state unless **Record Write Off** succeeds.
 

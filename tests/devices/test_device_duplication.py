@@ -448,6 +448,21 @@ class DeviceDuplicationTests(unittest.TestCase):
         self.assertEqual(self.preview()['sourceFingerprint'], preview['sourceFingerprint'])
         self.assertEqual(len(self.save(payload)['deviceIds']), 1)
 
+    def test_all_server_roles_copy_independently_from_software_and_licences(self):
+        from backend.ticket_software import SERVICES
+        from backend.device_duplication import copied_detail_fields
+        self.assertEqual(len(SERVICES), 25)
+        for kind in ('Server - Physical', 'Server - Virtual'):
+            for key in SERVICES:
+                details = {key: True, 'windowsLicence': 'Source only', 'catalogSoftware_adguard_home': False}
+                source = dict(type=kind, typeDetails=details, catalogSoftware_adguard_home=True)
+                self.assertEqual(copied_detail_fields(source, {}), {key: True, 'catalogSoftware_adguard_home': False})
+        state = dict(serverFunctions=[dict(key='local', label='Mail Server', archived=True)],
+                     installedSoftware=[dict(key='localTool', label='Pi hole', deviceTypes=['Server - Virtual'])])
+        source = dict(type='Server - Physical', typeDetails=dict(serverService_Mail=True, local=True,
+                      catalogSoftware_pi_hole=True, localTool=True, catalogSoftware_iis=True))
+        self.assertEqual(copied_detail_fields(source, state), {'catalogSoftware_iis': True})
+
     def test_server_service_archive_respects_recorded_selections(self):
         # Older Devices also stored choices directly on the record.
         self.device('source', type='Server - Physical', DNS=True, typeDetails={'DHCP': False})
