@@ -153,6 +153,14 @@ class DeviceTests(unittest.TestCase):
                 self.reject_unchanged(ValueError, save_inventory_setting, self.database, self.owner, field,
                                       [dict(saved[0], archived=False), *saved[1:]])
 
+    def test_software_names_reserve_the_generated_key_before_and_after_rename(self):
+        original = dict(key='catalogSoftware_google_chrome', label='Edited Browser')
+        save_inventory_setting(self.database, self.owner, 'installedSoftware', [original])
+        for label in (' Google-Chrome ', 'EDITED_BROWSER', 'edited.browser'):
+            proposed = [original, dict(key='customSoftware_extra', label=label)]
+            self.reject_unchanged(ValueError, save_inventory_setting, self.database, self.owner,
+                                  'installedSoftware', proposed, reviewed=True, expected=[original])
+
     def test_device_save_rechecks_archives_and_keeps_the_reservation_for_retry(self):
         record = self.device()
         revision = self.reserve(record['id'])

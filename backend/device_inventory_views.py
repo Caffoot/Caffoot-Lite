@@ -1,11 +1,9 @@
 """Store personal filter choices and resolve them against current authorised options."""
 import json
-import re
 import unicodedata
 import uuid
-from pathlib import Path
 
-from .device_duplication import SERVICE_KEYS
+from .ticket_software import CATALOGUE, available_defaults
 from .inventory import SETTINGS, reconstruct_inventory
 from .inventory_completeness import is_retired_device, meaningful_location
 from .inventory_projection import project_inventory_response
@@ -113,15 +111,12 @@ def current_view_options(connection,actor):
             if key=='mountType':
                 value='On A Shelf' if value=='Tabletop / Shelf Mounted' and device.get('rackShelfAccessoryId') else {'Desktop':'Free Standing','Under-Desk Mounted':'Under A Desk','Shelf Mounted':'On A Shelf','Tower / Floor Standing':'Floor Standing'}.get(value,value)
             options[key].add(str(value or '').strip() or 'Not Recorded')
-    catalogue=json.loads((Path(__file__).resolve().parents[1]/'interface/installed-software-catalogue.json').read_text())
+    catalogue = CATALOGUE
     software=settings.get('installedSoftware',[]);services=settings.get('serverFunctions',[])
     options['service'].update(key for device in devices for key,value in (device.get('typeDetails') or {}).items() if value is True and key in catalogue['legacyLabels'])
     options['service'].update(row['key'] for row in software+services if not row.get('archived'))
-    options['service'].update(SERVICE_KEYS-{row['key'] for row in services})
-    overrides={row['key'] for row in software};labels={str(row.get('label','')).casefold() for row in software}
-    for row in catalogue['suggestions']:
-        key='catalogSoftware_'+re.sub(r'[^a-z0-9]+','_',row['name'].lower()).strip('_')
-        if key not in overrides and row['name'].casefold() not in labels:options['service'].add(key)
+    options['service'].update(available_defaults(services, False))
+    options['service'].update(available_defaults(software, True))
     return options,projected
 
 
