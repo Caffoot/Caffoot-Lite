@@ -60,14 +60,17 @@ async function checkDeviceSuggestions(page) {
       const software={key:'customSoftware_local',label:'Pi hole',deviceTypes:['Printer']};
       const service={key:'customServerFunction_mail',label:'Mail Server',archived:true};
       appState={...previous,installedSoftware:[software],serverFunctions:[service],
-        hardwareCatalogue:[{id:'local',type:'Switch',manufacturer:'MikroTik',model:''}],
+        hardwareCatalogue:[{id:'local',type:'Switch',manufacturer:'MikroTik',model:''},
+          {id:'customRouter',type:'Router',manufacturer:'DrayTek',model:'Training Router'}],
         hardwareSeedPreferences:{'maker:dell':{label:'Acer'},'model:["Laptop","Dell","Latitude 5450"]':{label:'Latitude 5440'}}};
       const hardware=getVisibleBuiltInHardwareSuggestions();
       return [getDeviceSoftwareSuggestions('Printer',{}).some(item=>item.key===software.key),
         !getAvailableSoftwareCatalogueEntries().some(item=>item.key==='catalogSoftware_pi_hole'),
         !getAvailableServerServiceFieldKeys().includes('serverService_Mail'),
         !catalogueNameInUse(service.label,service.key,'server service'),catalogueNameInUse('Pi-hole','','software'),
-        !hardware.Switch.MikroTik,hardware.Laptop.Acer.filter(name=>name==='Latitude 5440').length===1];
+        !hardware.Switch.MikroTik,hardware.Router.DrayTek?.length>0,
+        reservedHardwareChoice('Laptop','Acer','Latitude 5450'),reservedHardwareChoice('Laptop','Dell','Latitude 5440'),
+        hardware.Laptop.Acer.filter(name=>name==='Latitude 5440').length===1];
     }finally{appState=previous;}
   });
   assert.ok(local.every(Boolean),JSON.stringify(local));
