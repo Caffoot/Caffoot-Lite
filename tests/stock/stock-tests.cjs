@@ -295,6 +295,90 @@ async function checkStockReadinessFeedback({page,context,address}, individual=fa
   console.log('Stock readiness: rejection stayed linked to all controls after one check, then corrected submission saved one ready item.');
 }
 
+// Two identical receipts need distinct names even when neither unit has markings.
+async function checkUnmarkedUnits(page,stock,recipient) {
+  const tab=name=>page.locator('#stock-tab-'+name).click();
+  const model='Workshop Mouse';
+  const save=async selector=>{
+    const control=page.locator(selector+' [type=submit]');
+    const button=await control.elementHandle();
+    await control.click();
+    await button.waitForElementState('hidden');
+  };
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>switchTab('it-assets'));
+  await tab('receive');
+  await page.locator('#stock-category').selectOption('Mouse');
+  await page.locator('#stock-model').fill(model);
+  await page.locator('#stock-tracking-mode').selectOption('individual');
+  await save('#stock-receipt-form');
+  const item=(await stock()).items.find(row=>row.model===model);
+  await tab('receive');
+  await page.locator('[data-stock-action=mode-existing]').click();
+  await page.locator('#stock-existing').selectOption(item.id);
+  await save('#stock-receipt-form');
+  const data=await stock();
+  const receipts=data.receipts.filter(row=>row.stockItemId===item.id);
+  assert.equal(receipts.length,2);
+  const units=receipts.map(row=>{
+    const movement=data.movements.find(event=>event.id===row.id&&event.kind==='received');
+    assert.equal(movement.stockUnitId,row.units[0].id);
+    return {label:'Receipt (Movement '+row.id+')',id:movement.stockUnitId};
+  });
+  assert.notEqual(units[0].id,units[1].id);
+  const choose=async (form,selected,ready=false)=>{
+    const root=page.locator('#stock-'+form+'-form');
+    for(const unit of units){
+      const name=(ready?'Ready: ':'')+unit.label;
+      const checkbox=root.getByRole('checkbox',{name,exact:true});
+      assert.equal(await checkbox.inputValue(),unit.id);
+      assert.ok((await root.innerText()).includes(name));
+      assert.ok(!(await root.innerText()).includes(unit.id));
+      if(selected.includes(unit))await checkbox.press('Space');
+    }
+  };
+  await tab('inventory');
+  await page.getByRole('button',{name:model,exact:true}).click();
+  await choose('readiness',units,true);
+  for(const name of ['itemsChecked','conditionChecked'])await page.locator('#stock-readiness-form [name='+name+']').check();
+  await save('#stock-readiness-form');
+  await tab('issue');
+  await page.locator('#stock-issue-item').selectOption(item.id);
+  await page.locator('#stock-recipient-kind').selectOption('department');
+  await page.locator('#stock-recipient-id').selectOption(String(recipient.id));
+  await choose('issue',units);
+  await page.locator('#stock-issue-form [type=submit]').click();
+  const confirmation=page.locator('#stock-issue-confirmation');
+  for(const unit of units){
+    await confirmation.getByText(unit.label,{exact:true}).waitFor();
+    assert.ok(!(await confirmation.innerText()).includes(unit.id));
+  }
+  await save('#stock-issue-confirmation');
+  const issued=await stock();
+  for(const unit of units){
+    const issue=issued.issues.find(row=>row.stockUnitId===unit.id);
+    await tab('return');
+    const source=page.locator('#stock-return-source');
+    await source.selectOption('stock:'+issue.id);
+    assert.ok((await source.locator('option:checked').textContent()).includes(unit.label));
+    await save('#stock-return-form');
+  }
+  await page.getByRole('button',{name:model,exact:true}).click();
+  await choose('preparation',units);
+  await page.locator('#stock-preparation-form [name=cleanedWorking]').check();
+  await save('#stock-preparation-form');
+  await tab('writeoff');
+  await page.locator('#stock-write-off-target').selectOption('item:'+item.id);
+  await choose('writeoff',[units[0]]);
+  await page.locator('#stock-write-off-reason').fill('Damaged switch');
+  await save('#stock-writeoff-form');
+  const saved=(await stock()).items.find(row=>row.id===item.id);
+  assert.equal(saved.units.find(row=>row.id===units[0].id).balances.written_off,1);
+  assert.equal(saved.units.find(row=>row.id===units[1].id).ready,true);
+  console.log('Receipt references distinguished two unmarked units through confirmation, return, preparation and selective write-off.');
+}
+
 async function checkStock({page, context, address, python, tmp}) {
   const stockFixture=(id,action,extra)=>({
     root:'#stock-'+id+'-form.aligned-record-form',required:'.stock-form-actions',
@@ -649,6 +733,8 @@ async function checkStock({page, context, address, python, tmp}) {
   assert.ok(await page.locator('#stock-return-source').evaluate(el=>el===document.activeElement));
   assert.deepEqual(await stock(),beforeReload);
   console.log('Saved ordinary correction focuses reopened details; failed correction-return refresh focuses Reload Stock, explicit retry retains draft and rechecks eligibility without another write.');
+
+  await checkUnmarkedUnits(page,stock,recipient);
 
   // Receive one ready workstation and verify the actual stock-to-Device draft.
   await page.reload();
