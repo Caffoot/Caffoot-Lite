@@ -3355,6 +3355,7 @@ function hierarchyValidateTypes(subnets) {
             return renderInterfaceTemplate("device-management/source-models",[items.length,items.filter(item=>item.devices>0).length,items.filter(item=>item.sources.has('Custom')).length,rows,formatInventoryCount(items.length, 'model') + ' shown',options(makers),options(types,true),'',0,hidden]);
         }
         const builtInSoftwareSuggestions = installedSoftwareCatalogue.suggestions;
+        const softwareByKey=new Map(builtInSoftwareSuggestions.map(item=>[createBuiltInSoftwareCatalogueKey(item.name),item]));
         const builtInSoftwareEntries = builtInSoftwareSuggestions.map(item=>({
             key:createBuiltInSoftwareCatalogueKey(item.name),label:item.name,deviceTypes:item.types
         }));
@@ -6795,7 +6796,8 @@ function openIpModal(ip) {
             const status = deviceStatusLabel(recordedDeviceStatus(d));
             const detailRows = buildDeviceDetailRows(d, field);
             const activeFields = new Set(getDetailFieldsForDeviceType(d.type,isRecordedVirtualMachine(d),d.typeDetails||{}));
-            const suggestedSoftware=new Set(getDeviceSoftwareSuggestions(d.type,d.typeDetails||{}).map(item=>item.key));
+            const suggestedSoftware=new Set(getDeviceSoftwareSuggestions(d.type,{...d.typeDetails,
+                serverService_Hypervisor:deviceUsesCatalogueEntry(d,'serverService_Hypervisor')},isRecordedVirtualMachine(d),d).map(item=>item.key));
             const softwareEntries=getDeviceSoftwareCatalogueEntries(d,d.typeDetails||{}).filter(item=>isDeviceSoftwareSelected(item.key,d.typeDetails||{},d));
             const installedSoftware=softwareEntries.sort((a,b)=>String(a.label||'').localeCompare(String(b.label||''),undefined,{sensitivity:'base'})).map(x=>renderInterfaceTemplate("device-management/installed-software-2",[safe(x.label)+(!suggestedSoftware.has(x.key)?' <small>Previously recorded — review</small>':''),x.archived?renderInterfaceTemplate("device-management/installed-software-1",[safe(d.id),safe(x.key)]):''])).join('');
 
@@ -7601,7 +7603,8 @@ function openIpModal(ip) {
             closeModal(true);renderContent();
         }
         // Hardware suggestions are advisory: typed values remain authoritative.
-        const builtInHardwareSuggestions = {
+        // Keep previously shipped identities separate when checking for local names on upgrade.
+        const originalHardwareSuggestions = {
             'Laptop': {'Dell':['Latitude 5450','Latitude 7450','Precision 3591'],'HP':['EliteBook 840','ProBook 450'],'Lenovo':['ThinkPad T14','ThinkPad X1 Carbon'],'ASUS':['ExpertBook B5'],'Apple':['MacBook Air','MacBook Pro'],'Toshiba':[]},
             'Desktop': {'Dell':['OptiPlex','Precision'],'HP':['EliteDesk','ProDesk'],'Lenovo':['ThinkCentre','ThinkStation'],'ASUS':['ExpertCenter'],'Apple':['Mac mini','iMac']},
             'Tablet': {'Apple':['iPad','iPad Air','iPad Pro'],'Samsung':['Galaxy Tab'],'Microsoft':['Surface Pro'],'Lenovo':['Tab']},
@@ -7612,7 +7615,798 @@ function openIpModal(ip) {
             'PDU': {'APC (Schneider Electric)':[],'Eaton':[],'Vertiv':[],'CyberPower':[],'Raritan':[],'Server Technology':[],'ATEN':[],'Ubiquiti':[]},
             'NAS': {'Synology':['DiskStation','RackStation'],'QNAP':['TS Series']}
         };
-        const originalHardwareSuggestions=builtInHardwareSuggestions;
+        const builtInHardwareSuggestions = structuredClone(originalHardwareSuggestions);
+        const additionalModels = {
+            "Server - Physical": {
+                "Dell": [
+                    "PowerEdge R630", "PowerEdge R640", "PowerEdge R650", "PowerEdge R660", "PowerEdge R670",
+                    "PowerEdge R730", "PowerEdge R740", "PowerEdge R750", "PowerEdge R760", "PowerEdge R770",
+                    "PowerEdge R230", "PowerEdge R330", "PowerEdge R430", "PowerEdge R530", "PowerEdge R530xd",
+                    "PowerEdge R730xd", "PowerEdge T130", "PowerEdge T30", "PowerEdge T330", "PowerEdge T430",
+                    "PowerEdge T630", "PowerEdge R240", "PowerEdge R340", "PowerEdge R440", "PowerEdge R540",
+                    "PowerEdge R6415", "PowerEdge R740xd", "PowerEdge R740xd2", "PowerEdge R7415", "PowerEdge R7425",
+                    "PowerEdge T140", "PowerEdge T340", "PowerEdge T40", "PowerEdge T440", "PowerEdge T640",
+                    "PowerEdge R250", "PowerEdge R350", "PowerEdge R450", "PowerEdge R550", "PowerEdge R650xs",
+                    "PowerEdge R6515", "PowerEdge R6525", "PowerEdge R750xa", "PowerEdge R750xs", "PowerEdge R7515",
+                    "PowerEdge R7525", "PowerEdge T150", "PowerEdge T350", "PowerEdge T550", "PowerEdge R260",
+                    "PowerEdge R360", "PowerEdge R660xs", "PowerEdge R6615", "PowerEdge R6625", "PowerEdge R760xa",
+                    "PowerEdge R760xd2", "PowerEdge R760xs", "PowerEdge R7615", "PowerEdge R7625", "PowerEdge T160",
+                    "PowerEdge T360", "PowerEdge T560", "PowerEdge R470", "PowerEdge R570", "PowerEdge R6715",
+                    "PowerEdge R6725", "PowerEdge R7715", "PowerEdge R7725", "PowerEdge R7725xd", "PowerEdge R210 II",
+                    "PowerEdge R220", "PowerEdge R320", "PowerEdge R420", "PowerEdge R520", "PowerEdge R610",
+                    "PowerEdge R620", "PowerEdge R710", "PowerEdge R720", "PowerEdge R720xd", "PowerEdge T110 II",
+                    "PowerEdge T320", "PowerEdge T420", "PowerEdge T620"
+                ],
+                "Fujitsu": [
+                    "PRIMERGY RX1330 M3", "PRIMERGY RX1330 M4", "PRIMERGY RX1330 M5", "PRIMERGY RX1330 M6", "PRIMERGY RX2450 M1",
+                    "PRIMERGY RX2450 M2", "PRIMERGY RX2520 M4", "PRIMERGY RX2520 M5", "PRIMERGY RX2530 M2", "PRIMERGY RX2530 M4",
+                    "PRIMERGY RX2530 M5", "PRIMERGY RX2530 M6", "PRIMERGY RX2530 M7", "PRIMERGY RX2530 M8", "PRIMERGY RX2540 M4",
+                    "PRIMERGY RX2540 M5", "PRIMERGY RX2540 M6", "PRIMERGY RX2540 M7", "PRIMERGY RX2540 M8", "PRIMERGY TX1310 M3",
+                    "PRIMERGY TX1310 M5", "PRIMERGY TX1320 M3", "PRIMERGY TX1320 M4", "PRIMERGY TX1320 M5", "PRIMERGY TX1320 M6",
+                    "PRIMERGY TX1330 M4", "PRIMERGY TX1330 M5", "PRIMERGY TX1330 M6", "PRIMERGY TX2550 M4", "PRIMERGY TX2550 M5",
+                    "PRIMERGY TX2550 M7"
+                ],
+                "HP": [
+                    "ProLiant DL180 G6", "ProLiant DL360e Gen8", "ProLiant DL360p Gen8", "ProLiant DL380e Gen8", "ProLiant DL380p Gen8",
+                    "ProLiant ML350p Gen8", "ProLiant MicroServer Gen8"
+                ],
+                "HPE": [
+                    "ProLiant Compute DL340 Gen12", "ProLiant Compute DL340e Gen12", "ProLiant DL325 Gen13", "ProLiant DL345 Gen13", "ProLiant DL365 Gen13",
+                    "ProLiant DL385 Gen13", "ProLiant Compute DL360 Gen12", "ProLiant DL360 Gen10", "ProLiant DL360 Gen10 Plus", "ProLiant DL360 Gen11",
+                    "ProLiant DL360 Gen9", "ProLiant Compute DL380 Gen12", "ProLiant DL380 Gen10", "ProLiant DL380 Gen10 Plus", "ProLiant DL380 Gen11",
+                    "ProLiant DL380 Gen9", "ProLiant DL180 Gen10", "ProLiant DL180 Gen9", "ProLiant DL20 Gen10", "ProLiant DL20 Gen10 Plus",
+                    "ProLiant DL20 Gen11", "ProLiant DL20 Gen9", "ProLiant DL120 Gen9", "ProLiant DL160 Gen10", "ProLiant DL160 Gen9",
+                    "ProLiant DL60 Gen9", "ProLiant DL80 Gen9", "ProLiant Compute DL320 Gen12", "ProLiant DL320 Gen11", "ProLiant Compute DL325 Gen12",
+                    "ProLiant DL325 Gen10", "ProLiant DL325 Gen10 Plus v2", "ProLiant DL325 Gen11", "ProLiant Compute DL345 Gen12", "ProLiant DL345 Gen10 Plus",
+                    "ProLiant DL345 Gen11", "ProLiant DL365 Gen10 Plus", "ProLiant DL365 Gen11", "ProLiant DL385 Gen10", "ProLiant DL385 Gen10 Plus v2",
+                    "ProLiant DL385 Gen11", "ProLiant Compute DL380a Gen12", "ProLiant Compute DL580 Gen12", "ProLiant DL380a Gen11", "ProLiant DL580 Gen10",
+                    "ProLiant DL580 Gen9", "ProLiant ML30 Gen10", "ProLiant ML30 Gen10 Plus", "ProLiant ML30 Gen11", "ProLiant ML30 Gen9",
+                    "ProLiant ML110 Gen10", "ProLiant ML110 Gen11", "ProLiant ML110 Gen9", "ProLiant Compute ML350 Gen12", "ProLiant ML350 Gen10",
+                    "ProLiant ML350 Gen11", "ProLiant ML350 Gen9", "ProLiant MicroServer Gen10", "ProLiant MicroServer Gen10 Plus", "ProLiant MicroServer Gen10 Plus v2",
+                    "ProLiant MicroServer Gen11"
+                ],
+                "Lenovo": [
+                    "ThinkSystem SR630 V2", "ThinkSystem SR630 V3", "ThinkSystem SR630 V4", "ThinkSystem SR650", "ThinkSystem SR650 V3",
+                    "ThinkSystem SR650 V4", "System x3650 M5", "ThinkSystem SR250 V2", "ThinkSystem SR250 V3", "ThinkSystem SR250",
+                    "ThinkSystem SR530", "ThinkSystem SR550", "ThinkSystem SR570", "ThinkSystem SR590", "ThinkSystem SR630",
+                    "ThinkSystem SR650 V2", "ThinkSystem SR635", "ThinkSystem SR635 V3", "ThinkSystem SR645", "ThinkSystem SR645 V3",
+                    "ThinkSystem SR655", "ThinkSystem SR655 V3", "ThinkSystem SR665", "ThinkSystem SR665 V3", "ThinkSystem ST250 V2",
+                    "ThinkSystem ST250 V3", "ThinkSystem ST50 V2", "ThinkSystem ST50 V3", "ThinkSystem ST550", "ThinkSystem ST650 V2",
+                    "ThinkSystem ST650 V3", "ThinkSystem ST250", "ThinkSystem ST50", "ThinkSystem SE350", "ThinkSystem SR258",
+                    "ThinkSystem SR258 V2", "ThinkSystem SR258 V3", "ThinkSystem SR450 V4", "ThinkSystem ST258", "ThinkSystem ST258 V2",
+                    "ThinkSystem ST258 V3", "ThinkSystem ST45 V3", "ThinkSystem ST58", "ThinkSystem ST58 V2", "ThinkSystem ST58 V3"
+                ],
+                "Raspberry Pi": [
+                    "3 Model B", "3 Model B+", "4 Model B", "5"
+                ],
+                "Supermicro": [
+                    "SYS-510T-M", "SYS-510T-MR", "SYS-511R-M", "SYS-E200-8D", "SYS-E300-9D-8CN8TP",
+                    "SYS-510T-WTR", "SYS-511R-W", "SYS-E300-8D", "SYS-E300-9A", "SYS-E300-9D",
+                    "SYS-E300-9D-4CN8TP"
+                ]
+            },
+            "Desktop": {
+                "ASUS": [
+
+                ],
+                "Apple": [
+                    "Mac mini 2018", "Mac mini 2023", "Mac mini 2024", "Mac mini M1 2020", "Mac mini M5 Pro",
+                    "Mac mini M6", "iMac 24-inch 2023 Four ports", "iMac 24-inch 2023 Two ports", "iMac 24-inch 2024 Four ports", "iMac 24-inch 2024 Two ports",
+                    "iMac 24-inch M1 2021", "iMac 24-inch M6 Four ports", "iMac 24-inch M6 Two ports", "iMac Retina 5K 27-inch 2020"
+                ],
+                "Dell": [
+                    "OptiPlex 3000", "OptiPlex 3060", "OptiPlex 3070", "OptiPlex 3080", "OptiPlex 3090",
+                    "OptiPlex 3090 Ultra", "OptiPlex 5000", "OptiPlex 5060", "OptiPlex 5070", "OptiPlex 5080",
+                    "OptiPlex 5090", "OptiPlex 7000", "OptiPlex 7060", "OptiPlex 7070", "OptiPlex 7070 Ultra",
+                    "OptiPlex 7080", "OptiPlex 7090", "OptiPlex 7090 Ultra", "OptiPlex 7400 AIO", "OptiPlex 7410 AIO",
+                    "OptiPlex 7420 AIO", "OptiPlex Micro 7010", "OptiPlex Micro 7020", "OptiPlex SFF 7010", "OptiPlex SFF 7020",
+                    "OptiPlex Tower 7010", "OptiPlex Tower 7020", "Precision 3240 Compact", "Precision 3260 Compact", "Precision 3280 Compact",
+                    "Precision 3430 SFF", "Precision 3450 SFF", "Precision 3460 SFF", "Precision 3630 Tower", "Precision 3640 Tower",
+                    "Precision 3650 Tower", "Precision 3660 Tower", "Precision 3680 Tower", "Pro Max FCM2250", "Pro Max FCS1250",
+                    "Pro Max FCT2250", "Pro P5M1260", "Pro PVM1265", "Pro QB24250", "Pro QBM1250",
+                    "Pro QBS1250", "Pro QBT1250", "Pro QC24250", "Pro QC24251", "Pro QCM1250",
+                    "Pro QCM1255", "Pro QCS1250", "Pro QCS1255", "Pro QCT1250", "Pro QCT1255",
+                    "OptiPlex Micro Plus 7010"
+                ],
+                "HP": [
+                    "EliteDesk 800 G5 Small Form Factor", "EliteDesk 800 G5 Tower", "EliteDesk 800 G6 Small Form Factor", "EliteDesk 800 G6 Tower", "EliteDesk 800 G8 Small Form Factor",
+                    "EliteDesk 800 G8 Tower", "ProDesk 400 G3 Desktop Mini", "ProDesk 400 G4 Desktop Mini", "ProDesk 400 G4 Small Form Factor", "ProDesk 400 G5 Desktop Mini",
+                    "ProDesk 400 G5 Small Form Factor", "ProDesk 400 G6 Desktop Mini", "ProDesk 400 G6 Small Form Factor", "ProDesk 400 G7 Small Form Factor", "Z2 Mini G1a",
+                    "Z2 Mini G1i", "Z2 Mini G3", "Z2 Mini G4", "Z2 Mini G5", "Z2 Mini G9",
+                    "Elite Mini 800 G9", "Pro Mini 400 G9", "Z2 Tower G9"
+                ],
+                "Lenovo": [
+                    "ThinkCentre M70q Gen 3", "ThinkCentre M70q Gen 4", "ThinkCentre M70q Gen 5", "ThinkCentre M70q Gen 6", "ThinkCentre M75q Gen 5",
+                    "ThinkStation P3 Tiny", "ThinkStation P3 Tiny Gen 2", "ThinkStation P3 Tower Gen 2", "ThinkStation P3 Ultra SFF Gen 2", "ThinkStation P360 Tiny"
+                ],
+                "Microsoft": [
+                    "Surface Studio (1st gen)", "Surface Studio 2", "Surface Studio 2+"
+                ],
+                "Raspberry Pi": [
+                    "3 Model B", "3 Model B+", "4 Model B", "5", "400",
+                    "500", "500+"
+                ]
+            },
+            "Laptop": {
+                "ASUS": [
+                    "ExpertBook B3", "ExpertBook B3 B3605", "ExpertBook B5 B5405CCA", "Vivobook 14 X1407QA", "Vivobook S16 S3607NA",
+                    "Vivobook S16 S3607QA"
+                ],
+                "Acer": [
+                    "TravelMate P2 14", "TravelMate P2 14 AI", "TravelMate P2 15", "TravelMate P2 16", "TravelMate P2 16 AI"
+                ],
+                "Apple": [
+                    "MacBook Pro 13-inch M1 2020", "MacBook Pro 13-inch M2 2022", "MacBook Pro 14-inch M5", "MacBook Air 13-inch M3 2024", "MacBook Air 13-inch M4 2025",
+                    "MacBook Air 13-inch M5", "MacBook Air 15-inch M3 2024", "MacBook Air 15-inch M4 2025", "MacBook Air 15-inch M5", "MacBook Air 15-inch M2 2023",
+                    "MacBook Air M1 2020", "MacBook Air M2 2022", "MacBook Pro 14-inch 2021", "MacBook Pro 14-inch 2023", "MacBook Pro 14-inch 2024",
+                    "MacBook Pro 14-inch M5 Pro or M5 Max", "MacBook Pro 14-inch Nov 2023", "MacBook Pro 16-inch 2021", "MacBook Pro 16-inch 2023", "MacBook Pro 16-inch 2024",
+                    "MacBook Pro 16-inch M5 Pro or M5 Max", "MacBook Pro 16-inch Nov 2023"
+                ],
+                "Dell": [
+                    "Latitude 5300", "Latitude 5310", "Latitude 5320", "Latitude 5330", "Latitude 5340",
+                    "Latitude 5350", "Latitude 5400", "Latitude 5401", "Latitude 5410", "Latitude 5411",
+                    "Latitude 5420", "Latitude 5421", "Latitude 5430", "Latitude 5431", "Latitude 5440",
+                    "Latitude 5500", "Latitude 5501", "Latitude 5510", "Latitude 5511", "Latitude 5520",
+                    "Latitude 5521", "Latitude 5530", "Latitude 5531", "Latitude 5540", "Latitude 5550",
+                    "Latitude 7300", "Latitude 7310", "Latitude 7320", "Latitude 7330", "Latitude 7340",
+                    "Latitude 7350", "Latitude 7400", "Latitude 7410", "Latitude 7420", "Latitude 7430",
+                    "Latitude 7440", "Latitude 9410", "Latitude 9420", "Latitude 9430", "Latitude 9440 2 in 1",
+                    "Latitude 9450", "Precision 3560", "Precision 3561", "Precision 3570", "Precision 3571",
+                    "Precision 3580", "Precision 3581", "Precision 3590", "Pro Max MA14250", "Pro Max MA16250",
+                    "Pro Max MB16250", "Pro Max MB18250", "Pro Max MC14250", "Pro Max MC14255", "Pro Max MC16250",
+                    "Pro Max MC16255", "Pro PA13250", "Pro PA14250", "Pro PA14260", "Pro PB13250",
+                    "Pro PB13255", "Pro PB14250", "Pro PB14255", "Pro PB16250", "Pro PB16255",
+                    "Pro PC14250", "Pro PC14255", "Pro PC16250", "Pro PC16255", "Pro PV14250"
+                ],
+                "Dynabook": [
+                    "Portégé X30L-K", "Portégé X30L-M", "Portégé X30L-P", "Portégé X30W-K", "Portégé X30W-M",
+                    "Portégé X40-K", "Portégé X40-M", "Portégé X40-P", "Portégé X40L-K", "Portégé X40L-M",
+                    "Portégé Z40L-N", "Portégé Z40L-P", "Satellite Pro C40-K", "Satellite Pro C40-Q", "Satellite Pro C50-K",
+                    "Satellite Pro C60-Q", "Tecra A40-K", "Tecra A40-M", "Tecra A40-P", "Tecra A45-M",
+                    "Tecra A50-K", "Tecra A60-M", "Tecra A60-P", "Tecra A65-M"
+                ],
+                "HP": [
+                    "EliteBook 8 G1a 14 inch", "EliteBook 8 G1a 16 inch", "EliteBook 8 G1i 13 inch", "EliteBook 8 G1i 14 inch", "EliteBook 8 G1i 16 inch",
+                    "EliteBook 8 G2a 14 inch", "EliteBook 8 G2a 16 inch", "EliteBook 8 G2i 13 inch", "EliteBook 8 G2i 14 inch", "EliteBook 8 G2i 16 inch",
+                    "EliteBook 840 G10", "EliteBook 840 G11", "EliteBook 840 G7", "EliteBook 840 G8", "EliteBook 840 G9",
+                    "ProBook 4 Flip G2i 13 inch", "ProBook 440 G10", "ProBook 440 G11", "ProBook 440 G7", "ProBook 440 G8",
+                    "ProBook 440 G9", "ProBook 450 G10", "ProBook 450 G7", "ProBook 450 G8", "ProBook 450 G9"
+                ],
+                "Lenovo": [
+                    "ThinkPad E14 Intel Gen 4", "ThinkPad E14 Intel Gen 5", "ThinkPad E14 Intel Gen 6", "ThinkPad E14 Intel Gen 7", "ThinkPad E14 Intel Gen 8",
+                    "ThinkPad T14 AMD Gen 3", "ThinkPad T14 AMD Gen 4", "ThinkPad T14 AMD Gen 5", "ThinkPad T14 AMD Gen 6", "ThinkPad T14 AMD Gen 7",
+                    "ThinkPad T14 Intel Gen 3", "ThinkPad T14 Intel Gen 4", "ThinkPad T14 Intel Gen 5", "ThinkPad T14 Intel Gen 6", "ThinkPad T14 Intel Gen 7",
+                    "ThinkPad X1 2-in-1 Gen 10", "ThinkPad X1 2-in-1 Gen 9", "ThinkPad X1 Carbon Gen 10", "ThinkPad X1 Carbon Gen 11", "ThinkPad X1 Carbon Gen 12",
+                    "ThinkPad X1 Carbon Gen 13", "ThinkPad X1 Carbon Gen 14 Aura Edition", "ThinkPad X1 Carbon Gen 13 Aura Edition 21NS0010GE", "ThinkPad E14 AMD Gen 4", "ThinkPad E14 AMD Gen 5",
+                    "ThinkPad E14 AMD Gen 6", "ThinkPad E14 AMD Gen 7", "ThinkPad E14 AMD Gen 8"
+                ],
+                "Microsoft": [
+                    "Surface Laptop 4", "Surface Laptop 5", "Surface Laptop 6 for Business", "Surface Laptop 7th Edition (Snapdragon)", "Surface Laptop 8th Edition (Snapdragon)",
+                    "Surface Laptop Go", "Surface Laptop Go 2", "Surface Laptop Go 3", "Surface Laptop Studio", "Surface Laptop Studio 2",
+                    "Surface Laptop for Business 7th Edition (Intel)", "Surface Laptop for Business 8th Edition (Intel)"
+                ]
+            },
+            "Tablet": {
+                "Apple": [
+                    "iPad Air 11-inch M2", "iPad Air 11-inch M3", "iPad Air 11-inch M4", "iPad Air 13-inch M2", "iPad Air 13-inch M3",
+                    "iPad Air 13-inch M4", "iPad Pro 11-inch M4", "iPad Pro 11-inch M5", "iPad Pro 11-inch M5 A3357", "iPad Pro 11-inch M5 A3358",
+                    "iPad Pro 11-inch M5 A3359", "iPad Pro 13-inch M4", "iPad Pro 13-inch M5", "iPad Pro 13-inch M5 A3360", "iPad Pro 13-inch M5 A3361",
+                    "iPad Pro 13-inch M5 A3362", "iPad 10th generation", "iPad 10th generation A2757", "iPad 8th generation", "iPad 9th generation",
+                    "iPad A16", "iPad Air 4th generation", "iPad Air 5th generation", "iPad Pro 11-inch 3rd generation", "iPad Pro 11-inch 4th generation",
+                    "iPad Pro 12.9-inch 5th generation", "iPad Pro 12.9-inch 6th generation", "iPad mini 5th generation", "iPad mini 6th generation", "iPad mini A17 Pro",
+                    "iPad mini A20 Pro", "iPad Air 11-inch M2 A2902", "iPad Air 11-inch M2 A2903", "iPad Air 11-inch M3 A3266", "iPad Air 11-inch M3 A3267",
+                    "iPad Air 11-inch M4 A3459", "iPad Air 11-inch M4 A3460"
+                ],
+                "Lenovo": [
+                    "Tab K11", "Tab K11 Plus", "Tab M10 (3rd Gen)", "Tab M10 5G", "Tab M10 FHD Plus (2nd Gen)",
+                    "Tab M10 HD (2nd Gen)", "Tab M10 Plus (3rd Gen)", "Tab M11", "Tab M8 (3rd Gen)", "Tab M8 (4th Gen)",
+                    "Tab M9", "Tab P11", "Tab P11 (2nd Gen)", "Tab P11 Plus", "Tab P11 Pro",
+                    "Tab P11 Pro (2nd Gen)", "Tab P12", "Tab P12 Pro", "Tab Plus", "Yoga Tab Plus",
+                    "Idea Tab Plus TB361FU", "Idea Tab Plus TB361ZU", "Idea Tab Pro TB373FU", "Idea Tab TB336FU", "Idea Tab TB336ZU",
+                    "Tab K11 Enhanced Edition TB330FUP", "Tab K11 Enhanced Edition TB330XUP", "Tab K11 Plus TB352FU", "Tab K11 Plus TB352XU", "Tab K11 TB330FU",
+                    "Tab K11 TB330XU", "Tab M10 (3rd Gen) TB328FU", "Tab M10 Plus (3rd Gen) TB125FU", "Tab M10 Plus (3rd Gen) TB128FU", "Tab M11 TB330FU",
+                    "Tab M11 TB330XU", "Tab M8 (4th Gen) TB300FU", "Tab M9 TB310FU", "Tab One TB305FU", "Tab One TB305XU",
+                    "Tab P11 (2nd Gen) TB350FU", "Tab Plus TB351FU", "Tab TB311FU", "Tab TB311XU", "Yoga Tab Plus TB520FU"
+                ],
+                "Microsoft": [
+                    "Surface Go", "Surface Go 2", "Surface Go 3", "Surface Go 4", "Surface Pro 10 for Business",
+                    "Surface Pro 10 with 5G for Business", "Surface Pro 11th Edition", "Surface Pro 12-inch 1st Edition", "Surface Pro 12-inch 2nd Edition", "Surface Pro 12th Edition",
+                    "Surface Pro 6", "Surface Pro 7+", "Surface Pro 8", "Surface Pro 9", "Surface Pro for Business 11th Edition (Intel)",
+                    "Surface Pro for Business 12th Edition (Intel)"
+                ],
+                "Samsung": [
+                    "Galaxy Tab A11", "Galaxy Tab A11+", "Galaxy Tab A9+ Wi-Fi", "Galaxy Tab Active5 5G", "Galaxy Tab Active5 Pro 5G Enterprise Edition",
+                    "Galaxy Tab S10 FE", "Galaxy Tab S10 FE+", "Galaxy Tab S10 Lite", "Galaxy Tab S11", "Galaxy Tab S11 Ultra",
+                    "Galaxy Tab S12 Ultra", "Galaxy Tab S12+", "Galaxy Tab A11 SM-X130NZAAEUB", "Galaxy Tab A11 SM-X135FZAEEUB", "Galaxy Tab A11+ SM-X230NZAREUB",
+                    "Galaxy Tab A11+ SM-X236BZAREUB", "Galaxy Tab A9+ Wi-Fi SM-X210NZAAEUB", "Galaxy Tab S10 FE SM-X520NZAREUB", "Galaxy Tab S10 FE SM-X526BZSREUB", "Galaxy Tab S10 FE+ SM-X620NZAREUB",
+                    "Galaxy Tab S10 FE+ SM-X626BZAPEUB", "Galaxy Tab S10 Lite SM-X400NZRPEUB", "Galaxy Tab S10 Lite SM-X406BZRREUB", "Galaxy Tab Active5 5G SM-X306BZGAEEA", "Galaxy Tab Active5 Pro 5G Enterprise Edition SM-X356BZGEEEB",
+                    "Galaxy Tab S11 SM-X730NZSTEUB", "Galaxy Tab S11 SM-X736BZAREUB", "Galaxy Tab S11 Ultra SM-X930NZAREUB", "Galaxy Tab S11 Ultra SM-X936BZAREUB", "Galaxy Tab S12 Ultra SM-X940NZSPEUB",
+                    "Galaxy Tab S12 Ultra SM-X946BZSPEUB", "Galaxy Tab S12+ SM-X840NZSPEUB", "Galaxy Tab S12+ SM-X846BZSPEUB"
+                ]
+            },
+            "NAS": {
+                "Buffalo": [
+                    "LinkStation 200", "LinkStation 700", "LinkStation SoHo 200", "LinkStation SoHo 700", "TeraStation 3030",
+                    "TeraStation 5020"
+                ],
+                "QNAP": [
+                    "TS-1232PXU-RP", "TS-1264U-RP", "TS-1273AU-RP", "TS-133", "TS-1655",
+                    "TS-1673AU-RP", "TS-216G", "TS-233", "TS-253E", "TS-262A",
+                    "TS-264", "TS-410E", "TS-432PXU", "TS-432PXU-RP", "TS-432X",
+                    "TS-432XeU", "TS-433", "TS-433eU", "TS-435XeU", "TS-453E",
+                    "TS-462A", "TS-464", "TS-464U", "TS-464U-RP", "TS-464eU",
+                    "TS-473A", "TS-632X", "TS-664", "TS-673A", "TS-832PX",
+                    "TS-832PXU", "TS-832PXU-RP", "TS-855X", "TS-855eU", "TS-855eU-RP",
+                    "TS-864eU", "TS-864eU-RP", "TS-873A", "TS-873AeU", "TS-873AeU-RP",
+                    "TS-932PX", "TS-AI642", "TS-h1065eU", "TS-h1065eU-RP", "TS-h1073BXeU",
+                    "TS-h1073BXeU-RP", "TS-h1077AFU", "TS-h1090FU", "TS-h1277AFX", "TS-h1277AXU-RP",
+                    "TS-h1290FX", "TS-h1465U-RP", "TS-h1473BXU-RP", "TS-h1655XeU-RP", "TS-h1677AXU-RP",
+                    "TS-h1873BXU-RP", "TS-h1886XU-RP", "TS-h1887XU-RP", "TS-h2287XU-RP", "TS-h2477AXU-RP",
+                    "TS-h2490FU", "TS-h3077AFU", "TS-h3087XU-RP", "TS-h665U", "TS-h665U-RP",
+                    "TS-h673BXU", "TS-h673BXU-RP", "TS-h765eU", "TS-h865", "TS-h886",
+                    "TS-h966TX", "TS-h973AX", "TS-h987XU-RP", "TS-i410X"
+                ],
+                "Synology": [
+                    "DS1010+", "DS1019+", "DS107", "DS107+", "DS107e",
+                    "DS108j", "DS109", "DS109+", "DS109j", "DS110+",
+                    "DS110j", "DS111", "DS112", "DS112+", "DS112j",
+                    "DS114", "DS115", "DS115j", "DS116", "DS118",
+                    "DS119j", "DS120j", "DS124", "DS1511+", "DS1512+",
+                    "DS1513+", "DS1515", "DS1515+", "DS1517", "DS1517+",
+                    "DS1520+", "DS1522+", "DS1525+", "DS1525neo+", "DS1618+",
+                    "DS1621+", "DS1621xs+", "DS1812+", "DS1813+", "DS1815+",
+                    "DS1817", "DS1817+", "DS1819+", "DS1821+", "DS1823xs+",
+                    "DS1825+", "DS1825neo+", "DS2015xs", "DS207", "DS207+",
+                    "DS209", "DS209+", "DS209+II", "DS209j", "DS210+",
+                    "DS210j", "DS211", "DS211+", "DS211j", "DS212",
+                    "DS212+", "DS212j", "DS213", "DS213+", "DS213air",
+                    "DS213j", "DS214", "DS214+", "DS214play", "DS214se",
+                    "DS215+", "DS215j", "DS216", "DS216+", "DS216+II",
+                    "DS216j", "DS216play", "DS216se", "DS218", "DS218+",
+                    "DS218j", "DS218play", "DS220+", "DS220j", "DS223",
+                    "DS223j", "DS224+", "DS225+", "DS2411+", "DS2413+",
+                    "DS2415+", "DS2419+", "DS2419+II", "DS2422+", "DS3018xs",
+                    "DS3611xs", "DS3612xs", "DS3615xs", "DS3617xs", "DS3617xsII",
+                    "DS3622xs+", "DS408", "DS409", "DS409+", "DS409slim",
+                    "DS410", "DS410j", "DS411", "DS411+", "DS411+II",
+                    "DS411j", "DS411slim", "DS412+", "DS413", "DS413j",
+                    "DS414", "DS414j", "DS414slim", "DS415+", "DS415play",
+                    "DS416", "DS416j", "DS416play", "DS416slim", "DS418",
+                    "DS418j", "DS418play", "DS419slim", "DS420+", "DS420j",
+                    "DS423", "DS423+", "DS425+", "DS508", "DS509+",
+                    "DS620slim", "DS710+", "DS712+", "DS713+", "DS715",
+                    "DS716+", "DS716+II", "DS718+", "DS720+", "DS723+",
+                    "DS725+", "DS725neo+", "DS916+", "DS918+", "DS920+",
+                    "DS923+", "DS925+", "DS925neo+", "RS10613xs+", "RS11626xs+",
+                    "RS1219+", "RS1221+", "RS1221RP+", "RS1226+", "RS1226RP+",
+                    "RS1619xs+", "RS1626xs+", "RS18016xs+", "RS18017xs+", "RS212",
+                    "RS214", "RS217", "RS2211+", "RS2211RP+", "RS2212+",
+                    "RS2212RP+", "RS2414+", "RS2414RP+", "RS2416+", "RS2416RP+",
+                    "RS2418+", "RS2418RP+", "RS2421+", "RS2421RP+", "RS2423+",
+                    "RS2423RP+", "RS2423RP+II", "RS2818RP+", "RS2821RP+", "RS2825RP+",
+                    "RS3411RPxs", "RS3411xs", "RS3412RPxs", "RS3412xs", "RS3413xs+",
+                    "RS3614RPxs", "RS3614xs", "RS3614xs+", "RS3617RPxs", "RS3617xs",
+                    "RS3617xs+", "RS3618xs", "RS3621RPxs", "RS3621xs+", "RS3626xs",
+                    "RS4017xs+", "RS4021xs+", "RS407", "RS408", "RS408RP",
+                    "RS409", "RS409+", "RS409RP+", "RS411", "RS422+",
+                    "RS4826xs+", "RS6426xs+", "RS810+", "RS810RP+", "RS812",
+                    "RS812+", "RS812RP+", "RS814", "RS814+", "RS814RP+",
+                    "RS815", "RS815+", "RS815RP+", "RS816", "RS818+",
+                    "RS818RP+", "RS819", "RS820+", "RS820RP+", "RS822+",
+                    "RS822RP+", "RS826+", "RS826RP+"
+                ],
+                "TrueNAS": [
+                    "Mini R", "Mini X", "Mini X+"
+                ],
+                "Ubiquiti": [
+                    "UNAS-2", "UNAS-4", "UNAS-Pro", "UNAS-Pro-4", "UNAS-Pro-8"
+                ]
+            },
+            "__caffoot_builtin_drive_array__": {
+                "Dell": [
+                    "PowerVault MD1200", "PowerVault ME4012", "PowerVault ME4024", "PowerVault ME4084", "PowerVault ME5012",
+                    "PowerVault ME5024", "PowerVault ME5084"
+                ],
+                "HP": [
+                    "StorageWorks P2000 G3 FC dual SFF AP846A"
+                ],
+                "HPE": [
+                    "MSA 2040", "MSA 2040 SAN", "MSA 2040 SAS", "MSA 2050 SAN", "MSA 2060 16Gb FC SFF R0Q74B",
+                    "MSA 2070 32Gb FC SFF S3T80A"
+                ],
+                "Lenovo": [
+                    "ThinkSystem DE2000H", "ThinkSystem DE4000F", "ThinkSystem DE4000H", "ThinkSystem DE4200H", "ThinkSystem DE4800F",
+                    "ThinkSystem DE4800H", "ThinkSystem DE6000F", "ThinkSystem DE6000H", "ThinkSystem DE6400F", "ThinkSystem DE6400H"
+                ],
+                "QNAP": [
+                    "TR-002", "TR-004", "TR-004U"
+                ]
+            },
+            "__caffoot_builtin_tape_drive__": {
+                "HPE": [
+                    "MSL2024", "MSL3040", "StoreEver LTO-8 Ultrium 30750 External", "StoreEver LTO-9 Ultrium 45000 External"
+                ],
+                "IBM": [
+                    "TS2280", "TS2290", "TS2900", "TS4300"
+                ],
+                "Quantum": [
+                    "LTO-7 HH", "LTO-8 HH", "LTO-9 HH"
+                ]
+            },
+            "Switch": {
+                "Aruba": [
+                    "CX 6100 JL675A", "CX 6100 JL676A", "CX 6100 JL677A", "CX 6100 JL678A", "CX 6100 JL679A"
+                ],
+                "Cisco": [
+                    "C1200-16P-2G", "C1200-16T-2G", "C1200-24FP-4G", "C1200-24FP-4X", "C1200-24P-4G",
+                    "C1200-24P-4X", "C1200-24T-4G", "C1200-24T-4X", "C1200-48P-4G", "C1200-48P-4X",
+                    "C1200-48T-4G", "C1200-48T-4X", "C1200-8FP-2G", "C1200-8P-E-2G", "C1200-8T-D",
+                    "C1200-8T-E-2G", "C1000-16P-2G-L", "C1000-16T-2G-L", "C1000-8FP-2G-L", "C1000-8P-2G-L",
+                    "C1000-8T-2G-L"
+                ],
+                "HPE": [
+                    "Networking Instant On 1830 JL810A", "Networking Instant On 1830 JL811A", "Networking Instant On 1830 JL812A", "Networking Instant On 1830 JL813A", "Networking Instant On 1830 JL814A",
+                    "Networking Instant On 1830 JL815A"
+                ],
+                "MikroTik": [
+                    "CSS318-16G-2S+IN", "CSS326-24G-2S+RM", "CSS610-8G-2S+IN", "CSS610-8P-2S+IN", "RB260GS",
+                    "RB260GSP", "CRS305-1G-4S+IN", "CRS309-1G-8S+IN", "CRS310-8G+2S+IN", "CRS326-24G-2S+IN",
+                    "CRS326-24G-2S+RM", "CRS328-24P-4S+RM"
+                ],
+                "NETGEAR": [
+                    "GS105EP", "GS105EPP", "GS108EP", "GS108EPP", "GS108LP",
+                    "GS116EP", "GS116EPP", "GS116PP", "GS305EP", "GS305v3",
+                    "GS308EP", "GS308EPP", "GS308PP", "GS308v3", "GS316P",
+                    "GS316PP", "GS324P", "XS505Mv2", "XS508Mv2"
+                ],
+                "TP-Link": [
+                    "TL-SG1005D", "TL-SG1005D V12.60", "TL-SG1005D V13", "TL-SG1005D V13.60"
+                ],
+                "Ubiquiti": [
+                    "US-24", "US-24-500W", "US-48", "US-48-500W", "US-48-750W",
+                    "US-8", "US-8-150W", "US-8-60W", "US-XG-6POE", "USW-16-POE",
+                    "USW-24", "USW-24-POE", "USW-48", "USW-48-POE", "USW-Aggregation",
+                    "USW-Flex", "USW-Flex-2.5G-5", "USW-Flex-2.5G-8", "USW-Flex-2.5G-8-PoE", "USW-Flex-Mini",
+                    "USW-Flex-XG", "USW-Industrial", "USW-Industrial-DIN-2.5G-8-PoE", "USW-Industrial-DIN-8", "USW-Industrial-DIN-8-PoE",
+                    "USW-LR-Switch-8-PoE", "USW-Lite-16-PoE", "USW-Lite-8-PoE", "USW-Ultra", "USW-Ultra-210W",
+                    "USW-Ultra-60W", "USW-Pro-24", "USW-Pro-24-POE", "USW-Pro-48", "USW-Pro-48-POE",
+                    "USW-Pro-8-PoE", "USW-Pro-Aggregation", "USW-Pro-HD-24", "USW-Pro-HD-24-PoE", "USW-Pro-Max-16",
+                    "USW-Pro-Max-16-PoE", "USW-Pro-Max-24", "USW-Pro-Max-24-PoE", "USW-Pro-Max-48", "USW-Pro-Max-48-PoE"
+                ]
+            },
+            "Layer 3 Switch": {
+                "Aruba": [
+                    "2930F JL253A", "2930F JL254A", "2930F JL255A", "2930F JL256A", "2930F JL258A",
+                    "2930F JL259A", "2930F JL260A", "2930F JL261A", "2930F JL262A", "2930F JL263A",
+                    "2930F JL264A", "2930F JL557A", "2930F JL558A", "2930F JL559A", "2930F JL692A",
+                    "2930F JL693A"
+                ],
+                "Cisco": [
+                    "C1300-12XS", "C1300-12XT-2X", "C1300-16FP-2G", "C1300-16P-2G", "C1300-16P-4X",
+                    "C1300-16T-2G", "C1300-16XTS", "C1300-24FP-4G", "C1300-24FP-4X", "C1300-24MGP-4X",
+                    "C1300-24P-4G", "C1300-24P-4X", "C1300-24T-4G", "C1300-24T-4X", "C1300-24XS",
+                    "C1300-24XT", "C1300-24XTS", "C1300-48FP-4G", "C1300-48FP-4X", "C1300-48MGP-4X",
+                    "C1300-48P-4G", "C1300-48P-4X", "C1300-48T-4G", "C1300-48T-4X", "C1300-8FP-2G",
+                    "C1300-8MGP-2X", "C1300-8P-E-2G", "C1300-8T-E-2G", "C1300X-10NU-2X", "C1300X-24MU-4X",
+                    "C1300X-24NGU-4X", "C1300X-24P-4X", "C1300X-24T-4X", "C1300X-48NGU-4X", "C1300X-48P-4X",
+                    "C1300X-48T-4X", "C9200L-24P-4G-E", "C9200L-24T-4G-E", "C9200L-48P-4X-E", "C9200L-48T-4X-E"
+                ],
+                "HPE": [
+                    "Comware 5520 HI TAA S3K91A", "Comware 5520 HI TAA S3K92A", "Comware 5520 HI TAA S3K93A", "FlexNetwork 5140 EI JL823A", "FlexNetwork 5140 EI JL824A",
+                    "FlexNetwork 5140 EI JL825A", "FlexNetwork 5140 EI JL826A", "FlexNetwork 5140 EI JL827A", "FlexNetwork 5140 EI JL828A", "FlexNetwork 5140 EI JL829A",
+                    "FlexNetwork 5140 EI R8J41A", "FlexNetwork 5140 EI R8J42A", "FlexNetwork 5140 HI R9L61A", "FlexNetwork 5140 HI R9L62A", "FlexNetwork 5140 HI R9L63A",
+                    "FlexNetwork 5140 HI R9L64A", "FlexNetwork 5520 HI R8M25A", "FlexNetwork 5520 HI R8M26A", "FlexNetwork 5520 HI R8M27A", "FlexNetwork 5520 HI R8M28A",
+                    "FlexNetwork 5520 HI R8M29A"
+                ],
+                "MikroTik": [
+                    "CRS305-1G-4S+IN", "CRS309-1G-8S+IN", "CRS310-8G+2S+IN", "CRS326-24G-2S+IN", "CRS326-24G-2S+RM",
+                    "CRS328-24P-4S+RM"
+                ]
+            },
+            "Router": {
+                "BT": [
+                    "Home Hub 4", "Home Hub 5", "Smart Hub", "Smart Hub 2", "Smart Hub 3"
+                ],
+                "DrayTek": [
+                    "Vigor 2760", "Vigor 2762", "Vigor 2763", "Vigor 2765", "Vigor 2766",
+                    "Vigor 2767", "Vigor 2860", "Vigor 2862", "Vigor 2865", "Vigor 2866",
+                    "Vigor 2867", "Vigor 2925", "Vigor 2926", "Vigor 2927", "Vigor 2928",
+                    "Vigor 2952", "Vigor 2960", "Vigor 2962"
+                ],
+                "MikroTik": [
+                    "CCR2004-16G-2S+", "CCR2004-16G-2S+PC", "CCR2004-1G-12S+2XS", "CCR2116-12G-4S+", "L009UiGS-RM",
+                    "RB1100AHx4", "RB4011iGS+RM", "RB5009UG+S+IN", "RB5009UPr+S+IN", "RB5009UPr+S+OUT",
+                    "RB6011UiG+S+RM", "Chateau 5G R17 ax", "Chateau LTE18 ax", "Chateau LTE7", "Chateau LTE7 ax",
+                    "hAP ac²", "hAP ac³", "hAP ax lite", "hAP ax²", "hAP ax³",
+                    "hEX PoE", "hEX lite"
+                ],
+                "Ubiquiti": [
+                    "UCG-Fiber", "UCG-Industrial", "UCG-Max", "UCG-Ultra", "UDM-Pro",
+                    "UDM-Pro-Max", "UDM-SE", "UDR", "UDR-5G-Max", "UDR7",
+                    "UDW", "UX", "UX7", "UXG-Fiber", "UXG-Lite",
+                    "UXG-Max", "UXG-Pro", "UDM"
+                ]
+            },
+            "Firewall": {
+                "Cisco": [
+                    "Firepower 1010", "Firepower 1010E", "Firepower 1120", "Firepower 1140", "Firepower 1150",
+                    "Secure Firewall 1210CE", "Secure Firewall 1210CP", "Secure Firewall 1220CX", "Secure Firewall 1230", "Secure Firewall 1240",
+                    "Secure Firewall 1250"
+                ],
+                "Deciso": [
+                    "DEC2685", "DEC2687", "DEC677", "DEC697", "DEC740",
+                    "DEC750", "DEC840", "DEC850"
+                ],
+                "Fortinet": [
+                    "FortiGate 100D", "FortiGate 100E", "FortiGate 100F", "FortiGate 101E", "FortiGate 120G",
+                    "FortiGate 30G", "FortiGate 50G", "FortiGate 50G-5G", "FortiGate 50G-DSL", "FortiGate 50G-SFP",
+                    "FortiGate 51G", "FortiGate 52E", "FortiGate 70F", "FortiGate 70G", "FortiGate 71G",
+                    "FortiGate 80D", "FortiGate 80E", "FortiGate 80F", "FortiGate 81E", "FortiGate 90G",
+                    "FortiGate FG-40F", "FortiGate FG-40F-3G4G"
+                ],
+                "Netgate": [
+                    "1100", "2100", "3100", "4100", "4100 BASE",
+                    "4200", "4200 MAX", "5100", "5200", "6100",
+                    "6100 BASE", "6100 MAX", "7100 1U", "7100 DT", "8200",
+                    "8300", "SG-1000", "SG-2220", "SG-2440", "SG-4860",
+                    "SG-4860-1U"
+                ],
+                "Palo Alto Networks": [
+                    "PA-410", "PA-415", "PA-445"
+                ],
+                "Sophos": [
+                    "XGS 107", "XGS 107w", "XGS 108", "XGS 116", "XGS 116w",
+                    "XGS 126", "XGS 128", "XGS 87", "XGS 87w", "XGS 108w",
+                    "XGS 118", "XGS 118w", "XGS 128w", "XGS 138", "XGS 2100",
+                    "XGS 2300", "XGS 2380", "XGS 3100", "XGS 3300", "XGS 3380",
+                    "XGS 4300", "XGS 4500", "XGS 4580", "XGS 88", "XGS 88w"
+                ]
+            },
+            "Wireless LAN Controller": {
+                "Cisco": [
+                    "2504", "3504", "C9800-L-C", "C9800-L-F"
+                ],
+                "TP-Link": [
+                    "OC200", "OC200 V2", "OC200 V3", "OC220", "OC300",
+                    "OC400"
+                ],
+                "Ubiquiti": [
+                    "CK-Enterprise", "UCK-G2", "UCK-G2-PLUS", "UCK-G2-SSD"
+                ]
+            },
+            "Access Point": {
+                "Aruba": [
+                    "AP-504", "AP-505", "AP-534", "AP-535"
+                ],
+                "Grandstream": [
+                    "GWN7605", "GWN7605LR", "GWN7630", "GWN7630LR", "GWN7660",
+                    "GWN7660LR", "GWN7664", "GWN7664LR", "GWN7670", "GWN7670LR",
+                    "GWN7674", "GWN7674LR"
+                ],
+                "TP-Link": [
+                    "EAP110-Outdoor", "EAP115", "EAP225", "EAP225-Outdoor", "EAP230-Wall",
+                    "EAP235-Wall", "EAP603-Outdoor", "EAP610", "EAP610-Outdoor", "EAP615-Wall",
+                    "EAP625-Outdoor", "EAP650", "EAP650-Outdoor", "EAP650-Wall", "EAP653",
+                    "EAP655-Wall", "EAP668-Outdoor", "EAP670", "EAP673", "EAP720",
+                    "EAP723", "EAP725-Outdoor", "EAP725-Wall", "EAP727", "EAP770",
+                    "EAP772", "EAP773", "EAP775-Wall", "EAP787"
+                ],
+                "Ubiquiti": [
+                    "U6+", "U6-Enterprise", "U6-Enterprise-IW", "U6-IW", "U6-LR",
+                    "U6-Mesh", "U6-Mesh-Pro", "U6-Pro", "U7-IW", "U7-Industrial",
+                    "U7-LR", "U7-Lite", "U7-Mesh", "U7-Mesh-Wall-US", "U7-Outdoor",
+                    "U7-Pro", "U7-Pro-Max", "U7-Pro-Outdoor-US", "U7-Pro-Wall", "U7-Pro-XG",
+                    "U7-Pro-XG-Wall", "U7-Pro-XGS", "UAP-AC-IW", "UAP-AC-LITE", "UAP-AC-LR",
+                    "UAP-AC-M", "UAP-AC-M-PRO", "UAP-AC-PRO", "UAP-IW-HD", "UK-Ultra"
+                ]
+            },
+            "__caffoot_builtin_wireless_bridge__": {
+                "MikroTik": [
+                    "LHG 5", "LHG 5 ax", "LHG XL 5 ax", "LHG XL HP5"
+                ],
+                "TP-Link": [
+                    "CPE210", "CPE510"
+                ],
+                "Ubiquiti": [
+                    "LBE-5AC-GEN2", "LBE-5AC-LR", "LBE-5AC-XR", "LBE-M5-23", "NBE-2AC-13",
+                    "NBE-5AC-GEN2", "NBE-M5-16", "PBE-5AC-500", "PBE-5AC-620", "PBE-5AC-Gen2",
+                    "PBE-5AC-ISO-Gen2", "PBE-M5-300", "PBE-M5-400", "UBB", "UBB-XG",
+                    "UDB", "UDB-IoT", "UDB-Pro", "UDB-Pro-Sector", "GBE",
+                    "NS-5AC", "NSM5", "Wave-Nano-US", "Wave-Pico", "Wave-Pro"
+                ]
+            },
+            "__caffoot_builtin_media_converter__": {
+                "Perle": [
+                    "S-10G-XTX", "S-10G-XTXH", "S-1110-S2LC10", "S-1110-S2LC10-XT", "S-1110P-S2SC10"
+                ],
+                "TP-Link": [
+                    "MC200CM", "MC210CS", "MC220L", "MC220L V5.6", "TL-FC111A-20",
+                    "TL-FC111B-20"
+                ],
+                "Ubiquiti": [
+                    "F-POE-G2", "UACC-AE"
+                ]
+            },
+            "__caffoot_builtin_modem__": {
+                "DrayTek": [
+                    "Vigor 130", "Vigor 166", "Vigor 167"
+                ],
+                "NETGEAR": [
+                    "CM1200", "CM2000", "CM3000"
+                ],
+                "TP-Link": [
+                    "XZ000-G3"
+                ]
+            },
+            "__caffoot_builtin_voip_gateway__": {
+                "Grandstream": [
+                    "GXW4004", "GXW4008", "GXW4024", "GXW4104", "GXW4108",
+                    "GXW4216", "GXW4224", "GXW4232", "GXW4248", "GXW4501",
+                    "GXW4502", "GXW4504", "HT801", "HT802", "HT812",
+                    "HT813", "HT814", "HT818", "HT841", "HT881",
+                    "GXW4216 V2", "GXW4224 V2", "GXW4232 V2", "GXW4248 V2", "HT801 V2",
+                    "HT802 V2", "HT812 V2", "HT814 V2", "HT818 V2", "HT502"
+                ],
+                "Ubiquiti": [
+                    "UT-ATA"
+                ]
+            },
+            "IP Phone": {
+                "Cisco": [
+                    "7811", "7821", "7841", "7861"
+                ],
+                "Grandstream": [
+                    "DP750", "DP752", "DP755", "GRP2601", "GRP2602",
+                    "GRP2603", "GRP2604", "GRP2613", "GRP2613W", "GRP2614",
+                    "GRP2615", "GRP2616", "GRP2624", "GRP2634", "GRP2636",
+                    "GRP2650", "GRP2670", "WP820", "WP856", "GRP2612",
+                    "WP810", "WP816", "WP822", "WP825", "WP826",
+                    "WP836", "GRP2612G", "GRP2612P", "GRP2612W", "GXP1620",
+                    "GXP1625", "GXP2130", "GXP2135", "GXP2140", "GXP2160",
+                    "GXP2170"
+                ],
+                "Ubiquiti": [
+                    "UTP-G3-Touch-Enterprise", "UTP-G3-Touch-Pro", "UTP-G3-Touch-Wall", "UTP-Touch-US", "UTP-TouchMax-US"
+                ]
+            },
+            "__caffoot_builtin_print_server__": {
+                "Silex Technology": [
+                    "SX-PS-3200P"
+                ],
+                "StarTech.com": [
+                    "PM1115P2", "PM1115U", "PM1115U2", "PM1115UW"
+                ],
+                "TP-Link": [
+                    "TL-PS110U", "TL-PS310U", "TL-WPS510U"
+                ]
+            },
+            "Printer": {
+                "Brother": [
+                    "MFC-L2700DW", "MFC-L2750DW", "MFC-L2820DW", "MFC-L2900DW", "QL-820NWB",
+                    "DCP-L2620DW", "HL-L2445DW", "MFC-L2860DW"
+                ],
+                "Epson": [
+                    "TM-P20", "TM-P20II", "TM-P80", "TM-P80II", "TM-T20",
+                    "TM-T20II", "TM-T20III", "TM-T20IV", "TM-T20IV-L", "TM-T20IV-SP",
+                    "TM-T88IV", "TM-T88V", "TM-T88VI", "TM-T88VI-iHUB", "TM-T88VII",
+                    "TM-m10", "TM-m30", "TM-m30II", "TM-m30II-H", "TM-m30II-NT",
+                    "TM-m30II-S", "TM-m30II-SL", "TM-m30III", "TM-m30III-H", "EcoTank ET-2850",
+                    "EcoTank ET-3850"
+                ],
+                "HP": [
+                    "Color LaserJet Pro 4201dn", "Color LaserJet Pro 4201dw", "Color LaserJet Pro 4202dn", "Color LaserJet Pro 4202dw", "Color LaserJet Pro M255dn",
+                    "Color LaserJet Pro M255dw", "Color LaserJet Pro M255nw", "Color LaserJet Pro M454dn", "Color LaserJet Pro M454dw", "Color LaserJet Pro M454nw",
+                    "Color LaserJet Pro MFP 4301dw", "Color LaserJet Pro MFP 4301fdn", "Color LaserJet Pro MFP 4301fdw", "Color LaserJet Pro MFP 4302dw", "Color LaserJet Pro MFP 4302fdn",
+                    "Color LaserJet Pro MFP 4302fdw", "Color LaserJet Pro MFP M283fdn", "Color LaserJet Pro MFP M283fdw", "Color LaserJet Pro MFP M479dw", "Color LaserJet Pro MFP M479fdn",
+                    "Color LaserJet Pro MFP M479fdw", "LaserJet Pro M404dn W1A53A", "LaserJet Pro M404dw W1A56A", "LaserJet Pro M404n W1A52A"
+                ],
+                "Zebra": [
+                    "ZD411", "ZD421", "ZD611", "ZD611R", "ZD621",
+                    "ZD621R", "ZQ610 Plus", "ZQ610 Plus-HC", "ZQ620 Plus-HC", "ZQ630 Plus"
+                ]
+            },
+            "Scanner": {
+                "Epson": [
+                    "Perfection V19 II", "Perfection V39 II", "Perfection V600 Photo", "WorkForce ES-50", "WorkForce ES-500W",
+                    "WorkForce ES-500W II", "WorkForce ES-580W"
+                ],
+                "Honeywell": [
+                    "Voyager 1200g", "Voyager 1202g", "Voyager 1250g", "Voyager 1602g", "Voyager XP 1470g",
+                    "Voyager XP 1472g", "Xenon XP 1950g", "Xenon XP 1952g"
+                ],
+                "Ricoh": [
+                    "ScanSnap S1300i", "ScanSnap SV600", "ScanSnap iX100", "ScanSnap iX1300", "ScanSnap iX1400",
+                    "ScanSnap iX1500", "ScanSnap iX1600", "ScanSnap iX2400", "ScanSnap iX2500", "ScanSnap iX500"
+                ],
+                "Zebra": [
+                    "DS2208", "DS2278", "DS4608", "DS4678", "DS8108",
+                    "DS8178", "LI2208", "LI4278", "LS2208"
+                ]
+            },
+            "IP Camera": {
+                "Axis Communications": [
+                    "M2035-LE", "M2036-LE"
+                ],
+                "Reolink": [
+                    "Argus 3 Pro", "Argus 4 Pro", "Argus PT Ultra", "E1 Zoom", "RLC-810A",
+                    "RLC-811A", "RLC-820A", "RLC-823A"
+                ],
+                "Ubiquiti": [
+                    "UVC-AI-360", "UVC-AI-DSLR", "UVC-AI-Dome", "UVC-AI-LPR", "UVC-AI-MS-2",
+                    "UVC-AI-MS-4", "UVC-AI-PTZ", "UVC-AI-PTZ-Precision", "UVC-AI-Pro", "UVC-AI-Theta",
+                    "UVC-AI-Theta-Pro", "UVC-AI-Turret", "UVC-G3-AF", "UVC-G3-DOME", "UVC-G3-FLEX",
+                    "UVC-G3-INS", "UVC-G3-MICRO", "UVC-G3-PRO", "UVC-G4-Bullet", "UVC-G4-DOME",
+                    "UVC-G4-INS", "UVC-G4-Pro", "UVC-G5-Bullet", "UVC-G5-Dome", "UVC-G5-Dome-Ultra",
+                    "UVC-G5-Flex", "UVC-G5-PTZ", "UVC-G5-Pro", "UVC-G5-Turret-Ultra", "UVC-G6-180",
+                    "UVC-G6-Bullet", "UVC-G6-Dome", "UVC-G6-Edge-Bullet", "UVC-G6-Edge-Dome", "UVC-G6-Edge-Turret",
+                    "UVC-G6-INS", "UVC-G6-Mini-Dome", "UVC-G6-PTZ", "UVC-G6-Pro-360", "UVC-G6-Pro-Bullet",
+                    "UVC-G6-Pro-Dome", "UVC-G6-Pro-Turret", "UVC-G6-Turret"
+                ]
+            },
+            "__caffoot_builtin_access_control_controller__": {
+                "Axis Communications": [
+                    "A1210", "A1210-B", "A1610", "A1610-B", "A1710-B",
+                    "A1810-B"
+                ],
+                "Ubiquiti": [
+                    "EAH-8", "UA-Hub-Door", "UA-Hub-Door-Mini", "UA-Hub-Gate", "UA-Retrofit-Hub-2"
+                ]
+            },
+            "__caffoot_builtin_ip_intercom__": {
+                "Axis Communications": [
+                    "I8016-LVE", "I8116-E", "I8307-VE"
+                ],
+                "Grandstream": [
+                    "GDS3725", "GDS3726", "GDS3726Q", "GDS3727", "GDS3702",
+                    "GDS3705", "GDS3710", "GDS3712"
+                ],
+                "Ubiquiti": [
+                    "UA-G3-Intercom", "UA-Intercom", "UA-Intercom-Viewer"
+                ]
+            },
+            "__caffoot_builtin_environmental_sensor__": {
+                "APC (Schneider Electric)": [
+                    "AP9335T", "AP9335TH"
+                ],
+                "HW group": [
+                    "Ares 12 LTE", "Poseidon 3266", "Poseidon 4002", "Poseidon2 3266", "Poseidon2 3268",
+                    "Poseidon2 4002", "STE2 LITE", "STE2 PLUS", "STE2 R2"
+                ],
+                "Ubiquiti": [
+                    "UP-AirQuality", "UP-Sense", "USL-Environmental"
+                ]
+            },
+            "__caffoot_builtin_poe_injector__": {
+                "Microchip": [
+                    "PD-9001GCO", "PD-9001GR", "PD-9001GR/SP", "PD-9506GC/AC", "PD-9512GC/AC",
+                    "PD-9524GC/AC", "PD-9601GC"
+                ],
+                "MikroTik": [
+                    "RBGPOE", "RBPOE"
+                ],
+                "TP-Link": [
+                    "TL-POE150S", "TL-POE160S", "TL-POE170S V1", "TL-POE2412G", "TL-POE4824G"
+                ],
+                "Ubiquiti": [
+                    "U-PoE", "U-PoE+", "U-PoE++", "UACC-PoE+++-10G", "UACC-PoE++-10G",
+                    "UACC-PoE+-2.5G"
+                ]
+            },
+            "PDU": {
+                "APC (Schneider Electric)": [
+                    "AP7920B", "AP7921B", "AP8853", "AP9565", "APDU11150SM",
+                    "APDU9953"
+                ],
+                "ATEN": [
+                    "PE6108", "PE6208", "PE6208A", "PE6208AV", "PE6208B",
+                    "PE6208G", "PE6216", "PE6324L", "PE6324LB", "PE6324LG",
+                    "PG6308", "PG96230", "PG96230B", "PG96230B2", "PG96230G",
+                    "PG96330", "PG96330B", "PG96330B2", "PG96330G", "PE7108",
+                    "PE7216", "PE7216B", "PE7216G", "PE7324", "PE7324B",
+                    "PE7324G", "PE8108", "PE8208", "PE8208A", "PE8208B",
+                    "PE8208G", "PE8208S", "PE8216", "PE8216B", "PE8216G",
+                    "PE8324", "PE8324G", "PE8324G2", "PE8324G3", "PG8308",
+                    "PG98230", "PG98230B", "PG98230B2", "PG98230G", "PG98330",
+                    "PG98330B", "PG98330B2", "PG98330G", "PE0110S", "PE0110SA",
+                    "PE0110SG", "PE0112", "PE0116S", "PE0116SA", "PE0116SG",
+                    "PE0118S", "PE0118SA", "PE0118SG", "PE0209S", "PE0210S",
+                    "PE0212", "PE0216S", "PE0216SA", "PE0216SB", "PE0216SG",
+                    "PE0218S", "PE0218SA", "PE0218SB", "PE0218SG", "PE0224S",
+                    "PE0224SA", "PE0224SB", "PE0224SG", "PE0316S", "PE0316SA",
+                    "PE0316SG", "PE0324S", "PE0324SA", "PE0324SG", "PE1109",
+                    "PE1116S", "PE1118S", "PE1209", "PE1216S", "PE1218S",
+                    "PE1224S", "PE1316S", "PE1324S", "PE5108", "PE5208",
+                    "PE5221T", "PE5342TG", "PG5308", "PG95230", "PG95230B",
+                    "PG95230B2", "PG95230G", "PG95330", "PG95330B", "PG95330B2",
+                    "PG95330G"
+                ],
+                "CyberPower": [
+                    "PDU11310", "PDU20BHVIEC12R"
+                ],
+                "Eaton": [
+                    "EFLX12I", "EFLX6B", "EFLX8F"
+                ],
+                "Raritan": [
+                    "PX3", "PX4", "PX4-132AWA-E7M26V2", "PX4-1551WA-E7M26V2", "PX4-532AWA-E7M26V2",
+                    "PX4-5551WA-E7M26V2"
+                ],
+                "Server Technology": [
+                    "C2WG12SM-0AJA2D3", "C2WG12SM-2CJA2D3", "C2WG12SM-EPJA2D3", "CB-12H1-C20", "CB-12H1-L530",
+                    "CB-12H2-C20", "CB-12H2-L630", "C4S48RA-DFBD2FD3", "C4S48RA-DQBD2FD3", "C4S48RA-YQBD2FD3",
+                    "C4W48RA-DFBD2FD3", "C4W48RA-DQBD2FD3", "C4W48RA-YQBD2FD3"
+                ],
+                "Ubiquiti": [
+                    "USP-PDU-HD", "USP-PDU-Pro"
+                ],
+                "Vertiv": [
+                    "VP0N3100", "VP4N30AH", "VP4N30AM", "VP4N30AN", "VP4N30AP",
+                    "VP4N32A0", "VP4N60AE", "VP4UU0A1", "VP4UV0A2", "VP5N11A0",
+                    "VP5N20A4", "VP5N21A1", "VP5N30A5", "VP5N30AU", "VP5N31A0",
+                    "VP5N31A1", "VP7541", "VP7N30AP", "VP7N30AQ", "VP7N31A1",
+                    "VP7N32A0", "VP7UU0A0", "VP7UU0A2", "VP7UV0A0", "VP7UV0A3",
+                    "VP9562", "VP9563", "VP9567", "VP9571A"
+                ]
+            },
+            "UPS": {
+                "APC (Schneider Electric)": [
+                    "SMC1000IC", "SMT1000IC", "SMT750IC", "SRTL2K2RM1UIC"
+                ],
+                "CyberPower": [
+                    "BR1000ELCD", "BR1200ELCD", "BR700ELCD", "VP1000EILCD", "VP1200EILCD",
+                    "VP1600EILCD", "VP700EILCD"
+                ],
+                "Eaton": [
+                    "5P1150IG2", "5P1150IRG2", "5P1550I", "5P1550IG2", "5P1550IRG2",
+                    "5P650IG2", "5P650IRG2", "5P850IG2", "5P850IRG2"
+                ],
+                "Riello UPS": [
+                    "IDG 1200", "IDG 1600", "IDG 400", "IDG 600", "IDG 800",
+                    "IPG 600", "IPG 800", "NPW 1000", "NPW 1500", "NPW 2000",
+                    "NPW 600", "NPW 800", "SER 1500", "SER 3000", "VSD 1100",
+                    "VSD 1500", "VSD 2200", "VSD 3000", "VSR 1100", "VSR 800",
+                    "VST 1100", "VST 1500", "VST 2000", "VST 800"
+                ],
+                "Socomec": [
+                    "NPE-0650", "NPE-0650-U", "NPE-0800-U", "NPE-0850", "NPE-1000-I",
+                    "NPE-1000-LCD", "NPE-1000-U", "NPE-1500-LCD", "NPE-1500-U", "NPE-2000-LCD",
+                    "NPE-B600", "NRT4-LI-U010B", "NRT4-LI-U020B", "NRT4-LI-U030B", "NRT4-U010B",
+                    "NRT4-U015B", "NRT4-U020B", "NRT4-U030B"
+                ],
+                "Ubiquiti": [
+                    "UPS-2U-Pro-US", "UPS-2U-US", "UPS-Tower-US"
+                ],
+                "Vertiv": [
+                    "PSI5-1000RM1201U", "PSI5-1100MT120", "PSI5-1100RT120", "PSI5-1500MT120", "PSI5-1500MT120LI",
+                    "PSI5-1500RM1201U", "PSI5-1500RT120", "PSI5-1500RT120LI", "PSI5-2200RT120", "PSI5-2200RT120LI",
+                    "PSI5-3000RT120", "PSI5-3000RT120LI", "PSI5-3000SRT120LI", "PSI5-5000RT208", "PSI5-750MT120",
+                    "PSI5-800RT120", "GXT5-1000LVRT2UXL", "GXT5-1500LVRT2UXL", "GXT5-2000LVRT2UXL", "GXT5-3000LVRT2UXL",
+                    "GXT5-3KL620RT2UXL", "GXT5-3KL630RT2UXL", "GXT5-500LVRT2UXL", "GXT5-750LVRT2UXL", "GXT5LI-1000LVRT2UXL",
+                    "GXT5LI-1500LVRT2UXL", "GXT5LI-2000LVRT2UXL", "GXT5LI-3000LVRT2UXL"
+                ]
+            },
+            "__caffoot_builtin_nvr__": {
+                "Reolink": [
+                    "NVS12W", "NVS16", "NVS36", "NVS4", "NVS4E",
+                    "NVS8", "RLN12W", "RLN12W NVR_NNT3NA58W_E", "RLN12W NVR_NNT3NA58W_U", "RLN16-410",
+                    "RLN16-410 H3MB02", "RLN16-410 H3MB06", "RLN16-410 H3MB18", "RLN16-410 N6MB01", "RLN16-410 NVR_NNT4NA716P",
+                    "RLN36", "RLN36 N5MB01", "RLN4E", "RLN8-410", "RLN8-410 H3MB02",
+                    "RLN8-410 H3MB18", "RLN8-410 N2MB02", "RLN8-410 N3MB01", "RLN8-410 N7MB01", "RLN8-410 NVR_NNT3NA78P",
+                    "RLN8-410-E", "RLN8-410-E H3MB16"
+                ],
+                "Synology": [
+                    "DVA1622", "DVA3219", "DVA3221", "DVA7400", "NVR1218",
+                    "NVR216"
+                ],
+                "Ubiquiti": [
+                    "ENVR", "ENVR-Core", "UNVR", "UNVR-G2", "UNVR-G2-Pro",
+                    "UNVR-Instant", "UNVR-Pro", "UVC-NVR-2TB"
+                ]
+            }
+        };
+        for(const [type,makers] of Object.entries(additionalModels)){
+            const target=builtInHardwareSuggestions[type]??={};
+            for(const [maker,names] of Object.entries(makers))(target[maker]??=[]).push(...names);
+        }
         const originalHardwareMakers=new Set([...DEFAULT_HARDWARE_MANUFACTURERS,...Object.values(originalHardwareSuggestions).flatMap(Object.keys)]);
         // User-managed hardware suggestions are stored with the offline inventory.
         // Saved preferences overlay immutable hardware seeds. Original keys remain
@@ -8044,38 +8838,31 @@ function openIpModal(ip) {
         }
         // Offline catalogue suggestions are not compatibility guarantees or validators.
         // Use the guest's own platform. A dedicated physical host uses its hosting product.
-        function getDeviceSoftwareContext(type,values={}) {
-            const hosting=type==='Server - Physical'&&values.serverService_Hypervisor===true;
-            const platform=String(hosting ? values.hypervisorProduct||document.getElementById('host-platform')?.value||'' : values.softwarePlatform||'').trim();
-            const group=getPlatformGroupForDeviceType(type);
-            if(group==='computer'){
-                if(platform==='Windows')return 'windows-desktop';
-                if(platform==='macOS')return 'mac-desktop';
-                if(['Ubuntu','Debian','Fedora','Linux Mint','openSUSE Leap','openSUSE Tumbleweed'].includes(platform))return 'linux-desktop';
+        function getDeviceSoftwareContext(type,values,virtual) {
+            // A dedicated host has no ordinary application suggestions, even with a retained OS.
+            if(type==='Server - Physical'&&values.serverService_Hypervisor===true)return new Set();
+            const deployment=virtual||type==='Server - Virtual'?'virtual':'physical';
+            const platform=String(values.softwarePlatform||'').trim();
+            const matches=new Set();
+            for(const [name,rule] of Object.entries(installedSoftwareCatalogue.platformContexts)){
+                if(rule[deployment]?.includes(type)&&rule.platforms.includes(platform))matches.add(name);
             }
-            if(group==='server'){
-                if(platform==='Windows Server'||hosting&&platform==='Microsoft Hyper-V')return 'windows-server';
-                if(['Ubuntu Server','Debian','Red Hat Enterprise Linux','Rocky Linux','AlmaLinux OS','CentOS Linux','CentOS Stream','SUSE Linux Enterprise Server','openSUSE Leap','openSUSE Tumbleweed'].includes(platform))return 'linux-server';
-            }
-            if(['pfSense CE','pfSense Plus'].includes(platform))return 'pfsense';
-            if(['OPNsense Community','OPNsense Business'].includes(platform))return 'opnsense';
-            if(platform==='OpenWrt')return 'openwrt';
-            if(platform==='UniFi OS'&&['Router','Firewall','Wireless LAN Controller'].includes(type))return 'unifi-console';
-            if(platform==='Synology DSM')return 'synology';
-            if(['QNAP QTS','QNAP QuTS hero'].includes(platform))return 'qnap';
-            if(['TrueNAS SCALE','Unraid'].includes(platform))return 'nas-apps';
-            if(String(type).toLowerCase()==='printer')return 'printer';
-            return '';
+            return matches;
         }
-        function getDeviceSoftwareSuggestions(type,values={}) {
-            const context=getDeviceSoftwareContext(type,values),typeKeys=new Set(getSoftwareFieldsForDeviceType(type));
-            return getAvailableSoftwareCatalogueEntries().filter(item=>{
+        function getDeviceSoftwareSuggestions(type,values={},virtual=isVirtualDeviceForm(),device=deviceEditorSoftwareSource) {
+            const matches=getDeviceSoftwareContext(type,values,virtual);
+            const available=getAvailableSoftwareCatalogueEntries();
+            const typeKeys=new Set(getSoftwareFieldsForDeviceType(type,available));
+            return available.filter(item=>{
                 if(!typeKeys.has(item.key))return false;
-                const seed=builtInSoftwareSuggestions.find(entry=>createBuiltInSoftwareCatalogueKey(entry.name)===item.key);
-                // User-defined catalogue items retain their declared device-type scope.
+                // Only a permanent built-in key carries platform rules. A local name may coincide.
+                const seed=softwareByKey.get(item.key);
                 if(!seed)return true;
-                if(isDeviceEditorHypervisorProduct(item))return false;
-                return !isSoftwareHiddenForDeviceType(seed.name,type)&&seed.platformContexts.includes(context);
+                if(isSoftwareHiddenForDeviceType(seed.name,type)||!seed.platformContexts.some(name=>matches.has(name)))return false;
+                if(seed.printerType&&values.printerType!==seed.printerType)return false;
+                if(seed.versions&&!seed.versions[values.softwarePlatform]?.includes(values.softwareVersion))return false;
+                if(seed.requires&&!isDeviceSoftwareSelected(seed.requires,values,device))return false;
+                return true;
             });
         }
         function isDeviceSoftwareSelected(key,values={},device=null) {
@@ -8110,22 +8897,30 @@ function openIpModal(ip) {
                 deviceDetailFormValues.serverService_Hypervisor=hosting.checked;
                 deviceDetailFormValues.hypervisorProduct=document.getElementById('host-platform')?.value||deviceDetailFormValues.hypervisorProduct||'';
             }
+            const query=fields.querySelector('[data-review-search]')?.value;
+            const editor=fields.querySelector('[data-review-create]:not([hidden])');
             fields.innerHTML=renderInlineDevicePicker('software',document.getElementById('dev-type')?.value||'',deviceDetailFormValues);
+            if(editor)fields.querySelector('[data-review-create]').replaceWith(editor);
             syncDeviceSoftwareEditorLayout();
+            if(query){
+                const search=fields.querySelector('[data-review-search]');
+                search.value=query;
+                search.dispatchEvent(new Event('input',{bubbles:true}));
+            }
         }
         function preserveLegacyDeviceSoftwareFlags(target,values) {
             // Retain the original storage location, including explicit removals.
             // Unknown metadata and simultaneous pre-existing typeDetails keys are untouched.
             const entries=[...getDeviceSoftwareCatalogueEntries(deviceEditorSoftwareSource,values),
-                ...getConfiguredServerServiceCatalogueEntries(),...availableCatalogueDefaults(getConfiguredServerServiceCatalogueEntries(),builtInServerServiceSuggestions,false)];
+                ...getAvailableServerServiceCatalogueEntries(),...getConfiguredServerServiceCatalogueEntries().filter(item=>item.archived)];
             for(const entry of entries){
-                if(entry.key==='serverService_Hypervisor'||!Object.hasOwn(deviceEditorSoftwareSource||{},entry.key)||Object.hasOwn(deviceEditorSoftwareSource?.typeDetails||{},entry.key))continue;
+                if(!Object.hasOwn(deviceEditorSoftwareSource||{},entry.key)||Object.hasOwn(deviceEditorSoftwareSource?.typeDetails||{},entry.key))continue;
                 target[entry.key]=isDeviceSoftwareSelected(entry.key,values,deviceEditorSoftwareSource);
                 delete values[entry.key];
             }
         }
-        function getSoftwareFieldsForDeviceType(type){
-            return getAvailableSoftwareCatalogueEntries().filter(x=>(!Array.isArray(x.deviceTypes)||!x.deviceTypes.length||x.deviceTypes.some(t=>t.toLowerCase()===String(type||'').toLowerCase()))&&(!x.builtin||!isSoftwareHiddenForDeviceType(x.label,type))).map(x=>x.key);
+        function getSoftwareFieldsForDeviceType(type,entries=getAvailableSoftwareCatalogueEntries()){
+            return entries.filter(x=>(!Array.isArray(x.deviceTypes)||!x.deviceTypes.length||x.deviceTypes.some(t=>t.toLowerCase()===String(type||'').toLowerCase()))&&(!x.builtin||!isSoftwareHiddenForDeviceType(x.label,type))).map(x=>x.key);
         }
         function supportsPhysicalDevicePoe(type,virtual=false) {
             return !virtual && (deviceHardwarePolicy.poeTypes.includes(type) ||
@@ -8163,12 +8958,12 @@ function openIpModal(ip) {
         // Keep persisted typeDetails keys unchanged while separating physical and software controls.
         function isSoftwareDetailField(key) {
             return key === 'windowsLicence' ||
-                getAvailableSoftwareCatalogueEntries().some(x=>x.key===key) ||
+                (softwareByKey.has(key)||getConfiguredSoftwareCatalogueEntries().some(entry=>entry.key===key)) ||
                 getAvailableServerServiceFieldKeys().includes(key) ||
                 legacySoftwareFieldKeys.includes(key) ||
                 legacyServerServiceFieldKeys.includes(key);
         }
-        const DEVICE_EDITOR_HYPERVISOR_PRODUCTS = ['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'];
+        const DEVICE_EDITOR_HYPERVISOR_PRODUCTS = ["VMware ESXi", "Proxmox VE", "Microsoft Hyper-V", "KVM", "XCP-ng", "VMware ESX"];
         function isDeviceEditorHypervisorProduct(value) {
             const name = String(value?.label ?? value?.name ?? value ?? '').trim().toLowerCase();
             const products = [...DEVICE_EDITOR_HYPERVISOR_PRODUCTS, ...appState.devices
@@ -8709,6 +9504,11 @@ function openIpModal(ip) {
           picker.querySelectorAll('.device-review-check-item').forEach(row=>{row.hidden=!row.textContent.toLowerCase().includes(query)});
         });
         document.addEventListener('change',event=>{
+          if(event.target.matches('#device-form-installed-software-fields [data-device-detail-field="catalogSoftware_docker_engine"]')){
+              refreshDeviceSoftwareSuggestions();
+              document.querySelector('#device-form-installed-software-fields [data-device-detail-field="catalogSoftware_docker_engine"]')?.focus();
+              return;
+          }
           const control=event.target.closest('.device-review-inline-pick input[data-device-detail-field]');
           if(!control)return;
           deviceDetailFormValues[control.dataset.deviceDetailField]=control.checked;
@@ -9201,7 +10001,7 @@ function openIpModal(ip) {
                     key==='powerInput'&&inactiveDeviceFields(type,values).includes(key)?'':values[key]??'';
                 if(key==='poeSupport')return `<div class="device-review-field"><label class="form-label" for="device-detail-poe-support">PoE Support</label><select id="device-detail-poe-support" data-device-detail-field="poeSupport" aria-describedby="device-poe-help" class="w-full border rounded-xl px-3 py-2 text-sm dark:bg-slate-700">${[['','Not Recorded'],['none','No PoE Ports'],['all','All Ports Support PoE'],['some','Some Ports Support PoE']].map(([key,label])=>`<option value="${key}" ${value===key?'selected':''}>${label}</option>`).join('')}</select><p id="device-poe-help" class="device-review-quiet">Power supplied by ports, not received. Saving clears the PoE count unless Some Ports Support PoE is selected.</p></div>`;
                 if(key==='poePortCount')return `<div class="device-review-field" data-device-poe-count ${values.poeSupport==='some'?'':'hidden'}><label class="form-label" for="device-detail-poe-port-count">Number Of PoE Ports (Optional)</label><input id="device-detail-poe-port-count" data-device-detail-field="poePortCount" type="number" min="1" step="1" ${values.poeSupport==='some'?'':'disabled'} value="${escapeHtml(String(value))}" aria-describedby="device-poe-count-help" class="w-full border rounded-xl px-3 py-2 text-sm dark:bg-slate-700"><p id="device-poe-count-help" class="device-review-quiet">Leave blank if unknown. An entered count must be a positive whole number below the recorded total number of ports.</p></div>`;
-                if(booleanDeviceDetailFields.has(key)||getAvailableServerServiceFieldKeys().includes(key)||getAvailableSoftwareCatalogueEntries().some(x=>x.key===key)) {
+                if(booleanDeviceDetailFields.has(key)||getAvailableServerServiceFieldKeys().includes(key)||softwareByKey.has(key)||getConfiguredSoftwareCatalogueEntries().some(entry=>entry.key===key)) {
                     const tile = section === 'services' || section === 'installed';
                     return tile ? renderInterfaceTemplate("devices/render-device-detail-fields-1",[escapeHtml(key),value===true?'checked':'',escapeHtml(label)]) : renderInterfaceTemplate("devices/render-device-detail-fields-2",[escapeHtml(key),value===true?'checked':'',escapeHtml(label)]);
                 }
@@ -9278,392 +10078,112 @@ function openIpModal(ip) {
             return true;
         }
         // Offline, device-type-aware platform suggestions. Names are not version claims.
-        const PLATFORM_OPTIONS_BY_DEVICE_GROUP = Object.freeze({
-            network: ['FortiOS','PAN-OS','pfSense CE','pfSense Plus','OPNsense Community','OPNsense Business','UniFi OS','Sophos Firewall OS','Cisco ASA Software','Cisco Secure Firewall Threat Defense'],
-            router: ['pfSense CE','pfSense Plus','OPNsense Community','OPNsense Business','Cisco IOS','Cisco IOS XE','MikroTik RouterOS','Junos OS','OpenWrt','UniFi OS','VyOS'],
-            switch: ['Cisco IOS','Cisco IOS XE','Cisco NX-OS','ArubaOS-Switch','Aruba AOS-CX','Junos OS','Junos OS Evolved','UniFi Switch Firmware','MikroTik RouterOS'],
-            nas: ['Synology DSM','QNAP QTS','QNAP QuTS hero','TrueNAS SCALE','TrueNAS CORE','Unraid'],
-            ap: ['UniFi AP Firmware','Aruba Instant','Cisco IOS','TP-Link Omada Firmware','OpenWrt'],
-            controller: ['UniFi OS','ArubaOS','Cisco Catalyst 9800 IOS XE','TP-Link Omada Firmware'],
-            server: ['Windows Server','Ubuntu Server','Debian','Red Hat Enterprise Linux','Rocky Linux','AlmaLinux OS','CentOS Linux','CentOS Stream','SUSE Linux Enterprise Server','openSUSE Leap','openSUSE Tumbleweed','Proxmox VE','VMware ESXi'],
-            computer: ['Windows','macOS','Ubuntu','Debian','Fedora','Linux Mint','openSUSE Leap','openSUSE Tumbleweed'],
-            ups: ['UPS Firmware','PDU Firmware'],
-            generic: ['Firmware','Embedded Software']
-        });
-        function getPlatformGroupForDeviceType(type) {
-            const normalisedDeviceType = String(type || '').toLowerCase().trim();
-            if (normalisedDeviceType === 'wireless lan controller') return 'controller';
-            if (normalisedDeviceType === 'layer 3 switch') return 'switch';
-            return deviceTypeDetailGroups[normalisedDeviceType] || 'generic';
-        }
-        function getPlatformOptionsForDeviceType(type) {
-            const choices = PLATFORM_OPTIONS_BY_DEVICE_GROUP[getPlatformGroupForDeviceType(type)] || PLATFORM_OPTIONS_BY_DEVICE_GROUP.generic;
-            // Dedicated host hypervisors are not normal guest OS suggestions.
-            // This filters the editor only: historical saved values and backups remain unchanged.
-            if (String(type || '').toLowerCase().trim() === 'server - virtual') {
-                return choices.filter(name => !['Proxmox VE', 'VMware ESXi', 'Microsoft Hyper-V', 'KVM', 'XCP-ng'].includes(name));
+        const physicalPlatforms = {
+            "Server - Physical": ["Windows Server", "Ubuntu Server", "Debian", "Red Hat Enterprise Linux", "Rocky Linux", "AlmaLinux OS", "CentOS Linux", "CentOS Stream", "SUSE Linux Enterprise Server", "openSUSE Leap", "openSUSE Tumbleweed", "Home Assistant OS", "Proxmox Backup Server", "Raspberry Pi OS"],
+            "Desktop": ["Windows", "macOS", "Ubuntu", "Debian", "Fedora", "Linux Mint", "openSUSE Leap", "openSUSE Tumbleweed", "Raspberry Pi OS"],
+            "Laptop": ["Windows", "macOS", "Ubuntu", "Debian", "Fedora", "Linux Mint", "openSUSE Leap", "openSUSE Tumbleweed"],
+            "Tablet": ["Windows", "Ubuntu", "Debian", "Fedora", "Linux Mint", "openSUSE Leap", "openSUSE Tumbleweed", "iPadOS", "Android"],
+            "NAS": ["Synology DSM", "QNAP QTS", "QNAP QuTS hero", "TrueNAS SCALE", "TrueNAS CORE", "Unraid", "TrueNAS", "openmediavault", "NAS Firmware", "UniFi OS"],
+            "__caffoot_builtin_drive_array__": ["Drive Array Firmware"],
+            "__caffoot_builtin_tape_drive__": ["Tape Drive Firmware", "Tape Library Firmware"],
+            "Switch": ["Cisco IOS", "Cisco IOS XE", "Cisco NX-OS", "ArubaOS-Switch", "Aruba AOS-CX", "Junos OS", "Junos OS Evolved", "UniFi Switch Firmware", "MikroTik RouterOS", "Switch Firmware", "MikroTik SwOS", "TP-Link Omada Firmware"],
+            "Layer 3 Switch": ["Cisco IOS", "Cisco IOS XE", "Cisco NX-OS", "ArubaOS-Switch", "Aruba AOS-CX", "Junos OS", "Junos OS Evolved", "UniFi Switch Firmware", "MikroTik RouterOS", "Switch Firmware", "MikroTik SwOS", "TP-Link Omada Firmware"],
+            "Router": ["pfSense CE", "pfSense Plus", "OPNsense Community", "OPNsense Business", "Cisco IOS", "Cisco IOS XE", "MikroTik RouterOS", "Junos OS", "OpenWrt", "UniFi OS", "VyOS", "Router Firmware"],
+            "Firewall": ["FortiOS", "PAN-OS", "pfSense CE", "pfSense Plus", "OPNsense Community", "OPNsense Business", "UniFi OS", "Sophos Firewall OS", "Cisco ASA Software", "Cisco Secure Firewall Threat Defense", "Firewall Firmware"],
+            "Wireless LAN Controller": ["UniFi OS", "ArubaOS", "Cisco Catalyst 9800 IOS XE", "TP-Link Omada Firmware", "Controller Firmware", "Cisco AireOS"],
+            "Access Point": ["UniFi AP Firmware", "Aruba Instant", "Cisco IOS", "TP-Link Omada Firmware", "OpenWrt", "Access Point Firmware"],
+            "__caffoot_builtin_wireless_bridge__": ["Wireless Bridge Firmware"],
+            "__caffoot_builtin_media_converter__": ["Media Converter Firmware"],
+            "__caffoot_builtin_modem__": ["Modem Firmware"],
+            "__caffoot_builtin_voip_gateway__": ["VoIP Gateway Firmware"],
+            "IP Phone": ["IP Phone Firmware"],
+            "__caffoot_builtin_print_server__": ["Print Server Firmware"],
+            "Printer": ["Printer Firmware"],
+            "Scanner": ["Scanner Firmware"],
+            "IP Camera": ["IP Camera Firmware"],
+            "__caffoot_builtin_access_control_controller__": ["Access Control Firmware"],
+            "__caffoot_builtin_ip_intercom__": ["IP Intercom Firmware"],
+            "__caffoot_builtin_environmental_sensor__": ["Environmental Sensor Firmware"],
+            "__caffoot_builtin_poe_injector__": ["PoE Injector Firmware"],
+            "PDU": ["PDU Firmware"],
+            "UPS": ["UPS Firmware"],
+            "__caffoot_builtin_nvr__": ["NVR Firmware", "UniFi OS", "Synology DSM"],
+            "Unknown": ["Firmware", "Embedded Software"]
+        };
+        const guestPlatforms = {
+            "Desktop": ["Windows", "macOS", "Ubuntu", "Debian", "Fedora", "Linux Mint", "openSUSE Leap", "openSUSE Tumbleweed"],
+            "Server - Virtual": ["Windows Server", "Ubuntu Server", "Debian", "Red Hat Enterprise Linux", "Rocky Linux", "AlmaLinux OS", "CentOS Linux", "CentOS Stream", "SUSE Linux Enterprise Server", "openSUSE Leap", "openSUSE Tumbleweed", "Home Assistant OS", "Proxmox Backup Server"],
+            "NAS": ["TrueNAS SCALE", "TrueNAS CORE", "Unraid", "TrueNAS", "openmediavault"],
+            "Router": ["pfSense CE", "pfSense Plus", "OPNsense Community", "OPNsense Business", "Cisco IOS XE", "MikroTik RouterOS", "Junos OS", "OpenWrt", "VyOS"],
+            "Firewall": ["FortiOS", "PAN-OS", "pfSense CE", "pfSense Plus", "OPNsense Community", "OPNsense Business", "Sophos Firewall OS", "Cisco ASA Software", "Cisco Secure Firewall Threat Defense"],
+            "Wireless LAN Controller": ["Cisco Catalyst 9800 IOS XE"]
+        };
+        function getPlatformOptionsForDeviceType(type,values=deviceDetailFormValues,virtual=isVirtualDeviceForm()) {
+            if(type==='Server - Virtual'||virtual)return Object.hasOwn(guestPlatforms,type)?guestPlatforms[type]:[];
+            if(type==='__caffoot_builtin_tape_drive__'){
+                const [drive,library]=physicalPlatforms[type];
+                if(values.tapeDriveType==='Tape Library')return [library];
+                if(values.tapeDriveType==='Standalone Tape Drive')return [drive];
+                return [];
             }
-            return choices;
+            if(Object.hasOwn(physicalPlatforms,type))return physicalPlatforms[type];
+            // Keep the old choices for manually named types, including literal Print Server.
+            const group=deviceTypeDetailGroups[String(type||'').trim().toLowerCase()];
+            if(group==='network')return physicalPlatforms.Firewall.filter(name=>name!=='Firewall Firmware');
+            if(group==='server')return guestPlatforms['Server - Virtual'].filter(name=>!['Home Assistant OS','Proxmox Backup Server'].includes(name));
+            if(group==='ap')return physicalPlatforms['Access Point'].filter(name=>name!=='Access Point Firmware');
+            return physicalPlatforms.Unknown;
         }
-        // Historical major releases are offline suggestions, not support-status claims.
         const PLATFORM_VERSION_OPTIONS_BY_NAME = Object.freeze({
-    "Windows Server": [
-        "2025",
-        "2022",
-        "2019",
-        "2016",
-        "2012 R2",
-        "2012",
-        "2008 R2",
-        "2008",
-        "2003",
-        "2000"
-    ],
-    "Windows": [
-        "11",
-        "10",
-        "8.1",
-        "8",
-        "7",
-        "Vista",
-        "XP",
-        "2000",
-        "ME",
-        "98"
-    ],
-    "macOS": [
-        "26 Tahoe",
-        "15 Sequoia",
-        "14 Sonoma",
-        "13 Ventura",
-        "12 Monterey",
-        "11 Big Sur",
-        "10.15 Catalina",
-        "10.14 Mojave",
-        "10.13 High Sierra",
-        "10.12 Sierra",
-        "10.11 El Capitan",
-        "10.10 Yosemite",
-        "10.9 Mavericks"
-    ],
-    "Ubuntu Server": [
-        "26.04 LTS",
-        "24.04 LTS",
-        "22.04 LTS",
-        "20.04 LTS",
-        "18.04 LTS",
-        "16.04 LTS",
-        "14.04 LTS",
-        "12.04 LTS",
-        "10.04 LTS",
-        "8.04 LTS"
-    ],
-    "Ubuntu": [
-        "26.10",
-        "26.04 LTS",
-        "25.10",
-        "25.04",
-        "24.10",
-        "24.04 LTS",
-        "23.10",
-        "23.04",
-        "22.10",
-        "22.04 LTS",
-        "21.10",
-        "21.04",
-        "20.10",
-        "20.04 LTS",
-        "19.10",
-        "19.04",
-        "18.10",
-        "18.04 LTS",
-        "17.10",
-        "17.04",
-        "16.10",
-        "16.04 LTS"
-    ],
-    "Debian": [
-        "13",
-        "12",
-        "11",
-        "10",
-        "9",
-        "8",
-        "7",
-        "6",
-        "5",
-        "4"
-    ],
-    "Fedora": [
-        "45",
-        "44",
-        "43",
-        "42",
-        "41",
-        "40",
-        "39",
-        "38",
-        "37",
-        "36",
-        "35",
-        "34",
-        "33",
-        "32"
-    ],
-    "Linux Mint": [
-        "22.3",
-        "22.2",
-        "22.1",
-        "22",
-        "21.3",
-        "21.2",
-        "21.1",
-        "21",
-        "20.3",
-        "20.2",
-        "20.1",
-        "20",
-        "19.3",
-        "19.2",
-        "19.1",
-        "19"
-    ],
-    "CentOS Linux": [
-        "8",
-        "7",
-        "6",
-        "5"
-    ],
-    "CentOS Stream": [
-        "10",
-        "9",
-        "8"
-    ],
-    "Rocky Linux": [
-        "10",
-        "9",
-        "8"
-    ],
-    "AlmaLinux OS": [
-        "10",
-        "9",
-        "8"
-    ],
-    "Red Hat Enterprise Linux": [
-        "10",
-        "9",
-        "8",
-        "7",
-        "6",
-        "5"
-    ],
-    "SUSE Linux Enterprise Server": [
-        "16",
-        "15",
-        "12",
-        "11"
-    ],
-    "openSUSE Leap": [
-        "16.0",
-        "15.6",
-        "15.5",
-        "15.4",
-        "15.3"
-    ],
-    "Proxmox VE": [
-        "9.2",
-        "9.1",
-        "9.0",
-        "8.4",
-        "8.3",
-        "8.2",
-        "8.1",
-        "8.0",
-        "7",
-        "6",
-        "5",
-        "4",
-        "3",
-        "2",
-        "1"
-    ],
-    "VMware ESXi": [
-        "8",
-        "7",
-        "6.7",
-        "6.5",
-        "6.0",
-        "5.5",
-        "5.1",
-        "5.0",
-        "4.1",
-        "4.0"
-    ],
-    "Microsoft Hyper-V": [
-        "2025",
-        "2022",
-        "2019",
-        "2016",
-        "2012 R2",
-        "2012",
-        "2008 R2"
-    ],
-    "XCP-ng": [
-        "8.3",
-        "8.2",
-        "8.1"
-    ],
-    "pfSense CE": [
-        "2.9.0",
-        "2.8.1",
-        "2.8.0",
-        "2.7.2",
-        "2.7.1",
-        "2.7.0",
-        "2.6.0"
-    ],
-    "pfSense Plus": [
-        "26.07",
-        "26.03.1",
-        "26.03",
-        "25.11",
-        "25.07",
-        "24.11",
-        "24.03"
-    ],
-    "OPNsense Community": [
-        "26.7",
-        "26.1",
-        "25.7",
-        "25.1",
-        "24.7",
-        "24.1",
-        "23.7",
-        "23.1",
-        "22.7",
-        "22.1"
-    ],
-    "OPNsense Business": [
-        "26.10",
-        "26.4",
-        "25.10",
-        "25.4",
-        "24.10",
-        "24.4",
-        "23.10",
-        "23.4",
-        "22.10",
-        "22.4"
-    ],
-    "FortiOS": [
-        "7.6",
-        "7.4",
-        "7.2",
-        "7.0",
-        "6.4",
-        "6.2",
-        "6.0",
-        "5.6",
-        "5.4",
-        "5.2"
-    ],
-    "PAN-OS": [
-        "11.2",
-        "11.1",
-        "11.0",
-        "10.2",
-        "10.1",
-        "10.0",
-        "9.1",
-        "9.0",
-        "8.1"
-    ],
-    "Sophos Firewall OS": [
-        "21.5",
-        "21",
-        "20",
-        "19.5",
-        "19",
-        "18.5",
-        "18"
-    ],
-    "Synology DSM": [
-        "7.3",
-        "7.2",
-        "7.1",
-        "7.0",
-        "6.2",
-        "6.1",
-        "6.0",
-        "5.2",
-        "5.1",
-        "5.0"
-    ],
-    "QNAP QTS": [
-        "5.2",
-        "5.1",
-        "5.0",
-        "4.5",
-        "4.4",
-        "4.3",
-        "4.2"
-    ],
-    "QNAP QuTS hero": [
-        "h6.0",
-        "h5.3",
-        "h5.2",
-        "h5.1",
-        "h5.0",
-        "h4.5"
-    ],
-    "TrueNAS SCALE": [
-        "25.10",
-        "25.04",
-        "24.10",
-        "24.04",
-        "23.10",
-        "22.12",
-        "22.02"
-    ],
-    "TrueNAS CORE": [
-        "13.3",
-        "13.0",
-        "12.0",
-        "11.3",
-        "11.2",
-        "11"
-    ],
-    "Unraid": [
-        "7.2",
-        "7.1",
-        "7.0",
-        "6.12",
-        "6.11",
-        "6.10",
-        "6.9"
-    ],
-    "OpenWrt": [
-        "25.12",
-        "24.10",
-        "23.05",
-        "22.03",
-        "21.02",
-        "19.07",
-        "18.06",
-        "17.01"
-    ],
-    "MikroTik RouterOS": [
-        "7",
-        "6"
-    ],
-    "VyOS": [
-        "1.4",
-        "1.3",
-        "1.2"
-    ]
-});
+            "AlmaLinux OS": ["10", "9", "8"],
+            "Android": ["17", "16", "15", "14", "13", "12", "11", "10", "9", "8", "7", "6", "5", "4"],
+            "CentOS Linux": ["8", "7", "6", "5"],
+            "CentOS Stream": ["10", "9", "8"],
+            "Debian": ["13", "12", "11", "10", "9", "8", "7", "6", "5", "4"],
+            "Fedora": ["45", "44", "43", "42", "41", "40", "39", "38", "37", "36", "35", "34", "33", "32", "31", "30", "29", "28", "27", "26", "25", "24", "23", "22", "21", "20", "19", "18", "17", "16", "15", "14", "13", "12", "11", "10", "9"],
+            "FortiOS": ["8.0", "7.6", "7.4", "7.2", "7.0", "6.4", "6.2", "6.0", "5.6", "5.4", "5.2", "5.0"],
+            "Home Assistant OS": ["18.5", "18.4", "18.3"],
+            "Linux Mint": ["27", "22.3", "22.2", "22.1", "22", "21.3", "21.2", "21.1", "21", "20.3", "20.2", "20.1", "20", "19.3", "19.2", "19.1", "19"],
+            "Microsoft Hyper-V": ["2025", "2022", "2019", "2016", "2012 R2", "2012", "2008 R2", "2008"],
+            "MikroTik RouterOS": ["7", "6"],
+            "OPNsense Business": ["26.10", "26.4", "25.10", "25.4", "24.10", "24.4", "23.10", "23.4", "22.10", "22.4", "21.10", "21.4"],
+            "OPNsense Community": ["26.7", "26.1", "25.7", "25.1", "24.7", "24.1", "23.7", "23.1", "22.7", "22.1", "21.7", "21.1", "20.7", "20.1", "19.7", "19.1"],
+            "OpenWrt": ["25.12", "24.10", "23.05", "22.03", "21.02", "19.07", "18.06", "17.01"],
+            "PAN-OS": ["12.2", "12.1", "11.2", "11.1", "11.0", "10.2", "10.1", "10.0", "9.1", "9.0", "8.1"],
+            "Proxmox Backup Server": ["4.2", "4.1", "4.0", "3.4", "3.3", "3.2", "3.1", "3.0", "2.4", "2.3", "2.2", "2.1", "2.0", "1.1", "1.0"],
+            "Proxmox VE": ["9.3", "9.2", "9.1", "9.0", "8.4", "8.3", "8.2", "8.1", "8.0", "7.4", "7.3", "7.2", "7.1", "7.0", "7", "6.4", "6.3", "6.2", "6.1", "6.0", "6", "5.4", "5", "4", "3", "2", "1"],
+            "QNAP QTS": ["5.2", "5.1", "5.0", "4.5", "4.4", "4.3", "4.2"],
+            "QNAP QuTS hero": ["h6.0", "h5.3", "h5.2", "h5.1", "h5.0", "h4.5"],
+            "Raspberry Pi OS": ["Trixie", "Bookworm"],
+            "Red Hat Enterprise Linux": ["10", "9", "8", "7", "6", "5"],
+            "Rocky Linux": ["10", "9", "8"],
+            "SUSE Linux Enterprise Server": ["16", "15", "12", "11"],
+            "Sophos Firewall OS": ["23.0", "22.0", "21.5", "21", "20", "19.5", "19", "18.5", "18"],
+            "Synology DSM": ["7.4", "7.3", "7.2", "7.1", "7.0", "6.2", "6.1", "6.0", "5.2", "5.1", "5.0"],
+            "TrueNAS": ["27"],
+            "TrueNAS CORE": ["13.3", "13.0", "12.0", "11.3", "11.2", "11"],
+            "TrueNAS SCALE": ["25.10", "25.04", "24.10", "24.04", "23.10", "22.12", "22.02"],
+            "Ubuntu": ["26.10", "26.04 LTS", "25.10", "25.04", "24.10", "24.04 LTS", "23.10", "23.04", "22.10", "22.04 LTS", "21.10", "21.04", "20.10", "20.04 LTS", "19.10", "19.04", "18.10", "18.04 LTS", "17.10", "17.04", "16.10", "16.04 LTS", "15.10", "15.04", "14.10", "14.04 LTS", "13.10", "13.04", "12.10", "12.04 LTS", "11.10", "11.04", "10.10", "10.04 LTS", "9.10", "9.04", "8.10", "8.04 LTS"],
+            "Ubuntu Server": ["26.04 LTS", "24.04 LTS", "22.04 LTS", "20.04 LTS", "18.04 LTS", "16.04 LTS", "14.04 LTS", "12.04 LTS", "10.04 LTS", "8.04 LTS"],
+            "Unraid": ["7.4", "7.3", "7.2", "7.1", "7.0", "6.12", "6.11", "6.10", "6.9"],
+            "VMware ESX": ["9.1", "9.0"],
+            "VMware ESXi": ["8", "7", "6.7", "6.5", "6.0", "5.5", "5.1", "5.0", "4.1", "4.0"],
+            "VyOS": ["1.4", "1.3", "1.2", "1.5"],
+            "Windows": ["11", "10", "8.1", "8", "7", "Vista", "XP", "2000", "ME", "98"],
+            "Windows Server": ["2025", "2022", "2019", "2016", "2012 R2", "2012", "2008 R2", "2008", "2003", "2000"],
+            "XCP-ng": ["8.3", "8.2", "8.1", "8.0", "7.6", "7.5", "7.4"],
+            "iPadOS": ["27", "26", "18", "17", "16", "15", "14", "13"],
+            "macOS": ["27 Golden Gate", "26 Tahoe", "15 Sequoia", "14 Sonoma", "13 Ventura", "12 Monterey", "11 Big Sur", "10.15 Catalina", "10.14 Mojave", "10.13 High Sierra", "10.12 Sierra", "10.11 El Capitan", "10.10 Yosemite", "10.9 Mavericks", "10.8 Mountain Lion", "10.7 Lion", "10.6 Snow Leopard", "10.5 Leopard"],
+            "openSUSE Leap": ["16.0", "15.6", "15.5", "15.4", "15.3", "15.2", "15.1", "15.0", "42.3"],
+            "openmediavault": ["8.0", "7.0", "6.0", "5.0", "4.0", "3.0", "2.0", "1.0"],
+            "pfSense CE": ["2.9.2", "2.9.1", "2.9.0", "2.8.1", "2.8.0", "2.7.2", "2.7.1", "2.7.0", "2.6.0", "2.5.2", "2.5.1", "2.5.0", "2.4.5", "2.4.4", "2.3.4", "2.2.6", "2.1.5", "2.0.3"],
+            "pfSense Plus": ["26.07.2", "26.07.1", "26.07", "26.03.1", "26.03", "25.11.1", "25.11", "25.07.1", "25.07", "24.11", "24.03", "23.09.1", "23.05.1", "23.05", "23.01", "22.05.1", "22.05", "22.01", "21.05.2", "21.05.1", "21.05", "21.02.2", "21.02"]
+        });
         function getPlatformVersionOptions(platform) {
-            return PLATFORM_VERSION_OPTIONS_BY_NAME[platform] || [];
+            if(!Object.hasOwn(PLATFORM_VERSION_OPTIONS_BY_NAME,platform))return [];
+            const versions=PLATFORM_VERSION_OPTIONS_BY_NAME[platform];
+            // Keep the historical QNAP value readable without offering it on new records.
+            return platform==='QNAP QuTS hero'?versions.filter(version=>version!=='h5.3'):versions;
         }
         function isWindowsPlatform(platform) {
             return /^Windows(?: Server)?$/i.test(String(platform || '').trim());
@@ -9681,7 +10201,7 @@ function openIpModal(ip) {
             const type=document.getElementById('dev-type')?.value||'';
             const name=deviceDetailFormValues.softwarePlatform||'';
             const choices=getPlatformOptionsForDeviceType(type).filter(value=>!isDeviceEditorHypervisorProduct(value));
-            const known=Object.values(PLATFORM_OPTIONS_BY_DEVICE_GROUP).flat().includes(name)||isDeviceEditorHypervisorProduct(name);
+            const known=Object.values(physicalPlatforms).flat().includes(name)||isDeviceEditorHypervisorProduct(name);
             // Saved values and unknown Custom entries remain available. Only an incompatible
             // new standard choice is cleared; the original saved record is never changed here.
             if(name&&known&&!choices.includes(name)&&name!==getRecordedDevicePlatform().name){
@@ -9718,11 +10238,10 @@ function openIpModal(ip) {
             refreshDeviceEditorDropdowns();
         }
         function renderSoftwarePlatformFields(type, values = {}) {
-            const group = getPlatformGroupForDeviceType(type);
             const name = values.softwarePlatform ?? '';
             const version = values.softwareVersion ?? '';
             const retained = isDeviceEditorHypervisorProduct(name);
-            const choices = getPlatformOptionsForDeviceType(type).filter(value=>!isDeviceEditorHypervisorProduct(value));
+            const choices = getPlatformOptionsForDeviceType(type,values).filter(value=>!isDeviceEditorHypervisorProduct(value));
             const options = [...new Set([...choices, ...(name && !retained && !choices.includes(name) ? [name] : [])])];
             let markup = renderInterfaceTemplate("device-management/render-software-platform-fields-1",['Operating System',!name?'selected':'',options.map(x => `<option value="${escapeHtml(x)}" ${name===x?'selected':''}>${escapeHtml(x)}${x===name&&!choices.includes(x)&&name===getRecordedDevicePlatform().name?' — Previously Recorded':''}</option>`).join(''),escapeHtml(String(name)),name && !choices.includes(name) ? '' : 'hidden','OS / Platform Version',getPlatformVersionOptions(name).map(v=>`<option value="${escapeHtml(v)}" ${version===v?'selected':''}>${escapeHtml(v)}</option>`).join(''),version && !getPlatformVersionOptions(name).includes(version)?'selected':'',escapeHtml(String(version)),version && !getPlatformVersionOptions(name).includes(version)?'':'hidden',isWindowsPlatform(name)?'':'hidden',escapeHtml(String(values.windowsLicence ?? ''))]);
             const recorded=getRecordedDevicePlatform();
@@ -9790,6 +10309,11 @@ function openIpModal(ip) {
                     versionInput.value = versionSelect.value;
                 }
                 captureSoftwarePlatformFields();
+                refreshDeviceSoftwareSuggestions();
+            });
+            versionInput?.addEventListener('input',()=>{
+                captureSoftwarePlatformFields();
+                refreshDeviceSoftwareSuggestions();
             });
         }
         function captureSoftwarePlatformFields() {
@@ -9900,6 +10424,12 @@ function openIpModal(ip) {
             wrapper.dataset.deviceClassification='true';
             control.options[0].textContent='Not Recorded';
             classification.after(wrapper);
+            if(control.dataset.deviceDetailField==='printerType'){
+                control.addEventListener('change',()=>{
+                    deviceDetailFormValues.printerType=control.value;
+                    refreshDeviceSoftwareSuggestions();
+                });
+            }
             if(['scannerType','tapeDriveType','ipPhoneType','modemType'].includes(control.dataset.deviceDetailField)){
                 control.addEventListener('change',event=>{
                     const mount=form.querySelector('#dev-mount-type');
@@ -10739,7 +11269,7 @@ function openIpModal(ip) {
             const hostOptions = appState.devices.filter(host=>isEligiblePhysicalHypervisor(host) &&
                 host.id !== device?.id && (!device || host.id !== device.virtualHostId));
             const destinationHostId = device && retainedHostId === device.virtualHostId ? '' : retainedHostId;
-            openDeviceReviewModal(renderInterfaceTemplate("device-details/open-device-modal-5",[device ? 'Edit Device' : isDuplicate ? 'Duplicate Device' : 'Add New Device',device ? escapeHtml(device.name)+' · Existing device details' : isDuplicate ? 'Enter a unique name. Add an IP address only when you need it.' : 'Record a physical or virtual device.','',escapeHtml(device?.id || draft?.deviceId || ''),escapeHtml(draft?.name ?? device?.name ?? ''),device ? 'hidden' : '',!isExistingVirtual?'selected':'',hasEligiblePhysicalHost||isExistingVirtual?`<option value="virtual" ${isExistingVirtual?'selected':''}>Virtual Machine (VM)</option>`:'',isExistingVirtual || device ? 'hidden' : '',currentType === '' ? 'selected' : '',availableFormTypes.map(t => `<option value="${escapeHtml(t)}" ${currentType === t ? 'selected' : ''}>${escapeHtml(publicDeviceTypeName(t))}</option>`).join(''),currentType==='Server - Virtual'?'selected':'',isExistingVirtual && !device ? '' : 'hidden',vmPurposes.map(([label,value])=>`<option value="${escapeHtml(value)}" ${currentType===value?'selected':''}>${escapeHtml(label)}</option>`).join(''),device ? renderInterfaceTemplate("device-details/open-device-modal-2",[escapeHtml(isExistingVirtual ? 'Virtual ' : 'Physical '),escapeHtml(currentType === 'Server - Virtual' ? 'Server' : publicDeviceTypeName(currentType))]) : '',['','VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng','Other'].map(x=>'<option value="'+escapeHtml(x)+'" '+((draft?.virtualPlatform ?? device?.virtualPlatform ?? '')===x?'selected':'')+'>'+escapeHtml(x||'Select Platform...')+'</option>').join(''),device ? '' : '(Required)',hostOptions.map(host=>'<option value="'+escapeHtml(host.id)+'" '+(destinationHostId===host.id?'selected':'')+'>'+escapeHtml(host.name)+'</option>').join(''),[['vmVcpu',deviceDetailFieldLabels.vmVcpu],['vmRamGb','Allocated RAM (GB)'],['vmDiskGb','Historical recorded virtual disk capacity (GB, drive count or meaning unknown)'],['vmNicCount','Virtual Network Adapters']].map(([key,label])=>renderInterfaceTemplate("device-details/open-device-modal-3",[deviceFieldDomKey(key),label,deviceFieldDomKey(key),key,escapeHtml(deviceDetailFormValues[key] ?? '')])).join(''),deviceDetailFormValues.serverService_Hypervisor === true ? 'checked' : '',deviceDetailFormValues.serverService_Hypervisor === true ? '' : 'hidden',['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].map(p=>`<option value="${escapeHtml(p)}" ${deviceDetailFormValues.hypervisorProduct===p?'selected':''}>${escapeHtml(p)}</option>`).join(''),deviceDetailFormValues.hypervisorProduct && !['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].includes(deviceDetailFormValues.hypervisorProduct)?'selected':'',escapeHtml(deviceDetailFormValues.hypervisorProduct || ''),deviceDetailFormValues.hypervisorProduct && !['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].includes(deviceDetailFormValues.hypervisorProduct)?'':'hidden',escapeHtml(deviceDetailFormValues.hypervisorVersion || ''),renderInterfaceTemplate("device-details/open-device-modal-4",[deviceStatusOptions(isExistingVirtual,device,draft?.status)]),escapeHtml(draft?.manufacturer ?? device?.manufacturer ?? ''),escapeHtml(draft?.model ?? device?.model ?? ''),escapeHtml(draft?.serialNumber ?? device?.serialNumber ?? ''),renderInlineHardwareQuickAdd("manufacturer"),renderInlineHardwareQuickAdd("model"),getDetailFieldsForDeviceType(currentType,isExistingVirtual).length===0?'hidden':'',deviceTypeDetailGroups[String(currentType||'').toLowerCase().trim()]==='server'?'':'hidden',['server','computer'].includes(deviceTypeDetailGroups[String(currentType||'').toLowerCase().trim()])?'':'hidden',renderDeviceDetailFields(currentType,deviceDetailFormValues,'hardware',isExistingVirtual),renderDeviceMountOptions(currentType,mountType),escapeHtml(currentLoc),currentLoc === '' ? 'selected' : '',locations.map(l => `<option value="${escapeHtml(l)}" ${currentLoc === l ? 'selected' : ''}>${escapeHtml(l)}</option>`).join(''),mountType === 'Rack Mounted' ? '' : 'hidden',mountType === 'Rack Mounted' ? '' : 'hidden',!appState.racks.length ? 'selected' : '',appState.racks.length ? 'Select A Network Rack...' : 'No Network Racks Created Yet',appState.racks.map(r => `<option value="${escapeHtml(r.id)}" ${(draft?.rackId ?? device?.rackId) === r.id ? 'selected' : ''}>${escapeHtml(r.name)}</option>`).join(''),(draft?.face ?? device?.face) !== 'rear' ? 'selected' : '',(draft?.face ?? device?.face) === 'rear' ? 'selected' : '',escapeHtml(String(draft?.rackUStart ?? device?.rackUStart ?? 1)),currentHeight,appState.subnets.filter(s => s.kind === 'container').map(b => `<option value="${escapeHtml(b.id)}" ${currentSubnet && getDeviceSubnetTopLevelBlock(currentSubnet)?.id === b.id ? 'selected' : ''}>${escapeHtml(b.name || b.cidr)}</option>`).join(''),currentSubnet && !getDeviceSubnetTopLevelBlock(currentSubnet) ? 'selected' : '',escapeHtml(currentSubnet?.id || ''),escapeHtml(draft?.primaryIp ?? device?.primaryIp ?? ''),(draft?.ipReserved ?? device?.ipReserved ?? (device?.primaryIp && appState.ipAllocations[device.primaryIp]?.status === 'Reserved')) ? 'checked' : '',escapeHtml(draft?.notes ?? device?.notes ?? '')]));
+            openDeviceReviewModal(renderInterfaceTemplate("device-details/open-device-modal-5",[device ? 'Edit Device' : isDuplicate ? 'Duplicate Device' : 'Add New Device',device ? escapeHtml(device.name)+' · Existing device details' : isDuplicate ? 'Enter a unique name. Add an IP address only when you need it.' : 'Record a physical or virtual device.','',escapeHtml(device?.id || draft?.deviceId || ''),escapeHtml(draft?.name ?? device?.name ?? ''),device ? 'hidden' : '',!isExistingVirtual?'selected':'',hasEligiblePhysicalHost||isExistingVirtual?`<option value="virtual" ${isExistingVirtual?'selected':''}>Virtual Machine (VM)</option>`:'',isExistingVirtual || device ? 'hidden' : '',currentType === '' ? 'selected' : '',availableFormTypes.map(t => `<option value="${escapeHtml(t)}" ${currentType === t ? 'selected' : ''}>${escapeHtml(publicDeviceTypeName(t))}</option>`).join(''),currentType==='Server - Virtual'?'selected':'',isExistingVirtual && !device ? '' : 'hidden',vmPurposes.map(([label,value])=>`<option value="${escapeHtml(value)}" ${currentType===value?'selected':''}>${escapeHtml(label)}</option>`).join(''),device ? renderInterfaceTemplate("device-details/open-device-modal-2",[escapeHtml(isExistingVirtual ? 'Virtual ' : 'Physical '),escapeHtml(currentType === 'Server - Virtual' ? 'Server' : publicDeviceTypeName(currentType))]) : '',['','VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng','Other'].map(x=>'<option value="'+escapeHtml(x)+'" '+((draft?.virtualPlatform ?? device?.virtualPlatform ?? '')===x?'selected':'')+'>'+escapeHtml(x||'Select Platform...')+'</option>').join(''),device ? '' : '(Required)',hostOptions.map(host=>'<option value="'+escapeHtml(host.id)+'" '+(destinationHostId===host.id?'selected':'')+'>'+escapeHtml(host.name)+'</option>').join(''),[['vmVcpu',deviceDetailFieldLabels.vmVcpu],['vmRamGb','Allocated RAM (GB)'],['vmDiskGb','Historical recorded virtual disk capacity (GB, drive count or meaning unknown)'],['vmNicCount','Virtual Network Adapters']].map(([key,label])=>renderInterfaceTemplate("device-details/open-device-modal-3",[deviceFieldDomKey(key),label,deviceFieldDomKey(key),key,escapeHtml(deviceDetailFormValues[key] ?? '')])).join(''),deviceDetailFormValues.serverService_Hypervisor === true ? 'checked' : '',deviceDetailFormValues.serverService_Hypervisor === true ? '' : 'hidden',DEVICE_EDITOR_HYPERVISOR_PRODUCTS.map(p=>`<option value="${escapeHtml(p)}" ${deviceDetailFormValues.hypervisorProduct===p?'selected':''}>${escapeHtml(p)}</option>`).join(''),deviceDetailFormValues.hypervisorProduct && !DEVICE_EDITOR_HYPERVISOR_PRODUCTS.includes(deviceDetailFormValues.hypervisorProduct)?'selected':'',escapeHtml(deviceDetailFormValues.hypervisorProduct || ''),deviceDetailFormValues.hypervisorProduct && !DEVICE_EDITOR_HYPERVISOR_PRODUCTS.includes(deviceDetailFormValues.hypervisorProduct)?'':'hidden',escapeHtml(deviceDetailFormValues.hypervisorVersion || ''),renderInterfaceTemplate("device-details/open-device-modal-4",[deviceStatusOptions(isExistingVirtual,device,draft?.status)]),escapeHtml(draft?.manufacturer ?? device?.manufacturer ?? ''),escapeHtml(draft?.model ?? device?.model ?? ''),escapeHtml(draft?.serialNumber ?? device?.serialNumber ?? ''),renderInlineHardwareQuickAdd("manufacturer"),renderInlineHardwareQuickAdd("model"),getDetailFieldsForDeviceType(currentType,isExistingVirtual).length===0?'hidden':'',deviceTypeDetailGroups[String(currentType||'').toLowerCase().trim()]==='server'?'':'hidden',['server','computer'].includes(deviceTypeDetailGroups[String(currentType||'').toLowerCase().trim()])?'':'hidden',renderDeviceDetailFields(currentType,deviceDetailFormValues,'hardware',isExistingVirtual),renderDeviceMountOptions(currentType,mountType),escapeHtml(currentLoc),currentLoc === '' ? 'selected' : '',locations.map(l => `<option value="${escapeHtml(l)}" ${currentLoc === l ? 'selected' : ''}>${escapeHtml(l)}</option>`).join(''),mountType === 'Rack Mounted' ? '' : 'hidden',mountType === 'Rack Mounted' ? '' : 'hidden',!appState.racks.length ? 'selected' : '',appState.racks.length ? 'Select A Network Rack...' : 'No Network Racks Created Yet',appState.racks.map(r => `<option value="${escapeHtml(r.id)}" ${(draft?.rackId ?? device?.rackId) === r.id ? 'selected' : ''}>${escapeHtml(r.name)}</option>`).join(''),(draft?.face ?? device?.face) !== 'rear' ? 'selected' : '',(draft?.face ?? device?.face) === 'rear' ? 'selected' : '',escapeHtml(String(draft?.rackUStart ?? device?.rackUStart ?? 1)),currentHeight,appState.subnets.filter(s => s.kind === 'container').map(b => `<option value="${escapeHtml(b.id)}" ${currentSubnet && getDeviceSubnetTopLevelBlock(currentSubnet)?.id === b.id ? 'selected' : ''}>${escapeHtml(b.name || b.cidr)}</option>`).join(''),currentSubnet && !getDeviceSubnetTopLevelBlock(currentSubnet) ? 'selected' : '',escapeHtml(currentSubnet?.id || ''),escapeHtml(draft?.primaryIp ?? device?.primaryIp ?? ''),(draft?.ipReserved ?? device?.ipReserved ?? (device?.primaryIp && appState.ipAllocations[device.primaryIp]?.status === 'Reserved')) ? 'checked' : '',escapeHtml(draft?.notes ?? device?.notes ?? '')]));
             const tabbedDeviceForm = document.querySelector('[data-device-form="true"]');
             if(tabbedDeviceForm&&isDuplicate)tabbedDeviceForm.dataset.duplicateSourceId=draft.duplicatedFrom;
             if (tabbedDeviceForm && draft?.activeDeviceTab) tabbedDeviceForm.dataset.initialDeviceTab = draft.activeDeviceTab;
@@ -10801,7 +11331,7 @@ function openIpModal(ip) {
                 const previousProduct=input.value;
                 const custom = event.target.value === '__custom__';
                 input.classList.toggle('hidden', !custom);
-                input.value = custom ? (['VMware ESXi','Proxmox VE','Microsoft Hyper-V','KVM','XCP-ng'].includes(input.value) ? '' : input.value) : event.target.value;
+                input.value = custom ? (DEVICE_EDITOR_HYPERVISOR_PRODUCTS.includes(input.value) ? '' : input.value) : event.target.value;
                 if(previousProduct!==input.value){document.getElementById('host-version').value='';deviceDetailFormValues.hypervisorVersion='';}
                 if (custom) input.focus();
                 refreshDeviceSoftwareSuggestions();
@@ -12092,7 +12622,8 @@ function openIpModal(ip) {
             if (existingDevice) {
                 if(isVirtualServer && hostChanged) recordVirtualMachineMigration(existingDevice,virtualHost);
                 Object.assign(existingDevice, {status, manufacturer, model, serialNumber, typeDetails, virtualPlatform, virtualHostId, isVirtual:isVirtualServer});
-                if(type==='Server - Physical' && Object.hasOwn(existingDevice,'serverService_Hypervisor'))
+                if(type==='Server - Physical'&&Object.hasOwn(existingDevice,'serverService_Hypervisor')&&
+                    Object.hasOwn(deviceEditorSoftwareSource?.typeDetails||{},'serverService_Hypervisor'))
                     existingDevice.serverService_Hypervisor=typeDetails.serverService_Hypervisor===true;
                 preserveLegacyDeviceSoftwareFlags(existingDevice,typeDetails);
                 if(basicIp&&primaryIp)existingDevice.primaryIpMode='basic';

@@ -235,6 +235,34 @@ class ImportAndRecoveryTests(unittest.TestCase):
                 change_device_catalogue(restored, self.owner, 'type', 'rename', 'NVR', 'Recorder', [str(manual.index('NVR'))])
                 self.assertEqual(next(row for row in lifecycle_types(restored) if row['name']=='Recorder')['years'], 3)
 
+    def test_catalogue_upgrade_keeps_local_keys_preferences_and_historical_flags(self):
+        from backend.import_commit import restore_reviewed_export_offline
+        settings = dict(
+            hardwareCatalogue=[dict(id='maker', type='Switch', manufacturer='MikroTik', model='')],
+            hardwareSeedPreferences={'maker:dell': dict(label='Training PCs', hidden=True)},
+            installedSoftware=[dict(key='customSoftware_dns', label='Pi hole', archived=True, deviceTypes=['Desktop'])],
+            softwareTypeExclusions={'LibreOffice': ['Desktop']},
+            serverFunctions=[dict(key='localMail', label='Mail Server', archived=True)])
+        self.backup.update(settings)
+        record = self.backup['devices'][0]
+        record.update(MicrosoftOffice=True, ExchangeServer=True, SQLServer=False, customSoftware_dns=True,
+                      typeDetails=dict(customSoftware_dns=False, softwarePlatform='QNAP QuTS hero', softwareVersion='h5.3'))
+        drafts = ImportDrafts()
+        identity, _ = drafts.begin(self.database, self.raw(), **self.proofs)
+        drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
+        for field, value in settings.items():
+            self.assertEqual(reconstruct_inventory(self.database)[field], value)
+        self.assertEqual(reconstruct_inventory(self.database)['devices'], [record])
+        record['typeDetails'].update(catalogSoftware_malwarebytes=True, serverService_Time=False)
+        restore_reviewed_export_offline(self.database, self.raw(), final_confirmed=True)
+        with closing(sqlite3.connect(':memory:')) as restored:
+            self.database.backup(restored)
+            initialise_database(restored)
+            result = reconstruct_inventory(restored)
+            self.assertEqual(result['devices'], [record])
+            self.assertEqual({field: result[field] for field in settings}, settings)
+            self.assertEqual(restored.execute('PRAGMA integrity_check').fetchone()[0], 'ok')
+
     def test_offline_restore_checks_and_reinstates_registered_types(self):
         from backend.import_commit import restore_reviewed_export_offline
         from backend.device_types import PROFILES

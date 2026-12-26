@@ -4,6 +4,75 @@ const path = require('node:path');
 const {run, state, persisted, checkResponsiveTabStrip} = require('../fixtures/browser-session.cjs');
 const {layoutSuite} = require('../fixtures/ui-layout.cjs');
 
+// Exercise the shipped data through the same selectors as the editor.
+async function checkDeviceSuggestions(page) {
+  const result=await page.evaluate(()=>{
+    const hardware=Object.entries(builtInHardwareSuggestions).flatMap(([type,makers])=>
+      Object.entries(makers).flatMap(([maker,names])=>names.map(model=>[type,maker,model])));
+    const versions=Object.keys(PLATFORM_VERSION_OPTIONS_BY_NAME);
+    const routes=[...Object.entries(physicalPlatforms).map(([type,names])=>[type,names,false]),
+      ...Object.entries(guestPlatforms).map(([type,names])=>[type,names,true]),
+      ['Server - Physical',DEVICE_EDITOR_HYPERVISOR_PRODUCTS,false,true]];
+    const choices=(type,platform,virtual=false,details={})=>getDeviceSoftwareSuggestions(type,
+      {softwarePlatform:platform,...details},virtual).map(item=>item.label);
+    const qualified={Windows:'11',macOS:'12 Monterey',Debian:'13','Windows Server':'2022','Ubuntu Server':'24.04 LTS'};
+    const pairs=routes.flatMap(([type,names,virtual,host])=>names.flatMap(platform=>choices(type,platform,virtual,
+      {softwareVersion:qualified[platform],serverService_Hypervisor:!!host,printerType:'Multifunction',catalogSoftware_docker_engine:true})));
+    const tape='__caffoot_builtin_tape_drive__';
+    const platforms=(type,values={},virtual=false)=>getPlatformOptionsForDeviceType(type,values,virtual);
+    const server=(platform,version,virtual=false)=>choices(virtual?'Server - Virtual':'Server - Physical',platform,virtual,
+      {softwareVersion:version,catalogSoftware_docker_engine:true});
+    return {
+      totals:[new Set(Object.values(builtInHardwareSuggestions).flatMap(Object.keys)).size,
+        Object.values(builtInHardwareSuggestions).flatMap(Object.keys).length,
+        new Set(hardware.map(row=>JSON.stringify(row.slice(1)))).size,new Set(hardware.map(row=>JSON.stringify(row))).size,
+        routes.length,new Set(routes.flatMap(row=>row[1])).size,versions.length,versions.flatMap(getPlatformVersionOptions).length,
+        softwareByKey.size,new Set(pairs).size,pairs.length],
+      tape:[platforms(tape),platforms(tape,{tapeDriveType:'Tape Library'}),platforms(tape,{tapeDriveType:'Standalone Tape Drive'})],
+      required:[platforms('Print Server').includes('FortiOS'),platforms('__caffoot_builtin_print_server__').includes('Print Server Firmware'),
+        platforms('Tablet').includes('iPadOS'),platforms('Tablet').includes('Android'),
+        getPlatformVersionOptions('Ubuntu Server').every(v=>v.endsWith(' LTS')),getPlatformVersionOptions('Ubuntu').includes('26.10'),
+        choices('Firewall','OPNsense Community').includes('Tailscale'),choices('Firewall','OPNsense Business').includes('Caddy'),
+        choices('NAS','QNAP QTS').includes('Tailscale'),server('Debian','13').includes('Proxmox Backup Server'),
+        server('Debian','13').includes('Frigate'),server('Debian','13').includes('UniFi OS Server'),
+        server('Debian','12',true).includes('Headscale'),choices('Desktop','Windows',false,{softwareVersion:'11'}).includes('Malwarebytes'),
+        server('SUSE Linux Enterprise Server','15').includes('Microsoft SQL Server 2022')],
+      forbidden:[platforms('NAS',{},true).includes('Synology DSM'),platforms('UPS').includes('PDU Firmware'),
+        platforms('Tablet').includes('macOS'),getPlatformVersionOptions('QNAP QuTS hero').includes('h5.3'),
+        choices('Firewall','OPNsense Business').includes('Tailscale'),choices('NAS','QNAP QuTS hero').includes('Tailscale'),
+        choices('Router','UniFi OS',true).includes('UniFi Protect'),choices('IP Camera','UniFi OS').includes('UniFi Protect'),
+        choices('Desktop','Debian').includes('Caddy'),server('Debian','12').includes('UniFi OS Server'),
+        server('Debian','13',true).includes('Frigate'),server('Debian','11').includes('Headscale'),
+        choices('Server - Physical','Debian').includes('Scrypted'),server('Proxmox Backup Server','4.2').includes('Proxmox Backup Server'),
+        server('SUSE Linux Enterprise Server','15').includes('Microsoft SQL Server 2025'),
+        choices('Desktop','Windows',false,{softwareVersion:'10 S mode'}).includes('Malwarebytes'),
+        choices('Server - Physical','Windows Server',false,{serverService_Hypervisor:true,hypervisorProduct:'Microsoft Hyper-V'}).length>0]
+    };
+  });
+  assert.deepEqual(result.totals,[55,126,2151,2161,37,90,43,447,214,171,2639]);
+  assert.deepEqual(result.tape,[[],['Tape Library Firmware'],['Tape Drive Firmware']]);
+  assert.ok(result.required.every(Boolean),JSON.stringify(result.required));
+  assert.ok(!result.forbidden.some(Boolean),JSON.stringify(result.forbidden));
+
+  const local=await page.evaluate(()=>{
+    const previous=appState;
+    try{
+      const software={key:'customSoftware_local',label:'Pi hole',deviceTypes:['Printer']};
+      const service={key:'customServerFunction_mail',label:'Mail Server',archived:true};
+      appState={...previous,installedSoftware:[software],serverFunctions:[service],
+        hardwareCatalogue:[{id:'local',type:'Switch',manufacturer:'MikroTik',model:''}],
+        hardwareSeedPreferences:{'maker:dell':{label:'Acer'},'model:["Laptop","Dell","Latitude 5450"]':{label:'Latitude 5440'}}};
+      const hardware=getVisibleBuiltInHardwareSuggestions();
+      return [getDeviceSoftwareSuggestions('Printer',{}).some(item=>item.key===software.key),
+        !getAvailableSoftwareCatalogueEntries().some(item=>item.key==='catalogSoftware_pi_hole'),
+        !getAvailableServerServiceFieldKeys().includes('serverService_Mail'),
+        !catalogueNameInUse(service.label,service.key,'server service'),catalogueNameInUse('Pi-hole','','software'),
+        !hardware.Switch.MikroTik,hardware.Laptop.Acer.filter(name=>name==='Latitude 5440').length===1];
+    }finally{appState=previous;}
+  });
+  assert.ok(local.every(Boolean),JSON.stringify(local));
+}
+
 async function checkSoftwareAlignment(page) {
   await page.locator('#device-form-tab-software').click();
   const picker=page.locator('[data-review-picker="software"]');
@@ -116,6 +185,7 @@ with sqlite3.connect(Path(sys.argv[1]) / 'inventory.sqlite3') as db:
 
 // Exercise the shared controls and real saves with a disposable catalogue.
 async function checkPhysicalCatalogue({page}, capture=async()=>{}) {
+  await checkDeviceSuggestions(page);
   await page.evaluate(()=>{switchTab('devices');openManageTypesModal();});
   const manager=page.locator('.device-catalogue-manager');
   const button=(action,name)=>manager.locator('[data-action="'+action+'"][data-name="'+name+'"]');
@@ -1625,6 +1695,9 @@ async function checkStorageActionGaps(page, storage) {
 }
 
 async function checkServerSoftwareLayout(page, {hosting = false, virtual = false} = {}) {
+  const services=page.locator('#server-services-fields .device-review-checklist [data-device-detail-field]');
+  assert.equal(await services.count(),virtual?25:24);
+  assert.equal(await services.evaluateAll(nodes=>nodes.some(node=>node.dataset.deviceDetailField==='serverService_Hypervisor')),virtual);
   const expectedTabs = virtual ? ['General', 'Software & Firmware'] : ['General', 'Hardware', 'Software & Firmware'];
   for(const theme of ['light','dark']){
     await page.evaluate(value=>caffootSetTheme(value),theme);

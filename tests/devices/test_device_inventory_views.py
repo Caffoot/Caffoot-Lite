@@ -194,6 +194,17 @@ class InventoryViewTests(unittest.TestCase):
         current=self.save('create',name='Recorded Legacy Server',filters=filters(type='Server'))
         self.assertEqual(current['views'][-1]['unavailable'],[])
 
+    def test_local_entries_hide_colliding_filter_defaults(self):
+        for field, title, key, hidden in (
+                ('installedSoftware', 'Pi hole', 'customSoftware_dns', 'catalogSoftware_pi_hole'),
+                ('serverFunctions', 'MAIL SERVER', 'customServerFunction_mail', 'serverService_Mail')):
+            with self.database:
+                self.database.execute('INSERT OR REPLACE INTO inventory_settings VALUES(?,?)',
+                                      (field, json.dumps([dict(key=key, label=title)])))
+            self.assertEqual(self.save('create', name=title, filters=filters(service=key))['views'][-1]['unavailable'], [])
+            with self.assertRaises(ValueError):
+                self.save('create', name='Hidden', filters=filters(service=hidden))
+
     def test_current_catalogue_and_legacy_option_parity(self):
         save_inventory_setting(self.database,self.owner,'installedSoftware',[
             dict(key='customSoftware_fictional',label='Fictional Tool'),
