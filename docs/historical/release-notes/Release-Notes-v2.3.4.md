@@ -4,6 +4,8 @@
 
 ## Changes
 
+- [Offline Device suggestions](../../how-tos/features-and-instructions/v2.3.4/Devices.md#server-software-and-firmware) cover more models, platforms and applications. Choose from 25 independent Server Services. Existing local names, archived choices and saved selections take precedence.
+
 - New [Device placements](../../how-tos/features-and-instructions/v2.3.4/Devices.md#device-types-and-placement-defaults) start at Unknown where applicable. Handheld scanners keep Location without a placement question. Portable document scanners and Cellular modems can explicitly use Not Applicable. Earlier installations and classifications remain available.
 - [Physical hardware](../../how-tos/features-and-instructions/v2.3.4/Devices.md#record-additional-physical-hardware-specifications) distinguishes unknown UPS port answers from No, validates whole quantities and retains decimal ratings. Printers and scanners can record direct connections. Every available VM purpose can open its linked physical host.
 - [Network hardware](../../how-tos/features-and-instructions/v2.3.4/Devices.md#record-port-groups) adds eligible Port Groups, power input and optional PoE budgets. An explicitly Unmanaged Switch no longer prompts for a missing address. A known Ethernet group cannot exceed the Ethernet total. You can still correct existing groups on other physical equipment without assigning an address.
