@@ -32,7 +32,7 @@ Read-only users can view permitted original records and correction history but c
 
 ## Preview And Save A Correction
 
-1. Review **Original Movement Details**. For **Individual Unit / Device**, check the serial number or asset tag where recorded. If you see **Not Recorded**, check the original movement and supporting paperwork before continuing. Confirm **Original Recorded Quantity**, **Current Effective Quantity**, equipment, dates, **Recorded By**, **Supplier / Source** and original recipient where recorded.
+1. Review **Original Movement Details**. For **Individual Unit / Device**, check the serial number or asset tag where recorded. A [receipt reference](IT-Assets-Stock-Intake.md#check-history-and-resolve-mistakes) identifies the original delivery, which may differ from the movement you are correcting. If you see **Not Recorded**, check the original movement and supporting paperwork before continuing. Confirm **Original Recorded Quantity**, **Current Effective Quantity**, equipment, dates, **Recorded By**, **Supplier / Source** and original recipient where recorded.
 2. Read **Correction History** to understand any earlier correction. A further correction adds a record showing who made it. It does not remove earlier corrections.
 3. Enter **Corrected Quantity** as the correct total for this entry, not the amount to add or subtract. To change 20 to ten, enter `10`; do not enter `-10`.
 4. Enter **Reason For Correction (Required)**. Explain both the mistake and its evidence, for example “Delivery note HV-104 confirms ten keyboards; twenty was entered in error”.

@@ -157,7 +157,7 @@ The readiness form is for receipt checks on stock that has not yet passed them. 
 
 1. Open **Stock Inventory** and choose **View / Update** for the correct item.
 2. Check the current held, ready and awaiting quantities, including any separately identified registered Devices.
-3. For quantity stock, enter **New Ready To Issue Total** as the resulting total, including equipment already ready. For individually tracked equipment, select the actual units under **Confirmed Ready**; the total follows those selections.
+3. For quantity stock, enter **New Ready To Issue Total** as the resulting total, including equipment already ready. For individually tracked equipment, select the actual units under **Confirmed Ready**. The total follows those selections. If there is no serial number or asset tag, [match the receipt reference](#check-history-and-resolve-mistakes) before ticking **Ready**.
 4. When increasing readiness, confirm **Quantity And Correct Items Verified** and **Condition Checked And Working** for the additional units checked.
 5. Add **Reason / Note** where useful. Read the proposed after-saving summary.
 6. Choose **Save Readiness Change**, then verify the new total. If the form asks for both checks, confirm them and select **Save Readiness Change** again to recheck the whole entry.
@@ -202,6 +202,8 @@ The current readiness hint states that Low Stock compares Ready To Issue with th
 ## Check History And Resolve Mistakes
 
 **Receipt History → Stock Receipts** retains each delivery's date, quantity, Supplier, common specifications, checks and account. Expand **Receipt Checks** for its check confirmations, Receipt Notes, recorded time and individual identifiers where applicable. **Readiness Changes** lists later changes separately, including quantities, checks and reasons.
+
+Each individually tracked unit has its own receipt. If both markings are missing, look for a reference such as **Receipt (Movement 12)**. Find **Movement 12** in **Movement History** and check the **Received** entry against the receipt notes, delivery paperwork and equipment. Two deliveries on the same day can have different movement references. The reference identifies the receipt. If you cannot establish which physical item it belongs to, leave the selection unchanged and check with the person who received it.
 
 Use [Movement History and Correct Movement](IT-Assets-Correct-Movement.md) to investigate or correct an eligible mistaken movement. Corrections preserve the original entry and require their own explanation and validation. Do not record a fictitious receipt, return or issue merely to force a displayed balance. Manufacturer, Model and shared specifications are read-only in the readiness form; it is not a general catalogue editor.
 
