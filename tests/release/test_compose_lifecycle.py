@@ -181,7 +181,7 @@ with sqlite3.connect('/data/caffoot.sqlite3') as db:
                 "import hashlib,pathlib; p=pathlib.Path('/data/account-email-secret.key'); "
                 "assert p.stat().st_mode&0o777==0o600; print(hashlib.sha256(p.read_bytes()).hexdigest())")
             schema_version = inside(schema_check)
-            self.assertEqual(schema_version, "39")
+            self.assertEqual(schema_version, "40")
             # Verify the same persisted state after both restart and recreation.
             for operation in ("restart", "recreate"):
                 if operation == "restart":

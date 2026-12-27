@@ -27,7 +27,7 @@ from backend.staff_employment import reconcile_employment_logins
 
 from backend.shared_device_schema import migrate_shared_devices, validate_relationships
 
-SCHEMA_VERSION = 39
+SCHEMA_VERSION = 40
 
 DDL = """
 CREATE TABLE IF NOT EXISTS inventory_devices (
@@ -402,6 +402,12 @@ def _initialise_database(connection):
                     (json_type(details, '$.portInventory.version') IS NOT 'integer'
                     OR json_extract(details, '$.portInventory.version') != 1) LIMIT 1""").fetchone():
                 raise RuntimeError('Unsupported Device port inventory version')
+        if SCHEMA_VERSION >= 40:
+            from .infrastructure_schema import migrate_infrastructure, validate_infrastructure_storage
+            if 40 not in versions:
+                migrate_infrastructure(connection)
+                connection.execute('INSERT INTO schema_migrations(version) VALUES(40)')
+            validate_infrastructure_storage(connection)
         connection.commit()
     except BaseException:
         connection.rollback()
