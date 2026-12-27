@@ -31,7 +31,7 @@ Select **View Details** beside an event. The dialogue retains the original actor
 
 - **Displayed Record:** the recorded name, meaningful reference or record type shown in the list. Sign-in events use **Target Account** when the event records a target lookup. Only values captured in the event and available to your account are shown.
 
-- **Recorded field changes:** understandable field labels and genuinely different recorded values. A missing value is **Not Recorded**; an explicit null or empty value is identified separately, unless the event's known meaning establishes **Not Assigned**. If a before-and-after pair is not available, the saved field names describe the event without claiming an exact difference. **No paired before-and-after values are available for this event** means the values are not available in your view; they may not have been recorded or may be withheld by your permissions.
+- **Recorded Field Changes** shows fields whose saved values differ. **Not Recorded** means a value is missing. **Null (recorded)** means the event explicitly stored no value. **Empty (recorded)** means it stored blank text. Where the change identifies an assignment, you may see **Not Assigned**. If the two values are unavailable, check **Recorded Field Names** to see which fields the event recorded.
 - **Technical Details:** expand to inspect the **Internal Record ID**, **Record Name Source**, **Original Recorded Label**, readable field labels and recorded values (including unchanged context). Structured information is presented as labelled rows, including individual list entries. Missing values, empty groups and empty lists are identified explicitly. The original machine-readable data is available through the existing authorised JSON export, not displayed as code in the dialogue. This is collapsed initially. It contains only information already available to your account. A recorded ID alone does not prove continuity across replacement or reset.
 
 Compare **When (UTC)** with the dates in **Recorded Field Changes**. A Purchase Date of **29/02/2024** means the equipment was bought on 29 February 2024. Someone may have entered that date later. Recorded times in field values keep their original precision and time zone. References, notes and the authorised JSON export keep their original text.
@@ -78,7 +78,9 @@ For **Device Departments changed**, the comparison shows **Department Added** an
 
 Older Department events may contain references without names. **Historical name not recorded (Department reference …)** identifies this limit explicitly; today's directory name is never substituted. Missing values remain **Not Recorded**. Unsupported historical structures are labelled as having an unsupported format, rather than being interpreted as a permission decision. Expand **Technical Details** to inspect the original permitted recorded values, then select **Close** or press Escape. These actions do not save or change anything.
 
-If your access does not permit the original values, the existing **No paired before-and-after values are available for this event.** explanation applies. Technical Details does not reveal restricted data. Ask an authorised administrator to review the event if necessary; do not change database history to supply a name or reconstruct a permission decision. Search, filters, UTC timestamps, attribution and JSON export retain their existing behaviour.
+You may see **No paired before-and-after values are available for this event.** The event may lack those values, or your access may hide them. **Technical Details** keeps restricted data private.
+
+Ask an authorised administrator to review the event if needed. Keep the original history intact. Never edit the database to supply a name or reconstruct a permission decision. Search, filters, UTC times, attribution and JSON export keep their usual behaviour.
 
 ## Follow History By Record
 

@@ -52,7 +52,7 @@ Read APIs use a single SQLite snapshot. Disabled collections, revision/editor me
 
 A device's existing primary address and placement references remain device-owned data; no hidden subnet, allocation collection or rack record is included in its response. Unrelated Device saves retain hidden relationships and leave disabled IPAM allocations untouched. Forged relationship changes and operations which would remove hidden relationships are refused. Omitted-field Rack form merging is described below. Optional/basic IP workflows are covered below.
 
-The existing shell, navigation guards and permission display use effective access. An all-off administrator enters the existing Settings screen; ordinary users retain My Account. The Optional Features tab, statistic, Link control and Rack form integration are described below.
+With all six switches off, an administrator opening the inventory lands on **Dashboard → Your Workspace**. **My Account** remains available independently. The Dashboard and **Audit Trail** navigation use Read access to Devices, IPAM or Racks. Administrators can open the Dashboard without those grants. The [history API](../../backend/history_permissions.py) can still return authorised account, role and security summaries to an active administrator with confirmed MFA when the Audit Trail entry is hidden.
 
 ## Optional Device Addresses And Explicit Linking
 

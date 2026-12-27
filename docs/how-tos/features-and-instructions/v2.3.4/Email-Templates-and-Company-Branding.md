@@ -30,9 +30,9 @@ SMTP is the outgoing mail service. Obtain its server, port, transport and relay/
 
 A successful test means SMTP accepted that test message for sending. It does not verify anyone's saved account email address, issue an account recovery code, or establish recovery eligibility. The person verifies their own saved address through **My Account**. Recovery separately requires an active eligible account, a verified saved address and the applicable MFA. A fictional template code cannot verify or recover an account.
 
-![Email Settings in Settings & Data.](screenshots/outgoing-email-settings.png)
+![Email Settings with SMTP Authentication on, a saved username and a blank Password field.](screenshots/smtp-saved-username.png)
 
-*Check the sending details before testing outgoing email.*
+*The saved password stays private. Leave Password blank to keep it only when authentication stays on and the username is unchanged.*
 
 ## Open Email Templates
 

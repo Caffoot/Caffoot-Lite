@@ -67,9 +67,24 @@ Equipment Lifecycle can be enabled independently, but it does not make hidden De
 
 An available card shows **Enabled** or **Disabled**. A disabled card has an **Enable Feature** switch; an enabled card's switch is labelled **Enabled**. The switch's accessible name identifies the feature being enabled or disabled.
 
-**Staff Members** and **Departments** are core areas, subject to their permissions. They have no Optional Features switch and do not have to be populated. **Settings & Data**, account administration and **My Account** remain available under their respective authorisation rules even if every optional area is off. This does not give ordinary users administrator access. **Service Desk has no separate Optional Features switch.** Technicians need the relevant **Service Desk** permission. Equipment-linked tickets also require access to the relevant enabled equipment area. General IT Requests do not require Devices or IT Assets. **My Tickets** is available to an account linked to an active Staff Member, even with both features off. **My Equipment** also needs Devices or IT Assets enabled. Neither personal view grants inventory access. See [Service Desk Tickets](Service-Desk-Tickets.md) and [Device Assignments And My Equipment](Device-Assignments-and-My-Equipment.md).
+### Use The Core Areas
 
-An administrator can still open **Dashboard** with every optional feature off. **Your Workspace** shows the core areas without inventory summaries. Other users only see the Dashboard when their existing workspace access allows it. **Audit Trail** navigation still requires readable inventory access; it is not shown in the all-off workspace. The authorised administrator's account, role and security history summaries remain available to the underlying history API; this is not a promise that an all-off Audit Trail screen is available. See [Read The Audit Trail](Audit-Trail.md) for the normal authorised screen workflow.
+**Staff Members** and **Departments** have their own permissions. You can leave both directories empty. Neither has an Optional Features switch.
+
+**Service Desk** also has no switch. Technicians need the appropriate Service Desk permission. For equipment tickets, they also need Read access to the enabled equipment area. General IT Requests work with both equipment features off.
+
+### Check Your Personal Views
+
+- [My Tickets](Service-Desk-Tickets.md) needs a login linked to an active Staff Member. You can ask for general IT help even with every optional feature off.
+- [My Equipment](Device-Assignments-and-My-Equipment.md#my-equipment) also needs Devices or IT Assets enabled. Check the current assignment if an item is missing.
+
+Neither view gives you general inventory access.
+
+### Work With All Six Features Off
+
+An administrator can open **Dashboard** and see the core areas under **Your Workspace** without inventory summaries. Other users need Read access to Devices, IPAM or Racks to see the Dashboard. **My Account**, **Settings & Data** and account administration keep their usual access rules.
+
+**Audit Trail** is hidden when all six features are off. The [technical access rules](../../../technical-details/Optional-Features.md#effective-access-and-response-filtering) explain which history an administrator can still retrieve. For the usual screen instructions, see [Read The Audit Trail](Audit-Trail.md).
 
 ### Enable A Feature
 
@@ -187,7 +202,7 @@ Linking connects one existing basic address to an existing managed subnet. It pr
 5. If the dialogue says **No suitable existing subnet**, submission is disabled. Select **Cancel**. An authorised IPAM editor must create the correct subnet separately using IPAM's existing subnet controls, then reopen this workflow. Nothing is created automatically.
 6. Before confirming, recheck the exact address under **IPAM → IP Addresses**. Investigate any assignment, reservation, gateway restriction or other conflict. Do not release another allocation to force this Device into it.
 7. Choose the matching **Existing Subnet**, for example **Office LAN** with address range `10.0.0.0/24` for the fictional Device Basic Inside at `10.0.0.20`. Check the complete selected name and CIDR in the wrapping text beneath the selector, then select **Link To IPAM**.
-8. After **Device address linked to IPAM.**, check **Device Details → Network** for the managed subnet. Check **IPAM → IP Addresses**: the address shows **Static Address** for the correct Device.
+8. Check for **Device address linked to IPAM.** Open **Device Details → Network** and check the managed subnet. In **IPAM → IP Addresses**, check for **Static Address** against the correct Device. If the message asks you to reload, the link was saved. Reload the page and check the address before taking further action.
 
 The Device association and IPAM allocation save together. Before saving, **Cancel** or Escape returns to **Network** and the action for that exact address. Neither changes any records. If another person changes the Device or allocation before you confirm, or the Device has an active edit, the server rejects the request without a partial link. Cancel, refresh the relevant records, resolve the stated problem and begin again. Retrying the same dialogue will not pick up the latest changes. Reopen it from the current Device record.
 

@@ -63,15 +63,15 @@ Find **Training Rack** in the **Server Room**. In this example the rack has 12 n
 
 Open the rack and choose **Front** in **Rack View**.
 
-![Front of Training Rack with the switch at U9, the shelf at U6 and both Download PDF buttons.](screenshots/training-rack-front-download.png)
+![Front of Training Rack with the switch at U9, the shelf at U6 and both Download PDF buttons.](screenshots/rack-counts-front.png)
 
-*The switch and shelf use 2U on the front. There are 10U free.*
+*The front shows one device and one horizontal accessory. The switch and shelf use 2U, leaving 10U free.*
 
 Choose **Rear**. Check the rack name and face before reading the positions.
 
-![Rear of Training Rack with a patch panel at U10 and a PDU on the right rail.](screenshots/training-rack-rear-download.png)
+![Rear of Training Rack with a patch panel at U10 and a PDU on the right rail.](screenshots/rack-counts-rear.png)
 
-*The patch panel uses 1U on the rear, leaving 11U free. Either Download PDF button saves both faces.*
+*The patch panel is the only horizontal accessory on the rear. It uses 1U, leaving 11U free. The vertical PDU uses no numbered position. Either Download PDF button saves both faces.*
 
 **Overview → Capacity** counts the two faces separately. Together they use 3 of 24 positions in this example. If both faces used the same three numbered positions, Capacity would count six and the card would still count three. Both figures depend on the records you can see.
 

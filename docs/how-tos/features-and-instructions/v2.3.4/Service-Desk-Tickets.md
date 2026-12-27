@@ -18,7 +18,7 @@ For example, Morgan asks how to set up workshop email without choosing a laptop.
 
 IT staff with **Service Desk Edit** can also open **IT Service Desk → Create Ticket**, choose **General IT Request** and select an active Staff member as **Requester**. The ticket records the requester separately from the IT user who created it. If the Staff member has no active linked login at creation, the request stays IT-only; adding a login later does not expose it.
 
-These fictional installations number their tickets independently. Several examples start at SD-0001. Check the requester, equipment and subject with the number. For one continuous case, follow Alex’s SD-0048 in the linked support guide.
+These fictional installations number their tickets independently. Several examples start at SD-0001. Check the requester, equipment and subject with the number. For one continuous case, follow [Alex’s laptop ticket SD-0001](Connected-Service-Desk-Journey.md#tell-it-what-happened).
 
 ![General IT Request in Create Ticket with no equipment selector.](screenshots/general-it-request.png)
 
@@ -26,7 +26,7 @@ These fictional installations number their tickets independently. Several exampl
 
 ## Check Which Equipment Is Assigned To You
 
-A service ticket records a problem or a piece of support work on an existing Device or IT Asset. A laptop might be assigned directly to you, while a shared printer might be assigned to your Department.
+An equipment-linked ticket records a problem or support work on an existing Device or IT Asset. A laptop might be assigned directly to you, while a shared printer might be assigned to your Department.
 
 1. Sign in with the account linked to your active Staff Member record. Complete any multi-factor authentication (MFA) that your account requires. An enabled Devices or IT Assets feature is needed for the corresponding equipment. [Access and feature checks](Service-Desk-Administration.md#verify-employee-access)
 2. Open **My Equipment**. Check **Assigned To Me** for your own equipment and **Shared With My Department** for equipment held by your current Department.
@@ -44,7 +44,7 @@ If you open **Report A Problem** for equipment that is no longer available, the 
 ## Raise An Equipment-Linked Ticket
 
 1. Select the affected **Device / Asset**. The choices identify equipment assigned to you and equipment shared with your current Department. If you have several issues of the same IT Asset, check the issue shown in the picker. Ask IT to check your assignment if the correct equipment is missing. For a Device, check the name and type below the selector. The drawing can help you recognise it. The manufacturer and model appear when available. If you only see text, check the name or ask IT before sending your report.
-2. Select one **Ticket Category**. It starts empty. Choose **Other / Not Listed** if the list has no suitable category. **LAN / Shared Drive Issues**, **Email / Sending & Receiving Issues** and **Other / Not Listed** are at the end.
+2. Select one **Ticket Category**. It starts empty. Choose **Other / Not Listed** if the list has no suitable category. The active categories appear alphabetically, with **Other / Not Listed** always last.
 3. If you choose **Software / Applications** for a Laptop or Workstation PC, **Affected Software (Optional)** appears. Select an application recorded on that Device, choose **Other / Not Listed** for an unlisted application, or leave it blank. If you see **Previously Recorded Software (Name Not Recorded)**, the original software name is unavailable. Choose it only if it applies, or choose **Other / Not Listed**, and describe the application if you know its name. Only recorded applications appear alongside the fallback option. An archived title can still appear if recorded, and you may see its current local name. Later catalogue changes leave the original ticket history intact.
 4. If a **Confidentiality Warning** headed **Department Ticket** appears, read it before entering details or selecting files. Enter a **Subject** of up to 120 characters, such as *Teams calls drop after waking*. In **Description**, use up to 3,000 characters to explain what you expected, what actually happened and which steps bring the problem back.
 5. Use **Attachment (Optional)** if a file will help IT. The form accepts PNG, JPG/JPEG, PDF, TXT, DOCX or XLSX. Each file can be up to **10 MB**, with **100 MB retained across the ticket**. Eligible current Department members can read the original report and download permitted attachments for the Device’s current custody period.
@@ -112,17 +112,13 @@ For example, Casey and Jordan are both current members of a Department with a sh
 
 If your Department membership or equipment custody changes, the same existing access rules determine which tickets and replies can appear. An unread badge cannot provide access to an earlier holder's conversation. See [Who Can See A Ticket?](#who-can-see-a-ticket) and [Unread Reply Administration](Service-Desk-Administration.md#understand-unread-indicators).
 
-*The sidebar and tab count tickets with unread replies. The badge by the ticket tells you how many replies on that ticket are unread.*
+**Example.** Morgan reports a flickering display on the shared Purchasing desktop. IT moves the ticket to **In Progress** and replies. Morgan chooses **Clear Filters** to include it under **All Tickets**. The sidebar and tab count tickets with unread replies. The number beside the ticket counts replies.
 
-*Morgan reported a flickering display on the shared Purchasing desktop. Opening Overview leaves the technician’s reply unread. The badge stays on Updates.*
+Morgan opens **Overview**. The badge stays on **Updates** until Morgan opens that tab and the conversation loads. A later reply from IT makes the badge appear again.
 
-![Updates on an equipment ticket in My Tickets.](screenshots/employee-ticket-updates.png)
+![Updates showing the original report about a reception display and the Reply To IT box.](screenshots/employee-ticket-updates.png)
 
-*The employee can reply to IT here. Only updates shared with the employee appear in this conversation.*
-
-*All Tickets includes In Progress requests. The badge shows that this viewer still has an unread update.*
-
-A later IT reply gives Morgan a new unread badge even after Morgan has read Updates. Counts follow current eligible tickets and each account’s read receipts.
+*In this separate example, check the original report before replying. Employees can see only updates shared with them.*
 
 ## Reply To IT Or Reopen A Ticket
 
@@ -219,7 +215,7 @@ Authorised technicians use **IT → Service Desk** with effective **Service Desk
 4. Select **Updates**. The conversation begins with **Original Request**, identifying the recorded author, creation time and description, followed by replies, notes and permitted files. Once that conversation successfully loads and displays, its original request and eligible displayed replies are marked as read for your account. This also works when the ticket has no replies. You do not need editing permission to acknowledge a conversation you can read.
 5. Select **Close Window** when finished. Reading does not send a reply, change ticket status or acknowledge another account's unread items. To add an update, use the existing **Add Ticket Update** form and review its employee-visibility choice separately.
 
-*In this two-request queue, each new request adds one unread item. An attachment does not count as another reply.*
+For example, two new requests from employees give an authorised technician two unread items. An attachment on either request adds no extra item. Open **Updates** on each ticket to read it.
 
 ![The IT Updates tab with the ticket summary and the conversation controls.](screenshots/service-desk-ticket-updates.png)
 
@@ -233,7 +229,7 @@ If you see **Unable to mark items as read**, check your connection and reopen **
 
 Badges update when you return, move between screens, complete relevant ticket actions or mark items as read. They also refresh every 30 seconds while the application is visible. This background check does not read conversations. Your own read status survives signing out and restarting.
 
-Each request checks current permissions, equipment features and custody. Ask an administrator to check your access if necessary. Do not widen access just to clear a badge.
+IT access follows current Service Desk permissions. For equipment tickets, the equipment feature and Read access also matter. IT can review earlier tickets even after a handover. Employees see equipment tickets only for their current assignment or outstanding issue. Ask an administrator to check access if needed. Do not widen access just to clear a badge.
 
 For an IT Asset ticket, the ticket heading combines its name and recorded category when both are available. **Equipment & Requester** in the IT view and **Linked Equipment** in the employee view show **Equipment Type** separately. If the category is missing, the heading uses the name alone and the separate field shows **Not Recorded**. If the linked equipment name is unavailable, **Device / Asset** shows **Not Recorded**. Use the ticket reference when asking the Service Desk to check the link.
 

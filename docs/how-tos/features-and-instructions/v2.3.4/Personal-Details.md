@@ -53,4 +53,8 @@ Invalid fields become visible on **Personal Details** for correction, with a sin
 
 If someone else saved changes while you were editing, Caffoot Lite does not overwrite their work. Note the changes you still need, close and discard your draft, then reopen the account and review the saved details before editing them again. Resolve existing Staff/account differences through **Edit Staff Member** as described in the [Staff guide](Staff-Members.md#edit-staff-and-shared-personal-details).
 
-If the message says **Personal Details saved. Unable to refresh the latest account data. Reload the page.**, the save succeeded and the dialogue closes. Reload to obtain the current Staff/account data; do not repeat the save merely because refreshing failed.
+After a successful save, the dialogue closes. If the account cannot refresh, you’ll see this message.
+
+> **Personal Details saved. Unable to refresh the latest account data. Reload the page.**
+
+Reload the page to see the current Staff and account details. You do not need to save them again.

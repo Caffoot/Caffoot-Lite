@@ -70,14 +70,14 @@ If validation fails, correct each field beside its message. Focus moves to the f
 
 ![Add Subnet with network name and CIDR fields.](screenshots/add-a-subnet.png)
 
-*Check the network range before saving the subnet.*
+*This form shows a separate network. For Lab Network, check that the range is 192.0.2.0/24 before saving.*
 
 ### Create An IP Address Block
 
 1. With IPAM Edit, open **Organise Networks → Create IP Address Block**.
-2. Enter **IP Address Block Name**, for example *Training Networks*, and an aligned **IP Address Block CIDR**, for example `192.0.2.0/24`. An IPv4 block can be broader than the addressable IPv4 /23–/30 sizes.
+2. Enter **IP Address Block Name**, for example *Lab Address Space*, and an aligned **IP Address Block CIDR**. Use `192.0.2.0/23` for this example. It contains all of Lab Network (`192.0.2.0/24`) and is strictly larger. A block with the same range as the subnet is invalid. An IPv4 block can be broader than the addressable IPv4 /23–/30 sizes.
 3. Under **Optional Details**, leave **Parent IP Address Block** at **No IP Address Block**, or choose a strictly larger containing block. Optionally enter a Description. Blocks have no gateway, VLAN or Network Group membership.
-4. Choose **Save IP Address Block**, then select the **IP Address Blocks** view. The new block starts with no linked subnets or smaller blocks. Existing networks within its address range are not linked automatically. **Cancel** leaves inventory unchanged.
+4. Choose **Save IP Address Block**, then select the **IP Address Blocks** view. The new block starts with no linked subnets or smaller blocks. Lab Network stays under **Unassigned Networks** until you select the block in **Edit Subnet** and save. Existing networks within its address range are not linked automatically. **Cancel** leaves inventory unchanged.
 
 ### Choose And Change The Gateway State
 
@@ -364,7 +364,7 @@ Audit Trail identifies changed group fields and deliberate membership changes wi
 
 ## Worked Example: Rename And Group An Imported Subnet
 
-IP Address Management must be enabled and you need **IPAM Edit**. This example uses the fictional subnet **Imported Test Network** (`192.0.2.64/26`). Use names and ranges from your own approved network plan.
+IP Address Management must be enabled and you need **IPAM Edit**. This separate exercise starts with **Imported Test Network** (`192.0.2.64/26`). Its range overlaps Lab Network in the earlier exercise. Use a separate training inventory or choose non-overlapping ranges from your own approved network plan.
 
 1. **Rename the subnet.** In **Organise Networks → IP Address Blocks**, expand **Unassigned Networks**, find the subnet by its CIDR and choose **Edit Subnet**. Change **Subnet Name** to **Training Lab**. Leave the CIDR, gateway, purpose and VLAN as they are, then select **Save Subnet**.
 2. **Create a block.** Select **Create IP Address Block**, enter `192.0.2.0/24` in **IP Address Block CIDR** and enter **Training Networks** in **IP Address Block Name**. Under Optional Details, leave the parent as **No IP Address Block** and select **Save IP Address Block**. The subnet stays under **Unassigned Networks** for now.
@@ -461,10 +461,10 @@ Check each port before confirming deletion. Deleting the same VLAN can have diff
 
 ### Review Historical VLAN Ownership
 
-1. In **Organise Networks**, read **VLAN Ownership Check**. It distinguishes uniquely identified block ownership, valid unassigned-domain records, ambiguous matches and orphaned records.
-2. Review unresolved historical matches against your original records. A deliberately shared or standalone VLAN is valid.
-3. Only when the check offers **Update VLAN Ownership ([number])** and has no unresolved ambiguous/orphaned matches, review and confirm its proposed update. Cancel leaves ownership unchanged. A conflicting or changed inventory rejects the update. If Caffoot Lite cannot confirm the update, check the saved VLAN ownership before retrying.
-4. Reopen Organise Networks and confirm the correct group. An unassigned domain is permitted and need not be put in an invented block.
+1. In **Organise Networks**, read **VLAN Ownership Check**. It compares older VLAN numbers with the subnets that use them. A single matching subnet can identify the block. If that subnet has no block, the VLAN can stay under **Unassigned VLANs**. The subnet appears under **Unassigned Networks** in the block view.
+2. Check **VLANs With Multiple Matching Subnets** and **VLANs Without A Matching Subnet** against your original records. A shared or standalone VLAN may be deliberate. Stop if you cannot establish which records belong together.
+3. Only when the check offers **Update VLAN Ownership ([number])** and both problem counts are clear, review and confirm its proposed update. Cancel leaves ownership unchanged. A conflicting or changed inventory rejects the update. If Caffoot Lite cannot confirm the update, check the saved VLAN ownership before retrying.
+4. Reopen Organise Networks and confirm the correct group. The count under **VLANs In The Unassigned VLAN Domain** is allowed. You do not need to create a block for those VLANs.
 
 You cannot delete a VLAN while a subnet uses it. Remove or change the subnet’s VLAN association first. Use **Update VLAN Ownership** only to correct ownership you have checked. Do not use it to move an independent network into an IP Address Block without reviewing that change.
 
