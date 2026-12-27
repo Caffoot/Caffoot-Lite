@@ -141,7 +141,10 @@ def change_device_catalogue(connection, account_id, kind, operation, old_name,
         affected_racks = [rack for rack in state["racks"]
                           if kind == "location" and operation != "add" and rack.get("location") == old_name]
         if kind == "location":
-            if operation == "delete" and (affected or affected_racks):
+            if operation == 'rename':
+                connection.execute('UPDATE socket_locations SET name=? WHERE name=?', (name,old_name))
+            sockets = connection.execute('SELECT 1 FROM socket_locations WHERE name=?', (old_name,)).fetchone()
+            if operation == "delete" and (affected or affected_racks or sockets):
                 raise ValueError("This location is in use and cannot be deleted.")
             if affected_racks and not can_access(connection, account_id, "Racks", edit=True):
                 raise PermissionError("Location change requires additional section edit permission.")

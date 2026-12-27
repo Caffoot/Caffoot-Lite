@@ -17,6 +17,8 @@ from .device_placement import validate_new_device_placement
 from .dhcp_claims import require_address_review, pool_networks, expected_status, STATIC_CONFIRMATION, RESERVATION
 from .device_storage import validate_device_storage
 from .device_types import POE_TYPES
+from .connection_points import check_equipment
+from .infrastructure import save_connections
 from .device_hardware import preserve_hardware_history, validate_device_hardware
 from .equipment_lifecycle import (UNCHANGED_LIFECYCLE, require_selectable_device_type,
                                   write_device_lifecycle)
@@ -284,7 +286,7 @@ def validate_device_location(record, previous, state):
 
 
 def save_reserved_device(connection, account_id, device_id, revision, record, section="Devices", related_devices=None,
-                         *, session_token, reservation_id, supplier=UNCHANGED_SUPPLIER, lifecycle=UNCHANGED_LIFECYCLE, address_review=None, networking=None, virtual_drives=None, honeypot_edits=None):
+                         *, session_token, reservation_id, supplier=UNCHANGED_SUPPLIER, lifecycle=UNCHANGED_LIFECYCLE, address_review=None, networking=None, virtual_drives=None, honeypot_edits=None, connections=None):
     """Commit one reserved device change only if its original revision still matches."""
     if section not in ("Devices", "IPAM", "Racks") or not can_access(
         connection, account_id, section, edit=True
@@ -310,6 +312,7 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
                            if supplier is not UNCHANGED_SUPPLIER else None)
         candidate = reconstruct_inventory(connection)
         previous = next(device for device in candidate["devices"] if device["id"] == device_id)
+        original_ports = candidate.batch1.get('devices', {}).get(device_id, {}).get('portInventory')
         record = preserve_device_collisions(record, previous)
         if _is_vm(previous):
             record = preserve_virtual_disk_history(record, previous)
@@ -500,6 +503,10 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
                     (json.dumps(attribute_event(connection, account_id, event), ensure_ascii=False),),
                 )
 
+        if connections is not None and section != 'Devices':
+            raise PermissionError('Use the Device editor to change connections.')
+        save_connections(connection, account_id, record, connections)
+        check_equipment(connection, previous, record, original=original_ports)
         consume_device_reservation(connection, account_id, device_id, verifier)
         connection.commit()
         return revision + 1
@@ -609,12 +616,13 @@ def create_device_in_transaction(connection, account_id, record, *, address_revi
     return 0
 
 
-def create_device(connection, account_id, record, *, supplier=UNCHANGED_SUPPLIER, address_review=None, networking=None, virtual_drives=None):
+def create_device(connection, account_id, record, *, supplier=UNCHANGED_SUPPLIER, address_review=None, networking=None, virtual_drives=None, connections=None):
     """Create a normal Device and commit all of its related changes together."""
     connection.execute("BEGIN IMMEDIATE")
     try:
         revision = create_device_in_transaction(connection, account_id, record, address_review=address_review, networking=networking,
                                                 virtual_drives=virtual_drives)
+        save_connections(connection, account_id, record, connections)
         if supplier is not UNCHANGED_SUPPLIER:
             values = device_supplier_values(connection, supplier)
             write_device_supplier(connection, account_id, record["id"], record["name"], *values)
@@ -782,6 +790,7 @@ def delete_reserved_device(connection, account_id, device_id, revision, related_
         if active:
             write_advanced_inventory(connection, 'devices', device_id, {})
         consume_device_reservation(connection, account_id, device_id, verifier)
+        check_equipment(connection, previous, None)
         connection.execute("DELETE FROM inventory_devices WHERE id=?", (device_id,))
         for ip, (_, allocation) in allocation_updates.items():
             connection.execute(

@@ -2,7 +2,7 @@
 import json
 
 from .device_storage import RAID_MINIMUMS, STORAGE_UNITS, storage_number, storage_text
-from .device_types import HARDWARE_POLICY, POE_TYPES, PROFILES
+from .device_types import HARDWARE_POLICY, POWER_INPUT_TYPES, POE_TYPES, PROFILES
 
 
 POWER_INPUTS = ('PoE', 'PoE+', 'PoE++', 'Passive PoE', 'DC Adapter', 'AC Mains', 'Other')
@@ -100,6 +100,8 @@ def validate_profile_fields(kind, details, older, virtual):
     fields = profile.get('fields', ())
     if kind == 'NAS' and not virtual:
         fields = ('driveBayCount', 'installedDriveCount', 'storage', 'raid', 'storageType', 'storageUnit')
+    if not virtual and kind in POWER_INPUT_TYPES:
+        fields = (*fields, 'powerInputCount')
     changed = {key for key in details if not unchanged(details, older, key)}
     if {key for key in changed & inactive_hardware_fields(kind, details) if details[key] not in (None, '')}:
         raise ValueError('Clear incompatible hardware details before changing the selection.')

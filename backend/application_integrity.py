@@ -61,7 +61,7 @@ def validate_detached_application_state(candidate, *, allow_basic=False):
         domain = subnet.get("parentId") or "__unassigned__"
         key = (domain, number)
         if (not number.is_integer() or number < 1 or number > 4094 or
-                key in vlan_numbers):
+                (not allow_basic and key in vlan_numbers)):
             errors.append(
                 f"Invalid or duplicate VLAN {subnet.get('vlan')} in this IP Address Block."
             )

@@ -6,7 +6,7 @@ import time
 import uuid
 
 from .advanced_inventory_storage import active_records
-from .device_types import POE_TYPES, PROFILES, PORT_GROUP_TYPES
+from .device_types import POWER_INPUT_TYPES, POE_TYPES, PROFILES, PORT_GROUP_TYPES
 from .device_placement import placement_options
 from .device_hardware import (inactive_hardware_fields, power_inputs, hardware_count, PROFILE_COUNTS,
                               OTHER_COUNTS, validate_storage_ports)
@@ -80,6 +80,8 @@ def copied_detail_fields(source, state):
             allowed.discard('driveCount')
         if kind in POE_TYPES:
             allowed.add('poeBudget')
+    if kind in POWER_INPUT_TYPES and not virtual:
+        allowed.add('powerInputCount')
     allowed -= inactive_hardware_fields(kind, details)
     if details.get('powerInput') not in power_inputs(kind, details):
         allowed.discard('powerInput')

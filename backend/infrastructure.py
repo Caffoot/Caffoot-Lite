@@ -1,0 +1,232 @@
+"""Save changes from the equipment editor and return the same links to both ends."""
+import time
+from collections import defaultdict
+from graphlib import CycleError, TopologicalSorter
+
+from .advanced_inventory_storage import read_advanced_inventory
+from .audit_events import record_actor_event
+from .connection_points import (DEPENDENCIES, NVR, POINTS, NETWORK, equipment,
+                                identity, point_details, resolve_point, text, wall_point)
+from .device_edit_reservations import active_device_reservation
+from .infrastructure_schema import has_infrastructure
+from .permissions import can_access
+from .vlan_membership import assign_membership, prune_points
+
+CATEGORIES = ('', 'Storage', 'Network Infrastructure', 'DNS Service', 'DHCP Service',
+              'Authentication', 'Application Service', 'Other')
+STALE = 'Connections changed. Reopen the editor and review the saved details.'
+
+
+def project_connections(connection, sections):
+    result = {'links': [], 'dependencies': [], 'sockets': [], 'memberships': [],
+              'subnetVlans': {}, 'definitions': []}
+    if not has_infrastructure(connection):
+        return result
+    if sections['IPAM']:
+        result['subnetVlans'] = dict(connection.execute('SELECT subnet,vlan FROM subnet_vlans'))
+        result['definitions'] = [row[0] for row in connection.execute('SELECT vlan FROM vlan_definitions')]
+    if not sections['Devices'] and not sections['Racks']:
+        return result
+    active = read_advanced_inventory(connection, 'devices') if sections['Devices'] else {}
+    points = {}
+    for row in connection.execute(POINTS):
+        key, device, accessory, location, kind, slot, label = row
+        if (device or location) and not sections['Devices'] or accessory and not sections['Racks']:
+            continue
+        points[key] = point_details(row, active.get(device, {}))
+        if location and label:
+            result['sockets'].append(dict(points[key], id=key))
+    for key, kind, source, target, poe in connection.execute('SELECT * FROM physical_links'):
+        if source in points and target in points:
+            result['links'].append(dict(id=key, kind=kind, source=points[source],
+                                        target=points[target], poe=bool(poe)))
+    if sections['Devices']:
+        result['dependencies'] = [dict(id=key, device=device, provider=provider, category=category, notes=notes)
+                                  for key, device, provider, category, notes in
+                                  connection.execute('SELECT * FROM equipment_dependencies')]
+        if sections['IPAM']:
+            tags = defaultdict(list)
+            for point, vlan in connection.execute('SELECT point,vlan FROM port_tags ORDER BY vlan'):
+                tags[point].append(vlan)
+            for point, native, none, empty in connection.execute('SELECT * FROM port_memberships'):
+                result['memberships'].append(dict(port=points[point], native=False if none else native,
+                                                  tags=[] if empty else tags.get(point)))
+    return result
+
+
+def owner(spec):
+    return ('device', spec['device']) if spec.get('device') else ('accessory', spec.get('accessory'))
+
+
+def check_capacity(connection, point, spec):
+    if spec['kind'] == 'powerOutput' and 'number' not in spec or spec['kind'] == 'wallPower' and not spec.get('label'):
+        return
+    capacity = 2 if spec.get('accessory') and spec['kind'] == 'network' else 1
+    if connection.execute('SELECT count(*) FROM physical_links WHERE source=? OR target=?',
+                          (point, point)).fetchone()[0] >= capacity:
+        raise ValueError('Choose an available connector.')
+
+
+def save_link(connection, change, check_owner):
+    source, target = change.get('source'), change.get('target')
+    kind, poe = change.get('kind'), change.get('poe', False)
+    if not isinstance(source, dict) or not isinstance(target, dict) or type(poe) is not bool:
+        raise ValueError(STALE)
+    for spec in (source,target):
+        if sum(key in spec for key in ('device','location','accessory')) != 1:
+            raise ValueError(STALE)
+        for key in ('device','accessory','location'):
+            if key in spec:
+                text(spec[key])
+    check_owner(source, target)
+    if owner(source) == owner(target):
+        raise ValueError('Choose different equipment.')
+    if kind == 'network':
+        if any(item.get('kind') not in ('network','poeOut','wallNetwork') for item in (source,target)):
+            raise ValueError('Choose two network connectors.')
+        if poe:
+            supplier = source.get('device')
+            if not supplier or (source['kind'] != 'poeOut' and equipment(connection, supplier)[0]['type'] not in NETWORK | {NVR}):
+                raise ValueError('Select a PoE supply port.')
+    elif kind != 'power' or poe or source.get('kind') not in ('wallPower','powerOutput') or target.get('kind') != 'powerInput':
+        raise ValueError('Choose an input and a power source.')
+    ends = []
+    for spec in (source,target):
+        point = resolve_point(connection, spec)
+        check_capacity(connection, point, spec)
+        ends.append(point)
+    if connection.execute('SELECT 1 FROM physical_links WHERE source=? AND target=? OR source=? AND target=?',
+                          (*ends, *ends[::-1])).fetchone():
+        raise ValueError('This connection is already recorded.')
+    connection.execute('INSERT INTO physical_links VALUES(?,?,?,?,?)', (identity(), kind, *ends, poe))
+
+
+def check_power_paths(connection):
+    paths = TopologicalSorter()
+    for device, accessory, target, rack_target in connection.execute("""
+            SELECT a.device,a.accessory,b.device,b.accessory FROM physical_links l
+            JOIN connection_points a ON a.id=l.source JOIN connection_points b ON b.id=l.target
+            WHERE l.kind='power' OR l.poe"""):
+        if device or accessory:
+            paths.add((target,rack_target), (device,accessory))
+    try:
+        paths.prepare()
+    except CycleError as error:
+        raise ValueError('Choose a source that does not create a circular power feed.') from error
+
+
+def save_dependency(connection, change, check_owner):
+    device, provider = text(change.get('device')), text(change.get('provider'))
+    category, notes = change.get('category',''), change.get('notes','')
+    check_owner({'device': device}, {'device': provider})
+    if device == provider or category not in CATEGORIES or not isinstance(notes, str):
+        raise ValueError('Choose a different Device and a valid dependency type.')
+    for key in (device,provider):
+        record = equipment(connection, key)[0]
+        if record['type'] not in DEPENDENCIES:
+            raise ValueError('Choose infrastructure equipment.')
+        if key == device and record.get('virtualHostId') == provider:
+            raise ValueError('The existing VM host already records this relationship.')
+    if connection.execute('SELECT 1 FROM equipment_dependencies WHERE device=? AND provider=? AND category=?',
+                          (device,provider,category)).fetchone():
+        raise ValueError('This dependency is already recorded.')
+    connection.execute('INSERT INTO equipment_dependencies VALUES(?,?,?,?,?)',
+                       (identity(),device,provider,category,notes.strip()))
+
+
+def save_connections(connection, account_id, record, edits, *, accessory=False):
+    """Apply only explicit edits. Omitted and restricted relationships are untouched."""
+    if edits is None:
+        return
+    if not connection.in_transaction or not isinstance(edits, dict) or set(edits) - {
+            'links','remove','memberships','dependencies','revisions'}:
+        raise ValueError(STALE)
+    current = ('accessory' if accessory else 'device', record['id'])
+    peers = set()
+    revisions = edits.get('revisions', {})
+    if not isinstance(revisions, dict):
+        raise ValueError(STALE)
+    permissions = {section: can_access(connection, account_id, section, edit=True)
+                   for section in ('Devices','Racks')}
+    permissions['IPAM'] = can_access(connection, account_id, 'IPAM')
+
+    def check_owner(*ends):
+        if current not in [owner(spec) for spec in ends]:
+            raise ValueError(STALE)
+        for spec in ends:
+            if not permissions['Racks' if spec.get('accessory') else 'Devices']:
+                raise PermissionError('You do not have permission to change these connections.')
+            if spec.get('device') and owner(spec) != current:
+                peers.add(text(spec['device']))
+
+    for key in ('links','memberships','dependencies','remove'):
+        if not isinstance(edits.get(key, []), list) or any(not isinstance(item, dict) for item in edits.get(key, [])):
+            raise ValueError(STALE)
+    if edits.get('remove'):
+        saved = project_connections(connection, permissions)
+        for removal in edits['remove']:
+            table = removal.get('table')
+            if table not in ('dependencies','links'):
+                raise ValueError(STALE)
+            found = next((item for item in saved[table] if item['id'] == removal.get('id')), None)
+            if not found:
+                raise ValueError(STALE)
+            if table == 'dependencies':
+                check_owner(found, {'device': found['provider']})
+                connection.execute('DELETE FROM equipment_dependencies WHERE id=?', (found['id'],))
+            else:
+                check_owner(found['source'], found['target'])
+                connection.execute('DELETE FROM physical_links WHERE id=?', (found['id'],))
+    for link in edits.get('links', []):
+        save_link(connection, link, check_owner)
+    for dependency in edits.get('dependencies', []):
+        save_dependency(connection, dependency, check_owner)
+    if edits.get('links'):
+        check_power_paths(connection)
+    for item in edits.get('memberships', []):
+        if not permissions['IPAM'] or accessory or record['type'] not in NETWORK:
+            raise PermissionError('Devices Edit and IPAM Read are required for VLAN membership.')
+        port = item.get('port')
+        if not isinstance(port, dict) or port.get('kind') != 'network' or set(item) != {'port','native','tags'}:
+            raise ValueError(STALE)
+        check_owner(port)
+        assign_membership(connection, resolve_point(connection, port), item['native'], item['tags'])
+    for key in peers:
+        revision = revisions.get(key)
+        if type(revision) is not int or active_device_reservation(connection, key, int(time.time())) or not connection.execute(
+                'UPDATE inventory_devices SET revision=revision+1 WHERE id=? AND revision=?', (key,revision)).rowcount:
+            raise ValueError(STALE)
+    prune_points(connection)
+    connection.execute("DELETE FROM connection_points WHERE location IS NOT NULL AND label='' AND id NOT IN (SELECT source FROM physical_links)")
+    connection.execute('DELETE FROM socket_locations WHERE NOT EXISTS (SELECT 1 FROM connection_points WHERE location=socket_locations.id)')
+    if any(edits.get(key) for key in ('remove','links','memberships','dependencies')):
+        record_actor_event(connection, account_id, kind='Rack' if accessory else 'Device', action='Updated',
+                           label=record.get('name') or 'Equipment', reason='Documented connections updated',
+                           fields=['Connections'])
+
+
+def change_sockets(connection, actor, payload):
+    connection.execute('BEGIN IMMEDIATE')
+    try:
+        if not can_access(connection, actor, 'Devices', edit=True):
+            raise PermissionError('Devices Edit is required.')
+        if set(payload) == {'remove'}:
+            key = text(payload['remove'])
+            if connection.execute('SELECT 1 FROM physical_links WHERE source=? OR target=?', (key,key)).fetchone():
+                raise ValueError('Disconnect this socket before removing it.')
+            if not connection.execute("DELETE FROM connection_points WHERE id=? AND location IS NOT NULL AND label<>''",
+                                      (key,)).rowcount:
+                raise ValueError(STALE)
+            connection.execute('DELETE FROM socket_locations WHERE NOT EXISTS (SELECT 1 FROM connection_points WHERE location=socket_locations.id)')
+        else:
+            labels = payload.get('references')
+            if not isinstance(labels, list) or not labels:
+                raise ValueError('Enter socket references.')
+            for reference in labels:
+                wall_point(connection, text(payload.get('location')), payload.get('kind'), reference, create=True)
+        record_actor_event(connection, actor, kind='Locations', action='Updated',
+                           label='Wall Sockets', reason='Socket references updated', fields=['Sockets'])
+        connection.commit()
+    except BaseException:
+        connection.rollback()
+        raise
