@@ -16,11 +16,11 @@ Start with the people who need help and the technicians who reply. [Check employ
 
 Employees do not need general access to inventory, the staff directory or the Service Desk to use these personal views. An active linked Staff record lets the employee open **My Tickets**, even with Devices and IT Assets off. Current assignment determines equipment ticket access; General IT Requests follow the requester rules below. If the equipment picker is empty, correct a genuine assignment through the existing workflow where appropriate. [Employee instructions](Service-Desk-Tickets.md#raise-a-support-request)
 
-This shared Reception-PC example concerns Morgan Reed in Purchasing. The personal and Department examples use separate installations, so a ticket number can appear against different equipment.
+The examples use separate installations. Match the ticket number to its requester and equipment when comparing personal and Department tickets.
 
-![Employee Department Tickets showing Shared With My Department and Created By beneath the requester’s name in the Requester column.](../v2.3.3/screenshots/department-tickets-with-creator.png)
+![Department Tickets in the personal workspace.](screenshots/department-ticket-list.png)
 
-*Department Tickets shows the current shared requests for the selected Department. Created By identifies who recorded the ticket.*
+*The list depends on current membership and the equipment shared with that department.*
 
 ### General IT Requests And Requester Privacy
 
@@ -30,9 +30,9 @@ A personal request stays with the original Staff record and the account linked w
 
 Access to the general queue depends on **Service Desk Read** or **Edit**, even when equipment features are off. Creating a request for another Staff Member requires **Edit**. Equipment-linked tickets also require the corresponding feature, equipment permission and current custody.
 
-![IT Service Desk Create Ticket showing General IT Request and Ticket Category above the Requester selector.](../v2.3.2/screenshots/general-it-requests/on-behalf-desktop-light.png)
+![IT Create Ticket with General IT Request and a Staff requester selected.](screenshots/ticket-on-behalf.png)
 
-*Choose the Ticket Type and Ticket Category, then select the Staff requester. The application records the signed-in IT user separately as the creator.*
+*Check the requester before saving. The application records the signed-in IT account as the creator.*
 
 ## Give A Technician Access
 
@@ -45,9 +45,9 @@ Sign in as an administrator using your authenticator. Check that the prospective
 
 Ordinary Staff use their active Staff account link for eligible personal requests and tickets for equipment they can access. They need no Service Desk, general inventory or Staff Directory grant for that access. The separate Service Desk permission governs the wider technician queue. [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md) · [Optional Features](Optional-Features-and-Link-To-IPAM.md)
 
-![Morgan’s Permissions tab with inherited access, overrides and effective permissions for each section.](screenshots/staff-permissions.png)
+![Permissions for morgan.reader with access choices for each section.](screenshots/section-permissions.png)
 
-*All overrides are set to Inherit. Morgan has No Access to each listed section, including Suppliers and Service Desk.*
+*Check the effective access for the sections the person needs.*
 
 ## Verify A Technician’s Access
 
@@ -83,9 +83,9 @@ The **Ticket Created** email alerts IT when an employee raises a General IT Requ
 5. Under **Send A Test Email**, enter your IT mailbox in **Recipient Email Address** and select **Send Test Email**. Check the mailbox and its junk folder. A successful connection test means your mail server accepted the test for sending. It can still take time to reach the mailbox. Wait at least 30 seconds between tests.
 6. Use the [Ticket Created template instructions](Email-Templates-and-Company-Branding.md#edit-and-publish-ticket-created) to review or publish the wording. In a test installation with a mailbox you control, have a Staff Member create one ticket for a personal item and one for a shared Department item. Check the references in the IT mailbox and open each link with an authorised technician account. Creating a ticket from **IT → Service Desk** creates a queue entry without that alert.
 
-![Outgoing Email Settings with the SMTP server, sender, IT Support Email Address and test email controls.](screenshots/email-settings.png)
+![Email Settings in Settings & Data.](screenshots/outgoing-email-settings.png)
 
-*Enter the shared mailbox under Service Desk Email Notifications, then choose Save Email Settings. Notifications require a configured SMTP server.*
+*Check the sending details before testing outgoing email.*
 
 ## Check Which Service Desk Emails Are Sent
 
@@ -132,9 +132,9 @@ Set the hours your IT team normally works. These hours measure eligible time spe
 
 **If another administrator changes the calendar:** Your older Working Hours save is refused. Note the changes you intended to make. Leave the Service Desk settings; if prompted, choose **Keep Editing** while you still need to note unsaved entries, or **Discard Changes** when ready to reload. Reopen **Settings & Data → Service Desk → Working Hours**, review the newly loaded schedule, then enter your intended changes if they are still appropriate and choose **Save Working Hours**.
 
-![Settings & Data showing the Weekly Support Schedule and Weekly Schedule Preview on the Working Hours tab.](../v2.3.3/screenshots/service-desk-working-hours-desktop-light.png)
+![Working Hours in the Service Desk settings.](screenshots/service-desk-working-hours.png)
 
-*Open or close each day independently, then preview the schedule before saving.*
+*Check the weekly schedule and the installation time zone when investigating a duration.*
 
 Staff can submit tickets on closed days, during excluded dates and outside opening hours. For how changes affect measured resolution time, see [Understand Working-Time Measurements](#understand-working-time-measurements).
 
@@ -154,9 +154,9 @@ Exclude holidays, training days or one-off closures from working-time calculatio
 2. Review the date and reason in **Remove Excluded Date**. Choose **Remove Date** to confirm, or **Cancel** to leave it unchanged.
 3. Check that the date is no longer listed. If it has been replaced or the calendar has otherwise changed since you reviewed it, follow [Review Changes Made Elsewhere](#review-changes-made-elsewhere) before trying again.
 
-![An excluded Christmas shutdown date listed with its reason and Remove action.](../v2.3.3/screenshots/service-desk-excluded-dates-desktop-light.png)
+![Excluded Dates in Service Desk settings.](screenshots/service-desk-excluded-dates.png)
 
-*Registered dates appear in chronological order. The reason helps you identify which closure you are reviewing.*
+*Review the date and the reason before changing the working calendar.*
 
 ## Manage Ticket Categories
 
@@ -170,9 +170,9 @@ Give employees and technicians useful choices when reporting a problem. You can 
 
 If a category has changed since you chose Hide or Restore, review the current details before confirming again.
 
-![The Ticket Categories settings page with alphabetical entries and Rename and Hide actions.](../v2.3.2/screenshots/service-desk-ticket-categories-desktop-light.png)
+![Ticket Categories with a category being edited.](screenshots/service-desk-ticket-categories.png)
 
-*The shared list is used by employees and IT. Earlier tickets retain their original recorded category labels. Follow the current time-zone warning if shown: recreate the container to apply a changed setting, rather than simply restarting it.*
+*Check the category name before saving. Existing tickets retain their history.*
 
 Renaming preserves the category's identity. Hiding limits new choices but does not change old tickets. Only an authorised technician can correct a submitted ticket's category. If a correction makes **Affected Software** inapplicable, the previous selection remains in **History** and the active field is cleared. [Correct ticket details](Service-Desk-Tickets.md#review-and-correct-ticket-details)
 
@@ -184,13 +184,13 @@ If another administrator changes the calendar after you review an excluded date,
 2. Find the date or category again. Check its latest reason, name or status. If the intended change is still appropriate, open a new confirmation and choose the relevant action.
 3. If a refresh fails, keep the original window open and try **Refresh Current Details** again, or choose **Cancel**. A refresh never removes, hides or restores a record automatically.
 
-![Remove Excluded Date showing the reviewed date and reason, a changed-calendar message and Refresh Current Details.](screenshots/service-desk-excluded-date-conflict-desktop-light.png)
+![Remove Excluded Date after a calendar change with Refresh Current Details available.](screenshots/refresh-excluded-date.png)
 
-*The old date removal is refused. Refresh the list and review the replacement before deciding whether to remove it.*
+*Refresh the list and review the current reason before deciding whether to remove the date.*
 
-![Hide Category showing the reviewed category and active status, conflict feedback and Refresh Current Details.](screenshots/service-desk-category-conflict-desktop-light.png)
+![Hide Category with an intervening change and the original action disabled.](screenshots/refresh-category.png)
 
-*If the category has changed, the older confirmation is disabled. Refresh and review the current category before taking another action.*
+*Refresh and check the latest category name and status before confirming a change.*
 
 If the successful date or category refresh loaded a newer schedule while you had unsaved Working Hours, your older schedule still needs a fresh review before saving. Note your intended edits, open **Working Hours** and choose **Cancel** to discard the older draft and restore the newly loaded schedule. Review it before entering and saving your intended hours again. If a Working Hours save is refused without a successful refresh, [reopen the settings as described above](#configure-working-hours).
 
@@ -214,9 +214,9 @@ For reporting periods, how work is credited and examples of the reports, see [Re
 
 Up to 10 MB is allowed per file and 100 MB retained per ticket. If two technicians upload at the same time and their combined files would exceed the limit, only the first update that fits is saved. The rejected technician can retry after reducing the selection or after an authorised removal. [Technician instructions](Service-Desk-Tickets.md#add-a-note-share-an-update-or-manage-files)
 
-![Ticket History for Reception-PC showing attributed ticket events and a recorded attachment removal.](../v2.3.3/screenshots/it-ticket-history-lifecycle-and-file-removal.png)
+![Ticket History for the display request.](screenshots/service-desk-ticket-history.png)
 
-*History records who changed the ticket and removed an attachment. Removing a file does not erase the earlier ticket activity.*
+*Check the event, author and date against the ticket number.*
 
 ## What Happens To Service Desk Tickets When Equipment Changes Hands
 
@@ -243,27 +243,7 @@ The employee **Create Ticket** warning applies to every Department-assigned Devi
 
 [Historical Access On Upgrade](Legacy-Import-and-Docker-Upgrade.md#historical-associated-equipment-tickets)
 
-![Priya’s My Equipment before changing Accounts membership, showing the shared AST-PRN-01 printer.](../v2.2/screenshots/batch-7e/priya-membership-before.png)
-
-*Priya’s current Accounts membership grants the shared Accounts printer. This preserved view precedes her membership change and moves no physical equipment. These equipment examples preserve the original scenario. Current brief labels include Assigned To Me and Shared With My Department.*
-
-![Priya’s My Equipment after moving to Sales, with personal AST-LAP-016 and no Accounts shared printer.](../v2.2/screenshots/batch-7e/priya-membership-after.png)
-
-*Priya is now in Sales. The unchanged Accounts printer is absent; AST-LAP-016 is a separately recorded personal first issue. Membership did not move the Accounts printer or confer an IT role. These equipment examples preserve the original scenario. Current brief labels include Assigned To Me and Shared With My Department.*
-
-![AST-LAP-014 with no current association and one Optical Mouse returned by Alex, retained in Association History.](screenshots/mouse-history.png)
-
-*In the November return example, Sam can still see Alex’s Optical Mouse issue of 5 November and its return and preparation on 12 November. Nothing remains outstanding.*
-
-![Employee ticket window showing the former personal ticket is not available, without its historical content.](../v2.2/screenshots/batch-7e/former-personal-ticket-unavailable.png)
-
-*In the alternative handover to Accounts, Alex’s personal SD-0001 is unavailable after that custody ends. Access to the shared laptop does not restore access to the old ticket.*
-
-![Alex’s refreshed My Equipment list with AST-LAP-014 shared with Accounts after the real personal-to-Department handover.](../v2.2/screenshots/batch-7e/r1-alex-department-equipment.png)
-
-*In this alternative handover example, AST-LAP-014 moves from Alex to Accounts. Alex remains an Accounts member, so the refreshed list shows it under Shared With My Department rather than Assigned To Me. These equipment examples preserve the original scenario. Current brief labels include Assigned To Me and Shared With My Department.*
-
-After the personal-to-Accounts handover, Alex can see the shared AST-LAP-014 but cannot open its earlier personal-custody ticket SD-0001. Authorised IT retains access to the historical ticket.
+For example, Alex hands AST-LAP-014 to Accounts and remains a member of that Department. Alex can see the shared laptop but cannot open the earlier personal ticket SD-0001. Authorised IT staff retain access to the historical ticket.
 
 ## Check Affected Software And Category Corrections
 
@@ -304,9 +284,9 @@ Service Desk original-request and message read receipts are cleared with their t
 
 The reset is one database operation, including ticket attachments. An error rolls back the entire operation. Equipment assignments and returns are part of the reset. Ordinary deletion and legacy inventory import continue to protect referenced equipment. [Device Assignments And My Equipment](Device-Assignments-and-My-Equipment.md)
 
-![System Maintenance shows Review Clear System with an explanation that the operation clears operational records and restores default catalogues.](../v2.3.3/screenshots/settings-system-maintenance-desktop-light.png)
+![The System Maintenance tab in Settings & Data.](screenshots/settings-system-maintenance.png)
 
-*System Maintenance shows the reset scope before you open the confirmation.*
+*Review the maintenance actions and their effects before making a change.*
 
 ## Check Access When Something Looks Wrong
 

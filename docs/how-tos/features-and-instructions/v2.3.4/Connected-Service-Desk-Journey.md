@@ -10,7 +10,7 @@ To report a problem like this, find your laptop in **My Equipment** and select *
 
 [Report the problem](#find-your-laptop) · [Pick up the ticket in IT](#pick-up-the-ticket-in-it) · [Reply to IT](#reply-to-it) · [Reopen the ticket](#if-the-problem-comes-back)
 
-In this example, Alex Morgan works in Accounts at the fictional Aster Services. Sam Taylor issued laptop **AST-LAP-014** to Alex in the [Connected Equipment Journey](Connected-Equipment-Journey.md). Here Alex keeps the laptop and mouse through 24 December 2026. The November return, reissue and write-off in the equipment guide are a different outcome. Use your own equipment and ticket number as you follow along.
+In this example, Alex Morgan works in Accounts at the fictional Aster Services. Sam Taylor issued laptop **AST-LAP-014** to Alex in the [Connected Equipment Journey](Connected-Equipment-Journey.md). Here Alex keeps the laptop and mouse through 24 December 2026. The November return, reissue and write-off in the equipment guide are a different outcome. The screenshots use the test account **owner** for Sam’s actions. Use your own equipment, account and ticket number as you follow along.
 
 If you need help with something unrelated to equipment, [raise a General IT Request](Service-Desk-Tickets.md#raise-a-general-it-request).
 
@@ -32,9 +32,9 @@ You’ll need an enabled account linked to your active Staff Member record. IT m
 
 ## Start A Ticket And Check Who Can See It
 
-![My Equipment lists AST-LAP-014 and an optical mouse under Assigned To Me. Each row has its own Report A Problem button.](../v2.3.3/screenshots/journey-alex-my-equipment-current.png)
+![Alex Morgan’s My Equipment list showing AST-LAP-014 and Report A Problem.](screenshots/employee-equipment-list.png)
 
-*Both rows have a **Report A Problem** button. Alex uses the one beside **AST-LAP-014**.*
+*Choose the action on the laptop row. Other equipment can have its own tickets.*
 
 1. On the laptop’s row, select **Report A Problem**.
 2. In **Create Ticket**, check that **Ticket Type** is **Equipment-Linked Ticket** and **Device / Asset** shows the right laptop. Alex checks the name, type and model below the selection. If the preview is unavailable, check the equipment name. Starting from **My Tickets → Create Ticket** opens the same form, but you choose the equipment yourself.
@@ -59,11 +59,11 @@ Sam needs to know when the flicker starts and how long it lasts. Alex can descri
 2. Enter a **Subject** of up to 120 characters. Alex writes *AST-LAP-014 display flickers after waking*.
 3. In **Description**, use up to 3,000 characters. Alex writes *After waking the laptop, the display flickers for about a minute. It started this morning and happens on battery and mains power.*
 4. Alex skips **Attachment (Optional)**. If a file helps, attach a genuine PNG, JPEG, PDF, TXT, DOCX or XLSX file. The limit is 10 MB per file and 100 MB for all files kept on the ticket. Use only a harmless sample if you’re following the example.
-5. Select **Create Ticket**. You can do this outside **Working Hours**. Keep the number in the confirmation. Alex gets **SD-0048**.
+5. Select **Create Ticket**. You can do this outside **Working Hours**. Keep the number in the confirmation. Alex gets **SD-0001**.
 
-![Create Ticket with AST-LAP-014 selected, Hardware / Physical Damage chosen and Alex’s description of the flicker filled in.](screenshots/report-laptop-flicker-mobile-dark.png)
+![Create Ticket with AST-LAP-014 and a description of a flickering display.](screenshots/report-laptop-fault.png)
 
-*The laptop is already selected. Alex tells Sam the screen flickers on both battery and mains power.*
+*This separate desktop example uses the same laptop reference. Check the selected equipment before sending.*
 
 The ticket starts **Open**, with **Medium** priority and **Unassigned** under **Assigned To**. Alex finds it in **My Tickets**. Shared equipment tickets appear in **Department Tickets**, even when you raised them yourself. Each tab starts with **Open** selected. Choose **Clear Filters** to see all statuses, then enter the number in **Search Tickets**.
 
@@ -79,12 +79,12 @@ Sam can pick up the ticket even if [the email alert](#who-gets-an-email) never a
 
 1. Sign in with MFA and open **IT → Service Desk → Ticket Queue**.
 2. In the IT queue, **Created By** shows the account that opened the ticket. Sam checks **Requester** on **Overview** if someone called on Alex’s behalf. **Clear Filters** restores the default **Open** list. For other statuses, choose **Status → All Tickets**. Enter the number in **Search Tickets**.
-3. Select **SD-0048** or **Open Details**. Check the problem and laptop on **Overview**.
+3. Select **SD-0001** or **Open Details**. Check the problem and laptop on **Overview**.
 4. Select **Assign Ticket**. To take the ticket yourself, choose your own account in **Assign To** and confirm with **Assign Ticket**. **Cancel** leaves the assignment unchanged.
 
-![Assign Ticket for SD-0048 with sam.taylor selected in Assign To and the ticket still Open.](screenshots/sam-assign-ticket.png)
+![Assign Ticket with a technician selected for the laptop display fault.](screenshots/assign-service-desk-ticket.png)
 
-*Sam selects **sam.taylor**. The ticket stays **Open** until Sam confirms with **Assign Ticket**.*
+*Check the selected account before assigning the ticket.*
 
 The ticket now shows **In Progress** with Sam under **Assigned To**. If the action fails or someone has changed the ticket, check the latest details and your permissions before trying again. [Check technician access](Service-Desk-Administration.md).
 
@@ -94,13 +94,13 @@ The ticket now shows **In Progress** with Sam under **Assigned To**. If the acti
 
 Sam checks the external display connection. Only Alex has seen the flicker so far.
 
-1. Open **Updates**. Under **Add Ticket Update**, type your message in **Update**. Sam writes *I checked the external display connection. Next time you wake the laptop, does the built-in screen still flicker with the external display cable disconnected?*
+1. Open **Updates**. Under **Add Ticket Update**, type your message in **Update**. Sam writes *I checked the external display connection. Next time you wake the laptop, does the built-in screen still flicker with the external cable disconnected?*
 2. Tick **Make Update Visible To Employee** so Alex can read it. Any files you attach have the same visibility as the message.
 3. Select the orange **Save & Close Window** button. Find the ticket under **In Progress** and check the saved message in **Updates**.
 
-![Sam’s question on SD-0048 with Make Update Visible To Employee ticked and Save & Close Window available.](screenshots/sam-share-ticket-update.png)
+![An IT question about the external display cable with Make Update Visible To Employee selected.](screenshots/share-laptop-update.png)
 
-*With the box ticked, Alex can read the question. **Save & Close Window** saves the message and leaves the ticket **In Progress**.*
+*Check the message and its visibility before choosing Save & Close Window.*
 
 **Need to make a private note?** Write it separately and leave **Make Update Visible To Employee** unticked. This is the default. An internal note doesn’t email Alex or count as an unread reply for Alex. It can count as unread for other authorised technicians.
 
@@ -110,15 +110,15 @@ Sam checks the external display connection. Only Alex has seen the flicker so fa
 
 ## Reply To IT
 
-Alex spots a number beside **My Tickets**. The sidebar and tab numbers count tickets with unread replies across all pages and filters. The number beside **SD-0048** counts unread replies on that ticket.
+Alex spots a number beside **My Tickets**. The sidebar and tab numbers count tickets with unread replies across all pages and filters. The number beside **SD-0001** counts unread replies on that ticket.
 
 1. Open **My Tickets**. If the list still shows only **Open** tickets, select **Clear Filters**. Sam has already moved this one to **In Progress**.
 2. Select the ticket number, then **Updates**. Reading **Overview** or **History** leaves the replies unread.
 3. In **Reply To IT**, Alex writes *The built-in screen still flickers after waking with the external cable disconnected.* Select **Send Reply**.
 
-![Alex’s Updates tab for SD-0048 shows Sam’s question above the answer in Reply To IT and the Send Reply button.](screenshots/alex-reply-to-it.png)
+![The laptop ticket with a question from IT and Alex’s answer in Reply To IT.](screenshots/personal-ticket-reply.png)
 
-*Alex can read Sam’s question while writing the answer. **Send Reply** keeps both messages on the same ticket.*
+*Check the answer against the question before choosing Send Reply.*
 
 Only the replies that load successfully in **Updates** are marked as read for you. Your own replies don’t count. Sam and other readers keep their own counts. If the conversation fails to load, nothing is marked as read. If the badge doesn’t clear or a new reply arrives, open **Updates** again.
 
@@ -135,9 +135,9 @@ Sam finds a faulty display cable and replaces it. Alex wakes the laptop three ti
 3. Sam enters *Replaced the faulty display cable and checked three wake cycles with Alex. No flicker returned.* You can’t leave the note blank.
 4. Confirm with **Close Ticket**. To leave the ticket open, select **Cancel** instead.
 
-![Close Ticket for SD-0048 with a Resolution Note about replacing the cable and testing the screen three times.](screenshots/sam-close-ticket.png)
+![Close Ticket with the cable replacement and three successful wake cycles in Resolution Note.](screenshots/close-service-desk-ticket.png)
 
-*Sam tells Alex which part was replaced and how they checked the fix. Alex can read the note once Sam selects **Close Ticket**.*
+*Alex can read the note after the technician confirms closure.*
 
 The status changes to **Closed**. The ticket keeps the note with this repair, even if the problem comes back.
 
@@ -147,7 +147,7 @@ The status changes to **Closed**. The ticket keeps the note with this repair, ev
 
 While Alex still has access, the same ticket lets Sam see what’s already been tried.
 
-1. In **My Tickets**, choose **Ticket Status → Closed** and open **SD-0048**.
+1. In **My Tickets**, choose **Ticket Status → Closed** and open **SD-0001**.
 2. Check the number before you go any further. In the employee view, there’s no confirmation step. To leave the ticket closed, select **Close Window**.
 3. Select **Reopen Ticket**. Check that the status is **Open** and Sam is still assigned. The previous note and **History** are still there.
 4. Open **Updates**, describe what’s happened in **Reply To IT** and select **Send Reply**. Sam can find the ticket in the shared queue again.

@@ -19,9 +19,9 @@ Before saving, choose **Reload Saved Choices** beside **Save & Continue** to rea
 
 With all six off, the administrator Dashboard shows **Your Workspace** without disabled inventory statistics. Staff Members, Departments, Service Desk and My Account remain available to eligible users. You can change individual choices later in **Settings & Data → Optional Features**. Upgraded installations do not show the one-time form and keep their saved choices.
 
-![The desktop workspace and its navigation menu.](../../../development-handovers/evidence/v2.3.4-forms/dashboard-1440.png)
+![Welcome with a selection of optional features.](screenshots/choose-workspace-features.png)
 
-*Your enabled features and section permissions determine which links you can use.*
+*Choose only the features you intend to use. An administrator can review the selection in Settings & Data.*
 
 ### Before You Start
 

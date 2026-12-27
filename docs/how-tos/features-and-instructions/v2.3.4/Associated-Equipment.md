@@ -37,13 +37,13 @@ Use this route when the accessory is physically available and has not yet been i
 
 The issue and association save together. For example, issue a keyboard for an Accounts and Sales workstation through **Issue And Associate**. One stock issue and one explicit association are recorded. If Sales later stops sharing that workstation, the issue and associated quantity stay with the same custody period. For two newly issued keyboards, held and Ready stock each reduce by two, and their original issue is explicitly associated with this Device's holder. If validation fails, neither the issue nor its link is saved. The separate ordinary **Issue Equipment** confirmation is described in [Issue, Return And Write Off](IT-Assets-Issue-Return-and-Write-Off.md); this combined action retains its **Add Equipment** submission.
 
-![Add Equipment draft showing one Optical Mouse to associate with Alex Morgan’s issued laptop.](../v2.3.3/screenshots/journey-associate-mouse-alex-draft.png)
+![Add Equipment with one Optical Mouse selected from Ready stock.](screenshots/issue-and-associate.png)
 
-*Alex already holds the laptop. This draft would issue one of the two Ready mice to Alex and link it to that assignment.*
+*Check the selected item and the quantity to issue against the available balance.*
 
-![Associated Equipment for AST-LAP-014 showing one saved Optical Mouse association and the retained history.](screenshots/laptop-mouse-associated.png)
+![One Optical Mouse linked to a laptop above Association History.](screenshots/saved-equipment-association.png)
 
-*Sam issued and linked one Optical Mouse on 5 November. Alex holds one mouse and one remains Ready.*
+*Check the current link and the history after adding the mouse.*
 
 ## Associate Already Issued Equipment
 
@@ -58,10 +58,6 @@ Use this route when the right equipment has already been issued to this exact ho
 The entire outstanding original issue is linked. If three mice remain outstanding on that issue, all three are linked. You cannot select just one mouse from that issue or move it to another person. No further stock is issued or deducted. If the list says **No Eligible Issued Equipment**, check the original recipient, outstanding balance and existing associations rather than creating a second issue.
 
 In both routes, **Cancel** abandons unsaved work; a discard prompt lets you keep editing. A rejected save leaves existing records unchanged. If the connection drops before you get a result, check the saved record or its history before trying again. Reload after a holder or stock change and select the equipment again using current information.
-
-![Add Equipment showing the original two-unit outstanding keyboard issue and No Stock Deduction.](../v2.2/screenshots/batch-7d/associate-entire-existing-issue.png)
-
-*Associate Already Issued Equipment links the entire two-keyboard outstanding issue for Sarah’s AST-LAP-015 custody. It does not issue stock or deduct quantity again. The combined stock total is now labelled Awaiting Checks Or Preparation; individual stock states are separate.*
 
 ## Check The Accessory’s Current Department
 
@@ -84,9 +80,9 @@ Partial returns leave the remaining quantity outstanding with its original holde
 
 Every explicitly associated outstanding accessory must be resolved before a prepared Device can be reissued from stock or reassigned directly, including accessories linked during a former assignment. Real accessory actions are separate saved events: cancelling a later workstation handover does not undo them.
 
-![AST-LAP-014 current Alex custody with outstanding-accessory handover protection.](screenshots/laptop-handover-blocked.png)
+![The Assigned To view of a laptop with an existing assignment.](screenshots/device-current-assignment.png)
 
-*Alex still holds the laptop. Outstanding associated equipment prevents direct reassignment until each accessory is resolved; changing a person’s Department does not resolve it.*
+*Check who is responsible for the device before moving equipment.*
 
 ## Reassign A Workstation Directly
 
@@ -102,11 +98,9 @@ Direct reassignment records a prepared Device moving from its current holder str
 
 If the submitted date is rejected, **Date Reassigned** is outlined in red with an explanation below it. Correct the date, check the retained recipient, preparation checks and note, then choose **Confirm Ready And Reassign** again. The rejected request leaves the current holder and its history unchanged.
 
-![Direct reassignment showing the highlighted Date Reassigned field and its error, with the recipient, checked preparation and note retained.](screenshots/stock-date-reassigned-desktop-light.png)
+![Reassign Device with Date Reassigned highlighted after a rejected submission.](screenshots/reassignment-date-feedback.png)
 
-*In this controlled example, an invalid test date was deliberately submitted while the visible draft remained unchanged. The message beneath Date Reassigned relates to that submitted value, not the 24/12/2026 shown. The current holder has not changed.*
-
-<!-- Screenshot provenance: application revision 710f762618f21d0ad4eb1f535958bb85bf68b588, isolated fictional inventory, Chromium 151.0.7922.34, desktop Light Mode modal capture, 24 December 2026. The actual server rejected a deliberately impossible submitted date; the visible draft remained intact. -->
+*Correct the date and review the remaining handover details before resubmitting.*
 
 For Workstation PC, Laptop and physical Server, preparation requires **Checked Working** and **Data Wiped / Reset**. A Printer needs **Cleaned And Checked Working** and confirmation that stored documents, credentials and user data were cleared where applicable; a factory reset is not compulsory for every Printer. Monitor, Keyboard, Mouse and Docking Station require **Cleaned And Checked Working** without a mandatory data wipe. Other equipment requires its displayed working/condition and applicable data-preparation confirmations. These are factual checks, not tick boxes to bypass.
 
@@ -116,13 +110,13 @@ For Workstation PC, Laptop and physical Server, preparation requires **Checked W
 
 To reassign a Device directly, you need **Devices Edit**. If the Device has stock history, **IT Assets** must also be switched on and you need **IT Assets Edit**. You can still reassign an eligible Device without stock history when **IT Assets** is off. Switching it off does not give you access to stock or let you skip dealing with any accessories that are still outstanding. Read-only users cannot reassign.
 
-![Reassignment Details for AST-LAP-014 with current-holder protection and preparation checks.](../v2.2/screenshots/batch-7d/direct-handover-checks.png)
+![Reassignment Details with recipient, date and preparation checks.](screenshots/reassignment-preparation.png)
 
-*In this alternative, Sarah keeps the laptop beyond 26 November. Cancelling the handover leaves her as holder. A handover requires the working and data-preparation checks.*
+*Confirm the new recipient and complete the applicable checks before saving.*
 
-![Device Details showing current custody, an ended assignment and Movement History after direct handover.](../v2.3.3/screenshots/device-current-custody-and-movement-history.png)
+![Equipment Movement History on the Assigned To tab for a laptop.](screenshots/device-movement-history.png)
 
-*In the 21 December handover example, Fictional History Laptop passes from Morgan Reed to Ellis River without a stock return. The earlier assignment remains visible.*
+*Check the movement dates and the current assignment together.*
 
 ## Relationship And Cancellation Limits
 

@@ -87,6 +87,10 @@ The Department holds one shared allocation of eight. Its ten Staff Members do no
 
 *Confirm the recipient and the available quantity against the handover.*
 
+![Confirm Issue Equipment with one mouse for Accounts.](screenshots/confirm-equipment-issue.png)
+
+*Check the equipment, quantity and Department. Use Back To Edit to correct the draft before confirming.*
+
 ## Return Equipment
 
 1. Open **Return Equipment**. In **Select Issued Equipment**, select the original outstanding issue. Check its original issue date, recipient and outstanding quantity. When the same person or Department has several identical units, check the marking or receipt reference as well. An authorised **Return Equipment** link on Staff/Department equipment preselects that issue.

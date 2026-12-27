@@ -45,25 +45,21 @@ If the entire rack fits on your screen, you can see it without scrolling inside 
 
 Focus the elevation and use the keyboard to reach lower units, including **U1**. Scroll cues reflect the actual rendered overflow and update after resizing. During a drag, keep the pointer near the visible top or bottom edge to scroll the elevation. If the page is partly scrolled, use the part of the elevation visible on screen. Re-rendering keeps the elevation's scroll position within its current limits. Existing placement validation still rejects collisions and out-of-range positions; an expanded view does not create more rack capacity or change saved placements.
 
-![Full front elevation for a fictional 18U rack, with capacity and available positions.](screenshots/rack-front-elevation.png)
+![Rack View showing the front elevation and face controls.](screenshots/rack-front-elevation.png)
 
-*The empty Fictional 18U Cabinet shows all 18 positions. On a shorter screen, scroll within the elevation to reach the lower units.*
+*Check the selected rack and face before interpreting the occupied units.*
 
 **Rack Inventory** utilisation counts each numbered U once across both faces. **Overview → Capacity** combined face utilisation counts front and rear separately. For example, if both faces use the same three positions, the card counts three numbered U and the combined figure counts six face-U. Vertical rails do not consume central U. These are inventory estimates using the records available to the view.
 
 Open **Training Rack** in the **Server Room** with Racks Read and Devices Read. Compare the card with both faces of this 12U rack. The switch, shelf and patch panel use three different positions.
 
-![Read-only Rack Inventory showing Training Rack in the Server Room, 12U, 3U occupied, one Device and three accessories.](screenshots/training-rack-inventory.png)
+![Rack Inventory and the rack selection controls.](screenshots/rack-inventory.png)
 
-*U6, U9 and U10 account for 3 of 12 numbered U (25%). The card counts one Device and three accessories, including the vertical PDU.*
+*Choose the rack before checking its equipment or available space.*
 
-![Training Rack Front in the Server Room with the shelf at U6 and switch at U9, 2U used and 10U free.](screenshots/training-rack-front.png)
+![The rear elevation of the same rack.](screenshots/rack-rear-elevation.png)
 
-*On the front, the shelf at U6 and switch at U9 use 2U. The other 10U are free.*
-
-![Training Rack Rear with the patch panel at U10 and a right-hand 0U PDU, 1U used and 11U free.](screenshots/training-rack-rear.png)
-
-*On the rear, the patch panel at U10 uses 1U, leaving 11U free. The right-hand 0U PDU uses no numbered position. Together the two faces use 3 of 24 face-U (12.5%).*
+*The rear view uses the same physical units. Check both faces when reviewing a position.*
 
 ## Choose How The Device Is Installed
 
@@ -92,9 +88,9 @@ In a different installation, imagine a 12U *Training Rack*, 600 mm wide and 600 
 
 Creating a Rack from within a Device draft saves that enclosure independently. Returning to or cancelling the Device form does not undo the saved Rack. The Rack’s **Location** uses the shared list. Saving the Rack also records a new name entered in its form; cancelling the Rack form does not. A Rack can suggest a Location Area for a new Device, but moving an existing Device between racks does not overwrite its saved Location Area automatically.
 
-![Add Network Rack showing a field error beside Rack Name, the optional Location and the default rack dimensions.](../v2.3.2/screenshots/racks/required-name-after.png)
+![Add Network Rack with its configuration fields visible.](screenshots/add-network-rack.png)
 
-*This form still shows the 42U default. Enter the name, select the room and change the height to 12U for the worked example. Check the dimensions before saving.*
+*Check the height and location against the enclosure before saving.*
 
 ## Place An Existing Rack-Mounted Device
 
@@ -109,13 +105,13 @@ For example, a 1U *training-switch-01* at Front U10 occupies U10 alone. A 2U *tr
 
 Caffoot Lite checks that you can still edit the Device and that its record has not changed. If someone else is editing it, the record has changed or the new position overlaps equipment (including equipment you cannot see), the original placement is kept. If the move saves but the view cannot refresh, reload and check the saved position before trying again.
 
-![Place Device / Horizontal Accessory with an existing Device, Front, Start U11 and the recorded 1U height.](screenshots/rack-device-placement.png)
+![The placement dialogue for a device in the rack.](screenshots/rack-device-placement.png)
 
-*In the Server Room example, this draft selects Front U11 for Training Switch. The saved elevation shows it at U9. Its recorded height is 1U. Cancelling leaves the saved position unchanged.*
+*Check the chosen face, height and starting unit before confirming.*
 
-![Place Device / Horizontal Accessory showing a 12U, 24-port Patch Panel on the Front face, with the red warning beneath Start U.](../v2.3.3/screenshots/rack-patch-panel-no-position.png)
+![Horizontal accessory placement with a rejected field highlighted.](screenshots/rack-accessory-feedback.png)
 
-*A 12U Patch Panel cannot fit on the occupied Front face. Start U is unavailable; change the height or face, or cancel.*
+*Review the placement error and correct the draft before trying again.*
 
 ## Change A Rack Placement
 
@@ -123,9 +119,9 @@ When placing from a rack slot or editing a Device, shelf or accessory, the curre
 
 For new Racks or a change to an existing Rack’s height, enter a whole number from **1 to 100 U**. An unrelated edit does not rewrite the height on an older record.
 
-![Rack shelf editor showing a cleared Start U after the height increases, with red validation and a separate keyboard focus outline.](../v2.3.3/screenshots/rack-shelf-start-u-reselection.png)
+![Place Horizontal Accessory with the shelf settings.](screenshots/rack-shelf-placement.png)
 
-*After the shelf height increases, the previous position no longer fits. Choose another Start U before saving, or cancel.*
+*Check the shelf position and size before placing a device on it.*
 
 ## Move Or Remove A Device From A Rack
 
@@ -157,9 +153,9 @@ If removal is rejected by placement validation or a protected relationship, keep
 6. Open an existing accessory to use **Edit Horizontal Accessory Placement**. Review its type, Name, Face, Start U, Height and any port count, then **Save Changes**. Use **Cancel**, the header close button or Escape to leave the editor. For changed fields, **Keep Editing** retains the draft; **Discard Changes** leaves the saved placement unchanged.
 7. Dragging a supported horizontal accessory to a valid new position saves immediately on drop, subject to the same collision checks. Devices resting on a shelf derive its current position; they do not acquire separate U slots when the shelf moves.
 
-![Horizontal Accessory draft showing a 24-port patch panel at Front U1 and a height of 1U.](screenshots/rack-patch-panel.png)
+![Place Device / Horizontal Accessory with a horizontal accessory selected.](screenshots/place-horizontal-accessory.png)
 
-*This draft proposes a 1U patch panel at Front U1. The panel shown earlier at Rear U10 is a saved placement.*
+*Check the face, starting unit and height against both elevations.*
 
 <a id="read-and-use-the-vertical-rails"></a>
 
@@ -177,9 +173,9 @@ Choose **Front** or **Rear** for the selected rack; U1 is at the bottom. Each si
 
 For example, open the rear-right control and record **Training Rear PDU** with 12 outlets and a span of 12U starting at U1. This gives the accessory U1–U12 on the side rail without using any central positions. The count is an inventory detail, not power monitoring; check physical fit and power suitability separately.
 
-![Add Vertical Accessory showing Training Rear PDU with 12 outlets on the rear-right rail from U1 to U12.](screenshots/training-rear-pdu-placement.png)
+![Add Vertical Accessory with the side and rail controls.](screenshots/add-vertical-accessory.png)
 
-*This example uses the 12U Training Rack in the Training Equipment Room. Check that the rear-right rail is free from U1 to U12 before choosing Place Accessory.*
+*Check the side and available rail space before adding the accessory.*
 
 ## Place A Vertical PDU Device
 
@@ -200,10 +196,6 @@ If the PDU already has a Device record, use that record. Choose **Add Vertical A
 If the position is rejected, check the current rack and Device records before trying again. If the Device is no longer eligible, reopen the placement review.
 
 To remove the placement, choose **Unmount Device** and review the confirmation. Confirming sets the placement to **Unknown** and clears the rail position. You keep the Device, its orientation and its Location Area.
-
-![Front rack elevation with Training Rack PDU on the right side rail, beside the central positions and capacity panel.](../v2.3.2/screenshots/rack-front-right-vertical-pdu-device-desktop-light.png)
-
-*On Rack A, a separate 42U rack, Training Rack PDU is a Device on the front-right rail from U2 to U9. The front has four Devices but only 3U occupied. The rail uses no central U.*
 
 ## Record A Device On A Rack Shelf
 
@@ -238,9 +230,9 @@ Check [Device Types And Placement Defaults](Devices.md#device-types-and-placemen
 
 Before removing the shelf, Caffoot Lite checks the preview against the current shelf, every linked Device and its proposed destination. It also checks that you still have permission and that no active edit conflicts. If a record has changed or another person is editing it, nothing is removed or moved. Resolve the reported problem and open the review again. Do not delete the rack to bypass the check.
 
-![Remove Rack Shelf review for training-printer-01 with reassignment to Training Rack Shelf U5 selected and Confirm Shelf Removal available.](../v2.2/screenshots/batch-7a/racks-shelf-removal-review.png)
+![Remove Rack Shelf with the devices resting on Printer Shelf.](screenshots/rack-shelf-removal-review.png)
 
-*In the Training Equipment Room, training-printer-01 is on the front shelf at U3. Check the proposed move to the replacement shelf at U5 before confirming removal.*
+*Review every affected device before confirming removal.*
 
 ## Edit A Rack Or Correct Its Specifications
 
@@ -251,9 +243,9 @@ Before removing the shelf, Caffoot Lite checks the preview against the current s
 
 Correcting a measurement is different from recording a physically replaced enclosure or moving equipment. It does not transfer Devices automatically and does not override collision, type or relationship safeguards.
 
-![Confirm Rack Specification Correction warning that mounted equipment will not be moved.](../v2.3.3/screenshots/rack-specification-correction-current.png)
+![Correct Rack Specifications showing the proposed correction for review.](screenshots/rack-specification-review.png)
 
-*In this separate correction, the recorded width is 600 mm. Check the proposed 650 mm before confirming. Existing placements will stay in place.*
+*Review the physical changes and their effect on mounted equipment before confirming.*
 
 <a id="remove-an-independent-accessory"></a>
 
@@ -267,18 +259,6 @@ Correcting a measurement is different from recording a physically replaced enclo
 4. To delete a rack, first move or unmount every linked Device, including shelf-associated equipment, and remove or relocate its accessories and rails. A rack with any remaining relationship is protected, including occupants hidden from your account.
 5. In **Rack Settings**, choose **Delete Rack**. Read **Delete empty rack [name]? This cannot be undone.** Cancel retains it; confirm removes only an eligible empty rack.
 6. Check the inventory afterwards. A rejected deletion keeps the saved record. If someone changed the accessory, reopen it and check the latest details before trying again. If the connection drops before the result, refresh and check whether the accessory is still present before retrying.
-
-![Remove Rack Accessory? above the vertical accessory editor, with Keep Accessory focused and Remove Accessory beside it.](screenshots/training-rear-pdu-removal.png)
-
-*The confirmation names Training Rear PDU. Choose Keep Accessory to return to the editor and check its saved position.*
-
-![Edit Vertical Accessory showing the saved Training Rear PDU with 12 outlets, Rear, Right, U1–U12 and a vertical span of 12U.](screenshots/training-rear-pdu-editor.png)
-
-*After cancelling removal, Training Rear PDU still spans U1 to U12 on the rear-right rail. It has 12 outlets and uses no central rack positions.*
-
-![Remove Rack Accessory confirmation for Training Patch Panel at Front U1, with Keep Accessory focused.](screenshots/training-patch-panel-removal.png)
-
-*Here the technician chose × on the horizontal Training Patch Panel at Front U1. Check the name in the confirmation. Keep Accessory leaves the panel in place.*
 
 ## Print Or Save A PDF
 
@@ -320,6 +300,6 @@ Related: [Devices](Devices.md), [IPAM](IPAM.md), [Optional Features](Optional-Fe
 
 ## Appearance And Accessory Removal
 
-Use the current [vertical rail instructions](#add-and-maintain-vertical-0u-accessories), [removal steps](#remove-an-accessory-or-empty-rack) and [prerequisites](#before-you-start-features-and-permissions). The [v2.2.2 Rack guide](../v2.2.2/Racks.md#appearance-and-accessory-removal) retains earlier test evidence for [#525](https://github.com/Caffoot/Caffoot-Lite/issues/525) and [#526](https://github.com/Caffoot/Caffoot-Lite/issues/526). See the [rail illustration](../v2.2.1/screenshots/rack-rails-candidate.png) for its historical appearance.
+Use the current [vertical rail instructions](#add-and-maintain-vertical-0u-accessories), [removal steps](#remove-an-accessory-or-empty-rack) and [prerequisites](#before-you-start-features-and-permissions). The [v2.2.2 Rack guide](../v2.2.2/Racks.md#appearance-and-accessory-removal) retains earlier test evidence for [#525](https://github.com/Caffoot/Caffoot-Lite/issues/525) and [#526](https://github.com/Caffoot/Caffoot-Lite/issues/526).
 
 <a id="network-racks--v221-unreleased-corrections"></a>

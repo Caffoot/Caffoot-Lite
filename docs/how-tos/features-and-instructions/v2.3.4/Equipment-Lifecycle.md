@@ -47,6 +47,10 @@ All four dates are optional. Enter a valid calendar date. Purchase Date and Orig
 
 **Example.** A router covered by a contract will be replaced on 30 June 2030. Save that date as an override. If the contract plan changes, select **Use Calculated Date** and save to put the router back on the type lifespan schedule.
 
+![Equipment Lifecycle in the General tab of Edit Device.](screenshots/lifecycle-dates-in-general.png)
+
+*Check the purchase, first service and warranty dates before reviewing the replacement date.*
+
 ## Record First Service From Stock
 
 1. Follow [Receive Stock And Stock Inventory](IT-Assets-Stock-Intake.md) to record the delivery and carry out the applicable checks. Receiving, checking, preparing or registering held equipment leaves the service date blank.

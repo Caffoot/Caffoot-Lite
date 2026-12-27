@@ -31,13 +31,9 @@ Supplier access is independent of Devices and IT Assets. To see the infrastructu
 
 On a narrow screen, each row in Recent Supplier Issues shows its details beneath the title. If the Recent Supplier Issues table is wider than its panel, scroll within that table. In the full Issues list, scroll sideways within the table to reach columns and actions that extend beyond the visible area. The page actions remain above the table. **No Active Supplier Issues** means there are no Open or In Progress Issues in the recent list. Use **View All Supplier Issues** to check completed records. The **Active Issues** count on a Supplier's **Overview** is local to that company and combines Open and In Progress.
 
-![Purchasing Dashboard with Northlight supplier totals and recent Mouse delivery query.](../v2.2/screenshots/batch-7c/purchasing-journey.png)
+![Purchasing workspace with supplier and issue totals.](../../../development-handovers/evidence/v2.3.4-forms/purchasing-1440.png)
 
-*Northlight Technology Ltd has one Mouse delivery query In Progress and none Open. This is the Purchasing Dashboard, separate from employee support tickets.*
-
-![Narrow light Supplier Issues page with Back To Purchasing Dashboard and Manage Issue Categories above the stacked filters and independently scrolling table.](screenshots/supplier-issues-narrow-light.png)
-
-*The page actions and filters fit a narrow screen. Scroll the table sideways to see the remaining columns and actions.*
+*Use the totals to decide which suppliers and issues to review.*
 
 If the Purchasing Dashboard or Supplier Issues cannot load, select **Try Again** beneath the error on that page. The figures or issue list return once the read succeeds. If it fails again, check your connection and Suppliers access before retrying; do not interpret a failed read as no recorded issues.
 
@@ -52,13 +48,13 @@ You need Suppliers Edit. First check the company's Issues list for an existing r
 5. Under **Associated Contacts**, tick any of the company's active contacts who are handling the issue. You can select none, one or several.
 6. Choose **Add Issue**. The saved record starts **Open**. If validation rejects the form, correct each field beside its message and save again. The footer **Cancel**, header close button and **Escape** use the standard discard confirmation when there are unsaved changes. Choose **Keep Editing** to continue or **Discard Changes** to leave without saving the Issue.
 
-![Empty Add Supplier Issue dialogue showing Issue Title, Issue Category, Description and Associated Contacts.](../v2.3.3/screenshots/supplier-issue-add-blank.png)
+![Add Supplier Issue showing feedback for a missing description.](screenshots/supplier-issue-validation.png)
 
-*You can link active contacts and leave Issue Category blank. The saved issue starts Open.*
+*Supply the missing description and check the rest of the draft.*
 
-![Add Supplier Issue showing a completed draft with a selected category and contact.](../v2.3.3/screenshots/supplier-issue-add-populated.png)
+![Add Supplier Issue with the title of a delivery problem.](screenshots/add-supplier-issue.png)
 
-*Northlight Equipment’s paperwork is missing. The draft selects Jo Patel and Delivery Documentation. It has no effect on stock or Service Desk tickets.*
+*Describe the problem and the outcome you need before saving.*
 
 ## Find And Update An Existing Issue
 
@@ -91,17 +87,9 @@ Caffoot Lite does not send automatic notifications about these changes. Keep you
 3. Choose **Save Issue Changes**. The Issue keeps the same record and complete history.
 4. Open **Contacts**, select the new contact and look under **Associated Supplier Issues**. Choose **View Supplier Issue** to confirm it opens the same record. The outgoing contact no longer lists that Issue after removal. That person's ordinary notes remain under **Contact Notes**.
 
-![Supplier Issue Details with Jo Patel, the dated update and an unobstructed Save Issue Changes button.](../v2.3.2/screenshots/supplier-issue-dated-update-and-actions-desktop-light.png)
+![Supplier Issue Details with In Progress selected and a dated update.](screenshots/supplier-issue-update.png)
 
-*A different delivery is short of two mice. This In Progress issue has Jo Patel as its contact and No Category. The update records what Jo checked.*
-
-![Supplier Issue Details with Kim Cooper selected, the name of the person who corrected the update and the Save Issue Changes button.](../v2.3.2/screenshots/supplier-issue-contact-handover-and-actions-desktop-light.png)
-
-*Kim is now the linked contact. The update still shows who wrote it and when, and records who corrected it. Earlier notes stay with their original contact.*
-
-![Northlight Supplier Issues list with In Progress Mouse delivery query, Kim Cooper and retired Delivery Documentation category.](../v2.2/screenshots/batch-7c/supplier-issues.png)
-
-*Back at Northlight Technology Ltd, the dashboard’s Mouse delivery query has Kim as its contact. It keeps Delivery Documentation after that category is retired. The filters here include all statuses and categories.*
+*Review both the status and the update before saving.*
 
 ## Manage Issue Categories
 
@@ -114,19 +102,15 @@ The Issue Category catalogue classifies Issues. Supplier company Categories are 
 
 The same catalogue keeps retired categories visible for review and reactivation. On a narrow screen, scroll sideways within the category table. Tab and Shift+Tab bring the focused action into view, even when you resize the window.
 
-![Manage Issue Categories showing Delivery Documentation Retired with Rename and Reactivate.](../v2.2/screenshots/batch-7c/issue-category-retired.png)
+![Add Category in Issue Categories.](screenshots/supplier-issue-category.png)
 
-*Retiring Delivery Documentation retains the existing Issue and offers Reactivate. It is not Supplier company-category archiving.*
+*Choose a clear name for the issue category.*
 
 ## Validation, Empty Lists And Cancellation
 
 Issue Title is required and allows up to 160 characters. Description and each dated Issue Update allow up to 12,000 characters; the description and a corrected update cannot be blank. A new dated update is optional when saving other Issue changes. Issue Category names allow up to 70 characters. New category/contact assignments must be active and contacts must belong to the same Supplier. There is no Issue deletion, move-to-another-company or update-deletion control.
 
 **No Issues Match These Filters** is different from **No Active Supplier Issues** on the recent Dashboard. Clear both status/category filters to inspect completed records. **No Contacts Available.** does not prevent an otherwise valid Issue with no contact links. **No Updates Yet.** is valid before a dated update is added. Cancelling an unsaved Issue or update leaves saved records unchanged, while an inline category already saved remains in its separate catalogue. Reopen after a stale-save rejection and review the current version before reapplying text; do not create another Issue to bypass it.
-
-![Supplier Issue Details showing a red changed-record error and the retained unsaved description.](../v2.3.3/screenshots/supplier-issue-stale-save.png)
-
-*In the Northlight Equipment paperwork example, another save has changed the Issue. The application rejects the older draft and retains it for comparison.*
 
 ## Review Retention And Audit
 
@@ -141,9 +125,5 @@ Issue Title is required and allows up to 160 characters. Description and each da
 | A Contact or category is unavailable | Check that it belongs to the right catalogue or company and is active. Existing archived contact links and retired category assignments can remain on the Issue. |
 | The Issue is absent from Recent Supplier Issues | Check **View All Supplier Issues** and clear the filters. Resolved and Closed appear in the full list and status counts. |
 | A save reports that someone else changed the record | Reopen the latest record and check its fields before reapplying your intended correction. |
-
-![Desktop light Purchasing Dashboard showing four live summary cards, recent active Issues and the four-status breakdown](../../../development-handovers/evidence/stage-6-6-batch-3/screenshots/purchasing-dashboard-light-1440.png)
-
-*This separate dashboard has two Open Issues and one In Progress. Check the recent list to see which Supplier to contact.*
 
 [Connected Example: A Laptop From Supplier And Stock To Its Final Write-Off](Connected-Equipment-Journey.md).

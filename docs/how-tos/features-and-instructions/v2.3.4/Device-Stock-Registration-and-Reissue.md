@@ -42,14 +42,14 @@ See the [full stock-intake guide](IT-Assets-Stock-Intake.md) for partial checks,
 
 ## Register One Brand-New Device
 
-![Add New Device with Ready Unregistered Computer Stock selected, Workstation PC prefilled and Location still to choose.](../v2.3.2/screenshots/register-ready-stock-device-desktop-light.png)
+![Add New Device with a laptop batch selected under Ready Unregistered Computer Stock.](screenshots/register-device-from-stock.png)
 
-*Selecting a stock source does not save a Device or move stock. Before saving this example, confirm that the physical Device Type is Workstation PC.*
+*Verify the source and equipment details. Selecting a batch leaves the stock balance unchanged until you save.*
 
 1. Open **IT → Devices → Add Device**. On the **General** tab, choose the **Brand New** button marked **Get From Stock**.
 2. Under **Ready Unregistered Computer Stock**, select the correct batch. The list shows its actual unregistered Ready quantity. It excludes already registered Devices, awaiting equipment, issued stock and written-off stock.
-3. Verify the prefilled physical Device Type, Manufacturer and Model. In **Hardware**, check the prefilled processor, memory and recorded storage capacity, unit and drive type. The stock receipt calls the drive information Storage Type; the Device editor uses its storage controls.
-4. Enter an individual, unique **Device Name**. If you know the genuine **Serial Number**, enter it; otherwise leave it blank. Distinct Devices can have blank serials. Do not use a dummy serial or another machine's serial.
+3. On **General**, check the physical **Device Type** under **Device Identity**, then the prefilled **Manufacturer** and **Model** under **Equipment**. In **Hardware**, check the prefilled processor, memory and recorded storage capacity, unit and drive type. The stock receipt calls the drive information Storage Type; the Device editor uses its storage controls.
+4. Enter an individual, unique **Device Name**. Enter the genuine **Serial Number** under **Equipment** if known. Otherwise leave it blank. Distinct Devices can have blank serials. Do not use a dummy serial or another machine's serial.
 5. Select the real **Location** on **General** and complete applicable ordinary Device fields. Shared stock does not supply an individual hostname, serial, networking, location, rack placement or recipient. An IP address remains optional. Check the [placement choices](Devices.md#device-types-and-placement-defaults). For a physical Laptop or Tablet, choose Cellular on Hardware only when confirmed. This does not assign an address.
 6. Review all relevant Device tabs and select **Save Device**.
 7. After success, check the Device record and **IT Assets → Stock Inventory**. One unregistered Ready unit has become one registered Ready Device; overall Physically Held is unchanged. The Device is still unassigned.
@@ -68,11 +68,11 @@ If the stock batch changed or became unavailable, read the inline message beside
 
 If a connection interruption leaves the outcome uncertain, look for the Device and its movement before opening a new registration. Do not create another permanent Device to bypass a stale selection or unknown save result.
 
-The linked historical draft selects one Ready laptop from the two-unit receipt. The inventory below shows the result after registration. Saving keeps one permanent AST-LAP-014 identity without assigning it. [Original worked-example illustration](../v2.2/screenshots/batch-7c/register-ast-lap-014.png).
+In the two-laptop example, select one Ready laptop for registration. Saving keeps one permanent AST-LAP-014 identity without assigning it. Check the remaining stock before continuing.
 
-![Stock Inventory showing two held laptops and AST-LAP-014 listed separately under Registered Devices In Stock History.](../v2.3.3/screenshots/journey-registered-laptop-two-held.png)
+![Stock Inventory in the IT Assets workspace.](screenshots/stock-inventory-list.png)
 
-*The two laptops and two mice make four Ready units. AST-LAP-014 is one of the two laptops, so its registration leaves the total at four.*
+*Check the recorded stock and readiness before choosing an action.*
 
 ## Worked Example: Receive, Register, Issue, Return And Reissue
 
@@ -109,17 +109,9 @@ A qualifying first issue of a Device registered from stock also records its **Or
 
 Return to the two-laptop delivery. The two Ready mice also count towards the four units held. The desktop exercise above uses different stock.
 
-![Reissue Existing Device showing AST-LAP-014, Alex Morgan and the proposed issue date of 5 November 2026.](../v2.3.3/screenshots/journey-reissue-alex.png)
+![Reissue Existing Device in the IT Assets workspace.](screenshots/reissue-device-workspace.png)
 
-*Check the existing Device and intended recipient before saving. This draft is for the first issue to Alex.*
-
-![AST-LAP-014 Assigned To showing Alex Morgan as the current holder and the separate movement history.](screenshots/laptop-alex-assignment.png)
-
-*Sam registered AST-LAP-014 on 4 November and issued it to Alex on 5 November. Assignment History shows who holds it. Equipment Movement History also shows registration.*
-
-![Reissue Existing Device with no Ready registered Devices while AST-LAP-014 awaits preparation.](screenshots/laptop-awaiting-reissue.png)
-
-*After Alex’s return on 12 November, three of four units are Ready. The only registered laptop is Awaiting Preparation, so the chooser is empty.*
+*Select an eligible registered device and check its history before choosing a new recipient.*
 
 ## Return And Prepare The Same Device
 
@@ -143,13 +135,13 @@ To prepare a returned registered Device:
 
 Preparation preserves Physically Held and the original return. If checks are outstanding, leave the machine Awaiting Preparation. If damaged beyond reuse, use the appropriate **Write Off** procedure rather than marking it ready. **Cancel** leaves the saved preparation state unchanged. Full return, partial-return and damaged-equipment procedures are in [Issue, Return And Write Off](IT-Assets-Issue-Return-and-Write-Off.md).
 
-![Travel 14 readiness form rejecting two Ready units because the maximum is one.](screenshots/laptop-readiness-limit.png)
+![Stock Inventory showing preparation of returned equipment.](screenshots/prepare-returned-stock.png)
 
-*After Alex’s return, only the unregistered laptop can count towards this readiness entry. The rejected value of two changes nothing. Prepare the registered laptop separately before issuing it to Sarah.*
+*Complete the checks that apply to this equipment before making it available again.*
 
-![AST-LAP-014 Assigned To showing Sarah Lewis as the current holder and Alex Morgan’s closed assignment.](screenshots/sarah-custody.png)
+![Equipment Movement History on the Assigned To tab for a laptop.](screenshots/device-movement-history.png)
 
-*Alex returned AST-LAP-014 on 12 November. After preparation, Sam issued it to Sarah on 13 November. Alex’s assignment stays in history.*
+*Check the movement dates and the current assignment together.*
 
 ## Supplier And Lifecycle Data Are Separate
 

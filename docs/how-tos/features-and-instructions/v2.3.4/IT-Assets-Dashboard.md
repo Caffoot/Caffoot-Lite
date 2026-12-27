@@ -64,6 +64,10 @@ With the required Devices access:
 
 **Held Stock Classification**, when permitted, distinguishes **Unregistered Quantity Stock**, **Registered Canonical Devices** and **Individually Tracked IT Assets**. These categories describe how your held equipment is recorded, not extra stock. If you register one of ten desktops, it moves into the registered category but **Physically Held** stays at ten. If you then issue it, **Physically Held** drops to nine. A stock item total can already include its registered units, so do not add the separate Device rows to that total.
 
+![Overview with six units held, four ready to issue and two awaiting checks.](screenshots/stock-status-overview.png)
+
+*The held total includes the units still awaiting checks. This separate example uses six mice.*
+
 ### Empty Selections And Saving
 
 **No stock categories recorded.**, **No equipment is physically held.** and **No Data For This Selection** describe different parts of the report. **No items below minimum or awaiting checks in this selection.** means no attention rows for that selection; it does not certify that every physical item has been inspected. Use All Categories and both permitted reporting periods when investigating missing activity. The category/period selectors refresh reporting; there is no reporting Save or Cancel and they make no stock changes. A failed load is not a zero-stock result.
@@ -91,6 +95,10 @@ A blank minimum means no warning. Zero is a configured minimum; a valid non-nega
 A warning offers **View / Update** for an editor or **View Details** for a read-only viewer. Use the existing receipt or preparation workflow for the actual stock situation. The warning does not place an order, reserve stock, send equipment to a recipient or automatically confirm checks.
 
 In this dashboard example, Manufacturer shows **Not Recorded** for the USB keyboards received on 24 December. The Aster keyboards issued to Training Operations on 21 December belong to a separate example.
+
+![Stock Inventory with the held, ready and awaiting balances for an optical mouse.](screenshots/stock-quantity-balances.png)
+
+*Compare the item’s ready quantity with the physical total before issuing equipment.*
 
 ![Stock Inventory in the IT Assets workspace.](screenshots/stock-inventory-list.png)
 

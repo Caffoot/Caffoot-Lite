@@ -50,13 +50,13 @@ Use separate stock items for materially different recorded specifications. Five 
 
 Shared fields must describe every unit represented by the item. Do not put an employee name, unique computer name, serial number, IP address or rack position into a shared specification. Unknown optional values can remain blank. When entering a capacity, use a positive number with its correct unit; do not enter zero as a substitute for unknown.
 
-![Receive Stock with the fields for a new stock item.](screenshots/new-stock-receipt.png)
+![New Stock Entry with Individually Tracked selected for one optical mouse.](screenshots/individual-stock-intake.png)
 
-*Check the equipment name and quantity against the delivery before recording the receipt.*
+*Record the serial number and asset tag against this unit. This example illustrates individual tracking.*
 
-![Receive Stock with individual equipment details.](screenshots/individual-stock-intake.png)
+![The receipt and condition checks completed for one mouse.](screenshots/individual-stock-ready.png)
 
-*Keep individually identified units separate from a bulk quantity.*
+*Check that one unit is ready to issue before recording the receipt.*
 
 ## Receive Or Register A Workstation PC
 
@@ -91,9 +91,13 @@ A successful receipt adds every received unit to Physically Held. Only explicitl
 
 **Cancel** abandons the unsaved form and returns to Stock Inventory after any unsaved-change confirmation. The same protection applies when leaving a changed receipt for another stock view or section. It cannot reverse a saved receipt. A receipt is saved as one complete operation or not at all. If the outcome is uncertain after a connection interruption, inspect Receipt History before starting a new receipt for the same delivery.
 
-![Stock Inventory with feedback about the readiness checks.](screenshots/stock-readiness-feedback.png)
+![New Stock Entry with Equipment Type and Tracking Method.](screenshots/new-stock-entry.png)
 
-*Complete the required checks before marking the equipment ready.*
+*Choose the type and tracking method before entering receipt details.*
+
+![Receipt and condition checks above the optional shared computer specifications.](screenshots/new-stock-receipt.png)
+
+*Record only specifications that apply to all the computers in this stock item. Complete the checks before marking units ready.*
 
 ## Receive More Of An Existing Item
 
@@ -137,6 +141,10 @@ You cannot edit shared specifications or change how this stock is tracked from t
 
 The dashboard’s 24 December delivery shows **USB Keyboard** with **Not Recorded** under Manufacturer. The laptop registration below takes you back to 4 November, before either laptop was issued.
 
+![Stock Inventory with the held, ready and awaiting balances for an optical mouse.](screenshots/stock-quantity-balances.png)
+
+*Compare the item’s ready quantity with the physical total before issuing equipment.*
+
 ![Stock Inventory in the IT Assets workspace.](screenshots/stock-inventory-list.png)
 
 *Check the recorded stock and readiness before choosing an action.*
@@ -170,6 +178,10 @@ The held total does not change. For individually tracked equipment, the saved re
 ![Stock Inventory showing preparation of returned equipment.](screenshots/prepare-returned-stock.png)
 
 *Complete the checks that apply to this equipment before making it available again.*
+
+![Update Ready To Issue Quantity above Prepare Returned Equipment.](screenshots/stock-readiness-feedback.png)
+
+*Check whether you are updating the ready total or preparing returned equipment.*
 
 ## Set A Minimum Stock Level
 

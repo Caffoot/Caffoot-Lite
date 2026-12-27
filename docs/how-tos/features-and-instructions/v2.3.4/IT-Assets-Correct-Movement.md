@@ -43,9 +43,9 @@ Read-only users can view permitted original records and correction history but c
 
 A successful save appends the correction and updates calculated balances together. The original transaction, its recorded Supplier information, original holder and later chronological records remain. The correction does not change a movement's equipment, event date, recipient, specifications or preparation checks.
 
-![Correct Movement with the impact of a proposed correction.](screenshots/stock-correction-preview.png)
+![The lower part of a movement correction with Reason For Correction and Save Correction.](screenshots/stock-correction-preview.png)
 
-*Check the effective quantity against the delivery record before saving.*
+*Explain the correction and check the original entry in Stock Movement History.*
 
 ## Worked Example: Correct A Receipt Before It Is Used
 
