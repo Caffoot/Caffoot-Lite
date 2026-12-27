@@ -117,3 +117,51 @@ class ConnectedEquipmentTests(unittest.TestCase):
         self.assertFalse(self.view(Devices=False)['sockets'])
         with self.assertRaises(ValueError):
             change_sockets(self.db,self.actor,dict(remove=self.view()['sockets'][0]['id']))
+
+    def test_denied_cleanup_and_reserved_peer_leave_everything_intact(self):
+        from backend.permissions import create_user, can_access
+        vlan = self.vlan('v', 8)
+        self.save('a', memberships=[dict(port=port('a', 1), native='v', tags=[])])
+        editor = create_user(self.db, self.actor, 'ipam-editor', 'Fictional password')
+        self.db.execute('UPDATE accounts SET mfa_confirmed=1,mfa_secret=(SELECT mfa_secret FROM accounts WHERE id=?) WHERE id=?',
+                        (self.actor, editor))
+        self.db.execute("INSERT INTO account_permission_overrides VALUES(?,'IPAM','edit')", (editor,))
+        self.db.commit()
+        self.assertTrue(can_access(self.db, editor, 'IPAM', edit=True))
+        before = self.view()
+        with self.assertRaises(PermissionError):
+            change_inventory_record(self.db, editor, 'vlans', 'v', None, expected_record=vlan)
+        self.grants.reserve('b', self.actor)
+        with self.assertRaises(ValueError):
+            self.save('a', links=[dict(kind='network', source=port('a', 1), target=port('b', 1))])
+        self.assertEqual(self.view(), before)
+        self.assertEqual(reconstruct_inventory(self.db)['vlans'], [vlan])
+
+    def test_injector_dual_supply_backup_and_clean_start(self):
+        from backend.device_catalogue import seed_device_types
+        from backend.reset_inventory import _clear_operational_records
+        with self.db:
+            seed_device_types(self.db)
+        from backend.infrastructure_schema import TABLES
+        create_device(self.db, self.actor, dict(id='inject', name='Injector', mountType='On A Desk',
+                      type='__caffoot_builtin_poe_injector__', status='Active', location='Office',
+                      primaryIp='', typeDetails=dict(poeChannelCount=2, powerInputCount=1)))
+        self.save('inject', links=[
+            dict(kind='network', source=port('a', 1), target=port('inject', 2)),
+            dict(kind='network', source=port('inject', 2, 'poeOut'), target=port('b', 4), poe=True),
+            dict(kind='power', source=port('p', 3, 'powerOutput'), target=port('inject', 1, 'powerInput'))])
+        self.save('u', links=[dict(kind='power', source=dict(location='Office', kind='wallPower',
+                         label=f'A-{i}', create=True), target=port('u', i, 'powerInput')) for i in (1, 2)])
+        self.assertEqual(len(self.view()['links']), 5)
+        restored = sqlite3.connect(':memory:')
+        self.addCleanup(restored.close)
+        self.db.backup(restored)
+        restored.execute('PRAGMA foreign_keys=ON')
+        initialise_database(restored)
+        self.assertEqual(project_connections(restored, dict(Devices=True, Racks=True, IPAM=True)), self.view())
+        restored.execute('BEGIN IMMEDIATE')
+        _clear_operational_records(restored)
+        for table in TABLES:
+            self.assertEqual(restored.execute(f'SELECT count(*) FROM {table}').fetchone()[0], 0)
+        restored.rollback()
+        self.assertEqual(project_connections(restored, dict(Devices=True, Racks=True, IPAM=True)), self.view())

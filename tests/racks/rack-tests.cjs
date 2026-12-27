@@ -1127,36 +1127,94 @@ async function checkRackLayout(session) {
   assert.deepEqual(savedRecords(await state(page)), updated);
 }
 
+// Check the actual saved graph and local files, including a peer in a different Location.
+async function checkConnectedInstallation({page,context,address}) {
+  const create=async(id,name,type,typeDetails,changes={},location='Office')=>{
+    const revisions=(await state(page)).deviceRevisions;
+    await post(context,address,'/api/devices/create',{record:{id,name,type,typeDetails,status:'Active',
+      mountType:type==='Access Point'?'Ceiling Mounted':'On A Desk',location,primaryIp:''},connections:{revisions,...changes}});
+  };
+  const network=(device,number)=>({device,number,kind:'network'});
+  const supply=(device,number)=>({device,number,kind:'powerOutput'});
+  const input=(device,number)=>({device,number,kind:'powerInput'});
+  const link=(source,target,poe=false)=>({source,target,poe,kind:target.kind==='powerInput'?'power':'network'});
+  await post(context,address,'/api/ipam/subnets/save',{changes:[{collection:'vlans',id:'uplink',expected:null,
+    record:{id:'uplink',name:'Engineering',vlanId:183}}],expectedVlans:[]});
+  await create('battery','Office UPS','UPS',{powerOutlets:5,powerInputCount:1},
+    {links:[link({location:'Office',kind:'wallPower',label:'A-01',create:true},input('battery',1))]});
+  await create('edge','Office Switch','Switch',{portCount:8,powerInputCount:1},{
+    links:[link(supply('battery',2),input('edge',1))],memberships:[{port:network('edge',3),native:'uplink',tags:[]}]});
+  await create('ap','Studio AP','Access Point',{},
+    {links:[link(network('edge',3),{device:'ap',kind:'network',label:'Ethernet'},true)]},'Server Room');
+  await create('archive','Archive NAS','NAS',{powerInputCount:1},{
+    links:[link(network('edge',5),{device:'archive',kind:'network',label:'LAN 1'}),link(supply('battery',3),input('archive',1))],
+    dependencies:[{device:'archive',provider:'edge',category:'Network Infrastructure'},
+      {device:'edge',provider:'archive',category:'Storage'}]});
+  const before=await state(page);
+  const nav=page.locator('[data-action="tab-topology"]');
+  if(!await nav.isVisible())await page.locator('[data-action="toggle-nav-group"][data-group="it"]').click();
+  await nav.click();
+  const root=page.locator('.topology'),canvas=root.locator('.topology-canvas');
+  await canvas.waitFor();
+  const drawing=await canvas.innerText();
+  for(const text of ['Legacy-Test-01','Hosts VM','Office UPS','Port 3','Studio AP','Engineering','Depends On'])
+    assert.ok(drawing.includes(text),text);
+  assert.equal(await canvas.locator('[data-id="edge"]').count(),1);
+  assert.equal(await canvas.locator('[points*="NaN"],img[src=""]').count(),0);
+  async function download(format){
+    const pending=page.waitForEvent('download');
+    await root.locator('[data-export="'+format+'"]').click();
+    const file=await pending;
+    assert.ok(file.suggestedFilename().endsWith('.'+format));
+    return fs.readFileSync(await file.path());
+  }
+  await root.locator('[data-zoom="0.1"]').click();
+  const xml=(await download('drawio')).toString();
+  assert.match(xml,/Legacy-Test-01/);
+  assert.ok(await page.evaluate(text=>{
+    const doc=new DOMParser().parseFromString(text,'application/xml');
+    const edges=[...doc.querySelectorAll('mxCell[edge]')];
+    return !doc.querySelector('parsererror')&&edges.length>6&&edges.every(edge=>
+      ['source','target'].every(key=>doc.getElementById(edge.getAttribute(key))));
+  },xml));
+  assert.ok((await download('pdf')).toString('latin1').startsWith('%PDF-'));
+  await root.locator('[data-view="Power"]').click();
+  assert.match(await canvas.innerText(),/PoE/);
+  await root.locator('[data-view="Dependencies"]').click();
+  assert.equal(await canvas.getByText(/Depends On/).count(),2);
+  await root.locator('[data-view="Network"]').click();
+  await root.locator('[data-filter="vlan"]').selectOption('uplink');
+  assert.match(await canvas.innerText(),/Studio AP/);
+  assert.doesNotMatch(await canvas.innerText(),/Archive NAS/);
+  await root.locator('[data-filter="vlan"]').selectOption('');
+  await root.locator('[data-view="Overall"]').click();
+  await root.locator('[data-list]').click();
+  for(const format of ['csv','txt']){
+    const contents=(await download(format)).toString();
+    for(const text of ['Rack A','Installation','Power','Office UPS','Engineering','VM Hosting','Network Infrastructure'])
+      assert.ok(contents.includes(text),text);
+  }
+  assert.ok((await download('pdf')).toString('latin1').startsWith('%PDF-'));
+  assert.deepEqual((await state(page)).connections,before.connections);
+}
+
 async function checkPrinting(page, context, rackId) {
   const before = savedRecords(await state(page));
-  // Capture only the print output; the application's print function builds the whole document.
-  const output = await page.evaluate(id => {
-    const original = window.open;
-    let html = '', calls = 0;
-    window.open = () => ({document: {open() {}, write(value) {html = value;}, close() {}}, focus() {}, print() {calls++;}});
-    try { printRackElevation(id); } finally { window.open = original; }
-    return {html, calls};
-  }, rackId);
-  assert.equal(output.calls, 1);
-  const printPage = await context.newPage();
-  try {
-    await printPage.setContent(output.html);
-    assert.equal(await printPage.locator('h1').innerText(), 'Test Rack <&>');
-    assert.equal(await printPage.locator('tr').count(), 28);
-    for (const text of ['rack-test-fixed', 'rack-test-moving', 'Test Patch Panel', 'Test Vertical PDU'])
-      assert.ok((await printPage.locator('body').innerText()).includes(text));
-    await printPage.emulateMedia({media: 'print'});
-    assert.ok(await printPage.locator('.print-actions').isHidden());
-    for (const format of ['A4', 'Letter']) assert.ok((await printPage.pdf({format})).length > 100);
-  } finally { await printPage.close(); }
-  await context.addInitScript(() => {window.print = () => {window.printCalls = (window.printCalls || 0) + 1;};});
-  await page.evaluate(() => history.replaceState(null, '', '?rack-print=same-tab'));
+  const pages = context.pages().length;
+  await page.evaluate(() => { window.print = () => { throw Error('Unexpected print dialogue'); }; });
+  const download = page.waitForEvent('download');
   await page.evaluate(id => printRackElevation(id), rackId);
-  await page.waitForFunction(() => document.getElementById('rack-print-frame')?.contentWindow.printCalls === 1);
-  const html = await page.locator('#rack-print-frame').getAttribute('srcdoc');
-  assert.equal(html.replace(/Printed [^<]+/, 'Printed DATE'), output.html.replace(/Printed [^<]+/, 'Printed DATE'));
-  await page.evaluate(() => {history.replaceState(null, '', '/inventory'); switchTab('devices');});
+  const file = await download;
+  assert.match(file.suggestedFilename(), /Elevations.pdf$/);
+  const pdf = require('node:fs').readFileSync(await file.path()).toString('latin1');
+  assert.ok(pdf.startsWith('%PDF-'));
+  for (const text of ['Test Rack <&>', 'Front Elevation', 'Rear Elevation', 'rack-test-fixed',
+                      'rack-test-moving','Test Patch Panel','Test Vertical PDU','Vertical Accessories'])
+    assert.ok(pdf.includes(text)||pdf.includes(Buffer.from(text,'utf16le').swap16().toString('hex')), text);
+  assert.equal((pdf.match(/\(U\d+\)/g) || []).length, 28);
+  assert.equal(context.pages().length, pages);
   assert.equal(await page.locator('#rack-print-frame').count(), 0);
+  await page.evaluate(() => switchTab('devices'));
   assert.deepEqual(savedRecords(await state(page)), before);
 }
 
@@ -1575,10 +1633,11 @@ async function checkRackFieldFeedback(page) {
 }
 
 // Firefox and WebKit run the checks that depend on their native form controls.
-// Chromium also checks the remaining Rack interface, including print output.
+// Chromium also checks the remaining Rack interface, including direct downloads.
 module.exports.runNative = () => run(checkNativeControls, {profile: 'placement'}).then(()=>run(checkRackViewport));
 if (require.main === module) {
-  run(checkRackStartSelection, {profile: 'placement'})
+  run(checkConnectedInstallation)
+    .then(() => run(checkRackStartSelection, {profile: 'placement'}))
     .then(() => run(checkRackPendingSave, {profile: 'placement'}))
     .then(() => run(checkRacks, {profile: 'placement'}))
     .then(async()=>{for(const mode of ['success','precommit','failure','unknown'])await run(session=>checkShelfRemovalCompletion(session,mode),{profile:'placement'});})
@@ -1589,6 +1648,7 @@ if (require.main === module) {
 }
 
 module.exports.checkRackViewport=checkRackViewport;
+module.exports.checkConnectedInstallation=checkConnectedInstallation;
 
 module.exports.checkRacks=checkRacks;
 module.exports.checkVerticalPduDrag=checkVerticalPduDrag;

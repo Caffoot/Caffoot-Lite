@@ -367,6 +367,10 @@ def _write_detached(connection: sqlite3.Connection, data, *, clean_start=False):
             "INSERT INTO inventory_ip_allocations(ip,record_json) VALUES(?,?)",
             (ip, _json(record)),
         )
+    if not clean_start:
+        from .infrastructure_schema import adopt_subnet_vlans, has_infrastructure
+        if has_infrastructure(connection):
+            adopt_subnet_vlans(connection)
     # Preserve optional and historical top-level inventory settings.
     # Backup metadata is not authoritative inventory state.
     for key, value in data.items():

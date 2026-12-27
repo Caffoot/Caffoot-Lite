@@ -1705,7 +1705,6 @@ function hierarchyValidateTypes(subnets) {
             String(!document.getElementById('app').classList.contains('collapsed')));
 
         function switchTab(tabId) {
-            document.getElementById('rack-print-frame')?.remove();
             modalOpeningRequest++;
             currentTab = tabId;
             document.querySelectorAll('#sidebar .nav-item[data-tab]').forEach(button => {
@@ -1723,7 +1722,7 @@ function hierarchyValidateTypes(subnets) {
                 'service-desk': 'Service Desk',
                 suppliers: 'Suppliers',
                 purchasing: 'Purchasing',
-                racks: 'Network Racks',
+                racks: 'Network Racks', topology: 'Topology',
 
 
                 audit: 'Audit Trail',
@@ -1859,7 +1858,7 @@ function hierarchyValidateTypes(subnets) {
             const previousStrips=container.dataset.renderedTab===currentTab
                 ? [...container.querySelectorAll('.subnav,.tabs,.audit-tabs,.intelligence-tabs')].map(strip=>strip.scrollLeft) : [];
             const deviceDesign=activeDeviceDetailsTab==='overview'?'devices':activeDeviceDetailsTab==='inventory'?'device-inventory':'device-management';
-            const design = {devices:deviceDesign, audit:'audit-trail', account:'my-account',equipment:'device-inventory',
+            const design = {devices:deviceDesign, topology:'racks', audit:'audit-trail', account:'my-account',equipment:'device-inventory',
                 'service-desk':'service-desk-queue','my-tickets':'service-desk-queue',purchasing:location.hash==='#purchasing/issues'?'suppliers':'purchasing'}[currentTab] || currentTab;
             document.getElementById('interface-page-style').textContent = interfaceStyles.get(design);
             // replace the view once, avoiding an extra DOM teardown.
@@ -1867,6 +1866,7 @@ function hierarchyValidateTypes(subnets) {
             if (currentTab === 'dashboard') html = renderDashboardHTML();
             else if (currentTab === 'ipam') html = renderIpamHTML();
             else if (currentTab === 'devices') html = renderDevicesHTML();
+            else if (currentTab === 'topology') html = '<section class="topology"></section>';
             else if (currentTab === 'racks') html = renderRacksWorkspaceHTML();
             else if (currentTab === 'audit') html = renderAuditHTML();
             else if (currentTab === 'users') html = renderUsersPageHTML();
@@ -1891,6 +1891,7 @@ function hierarchyValidateTypes(subnets) {
             const accountLayer=currentTab==='staff'?container.querySelector(':scope > [data-staff-account-modal]'):null;
             const accountFocus=accountLayer?.contains(document.activeElement)?document.activeElement:null;
             container.innerHTML = html;
+            if(currentTab==='topology')topology.mount(container.querySelector('.topology'),connections.reload);
             mountInventoryViewControls();
             container.querySelector('[data-inventory-view-retry]')?.addEventListener('click',()=>{void enterInventoryViews(true);renderContent();});
             if (departmentLayer) {
@@ -2366,65 +2367,26 @@ function hierarchyValidateTypes(subnets) {
         function printRackElevation(rackId) {
             const rack = appState.racks.find(r=>r.id===rackId);
             if (!rack) { showToast('Rack not found.', 'error'); return; }
-            const safe = value => escapeHtml(String(value ?? ''));
-            const pages=['front','rear'].map(face=>{
+            const faces=['front','rear'].map(face=>{
                 const usage=getOccupiedRackUnits(rack,face);
-                const slots=Array.from({length:Number(rack.heightU)},(_,i)=>Number(rack.heightU)-i).map(u=>{
+                const rows=Array.from({length:Number(rack.heightU)},(_,i)=>Number(rack.heightU)-i).map(u=>{
                     const d=appState.devices.find(d=>isCentralRackDevice(d)&&d.rackId===rack.id&&(d.face||'front')===face&&Number(d.rackUStart)<=u&&Number(d.rackUEnd||d.rackUStart)>=u);
                     const a=(appState.rackAccessories||[]).find(a=>a.rackId===rack.id&&a.face===face&&!['pdu_vertical','cable_vertical'].includes(a.type)&&Number(a.startU)<=u&&Number(a.startU)+Number(a.heightU)-1>=u);
                     const item=d||a;
                     const name=d?.name||a?.name||'';
                     const cls=d?'device':a?'accessory':'empty';
                     const first=d?u===Number(d.rackUEnd||d.rackUStart):a?u===Number(a.startU)+Number(a.heightU)-1:false;
-                    return renderInterfaceTemplate("racks/slots-1",[cls,u,item&&first?safe(name):item?'↳':'']);
-                }).join('');
-                const rails=[...(appState.rackAccessories||[]).filter(a=>a.rackId===rack.id&&a.face===face&&['pdu_vertical','cable_vertical'].includes(a.type)),...verticalPduRailRecords(rack.id,face)].sort((a,b)=>Number(b.startU)-Number(a.startU)).map(a=>renderInterfaceTemplate("racks/rails-1",[safe(a.name||rackAccessoryTypeDefinitions[a.type]?.label||'Vertical accessory'),safe(a.side==='right'?'Right':'Left'),safe(a.startU),safe(Number(a.startU)+Number(a.heightU)-1)])).join('');
-                return renderInterfaceTemplate("racks/print-capacity-page",[face==='front'?'Front':'Rear',usage.occupied,usage.available,usage.percent,slots,rails?renderInterfaceTemplate("racks/print-equipment-list",[rails]):'<p>None fitted</p>']);
-            }).join('');
-            const html = renderInterfaceTemplate("racks/print-rack-elevation-1",[safe(rack.name),safe(rack.name),safe(rack.location||''),safe(rack.heightU),safe(new Date().toLocaleString('en-GB')),pages]);
-            // Keep normal printing until the same-tab trial passes browser acceptance.
-            if (new URLSearchParams(window.location.search).get('rack-print') === 'same-tab') {
-                printRackElevationInFrame(html);
-                return;
-            }
-            const w=window.open('','_blank');
-            if (!w) { showToast('Allow pop-ups to print the rack elevation.', 'error'); return; }
-            w.document.open();
-            w.document.write(html);
-            w.document.close();
-            w.focus();
-            // User initiates the browser print/PDF flow explicitly via the toolbar.
-            w.print();
-        }
-
-        function printRackElevationInFrame(html) {
-            document.getElementById('rack-print-frame')?.remove();
-            const frame = document.createElement('iframe');
-            const previousFocus = document.activeElement;
-            const position = {left: window.scrollX, top: window.scrollY};
-            frame.id = 'rack-print-frame';
-            frame.title = 'Rack Elevation Print / PDF';
-            frame.tabIndex = -1;
-            frame.setAttribute('aria-hidden', 'true');
-            frame.style.cssText = 'position:fixed;left:-20000px;top:0;width:800px;height:1100px;border:0;pointer-events:none';
-            frame.onload = async () => {
-                try {
-                    await frame.contentDocument.fonts.ready;
-                    frame.contentWindow.addEventListener('afterprint', () => {
-                        previousFocus?.focus({preventScroll: true});
-                        window.scrollTo(position);
-                    }, {once: true});
-                    frame.contentWindow.focus();
-                    frame.contentWindow.print();
-                } catch (error) {
-                    showToast('Could not open printing here. Open Caffoot Lite using your usual address, go to Network Racks and choose Print / PDF again.', 'error');
-                }
-            };
-            frame.srcdoc = html;
-            // Keep the document after printing: browsers differ in when afterprint fires.
-            // The next trial or navigation removes it without interrupting PDF saving.
-            // The application shell is hidden in print media; keep this document outside it.
-            document.body.append(frame);
+                    return {unit:u,kind:cls,name:first?name:item?'↳':''};
+                });
+                const rails=[...appState.rackAccessories.filter(a=>a.rackId===rack.id&&a.face===face&&
+                    ['pdu_vertical','cable_vertical'].includes(a.type)),...verticalPduRailRecords(rack.id,face)]
+                    .sort((a,b)=>Number(b.startU)-Number(a.startU))
+                    .map(a=>({name:a.name||rackAccessoryTypeDefinitions[a.type]?.label||'Vertical Accessory',
+                        side:a.side==='right'?'Right':'Left',start:a.startU,end:Number(a.startU)+Number(a.heightU)-1}));
+                return {...usage,face:face==='front'?'Front':'Rear',rows,rails};
+            });
+            window.caffootTopologyExports.downloadRack({name:rack.name,location:rack.location,height:rack.heightU,
+                exportedAt:new Date().toLocaleString('en-GB'),faces},rack.name+' Elevations');
         }
 
         // Render the selected Rack Overview, Inventory or Accessories view.
@@ -5346,7 +5308,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 return;
             }
             if (isNetwork && linked.length === 0 && appState.vlans.some(v =>
-                Number(v.vlanId) === Number(subnet.vlan) && !v.parentId
+                Number(v.vlanId) === Number(subnet.vlan) && !v.parentId && !connections.saved.definitions.includes(v.id)
             )) {
                 showToast('Legacy VLAN ownership is unresolved. Reconcile VLAN ownership before deleting.', 'error');
                 return;
@@ -5436,7 +5398,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             const isNetwork = !subnet.kind || subnet.kind === 'network';
             const domain = subnet.parentId || '__unassigned__';
             const linked = isNetwork&&subnetHasVlan(subnet) ? appState.vlans.filter(v => Number(v.vlanId) === Number(subnet.vlan) && (v.parentId || '__unassigned__') === domain) : [];
-            if (linked.length > 1 || (isNetwork && linked.length === 0 && appState.vlans.some(v => Number(v.vlanId) === Number(subnet.vlan) && !v.parentId))) {
+            if (linked.length > 1 || (isNetwork && linked.length === 0 && appState.vlans.some(v => Number(v.vlanId) === Number(subnet.vlan) && !v.parentId && !connections.saved.definitions.includes(v.id)))) {
                 showToast('The VLAN assignment changed. Nothing was deleted. Review the subnet again.', 'error');
                 return;
             }
@@ -15153,6 +15115,7 @@ function openIpModal(ip) {
                     break;
                 }
                 case 'dashboard-racks-overview': activeRackSection='overview'; isRackDetailOpen=false; switchTab('racks'); break;
+                case 'tab-topology': switchTab('topology'); break;
                 case 'tab-racks': switchTab('racks'); break;
                 case 'toggle-dark-mode': toggleDarkMode(); break;
                 case 'cancel-subnet-modal': returnToDeviceFormFromSubnet(); break;
@@ -15207,6 +15170,7 @@ void (async () => {
   let sessionPermissionsRequest = 0;
   let inventoryPermissionsRequest = 0;
   const sidebar = document.getElementById('sidebar');
+  const topologyAccess = () => sessionIsAdmin || inventorySectionAccess() || permissions['IT Assets'] || permissions['Service Desk'];
   const inventorySectionAccess = () => ['Devices','IPAM','Racks'].some(key=>permissions[key]);
   function addDirectoryAccess(){
     permissions['Staff Members']=!!sessionDirectoryPermissions.staffMembers?.read;
@@ -15333,6 +15297,7 @@ void (async () => {
     applyNavigationVisibility();
     sidebar.removeAttribute('data-inventory-permissions-pending');
     void window.caffootServiceDesk.refreshUnread();
+    return true;
   }
   async function postInventory(path, data, openingDevice=false) {
     // Finish obsolete local opening/close cleanup before acquiring another reservation.
@@ -15444,6 +15409,7 @@ void (async () => {
       if(area)button.hidden=!permissions[area];
       if(button.dataset.tab==='my-tickets')button.hidden=!sessionCanUseMyTickets;
       if(button.dataset.tab==='dashboard')button.hidden=!sessionIsAdmin&&!inventorySectionAccess();
+      if(button.dataset.tab==='topology')button.hidden=!topologyAccess();
       if(button.dataset.tab==='audit')button.hidden=!inventorySectionAccess();
     });
     document.querySelectorAll('#sidebar [data-nav-group]').forEach(group=>{
@@ -15702,11 +15668,11 @@ void (async () => {
   // Refresh SQLite-backed inventory when another user may have changed it.
   // Only read/navigation actions are deferred; do not replace an open edit draft.
   const freshNavigationActions = new Set([
-    'tab-dashboard','tab-devices','tab-ipam','tab-racks','tab-audit','tab-settings',
+    'tab-dashboard','tab-devices','tab-ipam','tab-racks','tab-topology','tab-audit','tab-settings',
     'dashboard-tab','inventory-tab','device-intelligence-tab',
     'select-ipam-tab','ipam-open-block','ipam-show-all-blocks',
     'select-rack','select-rack-tab','rack-face-front','rack-face-rear',
-    'open-rack-details','select-rack-overview-tab','open-alert',
+    'open-rack-details','print-rack-capacity-details','select-rack-overview-tab','open-alert',
     'view-device','view-hosted-virtual-machine','edit-device','edit-device-from-details',
     'open-device-modal','open-ip','select-next-available-ip-address',
     'open-rack-modal','edit-rack','correct-rack-specifications','edit-rack-accessory',
@@ -15793,10 +15759,10 @@ void (async () => {
     const destination = window.location.hash.slice(1);
     const legacyDestination = {
       dashboard:'dashboard', devices:'devices', ipam:'ipam',
-      racks:'racks', audit:'audit', users:'users',
+      racks:'racks', topology:'topology', audit:'audit', users:'users',
       settings:'settings', account:'account',equipment:'equipment',staff:'staff',departments:'departments','it-assets':'it-assets'
     }[destination];
-    const canOpen = (legacyDestination === 'dashboard' && (sessionIsAdmin||inventorySectionAccess())) || legacyDestination === 'account' || legacyDestination === 'equipment' ||
+    const canOpen = (legacyDestination==='topology' && topologyAccess()) || (legacyDestination === 'dashboard' && (sessionIsAdmin||inventorySectionAccess())) || legacyDestination === 'account' || legacyDestination === 'equipment' ||
       (legacyDestination === 'it-assets' && permissions['IT Assets']) ||
       (legacyDestination === 'staff' && permissions['Staff Members']) ||
       (legacyDestination === 'departments' && permissions.Departments) ||
@@ -15808,8 +15774,8 @@ void (async () => {
     return canOpen ? legacyDestination : '';
   }
   switchTab = function(tab, fromRoute = false) {
-    if ((tab === 'my-tickets' && !sessionCanUseMyTickets) ||
-        (!sessionCanEnterInventory && !['account','equipment','staff','departments','it-assets','suppliers','purchasing','service-desk','my-tickets'].includes(tab) && !(sessionIsAdmin && ['dashboard','users','settings'].includes(tab))) || ((tab==='dashboard'&&!sessionIsAdmin||tab==='audit') && !inventorySectionAccess()) || ((tab === 'users' || tab === 'settings') && !sessionIsAdmin) ||
+    if ((tab==='topology' && !topologyAccess()) || (tab === 'my-tickets' && !sessionCanUseMyTickets) ||
+        (!sessionCanEnterInventory && !['topology','account','equipment','staff','departments','it-assets','suppliers','purchasing','service-desk','my-tickets'].includes(tab) && !(sessionIsAdmin && ['dashboard','users','settings'].includes(tab))) || ((tab==='dashboard'&&!sessionIsAdmin||tab==='audit') && !inventorySectionAccess()) || ((tab === 'users' || tab === 'settings') && !sessionIsAdmin) ||
         (section[tab] && !permissions[section[tab]])) {
       showToast('You do not have access to this section.', 'error');
       return;

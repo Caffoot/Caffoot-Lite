@@ -77,6 +77,11 @@ def scope_key(record, field):
 def migrate_infrastructure(connection):
     for statement in DDL.split(';'):
         connection.execute(statement)
+    adopt_subnet_vlans(connection)
+
+
+def adopt_subnet_vlans(connection):
+    """Use the same strict rules on upgrade and on a reviewed legacy import."""
     # A matching number alone cannot resolve a historical scope or a collision.
     catalogues = defaultdict(list)
     networks = defaultdict(list)

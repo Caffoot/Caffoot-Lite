@@ -174,6 +174,8 @@ def check_equipment(connection, previous, record, *, accessory=False, original=N
     for row in points:
         spec = point_details(row, active)
         if row[5] == 'unknown':
+            if row[4] == 'powerInput' and quantities(record).get('powerInput'):
+                raise ValueError('Disconnect the unnumbered feed before assigning numbered inputs.')
             continue
         slot, _ = connector(record, active, accessory, row[4], spec.get('number'), spec.get('interface'), row[6])
         if original and row[4] == 'network' and slot.isdigit() and active.get('portInventory'):

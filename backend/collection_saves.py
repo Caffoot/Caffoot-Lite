@@ -482,7 +482,9 @@ def delete_subnet_with_dependencies(connection, account_id, subnet_id,
         if (len(linked) > 1 or
                 (network and not linked and any(
                     _number(v.get("vlanId")) == _number(subnet.get("vlan")) and
-                    not v.get("parentId") for v in state["vlans"]))):
+                    not v.get("parentId") and not connection.execute(
+                        "SELECT 1 FROM vlan_definitions WHERE vlan=?", (v["id"],)).fetchone()
+                    for v in state["vlans"]))):
             raise ValueError("VLAN ownership changed; deletion cancelled.")
 
         now = int(time.time())

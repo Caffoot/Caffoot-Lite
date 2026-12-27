@@ -1187,3 +1187,32 @@ html.dark .device-editor-dialog .device-line-icon {color:#ffb77d}
 .device-port-prompt .device-review-footer {display:flex;justify-content:flex-end;gap:10px;padding:12px;flex:none}
 .device-port-prompt .device-review-headline {display:flex;align-items:center;gap:12px;padding:12px 18px;flex:none}
 .device-port-prompt .device-review-close {margin-left:auto}
+
+.topology {display:grid;gap:14px;min-width:0;color:var(--ink);font-size:14px;grid-template-columns:minmax(0,1fr)}
+.topology-bar,.topology-bar>div,.topology-filters {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.topology-bar {justify-content:space-between}
+.topology-filters {align-items:flex-end;gap:12px}
+.topology-filters label {display:grid;gap:5px;flex:1 1 175px;min-width:0;font-weight:650}
+.topology-filters select {width:100%;min-width:0;color:var(--ink);background:var(--theme-control);border:1px solid var(--theme-control-border);border-radius:9px;padding:9px;font:inherit}
+.topology-panel {min-width:0;padding:16px;background:var(--white);border:1px solid var(--line);border-radius:14px}
+.topology-panel h2,.topology-panel h3 {font-size:18px;font-weight:750;overflow-wrap:anywhere}
+.topology-panel h3 {margin-top:20px}
+.topology-panel p {margin-top:12px;font-size:13px;color:var(--theme-secondary)}
+.topology-viewport {overflow:auto;overscroll-behavior:contain;margin-top:14px;height:clamp(360px,55vh,850px);border-radius:10px;background:var(--canvas);border:1px solid var(--line);cursor:grab}
+.topology-viewport:active {cursor:grabbing}
+.topology-sheet {overflow:hidden;margin:auto}
+.topology-canvas {position:relative;transform-origin:0 0}
+.topology-canvas>svg {max-width:none;position:absolute}
+.topology-node,.topology-label {position:absolute;display:grid;align-content:center;justify-items:center;overflow-wrap:anywhere;text-align:center;border:1px solid var(--theme-control-border);background:var(--white);color:var(--ink);white-space:pre-line}
+.topology-node {font-size:13px;line-height:19px;padding:8px;border-radius:12px;box-shadow:0 3px 5px #162f4810}
+.topology-node.logical {outline:2px dashed #9372cd;outline-offset:5px}
+button.topology-node:hover {border-color:currentColor;cursor:pointer}
+.topology-node img {width:204px;height:55px;object-fit:contain;margin-bottom:5px}
+.topology-node span::first-line {font-weight:750;font-size:14px}
+.topology-label {transform:translate(-50%,-50%);width:max-content;max-width:230px;font-size:12px;line-height:16px;font-weight:650;padding:3px 7px;border-radius:7px}
+.topology-table {overflow:auto;margin-top:12px}
+.topology-table table {width:100%;min-width:540px;table-layout:fixed;white-space:pre-line;overflow-wrap:anywhere}
+.topology-table caption {text-align:left;font-weight:700;padding:8px 0}
+.topology-table td,.topology-table th {text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:10px}
+.topology-table th {background:var(--canvas)}
+.topology :focus-visible {outline:3px solid var(--theme-text);outline-offset:2px}
