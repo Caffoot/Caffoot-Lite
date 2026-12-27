@@ -247,8 +247,13 @@ An IP Intercom, IP Camera, IP Phone or Handheld scanner cannot be reassigned to 
 1. Open the shelf's accessory editor and choose **Remove Accessory**. With linked Devices, this opens **Remove Rack Shelf**, not the ordinary accessory deletion confirmation.
 2. With both Edit grants, review every linked Device. Choose an existing replacement shelf (including one in another rack), or **Retired**, marked **Clear Active Rack And Shelf** for each.
 3. If a real replacement is missing, choose **Rack For Replacement Shelf**, then **+ Add Rack Shelf**. Its separate successful save remains even if you cancel the removal review.
-4. Choose an action for each Device, then select **Confirm Shelf Removal**. If you miss a choice, the form takes you to that Device without clearing your other choices. Shelf deletion and the reviewed Device reassignment/retirement save together, or none do. Retirement retains the Device/history while clearing its active placement; it is not a physical stock return or write-off.
-5. Reopen the destination racks and Device Details to verify the outcome. **Cancel** retains the old shelf and all linked Device associations, apart from any independently saved replacement shelf.
+4. Select **Confirm Shelf Removal**. If you missed a Device, the form takes you to it and keeps the other choices.
+5. If **Review Connections** opens, check the racks and the network and power cables for the Device shown. Select **Confirm Move** for each connected Device moving to another rack. **Cancel** stops the whole removal and keeps your choices for review.
+6. Reopen the destination racks and Device Details. Check the new positions and follow the cables on site. Moving equipment keeps its recorded connections.
+
+Caffoot Lite saves all the moves and retirements together with the shelf removal. If you cancel, the original shelf and its Devices stay in place. Any replacement shelf you saved separately remains available.
+
+Retiring a Device clears its active placement and keeps its history. Record a physical stock return or write-off separately.
 
 Before removing the shelf, Caffoot Lite checks the preview against the current shelf, every linked Device and its proposed destination. It also checks that you still have permission and that no active edit conflicts.
 

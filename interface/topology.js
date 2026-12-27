@@ -37,6 +37,10 @@ const topology = (() => {
         });
         return [arc(13), arc(9), arc(5), dot];
     }
+    function wallPoints() {
+        const {sockets,links}=connections.saved;
+        return [...sockets,...links.flatMap(item=>[item.source,item.target])].filter(point=>point.location);
+    }
     function project(filter=options) {
         const {view,location,network,vlan,detail}=filter;
         const overall=view==='Overall',showNetwork=overall||view==='Network',showPower=overall||view==='Power';
@@ -61,8 +65,7 @@ const topology = (() => {
             add('r:'+row.id,[name(row),typeName(row),place(row),position].filter(Boolean).join('\n'),
                 {row,location:place(row),position,graphic:CaffootEquipmentGraphics.svg({type:row.type,portCount:row.portCount,pduOutletCount:row.pduOutletCount})});
         }
-        for(const point of [...saved.sockets,...saved.links.flatMap(item=>[item.source,item.target])]){
-            if(!point.location)continue;
+        for(const point of wallPoints()){
             const power=point.kind==='wallPower';
             if(power?!showPower:!showNetwork)continue;
             add(owner(point),['Wall Socket',power?'Power':'Network',point.location,portName(point)].join('\n'),
@@ -479,7 +482,7 @@ const topology = (() => {
             const network=['Overall','Network'].includes(view)&&connections.rights.IPAM;
             if(!network){options.network='';options.vlan='';}
             const locations=[...new Set([...appState.devices,...appState.rackAccessories].map(place)
-                .concat(connections.saved.sockets.map(p=>p.location)))].sort(compare);
+                .concat(wallPoints().map(p=>p.location)))].sort(compare);
             if(!locations.includes(options.location))options.location='';
             if(!appState.vlans.some(v=>v.id===options.vlan))options.vlan='';
             if(!appState.subnets.some(s=>s.id===options.network))options.network='';

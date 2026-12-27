@@ -172,7 +172,7 @@ You need Devices Edit for a Device or wall socket. You also need Racks Edit for 
 1. Open **Details → Edit Device → Networking**. In **Connections**, select **Network Connection**.
 2. Choose the local port. For equipment without numbered ports, select a saved interface or enter the reference printed beside the socket. For one numbered port you can also work in **Edit Selected Ports**.
 3. Set **Connection Type** to **Equipment**. Under **Connected To**, select the other Device or patch panel, then choose its port. For a wall connection, choose **Wall Socket**, its **Location** and **Socket Reference**.
-4. Tick **Provides PoE Power** only if the cable carries power. Check which end supplies it. A port’s capability alone cannot tell you this.
+4. Tick **Provides PoE Power** only if the cable carries power. Check which end supplies it. If you correct the local port, check the other end again. The form keeps compatible choices. If the new connector cannot supply power, check the power source before saving.
 5. Select **Save** in the connection window, then **Save Device**. If you cancel the Device edit and discard the draft, the new connection is lost.
 
 ![Office Switch port 3 connected to Studio Switch port 7 in the Network Connection form](screenshots/connected-network-peer.png)
@@ -214,7 +214,9 @@ Record a power cable against the input it feeds. Use a dependency for a service 
 ### Connect A Power Supply
 
 1. In **Hardware**, enter **Number Of Power Inputs** if you know it. Leave an unknown count blank.
-2. In **Networking → Connections**, select **Power Connection** or the button for the relevant power input or PSU.
+2. Open **Networking → Connections**. Choose the button for the input or power supply unit (PSU) you are connecting. If the count is unknown, select **Power Connection**.
+   - For more than 32 inputs, enter the number in **Power Input** first, then select **Power Connection**.
+   - Use a whole number from 1 to the number of inputs recorded in Hardware. If that input is already connected, check the existing cable before choosing another input.
 3. Under **Power Source**, choose the UPS, PDU or wall socket. For a UPS or PDU, choose the actual outlet. If it is occupied, check the saved connection first.
 4. For **Wall Socket**, select the **Location**. Choose an existing reference or use **Add Socket** to enter a new one. If you cannot identify the socket, leave **Socket Reference (Optional)** blank without selecting **Add Socket**.
 5. Select **Save**, then **Save Device**. Record a second supply against its own input. Trace each cable back to its source. Use **Network Racks** to edit a rack PDU.
@@ -260,7 +262,7 @@ If an edit fails, reopen the record. Check for changes to an endpoint, an editin
 ### Read And Share The Diagram
 
 1. Open **IT → Topology → Overall** to see the installation, including equipment without connections. Select a Device to open its details.
-2. Choose **Location** to narrow the diagram. A cable can continue into another Location. Use **Network** and **VLAN** where available.
+2. Choose **Location** to narrow the diagram. In **Overall** and **Power**, you can select a room even if its only record is a wall supply with no socket reference. A cable can continue into another Location. Use **Network** and **VLAN** where available.
 3. Choose **Fit** to see the selection. Use **+** to enlarge labels and **−** to zoom out. Drag the background, scroll on a phone or focus the diagram and use the arrow keys.
 
 ![Overall Topology with three virtual machines under Hypervisor-01 and separate Office power feeds](screenshots/connected-overall.png)
@@ -477,7 +479,7 @@ Where numbered ports are available, select the ports and choose **Use Selected P
 
 On a Switch, Layer 3 Switch, Router or Firewall with a mapped group, you can [assign VLANs from IPAM](IPAM.md#choose-the-ports). You need **Devices Edit** and **IPAM Read**.
 
-![Office Switch with Ports 1–4 in one saved Port Group and VLAN Membership beside Use Selected Ports](screenshots/connected-mapped-group.png)
+![Office Switch with ports 1–4 selected, Network Connection Method above the saved Port Group and VLAN Membership beside Use Selected Ports](screenshots/connected-mapped-group.png)
 
 *Check the port numbers before choosing VLAN Membership. A quantity alone cannot identify which ports to change.*
 

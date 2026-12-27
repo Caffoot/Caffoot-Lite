@@ -1489,6 +1489,13 @@ function hierarchyValidateTypes(subnets) {
                     return {deviceId:d.id,revision:d.revision,action:'reassign',rackId:shelf?.rackId||'',shelfId:shelf?.id||''};});
                 form.inventoryWritePending=true;
                 try{
+                    // Review every move before sending any of the choices to the server.
+                    for(const choice of choices){
+                        if(choice.action!=='reassign')continue;
+                        const confirmed=await connections.reviewMove({device:choice.deviceId},review.shelf.rackId,
+                            choice.rackId,event.submitter||form.querySelector('[type="submit"]'));
+                        if(!confirmed||!ownsAction())return;
+                    }
                     const saved=await rackPersistenceBridge.removeShelf(review.shelf,choices,ownsAction,message=>{
                         feedback.textContent=message;feedback.tabIndex=-1;feedback.focus();
                     });
@@ -5856,6 +5863,8 @@ function openIpModal(ip) {
             const removeConfirm = document.getElementById('remove-confirm');
             const auditDetail = document.getElementById('audit-detail-layer');
             const auditDialog = auditDetail && !auditDetail.hidden ? auditDetail : null;
+            // A prompt can replace its focused field. Let Escape close that prompt first.
+            if(container?.querySelector('.device-port-prompt[open]'))return;
             if ((!container || container.classList.contains('hidden')) && !(event.key === 'Tab' && (removeConfirm || auditDialog))) return;
             if (event.key === 'Escape') {
                 event.preventDefault();
@@ -11877,6 +11886,9 @@ function openIpModal(ip) {
         // A prompt edits only its own draft until the user confirms a valid choice.
         function portPrompt(form,trigger,title,contents,action,submit,validate){
             const dialog=document.createElement('dialog');
+            const connection=trigger.dataset.connect;
+            const card=trigger.closest('.connection-card');
+            const workspace=trigger.closest('#modal-content,#main-content');
             const wan=trigger.closest('[data-network-wan]')?.dataset.networkWan;
             const intf=trigger.closest('[data-network-interface]')?.dataset.networkInterface;
             dialog.className='device-port-prompt';
@@ -11897,7 +11909,14 @@ function openIpModal(ip) {
                 // Applying a change can replace the original button with the updated interface.
                 let target=trigger;
                 if(!target.isConnected){
-                    if(wan){
+                    if(connection){
+                        const scope=card||workspace;
+                        target=scope?.querySelector('[data-connect="'+CSS.escape(connection)+'"]');
+                        // A connected input loses its button. Continue at the next available action.
+                        if(!target&&card)target=card.querySelector('[data-connect^="power:"], [data-connect="depend"]')||
+                            card.querySelector('[data-connect]');
+                        if(!target&&connection.startsWith('vlan:'))target=scope?.querySelector('[data-connect="vlan:"]');
+                    }else if(wan){
                         const control=trigger.hasAttribute('data-wan-method')?'[data-wan-method]':'[data-field="interfaceId"]';
                         target=form.querySelector('[data-network-wan="'+CSS.escape(wan)+'"] '+control);
                     }else if(intf)target=form.querySelector('[data-network-interface="'+CSS.escape(intf)+'"] [data-port-edit="edit"]');
@@ -17633,7 +17652,7 @@ void (async () => {
       html+='<section class="section active" aria-label="Users Overview">'+
         renderInterfaceTemplate("users/overview-summary",[])+
         '<button class="btn" type="button" data-action="users-view-staff">Staff Members</button></div>';
-      html+='<div class="cards4">'+stats.map(stat).join('')+'</div>';
+      html+='<div class="cards4 account-metrics">'+stats.map(stat).join('')+'</div>';
       html+='<div class="two-col"><div class="card cardpad"><h3 class="cardtitle">Accounts By Role</h3>'+
         '<p class="sub">Staff Member is automatic; additional roles grant reusable section access.</p>'+
         bars([['Administrators',admins,''],['Staff Members',total,'soft']])+

@@ -92,7 +92,9 @@ A physical return, reassignment, write-off or reissue ends the previous employee
 
 *Use Overview to check the request. Open Updates to read and reply to messages.*
 
-In the second column of a ticket list and on **Overview**, **Created By** is the person who opened the ticket. **Requester** is separate and may name someone else. A photograph, when available, belongs to the person beside it. Names remain visible; initials are used when no eligible photograph is available.
+In the second column of a ticket list and on **Overview**, **Created By** is the person who opened the ticket. **Requester** can be someone else. **Unnamed Staff Member** means a person was selected but had no saved name. If the equipment had no individual requester, the ticket shows the creator as the requester.
+
+A photograph, when available, belongs to the person beside it. Names remain visible; initials are used when no eligible photograph is available.
 
 ## Recognise And Read New Replies
 

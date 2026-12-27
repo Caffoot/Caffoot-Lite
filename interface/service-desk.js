@@ -1350,6 +1350,11 @@ window.caffootServiceDesk = (() => {
         }
     }
 
+    function ticketRequester(ticket) {
+        // A selected person can have a blank name. Equipment can also have no individual requester.
+        return ticket.employee == null ? ticket.author : ticket.employee || 'Unnamed Staff Member';
+    }
+
     // The cards replace the summary only while Overview is on screen.
     function showTicketContext(dialog, overview = false) {
         const {root, ticket, employee} = dialog;
@@ -1372,8 +1377,8 @@ window.caffootServiceDesk = (() => {
         }
         line.textContent = general ? equipment : `Device / Asset: ${equipment}`;
         line.hidden = overview && !general;
-        subtitle.hidden = overview && (!general || !!ticket.employee);
-        subtitle.textContent = `Requester: ${ticket.employee || ticket.author} · ${ticket.status} · ${ticket.priority} Priority`;
+        subtitle.hidden = overview;
+        subtitle.textContent = `Requester: ${ticketRequester(ticket)} · ${ticket.status} · ${ticket.priority} Priority`;
     }
 
     function ticketFact(label, value, edit = '') {
@@ -1396,9 +1401,9 @@ window.caffootServiceDesk = (() => {
               ${ticketFact('Assigned Technician', ticket.technician || 'Unassigned')}${ticketFact('Last Updated', ticketDate(ticket.updatedAt))}
             </dl><div data-ticket-classification></div></section>
           ${ticket.ticketKind === 'general' ? `<section class="device-review-panel"><h3>General IT Request</h3>
-            <dl class="device-review-facts">${ticketFact('Requester', ticket.employee)}${ticketFact('Ticket Audience', 'Requester and authorised Service Desk users')}</dl></section>` : `          <section class="device-review-panel"><h3>Equipment &amp; Requester</h3><p>This ticket stays linked to its canonical Device / IT Asset.</p>
+            <dl class="device-review-facts">${ticketFact('Requester', ticketRequester(ticket))}${ticketFact('Ticket Audience', 'Requester and authorised Service Desk users')}</dl></section>` : `          <section class="device-review-panel"><h3>Equipment &amp; Requester</h3><p>This ticket stays linked to its canonical Device / IT Asset.</p>
             <dl class="device-review-facts">${ticketEquipmentFact(ticket)}
-              ${ticket.equipmentKind !== 'device' ? ticketFact('Equipment Type', ticketEquipmentType(ticket) || 'Not Recorded') : ''}${ticketFact('Requester', ticket.employee || ticket.author)}${ticketFact('Equipment Record', 'Linked To IT Inventory')}
+              ${ticket.equipmentKind !== 'device' ? ticketFact('Equipment Type', ticketEquipmentType(ticket) || 'Not Recorded') : ''}${ticketFact('Requester', ticketRequester(ticket))}${ticketFact('Equipment Record', 'Linked To IT Inventory')}
               ${ticketFact('Ticket Audience', 'Derived from verified equipment assignment')}</dl></section>
 `}
           <section class="device-review-panel full"><h3>${ticket.ticketKind === 'general' ? 'Original Request' : 'Original Problem'}</h3><p class="service-desk-message-text">${escapeHtml(ticket.description)}</p></section>
@@ -1415,7 +1420,7 @@ window.caffootServiceDesk = (() => {
         return `<div class="device-review-grid">
           <section class="device-review-panel"><h3>Ticket Information</h3><p>Current status and the people involved in your support request.</p>
             <dl class="device-review-facts">
-              ${ticketFact('Ticket Number', ticketNumber(ticket.id))}${ticketFact('Requester', ticket.employee || ticket.author)}${ticketCreatorFact(ticket, scope)}
+              ${ticketFact('Ticket Number', ticketNumber(ticket.id))}${ticketFact('Requester', ticketRequester(ticket))}${ticketCreatorFact(ticket, scope)}
               ${ticketFact('Status', ticket.status)}${ticketFact('Priority', ticket.priority)}
               ${ticketFact('Assigned To', ticket.technician || 'Unassigned')}${ticketFact('Category', ticket.category)}
               ${ticket.affectedSoftware ? ticketFact('Affected Software', ticket.affectedSoftware) : ''}

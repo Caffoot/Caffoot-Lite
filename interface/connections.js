@@ -250,6 +250,17 @@ const connections = (() => {
         return (interfaces.length?select('interface','Interface',option('','Record A Port')+interfaces.map(item=>
             available({...base,kind,interface:item.id},data)?option(item.id,item.name):'').join('')):'')+input('label','Port Reference');
     }
+    function changeChannel(root,row,base,data) {
+        const kind=value(root,'channel'),previous=value(root,'number');
+        const panel=root.querySelector('[data-channel-port]');
+        panel.innerHTML=numbered('number','Port',Number(row.typeDetails.poeChannelCount),data,{...base,kind});
+        const field=control(panel,'number');
+        if(!previous)return;
+        if(available({...base,kind,number:Number(previous)},data))field.value=previous;
+        else showIndependentFieldErrors(panel,[{field,message:'That port is already connected. Choose another port.',
+            corrected:()=>!!field.value&&available({...base,kind,number:Number(field.value)},data)}],
+            {id:'connection-channel-error',className:'device-editor-field-error',focus:false});
+    }
     function readConnector(root,base,kind) {
         const point={...base,kind:value(root,'channel')||kind};
         if(value(root,'interface'))point.interface=value(root,'interface');
@@ -293,17 +304,28 @@ const connections = (() => {
             function peerFields(){
                 const peer=peers[value(root,'peer')];
                 root.querySelector('[data-peer-fields]').innerHTML=peer?connectorFields(lookup(peer),peer,data,power):'';
-                poe();
+                poe(false);
             }
-            function poe(){
+            function poe(keep=true){
                 const peer=peers[value(root,'peer')];
                 const box=root.querySelector('[data-poe]');
-                if(!box||!peer||power)return;
+                if(!box||power)return;
+                if(!peer){box.replaceChildren();return;}
+                const checked=keep&&control(box,'poe')?.checked;
+                const supplier=value(box,'supplier')||(box.dataset.reverse==='true'?'there':'here');
                 const suppliesPower=(type,kind)=>switches.includes(type)||type===recorder||kind==='poeOut';
                 const here=suppliesPower(row.type,local.kind),there=suppliesPower(lookup(peer).type,value(root,'channel'));
                 box.innerHTML=here||there?'<h4>Power</h4><label class="connection-check"><input type="checkbox" data-input="poe">Provides PoE Power</label>'+
                     (here&&there?select('supplier','Power Source',option('here',name(row))+option('there',name(lookup(peer)))):''):'';
                 box.dataset.reverse=String(!here&&there);
+                if(checked){
+                    if(supplier==='here'?here:there){
+                        control(box,'poe').checked=true;
+                        if(here&&there)control(box,'supplier').value=supplier;
+                    }else{
+                        box.insertAdjacentHTML('beforeend','<p role="status">The selected connector cannot supply PoE. Check the power source.</p>');
+                    }
+                }
             }
             root.addEventListener('click',event=>{
                 if(event.target.closest('[data-connect="inline"]')){
@@ -324,17 +346,23 @@ const connections = (() => {
             });
             root.addEventListener('change',event=>{
                 const key=event.target.dataset.input;
+                if(key==='poe')root.querySelector('[data-poe] [role="status"]')?.remove();
                 if(key==='mode')source();
                 if(key==='location')wall();
                 if(key==='peer')peerFields();
                 if(key==='interface')control(root,'label').parentElement.hidden=!!value(root,key);
                 if(key==='channel'){
                     const peer=peers[value(root,'peer')];
-                    root.querySelector('[data-channel-port]').innerHTML=numbered('number','Port',Number(lookup(peer).typeDetails.poeChannelCount),data,{...peer,kind:value(root,key)});
+                    changeChannel(root,lookup(peer),peer,data);
                     poe();
                 }
             });
             source();
+            return point=>{
+                const changed=local.kind!==point.kind;
+                local=point;
+                if(changed)poe();
+            };
         }
         function read(root) {
             const mode=value(root,'mode');
@@ -352,7 +380,7 @@ const connections = (() => {
                 if(!peer)return error(root,'peer','Choose equipment.');
                 remote=readConnector(root,peer,power?'powerOutput':'network');
                 if(!power&&!remote.number&&!remote.interface&&!remote.label)return error(root,control(root,'number')?'number':'label','Choose or enter a port.');
-                if((remote.number||!power)&&!available(remote,data))return error(root,control(root,'number')?'number':'label','Choose an available connector.');
+                if((remote.number||!power)&&!available(remote,data))return error(root,remote.interface?'interface':control(root,'number')?'number':'label','Choose an available connector.');
             }
             const poe=!!control(root,'poe')?.checked;
             const reverse=power||poe&&(value(root,'supplier')==='there'||root.querySelector('[data-poe]')?.dataset.reverse==='true');
@@ -461,37 +489,37 @@ const connections = (() => {
                 changed();
             },dialog=>{
                 const point=readConnector(dialog.querySelector('[data-local]'),current,'network');
-                if(!point.number&&!point.label&&!point.interface)return error(dialog,control(dialog,'number')?'number':'label','Select or enter a port.');
-                if(!available(point,data()))return error(dialog,control(dialog,'number')?'number':'label','Choose an available port.');
+                const local=dialog.querySelector('[data-local]');
+                const key=point.interface?'interface':control(local,'number')?'number':'label';
+                if(!point.number&&!point.label&&!point.interface)return error(local,key,'Select or enter a port.');
+                if(!available(point,data()))return error(local,key,'Choose an available port.');
                 const remote=dialog.querySelector('[data-remote]');
                 const result=dialog.cable.read(remote);
                 if(result.message)return result;
             });
-            const remote=root.querySelector('[data-remote]');
-            function update(){
-                const localRoot=root.querySelector('[data-local]');
-                const channel=control(localRoot,'channel');
-                if(channel&&channel.dataset.previous!==channel.value){
-                    channel.dataset.previous=channel.value;
-                    localRoot.querySelector('[data-channel-port]').innerHTML=numbered('number','Port',
-                        Number(row.typeDetails.poeChannelCount),data(),{...current,kind:channel.value});
-                }
-                const local=readConnector(localRoot,current,'network');
-                if(control(root.querySelector('[data-local]'),'interface'))control(root,'label').parentElement.hidden=!!local.interface;
-                const next=document.createElement('div');
-                remote.replaceChildren(next);
-                root.cable=linkEditor(local,row,data());
-                next.innerHTML=root.cable.markup;
-                root.cable.bind(next);
-            }
-            root.addEventListener('input',event=>{if(!remote.contains(event.target))update();});
-            update();
+            const remote=root.querySelector('[data-remote]'),localRoot=root.querySelector('[data-local]');
+            const readLocal=()=>readConnector(localRoot,current,'network');
+            root.cable=linkEditor(readLocal(),row,data());
+            remote.innerHTML=root.cable.markup;
+            // Keep the other end of the cable in place while the user corrects this end.
+            const updateLocal=root.cable.bind(remote);
+            localRoot.addEventListener('input',event=>{
+                if(event.target.dataset.input==='channel')changeChannel(localRoot,row,current,data());
+                const point=readLocal();
+                if(control(localRoot,'interface'))control(localRoot,'label').parentElement.hidden=!!point.interface;
+                updateLocal(point);
+            });
         }
         function openPower(trigger,row,number) {
             const local={...current,kind:'powerInput',...(number?{number}:{})};
             const editor=linkEditor(local,row,data(),true);
             const root=modal(trigger,'Power Connection','<p>'+html(name(row)+' · '+(number?portName(local):'Power Input'))+'</p>'+editor.markup,
-                dialog=>{state.links.push(editor.read(dialog).link);changed();},dialog=>{
+                dialog=>{
+                    state.links.push(editor.read(dialog).link);
+                    const field=control(host,'input');
+                    if(field)field.value='';
+                    changed();
+                },dialog=>{
                     const result=editor.read(dialog);
                     if(result.message)return result;
                 });
@@ -522,21 +550,38 @@ const connections = (() => {
             const deps=!accessory&&logical.includes(type);
             const connect=network?button('network','Network Connection'):'';
             const ports=Array.from({length:inputs>32?0:inputs||1},(_,i)=>inputs?i+1:0);
+            const previous=control(host,'input');
             const feeds=power?(inputs>32?input('input','Power Input','','type="number" min="1" max="'+inputs+'"')+button('power','Power Connection'):
                 ports.filter(number=>available({...current,kind:'powerInput',number:number||undefined},data())).map(number=>
                     button('power:'+number,number?'Connect '+(type==='Server - Physical'?'PSU ':'Power Input ')+number:'Power Connection')).join('')):'';
             host.hidden=!type||!(body||connect||feeds||deps);
             host.innerHTML='<h3>Connections</h3><div class="connection-actions">'+connect+feeds+
                 (deps?button('depend','Add Dependency'):'')+'</div>'+body;
+            const field=control(host,'input');
+            function powerError(){
+                const number=Number(field.value);
+                if(!Number.isSafeInteger(number)||number<1||number>inputs)return 'Enter a whole number from 1 to '+inputs+'.';
+                return available({...current,kind:'powerInput',number},data())?'':'Power input '+number+' is already connected. Choose another input.';
+            }
+            function checkPower(focus){
+                const message=powerError();
+                if(message)showIndependentFieldErrors(host,[{field,message,currentMessage:powerError}],
+                    {id:'power-input-error',className:'device-editor-field-error',focus});
+                if(message&&focus)field.closest('.connection-actions').scrollIntoView({block:'center'});
+                return !message;
+            }
+            if(field&&previous){
+                field.value=previous.value;
+                if(previous.hasAttribute('aria-invalid'))checkPower(false);
+            }
             host.onclick=event=>{
                 const trigger=event.target.closest('[data-connect]');
                 if(!trigger)return;
                 const [action,index]=trigger.dataset.connect.split(':');
                 if(action==='network')openNetwork(trigger,readRow());
                 if(action==='power'){
-                    const number=Number(index??value(host,'input'));
-                    if(inputs&&(!Number.isSafeInteger(number)||number<1||number>inputs||
-                        !available({...current,kind:'powerInput',number},data())))return showToast('Choose an available power input.','error');
+                    if(field&&!checkPower(true))return;
+                    const number=Number(index??field?.value);
                     openPower(trigger,row,number);
                 }
                 if(action==='depend')dependency(trigger);

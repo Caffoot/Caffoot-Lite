@@ -1175,7 +1175,7 @@ html.dark .device-editor-dialog .device-line-icon {color:#ffb77d}
 .connection-line > span {flex:1 1 174px;min-width:0}
 .connection-line > label:not([hidden]) {flex:1 1 165px;margin:0}
 .connection-line:has(> label),.connection-actions:has(> label) {align-items:flex-end}
-.connection-line > [data-validation-message] {order:1;flex-basis:100%}
+.connection-line > [data-validation-message],.connection-actions > [data-validation-message] {order:1;flex-basis:100%}
 .connection-grid[hidden],.connection-card[hidden],.device-port-body [hidden],[data-members] [hidden] {display:none!important}
 .device-port-body label.connection-check {display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
 .device-port-body .connection-check input {width:20px;min-height:20px;flex:none}
