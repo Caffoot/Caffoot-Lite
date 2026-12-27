@@ -430,7 +430,7 @@ function hierarchyValidateTypes(subnets) {
 }
         // Read-only ownership assessment: never migrate records during rendering.
         function previewLegacyVlanOwnershipInApp(state = appState) {
-            return state.vlans.filter(v => v && !v.parentId).map(v => {
+            return state.vlans.filter(v => v && !v.parentId&&!connections.saved.definitions.includes(v.id)).map(v => {
                 const matches = state.subnets.filter(sub =>
                     sub && (!sub.kind || sub.kind === 'network') &&
                     Number(sub.vlan) === Number(v.vlanId));
@@ -484,7 +484,6 @@ function hierarchyValidateTypes(subnets) {
             errors.push(...hierarchyValidate(appState.subnets));
             errors.push(...hierarchyValidateTypes(appState.subnets));
             const subnetIds = new Set();
-            const vlanNumbers = new Set();
             const deviceIds = new Set();
             const primaryIps = new Map();
 
@@ -498,10 +497,7 @@ function hierarchyValidateTypes(subnets) {
                 if (!((subnet.purpose==='VPN'||['none','unknown'].includes(subnet.gatewayState))&&!subnet.gateway)&&(!isValidIpv4(subnet.gateway) || !ipBelongsToSubnet(subnet.gateway, subnet.cidr))) errors.push(`Invalid gateway for subnet ${subnet.name || subnet.cidr}.`);
                 if(subnet.vlan==null||subnet.vlan==='')return;
                 const vlan = Number(subnet.vlan);
-                const domain = subnet.parentId || '__unassigned__';
-                const vlanKey = JSON.stringify([domain, vlan]);
-                if (!Number.isInteger(vlan) || vlan < 1 || vlan > 4094 || vlanNumbers.has(vlanKey)) errors.push(`Invalid or duplicate VLAN ${subnet.vlan} in this IP Address Block.`);
-                vlanNumbers.add(vlanKey);
+                if (!Number.isInteger(vlan) || vlan < 1 || vlan > 4094) errors.push('Enter a valid VLAN ID.');
             });
 
             appState.devices.forEach(device => {
@@ -3706,7 +3702,7 @@ function hierarchyValidateTypes(subnets) {
             const actions=renderInterfaceTemplate("device-management/actions-7",[]);
             openCatalogueModal(`Manage ${label}`,
               `${all.length} configured · ${isType?'Changes update the existing saved device inventory.':'Shared by Devices and Network Racks.'}`,
-              fields,actions,
+              fields+(isType?'':connections.button('sockets','Manage Sockets')),actions,
               isType?'Built-in Device Types cannot be renamed or deleted. Archive hides a type from new selections. Deleting a manually added type requires confirmation and changes affected Devices to Unknown.':'Unknown is protected. Locations used by Devices or Racks cannot be deleted.');
         }
         function openManageTypesModal(){openDeviceCatalogueManager('type');}
@@ -3937,20 +3933,14 @@ function hierarchyValidateTypes(subnets) {
                         '<button class="btn btn-outline" type="button" data-action="ipam-open-network-addresses" data-id="'+escapeHtml(n.id)+'">Browse IP Addresses</button>'+
                         '<button class="btn btn-outline" type="button" data-action="edit-subnet" data-id="'+escapeHtml(n.id)+'">Edit Subnet</button></div></div>';
                 }).join('');
-                // Keep legacy VLANs inspectable if they have no unambiguous
-                // linked network, as the existing page already allowed.
-                const unmatched=group.vlans.filter(v=>group.list.filter(n=>Number(n.vlan)===Number(v.vlanId)).length!==1)
-                    .map(v=>'<div class="ipam-subnet-row"><div><strong>'+escapeHtml(v.name||'VLAN')+'</strong> '+
-                        '<span class="ipam-mini-badge">VLAN '+escapeHtml(v.vlanId??'—')+'</span>'+
-                        '<p>Review linked subnet and VLAN ownership</p></div>'+
-                        '<div class="ipam-subnet-row-actions"><button class="btn btn-outline" type="button" data-action="open-subnet-by-vlan" data-id="'+escapeHtml(v.id)+'">Edit VLAN &amp; Subnet</button></div></div>').join('');
+                const unmatched=connections.vlanRows(group.vlans);
                 return '<details class="ipam-block-group" data-ipam-hierarchy-block="'+escapeHtml(group.id||'__unassigned__')+'" open>'+
                     '<summary class="ipam-block-head"><span><strong>'+escapeHtml(group.name)+'</strong>'+
                     '<small>'+(group.cidr?escapeHtml(group.cidr)+' · ':'')+group.list.length+' network'+(group.list.length===1?'':'s')+'</small></span>'+
                     '<span class="ipam-mini-badge">Click to expand / collapse</span></summary>'+
                     '<div class="ipam-block-body">'+editBlock+(networkRows+unmatched||'<p class="ipam-empty">No networks in this group. Use Edit Subnet to assign an existing network deliberately.</p>')+'</div></details>';
             }).join('');
-            return renderInterfaceTemplate("ipam/render-ipam-manage-1",[escapeHtml(activeNetwork?.id||''),!activeNetwork?'disabled':'',ipamManageBlockFilter===null?'ipam-hidden':'',ipamManageBlockFilter!==null?'Showing '+escapeHtml(displayed[0]?.name||'selected IP Address Block')+' only. <button type="button" class="btn btn-outline" data-action="ipam-show-all-blocks">Show All IP Address Blocks</button>':'',managedGroups||'<p class="ipam-empty">No matching IP Address Blocks or networks.</p>',needsUpdate||hasIssues?'Review required':'No action required',needsUpdate?scoped+(scoped===1?' VLAN record can be linked to its identified IP Address Block.':' VLAN records can be linked to their identified IP Address Block.'):'VLAN ownership is up to date. No action required.',unassigned,hasIssues?'<p class="ipam-warning">VLANs With Multiple Matching Subnets: '+ambiguous+'; VLANs Without A Matching Subnet: '+orphaned+'. Review these records before updating ownership.</p>':'',needsUpdate&&!hasIssues?'<button type="button" class="btn btn-primary" data-action="reconcile-legacy-vlans">Update VLAN Ownership ('+scoped+')</button>':'']).replace('data-view="groups"','data-view="groups" aria-pressed="'+(ipamOrganisationView==='groups')+'"').replace('data-view="blocks"','data-view="blocks" aria-pressed="'+(ipamOrganisationView==='blocks')+'"').replace('>Network Groups</button>','>'+(ipamOrganisationView==='groups'?'✓ ':'')+'Network Groups</button>').replace('>IP Address Blocks</button>','>'+(ipamOrganisationView==='blocks'?'✓ ':'')+'IP Address Blocks</button>');
+            return renderInterfaceTemplate("ipam/render-ipam-manage-1",[escapeHtml(activeNetwork?.id||''),!activeNetwork?'disabled':'',ipamManageBlockFilter===null?'ipam-hidden':'',ipamManageBlockFilter!==null?'Showing '+escapeHtml(displayed[0]?.name||'selected IP Address Block')+' only. <button type="button" class="btn btn-outline" data-action="ipam-show-all-blocks">Show All IP Address Blocks</button>':'',(managedGroups||'<p class="ipam-empty">No matching IP Address Blocks or networks.</p>')+(ipamOrganisationView==='groups'?connections.vlanRows(vlans):''),needsUpdate||hasIssues?'Review required':'No action required',needsUpdate?scoped+(scoped===1?' VLAN record can be linked to its identified IP Address Block.':' VLAN records can be linked to their identified IP Address Block.'):'VLAN ownership is up to date. No action required.',unassigned,hasIssues?'<p class="ipam-warning">VLANs With Multiple Matching Subnets: '+ambiguous+'; VLANs Without A Matching Subnet: '+orphaned+'. Review these records before updating ownership.</p>':'',needsUpdate&&!hasIssues?'<button type="button" class="btn btn-primary" data-action="reconcile-legacy-vlans">Update VLAN Ownership ('+scoped+')</button>':'',connections.edits.IPAM?connections.button('vlan:','Add VLAN'):'']).replace('data-view="groups"','data-view="groups" aria-pressed="'+(ipamOrganisationView==='groups')+'"').replace('data-view="blocks"','data-view="blocks" aria-pressed="'+(ipamOrganisationView==='blocks')+'"').replace('>Network Groups</button>','>'+(ipamOrganisationView==='groups'?'✓ ':'')+'Network Groups</button>').replace('>IP Address Blocks</button>','>'+(ipamOrganisationView==='blocks'?'✓ ':'')+'IP Address Blocks</button>');
         }
 
         function openNetworkGroupModal(identifier=null) {
@@ -4574,6 +4564,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
     document.getElementById('sub-gateway-state').value=subnet?effectiveGatewayState(subnet):'';
     document.getElementById('sub-network-group').innerHTML=networkGroupOptions(subnet?.networkGroupId);
     document.getElementById('sub-optional-details').open=!!(subnet&&(subnetHasVlan(subnet)||subnet.parentId||subnet.networkGroupId||subnet.dhcpPool||subnet.description));
+    connections.subnetChoices(form);
     subnetFormReviews.set(form, structuredClone({subnets: subnet ? [subnet] : [], vlans: appState.vlans}));
     installSubnetServiceEditor(form, subnet);
     // Editing the proposed subnet invalidates its confirmation, not the saved pool.
@@ -4806,18 +4797,6 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                     formReview.gatewayReviews[proposedSubnet.id]={gateway:existingSubnet.gateway,confirmed:true};
                 }
             }
-            const otherSubnetWithVlan = vlanIdVal===null?null:appState.subnets.find(s => (!s.kind || s.kind === 'network') && Number(s.vlan) === vlanIdVal && (s.parentId || '__unassigned__') === (parentId || '__unassigned__') && s.id !== subnetId);
-            if (otherSubnetWithVlan) {
-                showSubnetFormError(`VLAN ${vlanIdVal} is already used by ${otherSubnetWithVlan.name}.`,'sub-vlan');
-                return;
-            }
-
-            const otherVlan = vlanIdVal===null?null:appState.vlans.find(v => Number(v.vlanId) === vlanIdVal && (v.parentId || '__unassigned__') === (parentId || '__unassigned__'));
-            if (otherVlan && otherVlan.name !== name && !appState.subnets.some(s => Number(s.vlan) === vlanIdVal && (s.parentId || '__unassigned__') === (parentId || '__unassigned__') && s.id === subnetId)) {
-                showSubnetFormError(`VLAN ${vlanIdVal} already exists with the name ${otherVlan.name}.`,'sub-vlan');
-                return;
-            }
-
             // preserve an unchanged gateway owned by one eligible network device.
             // Do not release or reassign an existing IPAM record during subnet edits.
             const existingGatewaySubnet = subnetId ? appState.subnets.find(s => s.id === subnetId) : null;
@@ -4841,8 +4820,6 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                     showSubnetFormError('Subnet no longer exists.');
                     return;
                 }
-                const previousVlanId = Number(sub.vlan);
-                const previousParentId = sub.parentId || '__unassigned__';
                 if (sub.cidr !== cidr) {
                     const dependentDevices = appState.devices.filter(d => {
                         const rows = recordedNetwork(d.id).networkInterfaces;
@@ -4866,10 +4843,6 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 if(dhcpPool)sub.dhcpPool=dhcpPool;else delete sub.dhcpPool;
                 if (parentId) sub.parentId = parentId;
                 else if(sub.parentId)delete sub.parentId;
-                if (Number.isInteger(previousVlanId)&&previousVlanId>=1&&(previousVlanId !== vlanIdVal || previousParentId !== (parentId || '__unassigned__')) &&
-                    !appState.subnets.some(item => item.id !== sub.id && Number(item.vlan) === previousVlanId && (item.parentId || '__unassigned__') === previousParentId)) {
-                    appState.vlans = appState.vlans.filter(v => !(Number(v.vlanId) === previousVlanId && (v.parentId || '__unassigned__') === previousParentId));
-                }
             } else {
                 const newSub = proposedSubnet;
                 appState.subnets.push(newSub);
@@ -4877,10 +4850,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
 
             if(vlanIdVal!==null){
             let existingVlan = appState.vlans.find(v => Number(v.vlanId) === vlanIdVal && (v.parentId || '__unassigned__') === (parentId || '__unassigned__'));
-            if (existingVlan) {
-                existingVlan.name = name;
-                existingVlan.description = description;
-            } else {
+            if (!existingVlan) {
                 appState.vlans.push({
                     id: 'vlan_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9),
                     vlanId: vlanIdVal,
@@ -5185,7 +5155,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             return draft.rows.map(row=>({id:row.id,kind:'network',cidr:row.cidr,name:row.name.trim(),purpose:row.purpose,description:row.description,gatewayState:row.gatewayState,...(draft.group?{networkGroupId:draft.group}:{}),...(draft.parent?{parentId:draft.parent.id}:{}),...(row.vlan.trim()?{vlan:Number(row.vlan)}:{}),...(row.gatewayState==='configured'&&row.gateway.trim()?{gateway:row.gateway.trim()}:{})}));
         }
         function getSubnetBatchIssues(records) {
-            const issues=[],draft=subnetBatchDraft,vlans=new Set(appState.subnets.filter(subnetHasVlan).map(s=>JSON.stringify([s.parentId||'',Number(s.vlan)])));
+            const issues=[],draft=subnetBatchDraft;
             records.forEach((record,index)=>{
                 const add=(field,message)=>issues.push({index,field,message});
                 if(!record.name)add('name','Enter a subnet name.');
@@ -5195,12 +5165,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 if(pool&&range&&(range.start<pool.start||range.end>pool.end))add('cidr','This subnet is outside the selected quick-fill range.');
                 if(!['LAN','Management','VPN'].includes(record.purpose))add('purpose','Select LAN, Management or VPN.');
                 if(subnetHasVlan(record)){
-                    const key=JSON.stringify([record.parentId||'',record.vlan]);
                     if(!Number.isInteger(record.vlan)||record.vlan<1||record.vlan>4094)add('vlan','VLAN must be an integer from 1 to 4094.');
-                    else if(vlans.has(key))add('vlan','This VLAN is already used in this Address Block.');
-                    vlans.add(key);
-                    const catalogue=appState.vlans.find(v=>Number(v.vlanId)===record.vlan&&(v.parentId||'')===(record.parentId||''));
-                    if(catalogue&&catalogue.name!==record.name)add('vlan','This VLAN already has another catalogue name.');
                 }
                 if(!['configured','none','unknown'].includes(record.gatewayState))add('gatewayState','Select Gateway Configured, No Gateway or Not Yet Known.');
                 if(record.gatewayState==='configured'){
@@ -5386,15 +5351,6 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 showToast('Legacy VLAN ownership is unresolved. Reconcile VLAN ownership before deleting.', 'error');
                 return;
             }
-            const otherUsers = linked.length ? appState.subnets.filter(x =>
-                x.id !== subId && (!x.kind || x.kind === 'network') &&
-                Number(x.vlan) === Number(subnet.vlan) &&
-                (x.parentId || '__unassigned__') === domain
-            ) : [];
-            if (otherUsers.length) {
-                showToast('This VLAN is shared by another subnet in the same block. Reassign it before deleting.', 'error');
-                return;
-            }
             const block = appState.subnets.find(x => x.id === subnet.parentId);
             const deviceRows = deps.devices.map(d => renderInterfaceTemplate("devices/device-rows-3",[escapeHtml(d.name),escapeHtml(d.primaryIp)])).join('');
             pendingSubnetDeletion = subnetDeletionSnapshot(subnet, deps, linked);
@@ -5480,8 +5436,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             const isNetwork = !subnet.kind || subnet.kind === 'network';
             const domain = subnet.parentId || '__unassigned__';
             const linked = isNetwork&&subnetHasVlan(subnet) ? appState.vlans.filter(v => Number(v.vlanId) === Number(subnet.vlan) && (v.parentId || '__unassigned__') === domain) : [];
-            if (linked.length > 1 || (isNetwork && linked.length === 0 && appState.vlans.some(v => Number(v.vlanId) === Number(subnet.vlan) && !v.parentId)) ||
-                appState.subnets.some(s => subnetHasVlan(subnet)&&s.id !== subId && (!s.kind || s.kind === 'network') && Number(s.vlan) === Number(subnet.vlan) && (s.parentId || '__unassigned__') === domain)) {
+            if (linked.length > 1 || (isNetwork && linked.length === 0 && appState.vlans.some(v => Number(v.vlanId) === Number(subnet.vlan) && !v.parentId))) {
                 showToast('The VLAN assignment changed. Nothing was deleted. Review the subnet again.', 'error');
                 return;
             }
@@ -5509,7 +5464,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 showToast('Delete or reassign the linked subnet before deleting this VLAN.', 'error');
                 return;
             }
-            if (confirm('Delete this VLAN?')) {
+            if (confirm('Delete this VLAN? Ports using it as their main VLAN will lose all VLAN assignments. Other ports will lose only this tagged VLAN.')) {
                 const before = JSON.stringify(appState),ownsAction=captureModalOpening();
                 appState.vlans = appState.vlans.filter(v => v.id !== vId);
                 if (!ipamPersistenceBridge || !await ipamPersistenceBridge.saveSubnet(before, 'VLAN deleted.', undefined, {reportInForm:false,ownsAction})) {
@@ -6938,7 +6893,7 @@ function openIpModal(ip) {
                 ?.insertAdjacentHTML('afterbegin', section('Needs Attention', 'fa-list-check', documentation, true,
                     'Review these documentation gaps. Optional details remain optional.', true));
             document.querySelector('#device-details-panel-network')
-                ?.insertAdjacentHTML('beforeend',networkInterfaceDetails(d));
+                ?.insertAdjacentHTML('beforeend',networkInterfaceDetails(d)+connections.details({device:d.id}));
             document.querySelector('#device-details-panel-hardware')?.insertAdjacentHTML('beforeend',devicePortGroupDetails(d));
             window.caffootEquipmentPreview.install(document.querySelector('.device-details-dialog'),()=>
                 withPortFace(equipmentDescriptor(d.type,d.isVirtual||d.type==='Server - Virtual',key=>d[key],
@@ -9307,6 +9262,11 @@ function openIpModal(ip) {
             return hidden;
         }
         function getDetailFieldsForDeviceType(type,virtual=false,values={}) {
+            const fields=profileDetailFields(type,virtual,values);
+            return !virtual&&connections.powerTypes.includes(type)&&!fields.includes('powerInputCount')
+                ? [...fields,'powerInputCount']:fields;
+        }
+        function profileDetailFields(type,virtual,values) {
             const profile=Object.hasOwn(deviceTypeProfiles,type)?deviceTypeProfiles[type]:null;
             const group=type==='IP Camera'?'camera':type==='IP Phone'?'ipPhone':deviceTypeDetailGroups[String(type||'').toLowerCase().trim()];
             const hidden=inactiveDeviceFields(type,values,virtual);
@@ -11709,6 +11669,7 @@ function openIpModal(ip) {
             installNetworkEditor(tabbedDeviceForm, device, draft, isDuplicate ? draft.duplicatedFrom : null);
             installVirtualDriveEditor(tabbedDeviceForm, device, draft, isDuplicate ? draft.duplicatedFrom : null);
             installDeviceDesignationEditor(tabbedDeviceForm,device,draft);
+            connections.install(tabbedDeviceForm,device,isDuplicate?null:draft?.connectionDraft);
             document.getElementById('dev-location')?.addEventListener('change',()=>{tabbedDeviceForm.dataset.locationManuallyOverridden='true';});
             if(draft?.rackId)defaultDeviceLocationFromRack(draft.rackId);
             const deviceTypeSelectElement=document.getElementById('dev-type');
@@ -11960,7 +11921,7 @@ function openIpModal(ip) {
                 '<div class="device-port-body">'+contents+'<p data-port-feedback hidden tabindex="-1"></p></div>'+
                 '<footer class="device-review-footer">'+editorButton('Cancel','cancel','prompt')+
                 '<button type="button" class="btn btn-primary" data-prompt-edit="apply">'+escapeHtml(action)+'</button></footer>';
-            form.closest('.device-editor-dialog').append(dialog);
+            (form.closest('.device-editor-dialog,#modal-content')||document.body).append(dialog);
             dialog.addEventListener('keydown',event=>{
                 if(['Escape','Tab'].includes(event.key))event.stopPropagation();
             });
@@ -12000,8 +11961,18 @@ function openIpModal(ip) {
                     }}],{id:'device-port-field-error',className:'device-editor-field-error'});
                     return;
                 }
-                submit(dialog,task);
-                dialog.close();
+                const result=submit(dialog,task);
+                if(!result?.then){dialog.close();return;}
+                const apply=dialog.querySelector('[data-prompt-edit="apply"]');
+                apply.disabled=true;
+                result.then(()=>dialog.close()).catch(exception=>{
+                    apply.disabled=false;
+                    const message=dialog.querySelector('[data-port-feedback]');
+                    message.hidden=false;
+                    message.textContent=exception.message;
+                    message.setAttribute('role','alert');
+                    message.focus();
+                });
             });
             dialog.showModal();
             dialog.querySelector('input,select,[data-prompt-edit="cancel"]')?.focus();
@@ -12157,7 +12128,10 @@ function openIpModal(ip) {
                     }
                     return updates;
                 }
+                const connectionsEditor=form.connectionPorts?.(numbers);
                 function checkPorts(root,action){
+                    const problem=action!=='reset'&&connectionsEditor?.validate(root);
+                    if(problem)return problem;
                     const updates=changes(root,action);
                     const field=root.querySelector('[data-pick="portType"]');
                     if('portType' in updates&&numbers.some(n=>linked(n)&&
@@ -12168,11 +12142,12 @@ function openIpModal(ip) {
                         return {field,message:'Review the linked interface in Hardware before editing this port.'};
                 }
                 const prompt=portPrompt(form,trigger,'Edit Selected Ports','<p class="device-port-notice">Ports '+numberedList(numbers)+' · '+numbers.length+' selected</p>'+
-                    content+'<p>A blank field keeps mixed values. Reset to remove exceptions. No speed or link is inferred.</p>'+
+                    content+(connectionsEditor?.body||'')+'<p>A blank field keeps mixed values. Reset to remove exceptions. No speed or link is inferred.</p>'+
                     editorButton('Reset Selected Ports','reset','prompt'),'Apply To Draft',(root,action)=>{
                     const updates=changes(root,action);
-                    if(!Object.keys(updates).length)return;
                     function applyChanges(){
+                        if(action!=='reset')connectionsEditor?.apply(root);
+                        if(!Object.keys(updates).length)return;
                         const overrides=(patch.overrides||={}).network||={};
                         for(const n of numbers)Object.assign(overrides[n]||={},updates);
                         render();
@@ -12191,6 +12166,7 @@ function openIpModal(ip) {
                     }
                     applyChanges();
                 },checkPorts);
+                connectionsEditor?.bind(prompt);
                 prompt.addEventListener('click',event=>{
                     const key=event.target.dataset.choice;
                     if(!key)return;
@@ -12250,6 +12226,7 @@ function openIpModal(ip) {
                 return '<div class="device-port-actions"><span>'+escapeHtml(group?
                     (bound?'Ports '+numberedList(list):'Quantity Only'):(n?portText(n,id):'Unmapped'))+'</span>'+
                     (group||!n?editorButton(group?'Use Selected Ports':'Assign Port','map','port'):editorButton('Edit Port','edit','port'))+
+                    (group&&bound&&connections.rights.IPAM?editorButton('VLAN Membership','membership','port'):'')+
                     (!group&&linkedConflict(row,n)?
                         editorButton('Use Port Specification','resolve','port'):'')+
                     (bound?editorButton(group?'Remove Membership':'Unmap Port','unmap','port'):'')+'</div>'+
@@ -12287,6 +12264,7 @@ function openIpModal(ip) {
                         });
                     return;
                 }
+                if(action==='membership'&&group)return edit(members(row.id),trigger);
                 if(action==='edit')return edit([binding(row.id)],trigger);
                 if(group){
                     const numbers=action==='unmap'?[]:selection();
@@ -13258,6 +13236,7 @@ function openIpModal(ip) {
                 activeDeviceTab: form.dataset.activeDeviceTab || 'general',
                 modelDraft:form.modelDraft?.(),
                 networkingDraft: form.networkingDraft?.(),
+                connectionDraft: form.connectionDraft?.(),
                 wanChoices: form.wanChoices?.(),
                 ...form.networkAddressPresentation?.(),
                 virtualDrivesDraft: form.virtualDrivesDraft?.(),
@@ -14332,7 +14311,7 @@ function openIpModal(ip) {
                 portField.style.display=isPatch?'':'none';
                 portSelect.disabled=!isPatch;
                 portSelect.required=isPatch;
-                const isVerticalPdu=typeSelect.value==='pdu_vertical';
+                const isVerticalPdu=['pdu_vertical','pdu_horizontal'].includes(typeSelect.value);
                 outletField.style.display=isVerticalPdu?'':'none';
                 outletInput.disabled=!isVerticalPdu;
                 const h=Number(heightInput.value);
@@ -14371,6 +14350,7 @@ function openIpModal(ip) {
                 refreshAccessoryOptions();
             });
             refreshAccessoryOptions();
+            connections.install(form,existing||{id:''},null,true);
             rememberForm(form);
             form.addEventListener('submit',async event=>{
                 event.preventDefault();
@@ -14379,7 +14359,7 @@ function openIpModal(ip) {
                     'Choose an available Start U before saving this accessory.',startSelect,[faceSelect,heightInput,sideSelect,typeSelect]);
                 const data=new FormData(event.currentTarget);
                 const candidate={id:existing?.id||('acc-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)),rackId,type:rackShelfReturnContext?'shelf':String(data.get('type')),name:String(data.get('name')).trim(),face:String(data.get('face')),startU:Number(data.get('startU')),heightU:Number(data.get('heightU')),side:rackAccessoryTypeDefinitions[String(data.get('type'))]?.vertical?String(data.get('side')):null,portCount:String(data.get('type'))==='patch'?Number(data.get('portCount')):null};
-                if(candidate.type==='pdu_vertical'&&outletInput.value!==''){
+                if(['pdu_vertical','pdu_horizontal'].includes(candidate.type)&&outletInput.value!==''){
                     const count=Number(outletInput.value);
                     if(!Number.isSafeInteger(count)||count<1)return showRackFormFeedback(form,
                         'Enter a positive whole number of power outlets, or leave it blank.',outletInput);
@@ -14399,7 +14379,7 @@ function openIpModal(ip) {
                 controls.forEach(control=>control.disabled=true);
                 let saved,saveError;
                 try {
-                    saved=await rackPersistenceBridge.saveAccessory(candidate.id,candidate,message=>{saveError=message;},reviewedAccessory,before,ownsAction);
+                    saved=await rackPersistenceBridge.saveAccessory(candidate.id,candidate,message=>{saveError=message;},reviewedAccessory,before,ownsAction,form.connectionPayload?.(candidate.id));
                 } finally {
                     delete form.dataset.saving;
                     controls.forEach(control=>control.disabled=false);
@@ -15320,6 +15300,8 @@ void (async () => {
     advancedInventory = state.batch1 || {};
     staleHoneypotAddresses.clear();
     deviceRevisions = state.deviceRevisions || {};
+    connections.update(state.connections,permissions,editPermissions,deviceRevisions,postInventory,refreshCentralInventory);
+    connections.rackIds=new Map((state.devices||[]).map(row=>[row.id,row.rackId]));
     deviceSuppliers = state.deviceSuppliers || {};
     deviceDocumentationReasons = state.deviceDocumentationReasons || {};
     equipmentLifecycle = state.equipmentLifecycle || null;
@@ -16336,6 +16318,11 @@ void (async () => {
       const designations = form?.honeypotEdits?.();
       if (designations?.length) payload.honeypotEdits = designations;
       const stockRegistration=!deviceId&&form?.stockRegistration;
+      const changes=form.connectionPayload?.(record.id);
+      if(changes&&stockRegistration)throw Error('Register this Device before adding connections.');
+      if(changes)payload.connections=changes;
+      if(previous&&!await connections.reviewMove({device:deviceId},connections.rackIds.get(deviceId),record.rackId,form))return false;
+      if(!ownsForm())return false;
       if (deviceId && form?.lifecycleChanges) {
         const changes=form.lifecycleChanges();
         if (Object.keys(changes).length) payload.lifecycle=changes;
@@ -16981,6 +16968,7 @@ void (async () => {
       const record=appState.devices.find(device=>device.id===deviceId);
       if (!record) { onError('Device no longer exists.'); return false; }
       const reviewedRevision=deviceRevisions[deviceId];
+      if(!await connections.reviewMove({device:deviceId},connections.rackIds.get(deviceId),record.rackId,document.activeElement)||!ownsPlacement())return false;
       pendingSave=true;
       let grant=null,writeStarted=false;
       try {
@@ -17013,8 +17001,12 @@ void (async () => {
     async save(rackId, record, locationReview, onError, beforeJson, ownsAction) {
       return this.persist('racks',rackId,record,locationReview,onError,beforeJson,ownsAction);
     },
-    async saveAccessory(accessoryId,record,onError,expectedRecord,beforeJson,ownsAction) {
-      return this.persist('rackAccessories',accessoryId,record,{expectedRecord},onError,beforeJson,ownsAction);
+    async saveAccessory(accessoryId,record,onError,expectedRecord,beforeJson,ownsAction,connectionsDraft) {
+      if(record&&expectedRecord&&!await connections.reviewMove({accessory:accessoryId},expectedRecord.rackId,record.rackId,document.activeElement)){
+        appState=JSON.parse(beforeJson);
+        return false;
+      }
+      return this.persist('rackAccessories',accessoryId,record,{expectedRecord,connections:connectionsDraft},onError,beforeJson,ownsAction);
     },
     async persist(collection,recordId,record,locationReview,onError = message=>showToast(message,'error'),beforeJson,ownsAction) {
       const optimisticState=appState;

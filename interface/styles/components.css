@@ -1113,11 +1113,11 @@ html.dark .device-editor-dialog .device-line-icon {color:#ffb77d}
 .device-port-prompt header span {display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:10px;background:var(--navy2)}
 .device-port-prompt header span .device-line-icon {width:23px;height:23px;color:#ffb77d}
 .device-port-prompt #device-port-prompt-title {font-size:21px;line-height:1.15;font-weight:750;letter-spacing:-.55px;margin:0}
-#modal-container #modal-content .device-port-prompt .device-review-close {
+.device-port-prompt .device-review-close, #modal-container #modal-content .device-port-prompt .device-review-close {
     display:grid;place-items:center;width:40px;height:40px;padding:0;margin-left:auto;flex:none;
     border-radius:10px;background:var(--navy);
 }
-#modal-content .device-port-prompt .device-review-close .device-line-icon {color:white}
+.device-port-prompt .device-review-close .device-line-icon {color:white}
 #modal-container #modal-content .device-port-prompt .device-review-close:hover {background:#30465c}
 .device-port-body {padding:18px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;background:var(--canvas)}
 .device-port-body p {margin:10px 0;color:var(--muted);font-size:13px;line-height:1.55;overflow-wrap:anywhere}
@@ -1152,7 +1152,7 @@ html.dark .device-editor-dialog .device-line-icon {color:#ffb77d}
 @media(max-width:700px) {
     .device-port-prompt {border-radius:13px}
     #modal-container #modal-content .device-port-prompt .device-review-headline {padding:8px 14px;gap:10px}
-    #modal-container #modal-content .device-port-prompt .device-review-close {width:44px;height:44px}
+    .device-port-prompt .device-review-close, #modal-container #modal-content .device-port-prompt .device-review-close {width:44px;height:44px}
     .device-port-prompt header span {width:32px;height:32px}
     .device-port-prompt #device-port-prompt-title {font-size:16px}
     .device-port-body {padding:12px}
@@ -1162,3 +1162,28 @@ html.dark .device-editor-dialog .device-line-icon {color:#ffb77d}
 }
 @media(max-width:375px) {.device-port-body {padding:9px}}
 @media(max-width:364px) {.device-port-prompt header span {display:none}}
+
+/* Connections reuse the compact editor and its theme controls. */
+.connection-grid,.connection-actions,.connection-line {
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;
+}
+.connection-grid > * {flex:1 1 180px;min-width:0}
+.connection-card {padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--white);color:var(--ink);overflow-wrap:anywhere}
+.connection-card h4,.device-port-body h4 {font-size:15px;font-weight:700;margin:12px 0 6px}
+.connection-line {justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.connection-line > span {flex:1 1 174px;min-width:0}
+.connection-line > label {flex:1 1 165px}
+.connection-grid[hidden],.connection-card[hidden],.device-port-body [hidden],[data-members] [hidden] {display:none!important}
+.device-port-body label.connection-check {display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
+.device-port-body .connection-check input {width:20px;min-height:20px;flex:none}
+.device-port-body textarea,.connection-card input,[data-members] :is(input,select) {
+    width:100%;padding:10px;border-radius:8px;border:1px solid var(--theme-control-border);
+    color:var(--ink);background:var(--theme-control);font:inherit;
+}
+.connection-card .btn,.connection-actions .btn {white-space:normal;min-height:42px}
+.connection-card .connection-line:last-child {border-bottom:0}
+[data-members] summary {cursor:pointer;padding:6px 0}
+[data-members] label {display:grid;gap:5px}
+.device-port-prompt .device-review-footer {display:flex;justify-content:flex-end;gap:10px;padding:12px;flex:none}
+.device-port-prompt .device-review-headline {display:flex;align-items:center;gap:12px;padding:12px 18px;flex:none}
+.device-port-prompt .device-review-close {margin-left:auto}

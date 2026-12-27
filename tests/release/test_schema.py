@@ -110,7 +110,12 @@ class SchemaTests(unittest.TestCase):
         other_before=other_tables()
         markers=db.execute('SELECT * FROM schema_migrations ORDER BY version').fetchall()
         initialise_database(db)
-        self.assertEqual(other_tables(),other_before)
+        from backend.infrastructure_schema import TABLES
+        other_after = other_tables()
+        self.assertEqual(set(other_after) - set(other_before), set(TABLES))
+        for table in TABLES:
+            self.assertEqual(other_after.pop(table)[1], [])
+        self.assertEqual(other_after, other_before)
         self.assertEqual(db.execute('SELECT * FROM schema_migrations WHERE version<38 ORDER BY version').fetchall(),markers)
         rows=db.execute("SELECT * FROM device_edit_reservations ORDER BY device_id").fetchall()
         self.assertEqual([row[:4] for row in rows],[('a',5,2000000000,2),('b',5,0,3)])
