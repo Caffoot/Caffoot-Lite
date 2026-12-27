@@ -1010,3 +1010,33 @@ html:not(.dark) :is(#device-form-panel-general, #device-form-panel-hardware) .de
         height:min(820px,calc(100dvh - 14px));max-height:calc(100dvh - 14px);
     }
 }
+
+/* Approved Device artwork stays clear of the independently scrolling form and footer. */
+.device-review-dialog:has(.equipment-preview) {position:relative}
+.equipment-preview {flex:none;min-width:0;color:var(--ink);font-size:13px;text-align:center}
+.equipment-preview :is(.equipment-caption,[role=status]):not(:empty) {padding:5px 16px 0;overflow-wrap:anywhere}
+.equipment-face {display:flex;align-items:center;justify-content:center;min-width:0;line-height:0;pointer-events:none}
+.equipment-face svg {display:block;flex:none;max-width:none;max-height:none;overflow:visible;filter:drop-shadow(0 3px 3px #142b4324)}
+.equipment-face [fillOpacity] {fill-opacity:.06}
+.equipment-face.wide {margin-top:12px}
+.equipment-preview.vertical .equipment-face {position:absolute;left:23px;top:170px;bottom:104px;overflow:clip}
+.equipment-face.compact {margin:9px 0 0 25px;width:98px;height:70px;border-radius:10px;background:#e7edf3;overflow:clip;color:#142b43}
+html.dark .equipment-face.compact {background:#ccd7e2}
+.equipment-preview:has(.compact)::after {content:"";position:absolute;left:139px;right:25px;margin-top:-35px;height:1px;background:var(--line)}
+.equipment-face[role=group] {pointer-events:auto;user-select:none}
+.equipment-face[role=group] svg {filter:none}
+.equipment-face [data-endpoint] {cursor:pointer;outline:0}
+.equipment-face [data-endpoint] text {font-weight:700}
+.equipment-face .hit {fill:transparent;pointer-events:all}
+.equipment-face [data-endpoint]:hover .documented-port-face {stroke:#fff;stroke-width:2.3}
+.equipment-face [aria-checked=true] .documented-port-face {fill:#ff841f;stroke:#fff;stroke-width:1.3}
+.equipment-face [aria-checked=true] text {fill:#ffc589}
+.equipment-face [aria-checked=true] .hit {stroke:#ffb77d;stroke-width:2}
+.equipment-face [data-endpoint]:focus-visible .hit {stroke:#b7dcff;stroke-width:3}
+.equipment-face [data-endpoint]:focus-visible .documented-port-face {stroke:#9dc9ff;stroke-width:3.5}
+.equipment-preview.mobile .equipment-face {max-height:310px;overflow:auto;align-items:flex-start;justify-content:flex-start;margin:14px 0 0}
+.equipment-preview.mobile svg {margin-inline:auto}
+@media(max-height:840px) {
+    .equipment-face.compact {height:59px;width:84px;margin-top:6px}
+    .equipment-preview:has(.compact)::after {left:125px;margin-top:-29px}
+}

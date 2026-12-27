@@ -219,6 +219,33 @@ async function checkNativeDevices({page}) {
   await page.keyboard.press('Escape');
   await page.locator('#modal-container').waitFor({state:'hidden'});
   assert.ok(await opener.evaluate(button=>button===document.activeElement));
+  await page.evaluate(()=>openDeviceModal());
+  await page.locator('#dev-type').selectOption('Switch');
+  await page.locator('#dev-mount-type').selectOption('Rack Mounted');
+  await page.locator('#device-form-tab-hardware').click();
+  await page.selectOption('#dev-manufacturer-select',{label:'Ubiquiti'},{force:true});
+  await page.selectOption('#dev-model-select',{label:'USW-24-POE'},{force:true});
+  const ports=page.locator('#device-detail-port-count');
+  await ports.fill('26');
+  await page.locator('.equipment-face svg[data-layout="Documented"] [data-endpoint="26"]').waitFor();
+  assert.equal(await page.locator('.equipment-face [data-art-connector="rj45"]').count(),24);
+  const first=page.locator('[data-endpoint="1"]');
+  await first.press('Space');
+  await first.press('Shift+ArrowRight');
+  assert.equal(await page.locator('[data-endpoint][aria-checked=true]').count(),2);
+  await page.keyboard.press('End');
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.endpoint),'26');
+  await ports.fill('7');
+  await page.waitForFunction(()=>document.querySelectorAll('[data-endpoint]').length===7);
+  assert.equal(await page.locator('.equipment-face svg').getAttribute('data-layout'),'Schematic');
+  await page.setViewportSize({width:320,height:844});
+  await page.locator('.equipment-preview.mobile').waitFor();
+  const hit=await first.locator('.hit').boundingBox();
+  assert.ok(Math.min(hit.width,hit.height)>=44);
+  await general.click();
+  await page.locator('.equipment-preview').waitFor({state:'detached'});
+  await page.evaluate(()=>closeModal(true));
+  await page.setViewportSize({width:1440,height:950});
 }
 
 // Check fresh defaults without modifying saved inventory or the user's deliberate selection.

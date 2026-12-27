@@ -6797,6 +6797,43 @@ function openIpModal(ip) {
             document.getElementById('modal-container').classList.add('device-review-overlay');
             document.getElementById('modal-content').classList.add('device-review-container');
         }
+        // Keep credentials, assignment details and addresses outside the renderer.
+        function equipmentDescriptor(type,virtual,readValue,detail,unmapped){
+            if(!type&&!virtual)return null;
+            const builtIn=Object.hasOwn(deviceHardwarePolicy.placements,type)||Object.hasOwn(deviceTypeProfiles,type);
+            const key=virtual?'Virtual Machine':!builtIn?'Custom':
+                ({'IP Phone':'__caffoot_builtin_ip_phone__','IP Camera':'__caffoot_builtin_ip_camera__'})[type]||type;
+            const name=virtual?'Virtual Machine':builtIn?publicDeviceTypeName(type):'Custom';
+            const mount=readValue('mountType');
+            const descriptor={key,type:name,mountType:mount==='Tower / Floor Standing'?'Floor Standing':mount,
+                rackUHeight:Number(readValue('rackUHeight'))||0,isVirtual:virtual,pduMountingOrientation:readValue('pduMountingOrientation'),
+                face:readValue('face'),unmapped};
+            const maker=readValue('manufacturer'),model=readValue('model');
+            if(['Ubiquiti','Lenovo'].includes(maker)&&model){
+                const origins=new Map();
+                getVisibleBuiltInHardwareSuggestions(origins);
+                const identity=origins.get([model,maker,type].map(text=>text.toLowerCase()).join('|'));
+                if(identity===JSON.stringify([type,maker,model]))Object.assign(descriptor,{manufacturer:maker,model});
+            }
+            for(const id of ['portCount','powerOutlets','pduOutletCount','poeChannelCount','powerInputCount',
+                'driveBayCount','installedDriveCount','driveCount']){
+                const raw=detail(id);
+                descriptor[id]=/^\d+$/.test(raw)&&Number.isSafeInteger(Number(raw))?Number(raw):
+                    raw&&['installedDriveCount','driveCount'].includes(id)?Number.MAX_SAFE_INTEGER:0;
+            }
+            for(const id of ['ipPhoneType','printerType','scannerType','cameraType'])descriptor[id]=detail(id);
+            descriptor.cameraType=descriptor.cameraType?.replace(' Camera','');
+            return descriptor;
+        }
+
+        function draftEquipmentDescriptor(form) {
+            const ids={mountType:'mount-type',rackUHeight:'rack-height',face:'rack-face',pduMountingOrientation:'pdu-orientation'};
+            const readValue=key=>form.querySelector('#dev-'+(ids[key]||key))?.value;
+            const detail=key=>form.querySelector('[data-device-detail-field="'+key+'"]')?.value;
+            return equipmentDescriptor(readValue('type'),isVirtualDeviceForm(),readValue,detail,
+                !!recordedNetwork(form.dataset.deviceId).portGroups?.length);
+        }
+
         function openDeviceDetailView(deviceId) {
             const d = appState.devices.find(device => String(device.id) === String(deviceId));
             if (!d) return showToast('Device not found.', 'error');
@@ -6888,6 +6925,9 @@ function openIpModal(ip) {
             document.querySelector('#device-details-panel-network')
                 ?.insertAdjacentHTML('beforeend',networkInterfaceDetails(d));
             document.querySelector('#device-details-panel-hardware')?.insertAdjacentHTML('beforeend',devicePortGroupDetails(d));
+            window.caffootEquipmentPreview.install(document.querySelector('.device-details-dialog'),()=>
+                equipmentDescriptor(d.type,d.isVirtual||d.type==='Server - Virtual',key=>d[key],
+                    key=>deviceDetails[key]??d[key],!!recordedNetwork(d.id).portGroups?.length));
             const lifecycle=lifecycleDeviceDates.get(d.id);
             if(lifecycle){
                 document.querySelector('#device-details-panel-hardware .device-review-panel')
@@ -11194,6 +11234,7 @@ function openIpModal(ip) {
                 const body=form.closest('.device-review-body');
                 if(body)body.scrollTop=0;
                 form.dataset.activeDeviceTab = id;
+                form.closest('.device-editor-dialog')?.refreshEquipmentPreview?.();
                 form.closest('.device-editor-dialog')?.classList.toggle('device-editor-notes',id==='notes');
                 labels.forEach(([key]) => {
                     const selected = key === id;
@@ -11438,6 +11479,8 @@ function openIpModal(ip) {
             updateDeviceRackLimits();
             updateDeviceMountChoices();
             updateVirtualHardwareFieldVisibility();
+            window.caffootEquipmentPreview.install(tabbedDeviceForm.closest('.device-editor-dialog'),
+                ()=>draftEquipmentDescriptor(tabbedDeviceForm),tabbedDeviceForm);
             const lifecycle=device&&lifecycleDeviceDates.get(device.id);
             if(lifecycle)window.caffootLifecycle.bindEditor(tabbedDeviceForm,lifecycle,
                 equipmentLifecycle.today,device.type,window.nextSessionIsAdmin===true,draft?.lifecycle);

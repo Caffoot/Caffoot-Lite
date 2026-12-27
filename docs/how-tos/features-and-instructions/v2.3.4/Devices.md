@@ -449,6 +449,12 @@ On a physical Device, open **Hardware → Individual Network Cards & Ports (Opti
 
 *Record a static WAN address under the connection it belongs to.*
 
+## Read The Equipment Drawing
+
+Check **Device Type**, **Mount Type** and the recorded quantities before using the drawing. A rack switch and a desktop switch can have the same number of ports. Changing the quantity updates the draft drawing without moving the device. A generic enclosure means the available details do not establish a more specific shape. The number of bays shows capacity. Check the installed drives separately.
+
+Open **Hardware** to select a numbered socket. Click it or focus it and press Space. Use the arrow keys, Home or End to move. Hold Shift to extend a network selection, or use Ctrl or Command to pick separate ports. On a phone, scroll the drawing sideways and tap the ports. Selecting a socket does not connect a cable or change a power feed. Verify physical labels on the equipment before relying on the numbering.
+
 ## View An Existing Device
 
 The **Details** action opens the read-only Device view. Opening and viewing a Device **does not reserve it for editing**.
