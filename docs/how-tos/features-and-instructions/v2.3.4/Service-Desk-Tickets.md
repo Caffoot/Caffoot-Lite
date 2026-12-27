@@ -289,9 +289,9 @@ If no authorised equipment is available, **Create Ticket** defaults to **General
 
 ## Review And Correct Ticket Details
 
-The ticket number and subject form the primary heading. **Device / Asset** appears prominently beneath it using the linked equipment’s existing display name. Requester, status and priority follow in smaller text. This header stays visible across **Overview**, **Updates** and **History**, with long equipment names wrapping in both themes and on narrow screens. The **Equipment & Requester** panel remains in Overview.
+The ticket number and subject stay at the top. On **Updates** and **History**, look below them for the equipment name or **General IT Request**, followed by the requester, status and priority. On **Overview**, the panels show these details without repeating the summary at the top.
 
-1. Open a ticket. **Overview** shows its status, category, priority, technician, linked equipment, requester and original problem.
+1. Open a ticket. On **Overview**, check **Created By** in **Ticket Information**. Compare it with **Requester** under **Equipment & Requester** or **General IT Request**. Read the original problem or request before changing anything.
 2. With **Service Desk Edit**, choose the pencil **Edit** button to the right of **Ticket Category** or **Priority** in **Ticket Information**. The saved value appears below its heading. Select an available category or **Low**, **Medium** or **High**.
 3. Choose **Save** to record the correction in **History**. **Cancel** leaves the saved classification in place. Changing a software ticket to a category where its software selection does not apply clears the current **Affected Software** field. The original category and software label remain in the attributed history.
 4. Open **Updates** for the conversation and **History** for attributed changes. If you have a valid ordinary IT update in progress, **Save & Close Window** saves it before closing. With no pending update, **Close Window** closes the window. The header close button or Escape asks whether to keep or discard changed entries. None of these actions changes the ticket status.
