@@ -1283,6 +1283,45 @@ async function checkConnectedInstallation({page,context,address}) {
   assert.match(await preview.innerText(),/Outlet 1 · No connection recorded/);
   await page.keyboard.press('Escape');
   await page.locator('#modal-container').waitFor({state:'hidden'});
+
+  // The label can wrap. Keep Add Socket level with the input and the feedback below both.
+  await page.evaluate(()=>openDeviceModal('visual-device-3'));
+  await page.locator('#device-form-tab-networking').click();
+  const dialog=page.locator('.device-port-prompt[open]');
+  const field=dialog.locator('[data-input="socket"]'),add=dialog.locator('[data-connect="inline"]');
+  const viewport=page.viewportSize();
+  for(const action of ['network','power:0']){
+    const trigger=page.locator('[data-connect="'+action+'"]');
+    await trigger.click();
+    if(action==='network')await dialog.locator('[data-local] [data-input="label"]').fill('LAN');
+    await dialog.locator('[data-input="mode"]').selectOption('wall');
+    await dialog.locator('[data-input="location"]').selectOption('Office');
+    await field.focus();
+    await page.keyboard.press('Tab');
+    assert.ok(await add.evaluate(el=>el===document.activeElement));
+    await add.press('Enter');
+    assert.ok(await field.evaluate(el=>el===document.activeElement));
+    for(const width of [viewport.width,320]){
+      await page.setViewportSize({width,height:viewport.height});
+      if(width===320)await dialog.locator('[data-prompt-edit="apply"]').click();
+      const input=await field.boundingBox(),button=await add.boundingBox();
+      const below=button.y>=input.y+input.height;
+      if(width===viewport.width)assert.ok(!below);
+      if(!below)assert.ok(Math.abs(button.y+button.height-input.y-input.height)<1,action);
+      assert.ok(await dialog.locator('.device-port-body').evaluate(el=>el.scrollWidth<=el.clientWidth));
+      if(width===320){
+        const message=dialog.locator('[role="alert"]');
+        assert.match(await message.innerText(),/Choose a saved socket/);
+        assert.ok((await message.boundingBox()).y>=button.y+button.height);
+      }
+    }
+    await page.setViewportSize(viewport);
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({state:'hidden'});
+    await page.waitForFunction(task=>document.activeElement?.dataset.connect===task,action);
+  }
+  await page.keyboard.press('Escape');
+  await page.locator('#modal-container').waitFor({state:'hidden'});
   assert.deepEqual((await state(page)).connections,before.connections);
 }
 

@@ -1173,7 +1173,9 @@ html.dark .device-editor-dialog .device-line-icon {color:#ffb77d}
 .connection-card h4,.device-port-body h4 {font-size:15px;font-weight:700;margin:12px 0 6px}
 .connection-line {justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .connection-line > span {flex:1 1 174px;min-width:0}
-.connection-line > label {flex:1 1 165px}
+.connection-line > label:not([hidden]) {flex:1 1 165px;margin:0}
+.connection-line:has(> label),.connection-actions:has(> label) {align-items:flex-end}
+.connection-line > [data-validation-message] {order:1;flex-basis:100%}
 .connection-grid[hidden],.connection-card[hidden],.device-port-body [hidden],[data-members] [hidden] {display:none!important}
 .device-port-body label.connection-check {display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
 .device-port-body .connection-check input {width:20px;min-height:20px;flex:none}
@@ -1181,7 +1183,7 @@ html.dark .device-editor-dialog .device-line-icon {color:#ffb77d}
     width:100%;padding:10px;border-radius:8px;border:1px solid var(--theme-control-border);
     color:var(--ink);background:var(--theme-control);font:inherit;
 }
-.connection-card .btn,.connection-actions .btn {white-space:normal;min-height:42px}
+.connection-card .btn,.connection-actions .btn,[data-wall] .btn {white-space:normal;min-height:42px}
 .connection-card .connection-line:last-child {border-bottom:0}
 [data-members] summary {cursor:pointer;padding:6px 0}
 [data-members] label {display:grid;gap:5px}
