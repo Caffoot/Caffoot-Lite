@@ -23,6 +23,10 @@ Collect known work details before starting. Do not enter passwords, recovery cod
 
 ## Find A Staff Member
 
+![Staff Members showing View Details and Edit on a phone in dark mode.](screenshots/staff-directory-actions-mobile-dark.png)
+
+*Use View Details to check the person. Edit is available to people with permission to change Staff records.*
+
 1. Expand **Staff** in the sidebar and choose **Staff Members**.
 2. Enter part of the person’s name or Department in **Find A Staff Member**. Administrators can also enter part of the linked sign-in username.
 3. Use **Staff Status** to choose **All Statuses**, **Active** or **Left Company**. Clear the search and check All Statuses if a person seems missing.

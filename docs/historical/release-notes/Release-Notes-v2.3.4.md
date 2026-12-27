@@ -4,6 +4,8 @@
 
 ## Changes
 
+- The [stock receipt](../../how-tos/features-and-instructions/v2.3.4/IT-Assets-Stock-Intake.md#record-the-first-receipt), readiness, preparation and correction forms align with their summaries. [Staff actions](../../how-tos/features-and-instructions/v2.3.4/Staff-Members.md#find-a-staff-member) sit together where space permits. Workspace cards reflow as the available width changes.
+
 - [Edit numbered network ports](../../how-tos/features-and-instructions/v2.3.4/Devices.md#edit-numbered-ports) and share a physical specification with named interfaces. [Record a WAN](../../how-tos/features-and-instructions/v2.3.4/Devices.md#record-a-wan-connection) using a known interface, port or locally documented service.
 
 - [Schema 39](../../technical-details/Database.md#numbered-device-ports--schema-39) protects stable Device port identities. Existing quantities and historical details remain unchanged on upgrade.

@@ -66,3 +66,8 @@ html.dark :is(#message.status.error,#recovery-message.status){background:#4c2d3a
 html.dark .form-side{--auth-danger:#fecdd3}
 .form-side .auth-field-error{color:var(--auth-danger);font-size:12px;font-weight:650}
 .form-side .field input[aria-invalid=true]{border-color:var(--auth-danger)}
+
+#auth-live-screen :is(.steps-head span,.welcome-item p,.inline-note) {color:#4e6981}
+html.dark #auth-live-screen :is(.steps-head span,.welcome-item p,.inline-note) {color:#c0cddd}
+#auth-live-screen #setup-qr {color:#38526b;background:#f6f9fb}
+#auth-live-screen #resume-hint {color:#38526b;background:#f2f7fa}

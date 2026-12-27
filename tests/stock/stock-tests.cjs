@@ -380,6 +380,16 @@ async function checkUnmarkedUnits(page,stock,recipient) {
 }
 
 async function checkStock({page, context, address, python, tmp}) {
+  async function checkStockEdges(id){
+    const edges=await page.evaluate(id=>{
+      const element=document.querySelector('#stock-'+id+'-form');
+      const parent=element.parentElement,style=getComputedStyle(parent);
+      const panel=parent.getBoundingClientRect(),form=element.getBoundingClientRect();
+      return [form.left-panel.left-parent.clientLeft-parseFloat(style.paddingLeft),
+        panel.left+parent.clientLeft+parent.clientWidth-parseFloat(style.paddingRight)-form.right];
+    },id);
+    assert.ok(edges.every(gap=>Math.abs(gap)<1),id+' form should align with both edges of its stock section '+edges);
+  }
   const stockFixture=(id,action,extra)=>({
     root:'#stock-'+id+'-form.aligned-record-form',required:'.stock-form-actions',
     role:'IT Assets editor',
@@ -454,6 +464,7 @@ async function checkStock({page, context, address, python, tmp}) {
   assert.equal(await page.locator('#stock-category option[value="Desktop"]').innerText(), 'Workstation PC');
   assert.ok(await page.locator('#stock-computer-fields').isVisible());
   await layout.measure(page,'stock-receive-new');
+  await checkStockEdges('receipt');
   await checkAlignedFields(page,[['#stock-memory','#stock-memory-unit'],['#stock-storage','#stock-storage-unit']],{
     boundary:[768,721,720]
   });
@@ -474,6 +485,7 @@ async function checkStock({page, context, address, python, tmp}) {
   assert.ok(await page.locator('#stock-computer-fields').isHidden());
   assert.ok(await page.locator('#stock-memory').isDisabled());
   await layout.measure(page,'stock-receive-existing');
+  await checkStockEdges('receipt');
   await form.locator('[data-stock-action="mode-new"]').click();
   await page.locator('#stock-category').selectOption('Mouse');
   assert.ok(await page.locator('#stock-computer-fields').isHidden());
@@ -641,6 +653,7 @@ async function checkStock({page, context, address, python, tmp}) {
   const preparation = page.locator('#stock-preparation-form');
   await preparation.waitFor();
   await layout.measure(page,'readiness');
+  await checkStockEdges('readiness');
   const heading = page.locator("#stock-item-details .section-heading");
   await heading.waitFor({state:'visible'});
   assert.deepEqual(await heading.evaluate(el => [getComputedStyle(el.querySelector('h2')).fontSize, getComputedStyle(el.querySelector('p')).fontSize, getComputedStyle(el).gap, getComputedStyle(el).marginBottom]), ['18px', '13px', '12px', '15px']);
@@ -648,6 +661,7 @@ async function checkStock({page, context, address, python, tmp}) {
   assert.equal(await preparation.evaluate(form => form.checkValidity()), false);
   await preparation.locator('[name="cleanedWorking"]').check();
   await layout.measure(page,'preparation');
+  await checkStockEdges('preparation');
   const prepared = page.waitForResponse(r => r.url() === address + '/api/it-assets/preparation' && r.request().method() === 'POST');
   await preparation.locator('[type="submit"]').click();
   assert.equal((await prepared).status(), 200);
@@ -691,6 +705,7 @@ async function checkStock({page, context, address, python, tmp}) {
   });
   assert.ok(await submit.isEnabled());
   await layout.measure(page,'preview');
+  await checkStockEdges('correction');
   assert.deepEqual(await stock(), data);
   const corrected = page.waitForResponse(r => r.url() === address + '/api/it-assets/corrections' && r.request().method() === 'POST');
   await submit.click();

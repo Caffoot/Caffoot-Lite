@@ -709,12 +709,13 @@ async function checkValidationAppearance(page, field, feedback, {light, name, ca
                     available:element.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight),
                     reserved:parseFloat(css.paddingRight)};
                 });
-                assert.ok(sample.native&&sample.image.includes('data:image/svg+xml,')&&sample.image.includes("d='m1 1 5 5 5-5'")&&sample.image.includes("stroke='#647b91'"),context+' inspected native chevron only');
+                const arrow=dark?'#8ea5bd':'#647b91';
+                assert.ok(sample.native&&sample.image.includes('data:image/svg+xml,')&&sample.image.includes("d='m1 1 5 5 5-5'")&&sample.image.includes("stroke='"+arrow+"'"),context+' inspected native chevron only');
                 assert.equal(sample.size,'12px 8px');assert.equal(sample.repeat,'no-repeat');
                 assert.ok(sample.position.includes('11px')&&sample.reserved>=23&&sample.textWidth<=sample.available+1,context+' arrow is outside the selected text');
                 assert.equal(sample.opacity,'1');assert.equal(sample.filter,'none');
                 assert.ok(sample.foreground.startsWith('rgb(')&&sample.background.startsWith('rgb('),context+' measured opaque text surface');
-                const textContrast=contrast(sample.foreground,sample.background),arrowContrast=contrast('rgb(100, 123, 145)',sample.background);
+                const textContrast=contrast(sample.foreground,sample.background),arrowContrast=contrast(dark?'rgb(142, 165, 189)':'rgb(100, 123, 145)',sample.background);
                 assert.ok(textContrast>=4.5,context+' manually measured native text contrast');
                 assert.ok(arrowContrast>=3,context+' native chevron contrast');
                 console.log(context+' axe incomplete, independently measured '+selector+': '+JSON.stringify({...sample,textContrast,arrowContrast}));

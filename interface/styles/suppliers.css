@@ -128,3 +128,13 @@ html.dark :is(#app,#modal-container) .supplier-live .device-status.issue-progres
     --field-row-gap: 17px;
 }
 .supplier-address-locality > #supplier-field-error { grid-column: 1 / -1; }
+
+#app .main .supplier-live .stock-card-stack {gap:12px}
+#app .main .supplier-live .staff-fields {gap:12px 16px}
+#app .main .supplier-live .card-padded {padding:14px 16px}
+#app .main .supplier-live .record-form-field label {font-weight:660;font-size:13px}
+#app .main .supplier-live .card-head {margin-bottom:12px}
+#app .main .supplier-live .stock-form-actions {margin-top:16px}
+#modal-content .equipment-supplier-field #supplier-equipment-choice-choices:not([hidden]) {
+    position:static;width:100%;margin-block:8px 0;border-color:var(--theme-control-border)
+}

@@ -274,3 +274,14 @@ body{font-size:14px}
         padding:13px 15px;min-height:0;
     }
 }
+
+#main-content :is(#staff-record-form,form.aligned-record-form) {max-width:1030px;margin-inline:auto}
+#app .main .db-slimrow strong {font-size:13px}
+#app .main :is(.db-slimrow,.db-muted,.db-metric small,.sub) {font-size:12px}
+#app .main :is(.stock-report-controls,.stock-form-actions,.racks-hub-bar) {gap:12px}
+#app .main :is(.rack-subtabs,.intelligence-pills) {margin:0 0 16px}
+#app .main :is(.intelligence-overview-box>span,.quality-caption,.rack-editor-field dt,.users-live .optional,
+    .my-equipment-detail-head .eyebrow,.formhint:not([role=alert])),#modal-container .ipam-hint,
+:is(#app,#modal-container) .users-management-modal :is(.optional,.danger-zone>p,.switch-row small) {color:var(--muted)}
+#modal-container .ipam-hint {font-size:12px}
+html:not(.dark) #app .main .rack-directory-item>.iconwrap.orange {color:var(--selection-edge)}
