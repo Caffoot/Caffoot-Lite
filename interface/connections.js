@@ -18,7 +18,7 @@ const connections = (() => {
     const control = (root,key) => root.querySelector('[data-input="'+key+'"]');
     const value = (root,key) => control(root,key)?.value.trim() || '';
     const error = (root,key,message) => ({field:control(root,key),message});
-    const owner = point => Object.hasOwn(point,'device') ? 'd:'+point.device : Object.hasOwn(point,'accessory') ? 'r:'+point.accessory : 's:'+JSON.stringify([point.location,point.kind,point.label]);
+    const owner = point => Object.hasOwn(point,'device') ? 'd:'+point.device : Object.hasOwn(point,'accessory') ? 'r:'+point.accessory : 's:'+JSON.stringify([point.location,point.kind,point.label,point.feed]);
     const same = (a,b) => owner(a)===owner(b) && a.kind===b.kind && a.number===b.number &&
         a.interface===b.interface && (a.label||'').toLowerCase()===(b.label||'').toLowerCase();
     const lookup = point => point.device ? appState.devices.find(row=>row.id===point.device)

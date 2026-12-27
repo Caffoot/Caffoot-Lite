@@ -12,13 +12,9 @@ const topology = (() => {
     const rank=row=>['UPS','PDU','Firewall','Router','Layer 3 Switch','Switch','Server - Physical'].indexOf(row.type);
     const option=(id,label,value)=>'<option value="'+html(id)+'"'+(id===value?' selected':'')+'>'+html(label)+'</option>';
     const compare=(a,b)=>String(a).localeCompare(String(b),'en-GB',{numeric:true});
-    const virtual=row=>row.isVirtual||['Server - Virtual','Virtual Machine'].includes(row.type);
     function graphic(row) {
-        const descriptor={type:row.type,isVirtual:virtual(row),mountType:row.mountType,rackUHeight:row.rackUHeight,
-            pduMountingOrientation:row.pduMountingOrientation};
-        for(const key of ['portCount','powerOutlets','pduOutletCount','poeChannelCount','cameraType','printerType','scannerType','ipPhoneType'])
-            descriptor[key]=row.typeDetails?.[key]??row[key];
-        return CaffootEquipmentGraphics.svg(descriptor)?descriptor:null;
+        const descriptor=savedEquipmentDescriptor(row);
+        return descriptor&&window.caffootEquipmentPreview.drawing(descriptor,false).svg;
     }
     function placement(row) {
         const housing=rack(row);
@@ -63,14 +59,14 @@ const topology = (() => {
         for(const row of appState.rackAccessories){
             const position=placement(row);
             add('r:'+row.id,[name(row),typeName(row),place(row),position].filter(Boolean).join('\n'),
-                {row,location:place(row),position,graphic:graphic(row)});
+                {row,location:place(row),position,graphic:CaffootEquipmentGraphics.svg({type:row.type,portCount:row.portCount,pduOutletCount:row.pduOutletCount})});
         }
         for(const point of [...saved.sockets,...saved.links.flatMap(item=>[item.source,item.target])]){
             if(!point.location)continue;
             const power=point.kind==='wallPower';
             if(power?!showPower:!showNetwork)continue;
             add(owner(point),['Wall Socket',power?'Power':'Network',point.location,portName(point)].join('\n'),
-                {location:point.location,socket:true});
+                {location:point.location,socket:true,wallPower:power});
         }
         if(showNetwork){
             for(const row of appState.vlans)add('v:'+row.id,vlanName(row.id,true),{logical:true});
@@ -116,7 +112,8 @@ const topology = (() => {
                 addRow('Network',source,target,[caption(a)+(poe?' · Provides PoE Power':''),caption(b),description||unknown],{item});
             }
             if(showPower&&(kind==='power'||poe)){
-                const label=poe?'PoE · '+portName(a):detail||overall?'Power · '+portName(a)+' → '+portName(b):'Power';
+                const label=poe?'PoE · '+portName(a):detail||overall?
+                    (a.location&&!a.label?'':'Power · ')+portName(a)+'\n→ '+portName(b):'Power';
                 if(!overall||!poe)link('power',source,target,label,true,{item});
                 addRow('Power',target,source,[poe?name(lookup(b))+' · PoE':caption(b),a.location?'Wall Socket · '+a.location:name(lookup(a)),portName(a)],{item});
             }
@@ -128,7 +125,7 @@ const topology = (() => {
                 addRow('Dependencies',source,target,[name(lookup({device:item.device})),name(lookup({device:item.provider})),
                     [item.category||unknown,item.notes].filter(Boolean).join(' · ')]);
             }
-            for(const row of appState.devices.filter(row=>row.virtualHostId&&virtual(row))){
+            for(const row of appState.devices.filter(row=>row.virtualHostId&&isRecordedVirtualMachine(row))){
                 const host='d:'+row.virtualHostId,guest='d:'+row.id;
                 link('hosting',host,guest,'Hosts VM',true);
                 if(nodes.has(host))addRow('Dependencies',guest,host,[row.name,nodes.get(host).row.name,'VM Hosting']);
@@ -218,119 +215,167 @@ const topology = (() => {
             list:{title:title+' · Connection List',columns:['Location','Section','Equipment / Input','Connection / Position','Details'],rows:lines}};
     }
 
-
     // Lay out one connected component at a time. Walk each identity once, even in a ring.
+    // A breadth-first layer keeps every wire between neighbours or within one row.
+    // Put separate installations beside each other where space permits.
     function layout(graph) {
-        const index=new Map(graph.nodes.map(n=>[n.id,n]));
-        const neighbours=new Map(graph.nodes.map(n=>[n.id,[]]));
-        const measured=document.createElement('canvas').getContext('2d');
-        measured.font='bold 14px sans-serif';
-        const lineCount=(text,width)=>text.split('\n').reduce((sum,line)=>{
-            let count=1,used=0;
-            for(const word of line.split(/(\s+)/)){
-                const w=measured.measureText(word).width;
-                if(used+w>width){count++;used=0;}
-                count+=Math.floor(w/width);
-                used+=w%width;
-            }
-            return sum+count;
-        },0);
+        const index=new Map(graph.nodes.map(node=>[node.id,node]));
+        const neighbours=new Map(graph.nodes.map(node=>[node,[]]));
+        const measure=document.createElement('canvas').getContext('2d');
+        const pitch=216, margin=12;
+        const wrap=(value,width)=>window.caffootTopologyExports.wrappedLines(value,measure,width);
+        measure.font='700 15px system-ui';
         for(const node of graph.nodes){
-            node.width=232;
-            node.height=24+lineCount(node.label,207)*19+(node.graphic?60:node.wireless?28:0);
+            node.width=pitch-2*margin;
+            node.artHeight=node.graphic?37:0;
+            node.lines=wrap(node.label,node.width-20);
+            node.height=14+node.lines.length*18+(node.graphic?node.artHeight+4:node.wireless?26:0);
             node.incoming=0;
         }
+        measure.font='600 13px system-ui';
         for(const edge of graph.edges){
-            neighbours.get(edge.source).push(index.get(edge.target));
-            neighbours.get(edge.target).push(index.get(edge.source));
-            if(edge.directed)index.get(edge.target).incoming++;
+            const from=index.get(edge.source),to=index.get(edge.target);
+            neighbours.get(from).push(to);
+            neighbours.get(to).push(from);
+            if(edge.directed)to.incoming++;
+            if(edge.kind==='hosting')from.host=true;
+            edge.lines=wrap(edge.label,pitch-46);
+            edge.width=Math.ceil(Math.max(...edge.lines.map(line=>measure.measureText(line).width)))+20;
+            edge.height=16*edge.lines.length+8;
         }
-        const priority=node=>node.logical?60:node.socket&&node.label.includes('Power')?-1:
+        const priority=node=>node.logical?60:node.wallPower?-2:node.host?-1:
             (node.incoming?20:0)+(rank(node.row||{})<0?10:rank(node.row));
         const order=(a,b)=>priority(a)-priority(b)||compare(a.location,b.location)||
             compare(a.position,b.position)||compare(a.label,b.label);
-        const sorted=graph.nodes.slice().sort(order),isolated=[];
-        const pitch=268;
-        let top=26,wide=0;
-        function arrange(layers,edges){
-            const width=Math.max(...layers.map(layer=>layer.length))*pitch;
-            let bypass=width;
-            for(const layer of layers)layer.forEach((n,i)=>{n.x=(width-pitch*layer.length)/2+i*pitch+18;});
-            for(const [level,layer] of layers.entries()){
-                const bottom=top+Math.max(...layer.map(n=>n.height));
-                for(const node of layer)node.y=top;
-                top=bottom+18;
-                const outgoing=edges.filter(e=>Math.min(index.get(e.source).level,index.get(e.target).level)===level);
-                const counters=new Map();
-                function terminal(node){
-                    const count=counters.get(node)||0;
-                    counters.set(node,count+1);
-                    return node.x+116+(count%2?-1:1)*Math.ceil(count/2)*Math.min(28,185/neighbours.get(node.id).length);
-                }
-                const lanes=[];
-                for(const edge of outgoing){
-                    const a=index.get(edge.source),b=index.get(edge.target);
-                    const [start,end]=a.level<=b.level?[a,b]:[b,a];
-                    const x1=terminal(start),x2=terminal(end);
-                    const label=(x1+x2)/2;
-                    let lane=lanes.find(item=>item.spans.every(([left,right])=>Math.max(x1,x2,label+116)<left||Math.min(x1,x2,label-116)>right));
-                    if(!lane){lane={spans:[],height:0,links:[]};lanes.push(lane);}
-                    lane.spans.push([Math.min(x1,x2,label-116),Math.max(x1,x2,label+116)]);
-                    lane.height=Math.max(lane.height,18*lineCount(edge.label,213)+14);
-                    lane.links.push({edge,start,end,x1,x2,label,reverse:start!==a});
-                }
-                for(const lane of lanes){
-                    const y=top+lane.height/2;
-                    for(const {edge,start,end,x1,x2,label,reverse} of lane.links){
-                        const route=[[x1,start.y+start.height],[x1,y]];
-                        if(end.level>level+1){
-                            bypass+=20;
-                            route.push([bypass,y]);
-                            edge.bypass={x:bypass,x2};
-                            edge.labelX=x1;
-                        }else{
-                            route.push([x2,y],[x2,end.level===level?end.y+end.height:0]);
-                            edge.labelX=label;
-                        }
-                        edge.labelY=y;
-                        edge.route=route;
-                        edge.reverse=reverse;
-                    }
-                    top+=lane.height;
-                }
-                top+=24;
-            }
-            for(const edge of edges){
-                const end=index.get(edge.reverse?edge.source:edge.target);
-                if(edge.bypass){
-                    const {x,x2}=edge.bypass;
-                    edge.route.push([x,end.y-12],[x2,end.y-12],[x2,end.y]);
-                }else if(!edge.route.at(-1)[1])edge.route.at(-1)[1]=end.y;
-                if(edge.reverse)edge.route.reverse();
-            }
-            wide=Math.max(wide,bypass+18);
-        }
+        const sorted=graph.nodes.slice().sort(order);
+        const components=[];
         for(const root of sorted){
             if(root.level!==undefined)continue;
-            if(!neighbours.get(root.id).length){isolated.push(root);continue;}
-            const layers=[],queue=[root],ids=new Set();
-            root.level=0;
-            for(const node of queue){
-                ids.add(node.id);
-                (layers[node.level]??=[]).push(node);
-                for(const child of neighbours.get(node.id).sort(order)){
-                    if(child.level!==undefined)continue;
-                    child.level=node.level+1;
-                    queue.push(child);
+            // Keep independent supplies at the top of the same connected installation.
+            const rows=[],queue=[root];
+            if(root.wallPower){
+                const connected=new Set(queue);
+                for(const node of connected){
+                    for(const other of neighbours.get(node))connected.add(other);
+                    if(node.wallPower&&node!==root)queue.push(node);
                 }
             }
-            arrange(layers,graph.edges.filter(e=>ids.has(e.source)));
+            for(const node of queue)node.level=0;
+            for(const node of queue){
+                (rows[node.level]??=[]).push(node);
+                for(const next of neighbours.get(node).sort(order)){
+                    if(next.level!==undefined)continue;
+                    next.level=node.level+1;
+                    queue.push(next);
+                }
+            }
+            const component={rows,columns:Math.max(...rows.map(row=>row.length)),links:rows.map(()=>[])};
+            for(const node of queue)node.component=component;
+            components.push(component);
         }
-        for(let i=0;i<isolated.length;i+=3)arrange([isolated.slice(i,i+3)],[]);
-        graph.width=wide;
-        graph.height=top;
+        for(const edge of graph.edges){
+            const from=index.get(edge.source),to=index.get(edge.target);
+            const [start,end]=from.level<=to.level?[from,to]:[to,from];
+            start.component.links[start.level].push({start,end,edge,reverse:start!==from});
+        }
+        for(const component of components){
+            const {rows,columns,links}=component;
+            for(const row of rows)row.forEach((node,i)=>{
+                node.x=(columns-row.length)*pitch/2+i*pitch+margin;
+                delete node.component;
+            });
+            let y=margin;
+            for(const [level,row] of rows.entries()){
+                for(const node of row)node.y=y;
+                y+=Math.max(...row.map(node=>node.height));
+                const wires=links[level];
+                if(!wires.length)continue;
+                // Spread the terminals in destination order, including opposing and parallel links.
+                const terminals=new Map();
+                function attach(node,side,other,wire,key){
+                    const face=node.id+side;
+                    if(!terminals.has(face))terminals.set(face,[]);
+                    terminals.get(face).push({node,other,wire,key});
+                }
+                for(const wire of wires){
+                    attach(wire.start,'bottom',wire.end,wire,'a');
+                    attach(wire.end,wire.end.level===level?'bottom':'top',wire.start,wire,'b');
+                }
+                for(const ports of terminals.values()){
+                    ports.sort((a,b)=>a.other.x-b.other.x);
+                    ports.forEach(({node,wire,key},i)=>{
+                        const offset=(i-(ports.length-1)/2)*Math.min(36,(node.width-30)/ports.length);
+                        wire[key]=node.x+node.width/2+offset;
+                    });
+                }
+                // Route the outside branches of a fan first and the inside joins first.
+                const lanes=[];
+                const span=wire=>Math.abs(wire.a-wire.b)*(terminals.get(wire.start.id+'bottom').length>1?-1:1);
+                for(const wire of wires.sort((a,b)=>span(a)-span(b))){
+                    const {a,b,edge}=wire;
+                    const half=edge.width/2+5;
+                    const midpoint=(a+b)/2;
+                    // Place long labels clear of neighbouring vertical runs where possible.
+                    const low=Math.min(a,b),high=Math.max(a,b);
+                    const stops=[low,high];
+                    for(const other of wires){
+                        for(const x of [other.a,other.b])if(x>low&&x<high)stops.push(x);
+                    }
+                    stops.sort((x,y)=>x-y);
+                    let centre=Math.max(half,Math.min(columns*pitch-half,midpoint)),space=2*half;
+                    for(let i=1;i<stops.length;i++){
+                        const gap=stops[i]-stops[i-1];
+                        if(gap>space){space=gap;centre=stops[i]-gap/2;}
+                    }
+                    const left=Math.min(a,b,centre-half),right=Math.max(a,b,centre+half);
+                    let lane=lanes.find(item=>item.wires.every(w=>w.right+5<left||right+5<w.left));
+                    if(!lane){lane={height:0,wires:[]};lanes.push(lane);}
+                    lane.height=Math.max(lane.height,edge.height);
+                    lane.wires.push({...wire,left,right});
+                    edge.labelX=centre;
+                }
+                y+=12;
+                for(const lane of lanes){
+                    for(const {edge,a,b,start,end} of lane.wires){
+                        const mid=y+lane.height/2;
+                        edge.labelY=mid;
+                        edge.route=[[a,start.y+start.height],[a,mid],[b,mid],[b,end.level===level?end.y+end.height:0]];
+                    }
+                    y+=lane.height+5;
+                }
+                y+=8;
+            }
+            for(const {edge,end,reverse} of links.flat()){
+                if(!edge.route.at(-1)[1])edge.route.at(-1)[1]=end.y;
+                if(reverse)edge.route.reverse();
+            }
+            component.height=y+margin;
+        }
+        const area=components.reduce((total,c)=>total+c.columns*pitch*c.height,0);
+        const columns=Math.max(1,...components.map(c=>c.columns),Math.ceil(Math.sqrt(area*1.95)/pitch));
+        const skyline=Array(columns).fill(0);
+        let width=0;
+        for(const component of components.sort((a,b)=>b.columns-a.columns||b.height-a.height)){
+            const size=component.columns;
+            let first=0,top=Infinity;
+            for(let start=0;start<=columns-size;start++){
+                const base=Math.max(...skyline.slice(start,start+size));
+                if(base<top){first=start;top=base;}
+            }
+            skyline.fill(top+component.height,first,first+size);
+            const left=first*pitch;
+            width=Math.max(width,left+size*pitch);
+            for(const node of component.rows.flat()){node.x+=left;node.y+=top;}
+            for(const {edge} of component.links.flat()){
+                edge.route=edge.route.map(([x,y])=>[x+left,y+top]);
+                edge.labelX+=left;
+                edge.labelY+=top;
+            }
+        }
+        graph.width=width;
+        graph.height=Math.max(...skyline);
         graph.groups=graph.nodes.filter(n=>n.logical).map(n=>({
-            x:n.x-7,y:n.y-7,width:n.width+14,height:n.height+14,label:''
+            x:n.x-5,y:n.y-5,width:n.width+10,height:n.height+10,label:''
         }));
         return graph;
     }
@@ -364,12 +409,12 @@ const topology = (() => {
     function diagramMarkup(graph){
         function card(node){
             const button=!!node.device;
-            const art=node.graphic?'<img alt="" src="'+html(CaffootEquipmentGraphics.image(node.graphic))+'">':
+            const art=node.graphic?'<img alt="" src="'+'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(node.graphic)+'">':
                 node.wireless?'<svg role="img" aria-label="Wi-Fi" width="24" height="24" stroke="currentColor" fill="none">'+
                     wirelessSymbol().map(points=>'<polyline points="'+points.map(p=>p.join(',')).join(' ')+'"/>').join('')+'</svg>':'';
             return '<'+(button?'button type="button" data-action="view-device" data-id="'+html(node.device)+'"':'div')+
                 ' class="topology-node'+(node.logical?' logical':'')+'" style="left:'+node.x+'px;top:'+node.y+'px;width:'+
-                node.width+'px;height:'+node.height+'px">'+art+'<span>'+html(node.label)+'</span></'+(button?'button':'div')+'>';
+                node.width+'px;height:'+node.height+'px">'+art+'<span>'+html(node.lines.join('\n'))+'</span></'+(button?'button':'div')+'>';
         }
         const wires=graph.edges.map(edge=>{
             const points=edge.route.map(p=>p.join(',')).join(' ');
@@ -378,7 +423,7 @@ const topology = (() => {
                 (edge.kind==='logical'||edge.kind==='wireless'?' stroke-dasharray="6 4"':'')+'/>';
         });
         const labels=graph.edges.map(e=>'<span class="topology-label" style="top:'+e.labelY+'px;left:'+e.labelX+
-            'px;border-color:'+e.colour+'">'+html(e.label)+'</span>');
+            'px;border-color:'+e.colour+'">'+html(e.lines.join('\n'))+'</span>');
         return '<div class="topology-viewport" tabindex="0" role="region" aria-label="Scrollable Topology Diagram">'+
             '<div class="topology-sheet"><div class="topology-canvas" style="width:'+graph.width+'px;height:'+graph.height+'px">'+
             '<svg width="'+graph.width+'" height="'+graph.height+'" fill="none" aria-hidden="true" stroke-width="2">'+
@@ -398,13 +443,14 @@ const topology = (() => {
             root.querySelector('output').textContent=Math.round(zoom*100)+'%';
         }
         const start=graph.nodes.reduce((first,node)=>node.y<first.y?node:first);
-        resize(Math.min(1,(viewport.clientWidth-10)/start.width));
+        const fit=()=>Math.min(1,(viewport.clientWidth-4)/graph.width,(viewport.clientHeight-4)/graph.height);
+        resize(Math.min(1,(viewport.clientWidth-10)/start.width,Math.max(.86,fit())));
         viewport.scrollLeft=Math.max(0,(start.x+start.width/2)*zoom-viewport.clientWidth/2);
         for(const button of root.querySelectorAll('[data-zoom]'))button.onclick=()=>{
             const change=Number(button.dataset.zoom);
             const centre=(viewport.scrollLeft+viewport.clientWidth/2)/zoom;
             const middle=(viewport.scrollTop+viewport.clientHeight/2)/zoom;
-            resize(change?Math.max(.1,Math.min(3,zoom+change)):Math.min(1,(viewport.clientWidth-4)/graph.width,(viewport.clientHeight-4)/graph.height));
+            resize(change?Math.max(.1,Math.min(3,zoom+change)):fit());
             if(change)viewport.scrollTo(centre*zoom-viewport.clientWidth/2,middle*zoom-viewport.clientHeight/2);
         };
         viewport.onpointerdown=event=>{
@@ -437,9 +483,9 @@ const topology = (() => {
             if(!locations.includes(options.location))options.location='';
             if(!appState.vlans.some(v=>v.id===options.vlan))options.vlan='';
             if(!appState.subnets.some(s=>s.id===options.network))options.network='';
-            const graph=layout(project());
+            const graph=list?project():layout(project());
             const toolbar=['Overall','Network','Dependencies','Power'].map(tab=>button('data-view="'+tab+'"',tab,view===tab)).join('');
-            const downloads=(list?['PDF','CSV','TXT']:['PDF','Draw.io']).map(format=>button('data-export="'+
+            const downloads=(list?['PDF','CSV','TXT']:['PDF','Draw.io','Excalidraw']).map(format=>button('data-export="'+
                 format.toLowerCase().replace('.','')+'"',format)).join('');
             const filters=filter('location','Location','All Locations',locations.map(value=>[value,value]))+
                 (network?filter('network','Network','All Networks',appState.subnets.filter(s=>(s.kind||'network')==='network')

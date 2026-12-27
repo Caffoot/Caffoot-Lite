@@ -37,10 +37,10 @@
             byId.set(item.id, {
                 x: coordinate(item.x), y: coordinate(item.y),
                 width: positiveSize(item.width), height: positiveSize(item.height),
-                label: exportText(item.label),
+                label: exportText(item.label), lines:item.lines,
                 wireless: item.wireless === true,
-                artwork: item.graphic && window.CaffootEquipmentGraphics?.svg(item.graphic),
-                equipmentHeight: item.graphic && 57
+                artwork: item.graphic,
+                equipmentHeight: item.graphic && item.artHeight
             });
         }
         return byId;
@@ -48,7 +48,13 @@
 
     function equipmentArtworkBox(node) {
         if (!node.artwork || node.width <= 26) return null;
-        return {x:13, y:10, width:node.width - 26, height:node.equipmentHeight || 48};
+        return {x:13, y:5, width:node.width - 26, height:node.equipmentHeight};
+    }
+
+    function wirelessSvg() {
+        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#334866" stroke-width="1.5">' +
+            topology.wirelessSymbol().map(line => '<polyline points="' +
+                line.map(point => point.join(',')).join(' ') + '"/>').join('') + '</svg>';
     }
 
     function drawioDiagram({title, nodes, edges, groups = []}) {
@@ -66,18 +72,16 @@
             const key = 'node-' + ids.size;
             ids.set(id, key);
             if (node.wireless) {
-                const image = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#334866" stroke-width="1.5">' +
-                    topology.wirelessSymbol().map(line => '<polyline points="' +
-                        line.map(point => point.join(',')).join(' ') + '"/>').join('') + '</svg>';
+                const image = wirelessSvg();
                 cells.push('<mxCell id="' + key + '-symbol" value="" style="shape=image;image=data:image/svg+xml,' +
                     escapedXml(encodeURIComponent(image)) + ';" vertex="1" parent="1"><mxGeometry x="' +
                     (node.x + (node.width - 24) / 2) + '" y="' + (node.y + 3) +
                     '" width="24" height="24" as="geometry"/></mxCell>');
             }
             const artwork = equipmentArtworkBox(node);
-            cells.push('<mxCell id="' + key + '" value="' + escapedXml(node.label) +
+            cells.push('<mxCell id="' + key + '" value="' + escapedXml(node.lines.join('\n')) +
                 '" style="rounded=1;whiteSpace=wrap;html=0;' + (node.wireless ? 'fillColor=none;spacingTop=24;' : '') +
-                (artwork ? 'verticalAlign=top;spacingTop=' + (artwork.height + 11) + ';' : '') +
+                (artwork ? 'verticalAlign=top;spacingTop=' + (artwork.height + 5) + ';' : '') +
                 '" vertex="1" parent="1"><mxGeometry x="' +
                 node.x + '" y="' + node.y + '" width="' + node.width + '" height="' +
                 node.height + '" as="geometry"/></mxCell>');
@@ -94,15 +98,99 @@
             const waypoints = edge.route ? '<Array as="points">' + edge.route.slice(1, -1)
                 .map(([x,y]) => '<mxPoint x="' + coordinate(x) + '" y="' + coordinate(y) + '"/>')
                 .join('') + '</Array>' : '';
-            const anchors = 'edgeStyle=orthogonalEdgeStyle;strokeColor='+edge.colour+';';
-            cells.push('<mxCell id="edge-' + index + '" value="' + escapedXml(edge.label) +
+            const anchor=(side,node,point)=>side+'X='+((point[0]-node.x)/node.width)+';'+
+                side+'Y='+((point[1]-node.y)/node.height)+';'+side+'Perimeter=0;';
+            const anchors = 'noEdgeStyle=1;labelBackgroundColor=#ffffff;strokeColor='+edge.colour+';'+
+                anchor('exit',locations.get(edge.source),edge.route[0])+anchor('entry',locations.get(edge.target),edge.route.at(-1));
+            // Draw.io measures its editable label position along the complete connector.
+            const [start,first,last,end]=edge.route;
+            const rise=Math.abs(first[1]-start[1]);
+            const length=rise+Math.abs(first[0]-last[0])+Math.abs(last[1]-end[1]);
+            const position=length?2*(rise+Math.abs(edge.labelX-first[0]))/length-1:0;
+            cells.push('<mxCell id="edge-' + index + '" value="' + escapedXml(edge.lines.join('\n')) +
                 '" style="html=0;' + dashed + 'endArrow=' + (edge.directed ? 'classic' : 'none') + ';' + anchors + '" edge="1" parent="1" source="' +
-                ids.get(edge.source) + '" target="' + ids.get(edge.target) + '"><mxGeometry relative="1" as="geometry">' +
+                ids.get(edge.source) + '" target="' + ids.get(edge.target) + '"><mxGeometry relative="1" x="' + position + '" as="geometry">' +
                 waypoints + '</mxGeometry></mxCell>');
         }
         return '<?xml version="1.0" encoding="UTF-8"?><mxfile compressed="false"><diagram id="topology" name="' +
             escapedXml(title) + '"><mxGraphModel><root>' + cells.join('') +
             '</root></mxGraphModel></diagram></mxfile>';
+    }
+
+    // Only visible labels and the resolved artwork leave the application. File IDs are local to this snapshot.
+    function excalidrawDiagram({title, nodes, edges}) {
+        const locations=diagramNodes(nodes), shapes=new Map(), files={}, elements=[];
+        const assets=new Map(), now=Date.now();
+        const context=drawingContext(document.createElement('canvas'),14);
+        function element(type, fields){
+            const number=elements.length+1;
+            const item={id:'item-'+number,type,angle:0,strokeColor:'#334866',backgroundColor:'transparent',
+                fillStyle:'solid',strokeWidth:1,strokeStyle:'solid',roughness:0,opacity:100,groupIds:[],
+                frameId:null,roundness:null,seed:number*2371,version:1,versionNonce:number*7307,
+                isDeleted:false,boundElements:[],updated:now,link:null,locked:false,...fields};
+            elements.push(item);
+            return item;
+        }
+        function label(parent,lines,midX,midY,size,align='middle'){
+            context.font=size+'px Arial, sans-serif';
+            const width=Math.ceil(Math.max(...lines.map(line=>context.measureText(line).width)));
+            const height=lines.length*size*1.25;
+            const text=exportText(lines.join('\n'));
+            const item=element('text',{x:midX-width/2,y:midY-height/2,width,height,
+                fontSize:size,fontFamily:2,textAlign:'center',verticalAlign:align,lineHeight:1.25,
+                text,originalText:text,autoResize:true,containerId:parent?.id??null,
+                groupIds:parent?.groupIds??[],strokeColor:parent?.strokeColor??'#16344b'});
+            if(parent)parent.boundElements.push({type:'text',id:item.id});
+        }
+        function image(shape,svg,height){
+            if(!assets.has(svg)){
+                const id='artwork-'+(assets.size+1);
+                let bytes='';
+                for(const byte of encoder.encode(svg))bytes+=String.fromCharCode(byte);
+                files[id]={id,mimeType:'image/svg+xml',created:now,dataURL:'data:image/svg+xml;base64,'+btoa(bytes)};
+                assets.set(svg,id);
+            }
+            const view=new DOMParser().parseFromString(svg,'image/svg+xml').documentElement.viewBox.baseVal;
+            const scale=Math.min((shape.width-16)/view.width,height/view.height);
+            const width=view.width*scale, tall=view.height*scale;
+            element('image',{x:shape.x+(shape.width-width)/2,y:shape.y+6+(height-tall)/2,width,height:tall,
+                groupIds:shape.groupIds,fileId:assets.get(svg),status:'saved',scale:[1,1],strokeColor:'transparent'});
+        }
+        label(null,[title],Math.max(...nodes.map(node=>node.x+node.width),0)/2,-20,18);
+        for(const node of nodes){
+            const {x,y,width,height,artwork}=locations.get(node.id);
+            const shape=element('rectangle',{x,y,width,height,groupIds:['group-'+shapes.size],
+                backgroundColor:node.logical?'#f3f0ff':'#ffffff',strokeStyle:node.logical?'dashed':'solid',
+                roundness:{type:3}});
+            shapes.set(node.id,shape);
+            if(artwork)image(shape,artwork,node.artHeight);
+            if(node.wireless)image(shape,wirelessSvg(),24);
+            const above=artwork||node.wireless;
+            label(shape,node.lines,x+width/2,y+(above?height-6-node.lines.length*8.75:height/2),14,above?'bottom':'middle');
+        }
+        for(const edge of edges){
+            const source=shapes.get(edge.source),target=shapes.get(edge.target);
+            if(!source||!target)continue;
+            const [start,first,last,end]=edge.route;
+            const gap=4;
+            const x=start[0],y=start[1]+Math.sign(first[1]-start[1])*gap;
+            const finish=end[1]+Math.sign(last[1]-end[1])*gap;
+            const points=x===end[0]?[[0,0],[0,edge.labelY-y],[0,finish-y]]:
+                [[0,0],[0,first[1]-y],[edge.labelX-x,edge.labelY-y],
+                [last[0]-x,last[1]-y],[end[0]-x,finish-y]];
+            const offsets=points.map(point=>point[1]);
+            const binding=(box,point)=>({elementId:box.id,focus:0,gap,
+                fixedPoint:[(point[0]-box.x)/box.width,(point[1]-box.y)/box.height]});
+            const arrow=element('arrow',{x,y,points,width:Math.abs(end[0]-x),
+                height:Math.max(...offsets)-Math.min(...offsets),strokeColor:edge.colour,strokeWidth:2,
+                strokeStyle:logicalLink(edge)||wirelessLink(edge)?'dashed':'solid',
+                startBinding:binding(source,start),endBinding:binding(target,end),
+                startArrowhead:null,endArrowhead:edge.directed?'arrow':null,elbowed:false,lastCommittedPoint:null});
+            for(const box of [source,target])box.boundElements.push({type:'arrow',id:arrow.id});
+            label(arrow,edge.lines,edge.labelX,edge.labelY,13);
+        }
+        return JSON.stringify({type:'excalidraw',version:2,source:'https://github.com/Caffoot/Caffoot-Lite',
+            elements,appState:{gridSize:null,viewBackgroundColor:'#ffffff'},files});
     }
 
     function csvCell(value) {
@@ -413,14 +501,14 @@
         const locations = diagramNodes(nodes), placedNodes = [...locations.values()];
         const width = Math.min(14400,Math.max(landscape[0], ...nodes.map(node=>node.x+node.width+160), ...edges.map(edge=>Math.max(...edge.route.map(p=>p[0]))+160)));
         const height = Math.min(14400,Math.max(landscape[1], ...nodes.map(node=>node.y+node.height+220), ...edges.map(edge=>edge.labelY+220)));
-        const inset = 36, font = 10, lineHeight = 12, overlap = 43;
+        const inset = 30, font = 12, lineHeight = 15, overlap = 43;
         const heading = titleItems(title, width, drawingContext(document.createElement('canvas'), 15));
         const contentTop = 52 + heading.length * 18;
         const pageWidth = width - inset * 2, pageHeight = height - contentTop - inset;
         if (pageHeight <= overlap) throw new TypeError('Topology title does not fit the PDF page.');
         if (!placedNodes.length) return pdfDocument([{width, height, items:heading}]);
         const context = drawingContext(document.createElement('canvas'), font);
-        const drawing = [];
+        const drawing = [], labels = [];
         const artCanvas = document.createElement('canvas'), equipmentImages = new Map();
         for (const group of groups) {
             const {x,y,width:wide,height:tall,label} = group;
@@ -442,16 +530,18 @@
                     stroke:edge.colour});
                 if (edge.directed && index === points.length-1) drawing.push(...arrowSegments(x,y,x2,y2));
             }
-            const lines = wrappedLines(edge.label,context,205);
+            const lines = edge.lines;
+            labels.push({kind:'rect', x:edge.labelX-edge.width/2, y:edge.labelY-edge.height/2,
+                width:edge.width, height:edge.height, stroke:edge.colour, fill:'#ffffff'});
             for (const [index,text] of lines.entries()) {
                 const wide = context.measureText(text).width;
-                const x = edge.labelX - wide/2, y = edge.labelY + 3 + (index-(lines.length-1)/2)*lineHeight;
-                drawing.push({kind:'rect', x:x-2, y:y-9, width:wide+4, height:12, fill:'#ffffff'});
-                drawing.push({kind:'text', x, y, text, size:font, wide});
+                const x = edge.labelX - wide/2, y = edge.labelY + 4 + (index-(lines.length-1)/2)*lineHeight;
+                labels.push({kind:'text', x, y, text, size:font, wide});
             }
         }
+        for (const label of labels) drawing.push(label);
         for (const node of placedNodes) {
-            const lines = wrappedLines(node.label, context, Math.max(1, node.width - 12));
+            const lines = node.lines;
             const artwork = equipmentArtworkBox(node);
             const symbolHeight = node.wireless ? 24 : artwork ? artwork.height + 2 : 0;
             const tall = Math.max(node.height, 10 + lines.length * lineHeight + symbolHeight);
@@ -472,9 +562,12 @@
                 drawing.push({kind:'artwork', x:node.x + artwork.x + (artwork.width - width) / 2,
                     y:node.y + artwork.y + (artwork.height - height) / 2, width, height, graphic});
             }
-            for (const [index, text] of lines.entries())
-                drawing.push({kind:'text', x:node.x + 6, y:node.y + 13 + index * lineHeight + symbolHeight, text, size:font,
-                    wide:context.measureText(text).width});
+            for (const [index, text] of lines.entries()) {
+                const wide = context.measureText(text).width;
+                drawing.push({kind:'text', x:node.x + (node.width - wide)/2,
+                    y:node.y + (tall + symbolHeight)/2 + (index-(lines.length-1)/2)*lineHeight + 4,
+                    text, size:font, wide});
+            }
         }
         const left = drawing.reduce((edge, item) => Math.min(edge, item.x - 4, (item.x2 ?? item.x) - 4), Infinity);
         const top = drawing.reduce((edge, item) => Math.min(edge, item.y - font - 4, (item.y2 ?? item.y) - 4), Infinity);
@@ -533,6 +626,8 @@
 
     async function downloadDiagram(format, projection, fileStem = 'caffoot-topology') {
         if (format === 'pdf') localDownload(await diagramPdf(projection), fileStem, 'pdf');
+        else if (format === 'excalidraw') localDownload(new Blob([excalidrawDiagram(projection)],
+            {type:'application/vnd.excalidraw+json'}), fileStem, 'excalidraw');
         else if (format === 'drawio') localDownload(new Blob([drawioDiagram(projection)], {type:'application/xml'}), fileStem, 'drawio');
         else throw new TypeError('Unsupported diagram export format.');
     }
@@ -605,5 +700,5 @@
         downloadPdfPages({pages}, fileStem);
     }
 
-    window.caffootTopologyExports = Object.freeze({downloadDiagram, downloadConnectionList, downloadRack});
+    window.caffootTopologyExports = Object.freeze({downloadDiagram, downloadConnectionList, downloadRack, wrappedLines});
 })();

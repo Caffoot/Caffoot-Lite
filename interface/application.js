@@ -6757,6 +6757,12 @@ function openIpModal(ip) {
             return descriptor;
         }
 
+        function savedEquipmentDescriptor(device) {
+            const network=recordedNetwork(device.id);
+            return withPortFace(equipmentDescriptor(device.type,isRecordedVirtualMachine(device),key=>device[key],
+                key=>device.typeDetails?.[key]??device[key],!!network.portGroups?.length),network.portInventory);
+        }
+
         function draftEquipmentDescriptor(form) {
             const ids={mountType:'mount-type',rackUHeight:'rack-height',face:'rack-face',pduMountingOrientation:'pdu-orientation'};
             const readValue=key=>form.querySelector('#dev-'+(ids[key]||key))?.value;
@@ -6858,8 +6864,7 @@ function openIpModal(ip) {
                 ?.insertAdjacentHTML('beforeend',networkInterfaceDetails(d)+connections.details({device:d.id}));
             document.querySelector('#device-details-panel-hardware')?.insertAdjacentHTML('beforeend',devicePortGroupDetails(d));
             window.caffootEquipmentPreview.install(document.querySelector('.device-details-dialog'),()=>
-                withPortFace(equipmentDescriptor(d.type,d.isVirtual||d.type==='Server - Virtual',key=>d[key],
-                    key=>deviceDetails[key]??d[key],!!recordedNetwork(d.id).portGroups?.length),recordedNetwork(d.id).portInventory));
+                savedEquipmentDescriptor(d));
             const facts=!isRecordedVirtualMachine(d)&&exactDeviceModel(d.type,d.manufacturer,d.model);
             if(facts)document.querySelector('#device-details-panel-hardware')?.prepend(
                 modelEvidence(facts,d.type,key=>key==='height'?d.rackUHeight:deviceDetails[key]??d[key]));

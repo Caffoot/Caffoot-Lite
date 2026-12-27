@@ -1129,10 +1129,10 @@ async function checkRackLayout(session) {
 
 // Check the actual saved graph and local files, including a peer in a different Location.
 async function checkConnectedInstallation({page,context,address}) {
-  const create=async(id,name,type,typeDetails,changes={},location='Office')=>{
+  const create=async(id,name,type,typeDetails,changes={},location='Office',fields={})=>{
     const revisions=(await state(page)).deviceRevisions;
     await post(context,address,'/api/devices/create',{record:{id,name,type,typeDetails,status:'Active',
-      mountType:type==='Access Point'?'Ceiling Mounted':'On A Desk',location,primaryIp:''},connections:{revisions,...changes}});
+      mountType:type==='Access Point'?'Ceiling Mounted':'On A Desk',location,primaryIp:'',...fields},connections:{revisions,...changes}});
   };
   const network=(device,number)=>({device,number,kind:'network'});
   const supply=(device,number)=>({device,number,kind:'powerOutput'});
@@ -1142,6 +1142,12 @@ async function checkConnectedInstallation({page,context,address}) {
     record:{id:'uplink',name:'Engineering',vlanId:183}}],expectedVlans:[]});
   await create('battery','Office UPS','UPS',{powerOutlets:5,powerInputCount:1},
     {links:[link({location:'Office',kind:'wallPower',label:'A-01',create:true},input('battery',1))]});
+  const wall={location:'Office',kind:'wallPower'};
+  await create('reserve','Reserve UPS','UPS',{powerOutlets:3,powerInputCount:2},
+    {links:[link(wall,input('reserve',1)),link(wall,input('reserve',2))]});
+  for(const id of ['Mail','Print'])
+    await create(id,id+' VM','Server - Virtual',{}, {},'Server Room',
+      {virtualHostId:'visual-device-0',status:'Powered On',isVirtual:true,mountType:'Not Applicable'});
   await create('edge','Office Switch','Switch',{portCount:8,powerInputCount:1},{
     links:[link(supply('battery',2),input('edge',1))],memberships:[{port:network('edge',3),native:'uplink',tags:[]},
       {port:network('edge',6),native:'uplink',tags:[]}]});
@@ -1162,6 +1168,50 @@ async function checkConnectedInstallation({page,context,address}) {
     assert.ok(drawing.includes(text),text);
   assert.equal(await canvas.locator('[data-id="edge"]').count(),1);
   assert.equal(await canvas.locator('[points*="NaN"],img[src=""]').count(),0);
+  assert.equal(await canvas.locator('.topology-node').filter({hasText:'Socket Not Recorded'}).count(),2);
+  // Compare the read-only projection with the saved Device Details renderer for each placement.
+  const art=await page.evaluate(()=>{
+    const fixtures=[];
+    const add=(type,mountType,typeDetails={},extra={})=>{
+      const id='art-'+fixtures.length;
+      fixtures.push({id,name:id,type,mountType,typeDetails,...extra});
+    };
+    for(const [type,mounts] of Object.entries(deviceHardwarePolicy.placements))
+      for(const mount of mounts)add(type,mount);
+    for(const [type,profile] of Object.entries(deviceTypeProfiles))
+      for(const mount of profile.placements)add(type,mount,{poeChannelCount:4,powerInputCount:1});
+    for(const cameraType of ['Bullet Camera','Dome Camera','Turret Camera','PTZ Camera'])
+      for(const mount of deviceHardwarePolicy.placements['IP Camera'])add('IP Camera',mount,{cameraType});
+    add('IP Phone','On A Desk',{ipPhoneType:'Desktop'});
+    add('IP Phone','Not Applicable',{ipPhoneType:'Mobile'});
+    add('Printer','On A Desk',{printerType:'Label Printer'});
+    add('Printer','Floor Standing',{printerType:'Multifunction'});
+    add('Scanner','Not Applicable',{scannerType:'Handheld'});
+    add('Other','Unknown');
+    add('','Unknown');
+    for(const orientation of ['Horizontal','Vertical (0U)'])
+      add('PDU','Rack Mounted',{pduOutletCount:12},{pduMountingOrientation:orientation});
+    for(const [model,portCount] of [['USW-16-POE',18],['USW-24-POE',26],['USW-48-POE',52],['USW-Flex-Mini',5]])
+      add('Switch',portCount===5?'On A Desk':'Rack Mounted',{portCount},{model,manufacturer:'Ubiquiti',rackUHeight:1});
+    add('UPS','Rack Mounted',{powerOutlets:8},{model:'UPS-2U-US',manufacturer:'Ubiquiti',rackUHeight:2});
+    add('__caffoot_builtin_nvr__','Rack Mounted',{portCount:2},{model:'UNVR-G2',manufacturer:'Ubiquiti',rackUHeight:1});
+    add('__caffoot_builtin_drive_array__','Rack Mounted',{driveBayCount:24},
+      {model:'ThinkSystem DE4000F',manufacturer:'Lenovo',rackUHeight:2});
+    const length=appState.devices.length;
+    try{
+      appState.devices.push(...fixtures);
+      const nodes=new Map(topology.project({view:'Overall'}).nodes.map(node=>[node.device,node.graphic]));
+      const expected=fixtures.map(row=>{
+        const descriptor=savedEquipmentDescriptor(row);
+        return descriptor?caffootEquipmentPreview.drawing(descriptor,false):{svg:null};
+      });
+      const mismatch=fixtures.filter((row,i)=>nodes.get(row.id)!==expected[i].svg);
+      return {mismatch,keys:[...new Set(expected.map(item=>item.key))]};
+    }finally{appState.devices.length=length;}
+  });
+  assert.deepEqual(art.mismatch,[]);
+  for(const key of ['camera-dome','camera-turret','camera-ptz','ip-phone','generic-unknown'])
+    assert.ok(art.keys.includes(key),key);
   async function download(format){
     const pending=page.waitForEvent('download');
     await root.locator('[data-export="'+format+'"]').click();
@@ -1179,6 +1229,27 @@ async function checkConnectedInstallation({page,context,address}) {
       ['source','target'].every(key=>doc.getElementById(edge.getAttribute(key))));
   },xml));
   assert.ok((await download('pdf')).toString('latin1').startsWith('%PDF-'));
+  const scene=JSON.parse((await download('excalidraw')).toString());
+  assert.equal(scene.type,'excalidraw');
+  const byId=new Map(scene.elements.map(item=>[item.id,item]));
+  const arrows=scene.elements.filter(item=>item.type==='arrow');
+  assert.equal(arrows.length,await canvas.locator(':scope > svg > polyline').count());
+  for(const arrow of arrows){
+    for(const end of [arrow.startBinding,arrow.endBinding]){
+      const shape=byId.get(end.elementId);
+      assert.equal(shape.type,'rectangle');
+      assert.ok(shape.boundElements.some(bound=>bound.id===arrow.id));
+    }
+    assert.ok(arrow.boundElements.some(bound=>byId.get(bound.id).containerId===arrow.id));
+  }
+  const labels=scene.elements.filter(item=>item.type==='text');
+  assert.equal(labels.filter(item=>item.text==='Hosts VM').length,3);
+  assert.equal(labels.filter(item=>item.text.startsWith('Wall Socket')&&item.text.includes('Socket Not Recorded')).length,2);
+  const images=scene.elements.filter(item=>item.type==='image');
+  assert.equal(images.length,await canvas.locator('img').count());
+  for(const image of images)assert.match(scene.files[image.fileId].dataURL,/^data:image\/svg\+xml;base64,/);
+  for(const feed of before.connections.links.filter(row=>row.source.feed))
+    assert.ok(!JSON.stringify(scene).includes(feed.id)&&!xml.includes(feed.id));
   await root.locator('[data-view="Power"]').click();
   assert.match(await canvas.innerText(),/PoE/);
   await root.locator('[data-view="Dependencies"]').click();
@@ -1187,12 +1258,15 @@ async function checkConnectedInstallation({page,context,address}) {
   await root.locator('[data-filter="vlan"]').selectOption('uplink');
   assert.match(await canvas.innerText(),/Studio AP/);
   assert.doesNotMatch(await canvas.innerText(),/Archive NAS/);
+  const filtered=(await download('excalidraw')).toString();
+  assert.match(filtered,/Studio AP/);
+  assert.doesNotMatch(filtered,/Archive NAS|Socket Not Recorded/);
   await root.locator('[data-filter="vlan"]').selectOption('');
   await root.locator('[data-view="Overall"]').click();
   await root.locator('[data-list]').click();
   for(const format of ['csv','txt']){
     const contents=(await download(format)).toString();
-    for(const text of ['Rack A','Installation','Power','Office UPS','Engineering','VM Hosting','Network Infrastructure'])
+    for(const text of ['Rack A','Installation','Power','Office UPS','Engineering','VM Hosting','Network Infrastructure','Socket Not Recorded'])
       assert.ok(contents.includes(text),text);
   }
   assert.ok((await download('pdf')).toString('latin1').startsWith('%PDF-'));
