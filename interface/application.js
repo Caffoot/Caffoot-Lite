@@ -11883,7 +11883,7 @@ function openIpModal(ip) {
                 '<div class="device-port-body">'+contents+'<p data-port-feedback hidden tabindex="-1"></p></div>'+
                 '<footer class="device-review-footer">'+editorButton('Cancel','cancel','prompt')+
                 '<button type="button" class="btn btn-primary" data-prompt-edit="apply">'+escapeHtml(action)+'</button></footer>';
-            (form.closest('.device-editor-dialog,#modal-content')||document.body).append(dialog);
+            (form.closest('.device-editor-dialog,#modal-content')||document.getElementById('app')).append(dialog);
             dialog.addEventListener('keydown',event=>{
                 if(['Escape','Tab'].includes(event.key))event.stopPropagation();
             });
@@ -15684,6 +15684,7 @@ void (async () => {
     const element = event.target.closest('[data-action]');
     if (!element) return;
     const action = element.dataset.action || '';
+    if(action==='tab-topology'&&!sessionCanEnterInventory)return;
     if (!(freshNavigationActions.has(action) ||
           /^sidebar-(devices|ipam|racks)-/.test(action))) return;
     if (isBlockedAction(action, element) || pendingSave || activeEdit || activeDelete ||

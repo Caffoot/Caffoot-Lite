@@ -1143,7 +1143,8 @@ async function checkConnectedInstallation({page,context,address}) {
   await create('battery','Office UPS','UPS',{powerOutlets:5,powerInputCount:1},
     {links:[link({location:'Office',kind:'wallPower',label:'A-01',create:true},input('battery',1))]});
   await create('edge','Office Switch','Switch',{portCount:8,powerInputCount:1},{
-    links:[link(supply('battery',2),input('edge',1))],memberships:[{port:network('edge',3),native:'uplink',tags:[]}]});
+    links:[link(supply('battery',2),input('edge',1))],memberships:[{port:network('edge',3),native:'uplink',tags:[]},
+      {port:network('edge',6),native:'uplink',tags:[]}]});
   await create('ap','Studio AP','Access Point',{},
     {links:[link(network('edge',3),{device:'ap',kind:'network',label:'Ethernet'},true)]},'Server Room');
   await create('archive','Archive NAS','NAS',{powerInputCount:1},{
@@ -1195,6 +1196,10 @@ async function checkConnectedInstallation({page,context,address}) {
       assert.ok(contents.includes(text),text);
   }
   assert.ok((await download('pdf')).toString('latin1').startsWith('%PDF-'));
+  await root.locator('[data-filter="location"]').selectOption('Server Room');
+  const crossLocation=(await download('txt')).toString();
+  assert.match(crossLocation,/Office Switch · Port 3/);
+  assert.doesNotMatch(crossLocation,/Office Switch · Port 6/);
   assert.deepEqual((await state(page)).connections,before.connections);
 }
 

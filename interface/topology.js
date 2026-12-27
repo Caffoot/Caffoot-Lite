@@ -100,7 +100,7 @@ const topology = (() => {
                 const source=owner(item.port);
                 const title=portName(item.port);
                 for(const key of [item.native,...(item.tags||[])].filter(Boolean))
-                    link('logical',source,'v:'+key,title+' · '+(item.native===key?'Untagged':'Tagged'));
+                    link('logical',source,'v:'+key,title+' · '+(item.native===key?'Untagged':'Tagged'),false,{port:item.port});
                 addRow('VLAN Membership',source,null,[caption(item.port),vlanName(item.native,true),
                     item.tags===null?unknown:item.tags.length?item.tags.map(id=>vlanName(id,true)).join(', '):'Not A Member'],{item});
             }
@@ -143,15 +143,17 @@ const topology = (() => {
         if(vlan)byNetwork.add('v:'+vlan);
         if(vlan&&!network)for(const [id,vid] of Object.entries(saved.subnetVlans))if(vlan===vid)byNetwork.add('n:'+id);
         if(network&&vlan&&saved.subnetVlans[network]!==vlan)byNetwork.clear();
+        const inScope=point=>saved.memberships.some(m=>same(m.port,point)&&[m.native,...(m.tags||[])].some(id=>byNetwork.has('v:'+id)));
+        const connectedInScope=id=>incident(id).some(e=>e.kind==='network'&&[e.item.source,e.item.target].some(inScope));
         for(const node of nodes.values()){
             if(location&&node.location!==location)continue;
-            if((network||vlan)&&!byNetwork.has(node.id)&&!incident(node.id).some(e=>byNetwork.has(other(e,node.id))))continue;
+            if((network||vlan)&&!byNetwork.has(node.id)&&!incident(node.id).some(e=>byNetwork.has(other(e,node.id)))&&
+                !(location&&connectedInScope(node.id)))continue;
             if(!overall&&!showNetwork&&!incident(node.id).length)continue;
             if(!overall&&showNetwork&&!node.logical&&!node.socket&&!node.wireless&&!incident(node.id).length&&!entries.some(item=>item.source===node.id))continue;
             selected.add(node.id);
         }
         const visible=new Set(selected);
-        const inScope=point=>saved.memberships.some(m=>same(m.port,point)&&[m.native,...(m.tags||[])].some(id=>byNetwork.has('v:'+id)));
         function matchesCable(edge){
             if(!network&&!vlan)return true;
             return [edge.item.source,edge.item.target].some(point=>inScope(point)||
@@ -178,8 +180,18 @@ const topology = (() => {
             }
         }
         for(const id of visible)if(id.startsWith('n:')&&saved.subnetVlans[id.slice(2)])visible.add('v:'+saved.subnetVlans[id.slice(2)]);
-        const displayed=edges.filter(e=>visible.has(e.source)&&visible.has(e.target)&&(e.kind!=='network'||paths.has(e)));
         const cables=new Set([...paths].map(e=>e.item));
+        const ports=[...cables].flatMap(item=>[item.source,item.target]);
+        const relevantPort=point=>selected.has(owner(point))||ports.some(other=>same(point,other));
+        for(const edge of edges){
+            if(edge.port&&relevantPort(edge.port)&&(!(network||vlan)||byNetwork.has(edge.target)))visible.add(edge.target);
+        }
+        const displayed=edges.filter(e=>visible.has(e.source)&&visible.has(e.target)&&
+            (e.kind!=='network'||paths.has(e))&&(!e.port||relevantPort(e.port)));
+        if(connections.rights.IPAM)for(const port of ports){
+            if(!['Switch','Layer 3 Switch','Router','Firewall'].includes(lookup(port)?.type)||readMembership(port).port)continue;
+            addRow('VLAN Membership',owner(port),null,[caption(port),unknown,unknown],{item:{port}});
+        }
         for(const id of visible){
             const node=nodes.get(id);
             if(node.row&&node.position)addRow('Installation',id,null,[name(node.row),node.position,typeName(node.row)]);
@@ -195,9 +207,11 @@ const topology = (() => {
         const groups=['Installation','Network','Addresses','Subnets','VLAN Membership','Power','Dependencies'];
         const lines=entries.filter(item=>visible.has(item.source)&&(!item.target||visible.has(item.target))&&
             (item.kind!=='Network'||!item.item||cables.has(item.item))&&
-            (item.kind!=='VLAN Membership'||!(network||vlan)||[item.item.native,...(item.item.tags||[])].some(id=>byNetwork.has('v:'+id))))
+            (item.kind!=='VLAN Membership'||relevantPort(item.item.port)&&
+                (!(network||vlan)||[item.item.native,...(item.item.tags||[])].some(id=>byNetwork.has('v:'+id)))))
             .map(item=>[nodes.get(item.source).location||unknown,item.kind,...item.columns])
-            .sort((a,b)=>compare(a[0],b[0])||groups.indexOf(a[1])-groups.indexOf(b[1])||compare(a[2],b[2]));
+            .sort((a,b)=>Number(b[0]===location)-Number(a[0]===location)||Number(a[0]===unknown)-Number(b[0]===unknown)||
+                compare(a[0],b[0])||groups.indexOf(a[1])-groups.indexOf(b[1])||compare(a[2],b[2]));
         const title=[view+' Topology',location&&[...nodes.values()].some(n=>n.location===location)?location:'',network&&nodes.get('n:'+network)?.label.split('\n')[0],vlan&&vlanName(vlan),
             detail&&(view==='Power'?'Outlet Detail':'Port Detail')].filter(Boolean).join(' · ');
         return {title,nodes:[...visible].map(id=>nodes.get(id)),edges:displayed,
@@ -404,6 +418,10 @@ const topology = (() => {
         viewport.onlostpointercapture=()=>{drag=null;};
     }
     function mount(root,refresh){
+        if(!['Devices','IPAM','Racks'].some(area=>connections.rights[area])){
+            root.innerHTML='<div class="topology-panel"><h2>Overall Topology</h2><p>No authorised records are available.</p></div>';
+            return;
+        }
         const button=(attr,text,active)=>'<button type="button" class="btn '+(active?'btn-primary':'btn-outline')+'" '+
             attr+(active===undefined?'':' aria-pressed="'+active+'"')+'>'+text+'</button>';
         function filter(key,label,all,choices){

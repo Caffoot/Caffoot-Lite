@@ -1057,7 +1057,7 @@ html.dark .equipment-face.compact {background:#ccd7e2}
 @media(min-width:1081px) {
     .device-editor-dialog .device-equipment .device-editor-hardware-fields:has(#dev-supplier) {grid-template-columns:repeat(4,minmax(0,1fr))}
 }
-.device-editor-dialog .device-line-icon {stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none;color:#a34508}
+.device-editor-dialog .device-line-icon,.device-port-prompt .device-line-icon {stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none;color:#a34508}
 html.dark .device-editor-dialog .device-line-icon {color:#ffb77d}
 .device-editor-dialog .device-review-grid>.device-review-panel:has(>h3>.device-line-icon) {padding:12px 16px;border-radius:13px}
 .device-editor-dialog .device-review-panel>h3:has(>.device-line-icon) {display:flex;align-items:center;gap:9px;font-size:15.5px;margin-bottom:8px}
@@ -1185,7 +1185,12 @@ html.dark .device-editor-dialog .device-line-icon {color:#ffb77d}
 [data-members] summary {cursor:pointer;padding:6px 0}
 [data-members] label {display:grid;gap:5px}
 .device-port-prompt .device-review-footer {display:flex;justify-content:flex-end;gap:10px;padding:12px;flex:none}
-.device-port-prompt .device-review-headline {display:flex;align-items:center;gap:12px;padding:12px 18px;flex:none}
+.device-port-prompt .device-review-headline {display:flex;align-items:center;gap:12px;padding:9px 20px;flex:none;background:var(--navy);color:white}
+.device-port-prompt .device-review-headline h3 {color:inherit}
+.device-port-body table {width:100%;table-layout:fixed;overflow-wrap:anywhere}
+.device-port-body :is(td,th) {padding:8px 6px;text-align:left;border-bottom:1px solid var(--line)}
+.device-port-body select {padding-right:32px}
+.device-port-prompt .device-review-close {border:1px solid #c4d0dd}
 .device-port-prompt .device-review-close {margin-left:auto}
 
 .topology {display:grid;gap:14px;min-width:0;color:var(--ink);font-size:14px;grid-template-columns:minmax(0,1fr)}
@@ -1193,7 +1198,7 @@ html.dark .device-editor-dialog .device-line-icon {color:#ffb77d}
 .topology-bar {justify-content:space-between}
 .topology-filters {align-items:flex-end;gap:12px}
 .topology-filters label {display:grid;gap:5px;flex:1 1 175px;min-width:0;font-weight:650}
-.topology-filters select {width:100%;min-width:0;color:var(--ink);background:var(--theme-control);border:1px solid var(--theme-control-border);border-radius:9px;padding:9px;font:inherit}
+.topology-filters select {width:100%;min-width:0;color:var(--ink);background:var(--theme-control);border:1px solid var(--theme-control-border);border-radius:9px;padding:9px 28px 9px 9px;font:inherit;text-overflow:ellipsis}
 .topology-panel {min-width:0;padding:16px;background:var(--white);border:1px solid var(--line);border-radius:14px}
 .topology-panel h2,.topology-panel h3 {font-size:18px;font-weight:750;overflow-wrap:anywhere}
 .topology-panel h3 {margin-top:20px}

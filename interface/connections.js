@@ -111,7 +111,7 @@ const connections = (() => {
             const networks=appState.subnets.filter(s=>saved.subnetVlans[s.id]===v.id);
             return '<div class="ipam-subnet-row"><div><strong>'+html(vlanName(v.id))+'</strong><p>'+
                 html(networks.map(s=>s.cidr).join(', ')||'No Linked Subnets')+'</p>'+
-                (rights.Devices?'<details data-members><summary>'+devices.size+' Devices · '+members.length+' Ports</summary>'+
+                (rights.Devices?'<details data-members><summary>'+formatInventoryCount(devices.size,'Device')+' · '+formatInventoryCount(members.length,'Port')+'</summary>'+
                 '<div class="connection-grid">'+input('search','Search Devices')+select('filter','Membership',['All','Tagged','Untagged'].map(x=>option(x,x)).join(''))+'</div>'+
                 [...devices].map(id=>'<details data-member-device><summary>'+html(name(lookup({device:id})))+'</summary>'+
                     members.filter(m=>m.port.device===id).map(m=>'<p data-member-mode="'+(m.native===v.id?'Untagged':'Tagged')+'">'+
