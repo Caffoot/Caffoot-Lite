@@ -239,7 +239,7 @@ async function checkNativeDevices({page}) {
   assert.ok(!await page.locator('#dev-type option[value="Switch"]').evaluate(option=>option.hidden));
   await page.locator('#dev-type').selectOption('Switch');
   await page.locator('#dev-mount-type').selectOption('Rack Mounted');
-  await page.locator('#device-form-tab-hardware').click();
+  assert.ok(await page.locator('#device-form-panel-general #physical-model').isVisible());
   await page.selectOption('#dev-manufacturer-select',{label:'Ubiquiti'},{force:true});
   await page.selectOption('#dev-model-select',{label:'USW-24-POE'},{force:true});
   const ports=page.locator('#device-detail-port-count');
@@ -247,7 +247,9 @@ async function checkNativeDevices({page}) {
   const budget=page.locator('#device-detail-poe-budget');
   assert.equal(await budget.inputValue(),'95');
   assert.ok(await page.locator('.device-model-specifications a').count()>=1);
+  await page.locator('#device-form-tab-hardware').click();
   await budget.fill('');
+  await general.click();
   await page.selectOption('#dev-model-select',{label:'USW-16-POE'},{force:true});
   assert.equal(await ports.inputValue(),'18');
   assert.equal(await budget.inputValue(),'');
@@ -260,6 +262,7 @@ async function checkNativeDevices({page}) {
   await page.selectOption('#dev-model-select',{label:'USW-24-POE'},{force:true});
   assert.equal(await budget.inputValue(),'52');
   assert.equal(await ports.inputValue(),'26');
+  await page.locator('#device-form-tab-hardware').click();
   await page.locator('.equipment-face svg[data-layout="Documented"] [data-endpoint="26"]').waitFor();
   assert.equal(await page.locator('.equipment-face [data-art-connector="rj45"]').count(),24);
   const first=page.locator('[data-endpoint="1"]');
@@ -328,7 +331,7 @@ async function checkPhysicalCatalogue({page}, capture=async()=>{}) {
   assert.doesNotMatch(await page.locator('#manufacturer-form').innerText(),/__caffoot_builtin_/);
   await page.evaluate(()=>{closeModal(true);openDeviceModal();});
   await page.locator('#dev-type').selectOption('Switch');
-  await page.locator('#device-form-tab-hardware').click();
+  assert.ok(await page.locator('#device-form-panel-general #physical-manufacturer').isVisible());
   await page.locator('#dev-manufacturer-select + .caffoot-select-host button').press('Enter');
   await page.getByRole('listbox').getByRole('option',{name:'MikroTik',exact:true}).press('Enter');
   const modelChoices=await page.locator('#dev-model-select option').allTextContents();
@@ -1754,18 +1757,21 @@ async function checkServerQuickAddContrast({page}) {
   await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
 }
 
-// Measure from the whole catalogue action/help row, including wrapped help, to the specifications.
+// Catalogue actions and specifications are now on separate tabs. Measure both boundaries,
+// including wrapped catalogue help and any open quick-add panel.
 async function checkHardwareCatalogueBoundary(page, state) {
+  const previous=await page.locator('#device-editor-form').getAttribute('data-active-device-tab');
   const details=page.locator('#device-form-panel-hardware #details-section');
   for(const theme of ['light','dark']){
     await page.evaluate(value=>caffootSetTheme(value),theme);
     for(const width of [1440,390,320]){
       await page.setViewportSize({width,height:width<=700?844:950});
-      const result=await details.evaluate(section=>{
-        const row=section.previousElementSibling;
+      await page.locator('#device-form-tab-general').click();
+      const result=await page.locator('.device-equipment').evaluate(section=>{
+        const row=section.querySelector(':scope > .device-review-catalogue-actions');
         const button=row?.querySelector('[data-action="hardware-catalog-manage"]');
         const help=row?.querySelector('p');
-        const fields=section.querySelector('#device-detail-fields-panel > .device-review-form-grid');
+        const fields=[...section.children].filter(child=>child!==row&&child.getBoundingClientRect().height).at(-1);
         const bounds=element=>element?.getBoundingClientRect();
         const r=bounds(row), b=bounds(button), h=bounds(help), g=bounds(fields);
         const dialog=section.closest('.device-editor-dialog'),body=dialog.querySelector('.device-review-body');
@@ -1774,17 +1780,31 @@ async function checkHardwareCatalogueBoundary(page, state) {
         return {row:row?.matches('.device-review-catalogue-actions')===true,
           buttonAndHelpContained:contained(b)&&contained(h),
           fieldsVisible:!!(g&&g.width>0&&g.height>0),
-          gap:r&&g?g.top-r.bottom:null,
+          gap:r&&g?r.top-g.bottom:null,
           overflow:body.scrollWidth-body.clientWidth,
           documentOverflow:document.documentElement.scrollWidth-innerWidth,
           footerVisible:f.top>=0&&f.bottom<=innerHeight+1};
       });
+      await page.locator('#device-form-tab-hardware').click();
+      const hardware=await details.evaluate(section=>{
+        const heading=section.parentElement.querySelector(':scope > h3');
+        const fields=section.querySelector('#device-detail-fields-panel > .device-review-form-grid');
+        const dialog=section.closest('.device-editor-dialog'),body=dialog.querySelector('.device-review-body');
+        const footer=dialog.querySelector('.device-review-footer').getBoundingClientRect();
+        const g=fields.getBoundingClientRect();
+        return {visible:g.width>0&&g.height>0,gap:g.top-heading.getBoundingClientRect().bottom,
+          fits:body.scrollWidth<=body.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1&&
+            footer.top>=0&&footer.bottom<=innerHeight+1};
+      });
+      assert.ok(hardware.visible&&hardware.fits&&Math.abs(hardware.gap-(width<=700?12:16))<=0.5,
+        JSON.stringify({state,theme,width,hardware}));
       const diagnostic=JSON.stringify({state,theme,width,...result});
       assert.ok(result.row&&result.buttonAndHelpContained&&result.fieldsVisible,diagnostic);
       assert.ok(Number.isFinite(result.gap)&&Math.abs(result.gap-(width<=700?12:16))<=0.5,diagnostic);
       assert.ok(result.overflow<=1&&result.documentOverflow<=1&&result.footerVisible,diagnostic);
     }
   }
+  await page.locator('#device-form-tab-'+previous).click();
   await page.setViewportSize({width:1440,height:950});
   await page.evaluate(()=>caffootSetTheme('light'));
 }
@@ -2474,7 +2494,7 @@ async function checkCatalogues({page}) {
     'software-invalid':softwareLayout({'#software-custom-error':{count:1,contrast:true},'[name="software-custom-type"]:focus':{count:1}}),
     service:catalogue('#server-service-name-input'),types:manager,locations:manager,
     rename:catalogue('#device-catalogue-rename-value',{},true),
-    inline:editorLayout('#review-new-manufacturer',{'#device-form-panel-hardware':{count:1}},true)
+    inline:editorLayout('#review-new-manufacturer',{'#device-form-panel-general':{count:1}},true)
   });
   const before = await state(page);
   await page.evaluate(() => {activeDeviceDetailsTab = 'manufacturers'; switchTab('devices'); openHardwareManufacturerManager();});
@@ -2609,7 +2629,7 @@ async function checkCatalogues({page}) {
   // Inline catalogue creation selects the new suggestion without saving the Device draft.
   await page.evaluate(() => duplicateDevice('visual-device-4'));
   await page.locator('#dev-name').fill('Unsaved duplicate');
-  await page.locator('#device-form-tab-hardware').click();
+  await page.locator('#device-form-tab-general').click();
   await page.evaluate(() => openInlineDeviceQuickAdd('manufacturer'));
   await page.locator('#toast.opacity-0').waitFor({state:'attached'});
   const previousToast = await page.locator('#toast-message').textContent();

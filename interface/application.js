@@ -8696,6 +8696,9 @@ function openIpModal(ip) {
             if(mountSelect) mountSelect.required=!hideMounting;
             // The location is derived from the selected host when saving a VM.
             // A hidden required select otherwise prevents the submit handler running.
+            const locationRow=document.querySelector('#device-editor-form [data-device-editor-location]');
+            const destination=hideMounting?document.querySelector('.device-editor-record-fields'):mounting?.querySelector(':scope > .device-review-form-grid');
+            if(locationRow&&destination&&locationRow.parentElement!==destination)destination.append(locationRow);
             const locationSelect=document.getElementById('dev-location');
             if(locationSelect) locationSelect.required=!virtual;
             document.querySelectorAll('#device-editor-form [data-device-editor-location]').forEach(el=>el.hidden=virtual);
@@ -8716,7 +8719,10 @@ function openIpModal(ip) {
                 if(virtual && document.querySelector('[data-device-form="true"]')?.dataset.activeDeviceTab==='hardware')
                     document.getElementById('device-form-tab-general')?.click();
             }
-            for (const section of document.querySelectorAll('#device-form-panel-hardware [data-physical-hardware]')) section.hidden=virtual;
+            for (const section of document.querySelectorAll('#device-editor-form [data-physical-hardware]')) section.hidden=virtual;
+            const supplier=document.getElementById('dev-supplier')?.closest('.device-review-field');
+            const supplierParent=document.querySelector(virtual?'.device-editor-record-fields':'.device-editor-hardware-fields');
+            if(supplier&&supplierParent&&supplier.parentElement!==supplierParent)supplierParent.append(supplier);
             const virtualDrives=document.getElementById('virtual-drive-editor');
             if (virtualDrives) virtualDrives.hidden=!virtual;
             const typeSelect=document.getElementById('dev-type');
@@ -8858,7 +8864,7 @@ function openIpModal(ip) {
             const automatic={...draft?.modelDraft?.automatic};
             const strip=document.createElement('div');
             strip.className='device-model-strip wide';
-            form.querySelector('#physical-model').parentElement.append(strip);
+            form.querySelector('.device-editor-hardware-fields').after(strip);
             const active=()=>isVirtualDeviceForm()||read('model-select')==='__custom__'||read('manufacturer-select')==='__custom__'?
                 null:exactDeviceModel(read('type'),read('manufacturer'),read('model'));
             const linked=()=>{
@@ -11007,6 +11013,18 @@ function openIpModal(ip) {
             editor.addEventListener('input', () => { if (!preview.hidden) render(); });
         }
 
+        // Use the section symbols from the approved Device original in each editor path.
+        function deviceSectionHeading(symbol,title){
+            const paths={
+                boxes:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+                link:'M9 15l6-6M7 12l-2 2a4 4 0 1 0 6 6l2-2m4-6 2-2a4 4 0 1 0-6-6l-2 2',
+                id:'M2 5h20v14H2zM10 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0M5 16q3-5 6 0M14 9h5m-5 5h4',
+                pin:'M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+                device:'M3 4h18v12H3zM8 20h8m-4-4v4M6 8h4',
+                notes:'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3'
+            };
+            return '<svg class="device-line-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="'+paths[symbol]+'"/></svg>'+escapeHtml(title);
+        }
         function initialiseDeviceTabs(form) {
             if (!form || form.querySelector('[data-device-tabs]')) return;
             const sections = Array.from(form.children).filter(el => el.classList.contains('form-section-card'));
@@ -11064,7 +11082,7 @@ function openIpModal(ip) {
                 const vmTitle = virtualFields.querySelector(':scope > p');
                 if (vmTitle) {
                     const heading = document.createElement('h3');
-                    heading.innerHTML = '<span class="mini-icon" aria-hidden="true">▣</span>Virtual Machine Configuration';
+                    heading.innerHTML = deviceSectionHeading('boxes','Virtual Machine Configuration');
                     vmTitle.replaceWith(heading);
                 }
                 // Keep host assignment, platform guidance and VM resources together.
@@ -11125,7 +11143,7 @@ function openIpModal(ip) {
             const oldNetworkHeading=networkIdentity.querySelector('.form-section-heading');
             if(oldNetworkHeading){
                 const heading=document.createElement('h3');
-                heading.innerHTML='<span class="mini-icon" aria-hidden="true">▣</span>Network Identity';
+                heading.innerHTML=deviceSectionHeading('link','Network Identity');
                 const subtitle=document.createElement('p');
                 subtitle.textContent='IPAM assignments use existing subnets and allocation protections.';
                 oldNetworkHeading.replaceWith(heading,subtitle);
@@ -11262,14 +11280,12 @@ function openIpModal(ip) {
             // and field grids rather than the old free-form section layout.
             const identityHeading = sections[0].querySelector(':scope > .form-section-heading');
             const identityTitle = document.createElement('h3');
-            identityTitle.innerHTML = '<span class="mini-icon" aria-hidden="true">▣</span>Device Identity';
-            const identitySubtitle = document.createElement('p');
-            identitySubtitle.textContent = 'Name, classification and deployment';
-            identityHeading?.replaceWith(identityTitle, identitySubtitle);
+            identityTitle.innerHTML = deviceSectionHeading('id','Device Identity');
+            identityHeading?.replaceWith(identityTitle);
             const identityFields = document.createElement('div');
             identityFields.className = 'device-review-form-grid device-editor-identity-fields';
             Array.from(sections[0].children).forEach(child => {
-                if (child === identityTitle || child === identitySubtitle ||
+                if (child === identityTitle ||
                     (child.id === 'dev-status' && child.type === 'hidden')) return;
                 if (child.tagName === 'DIV') child.classList.add('device-review-field');
                 identityFields.appendChild(child);
@@ -11327,13 +11343,13 @@ function openIpModal(ip) {
             if(statusField&&statusField!==identityFields){
                 const previousHelp=statusField.querySelector('p');
                 if(previousHelp){const help=document.createElement('small');help.textContent='Retiring a device does not automatically release its IP or rack position.';previousHelp.replaceWith(help);}
-                (isVirtualDevice?identityFields:recordFields).append(statusField);
+                identityFields.append(statusField);
             }
             sections[0].append(identityFields, recordFields);
             placeDeviceClassificationField(form);
             const mountingHeading = sections[2].querySelector(':scope > .form-section-heading');
             const mountingTitle = document.createElement('h3');
-            mountingTitle.innerHTML = '<span class="mini-icon" aria-hidden="true">▣</span>Placement & Location';
+            mountingTitle.innerHTML = deviceSectionHeading('pin','Placement & Location');
             mountingHeading?.replaceWith(mountingTitle);
             const mountingFields = document.createElement('div');
             mountingFields.className = 'device-review-form-grid';
@@ -11361,16 +11377,24 @@ function openIpModal(ip) {
             mountingHint.style.gridColumn='1 / -1';
             mountingHint.textContent = 'End U is calculated automatically from Start U and U Height. Choose a position that fits without overlapping other equipment.';
             rackFields?.appendChild(mountingHint);
+            // Keep the original catalogue controls and editor listeners on the General tab.
+            const equipment=document.createElement('section');
+            equipment.className='device-review-panel full device-equipment';
+            equipment.dataset.physicalHardware='';
+            const heading=document.createElement('h3');
+            heading.innerHTML=deviceSectionHeading('device','Equipment');
+            const grid=sections[1].querySelector('.device-editor-hardware-fields');
+            const actions=sections[1].querySelector('[data-action="hardware-catalog-manage"]').parentElement;
+            equipment.append(heading,grid,...sections[1].querySelectorAll('[data-review-create]'),actions);
+            generalGrid.insertBefore(equipment,sections[2]);
             const hardwareHeading = sections[1].querySelector(':scope > .form-section-heading');
             const hardwareTitle = document.createElement('h3');
-            hardwareTitle.innerHTML = '<span class="mini-icon" aria-hidden="true">▣</span>Hardware & Lifecycle';
-            const hardwareSubtitle = document.createElement('p');
-            hardwareSubtitle.textContent = 'Recorded physical hardware and equipment lifecycle details.';
-            hardwareHeading?.replaceWith(hardwareTitle, hardwareSubtitle);
+            hardwareTitle.innerHTML = deviceSectionHeading('device','Hardware');
+            hardwareHeading?.replaceWith(hardwareTitle);
             const notesHeading = sections[4].querySelector(':scope > .form-section-heading');
             if (notesHeading) {
                 const title = document.createElement('h3');
-                title.innerHTML = '<span class="mini-icon" aria-hidden="true">▣</span>Notes / Details';
+                title.innerHTML = deviceSectionHeading('notes','Notes / Details');
                 const subtitle = document.createElement('p');
                 subtitle.textContent = 'Record useful details and format your notes.';
                 sections[4].querySelector(':scope > .device-review-sub')?.remove();
@@ -11711,6 +11735,11 @@ function openIpModal(ip) {
             const lifecycle=device&&lifecycleDeviceDates.get(device.id);
             if(lifecycle)window.caffootLifecycle.bindEditor(tabbedDeviceForm,lifecycle,
                 equipmentLifecycle.today,device.type,window.nextSessionIsAdmin===true,draft?.lifecycle);
+            const lifecycleEditor=tabbedDeviceForm.querySelector('[data-lifecycle-editor]');
+            if(lifecycleEditor){
+                lifecycleEditor.classList.add('device-review-panel','full');
+                tabbedDeviceForm.querySelector('#device-form-panel-general .device-review-grid').append(lifecycleEditor);
+            }
             rememberModalForm();
 
         }
@@ -15328,7 +15357,7 @@ void (async () => {
   function installDeviceSupplier(deviceId, draft) {
     if (!suppliersEnabled || !editPermissions.Devices) return;
     const form = document.querySelector('[data-device-form="true"]');
-    const identity = form?.querySelector('#device-form-panel-general .device-editor-record-fields');
+    const identity = form?.querySelector(isVirtualDeviceForm()?'.device-editor-record-fields':'.device-editor-hardware-fields');
     if (!identity) return;
     const field = document.createElement('div');
     field.className = 'device-review-field';

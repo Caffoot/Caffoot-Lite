@@ -34,20 +34,20 @@ All four dates are optional. Enter a valid calendar date. Purchase Date and Orig
 
 1. Open **IT → Devices → Device Inventory** and open the relevant Device Details. You can also open the Device from a Lifecycle Dashboard result.
 2. Select **Hardware**. In **Hardware & Lifecycle**, find **Equipment Lifecycle**. Review the four dates and the **Calculated** or **Manual Override** label. A blank date is shown as **Not Recorded**.
-3. Choose **Edit Device**, select **Hardware**, and enter the dates you know. To record a warranty from supporting paperwork, type its expiry directly. To use the proposed 12-month date, review it and choose **Use Suggestion**. Changing Purchase Date leaves a recorded warranty in place.
+3. Choose **Edit Device**, select **General**, and enter the dates you know. To record a warranty from supporting paperwork, type its expiry directly. To use the proposed 12-month date, review it and choose **Use Suggestion**. Changing Purchase Date leaves a recorded warranty in place.
 4. Choose **Save Device**. If the application rejects a date, check the message and correct it before trying again. Use **Back To Details** or close the editor to leave without saving. If prompted, **Keep Editing** retains the draft or **Discard Changes** returns to the last saved values.
 
 **Example.** A supplier confirms that a laptop bought on 6 October 2026 has three years of cover. Enter the confirmed 6 October 2029 Warranty Expiry instead of accepting the 12-month suggestion. For a commissioned router with an unknown purchase date, enter the known Original In Service Date and leave Purchase Date blank.
 
 ### Set Or Remove A Manual Replacement Override
 
-1. As an Administrator with **Devices Edit**, open **Edit Device → Hardware → Equipment Lifecycle**.
+1. As an Administrator with **Devices Edit**, open **Edit Device → General → Equipment Lifecycle**.
 2. Enter the fixed **Planned Replacement Date**. Check the **Manual Replacement Override** indicator, then choose **Save Device**. Later changes to the date used in the calculation or to the Device Type's lifespan leave this fixed date in place.
 3. To return to normal calculation, reopen the same section and select **Use Calculated Date**. Review the proposed date or **Not Recorded**, then select **Save Device**. Cancelling and discarding the draft keeps the previous saved override.
 
 **Example.** A router covered by a contract will be replaced on 30 June 2030. Save that date as an override. If the contract plan changes, select **Use Calculated Date** and save to put the router back on the type lifespan schedule.
 
-![Workshop Laptop Hardware editor scrolled to Equipment Lifecycle, with purchase, first-service and warranty dates and an unsaved Manual Replacement Override.](../v2.3.2/screenshots/device-lifecycle-manual-replacement-override-desktop-light.png)
+![Earlier Workshop Laptop editor scrolled to Equipment Lifecycle, with purchase, first-service and warranty dates and an unsaved Manual Replacement Override.](../v2.3.2/screenshots/device-lifecycle-manual-replacement-override-desktop-light.png)
 
 *This separate Workshop Laptop draft overrides the replacement date to 05/11/2030. Choose **Use Calculated Date** to preview the calculated replacement date again, or leave without saving to discard the example. The current explanation describes the replacement date as entered rather than calculated.*
 

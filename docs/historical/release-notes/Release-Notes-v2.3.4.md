@@ -4,6 +4,8 @@
 
 ## Changes
 
+- The [Device editor](../../how-tos/features-and-instructions/v2.3.4/Devices.md#read-the-equipment-drawing) groups the equipment identity and placement on General. Edit existing lifecycle dates there too.
+
 - [Device and software categories and offline model specifications](../../how-tos/features-and-instructions/v2.3.4/Devices.md#check-model-specifications-offline) help narrow the available choices. Simple RAID lists include RAID 50 and RAID 60.
 
 - [Equipment drawings](../../how-tos/features-and-instructions/v2.3.4/Devices.md#read-the-equipment-drawing) show compatible enclosures and recorded quantities. You can select numbered sockets on the Hardware tab.

@@ -311,7 +311,7 @@ Laptops and tablets do not need a placement choice. Choose a **Location** and re
 
 Choose **Mobile Working** in **Location** on **General** if equipment is used away from a fixed location. This optional shared location is offered on new installations, after upgrading and after a Clean Start. Existing devices keep their locations. Use the usual Locations manager to rename it or remove it when unused; restarting the application does not recreate a deleted location. If a legacy import does not contain Mobile Working, you can add it through the usual Add Location control.
 
-For tablets, Hardware & Lifecycle includes optional processor, memory, storage capacity and network connection details. Graphics Card and Network Card are not part of ordinary tablet entry. If those details were previously recorded, you can review them in the History tab or correct them in **Previously Recorded Hardware** when editing the tablet. Operating system and version remain in Software & Firmware; Windows Licence is shown when relevant to Windows.
+For tablets, Hardware includes optional processor, memory, storage capacity and network connection details. Graphics Card and Network Card are not part of ordinary tablet entry. If those details were previously recorded, you can review them in the History tab or correct them in **Previously Recorded Hardware** when editing the tablet. Operating system and version remain in Software & Firmware; Windows Licence is shown when relevant to Windows.
 
 If an existing laptop or tablet is associated with a rack shelf, **Recorded Rack Shelf** appears in its Device editor when you have Devices Edit and Racks Edit. Keep the recorded shelf, select another existing shelf, or select **Remove From Shelf** and save the Device. Removing the association does not retire the equipment or remove the shelf.
 
@@ -376,9 +376,9 @@ Imagine recording *lab-switch-01*, a fictional switch. The example assumes an IP
 
 1. Open **IT → Devices → Device Inventory** and select **Add Device**. The dialogue heading is **Add New Device**.
 2. Enter a unique **Device Name**, such as *lab-switch-01*. On **General**, select the physical deployment and supported device type under **Device Identity**. The new record starts **Active**; an existing record offers **Device Status** (Active, Maintenance or Retired).
-3. On **Hardware**, under **Hardware & Lifecycle**, supply the manufacturer, model and **Serial Number** if known (optional). **Manage Hardware Catalogue** maintains reusable manufacturer/model suggestions.
-4. Record any other relevant fields for this Device Type under **Hardware → Hardware & Lifecycle**. Use **Software & Firmware** for installed software and, for applicable server types, server services.
-5. On **General**, choose **Location** under **Device Identity**. Select **Unknown** if you do not yet know where the Device is located. Then choose **Placement** under **Placement & Location**. For rack-mounted equipment, select the rack, **Face**, **Start U** and **U Height**. Choose a position with enough free rack units (U) for the entire Device.
+3. On **General**, under **Equipment**, supply the manufacturer, model and **Serial Number** if known (optional). **Manage Hardware Catalogue** maintains reusable manufacturer/model suggestions.
+4. Record any other relevant fields for this Device Type under **Hardware**. Use **Software & Firmware** for installed software and, for applicable server types, server services.
+5. On **General**, choose **Location** under **Placement & Location**. Select **Unknown** if you do not yet know where the Device is located. Then choose **Placement** under **Placement & Location**. For rack-mounted equipment, select the rack, **Face**, **Start U** and **U Height**. Choose a position with enough free rack units (U) for the entire Device.
 6. Under **Networking → Network Identity**, select **Lab Network — 192.0.2.0/24** and choose an available IP or enter it in **IP Address**. For this example use `192.0.2.10`. If the subnet isn't listed, use **Show All Networks**, or clear **Filter By IP Address Block (Optional)** with **All Address Blocks / Standalone Subnets**. A standalone subnet works without a block. If the subnet still isn't listed, ask an authorised editor to check or [create it in IPAM](IPAM.md#worked-example--add-one-subnet); don't select an unrelated subnet. The VLAN comes from the chosen subnet.
 7. Optionally enter **Notes**, then select **Save Device**. To abandon a new record, select **Cancel**; if prompted choose **Discard Changes**, or **Keep Editing** to return to your draft.
 8. Reopen the saved record and check the name, hardware, network details and location. In IPAM and Racks, verify the related records where applicable.
@@ -523,7 +523,7 @@ A recorded assignment or stock unit protects the Device's type and physical/virt
 
 ![Physical Server Hardware with Boot Storage below the Memory fields and four drive specifications on one row.](../v2.3.2/screenshots/device-hardware-catalogue-and-boot-storage-desktop-light.png)
 
-*Hardware puts routine specifications and storage before the optional Equipment Lifecycle dates.*
+*The earlier Hardware view illustrates storage controls. Equipment Lifecycle dates are now on General when editing an existing Device.*
 
 ## Duplicate A Device
 
