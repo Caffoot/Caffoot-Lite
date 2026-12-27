@@ -68,7 +68,7 @@ For example, AST-LAP-014 retains its original first-service date of 05/11/2026 a
 
 *Select an eligible registered device and check its history before choosing a new recipient.*
 
-In the separate membership example, after a valid first issue of AST-LAP-016 to Priya on 27/11/2026 while Lifecycle is off, re-enable Lifecycle and check that **Original In Service Date** is 27/11/2026.
+To check first service with Lifecycle off, use a separate example. Priya receives newly registered AST-LAP-016 on **27/11/2026**. This is its first physical issue and it meets the conditions in step 3. Once an administrator enables Lifecycle again, [check the Device’s dates](#review-or-update-a-device). **Original In Service Date** should show **27/11/2026**.
 
 ## Use The IT Dashboard
 

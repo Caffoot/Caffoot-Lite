@@ -88,6 +88,12 @@ Every explicitly associated outstanding accessory must be resolved before a prep
 
 Direct reassignment records a prepared Device moving from its current holder straight to a different Staff Member or Department assignment. Use it for a genuine handover. When equipment actually returns to the storeroom, use [Return → Preparation → Reissue Existing Device](Device-Stock-Registration-and-Reissue.md) instead.
 
+### Permissions For A Direct Handover
+
+To reassign a Device directly, you need **Devices Edit**. If the Device has stock history, **IT Assets** must also be switched on and you need **IT Assets Edit**. You can still reassign an eligible Device without stock history when **IT Assets** is off. Switching it off does not give you access to stock or let you skip dealing with any accessories that are still outstanding. Read-only users cannot reassign.
+
+### Complete The Handover
+
 1. Resolve **all** explicitly associated outstanding equipment first using the actual returns, damage dispositions or missing-equipment write-offs above. Accessories do not follow the workstation to its next holder automatically.
 2. Open **Device Details → Assigned To → Reassign Device** for the currently assigned physical Device. The selected Device is fixed on the existing form; it is not a bulk reassignment screen.
 3. Choose **Recipient Type**. Select the new Staff Member under **Find A Recipient**, or search and tick the applicable Departments for an eligible shared Device. The current single holder is omitted. A changed shared selection can retain one current Department, but an unchanged selection is rejected.
@@ -105,10 +111,6 @@ If the submitted date is rejected, **Date Reassigned** is outlined in red with a
 For Workstation PC, Laptop and physical Server, preparation requires **Checked Working** and **Data Wiped / Reset**. A Printer needs **Cleaned And Checked Working** and confirmation that stored documents, credentials and user data were cleared where applicable; a factory reset is not compulsory for every Printer. Monitor, Keyboard, Mouse and Docking Station require **Cleaned And Checked Working** without a mandatory data wipe. Other equipment requires its displayed working/condition and applicable data-preparation confirmations. These are factual checks, not tick boxes to bypass.
 
 **Cancel** or a rejected save keeps the old holder. If the connection drops before you get a result, check the saved record or its history before trying again. A successful handover saves its new holder, closure of the old assignment, preparation confirmation and applicable stock custody together. For a registered issued Device, **Movement History** shows **Reassigned**, **Currently Issued → Currently Issued**. The handover does not create a storeroom receipt or add Physically Held/Ready stock. Device status, Location, Rack, network details and specifications stay as recorded.
-
-### Permissions For A Direct Handover
-
-To reassign a Device directly, you need **Devices Edit**. If the Device has stock history, **IT Assets** must also be switched on and you need **IT Assets Edit**. You can still reassign an eligible Device without stock history when **IT Assets** is off. Switching it off does not give you access to stock or let you skip dealing with any accessories that are still outstanding. Read-only users cannot reassign.
 
 ![Reassignment Details with recipient, date and preparation checks.](screenshots/reassignment-preparation.png)
 

@@ -119,7 +119,7 @@ retains your return entries and reloads current quantities and versions after
 saving. Review them before recording the return. If that issue is no longer
 eligible, select eligible equipment; the form will explain the change.
 
-To find the keyboards again, look for **USB Keyboard** in **Return Equipment**. This is the model. **Issue Equipment** also shows the manufacturer, so it lists the same item as **Aster USB Keyboard**. Check **Training Operations**, the issue date of **21 December** and **8 Outstanding** before recording the return.
+For a separate keyboard exercise, open **Return Equipment** and look for the model **USB Keyboard**. **Issue Equipment** also shows the manufacturer, so it lists the same item as **Aster USB Keyboard**. Check **Training Operations**, the issue date of **21 December** and **8 Outstanding** before recording the return.
 
 ![Return Equipment showing Fictional Mouse issued on 27/12/2026 with two outstanding and one being returned.](screenshots/return-equipment-workspace.png)
 

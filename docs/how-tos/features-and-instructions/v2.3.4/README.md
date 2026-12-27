@@ -142,7 +142,10 @@ Before changing stock, keep these distinctions in mind:
 - **Readiness** records preparation/checking for issue. Being unassigned, operationally active or physically present does not by itself mean equipment is Ready.
 - **Assignment History** records successive holders. **Movement History** records stock events. Correcting a movement retains the original event and an attributed correction.
 
-For a new delivery, follow Receive Stock → check/readiness → Issue Equipment, using Device registration first where needed.
+Start with **Receive Stock** and check which units are **Ready To Issue**.
+
+- For ordinary stock, choose **Issue Equipment**.
+- For a managed computer, [register it from stock](Device-Stock-Registration-and-Reissue.md#register-one-brand-new-device) if it has no Device record. Choose **Reissue Existing Device** for a registered unit, even on its first issue.
 
 For equipment already with a holder, inspect the current assignment and associated accessories before choosing Return Equipment or the checked direct-handover route. Use Correct Movement for a recording mistake; do not invent a receipt or return to conceal it.
 

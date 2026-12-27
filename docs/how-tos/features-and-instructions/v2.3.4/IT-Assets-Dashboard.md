@@ -70,7 +70,14 @@ With the required Devices access:
 
 ### Empty Selections And Saving
 
-**No stock categories recorded.**, **No equipment is physically held.** and **No Data For This Selection** describe different parts of the report. **No items below minimum or awaiting checks in this selection.** means no attention rows for that selection; it does not certify that every physical item has been inspected. Use All Categories and both permitted reporting periods when investigating missing activity. The category/period selectors refresh reporting; there is no reporting Save or Cancel and they make no stock changes. A failed load is not a zero-stock result.
+Check which part of the report is empty.
+
+- **Equipment Distribution** shows **No stock categories recorded.** when there are no categories to display.
+- **No equipment is physically held.** refers to held stock. Equipment may still be out on issue.
+- **No Data For This Selection** applies to that table and its current filters.
+- **Attention Required** can show **No items below minimum or awaiting checks or preparation in this selection.** This tells you there are no matching warnings. Check the physical equipment separately.
+
+Choose **All Categories** and check both reporting periods if activity seems to be missing. The selectors refresh the report without changing stock. There is no reporting **Save** or **Cancel**. If the report failed to load, [retry the load](#recover-from-a-failed-load) before drawing conclusions.
 
 ## Configure An Optional Minimum Stock Level
 
@@ -94,15 +101,15 @@ A blank minimum means no warning. Zero is a configured minimum; a valid non-nega
 
 A warning offers **View / Update** for an editor or **View Details** for a read-only viewer. Use the existing receipt or preparation workflow for the actual stock situation. The warning does not place an order, reserve stock, send equipment to a recipient or automatically confirm checks.
 
-In this dashboard example, Manufacturer shows **Not Recorded** for the USB keyboards received on 24 December. The Aster keyboards issued to Training Operations on 21 December belong to a separate example.
+Compare the six mice in **Overview** with the **Northlight Optical Mouse** row in **Stock Inventory**. Four are ready to issue and two are awaiting checks. If the minimum is five, the four ready mice put this item below its minimum.
 
 ![Stock Inventory with the held, ready and awaiting balances for an optical mouse.](screenshots/stock-quantity-balances.png)
 
 *Compare the item’s ready quantity with the physical total before issuing equipment.*
 
-![Stock Inventory in the IT Assets workspace.](screenshots/stock-inventory-list.png)
+![An empty Stock Inventory with zero balances and No Stock Received.](screenshots/stock-inventory-list.png)
 
-*Check the recorded stock and readiness before choosing an action.*
+*In this separate view there are no stock rows. Check your filters and access before recording another delivery.*
 
 ## Permissions, Complete Totals And Privacy
 

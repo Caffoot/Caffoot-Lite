@@ -86,6 +86,10 @@ This form links the login to the Staff record, including any existing equipment 
 
 If **This username is already in use. Please choose another username.** appears beneath **Username**, enter a different username. For example, `Alex.Morgan` conflicts with `alex.morgan`. The form keeps the other Staff details you entered and clears both password fields. Re-enter the two passwords and select **Save Staff Member** again. The existing account keeps its credentials and the rejected save creates no Staff record or login.
 
+![Add Staff Member highlighting Confirm Initial Password because the passwords differ.](screenshots/staff-login-validation.png)
+
+*If the passwords differ, enter the same initial password in both fields and choose Save Staff Member again.*
+
 If the form is redrawn while you keep editing, its password fields are cleared for security. Your other permitted entries and relevant validation feedback remain. Re-enter both password fields before saving a login; do not copy a password into another Staff field to preserve it.
 
 On the **Caffoot Login** card, check **Username**, **Account Status**, **Authenticator** and **Assigned Roles**. Select **Manage Permissions** below **Assigned Roles**.
@@ -129,15 +133,11 @@ A new Username must follow the [reserved account name rules](Roles-Section-Permi
 
 Changing Department, job title or location does not change account permissions or move equipment. **Left Company** disables a linked login, ends existing sessions and cancels outstanding codes and temporary-password changes. **Reactivate** leaves the login disabled. Account owners can edit shared names and email in **My Account → Overview → Personal Details → Save Personal Details**. Account display name and photo belong to My Account. The sign-in username stays fixed.
 
-![A validation message in the login section of Add Staff Member.](screenshots/staff-login-validation.png)
-
-*Correct the rejected entry before trying to save the new record again.*
-
 ### Resolve A Difference Between Staff And Account Details
 
 1. As an authorised administrator, locate the person in **Staff Members** and choose **Edit**.
 2. For each **Resolve Difference** field, compare the saved **Staff** and **Account** values. Check the intended value with the person if it is unclear.
-3. Choose **Keep Staff Value** or **Keep Account Value** to use that saved value on both records. For a field you are not resolving, leave **Leave Both Values Unchanged** selected. You can still save unrelated edits.
+3. Choose **Keep Staff Value** or **Keep Account Value** to use that saved value on both records. To defer a decision for one field, choose **Leave Both Values Unchanged**. You can still save unrelated edits.
 4. Select **Save Staff Member** and confirm the selections. Dismissing the confirmation preserves the form for review. Saving resolves the selected fields and opens Staff Details.
 5. If the account email changed, ask its owner to verify the saved address in My Account. Previous verification and outstanding verification or recovery codes are cleared. Choosing the existing account address preserves its verification status and outstanding codes.
 

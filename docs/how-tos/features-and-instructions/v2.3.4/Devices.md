@@ -547,7 +547,7 @@ Only **Switch** asks for **Management**. Leave **Not Recorded** unless you know 
 
 ### Check Network And Power Summaries
 
-**Network Card** identifies an adapter model. Expand the optional detail where offered. Use **Network Connection Method** only for a real network endpoint. Ethernet, Wi-Fi, Fibre and Other remain available. Physical Laptops and Tablets also offer Cellular. Use named interfaces for actual connections. The Router has **WAN Medium** as an optional summary. Prefer the WAN entry for a named interface when you have the details. You need not enter the same fact twice.
+**Network Card** identifies an adapter model. Expand the optional detail where offered. Use **Network Connection Method** only for a real network endpoint. Ethernet, Wi-Fi, Fibre and Other remain available. Physical Laptops and Tablets also offer **Cellular**. Select it only when confirmed. Selecting a connection method does not assign an address. Use named interfaces for actual connections. The Router has **WAN Medium** as an optional summary. Prefer the WAN entry for a named interface when you have the details. You need not enter the same fact twice.
 
 A **PoE Injector** and a **Media Converter** omit the two general network summaries. If the equipment has a separate management interface, record it by name. An injector’s channels and power inputs do not imply a switch total or budget. A receiving Access Point can also supply downstream ports. Only record output when you know it exists. Power Input never determines a budget or creates a cable or address.
 
@@ -1023,6 +1023,8 @@ The rack and Device save separately. If you cancel the Device draft, the saved r
 
 Choose a built-in manufacturer and the exact model. Open **Model Specifications** to check the evidence, supported form and suggested values. The reference is bundled with Caffoot Lite. Opening a source link requires internet access. Compare the manufacturer's revision, region and installed options with your unit before saving.
 
+A partial specification starts with the warning **This extract is incomplete.** Check the manufacturer’s data sheet for your exact model and revision. Leave any value you cannot confirm blank.
+
 ![Model Specifications expanded for a Ubiquiti switch on General.](screenshots/model-specifications.png)
 
 *Compare the recorded model with the equipment label before using the suggested specifications.*
@@ -1248,6 +1250,8 @@ Built-in Device Types have **Rename** and **Delete** disabled, including built-i
 ## Maintain Hardware, Software And Service Catalogues
 
 ### Manufacturers And Models
+
+For a UPS or PDU, the built-in manufacturer choices include Ubiquiti. A manufacturer suggestion alone does not supply a model list. Check the equipment label. Existing custom values, hidden suggestions and saved Device details are preserved.
 
 1. Open **IT → Devices → Manufacturers** or **Models**. Search and filter by the available type/source/usage controls. **View Devices** opens matching inventory. **Built-In**, **Custom** and **Recorded** describe where a suggestion came from, not its support or warranty status.
 2. Use **Add Manufacturer** for a missing maker and associate the applicable physical Device types. Add a model under its manufacturer and type using **Add Model**. Save the dialogue, then check that the choice appears for that type. Duplicate names/associations are rejected; choose an existing suggestion where appropriate.

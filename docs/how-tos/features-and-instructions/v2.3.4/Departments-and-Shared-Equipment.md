@@ -32,7 +32,7 @@ Details can show **No Staff Members In This Department** or **No Recorded Activi
 
 *Check the directory before creating a department with a similar name.*
 
-![Add Department with its name and description fields.](screenshots/add-department.png)
+![Add Department with the Department Name field.](screenshots/add-department.png)
 
 *Use a distinct department name so staff can choose the right group.*
 
