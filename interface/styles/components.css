@@ -1017,7 +1017,7 @@ html:not(.dark) :is(#device-form-panel-general, #device-form-panel-hardware) .de
 .equipment-preview.vertical .equipment-face {position:absolute;left:23px;top:170px;bottom:104px;overflow:clip}
 .equipment-face.compact {margin:9px 0 0 25px;width:98px;height:70px;border-radius:10px;background:#e7edf3;overflow:clip;color:#142b43}
 html.dark .equipment-face.compact {background:#ccd7e2}
-.equipment-preview:has(.compact)::after {content:"";position:absolute;left:139px;right:25px;margin-top:-35px;height:1px;background:var(--line)}
+.equipment-preview:has(.compact:not([data-key="unassigned-connectors"]))::after {content:"";position:absolute;left:139px;right:25px;margin-top:-35px;height:1px;background:var(--line)}
 .equipment-face[role=group] {pointer-events:auto;user-select:none}
 .equipment-face[role=group] svg {filter:none}
 .equipment-face [data-endpoint] {cursor:pointer;outline:0}
@@ -1029,6 +1029,13 @@ html.dark .equipment-face.compact {background:#ccd7e2}
 .equipment-face [aria-checked=true] .hit {stroke:#ffb77d;stroke-width:2}
 .equipment-face [data-endpoint]:focus-visible .hit {stroke:#b7dcff;stroke-width:3}
 .equipment-face [data-endpoint]:focus-visible .documented-port-face {stroke:#9dc9ff;stroke-width:3.5}
+/* Without a chassis the numbers and outlines sit directly on the editor surface. */
+.equipment-preview .equipment-face.compact[data-key="unassigned-connectors"] {background:var(--canvas)}
+.equipment-face[data-key="unassigned-connectors"] [data-endpoint] text {fill:var(--ink)}
+.equipment-face[data-key="unassigned-connectors"] [aria-checked=true] text {fill:var(--selection-edge)}
+.equipment-face[data-key="unassigned-connectors"] [aria-checked=true] .hit,
+.equipment-face[data-key="unassigned-connectors"] [data-endpoint]:hover .documented-port-face {stroke:var(--selection-edge)}
+.equipment-face[data-key="unassigned-connectors"] [data-endpoint]:focus-visible :is(.hit,.documented-port-face) {stroke:var(--theme-focus)}
 .equipment-preview.mobile .equipment-face {max-height:310px;overflow:auto;align-items:flex-start;justify-content:flex-start;margin:14px 0 0}
 .equipment-preview.mobile svg {margin-inline:auto}
 @media(max-height:840px) {

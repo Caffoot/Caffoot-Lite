@@ -74,8 +74,9 @@ async function checkNetworkActionSpacing({page}){
       const row=(kind==='port-group'?'#device-port-groups':'#device-interface-editor')+' [data-network-'+kind+']';
       return [kind,fixture(row,'Devices editor '+kind+' rows',width=>({
         ...(kind==='port-group'?{
-          '#device-port-groups':{css:{marginTop:width<=700?'12px':'16px'}},
-          '#device-form-panel-hardware :has(+ .device-numbered-ports[hidden] + #device-port-groups)':{next:'#device-port-groups',gap:width<=700?12:16}
+          '#device-port-groups':{count:1,css:{marginTop:width<=700?'12px':'16px'}},
+          '#details-section #device-detail-fields-panel > .device-numbered-ports[hidden]':{present:1,count:0},
+          '#device-form-panel-hardware #details-section:has(+ #device-port-groups)':{count:1,next:'#device-port-groups',gap:width<=700?12:16}
         }:{}),
         [row]:{count:2,css:rowStyle},
         [row+' > .device-review-form-grid']:{siblings:gridGap(width),...(kind==='wan'?{next:':scope > :is(p,button)',gap:12}:{})},

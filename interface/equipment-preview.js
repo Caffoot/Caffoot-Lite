@@ -293,9 +293,9 @@
             if (tall) face.style.width = (b.width * w) / v.width + 2 + 'px';
             svg.style.transform =
                 'translate(' +
-                ((v.width / 2 - b.x - b.width / 2) * w) / v.width +
+                ((v.x + v.width / 2 - b.x - b.width / 2) * w) / v.width +
                 'px,' +
-                ((v.height / 2 - b.y - b.height / 2) * w) / v.width +
+                ((v.y + v.height / 2 - b.y - b.height / 2) * w) / v.width +
                 'px)';
         }
         svg.style.width = w + 'px';
