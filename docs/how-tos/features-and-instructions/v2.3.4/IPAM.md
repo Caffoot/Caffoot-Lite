@@ -409,23 +409,39 @@ Each subnet can have one VLAN or none. Two office subnets can share Staff. Renam
 
 #### Choose The Ports
 
-You need **Devices Edit** and **IPAM Read**. If a choice is missing, check your access and the VLAN’s block.
+You need **Devices Edit** and **IPAM Read**. If no VLANs are listed, check your access and ask an IPAM editor to define any missing VLANs. **Unassigned** after a VLAN name means it has no IP Address Block.
 
-1. Edit the physical Switch, Layer 3 Switch, Router or Firewall. On **Hardware**, [select the numbered ports](Devices.md#edit-numbered-ports) and choose **Edit Selected Ports**. For a mapped Port Group, choose **VLAN Membership**.
+1. Edit the physical Switch, Layer 3 Switch, Router or Firewall. On **Hardware**, choose **VLAN Membership** beside a [mapped Port Group](Devices.md#record-port-groups). For individual ports, [select their numbers](Devices.md#edit-numbered-ports) and choose **Edit Selected Ports**.
 2. Under **Untagged VLAN (Native)**, choose at most one main VLAN.
 3. For additional VLANs, choose **Tagged VLANs → Select VLANs** and tick each one. Each VLAN can appear only once on a port.
 4. Use **Not A Member** for a known absence or **Not Recorded** if unsure. **Keep Mixed Values** preserves different settings on selected ports.
 5. Choose **Apply To Draft**, then **Save Device**. Check the individual ports in **Topology → Network → Port Detail**.
 
-![Engineering selected as the untagged VLAN for port 6](screenshots/connected-vlan-membership.png)
+![Ports 1–4 with Engineering selected as the untagged VLAN and Voice and Guest Wi-Fi ticked as tagged VLANs](screenshots/connected-vlan-group.png)
 
-*Choose the existing definition on the port and save the Device.*
+*All four ports now use Engineering (183) as their main VLAN. Voice (192) and Guest Wi-Fi (205) are tagged.*
 
-A group edit updates the selected ports together. You can change one port afterwards. Adding a port to the group later leaves that port’s VLAN settings unchanged.
+#### Change One Port In A Group
+
+In this example, Studio (220) is already defined in IPAM. Use the VLANs and port numbers for your own equipment.
+
+1. Reopen the Device for editing and select only port 3 on the drawing. Choose **Edit Selected Ports**. Check that just one port is selected.
+2. Choose **Studio** as the main VLAN. Under **Tagged VLANs**, tick **Engineering** and **Voice** and clear **Guest Wi-Fi**.
+3. Select **Apply To Draft**, then **Save Device**. Reopen **Details → Network**. Under **VLAN Membership**, check that ports 1, 2 and 4 still have their original settings.
+
+![Port 3 with Studio selected as the main VLAN and Engineering and Voice ticked as tagged VLANs](screenshots/connected-vlan-membership.png)
+
+*Only port 3 now uses Studio (220) as its main VLAN. You cannot tick the main VLAN as a tag.*
+
+When you reopen the group, **Keep Mixed Values** leaves the different settings in place. Adding another port to the group later leaves that port’s VLAN settings unchanged.
 
 #### Check Which Ports Use A VLAN
 
 With Devices Read, expand the Device and port count beside the VLAN in **Organise Networks**. Use **Search Devices** or set **Membership** to **All**, **Tagged** or **Untagged**. Expand a Device to see each port.
+
+![Engineering in Organise Networks with Office Switch expanded to show VLANs for all four ports](screenshots/connected-ipam-readout.png)
+
+*For Engineering, Tagged shows port 3. Untagged shows ports 1, 2 and 4.*
 
 #### Delete A VLAN
 

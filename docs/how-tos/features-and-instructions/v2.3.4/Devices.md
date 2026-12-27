@@ -171,19 +171,35 @@ You need Devices Edit for a Device or wall socket. You also need Racks Edit for 
 
 1. Open **Details → Edit Device → Networking**. In **Connections**, select **Network Connection**.
 2. Choose the local port. For equipment without numbered ports, select a saved interface or enter the reference printed beside the socket. For one numbered port you can also work in **Edit Selected Ports**.
-3. Choose **Equipment** and select the other Device or patch panel and port. For a wall connection, choose **Wall Socket**, its **Location** and **Socket Reference**.
+3. Set **Connection Type** to **Equipment**. Under **Connected To**, select the other Device or patch panel, then choose its port. For a wall connection, choose **Wall Socket**, its **Location** and **Socket Reference**.
 4. Tick **Provides PoE Power** only if the cable carries power. Check which end supplies it. A port’s capability alone cannot tell you this.
-5. Select **Save** in the connection window, then **Save Device**. Check the connection from the other end.
+5. Select **Save** in the connection window, then **Save Device**. If you cancel the Device edit and discard the draft, the new connection is lost.
+
+![Office Switch port 3 connected to Studio Switch port 7 in the Network Connection form](screenshots/connected-network-peer.png)
+
+*Choose the local port first. The second Port field belongs to the equipment under Connected To.*
+
+#### Check Both Ends Of A Cable
+
+Open **Details → Network** on each Device. Look under **Network Connections**. One saved cable appears at both ends. You only need to enter it once.
+
+![Office Switch showing port 3 connected to Studio Switch port 7 and the VLAN settings on ports 1 to 4](screenshots/connected-office-network.png)
+
+*Start at Office Switch. Port 3 leads to port 7 on Studio Switch.*
+
+![Studio Switch showing port 7 connected back to Office Switch port 3](screenshots/connected-studio-network.png)
+
+*At Studio Switch, follow port 7 back to port 3 on Office Switch.*
 
 To correct one cable, choose **Disconnect** for that cable. Check the confirmation and save the Device. The addresses and VLAN assignments stay in place.
 
 #### If The Socket Is Missing
 
-Choose **Add Socket** for a new wall reference. You can also prepare one reference or a numbered range under **Locations → Manage Sockets**.
+Choose **Add Socket**, enter the new **Socket Reference** and select **Save**. Select **Save Device** to store the socket and cable together. You can also prepare one reference or a numbered range under **Locations → Manage Sockets**.
 
-![Network Connection with Add Socket open for a new wall reference](screenshots/connected-add-socket.png)
+![Network Connection with Add Socket beside the new Desk-02 reference in the Office](screenshots/connected-add-socket.png)
 
-*Check the Location and the label on the socket before you apply the connection.*
+*Check the Location and the label on the socket. Here Office Switch port 2 leads to Desk-02.*
 
 #### Follow A Cable Through A Patch Panel Or Injector
 
@@ -200,7 +216,7 @@ Record a power cable against the input it feeds. Use a dependency for a service 
 1. In **Hardware**, enter **Number Of Power Inputs** if you know it. Leave an unknown count blank.
 2. In **Networking → Connections**, select **Power Connection** or the button for the relevant power input or PSU.
 3. Under **Power Source**, choose the UPS, PDU or wall socket. For a UPS or PDU, choose the actual outlet. If it is occupied, check the saved connection first.
-4. For **Wall Socket**, select the **Location**. Leave **Socket Reference (Optional)** blank if you cannot identify the socket.
+4. For **Wall Socket**, select the **Location**. Choose an existing reference or use **Add Socket** to enter a new one. If you cannot identify the socket, leave **Socket Reference (Optional)** blank without selecting **Add Socket**.
 5. Select **Save**, then **Save Device**. Record a second supply against its own input. Trace each cable back to its source. Use **Network Racks** to edit a rack PDU.
 
 Check **Topology → Power → Outlet Detail**. Two supplies with blank references in the same room appear separately. **Socket Not Recorded** means the physical socket is unknown. A saved socket reference still identifies one occupied outlet.
@@ -458,6 +474,12 @@ Use **Port Groups** on a physical Switch, Layer 3 Switch, Router, Firewall, NVR,
 3. Select **Save Device**, then open **Device Details → Hardware** to check the saved groups.
 
 Where numbered ports are available, select the ports and choose **Use Selected Ports** on the intended group. The count follows its members. **Remove Membership** returns it to a quantity description. A numbered port can belong to only one mapped group. Existing quantity-only groups are kept separately.
+
+On a Switch, Layer 3 Switch, Router or Firewall with a mapped group, you can [assign VLANs from IPAM](IPAM.md#choose-the-ports). You need **Devices Edit** and **IPAM Read**.
+
+![Office Switch with Ports 1–4 in one saved Port Group and VLAN Membership beside Use Selected Ports](screenshots/connected-mapped-group.png)
+
+*Check the port numbers before choosing VLAN Membership. A quantity alone cannot identify which ports to change.*
 
 ### Check An Older Port Group
 
