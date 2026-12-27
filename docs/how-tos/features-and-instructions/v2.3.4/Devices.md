@@ -33,8 +33,8 @@ Have a unique name ready. Check the Device Type and Location are available. You 
 
 ### Add A Device
 
-1. Select **Add Device**. On **General**, choose **Physical Device** or [Virtual Machine (VM)](#record-a-virtual-machine).
-2. Under **Device Identity**, enter **Device Name** and choose the type. A new physical Device starts **Active**.
+1. Select **Add Device**. On **General**, use **Device Deployment** to choose **Physical Device** or [Virtual Machine (VM)](#record-a-virtual-machine).
+2. Under **Device Identity**, enter **Device Name**. For physical equipment, choose **Physical Device Type**. A new physical Device starts **Active**.
 3. For physical equipment, check **Placement & Location**. Choose **Unknown** for a location you still need to check.
 4. Enter any other details you know. Select **Save Device**.
 5. Find the new name in **Device Inventory**. Open **Details** and check the saved identity and location.
@@ -48,7 +48,7 @@ To leave without saving, choose **Cancel**. If prompted, choose **Discard Change
 This example uses a fictional switch and a managed address. Check the real gateway and DHCP settings first, especially if the gateway is **Not Yet Known**. An available address in Caffoot Lite reflects recorded use only. Use your own approved network and a confirmed free address.
 
 1. Select **Add Device**. In **Add New Device**, open **General**.
-2. Choose **Physical Device** and **Switch**. Enter *lab-switch-01* as **Device Name**.
+2. Set **Device Deployment** to **Physical Device** and **Physical Device Type** to **Switch**. Enter *lab-switch-01* as **Device Name**.
 3. Under **Equipment**, enter the manufacturer, model and **Serial Number** if known. **Manage Hardware Catalogue** holds reusable suggestions.
 4. Choose **Location** and **Placement**. For **Rack Mounted**, choose a rack, **Face**, **Start U** and **U Height**. Check there are enough free rack units (U) for the whole switch.
 5. In **Hardware**, enter the known port count. Use **Software & Firmware** for installed software.
@@ -57,7 +57,7 @@ This example uses a fictional switch and a managed address. Check the real gatew
 
 ### Check The Result
 
-Reopen **Details**. Check the name, hardware, location and address. Check the allocation in IPAM and any rack position in Network Racks. **VLAN** comes from the subnet and is read-only. **Not Assigned** means the subnet has no recorded VLAN.
+Open **Device Inventory**, find *lab-switch-01* and choose **Details**. Check the name, hardware, location and address. Check the allocation in IPAM and any rack position in Network Racks. **VLAN** comes from the subnet and is read-only. **Not Assigned** means the subnet has no recorded VLAN.
 
 If the save fails, start at the first highlighted field. Check each marked drive, interface, port or related group. Correct any address or rack conflict. A rejected save creates no partial Device. If you lose the connection, check the inventory before trying again.
 
@@ -607,13 +607,13 @@ Reopen **Device Details → Overview → Allocated Virtual Hardware**. A VM has 
 
 If you see **Historical Recorded Virtual Disk Capacity (GB, Drive Count Or Meaning Unknown)** below the resources or in **History**, check the old records. The number may be a capacity, a count or neither. Caffoot Lite does not turn it into a new drive.
 
-![A virtual machine with multiple drive entries.](screenshots/virtual-drive-list.png)
+![Virtual Drives with a 1.5 TB system drive and a blank second drive.](screenshots/virtual-drive-list.png)
 
-*Check each drive’s capacity and unit independently.*
+*For the example above, enter 64 and choose GB for Drive 2. Leave the capacity blank if it is unknown.*
 
-![Virtual machine duplication with the guest fields visible.](screenshots/virtual-machine-copy.png)
+![Duplicate Multiple Devices highlighting the missing Device Status for the first guest.](screenshots/virtual-machine-copy.png)
 
-*Review the host and guest settings independently of physical placement.*
+*When [copying several VMs](#review-multiple-devices-together), choose a status for each guest and check its physical host before reviewing the copies.*
 
 ## Update A VM's Power Status Or Host
 
@@ -709,7 +709,7 @@ If any row fails, nothing in the batch is saved. Your entries stay in the form. 
 
 ![The duplicate device editor with individual rows for the copies.](screenshots/duplicate-device-rows.png)
 
-*Review the name, serial number and placement of each copy before continuing.*
+*Check the shared specifications first. Enter each copy’s name, serial number if known and location. Expand its details to check placement.*
 
 **Cancel**, the close icon and Escape use the existing changed-draft confirmation. They create nothing.
 
@@ -1174,13 +1174,15 @@ For an unused entry, **Remove Software** or **Archive Service** keeps its name f
 
 For example, on a training Server, add **Fictional Baseline Monitor** with **Server** selected, then use **+ Add Server Service** to enter **Fictional Baseline Service**. Confirm each catalogue addition with **Add & Select** and choose **Save Device** when the Device is ready. This records inventory information; it neither installs software nor starts a service.
 
-![The Add Software form for a local catalogue entry.](screenshots/add-software-entry.png)
+![Add Software in a Server draft with Fictional Baseline Monitor entered and Server selected.](screenshots/draft-software.png)
 
-*Check the software name and its applicable device types.*
+*Check which Device types can use this title before choosing Add & Select.*
 
-![The form for a new server service.](screenshots/add-service-entry.png)
+![Add Server Service with Fictional Baseline Service entered above the software and services lists.](screenshots/draft-service.png)
 
-*Use the service name that staff will recognise in the server record.*
+*Add & Select saves the shared service immediately. Save Device separately to record it on this Server.*
+
+For the separate catalogue forms, see [Software And Services](#software-and-services).
 
 ### Check Operating Systems And Software
 
@@ -1257,12 +1259,21 @@ For a UPS or PDU, the built-in manufacturer choices include Ubiquiti. A manufact
 2. Use **Add Manufacturer** for a missing maker and associate the applicable physical Device types. Add a model under its manufacturer and type using **Add Model**. Save the dialogue, then check that the choice appears for that type. Duplicate names/associations are rejected; choose an existing suggestion where appropriate.
 3. Use **Edit** for custom entries or **Manage Suggestion** for a built-in suggestion's label/availability. Removing a custom suggestion, or hiding a built-in one, preserves existing Device hardware text. Use the hidden built-in list's **Manage / Restore** to restore availability. Use **Cancel**, the header close button or Escape to leave. If a rename or other catalogue form has changed, choose **Keep Editing** to retain the draft or **Discard Changes** to keep the saved value.
 4. Within a Device editor, the manufacturer/model quick-add offers **Add & Select**. Select a physical type first; a model also needs a manufacturer associated with that type. Successful quick-add saves the catalogue item immediately, even if you later discard the Device draft. It does not save the Device itself.
+
 ### Software And Services
 
 1. Open **Software → Add Custom Software** for a missing title. Enter its name and at least one applicable Device type, then **Save Software**. Use **Manage** or **Edit** for availability and associations. Software availability is independent of whether it is installed.
 2. Use **Remove** to review removal from available software choices. If any Device still records it, the operation is blocked: correct the actual installation records first. Unused entries are archived for recovery. **Restore** makes an archived entry available again, subject to name conflicts.
 3. For an actual historical archived installation, open **Device Details**, select the **Software** tab and use **Mark As Uninstalled**, reviewing the named Device/title before confirming. This removes the recorded installation flag, not software on the computer. Cancel before confirmation preserves it. If the result of a submitted change is uncertain, check the saved Device or its history before trying again. A confirmed change remains saved even if the display cannot refresh.
-4. Open **Server Services** to add or edit a service and use **Save Service**. A service describes an enabled role such as DNS or File Server, separate from a software product. **Archive Service** is blocked while the service is assigned; an archived service's restore action makes it available again.
+4. Open **Server Services**. Select **Add Custom Service** to open **Add Custom Server Service**, or edit an existing service. Check **Service Name** and select **Save Service**. A service describes an enabled role such as DNS or File Server, separate from a software product. **Archive Service** is blocked while the service is assigned; an archived service's restore action makes it available again.
+
+![Add Custom Software in Catalogue Management with Workstation PC selected.](screenshots/add-software-entry.png)
+
+*Check the software name and applicable Device types, then choose Save Software.*
+
+![Add Custom Server Service in Catalogue Management with a Service Name field.](screenshots/add-service-entry.png)
+
+*Choose a name that staff will recognise and select Save Service. This makes the service available for selection.*
 
 ### Resolve Duplicate Suggestions
 
