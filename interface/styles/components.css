@@ -1071,26 +1071,87 @@ html.dark .device-editor-dialog .device-line-icon {color:#ffb77d}
 
 /* Numbered sockets share the Device form's controls and retain separate keyboard focus. */
 .device-numbered-ports {min-width:0;grid-column:1/-1}
-.device-numbered-ports p,.device-port-prompt p {margin:8px 0;font-size:14px;overflow-wrap:anywhere}
-.device-port-mapping {padding:4px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface)}
+.device-numbered-ports p {margin:10px 0 0;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.device-port-mapping {margin-top:10px;padding:6px 10px;border-radius:9px;background:var(--canvas)}
+.device-port-mapping p {margin:0;color:var(--ink);line-height:1.5}
+.device-port-mapping p+p {margin-top:8px}
 .device-port-actions {display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-width:0;margin-block:8px}
 .device-port-actions :is(button,span,strong) {min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
-.device-port-actions button,.device-port-prompt [data-prompt-edit],.device-port-prompt :is(select,input) {
-    border-radius:9px;min-height:42px;padding:8px 12px;font:inherit;font-size:14px;
+.device-port-actions button {
+    border-radius:9px;min-height:42px;padding:8px 12px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;
     border:1px solid var(--theme-control-border,#748498);background:var(--theme-control,#fff);color:var(--ink,#173650)
 }
-.device-port-actions button,.device-port-prompt [data-prompt-edit] {cursor:pointer;font-weight:600}
 .device-port-actions button:disabled {opacity:.6;cursor:default}
-.device-port-actions :is([aria-pressed=true],[data-port-edit=assign],[data-prompt-edit=apply]) {background:#a7460a;color:#fff;border-color:#a7460a}
-html.dark .device-port-actions :is([aria-pressed=true],[data-port-edit=assign],[data-prompt-edit=apply]) {background:#ffab69;color:#132b42;border-color:#ffab69}
-.device-port-prompt {box-sizing:border-box;width:min(580px,calc(100% - 24px));max-height:calc(100dvh - 24px);
-    border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--surface,#fff);color:var(--text,#173650)}
-html.dark .device-port-prompt {background:#112b43;color:#f1f6fc}
-.device-port-prompt::backdrop {background:rgb(8 24 41 / .58)}
-.device-port-prompt h4,.device-port-prompt label:not([hidden]) {display:grid;gap:6px;min-width:0;margin:12px 0 4px;font-weight:600}
-.device-port-prompt :is(select,input) {width:100%;min-width:0;box-sizing:border-box}
-.device-port-prompt [role=alert]:not(:empty) {font-weight:700}
-.device-port-prompt :focus-visible,.device-port-actions :focus-visible {outline:3px solid #2875cc;outline-offset:2px}
-@media(pointer:coarse),(max-width:700px) {
-    .device-port-actions button,.device-port-prompt :is(button,select,input) {min-height:44px}
+.device-numbered-ports .device-port-actions {gap:12px;margin:10px 0 0}
+.device-numbered-ports [data-port-selection] {
+    border-radius:6px;background:var(--selection-fill);color:var(--selection-edge);padding:5px 8px;font-size:12px;font-weight:620;
 }
+.device-numbered-ports .device-port-actions button[data-port-edit=assign] {font-weight:740;background:var(--orange);color:var(--navy);border-color:var(--selection-edge)}
+.device-port-actions [aria-pressed=true] {background:var(--selection-fill);color:var(--selection-edge);border-color:currentColor}
+.device-port-actions [aria-pressed=true]::before {content:'✓' / ''}
+.device-port-actions [aria-pressed=true]:hover {box-shadow:inset 0 0 0 1px currentColor}
+
+/* The child dialogue keeps the title and actions in view while its fields scroll. */
+.device-port-prompt {
+    width:580px;max-width:min(94vw,calc(100% - 24px));max-height:calc(100dvh - 36px);
+    padding:0;border:0;border-radius:16px;overflow:hidden;margin:auto;
+    color:var(--ink);background:var(--white);font-size:14px;line-height:1.45;
+    box-shadow:0 25px 75px #07162755,0 2px 9px #0716272e,0 0 0 1px #869bb04d;
+}
+.device-port-prompt[open] {display:flex;flex-direction:column}
+.device-port-prompt::backdrop {background:rgb(14 33 54 / .67)}
+#modal-container #modal-content .device-port-prompt .device-review-headline {
+    padding:9px 20px;gap:15px;justify-content:flex-start;flex:none;
+}
+.device-port-prompt header span {display:grid;place-items:center;width:38px;height:38px;flex:none;border-radius:10px;background:var(--navy2)}
+.device-port-prompt header span .device-line-icon {width:23px;height:23px;color:#ffb77d}
+.device-port-prompt #device-port-prompt-title {font-size:21px;line-height:1.15;font-weight:750;letter-spacing:-.55px;margin:0}
+#modal-container #modal-content .device-port-prompt .device-review-close {
+    display:grid;place-items:center;width:40px;height:40px;padding:0;margin-left:auto;flex:none;
+    border-radius:10px;background:var(--navy);
+}
+#modal-content .device-port-prompt .device-review-close .device-line-icon {color:white}
+#modal-container #modal-content .device-port-prompt .device-review-close:hover {background:#30465c}
+.device-port-body {padding:18px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;background:var(--canvas)}
+.device-port-body p {margin:10px 0;color:var(--muted);font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.device-port-body p:empty {display:none}
+.device-port-body .device-port-notice {margin-bottom:12px;border-radius:9px;padding:8px 12px;background:var(--selection-fill);color:var(--ink);line-height:1.5}
+.device-port-body h4 {margin:3px 0 9px;font-size:16px;line-height:1.45;font-weight:700;letter-spacing:-.32px}
+.device-port-body .device-port-actions {gap:9px;margin:0 0 12px}
+.device-numbered-ports .device-port-actions button,
+.device-port-body :is([data-choice],[data-prompt-edit=reset]) {
+    display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 16px;min-height:40px;
+    font-size:13px;font-weight:650;letter-spacing:-.12px;line-height:1.45;
+}
+.device-port-body [data-choice]:not([aria-pressed=true]) {background:var(--white);color:var(--ink)}
+.device-port-body [data-choice]:not([aria-pressed=true]):hover {background:var(--control-hover);border-color:var(--selection-edge)}
+.device-port-body label:not([hidden]) {display:grid;gap:6px;min-width:0;margin:10px 0;font-size:13px;font-weight:660;letter-spacing:-.09px}
+.device-port-body :is(select,input) {
+    width:100%;min-width:0;min-height:42px;box-sizing:border-box;border:1px solid var(--theme-control-border);
+    border-radius:8px;padding:10px 11px;font-size:14px;font-weight:500;line-height:20px;color:var(--ink);background-color:var(--theme-control);
+}
+#modal-content .device-port-body :is(input,select):focus:not([aria-invalid=true]) {border-color:var(--theme-focus)}
+.device-port-body :is(input,select) {scroll-margin-block:36px}
+.device-port-body [data-port-feedback] {font-weight:650;color:var(--theme-danger-text,#892020)}
+.device-port-body label:has(+[data-validation-message]) {margin-bottom:6px}
+#modal-content .device-port-body .device-editor-field-error {margin:0 0 10px;font-size:12.5px;font-weight:550;line-height:1.45}
+#modal-content .device-port-prompt .device-review-footer {
+    justify-content:flex-end;gap:10px;flex:none;padding:10px 20px;background:var(--white);border-top:1px solid var(--line);
+}
+#modal-content .device-port-prompt .device-review-footer .btn {padding:0 20px;flex:0 1 auto}
+@media(pointer:coarse),(max-width:700px) {
+    .device-port-actions button,.device-numbered-ports .device-port-actions button,.device-port-body :is([data-choice],[data-prompt-edit=reset]) {min-height:44px}
+}
+@media(max-width:700px) {
+    .device-port-prompt {border-radius:13px}
+    #modal-container #modal-content .device-port-prompt .device-review-headline {padding:8px 14px;gap:10px}
+    #modal-container #modal-content .device-port-prompt .device-review-close {width:44px;height:44px}
+    .device-port-prompt header span {width:32px;height:32px}
+    .device-port-prompt #device-port-prompt-title {font-size:16px}
+    .device-port-body {padding:12px}
+    .device-port-body :is(input,select) {font-size:16px}
+    #modal-content .device-port-prompt .device-review-footer {padding:12px 15px;gap:9px}
+    #modal-content .device-port-prompt .device-review-footer .btn {padding:5px 10px}
+}
+@media(max-width:375px) {.device-port-body {padding:9px}}
+@media(max-width:364px) {.device-port-prompt header span {display:none}}

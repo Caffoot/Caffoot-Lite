@@ -813,6 +813,34 @@ async function checkNumberedPorts({page,python,tmp}) {
   const button=name=>page.getByRole('button',{name,exact:true});
   const pick=(field,label)=>page.selectOption('#dev-'+field,{label},{force:true});
   const tab=name=>page.locator('#device-form-tab-'+name).click();
+  const prompt=page.locator('.device-port-prompt[open]');
+  const apply=()=>prompt.locator('[data-prompt-edit="apply"]').click();
+  const cancel=()=>prompt.locator('[data-prompt-edit="cancel"]').click();
+  const close=prompt.getByRole('button',{name:'Close dialog'});
+  const focused=async field=>{
+    await field.waitFor();
+    assert.ok(await field.evaluate(el=>el===document.activeElement));
+  };
+  const error=async(field,message,focus=true)=>{
+    const alert=prompt.locator('[role="alert"]');
+    assert.equal(await alert.count(),1);
+    assert.match(await alert.innerText(),message);
+    assert.equal(await field.getAttribute('aria-invalid'),'true');
+    assert.ok((await field.getAttribute('aria-describedby')).split(/\s+/).includes(await alert.getAttribute('id')));
+    assert.ok(await field.evaluate(el=>el.closest('label').nextElementSibling.matches('[data-validation-message]')));
+    assert.ok(await alert.isVisible());
+    if(focus)await focused(field);
+  };
+  const corrected=async field=>{
+    assert.equal(await prompt.locator('[role="alert"]').count(),0);
+    assert.notEqual(await field.getAttribute('aria-invalid'),'true');
+    assert.doesNotMatch(await field.getAttribute('aria-describedby')||'',/device-port-field-error/);
+  };
+  const confirmation=async title=>{
+    assert.equal(await prompt.locator('h3').innerText(),title);
+    assert.equal(await prompt.locator('input,select,[role="alert"],[aria-invalid]').count(),0);
+    await focused(prompt.locator('[data-prompt-edit="cancel"]'));
+  };
   const save=async name=>{
     await page.locator('button[form="device-editor-form"][type="submit"]').click();
     await page.locator('#modal-container').waitFor({state:'hidden'});
@@ -833,13 +861,55 @@ async function checkNumberedPorts({page,python,tmp}) {
   await device('Switch','Stores 01');
   await pick('model-select','USW-24-POE');
   await tab('hardware');
-  await button('Select By Number').click();
-  await page.locator('.device-port-prompt input').fill('10');
+  const physical=page.locator('[data-physical-hardware]').filter({has:page.locator('#device-detail-port-count')});
+  assert.equal(await physical.locator('h3').first().innerText(),'Physical Ports & PoE');
+  assert.equal(await physical.locator('.device-numbered-ports').count(),1);
+  assert.equal(await physical.locator('#device-interface-hardware').count(),0);
+  const interfaces=page.locator('#device-interface-hardware');
+  assert.deepEqual(await page.getByRole('heading',{name:/Individual Network Cards/}).allTextContents(),['Individual Network Cards & Ports (Optional)']);
+  const numbers=button('Select By Number');
+  await numbers.click();
+  const numberList=prompt.locator('input');
+  await numberList.fill('0');
+  await apply();
+  await error(numberList,/Choose available port numbers from 1 to 26/);
+  await numberList.fill('9-3');
+  await error(numberList,/Choose available port numbers/);
+  await page.keyboard.press('Tab');
+  assert.ok(await prompt.evaluate(el=>el.contains(document.activeElement)));
+  await page.keyboard.press('Escape');
+  await prompt.waitFor({state:'hidden'});
+  await focused(numbers);
+  await numbers.click();
+  assert.equal(await numberList.inputValue(),'');
+  await numberList.fill('27');
+  await apply();
+  await numberList.fill('10');
+  await corrected(numberList);
   await button('Select Ports').click();
   await button('Edit Selected Ports').click();
   await button('100 Mb/s').click();
   for(const theme of ['dark','light']){
     await page.evaluate(theme=>caffootSetTheme(theme),theme);
+    for(const width of [1440,390,320]){
+      await page.setViewportSize({width,height:width===1440?950:844});
+      const layout=await prompt.evaluate(dialog=>{
+        const rect=selector=>dialog.querySelector(selector).getBoundingClientRect();
+        const header=rect('header'),body=rect('.device-port-body'),footer=rect('footer');
+        const close=rect('header button'),cancel=rect('footer button'),action=rect('footer button:last-child');
+        return dialog.matches(':modal')&&dialog.offsetWidth===Math.min(580,innerWidth-24)&&
+          header.top>=0&&footer.bottom<=innerHeight&&header.bottom<=body.top&&body.bottom<=footer.top&&
+          getComputedStyle(dialog.querySelector('header')).backgroundColor==='rgb(20, 43, 67)'&&
+          close.right<=header.right&&close.left>rect('h3').right&&cancel.right<action.left&&
+          footer.right-action.right<=21&&dialog.querySelector('.device-port-body').scrollWidth<=body.width&&
+          [...dialog.querySelectorAll('[data-choice][aria-pressed=true]')].every(el=>
+            getComputedStyle(el,'::before').content.includes('✓')&&getComputedStyle(el).backgroundColor!==
+            getComputedStyle(dialog.querySelector('[data-choice][aria-pressed=false]')).backgroundColor);
+      });
+      assert.ok(layout,theme+' '+width);
+      assert.deepEqual(await prompt.locator('[data-choice][aria-pressed=true]').allTextContents(),['RJ45','100 Mb/s']);
+    }
+    await page.setViewportSize({width:1440,height:980});
     const ratios=await page.locator('.device-port-prompt button').evaluateAll(buttons=>{
       function luminance(rgb){
         const [r,g,b]=rgb.match(/\d+/g).map(value=>Number(value)/255).map(channel=>
@@ -855,6 +925,31 @@ async function checkNumberedPorts({page,python,tmp}) {
     assert.ok(ratios.length>=11&&ratios.every(value=>value>=4.5),theme+' '+JSON.stringify(ratios));
   }
   await button('Apply To Draft').click();
+  await interfaces.locator('[data-network-edit="add-interface"]').click();
+  await interfaces.locator('[data-field="name"]').fill('Office');
+  const assign=interfaces.locator('[data-port-edit="map"]');
+  await assign.click();
+  const number=prompt.locator('input').first(),medium=prompt.locator('input').last();
+  await number.fill('30');
+  await apply();
+  await error(number,/available port number/);
+  await medium.fill('SFP');
+  await error(number,/available port number/,false);
+  await number.fill('1');
+  await corrected(number);
+  await apply();
+  await error(medium,/connector offered/);
+  await medium.fill('RJ45');
+  await error(medium,/connector offered/);
+  await close.click();
+  await prompt.waitFor({state:'hidden'});
+  await focused(assign);
+  await assign.click();
+  assert.equal(await medium.inputValue(),'');
+  await number.fill('1');
+  await apply();
+  await interfaces.locator('[data-port-edit="unmap"]').click();
+  await interfaces.locator('[data-network-edit="remove-interface"]').click();
   await page.locator('[data-network-edit="add-port-group"]').click();
   await button('Use Selected Ports').click();
   const {record,details}=await save('Stores 01');
@@ -876,7 +971,6 @@ async function checkNumberedPorts({page,python,tmp}) {
   assert.notEqual(copy.details.portGroups[0].id,details.portGroups[0].id);
   assert.deepEqual(copy.details.portInventory.groups[copy.details.portGroups[0].id],[10]);
   assert.deepEqual(copy.details.portInventory.bindings,{});
-  const prompt=page.locator('.device-port-prompt[open]');
   const reopen=async id=>{
     await page.evaluate(id=>openDeviceModal(id),id);
     await tab('hardware');
@@ -885,8 +979,6 @@ async function checkNumberedPorts({page,python,tmp}) {
     await page.locator('[data-endpoint="'+n+'"]').press('Space');
     await button('Edit Selected Ports').click();
   };
-  const apply=()=>button('Apply To Draft').click();
-  const cancel=()=>prompt.locator('[data-prompt-edit="cancel"]').click();
   await device('Switch','Desk Mini');
   await pick('model-select','USW-Flex-Mini');
   await tab('hardware');
@@ -898,7 +990,7 @@ async function checkNumberedPorts({page,python,tmp}) {
   await button('100 Mb/s').click();
   await apply();
   await button('Use Schematic').waitFor();
-  assert.match(await prompt.innerText(),/Review Connector Change/);
+  await confirmation('Review Connector Change');
   assert.match(await prompt.innerText(),/Port numbers and references stay in place. Check PoE membership separately./);
   await cancel();
   assert.equal(await page.locator('[data-endpoint="2"]').getAttribute('aria-checked'),'true');
@@ -951,7 +1043,26 @@ async function checkNumberedPorts({page,python,tmp}) {
   await tab('networking');
   await page.locator('[data-network-edit="open-wan"]').click();
   await button('Choose Port').click();
-  await page.locator('[data-slot]').selectOption('9');
+  const slot=prompt.locator('[data-slot]'),local=prompt.locator('[data-local]');
+  await apply();
+  await error(slot,/Choose an available port/);
+  await slot.selectOption('local');
+  await local.fill('99');
+  await apply();
+  await error(local,/Enter an available number/);
+  await local.fill('9');
+  await error(local,/Choose labelled ports/);
+  await prompt.locator('[data-new-name]').fill('Office');
+  await error(local,/Choose labelled ports/,false);
+  await local.fill('1');
+  await corrected(local);
+  assert.equal(await prompt.locator('[data-new-name]').inputValue(),'Office');
+  await cancel();
+  await prompt.waitFor({state:'hidden'});
+  await focused(button('Choose Port'));
+  await button('Choose Port').click();
+  await slot.selectOption('9');
+  assert.equal(await prompt.locator('[data-new-name]').inputValue(),'Internet 9');
   await button('Create Interface').click();
   await page.locator('[data-wan-method]').selectOption('Static IP');
   assert.equal(await button('Add WAN IP Address').count(),1);
@@ -972,16 +1083,51 @@ async function checkNumberedPorts({page,python,tmp}) {
   await tab('networking');
   assert.equal(await page.locator('[data-wan-method]').inputValue(),'As Recorded');
   await page.locator('[data-wan-method]').selectOption('PPPoE');
-  await page.locator('.device-port-prompt [data-prompt-edit="cancel"]').click();
+  await confirmation('Replace Recorded Method');
+  await cancel();
+  await prompt.waitFor({state:'hidden'});
+  await focused(page.locator('[data-wan-method]'));
   assert.equal(await page.locator('[data-wan-method]').inputValue(),'As Recorded');
   assert.equal((await state(page)).batch1.devices[router.record.id].wanConnections[0].method,'Local service');
+  await page.locator('[data-network-edit="add-wan"]').click();
+  const second=page.locator('[data-network-wan]').last();
+  const source=second.locator('[data-field="interfaceId"]');
+  await source.selectOption(wan.interfaceId);
+  await confirmation('Share Interface');
+  await cancel();
+  await prompt.waitFor({state:'hidden'});
+  await focused(source);
+  assert.equal(await source.inputValue(),'');
+  await button('Add Named Interface').click();
+  const name=prompt.locator('[data-new-name]');
+  await apply();
+  await error(name,/Enter an interface name/);
+  await name.fill(custom.details.networkInterfaces.find(row=>row.id===wan.interfaceId).name);
+  await error(name,/name is in use/);
+  await name.fill('Backup');
+  await corrected(name);
+  await cancel();
+  await second.locator('[data-network-edit="remove-wan"]').click();
   await tab('hardware');
   await button('Edit Port').click();
   await button('SFP').click();
   await apply();
-  assert.match(await prompt.locator('[role="alert"]').innerText(),/linked interface/);
+  const connector=prompt.locator('[data-pick="portType"]');
+  await error(connector,/A selected port is referenced\. Keep its connector or review the assignment first\./);
+  await prompt.locator('[data-pick="maxSpeed"]').fill('10 Gb/s');
+  await error(connector,/A selected port is referenced/,false);
+  await connector.fill('SFP+');
+  await error(connector,/A selected port is referenced/);
+  assert.equal(await button('SFP+').getAttribute('aria-pressed'),'true');
+  await button('RJ45').click();
+  await corrected(connector);
   await cancel();
-  await save('Office Router');
+  await prompt.waitFor({state:'hidden'});
+  await focused(button('Edit Port'));
+  const unchanged=await save('Office Router');
+  assert.deepEqual(unchanged.details.portInventory,custom.details.portInventory);
+  assert.deepEqual(unchanged.details.wanConnections,custom.details.wanConnections);
+  assert.deepEqual(unchanged.details.networkInterfaces,custom.details.networkInterfaces);
 
   // Reproduce a historical mismatch on an existing WAN link in this disposable fixture.
   python(`import json, sqlite3, sys
@@ -998,6 +1144,7 @@ with sqlite3.connect(sys.argv[1]) as db:
   await reopen(router.record.id);
   const resolve=page.locator('[data-port-edit="resolve"]');
   await resolve.click();
+  await confirmation('Use Port Specification');
   assert.match(await prompt.innerText(),/Recorded on interface · SFP · 100 Mb\/s/);
   await cancel();
   assert.ok(await resolve.isVisible());
@@ -1005,7 +1152,7 @@ with sqlite3.connect(sys.argv[1]) as db:
   await button('Edit Port').click();
   await button('100 Mb/s').click();
   await apply();
-  assert.match(await prompt.locator('[role="alert"]').innerText(),/Review the linked interface in Hardware/);
+  await error(connector,/Review the linked interface in Hardware/);
   await cancel();
   await resolve.click();
   await prompt.getByRole('button',{name:'Use Port Specification'}).click();
@@ -1021,4 +1168,32 @@ with sqlite3.connect(sys.argv[1]) as db:
   await reopen(router.record.id);
   assert.equal(await resolve.count(),0);
   assert.match(await page.locator('#device-editor-form').innerText(),/Previous interface values · SFP · 100 Mb\/s/);
+
+  await page.evaluate(()=>{closeModal(true);openDeviceModal();});
+  await page.locator('#dev-deployment').selectOption('virtual');
+  await page.locator('#dev-vm-purpose').selectOption('Router');
+  await page.locator('#dev-vm-nic-count').fill('2');
+  await tab('networking');
+  await page.locator('[data-network-edit="open-wan"]').click();
+  const adapter=button('Add Virtual Adapter');
+  await adapter.click();
+  await numberList.fill('3');
+  await apply();
+  await error(numberList,/unused declared adapter number from 1 to 2/);
+  await numberList.fill('0');
+  await error(numberList,/unused declared adapter/);
+  await numberList.fill('2');
+  await corrected(numberList);
+  await apply();
+  await prompt.waitFor({state:'hidden'});
+  await focused(page.locator('[data-network-wan] [data-field="interfaceId"]'));
+  await page.locator('[data-network-edit="add-wan"]').click();
+  await adapter.click();
+  await numberList.fill('2');
+  await apply();
+  await error(numberList,/unused declared adapter/);
+  await cancel();
+  await prompt.waitFor({state:'hidden'});
+  await focused(adapter);
+  await page.evaluate(()=>closeModal(true));
 }

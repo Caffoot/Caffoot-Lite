@@ -10804,10 +10804,21 @@ function openIpModal(ip) {
                 });
             }
         }
-        function layoutDeviceHardwareFields(form) {
+        function hasNumberedPorts(form) {
+            return !isVirtualDeviceForm() && ['Router','Firewall','Switch','Layer 3 Switch'].includes(form.querySelector('#dev-type').value);
+        }
+
+        function hardwareSectionHeading(form) {
+            return hasNumberedPorts(form) ? deviceSectionHeading('port','Physical Ports & PoE') : deviceSectionHeading('device','Hardware');
+        }
+
+        function layoutDeviceHardwareFields(form, numberedPanel) {
             const fields = form.querySelector('#device-detail-fields-panel > .device-review-form-grid');
             const interfaceCard = form.querySelector('#device-interface-hardware')?.parentElement;
+            const title = form.querySelector('#details-section')?.parentElement.querySelector(':scope > h3');
+            if (title) title.innerHTML = hardwareSectionHeading(form);
             if (!fields || !interfaceCard || isVirtualDeviceForm()) return;
+            if (numberedPanel && hasNumberedPorts(form)) fields.after(numberedPanel);
             const connection = ['networkCard','networkConnection'].map(key =>
                 fields.querySelector('[data-device-detail-field="'+key+'"]')?.closest('.device-review-field')).filter(Boolean);
             if (!connection.length) return;
@@ -10816,7 +10827,10 @@ function openIpModal(ip) {
             // Port count and its PoE fields remain the first related group on network equipment.
             if (fields.querySelector('[data-device-detail-field="portCount"]')) {
                 fields.classList.add('device-physical-port-fields');
-                fields.after(row,interfaceCard);
+                if (hasNumberedPorts(form)) {
+                    // The named interfaces have their own card, after the physical sockets and groups.
+                    (numberedPanel || fields).after(row);
+                } else fields.after(row,interfaceCard);
             } else fields.before(row,interfaceCard);
             row.append(...connection);
             const card=row.querySelector('[data-device-detail-field="networkCard"]')?.closest('.device-review-field');
@@ -10848,10 +10862,11 @@ function openIpModal(ip) {
                 const invalidUsb=deviceDetailFormValues.powerInput==='USB'&&type!=='Wireless LAN Controller';
                 if(!cellular&&(invalidBattery||invalidUsb)&&!form?.dataset.deviceId)
                     delete deviceDetailFormValues.powerInput;
+                const numberedPanel=panel.querySelector('.device-numbered-ports');
                 panel.innerHTML=renderDeviceDetailFields(type,deviceDetailFormValues,'hardware');
                 if (form) {
                     placeDeviceClassificationField(form);
-                    layoutDeviceHardwareFields(form);
+                    layoutDeviceHardwareFields(form,numberedPanel);
                 }
             }
             const serviceFields = document.getElementById('server-services-fields');
@@ -11024,6 +11039,7 @@ function openIpModal(ip) {
                 id:'M2 5h20v14H2zM10 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0M5 16q3-5 6 0M14 9h5m-5 5h4',
                 pin:'M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
                 device:'M3 4h18v12H3zM8 20h8m-4-4v4M6 8h4',
+                port:'M3 5h18v14H3zM7 9h10v5h-3v2h-4v-2H7z',
                 notes:'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3'
             };
             return '<svg class="device-line-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="'+paths[symbol]+'"/></svg>'+escapeHtml(title);
@@ -11392,7 +11408,7 @@ function openIpModal(ip) {
             generalGrid.insertBefore(equipment,sections[2]);
             const hardwareHeading = sections[1].querySelector(':scope > .form-section-heading');
             const hardwareTitle = document.createElement('h3');
-            hardwareTitle.innerHTML = deviceSectionHeading('device','Hardware');
+            hardwareTitle.innerHTML = hardwareSectionHeading(form);
             hardwareHeading?.replaceWith(hardwareTitle);
             const notesHeading = sections[4].querySelector(':scope > .form-section-heading');
             if (notesHeading) {
@@ -11912,32 +11928,65 @@ function openIpModal(ip) {
             return ranges.join(', ');
         }
 
-        function portPrompt(form,trigger,title,contents,action,submit){
+        // A prompt edits only its own draft until the user confirms a valid choice.
+        function portPrompt(form,trigger,title,contents,action,submit,validate){
             const dialog=document.createElement('dialog');
+            const wan=trigger.closest('[data-network-wan]')?.dataset.networkWan;
+            const intf=trigger.closest('[data-network-interface]')?.dataset.networkInterface;
             dialog.className='device-port-prompt';
             dialog.setAttribute('aria-labelledby','device-port-prompt-title');
-            dialog.innerHTML='<h3 id="device-port-prompt-title">'+escapeHtml(title)+'</h3>'+contents+
-                '<p role="alert"></p><div class="device-port-actions">'+editorButton('Cancel','cancel','prompt')+
-                '<button type="button" class="btn btn-primary" data-prompt-edit="apply">'+escapeHtml(action)+'</button></div>';
+            dialog.innerHTML='<header class="device-review-headline"><span>'+deviceSectionHeading('device','')+'</span>'+
+                '<h3 id="device-port-prompt-title">'+escapeHtml(title)+'</h3>'+
+                '<button type="button" class="device-review-close" data-prompt-edit="close" aria-label="Close dialog">'+
+                '<svg class="device-line-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></header>'+
+                '<div class="device-port-body">'+contents+'<p data-port-feedback hidden tabindex="-1"></p></div>'+
+                '<footer class="device-review-footer">'+editorButton('Cancel','cancel','prompt')+
+                '<button type="button" class="btn btn-primary" data-prompt-edit="apply">'+escapeHtml(action)+'</button></footer>';
             form.closest('.device-editor-dialog').append(dialog);
             dialog.addEventListener('keydown',event=>{
                 if(['Escape','Tab'].includes(event.key))event.stopPropagation();
             });
             dialog.addEventListener('close',()=>{
                 dialog.remove();
-                (trigger.isConnected?trigger:form.querySelector('[data-port-edit="assign"]'))?.focus();
+                // Applying a change can replace the original button with the updated interface.
+                let target=trigger;
+                if(!target.isConnected){
+                    if(wan){
+                        const control=trigger.hasAttribute('data-wan-method')?'[data-wan-method]':'[data-field="interfaceId"]';
+                        target=form.querySelector('[data-network-wan="'+CSS.escape(wan)+'"] '+control);
+                    }else if(intf)target=form.querySelector('[data-network-interface="'+CSS.escape(intf)+'"] [data-port-edit="edit"]');
+                    else target=form.querySelector('[data-port-edit="assign"]');
+                }
+                target?.focus();
             });
             dialog.addEventListener('click',event=>{
                 const task=event.target.closest('[data-prompt-edit]')?.dataset.promptEdit;
-                if(task==='cancel')dialog.close();
-                if(task==='apply'||task==='reset'){
-                    const error=submit(dialog,task);
-                    if(error)dialog.querySelector('[role="alert"]').textContent=error;
-                    else dialog.close();
+                if(task==='cancel'||task==='close')dialog.close();
+                if(task!=='apply'&&task!=='reset')return;
+                const problem=validate?.(dialog,task);
+                if(problem){
+                    const {field,message}=problem;
+                    const feedback=dialog.querySelector('[data-port-feedback]');
+                    feedback.hidden=!!field;
+                    if(!field){
+                        dialog.clearLocalFieldFeedback?.();
+                        feedback.setAttribute('role','alert');
+                        feedback.textContent=message;
+                        feedback.focus();
+                        return;
+                    }
+                    feedback.removeAttribute('role');
+                    showIndependentFieldErrors(dialog,[{field,message,currentMessage:()=>{
+                        const current=validate(dialog,task);
+                        return current?.field===field?current.message:'';
+                    }}],{id:'device-port-field-error',className:'device-editor-field-error'});
+                    return;
                 }
+                submit(dialog,task);
+                dialog.close();
             });
             dialog.showModal();
-            dialog.querySelector('input,select')?.focus();
+            dialog.querySelector('input,select,[data-prompt-edit="cancel"]')?.focus();
             return dialog;
         }
 
@@ -11951,12 +12000,11 @@ function openIpModal(ip) {
             }
             const panel=document.createElement('section');
             panel.className='device-numbered-ports';
-            form.querySelector('#device-port-groups').before(panel);
             const dialog=form.closest('.device-editor-dialog');
             const type=()=>form.querySelector('#dev-type').value;
             const value=key=>form.querySelector('[data-device-detail-field="'+key+'"]')?.value;
             const count=()=>Number(value('portCount'))||0;
-            const eligible=()=>!isVirtualDeviceForm()&&['Router','Firewall','Switch','Layer 3 Switch'].includes(type());
+            const eligible=()=>hasNumberedPorts(form);
             const network=()=>eligible()&&Number.isSafeInteger(count())&&count()>0;
             const power=()=>!isVirtualDeviceForm()&&Number(value(({PDU:'pduOutletCount',UPS:'powerOutlets',
                 __caffoot_builtin_poe_injector__:'poeChannelCount'})[type()]))>0;
@@ -12039,6 +12087,8 @@ function openIpModal(ip) {
             }
             dialog.addEventListener('equipment-selection',updateSelection);
             function render(){
+                const fields=form.querySelector('#device-detail-fields-panel > .device-review-form-grid');
+                if(eligible()&&fields&&fields.nextElementSibling!==panel)fields.after(panel);
                 panel.hidden=!network();
                 if(panel.hidden){signature='';return;}
                 const base=currentBaseline();
@@ -12056,11 +12106,10 @@ function openIpModal(ip) {
                         add((current.type||'Port Type Not Inferred')+' · '+(current.speed||'Speed Not Recorded'),n);
                     }
                 }else for(const n of changes)add(portText(n),n);
-                panel.innerHTML='<h3 class="form-section-heading">Individual Network Cards &amp; Ports</h3>'+
-                    (notes.length?'<p>Model labels · '+escapeHtml(notes.join(' · '))+'</p>':'')+
+                panel.innerHTML=(notes.length?'<p>Model labels · '+escapeHtml(notes.join(' · '))+'</p>':'')+
                     '<div class="device-port-mapping">'+[...summaries].map(([label,numbers])=>'<p>Ports '+numberedList(numbers)+' · '+escapeHtml(label)+'</p>').join('')+'</div>'+
                     '<p>Select sockets on the drawing. Use Shift for a range, Ctrl or ⌘ to toggle, or tap several. Use arrows and Space with a keyboard.</p>'+
-                    '<div class="device-port-actions"><strong data-port-selection role="status"></strong>'+
+                    '<div class="device-port-actions"><span data-port-selection role="status"></span>'+
                     [['Edit Selected Ports','assign'],['Clear Selection','clear'],['Select Multiple','multiple'],['Select By Number','numbers'],
                     ...(copperAllowed()?[[copper?'No Copper Default':'Use Default Group','copper']]:[])].map(([label,key])=>editorButton(label,key,'port')).join('')+'</div>';
                 updateSelection();
@@ -12080,9 +12129,7 @@ function openIpModal(ip) {
                         '</div><label>Current Or Custom '+title+'<input maxlength="100" data-pick="'+key+'" placeholder="'+
                         (mixed?'Keep Existing Values':'Not Recorded')+'" value="'+escapeHtml(initial)+'"></label>';
                 }).join('');
-                const prompt=portPrompt(form,trigger,'Edit Selected Ports','<p>Ports '+numberedList(numbers)+' · '+numbers.length+' selected</p>'+
-                    content+'<p>A blank field keeps mixed values. Reset to remove exceptions. No speed or link is inferred.</p>'+
-                    editorButton('Reset Selected Ports','reset','prompt'),'Apply To Draft',(root,action)=>{
+                function changes(root,action){
                     const updates={};
                     for(const [key] of fields){
                         const input=root.querySelector('[data-pick="'+key+'"]');
@@ -12090,12 +12137,23 @@ function openIpModal(ip) {
                         if(action==='reset')updates[key]={reset:true};
                         else if(value!==initial&&(!mixed||value))updates[key]=value||null;
                     }
-                    if(!Object.keys(updates).length)return;
+                    return updates;
+                }
+                function checkPorts(root,action){
+                    const updates=changes(root,action);
+                    const field=root.querySelector('[data-pick="portType"]');
                     if('portType' in updates&&numbers.some(n=>linked(n)&&
                         (updates.portType?.reset?effectiveSocket(inventory,n,{overrides:{network:{[n]:updates}}},base).type:
-                        updates.portType||'')!==socket(n).type))return 'Review the linked interface before changing its connector.';
+                        updates.portType||'')!==socket(n).type))
+                        return {field,message:'A selected port is referenced. Keep its connector or review the assignment first.'};
                     if(numbers.some(n=>linkedConflict(linked(n),n)))
-                        return 'Review the linked interface in Hardware before editing this port.';
+                        return {field,message:'Review the linked interface in Hardware before editing this port.'};
+                }
+                const prompt=portPrompt(form,trigger,'Edit Selected Ports','<p class="device-port-notice">Ports '+numberedList(numbers)+' · '+numbers.length+' selected</p>'+
+                    content+'<p>A blank field keeps mixed values. Reset to remove exceptions. No speed or link is inferred.</p>'+
+                    editorButton('Reset Selected Ports','reset','prompt'),'Apply To Draft',(root,action)=>{
+                    const updates=changes(root,action);
+                    if(!Object.keys(updates).length)return;
                     function applyChanges(){
                         const overrides=(patch.overrides||={}).network||={};
                         for(const n of numbers)Object.assign(overrides[n]||={},updates);
@@ -12114,12 +12172,19 @@ function openIpModal(ip) {
                         return;
                     }
                     applyChanges();
-                });
+                },checkPorts);
                 prompt.addEventListener('click',event=>{
                     const key=event.target.dataset.choice;
-                    if(key)prompt.querySelector('[data-pick="'+key+'"]').value=event.target.textContent;
-                    for(const button of prompt.querySelectorAll('[data-choice]'))if(button.dataset.choice===key)
-                        button.setAttribute('aria-pressed',String(button===event.target));
+                    if(!key)return;
+                    const field=prompt.querySelector('[data-pick="'+key+'"]');
+                    field.value=event.target.textContent;
+                    field.dispatchEvent(new Event('input',{bubbles:true}));
+                });
+                prompt.addEventListener('input',event=>{
+                    const key=event.target.dataset.pick;
+                    if(!key)return;
+                    for(const button of prompt.querySelectorAll('[data-choice="'+key+'"]'))
+                        button.setAttribute('aria-pressed',String(button.textContent===event.target.value.trim()));
                 });
             }
             panel.addEventListener('click',event=>{
@@ -12140,19 +12205,25 @@ function openIpModal(ip) {
                     dialog.refreshEquipmentPreview?.();
                     panel.querySelector('[data-port-edit="copper"]')?.focus();
                 }
-                if(action==='numbers')portPrompt(form,trigger,'Select By Number',
-                    '<label>Port Numbers<input placeholder="1, 3–5" value="'+numberedList(selection())+'"></label>',
-                    'Select Ports',root=>{
+                if(action==='numbers'){
+                    function parseNumbers(field){
                         const numbers=new Set();
-                        for(const entry of root.querySelector('input').value.split(',')){
+                        for(const entry of field.value.split(',')){
                             const match=/^\s*(\d+)\s*(?:[-–]\s*(\d+))?\s*$/.exec(entry);
                             const first=Number(match?.[1]),last=Number(match?.[2]||first);
                             if(!match||first<1||last<first||last>count()||last-first+numbers.size>=20000)
-                                return 'Choose available port numbers from 1 to '+count()+'.';
+                                return null;
                             for(let n=first;n<=last;n++)numbers.add(n);
                         }
-                        choose([...numbers]);
-                    });
+                        return [...numbers];
+                    }
+                    portPrompt(form,trigger,'Select By Number',
+                        '<label>Port Numbers<input placeholder="1, 3–5" value="'+numberedList(selection())+'"></label>',
+                        'Select Ports',root=>choose(parseNumbers(root.querySelector('input'))),root=>{
+                            const field=root.querySelector('input');
+                            if(!parseNumbers(field))return {field,message:'Choose available port numbers from 1 to '+count()+'.'};
+                        });
+                }
             });
             function mapping(row,group){
                 if(!network())return '';
@@ -12167,16 +12238,22 @@ function openIpModal(ip) {
                     (!group&&inventory?.history?.length?inventory.history.filter(entry=>entry.interfaceId===id).map(entry=>
                         '<p>Previous interface values · '+escapeHtml(Object.values(entry.previous).join(' · '))+'</p>').join(''):'');
             }
-            function bind(row,n,medium){
+            function bindingProblem(row,field,medium){
+                const n=Number(field.value);
+                if(!Number.isSafeInteger(n)||n<1||n>count())return {field,message:'Choose an available port number from 1 to '+count()+'.'};
                 const occupied=linked(n);
-                if(occupied&&occupied.id!==row.id)return 'That port already has a named interface.';
-                if(!Number.isSafeInteger(n)||n<1||n>count())return 'Choose an available port number.';
-                if(row.portGroupId&&!members(row.portGroupId).includes(n))return 'Check the existing Port Group membership.';
+                if(occupied&&occupied.id!==row.id)return {field,message:'That port already has a named interface. Choose an unused port.'};
+                if(row.portGroupId&&!members(row.portGroupId).includes(n))return {field,message:'Choose a port in the existing Port Group.'};
                 const port=socket(n);
-                if(medium&&(!port.type.includes(' / ')||!port.type.split(' / ').includes(medium)))return 'Review the connector in use.';
-                if(row.portType&&row.portType.toLowerCase()!==(medium||port.type).toLowerCase()||
-                   row.maxSpeed&&!samePortRate(row.maxSpeed,port.speed))
-                    return 'Review the recorded interface and port specifications before mapping.';
+                const connector=medium.value.trim();
+                if(connector&&(!port.type.includes(' / ')||!port.type.split(' / ').includes(connector)))
+                    return {field:medium,message:'Choose a connector offered by this shared port or leave the field blank.'};
+                if(row.portType&&row.portType.toLowerCase()!==(connector||port.type).toLowerCase())
+                    return {field:port.type.includes(' / ')?medium:field,message:'Choose a connector matching the recorded interface or review the port assignment.'};
+                if(row.maxSpeed&&!samePortRate(row.maxSpeed,port.speed))
+                    return {field,message:'Choose a port matching the recorded interface speed or review the interface first.'};
+            }
+            function bind(row,n,medium){
                 (patch.bindings||={})[row.id]=medium?{number:n,medium}:n;
                 delete row.portType;
                 delete row.maxSpeed;
@@ -12214,10 +12291,9 @@ function openIpModal(ip) {
                     (selection().length===1?selection()[0]:'')+'"></label><label>Connector In Use (Optional)<input maxlength="100"></label>',
                     'Assign Port',root=>{
                         const [input,medium]=root.querySelectorAll('input');
-                        const error=bind(row,Number(input.value),medium.value.trim());
-                        if(error)return error;
+                        bind(row,Number(input.value),medium.value.trim());
                         refresh();
-                    });
+                    },root=>bindingProblem(row,...root.querySelectorAll('input')));
             }
             function schedule(event){
                 if(event.target.matches('#dev-type,#dev-model-select,#dev-manufacturer-select,#dev-deployment,#dev-model-custom,[data-device-detail-field]'))
@@ -12231,7 +12307,7 @@ function openIpModal(ip) {
             function removeGroup(id){
                 if(patch.groups)delete patch.groups[id];
             }
-            return {render,intent,binding,members,mapping,handle,bind,linked,edit,portText,socket,network,count,currentBaseline,removeGroup,removeInterface};
+            return {render,intent,binding,members,mapping,handle,bind,bindingProblem,linked,edit,portText,socket,network,count,currentBaseline,removeGroup,removeInterface};
         }
 
         function samePortRate(a,b){
@@ -12427,12 +12503,14 @@ function openIpModal(ip) {
                     return portPrompt(form,trigger,'Add Virtual Adapter','<label>Virtual Adapter Number<input inputmode="numeric"></label>',
                         'Create Interface',root=>{
                             const n=Number(root.querySelector('input').value);
-                            if(!Number.isInteger(n)||n<1||n>virtualAdapterCount()||model.networkInterfaces.some(row=>row.adapterNumber===n))
-                                return 'Choose an unused declared adapter number.';
                             const row={id:newInventoryChildId(),name:'Virtual Adapter '+n,adapterNumber:n,addresses:[]};
                             model.networkInterfaces.push(row);
                             wan.interfaceId=row.id;
                             render();
+                        },root=>{
+                            const field=root.querySelector('input'),n=Number(field.value);
+                            if(!Number.isInteger(n)||n<1||n>virtualAdapterCount()||model.networkInterfaces.some(row=>row.adapterNumber===n))
+                                return {field,message:'Choose an unused declared adapter number from 1 to '+virtualAdapterCount()+'.'};
                         });
                 }
                 if(action==='edit')return numbered.edit([numbered.binding(wan.interfaceId)],trigger);
@@ -12450,32 +12528,42 @@ function openIpModal(ip) {
                     fieldMarkup('Existing Interface','use','',[['','Create Interface'],...existing.map(row=>[row.id,row.name])]):'')+
                     '<label>Interface Name<input data-new-name maxlength="100"></label><p>Check the interface and confirm before adding it to this draft.</p>';
                 let slot=0,bound;
-                const prompt=portPrompt(form,trigger,withPort?'Choose Port':'Add Named Interface',content,'Create Interface',root=>{
-                    if(withPort&&(!slot||slot>numbered.count()))return 'Choose an available port.';
-                    const name=root.querySelector('[data-new-name]').value.trim();
-                    const use=root.querySelector('[data-field="use"]')?.value;
-                    let intf=bound||existing.find(row=>row.id===use);
+                function selectedInterface(root){
+                    const id=root.querySelector('[data-field="use"]')?.value;
+                    return bound||existing.find(row=>row.id===id);
+                }
+                function checkInterface(root){
+                    const port=root.querySelector('[data-slot]');
+                    const field=port?.value==='local'?root.querySelector('[data-local]'):port;
+                    if(withPort&&!slot)return {field,message:field===port?'Choose an available port.':
+                        'Enter an available number from 1 to '+numbered.count()+'. Choose labelled ports from the Port list.'};
+                    const intf=selectedInterface(root);
                     if(intf&&model.wanConnections.some(other=>other.interfaceId===intf.id))
-                        return 'Choose the interface directly to confirm shared use.';
-                    const creating=!intf;
-                    if(creating){
-                        if(!name||model.networkInterfaces.length>=100)return 'Enter an available interface name.';
-                        if(model.networkInterfaces.some(row=>row.name?.trim().toLowerCase()===name.toLowerCase()))
-                            return 'That name is in use. Select the existing interface or choose a different name.';
-                        intf={id:newInventoryChildId(),name,addresses:[]};
+                        return {field:bound?field:root.querySelector('[data-field="use"]'),message:'Choose the interface directly on the WAN connection to confirm shared use.'};
+                    if(!intf){
+                        if(model.networkInterfaces.length>=100)return {message:'All 100 interfaces are in use. Cancel and select an existing interface.'};
+                        const name=root.querySelector('[data-new-name]'),value=name.value.trim();
+                        if(!value)return {field:name,message:'Enter an interface name.'};
+                        if(model.networkInterfaces.some(row=>row.name?.trim().toLowerCase()===value.toLowerCase()))
+                            return {field:name,message:'That name is in use. Select the existing interface or choose a different name.'};
                     }
-                    if(withPort&&!bound){
-                        const error=numbered.bind(intf,slot,root.querySelector('[data-medium]').value);
-                        if(error)return error;
-                    }
-                    if(creating)model.networkInterfaces.push(intf);
+                    if(withPort&&!bound)return numbered.bindingProblem(intf||{},field,root.querySelector('[data-medium]'));
+                }
+                const prompt=portPrompt(form,trigger,withPort?'Choose Port':'Add Named Interface',content,'Create Interface',root=>{
+                    const selected=selectedInterface(root);
+                    const intf=selected||{id:newInventoryChildId(),name:root.querySelector('[data-new-name]').value.trim(),addresses:[]};
+                    if(withPort&&!bound)numbered.bind(intf,slot,root.querySelector('[data-medium]').value);
+                    if(!selected)model.networkInterfaces.push(intf);
                     wan.interfaceId=intf.id;
                     render();
-                });
+                },checkInterface);
                 if(!withPort)return;
                 const select=prompt.querySelector('[data-slot]'),local=prompt.querySelector('[data-local]');
                 const use=prompt.querySelector('[data-field="use"]'),medium=prompt.querySelector('[data-medium]');
                 const name=prompt.querySelector('[data-new-name]');
+                // Keep a typed name when correcting the port. Only replace automatic suggestions.
+                let typedName='';
+                name.addEventListener('input',()=>typedName=name.value);
                 function populate(){
                     local.parentElement.hidden=select.value!=='local';
                     slot=Number(local.parentElement.hidden?select.value:local.value);
@@ -12486,7 +12574,7 @@ function openIpModal(ip) {
                     medium.parentElement.hidden=!!bound||choices.length<2;
                     medium.replaceChildren(new Option('Not Recorded',''),...choices.map(label=>new Option(label,label)));
                     use.parentElement.hidden=!!bound;
-                    name.value=bound?.name||labels[slot]?.replace(/^(\d+) · Internet$/,'Internet $1').replace(/ · .*/,'')||(slot?'Port '+slot:'');
+                    name.value=bound?.name||typedName||labels[slot]?.replace(/^(\d+) · Internet$/,'Internet $1').replace(/ · .*/,'')||(slot?'Port '+slot:'');
                     name.parentElement.hidden=!!use.value&&!bound;
                     name.readOnly=!!bound;
                     prompt.querySelector('[data-prompt-edit="apply"]').textContent=bound||use.value?'Use Interface':'Create Interface';
