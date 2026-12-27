@@ -12006,6 +12006,13 @@ function openIpModal(ip) {
             }
             const socket=n=>effectiveSocket(inventory,n,patch,currentBaseline());
             const linked=n=>read().interfaces.find(row=>binding(row.id)===n);
+            function linkedConflict(row,n){
+                if(!row||!n||patch.resolve?.[row.id])return false;
+                const port=socket(n);
+                const connector=inventory?.media?.[row.id]||port.type;
+                return row.portType&&row.portType.toLowerCase()!==connector.toLowerCase()||
+                    row.maxSpeed&&!samePortRate(row.maxSpeed,port.speed);
+            }
             function portText(n,id){
                 const port=socket(n);
                 const medium=Object.hasOwn(patch.bindings||{},id)?patch.bindings[id]?.medium:!copyId&&inventory?.media?.[id];
@@ -12087,11 +12094,26 @@ function openIpModal(ip) {
                     if('portType' in updates&&numbers.some(n=>linked(n)&&
                         (updates.portType?.reset?effectiveSocket(inventory,n,{overrides:{network:{[n]:updates}}},base).type:
                         updates.portType||'')!==socket(n).type))return 'Review the linked interface before changing its connector.';
-                    const overrides=(patch.overrides||={}).network||={};
-                    for(const n of numbers)Object.assign(overrides[n]||={},updates);
-                    render();
-                    refresh();
-                    dialog.refreshEquipmentPreview?.();
+                    if(numbers.some(n=>linkedConflict(linked(n),n)))
+                        return 'Review the linked interface in Hardware before editing this port.';
+                    function applyChanges(){
+                        const overrides=(patch.overrides||={}).network||={};
+                        for(const n of numbers)Object.assign(overrides[n]||={},updates);
+                        render();
+                        refresh();
+                        dialog.refreshEquipmentPreview?.();
+                    }
+                    // Leave the entire draft untouched until the documented layout change is confirmed.
+                    const chosen=updates.portType||'';
+                    if(action!=='reset'&&'portType' in updates&&base?.mode==='model'&&numbers.some(n=>
+                        chosen!==socket(n).type&&chosen!==effectiveSocket(null,n,null,base).type)){
+                        root.addEventListener('close',()=>portPrompt(form,trigger,'Review Connector Change',
+                            '<p>The chosen media differs from the documented ports. Use a generic schematic for this draft? '+
+                            'Port numbers and references stay in place. Check PoE membership separately.</p>',
+                            'Use Schematic',applyChanges),{once:true});
+                        return;
+                    }
+                    applyChanges();
                 });
                 prompt.addEventListener('click',event=>{
                     const key=event.target.dataset.choice;
@@ -12139,8 +12161,7 @@ function openIpModal(ip) {
                 return '<div class="device-port-actions"><span>'+escapeHtml(group?
                     (bound?'Ports '+numberedList(list):'Quantity Only'):(n?portText(n,id):'Unmapped'))+'</span>'+
                     (group||!n?editorButton(group?'Use Selected Ports':'Assign Port','map','port'):editorButton('Edit Port','edit','port'))+
-                    (!group&&n&&!patch.resolve?.[id]&&(row.portType&&row.portType!==socket(n).type||
-                        row.maxSpeed&&!samePortRate(row.maxSpeed,socket(n).speed))?
+                    (!group&&linkedConflict(row,n)?
                         editorButton('Use Port Specification','resolve','port'):'')+
                     (bound?editorButton(group?'Remove Membership':'Unmap Port','unmap','port'):'')+'</div>'+
                     (!group&&inventory?.history?.length?inventory.history.filter(entry=>entry.interfaceId===id).map(entry=>

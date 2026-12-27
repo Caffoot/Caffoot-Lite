@@ -128,6 +128,22 @@ class Batch1NetworkingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'interface and port'):
             save()
         patch['resolve'] = {wan: 'usePort'}
+        with self.assertRaisesRegex(ValueError, 'interface and port'):
+            save()
+
+        # Seed an already linked mismatch in this disposable database only.
+        patch.pop('resolve')
+        patch['overrides']['network']['3']['portType'] = 'RJ45'
+        linked = save()
+        linked['portInventory']['network']['overrides']['3']['portType'] = 'SFP'
+        linked['networkInterfaces'][1]['portType'] = 'RJ45'
+        self.db.execute('BEGIN')
+        write_advanced_inventory(self.db, 'devices', 'router', linked)
+        self.db.commit()
+        details = dict(before, portInventory={'version': 1})
+        with self.assertRaisesRegex(ValueError, 'interface and port'):
+            save()
+        details['portInventory']['resolve'] = {wan: 'usePort'}
         saved = save()
         inventory = saved['portInventory']
         self.assertEqual(inventory['bindings'], {wan: 3})
@@ -199,10 +215,16 @@ class Batch1NetworkingTests(unittest.TestCase):
         def inventory():
             return active_records(reconstruct_inventory(self.db), 'devices')['switch']['portInventory']
         self.assertEqual(effective_port(inventory(), 25), {'portType': 'SFP', 'maxSpeed': '1 Gb/s'})
-        for value, expected in ((None, None), ('10 Gb/s', '10 Gb/s'), ({'reset': True}, '1 Gb/s')):
+        original = inventory()
+        for value, expected in ((None, None), ('10 Gb/s', '10 Gb/s'), ('1 Gb/s', '1 Gb/s'),
+                                (None, None), ({'reset': True}, '1 Gb/s')):
             self.reservations.save(self.db, self.actor, 'switch', self.reserve('switch'), record,
                                    networking=request(overrides={'network': {'25': {'maxSpeed': value}}}))
             self.assertEqual(effective_port(inventory(), 25)['maxSpeed'], expected)
+            overrides = {} if expected == '1 Gb/s' else {'25': {'maxSpeed': expected}}
+            self.assertEqual(inventory()['network']['overrides'], overrides)
+            self.assertEqual(inventory()['network']['allocated'], original['network']['allocated'])
+            self.assertEqual(inventory()['baseline'], original['baseline'])
         for kind in ('Layer 3 Switch', 'Router', 'Firewall'):
             with self.assertRaisesRegex(ValueError, 'ordinary new Switch'):
                 create_device(self.db, self.actor, dict(self.simple, type=kind, id='bad', name='bad',

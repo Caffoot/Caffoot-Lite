@@ -139,11 +139,8 @@ def baseline(record, state, mode, total, groups):
     return result
 
 
-def effective_port(inventory, ordinal):
-    """Resolve one endpoint. A null field masks a default and absence inherits it."""
-    space = inventory['network']
-    number = display_number(space, ordinal)
-    source = inventory['baseline']
+def baseline_port(source, number):
+    """Read the adopted defaults at a display position before applying exceptions."""
     values = {}
     for run in source['runs']:
         if run['first'] <= number < run['first'] + run['length']:
@@ -151,6 +148,13 @@ def effective_port(inventory, ordinal):
             break
     if str(number) in source['labels']:
         values['label'] = source['labels'][str(number)]
+    return values
+
+
+def effective_port(inventory, ordinal):
+    """Resolve one endpoint. A null field masks a default and absence inherits it."""
+    space = inventory['network']
+    values = baseline_port(inventory['baseline'], display_number(space, ordinal))
     values.update(space['overrides'].get(str(ordinal), {}))
     return values
 
@@ -167,11 +171,13 @@ def sparse(value):
     return value.items()
 
 
-def update_overrides(space, kind, submitted):
+def update_overrides(inventory, kind, submitted):
+    space = inventory[kind]
     for number, patch in sparse(submitted):
         if not isinstance(number, str) or str(quantity(number)) != number:
             raise ValueError('Choose a valid connector number.')
         key = str(endpoint(space, quantity(number)))
+        defaults = baseline_port(inventory['baseline'], int(number)) if kind == 'network' else {}
         values = space['overrides'].setdefault(key, {})
         for field, value in changes(patch, NETWORK_FIELDS if kind == 'network' else ('label',)).items():
             if value == {'reset': True} and type(value.get('reset')) is bool:
@@ -180,7 +186,10 @@ def update_overrides(space, kind, submitted):
             if value is not None and (not isinstance(value, str) or not value.strip() or value != value.strip()
                                       or len(value) > 100 or not value.isprintable()):
                 raise ValueError('Enter a valid port specification or mark it unknown.')
-            values[field] = value
+            if value is not None and value == defaults.get(field):
+                values.pop(field, None)
+            else:
+                values[field] = value
         if not values:
             space['overrides'].pop(key)
 
@@ -229,7 +238,7 @@ def same_specification(field, previous, current):
     return rate(previous) is not None and rate(previous) == rate(current)
 
 
-def map_interfaces(inventory, submitted, refs, interfaces, wans, actor):
+def map_interfaces(inventory, submitted, refs, interfaces, wans, actor, saved):
     space = inventory['network']
     bindings = inventory['bindings']
     media = inventory.setdefault('media', {})
@@ -275,7 +284,10 @@ def map_interfaces(inventory, submitted, refs, interfaces, wans, actor):
         previous = {k: row[k] for k in ('portType', 'maxSpeed') if k in row}
         conflict = any(not same_specification(k, value, effective.get(k)) for k, value in previous.items())
         if conflict:
-            if resolutions.pop(identity, None) != 'usePort' or actor is None:
+            # Only a conflict on the same historical link can be explicitly resolved.
+            if (saved.get('bindings', {}).get(identity) != ordinal
+                    or saved.get('media', {}).get(identity) != media.get(identity)
+                    or resolutions.pop(identity, None) != 'usePort' or actor is None):
                 raise ValueError('Review the recorded interface and port specifications before mapping.')
             inventory['history'].append({'interfaceId': identity, 'ordinal': ordinal, 'previous': previous,
                                          'resolution': 'usePort', 'actor': actor,
@@ -317,12 +329,14 @@ def apply_inventory(record, old, submitted, result, group_refs, interface_refs, 
         changes(patch, ('version', 'adopt', 'copyFrom', 'copyGroups', 'overrides', 'groups', 'bindings', 'resolve'))
     # Resolve against the saved specification even if a request omits or replaces it.
     existing = {row['id']: row for row in old.get('networkInterfaces', [])}
+    saved_bindings = (previous or {}).get('bindings', {})
     binding_changes = dict(sparse(patch.get('bindings', {})))
     for row in result.get('networkInterfaces', []):
-        if binding_changes.get(row['id']) is not None and row['id'] in existing:
+        identity = row['id']
+        if identity in existing and binding_changes.get(identity, saved_bindings.get(identity)) is not None:
             for key in ('portType', 'maxSpeed'):
-                if key in existing[row['id']]:
-                    row[key] = existing[row['id']][key]
+                if key in existing[identity]:
+                    row[key] = existing[identity][key]
     if 'copyGroups' in patch and 'copyFrom' not in patch:
         raise ValueError('Choose a source Device before copying groups.')
     totals = quantities(record)
@@ -355,7 +369,7 @@ def apply_inventory(record, old, submitted, result, group_refs, interface_refs, 
     elif 'adopt' in patch:
         raise ValueError('Keep the saved baseline and review individual port differences.')
     for kind, values in changes(patch.get('overrides', {}), NAMESPACES).items():
-        update_overrides(inventory[kind], kind, values)
+        update_overrides(inventory, kind, values)
     if previous:
         for ordinal in previous['bindings'].values():
             before, after = effective_port(previous, ordinal), effective_port(inventory, ordinal)
@@ -370,7 +384,7 @@ def apply_inventory(record, old, submitted, result, group_refs, interface_refs, 
                 raise ValueError('Review the mapped group membership before changing the count.')
     map_members(inventory, patch.get('groups', {}), group_refs, result.get('portGroups', []))
     map_interfaces(inventory, patch, interface_refs, result.get('networkInterfaces', []),
-                   old.get('wanConnections', []) + result.get('wanConnections', []), actor)
+                   old.get('wanConnections', []) + result.get('wanConnections', []), actor, previous or {})
     result['portInventory'] = inventory
 
 

@@ -807,7 +807,7 @@ module.exports.checkPrimaryAdapterAndReservedChoices=checkPrimaryAdapterAndReser
 
 module.exports.checkRepeatedDeviceValidation=checkRepeatedDeviceValidation;
 
-async function checkNumberedPorts({page}) {
+async function checkNumberedPorts({page,python,tmp}) {
   page.setDefaultTimeout(15000);
   await page.setViewportSize({width:1440,height:980});
   const button=name=>page.getByRole('button',{name,exact:true});
@@ -876,6 +876,76 @@ async function checkNumberedPorts({page}) {
   assert.notEqual(copy.details.portGroups[0].id,details.portGroups[0].id);
   assert.deepEqual(copy.details.portInventory.groups[copy.details.portGroups[0].id],[10]);
   assert.deepEqual(copy.details.portInventory.bindings,{});
+  const prompt=page.locator('.device-port-prompt[open]');
+  const reopen=async id=>{
+    await page.evaluate(id=>openDeviceModal(id),id);
+    await tab('hardware');
+  };
+  const editPort=async n=>{
+    await page.locator('[data-endpoint="'+n+'"]').press('Space');
+    await button('Edit Selected Ports').click();
+  };
+  const apply=()=>button('Apply To Draft').click();
+  const cancel=()=>prompt.locator('[data-prompt-edit="cancel"]').click();
+  await device('Switch','Desk Mini');
+  await pick('model-select','USW-Flex-Mini');
+  await tab('hardware');
+  const preview=page.locator('.device-editor-dialog .equipment-preview');
+  const fallback=/Generic schematic · physical order unverified/;
+  assert.doesNotMatch(await preview.innerText(),fallback);
+  await editPort(2);
+  await button('SFP').click();
+  await button('100 Mb/s').click();
+  await apply();
+  await button('Use Schematic').waitFor();
+  assert.match(await prompt.innerText(),/Review Connector Change/);
+  assert.match(await prompt.innerText(),/Port numbers and references stay in place. Check PoE membership separately./);
+  await cancel();
+  assert.equal(await page.locator('[data-endpoint="2"]').getAttribute('aria-checked'),'true');
+  assert.doesNotMatch(await preview.innerText(),fallback);
+  await button('Edit Selected Ports').click();
+  assert.equal(await prompt.locator('[data-pick="portType"]').inputValue(),'RJ45');
+  assert.equal(await prompt.locator('[data-pick="maxSpeed"]').inputValue(),'1 Gb/s');
+  await button('SFP').click();
+  await apply();
+  await button('Use Schematic').click();
+  await page.getByText(fallback).waitFor();
+  assert.equal(await preview.locator('[data-endpoint]').count(),5);
+  const mini=await save('Desk Mini');
+  const baseline=mini.details.portInventory;
+  assert.deepEqual(baseline.network.overrides,{'2':{portType:'SFP'}});
+  await reopen(mini.record.id);
+  assert.match(await preview.innerText(),fallback);
+  await button('Select By Number').click();
+  await prompt.locator('input').fill('1,2');
+  await button('Select Ports').click();
+  await button('Edit Selected Ports').click();
+  assert.equal(await prompt.locator('[data-pick="portType"]').getAttribute('placeholder'),'Keep Existing Values');
+  await prompt.locator('[data-pick="maxSpeed"]').fill('');
+  await apply();
+  const mixed=await save('Desk Mini');
+  assert.deepEqual(mixed.details.portInventory.network.overrides,{'1':{maxSpeed:null},'2':{portType:'SFP',maxSpeed:null}});
+  await reopen(mini.record.id);
+  await editPort(2);
+  assert.equal(await prompt.locator('[data-pick="maxSpeed"]').inputValue(),'');
+  await button('RJ45').click();
+  await apply();
+  assert.doesNotMatch(await preview.innerText(),fallback);
+  const restored=await save('Desk Mini');
+  assert.deepEqual(restored.details.portInventory.network.overrides,{'1':{maxSpeed:null},'2':{maxSpeed:null}});
+  await reopen(mini.record.id);
+  await editPort(2);
+  assert.equal(await prompt.locator('[data-pick="portType"]').inputValue(),'RJ45');
+  await button('1 Gb/s').click();
+  await apply();
+  await editPort(1);
+  await button('Reset Selected Ports').click();
+  const inherited=await save('Desk Mini');
+  assert.deepEqual(inherited.details.portInventory,{...baseline,network:{...baseline.network,overrides:{}}});
+  await reopen(mini.record.id);
+  assert.doesNotMatch(await preview.innerText(),fallback);
+  for(const number of [1,2])assert.match(await preview.locator('[data-endpoint="'+number+'"]').getAttribute('aria-label'),/RJ45, 1 Gb\/s/);
+  await save('Desk Mini');
   await device('Router','Office Router');
   await pick('model-select','UDM-Pro');
   await tab('networking');
@@ -905,4 +975,50 @@ async function checkNumberedPorts({page}) {
   await page.locator('.device-port-prompt [data-prompt-edit="cancel"]').click();
   assert.equal(await page.locator('[data-wan-method]').inputValue(),'As Recorded');
   assert.equal((await state(page)).batch1.devices[router.record.id].wanConnections[0].method,'Local service');
+  await tab('hardware');
+  await button('Edit Port').click();
+  await button('SFP').click();
+  await apply();
+  assert.match(await prompt.locator('[role="alert"]').innerText(),/linked interface/);
+  await cancel();
+  await save('Office Router');
+
+  // Reproduce a historical mismatch on an existing WAN link in this disposable fixture.
+  python(`import json, sqlite3, sys
+with sqlite3.connect(sys.argv[1]) as db:
+    row = db.execute('SELECT details FROM inventory_batch1_devices WHERE identity=?', (sys.argv[2],)).fetchone()
+    details = json.loads(row[0])
+    interface = next(item for item in details['networkInterfaces'] if item['id'] == sys.argv[3])
+    interface.update(portType='SFP', maxSpeed='100 Mb/s')
+    db.execute('UPDATE inventory_batch1_devices SET details=? WHERE identity=?', (json.dumps(details), sys.argv[2]))`,
+    [tmp+'/inventory.sqlite3',router.record.id,wan.interfaceId]);
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>switchTab('devices'));
+  await reopen(router.record.id);
+  const resolve=page.locator('[data-port-edit="resolve"]');
+  await resolve.click();
+  assert.match(await prompt.innerText(),/Recorded on interface · SFP · 100 Mb\/s/);
+  await cancel();
+  assert.ok(await resolve.isVisible());
+  assert.deepEqual((await state(page)).batch1.devices[router.record.id].portInventory,custom.details.portInventory);
+  await button('Edit Port').click();
+  await button('100 Mb/s').click();
+  await apply();
+  assert.match(await prompt.locator('[role="alert"]').innerText(),/Review the linked interface in Hardware/);
+  await cancel();
+  await resolve.click();
+  await prompt.getByRole('button',{name:'Use Port Specification'}).click();
+  const resolved=await save('Office Router');
+  const {history,...links}=resolved.details.portInventory;
+  assert.deepEqual({...links,history:[]},custom.details.portInventory);
+  assert.deepEqual(resolved.details.wanConnections,custom.details.wanConnections);
+  assert.deepEqual(resolved.details.networkInterfaces,custom.details.networkInterfaces);
+  assert.equal(history.length,1);
+  assert.equal(history[0].interfaceId,wan.interfaceId);
+  assert.equal(history[0].ordinal,9);
+  assert.deepEqual(history[0].previous,{portType:'SFP',maxSpeed:'100 Mb/s'});
+  await reopen(router.record.id);
+  assert.equal(await resolve.count(),0);
+  assert.match(await page.locator('#device-editor-form').innerText(),/Previous interface values · SFP · 100 Mb\/s/);
 }
