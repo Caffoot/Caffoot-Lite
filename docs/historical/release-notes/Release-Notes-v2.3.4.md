@@ -4,6 +4,8 @@
 
 ## Changes
 
+- [UK dates](../../how-tos/features-and-instructions/v2.3.4/README.md#uk-date-entry-and-calendar-controls) now appear consistently on equipment returns, existing issues, stock reports and the Audit Trail. Department history keeps each stock movement on its recorded day in every time zone. Audit event times remain in UTC and exports retain their original values.
+
 - [Ticket lists](../../how-tos/features-and-instructions/v2.3.4/Service-Desk-Tickets.md#find-tickets-in-the-it-queue) show who created each ticket beside its number. Open Overview to check the requester. A small Device preview helps you check which item you are reporting when you select it and when you return to the ticket.
 
 - The [stock receipt](../../how-tos/features-and-instructions/v2.3.4/IT-Assets-Stock-Intake.md#record-the-first-receipt), readiness, preparation and correction forms align with their summaries. [Staff actions](../../how-tos/features-and-instructions/v2.3.4/Staff-Members.md#find-a-staff-member) sit together where space permits. Workspace cards reflow as the available width changes.

@@ -51,6 +51,8 @@ Use [Import Legacy Inventory Or Upgrade Docker](Legacy-Import-and-Docker-Upgrade
 
 Caffoot Lite's date-entry controls show and accept **DD/MM/YYYY** regardless of the browser's own regional date display. For example, **15/03/2023** means 15 March 2023, and **05/06/2024** means 5 June 2024, not 6 May. Use a four-digit year. Saved dates and data exports still use year-month-day format, such as `2023-03-15`.
 
+The original **Issued** date in [Return Equipment](IT-Assets-Issue-Return-and-Write-Off.md) and the movement date in [Department history](Departments-and-Shared-Equipment.md) show the same calendar day in every time zone. The [Audit Trail](Audit-Trail.md) shows when the change was recorded in UTC, including seconds.
+
 Type a date with slashes, or enter eight consecutive digits (for example, `15032023`), which are formatted as `15/03/2023`. Use the calendar button on the same field if you prefer not to type. The calendar begins each week on Monday and includes the month, year and labelled days. With keyboard focus inside the calendar, use the arrow keys to move by day or week, Home/End for the beginning/end of the week, Page Up/Down to move months, Shift+Page Up/Down to move years, Enter to select and Escape to close it.
 
 Only real calendar dates are accepted: **29/02/2024** is valid, but **29/02/2023** is not. Fields with existing restrictions, such as no future Purchase Date or qualifying first-service Date Issued, keep those restrictions. An invalid date is shown with a validation message and is not submitted as a replacement for the previous recorded value. Clearing an optional date remains possible. The calendar preserves existing permissions, read-only fields, Cancel and the existing handling of unsaved changes.

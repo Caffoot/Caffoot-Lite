@@ -111,9 +111,9 @@ Back in the November example, Alex’s laptop and mouse physically return on **1
 
 Do not perform both alternatives for the same physical event. A recording mistake belongs in **Correct Movement** where supported; never invent a receipt or return to repair a displayed balance. Individual Device quantity changes are unsupported. [Return/preparation](IT-Assets-Issue-Return-and-Write-Off.md#return-equipment) · [Direct handover](Associated-Equipment.md#reassign-a-workstation-directly) · [Quantity corrections](IT-Assets-Correct-Movement.md)
 
-![Return Equipment with the controls for recording a return.](screenshots/return-equipment-workspace.png)
+![Return Equipment showing Fictional Mouse issued on 27/12/2026 with two outstanding and one being returned.](screenshots/return-equipment-workspace.png)
 
-*Choose the outstanding issue and check how many units have actually come back.*
+*In this separate example, two mice were issued on 27 December 2026. One has come back and is awaiting preparation.*
 
 ## 7. Review Lifecycle Information
 

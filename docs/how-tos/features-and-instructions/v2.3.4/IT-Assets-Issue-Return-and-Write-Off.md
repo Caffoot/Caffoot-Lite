@@ -93,8 +93,8 @@ The Department holds one shared allocation of eight. Its ten Staff Members do no
 
 ## Return Equipment
 
-1. Open **Return Equipment**. In **Select Issued Equipment**, select the original outstanding issue. Check its original issue date, recipient and outstanding quantity. When the same person or Department has several identical units, check the marking or receipt reference as well. An authorised **Return Equipment** link on Staff/Department equipment preselects that issue.
-2. Enter **Date Returned** and **Quantity Returned**. Return only what has physically come back. The remainder stays assigned to the original recipient.
+1. Open **Return Equipment**. In **Select Issued Equipment**, select the original outstanding issue. Check the recipient, outstanding quantity and the date beside **Issued** (DD/MM/YYYY). When the same person or Department has several identical units, check the marking or receipt reference as well. An authorised **Return Equipment** link on Staff/Department equipment preselects that issue.
+2. Enter the day the equipment came back in **Date Returned**, then enter **Quantity Returned**. Return only what has physically come back. The remainder stays assigned to the original recipient.
 3. Enter the returned quantity which is **Cleaned & Checked** (marked **Ready To Issue**) and the quantity **Damaged** (marked **Write Off**). The summary calculates **Awaiting Preparation = Returned − Ready − Written Off**; you cannot edit that calculated balance.
 4. Complete the applicable preparation confirmations below before making any returned quantity Ready. Enter a **Damaged / Write-Off Reason** whenever damaged stock is written off. Add a **Return Note** if helpful.
 5. Review **Selected Equipment**, including the calculated outstanding and returned balances, then choose **Record Return**. The return and its Ready/write-off dispositions save together. A rejected request, including an outdated one, saves none of them. If the connection drops before you get a result, or the screen cannot reload after a saved return, check **Movement History** before submitting again. On success, check **Stock Inventory** and **Movement History** for the return and any associated write-off.
@@ -121,9 +121,9 @@ eligible, select eligible equipment; the form will explain the change.
 
 To find the keyboards again, look for **USB Keyboard** in **Return Equipment**. This is the model. **Issue Equipment** also shows the manufacturer, so it lists the same item as **Aster USB Keyboard**. Check **Training Operations**, the issue date of **21 December** and **8 Outstanding** before recording the return.
 
-![Return Equipment with the controls for recording a return.](screenshots/return-equipment-workspace.png)
+![Return Equipment showing Fictional Mouse issued on 27/12/2026 with two outstanding and one being returned.](screenshots/return-equipment-workspace.png)
 
-*Choose the outstanding issue and check how many units have actually come back.*
+*In this separate example, two mice were issued on 27 December 2026. One has come back and is awaiting preparation.*
 
 ### Return A Managed Device
 

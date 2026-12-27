@@ -102,7 +102,7 @@ Moving someone from Accounts to Sales changes which shared Department equipment 
 | Equipment | Devices shared with the Department and outstanding IT Assets issued to it, followed by recorded equipment history. A Device shared with Sales and Accounts appears in both Departments and opens the same inventory record. Its outstanding explicitly associated accessories appear with the same current Departments when you have Devices and IT Assets access. Personally assigned Staff equipment is excluded. |
 | History | Available recorded Department changes and authorised equipment activity, with dates and responsible accounts. Visibility depends on access to the existing history/equipment services. An empty state does not prove no changes have occurred. If some authorised activity could not be loaded, reopen Details to retry. |
 
-The IT Assets summary counts outstanding issued quantities; it is not stock physically held by IT. Equipment dates and history remain on their original records, rather than being copied into a separate Department inventory.
+The IT Assets summary counts outstanding issued quantities; it is not stock physically held by IT. **History** shows the date from the original stock movement. For example, an issue dated **05/06/2024** stays on 5 June 2024 even if you open the Department in another time zone.
 
 After a successful equipment assignment, change of shared Departments, reassignment, issue or return in this browser, an open Department view reloads its authorised equipment and history data automatically. Reopening Department Details also requests current data. An older response cannot overwrite a newer reload. No browser refresh or background polling is needed. Changes made in another browser become visible when you reopen Details.
 

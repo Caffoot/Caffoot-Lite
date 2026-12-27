@@ -51,7 +51,7 @@ Use this route when the right equipment has already been issued to this exact ho
 
 1. Open **Device Details → Associated Equipment → Add Equipment**.
 2. Choose **Associate Already Issued Equipment** under **Add Equipment From**.
-3. Select **Already Issued Equipment**. Check its equipment identity, original issue reference, date and outstanding quantity. For individually tracked equipment, check its serial number, asset tag or original receipt reference.
+3. Select **Already Issued Equipment**. Check the equipment, issue reference and outstanding quantity. Match the **Issued** date (DD/MM/YYYY) in the list to the one under **Selected Equipment**. For individually tracked equipment, check its serial number, asset tag or original receipt reference.
 4. Check the original **Issued To** holder against the Device’s current assignment. For Department custody, the original issue must match an eligible Department currently sharing the Device.
 5. Choose **Add Equipment**, then check the association on the Device.
 

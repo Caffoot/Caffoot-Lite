@@ -15,6 +15,12 @@ The [pinned Function Index](Function-Index.md#scope-and-how-to-read-this-referen
 
 > **Historical v2.3.0 source references.** The [#521 naming checkpoint `2803903`](https://github.com/Caffoot/Caffoot-Lite/tree/28039032b91d231854190c6bedfc20413cc5eaf2) and the [shared live JSON validation update](#shared-live-json-field-validation) record the original development evidence. The original v2.3.0 index and reference use the same [application source](https://github.com/Caffoot/Caffoot-Lite/tree/31414de197d3e2282d120ce71ab775067ec58ebe).
 
+## UK Calendar Dates And Recorded Times — v2.3.4
+
+[UK date controls](../../interface/uk-date-controls.js) validate ISO calendar dates before `toUk` displays them as DD/MM/YYYY. [Stock](../../interface/stock-intake.js) uses `stockDateText` for issue labels and the accessible chart range. `stockDate` retains the ISO value in the time element. [Department history](../../interface/staff-directory.js) uses `departmentDate` to display movement days directly. Only timestamps need conversion to local time.
+
+In [Audit Trail](../../interface/application.js), `auditDate` converts an event instant to UTC and displays seconds. `auditReadableValue` formats known date fields and keeps the recorded time, fractional seconds and zone where present. `auditRecordPresentation` and `auditFieldLabel` format excluded calendar days for display. The original labels, identifiers, free text, stored values and authorised JSON remain available in their original form.
+
 ## Reviewed Writes And Request Feedback
 
 The existing reviewed catalogue, IPAM and Rack writes raise `ReviewedInventoryConflict` when the saved state no longer matches what the user reviewed. The inventory handler returns HTTP 409 and the existing review guidance; filesystem and SMTP failures retain their separate, redacted response. The comparison still runs inside the existing write transaction and permissions are unchanged.
