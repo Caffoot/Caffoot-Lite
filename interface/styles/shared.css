@@ -163,7 +163,6 @@ body{font-size:14px}
 #app .main :is(.intelligence-heading,.rack-overview-section .racks-hub-bar) {margin:0 0 12px}
 #app .main :is(.intelligence-heading,.rack-overview-section .racks-hub-bar) p {color:var(--muted)}
 #app .sidebar :is(.nav-label,.brand-sub) {color:#b5c7d9}
-#app .sidebar .nav-item.current {box-shadow:inset 3px 0 var(--orange)}
 #app .sidebar .nav-item {font-weight:550}
 #app .topbar {min-height:62px}
 #app .top-right {flex-shrink:0}
