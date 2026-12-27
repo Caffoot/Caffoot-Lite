@@ -443,15 +443,19 @@ On a physical Device, open **Hardware → Individual Network Cards & Ports (Opti
 ### Record A WAN Connection
 
 1. On a **Router** or **Firewall**, select **Add WAN Connection** from **Networking**. Caffoot Lite opens the WAN entry under **Network Configuration** in the same tab.
-2. Select an existing named **Interface** or choose **Add Named Interface** and enter its name. If you know the physical port, select **Choose Port**. Check the printed label against the actual equipment. Pick an existing compatible interface or confirm **Create Interface**. A suggested jack is available to other rows until you confirm. For a combo socket, enter the connector in use if known. Both choices use the same port.
+2. Select an existing named **Interface** or choose **Add Named Interface** and enter its name. On a physical device with numbered ports, select **Choose Port** to link an interface to a socket. Check the printed label against the actual equipment. Pick an existing compatible interface or confirm **Create Interface**. A suggested jack is available to other rows until you confirm. For a shared socket, choose the connector in use if known. Both choices use the same port.
 3. Choose **DHCP (Automatic IP)** for dynamic assignment or **Static IP** for static assignment. **PPPoE** leaves the assignment open. Choose Static or Dynamic only if known. Leave credentials out. If no standard choice fits, choose **Other / Custom** and enter the exact method. A previously recorded custom method reopens **As Recorded** unless its method and assignment exactly match a standard choice. Cancel replacement to retain both values.
 4. Record **Provider**, **Role** and **Upstream Addressing** if known. Only one WAN can be Primary. This is separate from the Device's Primary IP.
 5. Use **Add WAN IP Address** for known static addresses. No internal IPAM subnet is required. When two WANs share one interface, confirm sharing. Both refer to the same addresses under the first WAN. Changing the method does not transfer ownership of an address.
 6. Select **Save Device**, then check **Device Details → Network**. The entry documents your service. The router's optional **WAN Medium** describes how it connects, independently of its address assignment.
 
-![Choose Port lists the two documented Internet ports and a local choice.](screenshots/choose-wan-port.png)
+![Choose Port shows Internet on port 9, an RJ45 connector at 1 Gb/s and the suggested name Internet 9.](screenshots/choose-wan-port.png)
 
-*Select the port that matches the router label and check the interface name before creating it.*
+*Compare port 9 with the label on your router. Check the interface name before selecting Create Interface.*
+
+Use the **Port** list for a labelled socket. For an unlabelled socket, select **Choose Locally Documented Port…** and enter its number. If Caffoot Lite highlights **Port Number**, check the range and the list of labelled ports. Correcting the number keeps a name you typed. If a name is already in use, choose a different name or cancel and select the existing interface.
+
+On a virtual Router or Firewall, enter the number of **Virtual Network Adapters** on **General**. In the WAN entry, select **Add Virtual Adapter** and enter an unused number within that total. If all are in use, select the appropriate existing interface.
 
 ![A router WAN connection with a missing interface highlighted.](screenshots/wan-interface-required.png)
 
@@ -477,17 +481,21 @@ Check **Device Type**, **Mount Type** and the recorded quantities before using t
 
 Open **Hardware** to select a numbered socket. Click it or focus it and press Space. Use the arrow keys, Home or End to move. Hold Shift to extend a network selection, or use Ctrl or Command to pick separate ports. On a phone, scroll the drawing sideways and tap the ports. Selecting a socket does not connect a cable or change a power feed. Verify physical labels on the equipment before relying on the numbering.
 
-![Five numbered RJ45 ports on the desk switch in Hardware.](screenshots/switch-documented-ports.png)
+![Physical Ports & PoE shows five RJ45 ports at 1 Gb/s and the selection controls beneath the drawing.](screenshots/switch-documented-ports.png)
 
-*Check the documented layout before changing an individual port.*
+*Check the drawing and port summary together. Use Individual Network Cards & Ports (Optional) below Port Groups for named interfaces.*
 
 ### Edit Numbered Ports
 
-With Devices Edit, record the port count on a physical Switch, Layer 3 Switch, Router or Firewall. Use **Select By Number** for a list or range such as **1, 3–5**. Choose **Edit Selected Ports** and check the selection. Set only the connector and speed you know. A blank field keeps mixed values. Clearing a common value records it as unknown. Entering the original value removes the exception for that field. **Reset Selected Ports** restores both the connector and speed for the selection to their original defaults. **Apply To Draft** still needs **Save Device**. Cancel the dialogue to discard the proposed change.
+With **Devices Edit**, open **Hardware → Physical Ports & PoE** on a physical Switch, Layer 3 Switch, Router or Firewall. Record the port count. Use the drawing or choose **Select By Number** and enter a list or range such as **1, 3–5**. If **Port Numbers** is highlighted, check each number against the total and put ranges in ascending order. Choose **Select Ports** and check the selection beside **Edit Selected Ports**.
 
-![Edit Selected Ports with port 10 selected and the speed set to 100 Mb/s.](screenshots/edit-selected-switch-ports.png)
+Choose **Edit Selected Ports**. A tick marks the selected connector and speed. Use the **Current Or Custom** fields for other values. Choose **Apply To Draft**, then **Save Device** to keep the change. **Cancel**, the close button or Escape discards the proposal.
 
-*Changing one port’s speed leaves the other ports alone.*
+![Edit Selected Ports for port 10 with ticks beside RJ45 and 100 Mb/s, a close button and Apply To Draft at the bottom right.](screenshots/edit-selected-switch-ports.png)
+
+*Changing the speed for port 10 leaves the other ports alone.*
+
+A blank field keeps mixed values. Clearing a common value records it as unknown. Entering the original value removes the exception for that field. **Reset Selected Ports** restores both the connector and speed for the selection to their original defaults.
 
 ![Ports 1 and 2 with different connector types and the common speed cleared.](screenshots/mixed-port-values.png)
 
@@ -505,9 +513,15 @@ When the proposed connector differs from the documented type, **Review Connector
 
 On an ordinary new Switch you can choose **No Copper Default** to remove the RJ45 suggestion. A verified ordered model can supply a more specific starting point. Existing records keep their adopted layout. If your records disagree with a connector, check the original equipment and resolve the difference before assigning it. Changes to mapped quantities or occupied ports can be refused. Restore the original count and check the saved groups and interfaces. Removing an unused port and adding the same number later gives it a fresh identity.
 
-To map a named physical interface, select **Assign Port**, check the number and confirm. **Edit Port** changes the same details in Hardware and Networking. An unbound interface can still have its own specification. Keep logical interfaces separate. A quantity or matching label alone makes no association. A duplicate receives the eligible specifications with new identities and no physical bindings, WANs, addresses or MACs.
+To map a named physical interface, find it under **Individual Network Cards & Ports (Optional)**. Select **Assign Port** and enter an available port number. Leave **Connector In Use (Optional)** blank for a single connector. For a shared socket, enter the connector you use if known. Confirm with **Assign Port**. **Edit Port** changes the same details in Hardware and Networking. An unbound interface can still have its own specification. Keep logical interfaces separate. A quantity or matching label alone makes no association. A duplicate receives the eligible specifications with new identities and no physical bindings, WANs, addresses or MACs.
 
-You cannot assign an incompatible interface or change a linked connector directly. Check the recorded values and the WAN connection before changing an assignment. If a previously linked interface already disagrees with its port, open **Hardware** and select **Use Port Specification** beside that interface. Compare both sets of values. Choose **Cancel** to keep the existing details or **Use Port Specification** to take the port’s values. Select **Save Device** and reopen **Hardware** to check the previous interface values.
+You cannot assign an incompatible interface or change a linked connector directly. If **Current Or Custom Port Type** is highlighted, keep the existing connector or cancel and review the interface and its WAN connection. Changing only the speed leaves the connector warning in place.
+
+![A referenced port 9 with SFP selected, focus on Current Or Custom Port Type and a warning immediately below it.](screenshots/referenced-port-connector.png)
+
+*Port 9 is linked to Internet 9. Select RJ45 again to keep its connector, or cancel to review the assignment.*
+
+If a previously linked interface already disagrees with its port, open **Hardware** and select **Use Port Specification** beside that interface. Compare both sets of values. Choose **Cancel** to keep the existing details or **Use Port Specification** to take the port’s values. Select **Save Device** and reopen **Hardware** to check the previous interface values.
 
 ![Use Port Specification compares a recorded SFP interface at 100 Mb/s with port 9 at RJ45 and 1 Gb/s.](screenshots/review-linked-interface.png)
 
@@ -826,7 +840,7 @@ Editing a group does not enter or move a Primary IP, create a network interface,
 
 Use descriptions such as RJ45, SFP or SFP+ and the rated speed, for example 100 Mb/s, 1 Gb/s, 2.5 Gb/s or 10 Gb/s. Leave Ethernet speed blank for FXS and FXO telephone ports. Count a shared combo socket once. With five Ethernet ports, a group of eight RJ45 ports needs correction. Four is fine if the fifth port is different or unknown. Quantity-only descriptions may overlap, so the application cannot safely add arbitrary text descriptions together.
 
-![A Port Group with four RJ45 connectors rated at 1 Gb/s.](screenshots/device-switch-group-1440-light.png)
+![Port Groups below the numbered socket selection, with four RJ45 ports at 1 Gb/s and the Use Selected Ports button.](screenshots/device-switch-group-1440-light.png)
 
 *This group describes part of the switch. You can leave the remaining port unrecorded.*
 
@@ -868,7 +882,7 @@ The Audit Trail retains its existing Device update event, without PoE field-leve
 
 For example, a physical branch Router with 24 total ports and 8 PoE ports shows 16 non-PoE ports. A physical Firewall with 8 ports and **All Ports Support PoE** shows 8 PoE and 0 non-PoE. Neither virtual equivalent has a physical PoE editor.
 
-![Unmanaged Switch with five Ethernet ports, three PoE ports and a 32.5 W budget.](screenshots/device-switch-output-1440-light.png)
+![Physical Ports & PoE on an unmanaged switch with five Ethernet ports, three PoE ports and a 32.5 W budget.](screenshots/device-switch-output-1440-light.png)
 
 *The switch can supply power without having a management address.*
 
