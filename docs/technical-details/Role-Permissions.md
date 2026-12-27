@@ -185,7 +185,7 @@ password and eligible MFA controls concern the signed-in account.
 
 Authenticated `/account` serves the existing interface without requiring inventory
 grants. `/inventory` requires an administrator or effective Read access to one
-of Devices, IPAM, Racks, Staff Members, Departments, IT Assets or Suppliers.
+of Devices, IPAM, Racks, Staff Members, Departments, IT Assets, Suppliers or Service Desk.
 Packaged authenticated templates contain code and presentation, while data APIs
 retain their own permission checks. The browser loads account/session data and
 only the inventory/directory data allowed by its current access. Service Desk

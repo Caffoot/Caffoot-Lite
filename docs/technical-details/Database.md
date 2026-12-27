@@ -146,7 +146,7 @@ roll back. Helpers whose names end in `_in_transaction` participate in their
 caller's operation; they must not commit an incomplete outer operation.
 
 `schema.initialise_database` delegates to `_initialise_database`. The latter
-starts a write transaction, rejects a migration version newer than the supported schema (37), applies
+starts a write transaction, rejects a migration version newer than the supported schema (40), applies
 missing numbered changes and validates retained domain safeguards. It commits
 only when all required work succeeds and rolls back on any `BaseException`.
 From v2.3.0, the server separately uses SQLite's application-owned

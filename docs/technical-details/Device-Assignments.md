@@ -10,6 +10,8 @@ partial unique index permits one open period per Device. A period belongs to one
 relationships and their attributed addition/removal history. No Device copy or
 second JSON assignment list is created.
 
+The API stores **Workstation PC** as `Desktop`. Use the stored value when checking assignment requests.
+
 Initial allocation records an eligible existing Device's holder; it does not
 assert a stock receipt or Ready state. It accepts only active physical Desktop,
 Laptop or Printer records without an earlier assignment or saved stock history.

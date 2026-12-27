@@ -99,8 +99,8 @@ controls. Audit metadata records the actor and fields without copying their valu
 
 Every Staff list, detail and successful save response includes `revision`, a string
 of 64 lower-case hexadecimal characters. Keep the revision with the values originally
-opened for editing and send it in `POST /api/staff-members/{id}`, including quick
-Active/Inactive changes and combined Staff/login saves. Omitted profile fields still
+opened for editing and send it in `POST /api/staff-members/{id}`, including
+**Mark As Left Company**, **Reactivate** and combined Staff and login saves. Omitted profile fields still
 retain their saved values. Creation does not accept a revision; the administrator-only
 `/{id}/login` route retains its existing two-field contract and duplicate-link checks.
 
@@ -178,7 +178,9 @@ link or audit write rolls back the account and Staff changes together. Unique li
 and the write lock prevent duplicate accounts for one Staff record under concurrency.
 Existing account APIs and responses retain their contracts.
 
-Staff employment status and login status are separate records with coordinated safeguards. Marking Staff **Left Company** disables the linked login and revokes sessions, email proofs and temporary-password change proofs in the same transaction. Equipment and historical records remain. Reactivating Staff leaves the login disabled until an administrator explicitly enables it. A change that would disable the last active administrator is rejected. Startup reconciles older inactive Staff with enabled logins under the same safeguards. See [the employment service](../../backend/staff_employment.py) and [upgrade guidance](../how-tos/features-and-instructions/v2.3.4/Legacy-Import-and-Docker-Upgrade.md#left-company-linked-login-reconciliation). Account deletion retains Staff through the accepted nullable
+The Staff record stores employment in `active`. The interface shows **Active** for true and **Left Company** for false. The linked account has its own login status.
+
+**Mark As Left Company** disables the linked login and revokes sessions, email proofs and temporary-password change proofs in the same transaction. Equipment and historical records remain. Reactivating Staff leaves the login disabled until an administrator explicitly enables it. A change that would disable the last active administrator is rejected. Startup reconciles older Staff records marked **Left Company** with enabled logins under the same safeguards. See [the employment service](../../backend/staff_employment.py) and [upgrade guidance](../how-tos/features-and-instructions/v2.3.4/Legacy-Import-and-Docker-Upgrade.md#left-company-linked-login-reconciliation). Account deletion retains Staff through the accepted nullable
 link. Archived Departments retain current membership; unchanged archived membership
 can be retained during ordinary profile edits, but new membership is refused.
 Reactivation permits new membership again.

@@ -78,7 +78,13 @@ The shared source of truth for role decisions is [`role_policy.py`](../../backen
 | Administrator, wider reader/editor or enabled additional role without completed MFA | Cannot obtain an ordinary session or exercise inventory access until MFA requirements are met |
 | Inactive account | No inventory access |
 
-Section grants cover Devices, IPAM, Racks, Staff Members, Departments, IT Assets, Suppliers and Service Desk. The backend checks the right for the **specific operation**, including cross-section dependencies. Ordinary device properties require Devices Edit; changing a primary IP or its reservation requires IPAM Edit; changing rack/U placement or rack mounting requires Racks Edit. Adding an address-free or eligible basic-IP Device requires Devices Edit; managed IP changes additionally require IPAM Edit, and rack placement requires Racks Edit. A Racks-only editor may move a device but not change its unrelated properties, and an IPAM-only editor cannot bypass Devices permissions through the shared save API. The mixed-permission Device form shows IP/rack fields read-only when the respective rights are absent; the backend independently enforces these boundaries.
+Section grants cover Devices, IPAM, Racks, Staff Members, Departments, IT Assets, Suppliers and Service Desk. The backend checks the operation and any related changes separately.
+
+- **Devices Edit** allows ordinary Device changes, including adding a Device without an address or editing an eligible basic address. A basic address stays on the Device without an IPAM allocation. Enabling IPAM does not link it.
+- **IPAM Edit** is also required to change a managed address or its reservation in the Device editor. Linking a basic address to IPAM requires both Edit grants. An IPAM editor using the IPAM route can change only permitted address fields.
+- **Racks Edit** is also required to change rack placement, rack units or rack mounting in the Device editor. An editor working through Racks can change placement only.
+
+The form protects fields outside the user’s access. The [Device save checks](../../backend/device_saves.py) enforce the limits independently. See [Optional Features And Link To IPAM](../how-tos/features-and-instructions/v2.3.4/Optional-Features-and-Link-To-IPAM.md) for the address choices.
 
 Only administrators can manage other users. The code prevents administrators from deleting, disabling or demoting themselves and protects the last active administrator. `permissions.set_administrator` requires the recipient's enrolled MFA and verified saved email and rejects promotion with a pending mandatory password change. Account activation separately calls `require_active_staff_login` to prevent enabling the login of someone marked Left Company. Confirmed role/override changes may configure Read or Edit before enrolment; the shared policy blocks its use until MFA is complete. Session rows are cleared after relevant security-sensitive account changes.
 
