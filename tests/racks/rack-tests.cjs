@@ -1200,6 +1200,15 @@ async function checkConnectedInstallation({page,context,address}) {
   const crossLocation=(await download('txt')).toString();
   assert.match(crossLocation,/Office Switch · Port 3/);
   assert.doesNotMatch(crossLocation,/Office Switch · Port 6/);
+  await page.evaluate(()=>{switchTab('devices');openDeviceModal('battery');});
+  await page.locator('#device-form-tab-hardware').click();
+  const preview=page.locator('.equipment-preview');
+  await preview.locator('[data-endpoint="2"]').press('Space');
+  assert.match(await preview.innerText(),/Outlet 2 · Office Switch · Power Input 1/);
+  await preview.locator('[data-endpoint="1"]').press('Space');
+  assert.match(await preview.innerText(),/Outlet 1 · No connection recorded/);
+  await page.keyboard.press('Escape');
+  await page.locator('#modal-container').waitFor({state:'hidden'});
   assert.deepEqual((await state(page)).connections,before.connections);
 }
 

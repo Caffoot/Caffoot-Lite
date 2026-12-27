@@ -371,7 +371,7 @@ const connections = (() => {
             const outgoing=owner(base)===owner(link.source);
             const local=outgoing?link.source:link.target,remote=outgoing?link.target:link.source;
             const title=link.kind==='network'?'Network Connections':'Power';
-            rows.push({title,item:link,label:portName(local)+(link.kind==='power'?(outgoing?' supplies ':' from '):' ↔ ')+
+            rows.push({title,item:link,label:portName(local)+(link.kind==='power'?(outgoing?' Supplies ':' From '):' ↔ ')+
                 caption(remote)+(link.poe?(outgoing?' · Provides PoE Power':' · Receives PoE Power'):'')});
         }
         if(Object.hasOwn(base,'device'))for(const item of data.dependencies){
@@ -416,6 +416,19 @@ const connections = (() => {
             const keep=item=>!state.remove.some(row=>row.id===item.id);
             return {links:original.links.filter(keep).concat(state.links),dependencies:original.dependencies.filter(keep).concat(state.dependencies)};
         }
+        // The injector drawing alternates Data In and PoE Out, then shows its shared input.
+        form.powerPeer=(index,total)=>{
+            const point={...current,kind:'powerOutput',number:index};
+            if(readRow().type===injector){
+                point.kind=index===total?'powerInput':index%2?'network':'poeOut';
+                point.number=index===total?1:Math.ceil(index/2);
+            }
+            for(const link of data().links){
+                if(same(point,link.source))return caption(link.target);
+                if(same(point,link.target))return caption(link.source);
+            }
+            return '';
+        };
         function changed(){
             form.editReservationDirty=true;
             render();

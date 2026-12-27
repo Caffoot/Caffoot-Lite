@@ -1168,6 +1168,7 @@ html.dark .device-editor-dialog .device-line-icon {color:#ffb77d}
     display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;
 }
 .connection-grid > * {flex:1 1 180px;min-width:0}
+.connection-grid > label:has([data-input="native"]) {flex-basis:300px}
 .connection-card {padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--white);color:var(--ink);overflow-wrap:anywhere}
 .connection-card h4,.device-port-body h4 {font-size:15px;font-weight:700;margin:12px 0 6px}
 .connection-line {justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}

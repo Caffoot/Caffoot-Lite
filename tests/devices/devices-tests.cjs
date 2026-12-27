@@ -3213,8 +3213,9 @@ async function checkSwitchPoe({page,context,address,python,tmp}) {
     const ports=['portCount','poeSupport','poePortCount','poeBudget'];
     const expected=id==='poe-switch'?['management',...ports]:ports;
     assert.deepEqual(hardware.slice(0,expected.length),expected);
+    assert.equal(hardware.filter(field=>field==='powerInputCount').length,1);
     if(id==='layer-switch'){
-      assert.deepEqual(hardware,[...ports,'networkCard','networkConnection']);
+      assert.deepEqual(hardware,[...ports,'powerInputCount','networkCard','networkConnection']);
       await page.locator('#device-detail-fields-panel summary').filter({hasText:'Network Card'}).click();
       assert.ok(await page.getByLabel('Network Card',{exact:true}).isVisible());
       assert.ok(await page.getByLabel('Network Connection Method',{exact:true}).isVisible());
