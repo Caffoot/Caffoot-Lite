@@ -380,6 +380,16 @@ async function checkUnmarkedUnits(page,stock,recipient) {
 }
 
 async function checkStock({page, context, address, python, tmp}) {
+  async function checkStockEdges(id){
+    const edges=await page.evaluate(id=>{
+      const element=document.querySelector('#stock-'+id+'-form');
+      const parent=element.parentElement,style=getComputedStyle(parent);
+      const panel=parent.getBoundingClientRect(),form=element.getBoundingClientRect();
+      return [form.left-panel.left-parent.clientLeft-parseFloat(style.paddingLeft),
+        panel.left+parent.clientLeft+parent.clientWidth-parseFloat(style.paddingRight)-form.right];
+    },id);
+    assert.ok(edges.every(gap=>Math.abs(gap)<1),id+' form should align with both edges of its stock section '+edges);
+  }
   const stockFixture=(id,action,extra)=>({
     root:'#stock-'+id+'-form.aligned-record-form',required:'.stock-form-actions',
     role:'IT Assets editor',
@@ -454,6 +464,7 @@ async function checkStock({page, context, address, python, tmp}) {
   assert.equal(await page.locator('#stock-category option[value="Desktop"]').innerText(), 'Workstation PC');
   assert.ok(await page.locator('#stock-computer-fields').isVisible());
   await layout.measure(page,'stock-receive-new');
+  await checkStockEdges('receipt');
   await checkAlignedFields(page,[['#stock-memory','#stock-memory-unit'],['#stock-storage','#stock-storage-unit']],{
     boundary:[768,721,720]
   });
@@ -474,6 +485,7 @@ async function checkStock({page, context, address, python, tmp}) {
   assert.ok(await page.locator('#stock-computer-fields').isHidden());
   assert.ok(await page.locator('#stock-memory').isDisabled());
   await layout.measure(page,'stock-receive-existing');
+  await checkStockEdges('receipt');
   await form.locator('[data-stock-action="mode-new"]').click();
   await page.locator('#stock-category').selectOption('Mouse');
   assert.ok(await page.locator('#stock-computer-fields').isHidden());
@@ -557,6 +569,14 @@ async function checkStock({page, context, address, python, tmp}) {
   await page.locator('#stock-overview').waitFor();
   assert.match(await page.locator('.stock-readiness-donut').getAttribute('aria-label'), /3 ready and 2 awaiting/);
   assert.equal(await page.locator('[data-stock-action="report-drill"][data-status="awaiting"] .stathead').innerText(),'Awaiting Checks Or Preparation');
+  const dates=page.locator('.stock-report-controls time');
+  const range=await dates.allTextContents();
+  assert.equal(range.length,2);
+  for(const day of range)assert.match(day,/^\d{2}\/\d{2}\/\d{4}$/);
+  assert.ok((await page.locator('.stock-movement-chart').getAttribute('aria-label')).includes(range.join(' to ')));
+  await page.locator('[data-stock-action="report-drill"][data-status="movements"]').click();
+  assert.ok((await page.locator('#stock-panel').innerText()).includes('Dashboard movement selection · '+range.join(' – ')));
+  await page.locator('#stock-tab-overview').click();
   await page.getByText('Equipment Distribution — Data Table', {exact: true}).click();
   assert.ok(await page.getByRole('cell', {name: '5', exact: true}).first().isVisible());
   await page.locator('[data-stock-action="report-drill"][data-status="ready"]').first().click();
@@ -620,6 +640,9 @@ async function checkStock({page, context, address, python, tmp}) {
   await page.locator('#stock-return-source').selectOption('stock:' + issue.id);
   await page.locator('#stock-quantity-returned').fill('1');
   const returnForm = page.locator('#stock-return-form');
+  const issued=issue.issuedOn.split('-').reverse().join('/');
+  assert.match(issue.issuedOn,/^\d{4}-\d{2}-\d{2}$/);
+  assert.ok((await returnForm.locator('#stock-original-issue').innerText()).includes('Issued '+issued+' ·'));
   assert.ok(await returnForm.locator('[data-stock-wipe]').isHidden());
   assert.match(await returnForm.locator('#stock-return-summary').innerText(), /1 Awaiting Preparation/);
   await layout.measure(page,'stock-return');
@@ -630,6 +653,7 @@ async function checkStock({page, context, address, python, tmp}) {
   await page.locator('#stock-tab-return').click();
   await page.locator('#stock-return-source').selectOption('stock:' + issue.id);
   await page.locator('#stock-quantity-returned').fill('1');
+  assert.ok((await returnForm.locator('#stock-original-issue').innerText()).includes('Issued '+issued+' ·'));
   const returnSaved = page.waitForResponse(r => r.url() === address + '/api/it-assets/return' && r.request().method() === 'POST');
   await returnForm.locator('[type="submit"]').click();
   assert.equal((await returnSaved).status(), 200);
@@ -641,6 +665,7 @@ async function checkStock({page, context, address, python, tmp}) {
   const preparation = page.locator('#stock-preparation-form');
   await preparation.waitFor();
   await layout.measure(page,'readiness');
+  await checkStockEdges('readiness');
   const heading = page.locator("#stock-item-details .section-heading");
   await heading.waitFor({state:'visible'});
   assert.deepEqual(await heading.evaluate(el => [getComputedStyle(el.querySelector('h2')).fontSize, getComputedStyle(el.querySelector('p')).fontSize, getComputedStyle(el).gap, getComputedStyle(el).marginBottom]), ['18px', '13px', '12px', '15px']);
@@ -648,6 +673,7 @@ async function checkStock({page, context, address, python, tmp}) {
   assert.equal(await preparation.evaluate(form => form.checkValidity()), false);
   await preparation.locator('[name="cleanedWorking"]').check();
   await layout.measure(page,'preparation');
+  await checkStockEdges('preparation');
   const prepared = page.waitForResponse(r => r.url() === address + '/api/it-assets/preparation' && r.request().method() === 'POST');
   await preparation.locator('[type="submit"]').click();
   assert.equal((await prepared).status(), 200);
@@ -691,6 +717,7 @@ async function checkStock({page, context, address, python, tmp}) {
   });
   assert.ok(await submit.isEnabled());
   await layout.measure(page,'preview');
+  await checkStockEdges('correction');
   assert.deepEqual(await stock(), data);
   const corrected = page.waitForResponse(r => r.url() === address + '/api/it-assets/corrections' && r.request().method() === 'POST');
   await submit.click();

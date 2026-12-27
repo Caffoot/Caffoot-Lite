@@ -48,6 +48,23 @@ async function checkDashboard(session) {
   const {page, context, address} = session;
   const before = await state(page);
   await checkNativeDashboard(session,layout);
+  // The inset identifies the active horizontal tab. The sidebar keeps its blue fill and orange icon.
+  const sidebar=page.locator('#sidebar .nav-item.current[data-tab="dashboard"]');
+  for (const theme of ['dark','light']) {
+    await page.evaluate(value=>caffootSetTheme(value),theme);
+    await page.keyboard.press('Tab');
+    await sidebar.focus();
+    const selected=await sidebar.evaluate(button=>{
+      const style=getComputedStyle(button);
+      return [style.boxShadow,style.backgroundColor,getComputedStyle(button.querySelector('svg')).color,
+        button.matches(':focus-visible'),style.outlineStyle,parseFloat(style.outlineWidth)];
+    });
+    assert.deepEqual(selected.slice(0,5),['none',theme==='dark'?'rgb(48, 70, 92)':'rgb(46, 70, 94)',
+      'rgb(255, 161, 100)',true,'solid']);
+    assert.ok(selected[5]>=2);
+    const tab=page.getByRole('tab',{name:'Overview',exact:true,selected:true});
+    assert.match(await tab.evaluate(button=>getComputedStyle(button).boxShadow),/0px 0px 0px 1px inset/);
+  }
   await page.getByRole('tab',{name:'Network Insights',exact:true}).click();
   await page.getByRole('heading',{name:'Rack Capacity By Face',exact:true}).waitFor();
   const rackCard=page.locator('#dashboard-panel-insights .db-card').filter({has:page.getByRole('heading',{name:'Rack Capacity By Face',exact:true})});

@@ -1,8 +1,8 @@
 # SQLite Database
 
-> **v2.3.4 starts with schema 38; v2.3.3 uses schema 38; v2.3.2 uses schema 37; v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+> **v2.3.4 uses schema 39 for numbered Device ports; v2.3.3 uses schema 38; v2.3.2 uses schema 37; v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
-[Find current tables and their responsibilities](#current-tables-and-responsibilities) · [Understand schema 38](#device-edit-reservation-ownership--schema-38) · [See what a backup must include](#supporting-files-and-backup-boundary)
+[Find current tables and their responsibilities](#current-tables-and-responsibilities) · [Understand schema 39](#numbered-device-ports--schema-39) · [See what a backup must include](#supporting-files-and-backup-boundary)
 
 ## In Simple Terms
 
@@ -24,6 +24,14 @@ New addressable subnets require `gatewayState`: `configured`, `none` or `unknown
 Group mutations compare the expected group and complete member snapshots inside `BEGIN IMMEDIATE`, recheck IPAM Edit and commit storage and audit together. Deletion removes the group reference from each member, preserving all subnet identities, parent links, VLANs, Devices and allocations. Subnet mutation paths validate group references through live integrity checks. Both subnet save routes compare effective DHCP bounds and the actual excluded gateway, and require reviewed address types if eligibility changes. Releasing a prior gateway's implicit protection requires explicit confirmation tied to the expected subnet. Existing owners and real claims are retained, with conflicting new gateways rejected.
 
 Reconstruction and IPAM/state projections include the collection only for IPAM readers. Device-only accounts do not receive group records or IPAM audit events. Clean Start clears groups and records their removal while preserving existing history. The v1.3.3 importer keeps its original supported format: it rejects new-format group/state fields. Replacement preview discloses affected groups; server-held snapshots are rechecked under the write lock, and confirmed replacement removes the reviewed groups atomically with appended removal events. Matching-image stopped-volume backup/recovery remains the recovery route; schema 33 is not compatible with a schema-32 image.
+
+## Numbered Device Ports — Schema 39
+
+This compatibility marker prevents schema 38 writers from removing numbered ports. It leaves existing records and quantity-only groups alone. A Device has no map until its first authorised save with numbered connectors. The optional version 1 `portInventory` lives in the active details of `inventory_batch1_devices`. A historical inventory property with that name remains separate. Startup and saves reject unsupported versions.
+
+[Numbered ports](../../backend/port_inventory.py) use the Device ID, namespace and a permanent ordinal. Network, power output and power input each allocate compact runs and retire removed ordinals. Reinstating a display number allocates a fresh ordinal. The saved baseline, its evidence and per-field differences resolve a connector once. A missing field inherits its baseline value. An explicit null records an unknown. Resetting a field or entering its baseline value removes that difference. Removing the last difference drops the override entry and preserves the allocated ordinal. Existing hardware quantities remain authoritative. Only explicit group membership and physical interface choices create mappings. An incompatible new binding is rejected. **Use Port Specification** applies only to an existing link on the same ordinal and medium. Resolution records the previous interface values, actor and time.
+
+The reserved Device save owns these changes. IPAM can change authorised addresses only. Racks cannot change connector specifications. Duplication translates eligible group membership to fresh IDs and leaves bindings and history behind. Existing whole-volume backup and matching-image rollback requirements apply. An older image must use its complete pre-upgrade backup.
 
 ## Device Edit Reservation Ownership — Schema 38
 

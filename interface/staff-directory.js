@@ -117,6 +117,8 @@ function renderDepartments() {
     return `<div class="department-empty" role="status"><strong>${title}</strong><p class="sub">${message}</p></div>`;
   }
   function departmentDate(value){
+    // A movement day stays the same even in time zones west of UTC.
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return window.caffootUkDates.toUk(value)||'Date Not Recorded';
     const date=value?new Date(value):null;
     return date&&!Number.isNaN(date.getTime())?date.toLocaleDateString('en-GB'):'Date Not Recorded';
   }

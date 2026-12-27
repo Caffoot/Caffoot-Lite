@@ -16,9 +16,9 @@ You need your existing Caffoot Lite username, password and any required authenti
 
 **Back To Sign In** leaves an authenticator challenge or required enrolment and clears its local fields. It does not remove a server restriction. Closing the tab or switching browsers also does not clear it. Never share a password, authenticator code or setup key in a support ticket.
 
-![Caffoot Lite sign-in in the desktop light theme, showing Sign-In Temporarily Restricted and a server-calculated wait of 15 minutes for a fictional username.](../v2.2.1/screenshots/sign-in-restricted-candidate.png)
+![The sign-in page with feedback for an unsuccessful attempt.](screenshots/sign-in-feedback.png)
 
-*The remaining wait appears in the existing sign-in feedback area after repeated unsuccessful attempts. Current sign-in feedback marks this restriction as an error; the wait remains the time shown by Caffoot Lite.*
+*Read the sign-in feedback before trying again. When a restriction applies, this area shows how long you need to wait.*
 
 ## Understand The Wait
 

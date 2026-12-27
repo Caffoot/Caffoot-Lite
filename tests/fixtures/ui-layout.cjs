@@ -709,12 +709,13 @@ async function checkValidationAppearance(page, field, feedback, {light, name, ca
                     available:element.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight),
                     reserved:parseFloat(css.paddingRight)};
                 });
-                assert.ok(sample.native&&sample.image.includes('data:image/svg+xml,')&&sample.image.includes("d='m1 1 5 5 5-5'")&&sample.image.includes("stroke='#647b91'"),context+' inspected native chevron only');
+                const arrow=dark?'#8ea5bd':'#647b91';
+                assert.ok(sample.native&&sample.image.includes('data:image/svg+xml,')&&sample.image.includes("d='m1 1 5 5 5-5'")&&sample.image.includes("stroke='"+arrow+"'"),context+' inspected native chevron only');
                 assert.equal(sample.size,'12px 8px');assert.equal(sample.repeat,'no-repeat');
                 assert.ok(sample.position.includes('11px')&&sample.reserved>=23&&sample.textWidth<=sample.available+1,context+' arrow is outside the selected text');
                 assert.equal(sample.opacity,'1');assert.equal(sample.filter,'none');
                 assert.ok(sample.foreground.startsWith('rgb(')&&sample.background.startsWith('rgb('),context+' measured opaque text surface');
-                const textContrast=contrast(sample.foreground,sample.background),arrowContrast=contrast('rgb(100, 123, 145)',sample.background);
+                const textContrast=contrast(sample.foreground,sample.background),arrowContrast=contrast(dark?'rgb(142, 165, 189)':'rgb(100, 123, 145)',sample.background);
                 assert.ok(textContrast>=4.5,context+' manually measured native text contrast');
                 assert.ok(arrowContrast>=3,context+' native chevron contrast');
                 console.log(context+' axe incomplete, independently measured '+selector+': '+JSON.stringify({...sample,textContrast,arrowContrast}));
@@ -741,15 +742,17 @@ async function checkValidationAppearance(page, field, feedback, {light, name, ca
 }
 module.exports.checkValidationAppearance=checkValidationAppearance;
 
+function contrastRatio(first,second){
+  const luminance=value=>value.match(/[\d.]+/g).slice(0,3).map(Number).map(c=>c/255)
+    .map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4).reduce((sum,c,i)=>sum+c*[.2126,.7152,.0722][i],0);
+  const values=[luminance(first),luminance(second)].sort((a,b)=>b-a);
+  return (values[0]+.05)/(values[1]+.05);
+}
+module.exports.contrastRatio=contrastRatio;
+
 // Measure representative affected controls through real hover and keyboard states.
 async function checkControlAppearance(page, controls, name) {
   const original=page.viewportSize(),preference=await page.evaluate(()=>caffootThemePreference());
-  const ratio=(first,second)=>{
-    const luminance=value=>value.match(/[\d.]+/g).slice(0,3).map(Number).map(c=>c/255)
-      .map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4).reduce((sum,c,i)=>sum+c*[.2126,.7152,.0722][i],0);
-    const values=[luminance(first),luminance(second)].sort((a,b)=>b-a);
-    return (values[0]+.05)/(values[1]+.05);
-  };
   try {
     for(const width of [1440,390,320])for(const theme of ['light','dark']){
       await page.setViewportSize({width,height:original.height});
@@ -792,19 +795,19 @@ async function checkControlAppearance(page, controls, name) {
           if(!sample.disabled){
             assert.equal(sample.opacity,'1',context+' opaque enabled control');
             assert.ok(sample.foreground.startsWith('rgb('),context+' opaque foreground');
-            sample.textRatio=ratio(sample.foreground,sample.background);
+            sample.textRatio=contrastRatio(sample.foreground,sample.background);
             assert.ok(sample.textRatio>=4.5,context+' '+state+' text contrast '+sample.textRatio);
-            if(sample.placeholder){sample.placeholderRatio=ratio(sample.placeholder,sample.background);assert.ok(sample.placeholderRatio>=4.5,context+' placeholder contrast');}
-            sample.boundaryRatio=Math.max(ratio(sample.background,sample.adjacent),parseFloat(sample.borderWidth)>0&&sample.border.startsWith('rgb(')?Math.min(ratio(sample.border,sample.adjacent),ratio(sample.border,sample.background)):0);
+            if(sample.placeholder){sample.placeholderRatio=contrastRatio(sample.placeholder,sample.background);assert.ok(sample.placeholderRatio>=4.5,context+' placeholder contrast');}
+            sample.boundaryRatio=Math.max(contrastRatio(sample.background,sample.adjacent),parseFloat(sample.borderWidth)>0&&sample.border.startsWith('rgb(')?Math.min(contrastRatio(sample.border,sample.adjacent),contrastRatio(sample.border,sample.background)):0);
             // Text-labelled actions identify themselves through their measured text.
             // A focused field may use its actual outline as its visible boundary.
             // Invalid insets remain independently required by checkValidationAppearance.
             if(sample.boundaryRequired&&sample.invalid!=='true'){
-              const focusBoundary=state==='keyboard'&&parseFloat(sample.outlineWidth)>0?ratio(sample.outline,sample.adjacent):0;
+              const focusBoundary=state==='keyboard'&&parseFloat(sample.outlineWidth)>0?contrastRatio(sample.outline,sample.adjacent):0;
               assert.ok(Math.max(sample.boundaryRatio,focusBoundary)>=3,context+' '+state+' enabled boundary '+sample.boundaryRatio);
             }else if(!sample.boundaryRequired)assert.ok(sample.namedAction,context+' text identifies the action');
             if(state==='keyboard'){
-              sample.focusRatio=ratio(sample.outline,sample.adjacent);
+              sample.focusRatio=contrastRatio(sample.outline,sample.adjacent);
               assert.ok(parseFloat(sample.outlineWidth)>0&&sample.focusRatio>=3,context+' focus contrast');
             }
             if(state==='hover')assert.equal(sample.hover,true,context+' real hovered state');

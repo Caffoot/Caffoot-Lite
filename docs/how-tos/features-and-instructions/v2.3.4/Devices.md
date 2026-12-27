@@ -27,19 +27,19 @@ Choose the **Device Type** that matches your equipment, such as a server, switch
 
 For example, filter by location and device type to find the switch in a fictional Training Room. If it does not appear, clear filters and check access before creating another record. The inventory is based on recorded information, not a live network discovery scan.
 
-![Device Inventory with More Filters collapsed and removable buttons for Assigned and Not In Rack.](screenshots/inventory-placement-filter.png)
+![Device Inventory with the filter and view controls.](screenshots/device-inventory-filters.png)
 
-*Both selections still apply while More Filters is collapsed. Select either button to remove that filter alone.*
+*Use the visible filters to check what is limiting the list.*
 
 The Devices section also provides **Device Types**, **Locations**, **Manufacturers**, **Models**, **Software** and **Server Services** tabs. Use these to [maintain the catalogue](#maintain-hardware-software-and-service-catalogues). To record what is on a particular server, use [Software & Firmware in its Device editor](#server-software-and-firmware).
 
-![Device Inventory showing Inventory View, search, filters and recorded equipment.](../v2.3.2/screenshots/device-inventory-desktop-light.png)
+![Device Inventory with personal views, search and filters above the records.](screenshots/device-inventory-workspace.png)
 
-*Recorded fictional Device Inventory; these are saved records, not discovery results.*
+*The inventory includes devices without an IP address. You can filter the list without changing the records.*
 
-![Device Inventory with Switch and Server Room selected and one matching switch.](../v2.3.2/screenshots/device-inventory-combined-filters-desktop-light.png)
+![Manage Views with saved personal inventory views.](screenshots/manage-device-views.png)
 
-*Device Type and Location filters narrow the inventory to Core-Switch-01.*
+*Check the selected personal view before renaming or removing it.*
 
 ## Review Documentation Gaps
 
@@ -73,9 +73,9 @@ Use a saved view to reopen a useful current filter without entering it again. A 
 
 In **Overview → Software & Services**, select a recorded software or service name to see the Devices that record it. A renamed entry shows its current catalogue name; an archived entry retains its catalogue name and identity. If an older catalogue entry no longer has a name, you may see a readable description from its older record, or **Previously Recorded Software (Name Not Recorded)** or **Previously Recorded Server Service (Name Not Recorded)**. These captions do not establish which product was installed; different records can have the same caption. Check the matching Devices and actual installations before changing their records.
 
-![Software & Services chart with Microsoft SQL Server, renamed and recorded-only choices, and archived software on Reception-PC.](screenshots/device-software-services-recorded-labels-desktop-light.png)
+![Devices Overview with the Hardware, Operating Systems, Software & Services and Data Quality tabs.](../../../development-handovers/evidence/v2.3.4-forms/devices-1440-light.png)
 
-*This fictional inventory shows two Devices recording Microsoft SQL Server and separate unnamed software records. Select the corresponding chart row to inspect its matching Devices; identical missing-name captions do not establish that the applications are the same.*
+*Choose a tab to inspect the recorded inventory from a different angle.*
 
 Filters you set yourself or open from the Dashboard or another screen are temporary. When you open a filtered list from another screen, it shows **Temporary Filters** instead of restoring your saved view. When you return to Device Inventory normally, Caffoot Lite restores the last saved view you selected. Temporary changes do not update a saved view or remember a new selection until you explicitly choose an action above.
 
@@ -114,8 +114,6 @@ In the physical Device Type picker in **Add Device** and **Edit Device**, select
 A user-created type with the same name appears as **Workstation PC (Manually Added)** so you can tell it apart from the built-in type. **(Manually Added)** is a display suffix, not part of the saved name. Existing Device records and custom type names are not automatically renamed or converted.
 
 With **Devices Edit**, open **Devices → Add Device** and choose the type. Review **General → Placement & Location** before saving. **Unknown** means the equipment could have a placement but you have not recorded it. **Not Applicable** means it needs none. Keep the physical Location separate. Starting from a rack slot or shelf uses the position you chose, subject to your access.
-
-<!-- Device examples with the device- prefix in this section and below are original Light Mode captures at 1440 × 950 from 0bd2ff3f1277e8f2c2548e1a48d5599fb39c00c5, except device-array-add-1440-light.png and device-array-edit-1440-light.png, refreshed at 8d39b9fbb098732e02d0689cf06ac59f3a71f7a8. The selection and group examples device-drive-array-1440-light.png, device-tape-group-1440-light.png, device-tape-iscsi-1440-light.png and device-tape-iscsi-groups-1440-light.png use 2bdb6d7bc2bdbf3adb033245268ec4b6831da46f. Chromium 156.0.8078.79, disposable HTTPS inventory, 25 December 2026. -->
 
 | Device Type | Default | Other Choices |
 | --- | --- | --- |
@@ -192,17 +190,21 @@ Use positive whole numbers for known counts. An empty NAS or Drive Array can hav
 
 *Camera channels describe recording capacity. Count physical ports separately.*
 
-![Drive Array with Fibre Channel and iSCSI selected and an Add Storage Port Group button for each method.](screenshots/device-drive-array-1440-light.png)
+![Drive Array with Fibre Channel and iSCSI selected under Storage Connection Method.](screenshots/device-drive-array-1440-light.png)
 
 *Selecting a method creates no rows. You can save it without knowing any port details.*
 
 ### Record NAS Bays And Installed Drives
 
-On **Hardware**, enter **Number Of Drive Bays** for the enclosure and **Number Of Installed Drives** for the drives actually fitted. Four bays with no drives means 4 and 0. If you have not checked inside, leave the installed count blank. It cannot exceed a known bay count. For **RAID Type**, choose None, RAID 0, 1, 5, 6 or 10, JBOD, Synology Hybrid RAID (SHR) or Other. Leave an unknown layout unrecorded. Only NAS offers JBOD and SHR. Record memory and storage separately. No usable capacity is calculated.
+On **Hardware**, enter **Number Of Drive Bays** for the enclosure and **Number Of Installed Drives** for the drives actually fitted. Four bays with no drives means 4 and 0. If you have not checked inside, leave the installed count blank. It cannot exceed a known bay count. For **RAID Type**, choose **None**, **RAID 0**, **RAID 1**, **RAID 5**, **RAID 6**, **RAID 10**, **RAID 50**, **RAID 60**, **JBOD**, **Synology Hybrid RAID (SHR)** or **Other**. Leave **Not Recorded** selected if you do not know the layout. Only NAS offers JBOD and SHR. Record memory and storage separately. No usable capacity is calculated.
 
-![NAS Hardware with four bays, zero installed drives and RAID Type Not Recorded.](screenshots/device-nas-empty-1440-light.png)
+![NAS Hardware with four drive bays, zero installed drives and RAID Type set to Not Recorded.](screenshots/device-nas-empty-1440-light.png)
 
-*An empty NAS has a known installed count. History retains the earlier Number Of Hard Drives even after you enter new counts.*
+*Enter zero only when you have checked that the enclosure is empty. Leave the count blank if it is unknown.*
+
+![NAS Hardware showing RAID 60, twelve drive bays and ten installed drives.](screenshots/nas-raid-type.png)
+
+*Record the confirmed RAID type separately from the bay and drive counts.*
 
 ### Record Storage Ports
 
@@ -223,7 +225,7 @@ Both **Standalone Tape Drive** and **Tape Library** offer the same choices. A Ta
 
 *Here the third group describes additional connectors common to both controllers. Keep it separate from the ports already counted.*
 
-![Saved Hardware lists three separate Fibre Channel groups and the two specific controller labels.](screenshots/device-array-details-1440-light.png)
+![Saved Hardware with the Controller 1 and Controller 2 groups above the Each Controller entry.](screenshots/device-array-details-1440-light.png)
 
 *Check each group’s speed, count and basis. The application leaves the counts as entered.*
 
@@ -249,7 +251,7 @@ With **Devices Edit**, open **IT → Devices → Device Inventory → Add Device
 
 For an **IP Camera**, choose **Camera Type** in **Device Identity** on **General**. Choose **Bullet Camera**, **Dome Camera**, **Turret Camera** or **PTZ Camera**. Leave **Not Recorded** selected if you are unsure. When editing, choose **Not Recorded** to clear the previous choice. IP Phones have no Camera Type or handset count field. Existing **Phone System** records keep their own details.
 
-![Add New Device on General with PTZ Camera selected in Device Identity above Placement and Location.](screenshots/device-camera-add-1440-light.png)
+![Add New Device on General with PTZ Camera selected in Device Identity above Equipment.](screenshots/device-camera-add-1440-light.png)
 
 *Camera Type describes the design. You can change where the camera sits without changing its type.*
 
@@ -279,9 +281,9 @@ For either type, **Power Input** is optional. Choose **PoE**, **PoE+**, **PoE++*
 
 Record only known connection details. Use **Networking** for addresses and check the subnet and VLAN before saving. Choose **Save Device** and reopen **Device Details** to check **Camera Type** on **Overview** for a camera and **Power Input** on **Hardware** for either device.
 
-![Read-only Device Overview showing Dome Camera below IP Camera.](screenshots/camera-details-overview-1440-light.png)
+![Device Overview showing PTZ Camera as the saved Camera Type.](screenshots/camera-details-overview-1440-light.png)
 
-*With Devices Read you can check the door camera’s design without opening the editor.*
+*With Devices Read you can check the camera’s design without opening the editor.*
 
 To abandon a draft, choose **Cancel** and **Discard Changes** if prompted. If a type is missing, check the managed list for an archived, renamed or similarly named entry before creating anything. Upgrades retain existing names and settings. Review historical placements before changing them.
 
@@ -311,7 +313,7 @@ Laptops and tablets do not need a placement choice. Choose a **Location** and re
 
 Choose **Mobile Working** in **Location** on **General** if equipment is used away from a fixed location. This optional shared location is offered on new installations, after upgrading and after a Clean Start. Existing devices keep their locations. Use the usual Locations manager to rename it or remove it when unused; restarting the application does not recreate a deleted location. If a legacy import does not contain Mobile Working, you can add it through the usual Add Location control.
 
-For tablets, Hardware & Lifecycle includes optional processor, memory, storage capacity and network connection details. Graphics Card and Network Card are not part of ordinary tablet entry. If those details were previously recorded, you can review them in the History tab or correct them in **Previously Recorded Hardware** when editing the tablet. Operating system and version remain in Software & Firmware; Windows Licence is shown when relevant to Windows.
+For tablets, Hardware includes optional processor, memory, storage capacity and network connection details. Graphics Card and Network Card are not part of ordinary tablet entry. If those details were previously recorded, you can review them in the History tab or correct them in **Previously Recorded Hardware** when editing the tablet. Operating system and version remain in Software & Firmware; Windows Licence is shown when relevant to Windows.
 
 If an existing laptop or tablet is associated with a rack shelf, **Recorded Rack Shelf** appears in its Device editor when you have Devices Edit and Racks Edit. Keep the recorded shelf, select another existing shelf, or select **Remove From Shelf** and save the Device. Removing the association does not retire the equipment or remove the shelf.
 
@@ -376,9 +378,9 @@ Imagine recording *lab-switch-01*, a fictional switch. The example assumes an IP
 
 1. Open **IT → Devices → Device Inventory** and select **Add Device**. The dialogue heading is **Add New Device**.
 2. Enter a unique **Device Name**, such as *lab-switch-01*. On **General**, select the physical deployment and supported device type under **Device Identity**. The new record starts **Active**; an existing record offers **Device Status** (Active, Maintenance or Retired).
-3. On **Hardware**, under **Hardware & Lifecycle**, supply the manufacturer, model and **Serial Number** if known (optional). **Manage Hardware Catalogue** maintains reusable manufacturer/model suggestions.
-4. Record any other relevant fields for this Device Type under **Hardware → Hardware & Lifecycle**. Use **Software & Firmware** for installed software and, for applicable server types, server services.
-5. On **General**, choose **Location** under **Device Identity**. Select **Unknown** if you do not yet know where the Device is located. Then choose **Placement** under **Placement & Location**. For rack-mounted equipment, select the rack, **Face**, **Start U** and **U Height**. Choose a position with enough free rack units (U) for the entire Device.
+3. On **General**, under **Equipment**, supply the manufacturer, model and **Serial Number** if known (optional). **Manage Hardware Catalogue** maintains reusable manufacturer/model suggestions.
+4. Record any other relevant fields for this Device Type under **Hardware**. Use **Software & Firmware** for installed software and, for applicable server types, server services.
+5. On **General**, choose **Location** under **Placement & Location**. Select **Unknown** if you do not yet know where the Device is located. Then choose **Placement** under **Placement & Location**. For rack-mounted equipment, select the rack, **Face**, **Start U** and **U Height**. Choose a position with enough free rack units (U) for the entire Device.
 6. Under **Networking → Network Identity**, select **Lab Network — 192.0.2.0/24** and choose an available IP or enter it in **IP Address**. For this example use `192.0.2.10`. If the subnet isn't listed, use **Show All Networks**, or clear **Filter By IP Address Block (Optional)** with **All Address Blocks / Standalone Subnets**. A standalone subnet works without a block. If the subnet still isn't listed, ask an authorised editor to check or [create it in IPAM](IPAM.md#worked-example--add-one-subnet); don't select an unrelated subnet. The VLAN comes from the chosen subnet.
 7. Optionally enter **Notes**, then select **Save Device**. To abandon a new record, select **Cancel**; if prompted choose **Discard Changes**, or **Keep Editing** to return to your draft.
 8. Reopen the saved record and check the name, hardware, network details and location. In IPAM and Racks, verify the related records where applicable.
@@ -395,9 +397,9 @@ If you have permission to create a missing subnet, you can do it without leaving
 
 When the subnet says **Not Yet Known** for its gateway, available addresses reflect recorded inventory only. You may document a known static address, fixed DHCP reservation or DHCP association, but must independently verify the real gateway and DHCP configuration before using an address. Choosing a subnet never invents a gateway or assigns an individual IP to a DHCP Assigned Device.
 
-![Device Networking with the optional block filter, the fictional Management subnet, read-only VLAN and Create Subnet In IPAM below VLAN.](../v2.3.2/screenshots/ipam-organisation/device-subnet.png)
+![The Networking tab of a physical device in Edit Device.](screenshots/device-networking-draft.png)
 
-*Choose the subnet directly or narrow the list with the optional block filter. VLAN follows the selected subnet.*
+*Check the addressing method before choosing a subnet or entering an address.*
 
 ### Choose The Right Address Workflow
 
@@ -422,9 +424,9 @@ Use **Networking → Add IP Address** to record more than one IP address on a De
 2. For a managed address, choose **Address Family** and **Subnet** on that address’s card. Use **Filter By IP Address Block (Optional)** to narrow the list, or **Show All Networks** to clear the filter. The VLAN comes from the selected subnet and is read-only. For IPv4, choose an available address or enter an **IP Address**. Set **Reservation** only when needed. A suggestion does not reserve the address; it is checked again when you save. Leave **Network Interface** on **Device-Level Address** if the address does not belong to a recorded interface. With IPAM disabled, basic addresses are recorded without creating allocations.
 3. Select **Primary IP** beside the address you want shown in the inventory. Select **Save Device** and review any applicable address change or DHCP reservation before confirming.
 
-![Networking tab showing a second managed IPv4 address with its own subnet, read-only VLAN and available-address selector.](../v2.3.2/screenshots/device-networking-available-ip-desktop-light.png)
+![Two IP address entries on Networking with separate subnet choices.](screenshots/multiple-ip-assignments.png)
 
-*Add a second IP address without naming an interface.*
+*Check the network for each address and which one is primary.*
 
 ### Record Named Network Interfaces
 
@@ -434,24 +436,106 @@ On a physical Device, open **Hardware → Individual Network Cards & Ports (Opti
 2. **Network Configuration** appears below the address controls when there is an interface or WAN connection to configure. To document dynamic addressing, select **DHCP Assigned** on the relevant interface there. No static address is required. A managed address belongs to an IPAM subnet; a basic address is documentation without a managed allocation. IPv6 link-local addresses belong to their interface, not to a shared IPAM subnet.
 3. Select **Primary IP** for the address the inventory should show. To mark an eligible saved address as a **Honeypot**, use **Honeypot Designation** in **Networking**. Save and check the record in **Device Details → Network**.
 
-![Hardware tab showing the name, MAC address, port type and maximum speed of a fictional physical interface.](../v2.3.2/screenshots/physical-device-network-interfaces-hardware-desktop-light.png)
+![A second named interface with a rejected MAC address.](screenshots/network-card-validation.png)
 
-*Check the interface name on **Hardware** so you can pick the same port when you record its address.*
+*Check the highlighted interface. Correct its address or leave it empty if you cannot confirm it.*
 
 ### Record A WAN Connection
 
 1. On a **Router** or **Firewall**, select **Add WAN Connection** from **Networking**. Caffoot Lite opens the WAN entry under **Network Configuration** in the same tab.
-2. Select a named **Interface**. If it is not listed, add and name it under **Hardware → Individual Network Cards & Ports (Optional)**, then return to **Networking**. Enter the **Provider**, **Connection Method**, **Role** and **Upstream Addressing**, if known.
-3. Choose **Static** or **Dynamic** in **Address Assignment**. For a static connection, use **Add WAN IP Address** to record the upstream address. No internal IPAM subnet is required for that address.
-4. Select **Save Device**, then check the connection in **Device Details → Network**. These fields document the connection; they do not configure your equipment or DHCP service.
+2. Select an existing named **Interface** or choose **Add Named Interface** and enter its name. On a physical device with numbered ports, select **Choose Port** to link an interface to a socket. Check the printed label against the actual equipment. Pick an existing compatible interface or confirm **Create Interface**. A suggested jack is available to other rows until you confirm. For a shared socket, choose the connector in use if known. Both choices use the same port.
+3. Choose **DHCP (Automatic IP)** for dynamic assignment or **Static IP** for static assignment. **PPPoE** leaves the assignment open. Choose Static or Dynamic only if known. Leave credentials out. If no standard choice fits, choose **Other / Custom** and enter the exact method. A previously recorded custom method reopens **As Recorded** unless its method and assignment exactly match a standard choice. Cancel replacement to retain both values.
+4. Record **Provider**, **Role** and **Upstream Addressing** if known. Only one WAN can be Primary. This is separate from the Device's Primary IP.
+5. Use **Add WAN IP Address** for known static addresses. No internal IPAM subnet is required. When two WANs share one interface, confirm sharing. Both refer to the same addresses under the first WAN. Changing the method does not transfer ownership of an address.
+6. Select **Save Device**, then check **Device Details → Network**. The entry documents your service. The router's optional **WAN Medium** describes how it connects, independently of its address assignment.
 
-![Networking tab with a WAN connection linked to Uplink, Static selected and a fictional upstream IPv4 address recorded without an IPAM subnet.](../v2.3.2/screenshots/router-wan-static-address-networking-desktop-light.png)
+![Choose Port shows Internet on port 9, an RJ45 connector at 1 Gb/s and the suggested name Internet 9.](screenshots/choose-wan-port.png)
 
-*Record a static WAN address under the connection it belongs to.*
+*Compare port 9 with the label on your router. Check the interface name before selecting Create Interface.*
+
+Use the **Port** list for a labelled socket. For an unlabelled socket, select **Choose Locally Documented Port…** and enter its number. If Caffoot Lite highlights **Port Number**, check the range and the list of labelled ports. Correcting the number keeps a name you typed. If a name is already in use, choose a different name or cancel and select the existing interface.
+
+On a virtual Router or Firewall, enter the number of **Virtual Network Adapters** on **General**. In the WAN entry, select **Add Virtual Adapter** and enter an unused number within that total. If all are in use, select the appropriate existing interface.
+
+![A router WAN connection with a missing interface highlighted.](screenshots/wan-interface-required.png)
+
+*Select a recorded interface or add the named interface before saving.*
+
+## Check Model Specifications Offline
+
+Choose **All Categories** for the complete available list or choose a **Category** to narrow it. A category is optional. The software list still depends on the Device Type and platform. For example, select Windows on a Workstation PC, choose Security and search for Bitwarden. Clear the search and return to **All Categories** to see other eligible software. A filter does not install or remove anything.
+
+Choose a built-in manufacturer and the exact model. Open **Model Specifications** to check the evidence, supported form and suggested values. The reference is bundled with Caffoot Lite. Opening a source link requires internet access. Compare the manufacturer's revision, region and installed options with your unit before saving.
+
+![Model Specifications expanded for a Ubiquiti switch on General.](screenshots/model-specifications.png)
+
+*Compare the recorded model with the equipment label before using the suggested specifications.*
+
+Only verified compatible values can fill untouched blanks. Previously recorded and manually changed values take priority. Clear a suggestion if the value is unknown. Review the result if you change model. For a USW-Ultra, check the installed input before selecting the corresponding power budget. For example, **60 W AC** suggests 52 W. A local model with a similar name does not establish the specification.
+
+The simple **RAID Type** list offers **None**, **RAID 0**, **RAID 1**, **RAID 5**, **RAID 6**, **RAID 10**, **RAID 50**, **RAID 60** and **Other**. Leave it unrecorded when you cannot confirm the configuration. [NAS](#record-nas-bays-and-installed-drives) adds JBOD and SHR. Hardware RAID for **Boot Storage** offers RAID 0 and RAID 1 only.
+
+## Read The Equipment Drawing
+
+Check **Device Type**, **Mount Type** and the recorded quantities before using the drawing. A rack switch and a desktop switch can have the same number of ports. Changing the quantity updates the draft drawing without moving the device. A generic enclosure means the available details do not establish a more specific shape. The number of bays shows capacity. Check the installed drives separately.
+
+Open **Hardware** to select a numbered socket. Click it or focus it and press Space. Use the arrow keys, Home or End to move. Hold Shift to extend a network selection, or use Ctrl or Command to pick separate ports. On a phone, scroll the drawing sideways and tap the ports. Selecting a socket does not connect a cable or change a power feed. Verify physical labels on the equipment before relying on the numbering.
+
+![Physical Ports & PoE shows five RJ45 ports at 1 Gb/s and the selection controls beneath the drawing.](screenshots/switch-documented-ports.png)
+
+*Check the drawing and port summary together. Use Individual Network Cards & Ports (Optional) below Port Groups for named interfaces.*
+
+### Edit Numbered Ports
+
+With **Devices Edit**, open **Hardware → Physical Ports & PoE** on a physical Switch, Layer 3 Switch, Router or Firewall. Record the port count. Use the drawing or choose **Select By Number** and enter a list or range such as **1, 3–5**. If **Port Numbers** is highlighted, check each number against the total and put ranges in ascending order. Choose **Select Ports** and check the selection beside **Edit Selected Ports**.
+
+Choose **Edit Selected Ports**. A tick marks the selected connector and speed. Use the **Current Or Custom** fields for other values. Choose **Apply To Draft**, then **Save Device** to keep the change. **Cancel**, the close button or Escape discards the proposal.
+
+![Edit Selected Ports for port 10 with ticks beside RJ45 and 100 Mb/s, a close button and Apply To Draft at the bottom right.](screenshots/edit-selected-switch-ports.png)
+
+*Changing the speed for port 10 leaves the other ports alone.*
+
+A blank field keeps mixed values. Clearing a common value records it as unknown. Entering the original value removes the exception for that field. **Reset Selected Ports** restores both the connector and speed for the selection to their original defaults.
+
+![Ports 1 and 2 with different connector types and the common speed cleared.](screenshots/mixed-port-values.png)
+
+*Keep Existing Values preserves each connector. Clearing the shared speed leaves both speeds unknown after saving.*
+
+When the proposed connector differs from the documented type, **Review Connector Change** appears before either field changes. **Cancel** keeps the selection and discards the proposal. Choose **Use Schematic** only after checking the equipment. The drawing becomes a generic schematic. The port numbers and references stay in place. Check which ports support PoE separately.
+
+![Review Connector Change with Cancel and Use Schematic.](screenshots/review-connector-change.png)
+
+*Cancel to keep the draft as it was, including the previous speed.*
+
+![The same five numbered ports with the connector on port 2 changed and physical order marked unverified.](screenshots/switch-generic-schematic.png)
+
+*The schematic shows the draft. Use Save Device to keep the change.*
+
+On an ordinary new Switch you can choose **No Copper Default** to remove the RJ45 suggestion. A verified ordered model can supply a more specific starting point. Existing records keep their adopted layout. If your records disagree with a connector, check the original equipment and resolve the difference before assigning it. Changes to mapped quantities or occupied ports can be refused. Restore the original count and check the saved groups and interfaces. Removing an unused port and adding the same number later gives it a fresh identity.
+
+To map a named physical interface, find it under **Individual Network Cards & Ports (Optional)**. Select **Assign Port** and enter an available port number. Leave **Connector In Use (Optional)** blank for a single connector. For a shared socket, enter the connector you use if known. Confirm with **Assign Port**. **Edit Port** changes the same details in Hardware and Networking. An unbound interface can still have its own specification. Keep logical interfaces separate. A quantity or matching label alone makes no association. A duplicate receives the eligible specifications with new identities and no physical bindings, WANs, addresses or MACs.
+
+You cannot assign an incompatible interface or change a linked connector directly. If **Current Or Custom Port Type** is highlighted, keep the existing connector or cancel and review the interface and its WAN connection. Changing only the speed leaves the connector warning in place.
+
+![A referenced port 9 with SFP selected, focus on Current Or Custom Port Type and a warning immediately below it.](screenshots/referenced-port-connector.png)
+
+*Port 9 is linked to Internet 9. Select RJ45 again to keep its connector, or cancel to review the assignment.*
+
+If a previously linked interface already disagrees with its port, open **Hardware** and select **Use Port Specification** beside that interface. Compare both sets of values. Choose **Cancel** to keep the existing details or **Use Port Specification** to take the port’s values. Select **Save Device** and reopen **Hardware** to check the previous interface values.
+
+![Use Port Specification compares a recorded SFP interface at 100 Mb/s with port 9 at RJ45 and 1 Gb/s.](screenshots/review-linked-interface.png)
+
+*This review is available for an existing link with conflicting values.*
+
+![Reopened Hardware shows Internet 9 at RJ45 and 1 Gb/s with the previous SFP and 100 Mb/s values underneath.](screenshots/linked-interface-history.png)
+
+*The Internet interface stays linked to port 9.*
 
 ## View An Existing Device
 
 The **Details** action opens the read-only Device view. Opening and viewing a Device **does not reserve it for editing**.
+
+To use the keyboard, press **Tab** to reach the selected tab in **Device Details**. **Left Arrow** and **Right Arrow** open the previous or next available tab and wrap at either end. **Home** opens the first tab and **End** opens the last. Press **Tab** again to leave the tabs. If you opened the details from the inventory, press **Escape** to return to the list.
 
 | Tab | Information |
 | --- | --- |
@@ -472,9 +556,9 @@ Available tabs and fields depend on type, recorded information, enabled features
 
 *Check the saved classification on Overview and the power source on Hardware. Editing and duplicating require Devices Edit.*
 
-![Read-only Network tab for Basic Inside showing primary IP 10.0.0.20 and its managed subnet 10.0.0.0/24.](../v2.3.3/screenshots/device-network-managed-current.png)
+![Reception-PC on the Overview tab of Device Details.](screenshots/device-details-overview.png)
 
-*After linking, the Device keeps its original address. The Network tab shows the managed subnet range and no longer offers Link To IPAM for that address. See the [Link To IPAM example](Optional-Features-and-Link-To-IPAM.md#deliberately-link-a-saved-basic-address).*
+*Check the saved identity and placement before opening Edit Device.*
 
 ## Edit, Save And Cancel
 
@@ -499,21 +583,17 @@ If your edit is no longer current, including after a server restart or restore, 
 
 A recorded assignment or stock unit protects the Device's type and physical/virtual identity even when related features are hidden. If the server refuses a change to that identity, keep the original identity and edit only permitted fields. Do not create another Device to conceal its history.
 
-![Edit Device General tab for fictional Hypervisor-01, showing its identity, This Physical Server Hosts Virtual Machines, Hypervisor Software/OS, Location, Active status and the start of Placement & Location.](screenshots/server-placement.png)
+![Edit Device with General selected and equipment shown alongside the form.](screenshots/edit-physical-device.png)
 
-*General keeps identity, location and status together. Hosting and placement controls appear where they apply.*
-
-![Physical Server Hardware with Boot Storage below the Memory fields and four drive specifications on one row.](../v2.3.2/screenshots/device-hardware-catalogue-and-boot-storage-desktop-light.png)
-
-*Hardware puts routine specifications and storage before the optional Equipment Lifecycle dates.*
+*Check the existing device identity and location before saving.*
 
 ## Duplicate A Device
 
 You need Devices Edit. In **Device Details**, select **Duplicate**, then choose **Single Device** or **Multiple Devices**. Both create new inventory identities; neither reissues equipment, transfers custody or changes the source. Rack placement and managed address changes also require the existing Racks/IPAM permissions.
 
-![The Duplicate action in Device Details offers Single Device and Multiple Devices without opening another dialog.](screenshots/phone-duplicate-actions.png)
+![A new draft opened from a physical device with Duplicate.](screenshots/duplicate-device-draft.png)
 
-*Choose **Single Device** or **Multiple Devices** below **Duplicate**. Opening the choices creates no records.*
+*Give the copy its own identity and check the location before creating it.*
 
 <a id="create-one-copy-in-the-existing-editor"></a>
 
@@ -534,9 +614,9 @@ Choose **Single Device** to use the established full Device editor. Supply a uni
 7. Choose **Review Devices** again. Correct any highlighted fields; feedback remains beside each invalid field until corrected or checked again, including when you edit a different row. Check every new name, location, status, host, placement and address, and the total. **Back** returns to the rows with drafts retained; a further Back returns to the number choice. Reducing the count omits later rows from creation. Only **Create Devices** saves the confirmed batch.
 8. Choose **Create Devices**. Caffoot Lite saves all the Devices, their related records and their audit history together. If any row fails, nothing in the batch is saved. Your names, serial numbers and other draft entries remain available. Read the error, correct it and review again. If a historical specification is invalid for a new Device, correct it in the source's normal editor before copying.
 
-![Training Switch B showing Rack Mounted placement, Rack A and 38 available starting positions.](screenshots/switch-copy-placement.png)
+![The duplicate device editor with individual rows for the copies.](screenshots/duplicate-device-rows.png)
 
-*Training Switch A occupies one unit. When you choose a position for Training Switch B, the list excludes U3 on the same rack face.*
+*Review the name, serial number and placement of each copy before continuing.*
 
 **Cancel**, the close icon and Escape use the existing changed-draft confirmation. They create nothing.
 
@@ -548,11 +628,13 @@ If the source changes or is deleted while you are reviewing **Multiple Devices**
 2. Choose **Reload Source** to retrieve the current source. If the source is no longer available, choose **Cancel**. Confirm discarding unsaved changes if prompted.
 3. When the rows return, check **Shared Specifications** and your retained entries. If **Network Inputs Need Review** appears, re-enter any applicable details in that row. Choose **Review Devices**, then **Create Devices** only when everything is correct.
 
-![Duplicate Multiple Devices confirmation shows a source change rejection with Back and Create Devices unavailable and Reload Source beside them.](screenshots/phone-copy-source-changed.png)
+![The confirmation step for creating several copies of a device.](screenshots/review-device-copies.png)
 
-*In this example, the source phone’s model changed while two new phones were being reviewed. Create Devices was rejected. Reload Source appears at the bottom of the dialogue; your entries remain but must be reviewed again.*
+*Check all proposed records before choosing Create Devices.*
 
-<!-- Earlier Camera Overview captured from 1e05cd5d206669b742b6b65d34e17d64ec9506e0. Earlier duplication and placement examples captured from 2ff7baa531469105f9be365e3c09a4b7294ea315 in Chromium 156 at 1440 × 950, Light Mode, using isolated fictional records. -->
+![A duplication draft with a source conflict and Reload Source available.](screenshots/duplicate-source-conflict.png)
+
+*Reload the source and review the retained draft before submitting it again.*
 
 Compatible per-row addresses, MAC addresses, DHCP choices and WAN inputs remain. If an interface specification changes, **Network Inputs Need Review** shows the previous inputs using the same address and WAN terms as the editor. The inputs are not applied to changed interfaces. Review and re-enter the applicable inputs in that row’s details. Address approvals are checked again before final confirmation.
 
@@ -590,15 +672,15 @@ You need **Devices Edit**. First record a physical **Server** and, on **General*
 
 **Virtual Network Adapters** controls the numbered choices in **Networking**. A count of 2 offers **Virtual Adapter 1** and **Virtual Adapter 2**; a count of 0 offers none. Counts from 1 to 100 use numbered choices. For a count above 100, enter a **Virtual Adapter Number** within the recorded count; the count itself is not changed. Enter the Primary IP or add another address in **Networking**. Leave it as **Device-Level Address** or choose a **Virtual Adapter**. You do not need to add a second IP to assign the first one. The address stays in **IP Addresses** in the same position after you choose an adapter. You can assign more than one address to an adapter. Entering a count does not create interfaces or assign addresses. You cannot reduce the count below an assigned adapter. Reassign its addresses and clear its dependent networking settings before removing the unused adapter. Older named interfaces remain separate; Caffoot Lite never guesses their adapter numbers.
 
-![Virtual Machine Networking shows a fictional address assigned to Virtual Adapter 1.](../v2.3.2/screenshots/virtual-machine-numbered-network-adapter-desktop-light.png)
-
-*This address uses **Virtual Adapter 1**. Check the adapter number as well as the IP address.*
-
 Use **Add Virtual Drive** for each drive. For example, name the system drive and enter **1.5 TB**; add a second drive of **64 GB**. The known total uses decimal units (1 TB = 1,000 GB). Leave capacity blank if you do not know it; those drives are counted separately. If present, the historical disk value appears below the resource row. It may represent GB, a drive count or have an unknown meaning. It is not converted into a new drive. VMs do not have a physical **Hardware** tab. In **Device Details → Overview**, check **Allocated Virtual Hardware** for the drives and resources. The historical value is labelled **Historical Recorded Virtual Disk Capacity (GB, Drive Count Or Meaning Unknown)**; the same qualification applies when it appears in a previous configuration in **History**.
 
-![Virtual Machine General tab showing vCPU Count, Allocated RAM, Virtual Network Adapters and two Virtual Drive rows.](../v2.3.3/screenshots/virtual-machine-vcpu-count-desktop-light.png)
+![A virtual machine with multiple drive entries.](screenshots/virtual-drive-list.png)
 
-*Use vCPU Count to record the allocated processors. The same term appears in read-only Details and in the validation message.*
+*Check each drive’s capacity and unit independently.*
+
+![Virtual machine duplication with the guest fields visible.](screenshots/virtual-machine-copy.png)
+
+*Review the host and guest settings independently of physical placement.*
 
 ## Update A VM's Power Status Or Host
 
@@ -651,9 +733,9 @@ For a VM, choose its purpose, physical host and virtual allocations on **General
 
 You need Devices to be enabled, Devices Edit and any required MFA. Open **Add Device** or edit an existing physical or virtual Server, then select **Software & Firmware**. On wide desktop windows, **Operating System / Platform**, **Installed Software** and **Server Services** appear in three columns. Smaller windows use two columns or a single column without changing the fields. A physical hypervisor's ordinary OS card stays hidden; its software and services share the available row. Other Device tabs keep their usual width. The header, tabs and Save Device/Cancel controls remain available while the body scrolls.
 
-![Server Software & Firmware showing Operating System / Platform, Installed Software and Server Services.](screenshots/server-software-light.png)
+![Software & Firmware with the Security software category selected.](screenshots/device-software-category.png)
 
-*This physical Server runs Debian 13. Docker Engine is installed and the Server hosts containers. Each tick records a separate fact.*
+*The category narrows the choices. Review the software installed on this device before saving.*
 
 Choose the services this Server actually provides. For example, tick **Mail Server** if it handles mail. Recording Exchange does not tick that box. You can record several roles or leave them all blank. A VM with the Server purpose has 25 built-in service choices. A physical Server has 24 here and its Hypervisor setting on **General**. Your own catalogue can change the choices you see.
 
@@ -669,13 +751,13 @@ If you tick an unused choice and then archive it in the same editor, Caffoot Lit
 
 For an unused entry, **Remove Software** or **Archive Service** keeps its name for recovery. To bring it back, open **IT → Devices** and choose **Software → Hidden Software** or **Server Services → Archived Services**. Find the entry and choose **Restore**. [Review catalogue changes and saved assignments](#maintain-hardware-software-and-service-catalogues).
 
-![Manage Installed Software with a visible Software Name field and catalogue actions.](../v2.3.3/screenshots/device-manage-installed-software.png)
+![Devices with Software selected and the catalogue controls visible.](screenshots/software-catalogue.png)
 
-*Use Manage Installed Software to maintain the catalogue. Done closes the manager.*
+*Find a software entry here before adding another suggestion.*
 
-![Manage Server Services with a visible Server Service Name field and catalogue actions.](../v2.3.3/screenshots/device-manage-server-services.png)
+![Devices with the Server Services catalogue open.](screenshots/server-services-catalogue.png)
 
-*This manager records the available Server Service names. It does not start a service on a Server.*
+*Use Server Services for the roles that servers provide.*
 
 1. Choose **+ Add Software** or **+ Add Server Service**. The existing inline editor opens across the full width above the cards, with focus on its name field. Only one quick-add editor can be open at a time. The other Add button is unavailable until you finish or cancel.
 2. Enter a unique name of at most 100 characters. Software also needs at least one applicable Device type; the current type is selected by default. Choose additional types only where appropriate. A Server Service has only a name field.
@@ -686,13 +768,13 @@ For an unused entry, **Remove Software** or **Archive Service** keeps its name f
 
 For example, on a training Server, add **Fictional Baseline Monitor** with **Server** selected, then use **+ Add Server Service** to enter **Fictional Baseline Service**. Confirm each catalogue addition with **Add & Select** and choose **Save Device** when the Device is ready. This records inventory information; it neither installs software nor starts a service.
 
-![Add Software with a visible Software Name field, Server selected and Add & Select and Cancel.](../v2.3.3/screenshots/device-add-software.png)
+![The Add Software form for a local catalogue entry.](screenshots/add-software-entry.png)
 
-*Choose the Device Types that should offer the software, then use Add & Select to add it to this draft.*
+*Check the software name and its applicable device types.*
 
-![Add Server Service with Server Service Name, Add & Select and Cancel, with existing software still selected.](../v2.3.3/screenshots/device-add-server-service.png)
+![The form for a new server service.](screenshots/add-service-entry.png)
 
-*Enter the name of the service. The previous software selection remains in the Device draft.*
+*Use the service name that staff will recognise in the server record.*
 
 ## Shelves And Recorded Software
 
@@ -750,13 +832,15 @@ Use **Port Groups** on a physical Switch, Layer 3 Switch, Router, Firewall, NVR,
 2. Record the known **Port Type**, **Maximum Port Speed** and **Port Count**. Leave unknown details blank. Add another group if needed.
 3. Select **Save Device**, then open **Device Details → Hardware** to check the saved groups.
 
+Where numbered ports are available, select the ports and choose **Use Selected Ports** on the intended group. The count follows its members. **Remove Membership** returns it to a quantity description. A numbered port can belong to only one mapped group. Existing quantity-only groups are kept separately.
+
 If another physical Device already has a Port Group, you can still review it on **Hardware**. With **Devices Edit**, correct the existing row and choose **Save Device**. For example, you can change a server’s recorded Port Count from 6 to 8 without adding an IP address. There is no **Add Port Group** button on that server. Removing a group and saving means you cannot add it back. Duplication leaves these older groups on the original Device.
 
 Editing a group does not enter or move a Primary IP, create a network interface, or change DHCP or IPAM. If you already record individual Network Interfaces, you can select a saved group on a physical interface. Removing a group clears that association, not the interface or any address.
 
-Use descriptions such as RJ45, SFP or SFP+ and the rated speed, for example 100 Mb/s, 1 Gb/s, 2.5 Gb/s or 10 Gb/s. Leave Ethernet speed blank for FXS and FXO telephone ports. Count a shared combo socket once. With five Ethernet ports, a group of eight RJ45 ports needs correction. Four is fine if the fifth port is different or unknown. Groups may overlap, so the application cannot safely add arbitrary text descriptions together.
+Use descriptions such as RJ45, SFP or SFP+ and the rated speed, for example 100 Mb/s, 1 Gb/s, 2.5 Gb/s or 10 Gb/s. Leave Ethernet speed blank for FXS and FXO telephone ports. Count a shared combo socket once. With five Ethernet ports, a group of eight RJ45 ports needs correction. Four is fine if the fifth port is different or unknown. Quantity-only descriptions may overlap, so the application cannot safely add arbitrary text descriptions together.
 
-![A Port Group with four RJ45 connectors rated at 1 Gb/s.](screenshots/device-switch-group-1440-light.png)
+![Port Groups below the numbered socket selection, with four RJ45 ports at 1 Gb/s and the Use Selected Ports button.](screenshots/device-switch-group-1440-light.png)
 
 *This group describes part of the switch. You can leave the remaining port unrecorded.*
 
@@ -786,7 +870,7 @@ Changing away from **Some Ports Support PoE** hides the optional count. Switchin
 
 Only **Switch** asks for **Management**. Leave **Not Recorded** unless you know the switch is **Managed** or **Unmanaged**. Unmanaged hides the Network Card and Network Connection Method summaries and removes the missing-address reminder. It preserves saved facts and real interfaces. A Layer 3 Switch keeps its usual controls.
 
-**Network Card** identifies an adapter model. Expand the optional detail where offered. Use **Network Connection Method** only for a real network endpoint. Ethernet, Wi-Fi, Fibre and Other remain available. Physical Laptops and Tablets also offer Cellular. Use named interfaces for actual connections. The Router has **WAN Connection Method** as an optional summary. Prefer the WAN entry for a named interface when you have the details. You need not enter the same fact twice.
+**Network Card** identifies an adapter model. Expand the optional detail where offered. Use **Network Connection Method** only for a real network endpoint. Ethernet, Wi-Fi, Fibre and Other remain available. Physical Laptops and Tablets also offer Cellular. Use named interfaces for actual connections. The Router has **WAN Medium** as an optional summary. Prefer the WAN entry for a named interface when you have the details. You need not enter the same fact twice.
 
 A **PoE Injector** and a **Media Converter** omit the two general network summaries. If the equipment has a separate management interface, record it by name. An injector’s channels and power inputs do not imply a switch total or budget. A receiving Access Point can also supply downstream ports. Only record output when you know it exists. Power Input never determines a budget or creates a cable or address.
 
@@ -798,13 +882,9 @@ The Audit Trail retains its existing Device update event, without PoE field-leve
 
 For example, a physical branch Router with 24 total ports and 8 PoE ports shows 16 non-PoE ports. A physical Firewall with 8 ports and **All Ports Support PoE** shows 8 PoE and 0 non-PoE. Neither virtual equivalent has a physical PoE editor.
 
-![Unmanaged Switch with five Ethernet ports, three PoE ports and a 32.5 W budget.](screenshots/device-switch-output-1440-light.png)
+![Physical Ports & PoE on an unmanaged switch with five Ethernet ports, three PoE ports and a 32.5 W budget.](screenshots/device-switch-output-1440-light.png)
 
 *The switch can supply power without having a management address.*
-
-![Firewall Hardware & Lifecycle showing eight ports, All Ports Support PoE and the calculated port counts.](../v2.3.3/screenshots/device-firewall-hardware-poe.png)
-
-*For the fictional Firewall, all eight ports support PoE. The two counts are calculated from the saved total and capability.*
 
 ## Record Additional Physical Hardware Specifications
 
@@ -812,7 +892,7 @@ Fill in only the specifications you know. **Access Points** can record Wi-Fi Gen
 
 ![UPS outlet error for 2.5 with Serial Port No and USB Port Not Recorded.](screenshots/device-ups-count-1440-light.png)
 
-*Correct the highlighted count or leave it blank. No records a known absence. Not Recorded leaves the answer open.*
+*Correct the highlighted count or leave it blank. Choose **No** for a known absence or **Not Recorded** if you are unsure.*
 
 For a PDU installed vertically, use its vertical 0U mounting option and record the approved rail placement. See [Place A Vertical PDU Device](Racks.md#place-a-vertical-pdu-device). A vertical span describes rail space and uses no numbered central U.
 
@@ -839,15 +919,7 @@ Existing general Server and Workstation storage appears in Additional Storage; e
 
 Each pool, VDEV and ordinary storage block has its own controls. Follow the headings to identify the block before selecting **Remove Pool**, **Remove VDEV** or **Remove Storage**. Use **New Storage Configuration** below the existing blocks to begin another configuration. The layout does not change the advanced fields, boot-pool link or recorded capacities. Laptop advanced storage remains boot-only.
 
-![Additional Storage showing Workshop Data Pool, a separate Remove Pool button and the first VDEV.](../v2.3.2/screenshots/device-hardware-additional-zfs-pool-desktop-light.png)
-
-*The top of a ZFS pool in Additional Storage. Remove Pool applies to this pool; the rest of its VDEV controls are further down.*
-
 Review the fields and select **Save Device**, then reopen Device Details to check the recorded values. Cancel or discard unsaved changes to leave the original record unchanged. If a storage save is rejected, review the recorded layout, drive count and linked pool instead of guessing missing values. Use the existing complete stopped-volume backup and matching image procedure before an upgrade or rollback.
-
-![Boot Storage with Use An Existing ZFS Pool selected and Workshop Data Pool chosen.](../v2.3.2/screenshots/device-hardware-existing-zfs-boot-pool-desktop-light.png)
-
-*On a physical Server or Workstation PC, choose an existing pool to record the boot source without entering that pool’s drives twice.*
 
 ## Complete A Host And Guest Inventory
 
@@ -870,9 +942,9 @@ Names must be non-empty, at most 100 characters and unique without case differen
 
 Built-in Device Types have **Rename** and **Delete** disabled, including built-ins renamed in an earlier version. They keep their saved names. Archive an ordinary built-in type to hide it from new selections. You can still set its [lifespan](Equipment-Lifecycle.md#archive-or-restore-a-device-type) independently.
 
-![Manage Device Types showing the protected NVR and a separate NVR (Manually Added).](screenshots/device-types-1440-light.png)
+![Device Types in the Devices workspace.](screenshots/device-type-catalogue.png)
 
-*Both entries can be archived. Only the manually added entry can be renamed or deleted.*
+*Review the existing types before adding a local type.*
 
 ## Maintain Hardware, Software And Service Catalogues
 
@@ -893,13 +965,9 @@ If a release adds a name you already use, check your local entry first. For exam
 
 Record actual software and services by editing the Device and saving the relevant selections. Changing suggestions or type/OS filters never proves installation or removal. Selections in the **Previously recorded** section marked **review** remain saved until deliberately unticked. If a catalogue edit is rejected, your change is not saved. If the save succeeded but the list could not refresh, reload the catalogue to see the saved change. If Caffoot Lite cannot confirm the save, check the catalogue or its history before trying again. This applies to **Add & Select** as well as changes made in a catalogue manager. If you are adding from the Device editor, use the [inline retry and save steps](#server-software-and-firmware) without reopening your draft. Use fictional *Training Tools* as a planning example, but record only real verified titles on your equipment.
 
-![Manufacturers catalogue filtered to a Recorded manufacturer, with View Devices and Edit.](../v2.3.3/screenshots/device-recorded-manufacturer-current.png)
+![Manufacturers in the hardware catalogue.](screenshots/device-manufacturer-list.png)
 
-*Recorded identifies a manufacturer already used on a Device, rather than a built-in suggestion.*
-
-![Remove Software warning explaining why an installed title cannot be removed while it is in use.](../v2.3.3/screenshots/device-software-removal-blocked.png)
-
-*Change the saved installation record first if the Device no longer uses the software; the catalogue cannot erase that record.*
+*Check the saved name and the available actions before changing a suggestion.*
 
 ## Record A DHCP-Assigned Device
 

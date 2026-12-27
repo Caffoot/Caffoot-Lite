@@ -101,7 +101,13 @@ async function checkGeneralRequests({page, context, browser, address, errors}) {
     const behalfResponse = await onBehalf;
     assert.equal(behalfResponse.status(),201,await behalfResponse.text());
     const behalfTicket = await behalfResponse.json();
-    await page.locator('[data-ticket-open="'+behalfTicket.id+'"]').first().click();
+    const onBehalfRow=page.locator('[data-ticket-rows] tr').filter({has:page.locator('[data-ticket-open="'+behalfTicket.id+'"]')});
+    const creator=onBehalfRow.locator('td').nth(1);
+    await creator.waitFor();
+    assert.equal(await creator.locator('.service-desk-person > span:last-child').innerText(),'owner');
+    assert.doesNotMatch(await creator.innerText(),/General Requester|Created By/);
+    assert.equal(await creator.locator('.context-profile-avatar').innerText(),'o');
+    await onBehalfRow.locator('[data-ticket-open]').first().click();
     await page.getByRole('heading',{name:'General IT Request',exact:true}).waitFor();
     await page.getByRole('heading',{name:'Original Request',exact:true}).waitFor();
     assert.ok(await page.getByText('General Requester',{exact:true}).count()>0);

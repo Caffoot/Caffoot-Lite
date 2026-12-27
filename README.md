@@ -37,9 +37,9 @@ For the changes in this version, see the [v2.3.4 release notes](docs/historical/
 - **IPAM:** manage named LAN, Management and VPN subnets, optional VLANs and address blocks, gateways, allocations, notes and reservations. Preview guided subnet batches and bulk address changes before confirming them.
 - **Network Racks:** document measured enclosures, front/rear elevations, Device placement, horizontal and vertical 0U accessories, shelves and capacity. Review collisions and dependent equipment; print or save a rack view as PDF.
 
-![Device Inventory in Light Mode with personal views, search, filters and fictional physical and virtual equipment.](docs/how-tos/features-and-instructions/v2.3.2/screenshots/device-inventory-desktop-light.png)
+![Device Inventory with personal views, search and filters above the records.](docs/how-tos/features-and-instructions/v2.3.4/screenshots/device-inventory-workspace.png)
 
-*Device Inventory shows recorded equipment, including Devices without an IP address. These records describe your equipment. Caffoot Lite does not scan your network to find it.*
+*The inventory includes devices without an IP address. You can filter the list without changing the records.*
 
 [Devices](docs/how-tos/features-and-instructions/v2.3.4/Devices.md) · [IPAM](docs/how-tos/features-and-instructions/v2.3.4/IPAM.md) · [Racks](docs/how-tos/features-and-instructions/v2.3.4/Racks.md) · [Optional Features](docs/how-tos/features-and-instructions/v2.3.4/Optional-Features-and-Link-To-IPAM.md)
 
@@ -51,9 +51,9 @@ For the changes in this version, see the [v2.3.4 release notes](docs/historical/
 - **My Equipment:** employees with linked accounts can see equipment assigned to them or shared with their Department. This does not give them access to the IT inventory, private notes or previous holders’ history. Marking a person Left Company disables their linked login and ends sessions while retaining equipment and records; reactivation does not automatically re-enable sign-in.
 - **My Account:** maintain personal details, appearance and security, verify an email address and use configured password recovery. Recovery does not bypass MFA. If an administrator gives you a temporary password, replace it before using the application.
 
-![Staff Members directory showing Linked Login and No Login badges to an administrator.](docs/how-tos/features-and-instructions/v2.3.4/screenshots/staff-directory.png)
+![Staff Members workspace with directory search and actions.](docs/development-handovers/evidence/v2.3.4-forms/staff-1440.png)
 
-*In this example Alex is still employed and has a linked login. An administrator can distinguish a directory record from its optional login. Ordinary directory readers receive a restricted view.*
+*A staff record can exist without a login. Account controls depend on your permissions.*
 
 [Staff Members](docs/how-tos/features-and-instructions/v2.3.4/Staff-Members.md) · [Departments](docs/how-tos/features-and-instructions/v2.3.4/Departments-and-Shared-Equipment.md) · [Accounts, roles and MFA](docs/how-tos/features-and-instructions/v2.3.4/Roles-Section-Permissions-and-MFA.md) · [Assignments and My Equipment](docs/how-tos/features-and-instructions/v2.3.4/Device-Assignments-and-My-Equipment.md)
 
@@ -67,9 +67,9 @@ Optional **IT Assets** records quantity-based and individually tracked equipment
 - Where a correction is allowed, record what changed without overwriting the original movement or losing related history. The correction shows who made it.
 - Review current balances, category/readiness charts, 30/90-day movement reporting and optional per-item **Low Stock** warnings based on Ready quantities.
 
-![IT Assets Overview showing 45 units held, three ready to issue, 42 awaiting checks or preparation and eight issued.](docs/how-tos/features-and-instructions/v2.3.4/screenshots/stock-overview.png)
+![IT Assets Overview with the stock totals and movement tabs.](docs/development-handovers/evidence/v2.3.4-forms/it-assets-1440.png)
 
-*On 24 December, IT received 50 USB keyboards and issued eight. The 45 units held are the remaining 42 keyboards, two mice and one laptop. Only the mice and laptop are Ready. Last 30 Days filters movements. The stock balances are current.*
+*Check how many units are ready to issue before committing stock to a request.*
 
 [Stock intake](docs/how-tos/features-and-instructions/v2.3.4/IT-Assets-Stock-Intake.md) · [Issue, return and write-off](docs/how-tos/features-and-instructions/v2.3.4/IT-Assets-Issue-Return-and-Write-Off.md) · [Registration and reissue](docs/how-tos/features-and-instructions/v2.3.4/Device-Stock-Registration-and-Reissue.md) · [Accessories and handovers](docs/how-tos/features-and-instructions/v2.3.4/Associated-Equipment.md) · [Corrections](docs/how-tos/features-and-instructions/v2.3.4/IT-Assets-Correct-Movement.md) · [Stock reporting](docs/how-tos/features-and-instructions/v2.3.4/IT-Assets-Dashboard.md)
 
@@ -88,9 +88,9 @@ Optional **IT Assets** records quantity-based and individually tracked equipment
 - **Activity Reporting:** distinguish live workload from tickets created, closures, reopenings, technician activity and average working-time resolution over a selected period. Administrators configure Working Hours, Excluded Dates, Ticket Categories and the installation time zone.
 - **Email And Branding:** configure outgoing SMTP and an IT support mailbox; preview, test, save drafts and publish wording for seven Service Desk and three account/security email templates. Share a company name, colours, footer and optional logo. Saving a ticket does not depend on email arriving.
 
-![v2.2 My Tickets in the desktop light theme, showing Alex's saved fictional laptop support request and its ticket reference.](docs/how-tos/features-and-instructions/v2.2/screenshots/batch-7e/personal-ticket-saved.png)
+![My Tickets with a recorded request about a display losing its signal.](docs/how-tos/features-and-instructions/v2.3.4/screenshots/my-tickets-queue.png)
 
-*In this earlier v2.2 example, Alex tracks a keyboard fault on AST-LAP-014 under SD-0001. The flickering screen in the support guide has its own ticket, SD-0048.*
+*Use the reference, subject and equipment together to identify a ticket.*
 
 [Tickets and reporting](docs/how-tos/features-and-instructions/v2.3.4/Service-Desk-Tickets.md) · [Service Desk administration](docs/how-tos/features-and-instructions/v2.3.4/Service-Desk-Administration.md) · [Time zone](docs/how-tos/features-and-instructions/v2.3.4/Service-Desk-Time-Zone.md) · [Email templates and branding](docs/how-tos/features-and-instructions/v2.3.4/Email-Templates-and-Company-Branding.md)
 
@@ -102,7 +102,7 @@ The responsive interface supports light/dark themes, independently scrolling des
 
 [Audit Trail](docs/how-tos/features-and-instructions/v2.3.4/Audit-Trail.md) · [Navigation and dates](docs/how-tos/features-and-instructions/v2.3.4/README.md) · [Connected equipment example](docs/how-tos/features-and-instructions/v2.3.4/Connected-Equipment-Journey.md) · [Connected support example](docs/how-tos/features-and-instructions/v2.3.4/Connected-Service-Desk-Journey.md)
 
-*Illustrations use fictional records in Light Mode. Earlier releases are identified where their illustrations are reused. Available navigation and actions depend on enabled features and permissions.*
+*These desktop screenshots show fictional records in the light theme. Available navigation and actions depend on enabled features and permissions.*
 
 <a id="install-caffoot-lite-v22"></a>
 
@@ -169,6 +169,5 @@ For direct HTTPS, verify and trust the application certificate before entering c
 - [Standalone v1.3.3 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v1.3.3)
 
 **Version history:** [v2.0](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.0) introduced the Docker/SQLite multi-user edition. [v2.0.1](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.0.1) moved the Docker source to the repository root. v2.0.2 delivered a focused security correction. v2.0.3 updated the documentation, code-reference baseline and existing browser regression coverage without changing the supported inventory data format.
-
 
 [v2.1](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.1) was published on 8 November 2026. [v2.2](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2) was published on 30 November 2026. If you are upgrading an existing installation, read the [upgrade and recovery guide](docs/how-tos/features-and-instructions/v2.3.4/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits) for the supported procedures and testing limits. Verify your own data and isolated recovery before relying on a backup.

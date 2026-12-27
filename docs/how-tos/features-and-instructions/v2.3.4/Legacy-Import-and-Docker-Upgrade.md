@@ -52,10 +52,6 @@ Check the source Device Types before confirming the import. Older manually creat
 
 The standalone v1.3.3 application did not include **IP Camera** or **IP Phone** as built-ins. A matching name from an older inventory could give your equipment the wrong lifespan or hide the type from new selections. Caffoot Lite stops the import if it finds a conflict with one of these built-ins, including an earlier rename or a difference in capital letters. The reference may be in a saved Device, its history, a type list, a graphic or a hardware or software entry.
 
-![Backup Import Could Not Continue identifies IP Camera and IP Phone and confirms that the existing inventory has not been replaced.](screenshots/legacy-type-conflict-1440-light.png)
-
-*The warning lists the affected types. Your inventory stays unchanged, even if the conflict appears after the initial review.*
-
 1. Choose **Close**. Keep the original export and the complete destination backup unchanged.
 2. Check the named types and their linked records with your administrator. Compare the source inventory with **IT → Devices → Device Types** on the destination. Check any previous renames. Do not edit the JSON or delete a type to get past the warning.
 3. Start a new review only with an export that you have verified is free of the conflict. If you cannot establish which records belong together, stop and seek help. The import cannot separate records that already share an identity.
@@ -79,27 +75,23 @@ Import has been tested with genuine published v1.3.3 exports containing fictiona
 5. To leave the destination unchanged, choose **Cancel**. To proceed, check **I understand that this replaces all existing central inventory (not user accounts or permissions)** and select **Confirm Import**. The application validates the replacement again and shows **Inventory imported.** after it succeeds.
 6. Open **Devices**, **IPAM** and **Network Racks** and verify the results. Check representative device names, notes and custom fields, linked IP allocations and rack positions. For example, the Reception Desktop should still show asset tag `TRAIN-204` and its saved IP allocation. Existing Docker users, permissions, MFA, audit records and private settings stay with the destination.
 
-![Import Inventory From v1.3.3 showing the placement choice for a fictional Landing Access Point.](screenshots/access-point-placement-review.png)
+![Import Inventory From v1.3.3 with the Access Point placement choices.](screenshots/review-import-placement.png)
 
-*Choose the placement for every listed Access Point before continuing to the counts.*
+*Choose the placement for each listed Access Point before continuing.*
 
-![Replacement review with the Network Groups row. A Workshop Laptop placement correction and the two approval checkboxes are shown.](screenshots/computer-placement-review.png)
+![Review of the complete inventory replacement after correcting the placements.](screenshots/review-inventory-replacement.png)
 
-*Review the counts, including Network Groups, and the proposed placement change before you approve either action.*
+*Check the counts and the records that will change before confirming.*
 
-![Settings & Data shows Inventory imported, with Back Up Your Docker Data and Import Standalone Inventory in view.](../v2.3.3/screenshots/legacy-import-success.png)
+![Inventory replacement review with confirmation still required.](screenshots/unconfirmed-inventory-replacement.png)
 
-*After the confirmation appears, check the Device, IPAM and rack records themselves.*
+*Review the confirmation message and the backup source. Cancel if you cannot confirm the replacement.*
 
 ### If A Device Is Protected
 
 An existing Device can have Staff or Department assignment history, a handover, a stock link or movement history, associated equipment, a Supplier association, Lifecycle information or Service Desk ticket history. Those relationships still count when an optional feature is switched off. The import keeps an identical reviewed Device record, its stored revision and its linked records.
 
 If the reviewed backup changes or omits any protected Device, Caffoot Lite rejects the entire replacement. **Backup Import Could Not Continue** lists each affected Device, **changed in the backup** or **missing from the backup**, and its protected relationship types. For example, the Reception Desktop could be missing from a backup while a renamed Workshop Laptop could conflict with its Lifecycle record. The dialogue confirms that no inventory or associated records have changed. Replacement can also be rejected at confirmation if someone records a new relationship after your preview. Caffoot Lite checks your permissions and the protected relationships again when you confirm. A preview does not reserve any records or guarantee the import will succeed. A rejected import saves none of its proposed replacement, and invalid or expired reviews must be started again from the original file.
-
-![Backup Import Could Not Continue lists a missing Reception Desktop with a Supplier association and a changed Workshop Laptop with a Lifecycle record.](screenshots/protected-import.png)
-
-*This separate import would omit a protected desktop and change a protected laptop. Both conflicts stop replacement. Keep the original backup and review the file and placement choices.*
 
 | What You See | What To Check |
 | --- | --- |
@@ -125,7 +117,7 @@ Restarting the same release does not itself sign you out. If you restore a backu
 1. Record the v2.3.3 image digest, actual `/data` mapping, stack settings, trusted HTTPS identity and organisation time zone. Retain the matching image and follow [Back Up A Complete Installation](#back-up-a-complete-installation).
 2. [Restore the complete stopped backup](#restore-a-complete-installation) into separate test storage. Confirm that the review stack cannot reach live storage or send live email. Check that the copy runs with the original image before changing it.
 3. Change only the image in the isolated stack to the verified v2.3.4 image. Retain the test mount, environment and HTTPS settings. Do not replace the stack with an empty-storage example.
-4. Check the schema against the release instructions. Check database integrity, trusted HTTPS, sign-in and MFA. Your optional features should keep their settings and first-run onboarding should stay closed.
+4. Check for schema 39 on v2.3.4 and schema 38 on v2.3.3. Use the matching image and complete stopped backup for rollback. Check database integrity, trusted HTTPS, sign-in and MFA. Your optional features should keep their settings and first-run onboarding should stay closed.
 5. Compare the test copy with your restored v2.3.3 records. Check representative active and historical inventory, Device interfaces, rack placements, permissions, tickets, conversations, attachments and [Audit Trail](Audit-Trail.md) entries. Include the [saved-view and duplication recovery checks](#version-and-recovery-limits).
 6. Restart or recreate the test container with the same data mount. Check that your restored records are still there and note what you checked.
 7. If anything differs unexpectedly, stop and retain the test copy and logs privately. For rollback, restore the complete pre-upgrade snapshot into a clean target using the exact v2.3.3 image that wrote the snapshot and its saved settings. Do not run the earlier image against data written by v2.3.4.

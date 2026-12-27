@@ -4,7 +4,7 @@
 
 # v2.3.4 User And Administrator Guides
 
-Choose the guide that matches your installed version. Follow the written steps for current control names. Some illustrations come from earlier versions and link to their original files.
+Choose the guide that matches your installed version. The desktop screenshots in this guide show v2.3.4. What you see depends on the features enabled for your installation and your access.
 
 <a id="draft-v22-user-and-administrator-guides"></a>
 
@@ -27,11 +27,13 @@ On a fresh installation, the first administrator can [choose the optional featur
 
 Choose a different section from the menu to start at the top of its page. For example, if you scroll down the Dashboard and select **Network Racks**, you’ll see the Network Racks heading. If you choose to locate a Device in a rack, the page takes you straight to the Device.
 
+The thin orange outline marks the selected tab. When you use the keyboard, a second outline shows which control has focus. On a small screen the tabs can wrap onto more than one row. In the Device editor, scroll inside the selected panel to see more fields while the tabs and actions stay in place.
+
 On desktop, the left-hand navigation scrolls independently of the main page when the expanded menu is taller than the window. Scroll over the sidebar, or use the keyboard to reach the permitted links. **Settings & Data** (administrators only) and **Collapse Menu** remain reachable at the bottom. For example, if IT, Staff and Purchasing are expanded, scroll down to Settings & Data from either IT Assets Overview or Device Inventory. Collapsing a group or the menu does not change your permissions.
 
-![IT Assets Overview with the expanded sidebar scrolled to Settings & Data and Collapse Menu.](../v2.2/screenshots/milestone-01-sidebar-device-staff-corrections/sidebar-it-assets-overview-light.png)
+![The desktop dashboard with the main navigation and the selected Overview tab.](../../../development-handovers/evidence/v2.3.4-forms/dashboard-1440.png)
 
-*Scroll within the desktop sidebar rather than moving the main page. The lower links remain reachable at a short 1440 × 600 viewport. The combined stock total is now labelled Awaiting Checks Or Preparation; individual stock states are separate.*
+*The blue sidebar selection and orange icon identify the current section. The orange outline marks the active horizontal tab.*
 
 The same navigation works from [Device Inventory](Devices.md#find-equipment-and-understand-your-inventory). In the main tabs for Devices, IPAM, Network Racks and Settings & Data, Tab reaches the selected tab. Use Left or Right Arrow to change tabs, or Home and End to go to the first or last tab.
 
@@ -48,6 +50,8 @@ Use [Import Legacy Inventory Or Upgrade Docker](Legacy-Import-and-Docker-Upgrade
 ## UK Date Entry And Calendar Controls
 
 Caffoot Lite's date-entry controls show and accept **DD/MM/YYYY** regardless of the browser's own regional date display. For example, **15/03/2023** means 15 March 2023, and **05/06/2024** means 5 June 2024, not 6 May. Use a four-digit year. Saved dates and data exports still use year-month-day format, such as `2023-03-15`.
+
+The original **Issued** date in [Return Equipment](IT-Assets-Issue-Return-and-Write-Off.md) and the movement date in [Department history](Departments-and-Shared-Equipment.md) show the same calendar day in every time zone. The [Audit Trail](Audit-Trail.md) shows when the change was recorded in UTC, including seconds.
 
 Type a date with slashes, or enter eight consecutive digits (for example, `15032023`), which are formatted as `15/03/2023`. Use the calendar button on the same field if you prefer not to type. The calendar begins each week on Monday and includes the month, year and labelled days. With keyboard focus inside the calendar, use the arrow keys to move by day or week, Home/End for the beginning/end of the week, Page Up/Down to move months, Shift+Page Up/Down to move years, Enter to select and Escape to close it.
 
@@ -170,4 +174,4 @@ Use [Read The Audit Trail](Audit-Trail.md) to find the names and original refere
 
 ## Screenshot Sources
 
-The [v2.3.4 test record](../../../development-handovers/v2.3.4-Tests.md) records verification of this release. Illustrations inherited from earlier guides retain their original source paths; see the [v2.3.3 capture record](../../../development-handovers/v2.3.3-Tests.md) for their provenance. The [previous screenshot source notes](https://github.com/Caffoot/Caffoot-Lite/blob/9061f79b86d81b3a0275550d74da47826db8c213/docs/how-tos/features-and-instructions/v2.3.3/README.md#screenshot-sources) preserve earlier capture details and references.
+The [v2.3.4 test record](../../../development-handovers/v2.3.4-Tests.md) identifies the application revisions used for the desktop examples. The illustrations use fictional records and the light theme. Different examples can show different inventories and account permissions. The [earlier guide revision](https://github.com/Caffoot/Caffoot-Lite/tree/8e7e8815a59f56940c45c51d64949de67691252c/docs/how-tos/features-and-instructions/v2.3.4) preserves the previous illustrations, source notes and links to earlier releases.

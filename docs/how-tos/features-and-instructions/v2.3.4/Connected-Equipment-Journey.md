@@ -6,7 +6,7 @@ Two identical laptops arrive at Aster Services. Sam needs to know which one went
 
 [Receive the delivery](#2-receive-the-physical-delivery) · [Register a laptop](#3-register-one-permanent-device) · [Issue it to Alex](#4-issue-to-alex-or-choose-department-custody) · [Pass it on safely](#6-return-and-reissue-or-hand-over-directly)
 
-This is a fictional example. Join it at the step you need. Follow the linked guides for what to enter, what to check before saving and how to recover if you cannot continue. In your own installation, record only movements and checks that actually happened.
+This is a fictional example. The screenshots show the same controls using separate stock and assignment records. Match the item, batch and holder to your own records. Join it at the step you need. Follow the linked guides for what to enter, what to check before saving and how to recover if you cannot continue. In your own installation, record only movements and checks that actually happened.
 
 Aster Services buys two matching laptops and two mice from **Northlight Technology Ltd**. **Sam Taylor**, the IT technician, records laptop **AST-LAP-014** for **Alex Morgan** in **Accounts**. Later the laptop is prepared for **Sarah Lewis** in **Sales**. Serial `DEMO-AST-014`, usernames and all names/dates below are fictional. The stock movements take place in November 2026. The replacement date is a calculation. The support example shows what happens if Alex keeps the laptop into December.
 
@@ -38,35 +38,35 @@ Sam needs **Devices Edit**, **IT Assets Edit** and **Suppliers Edit**, with conf
 
 The laptop stock now has two Physically Held and two Ready units; the separate mice item has its own two. No Device or employee assignment exists yet. **Cancel** before saving abandons the proposed receipt; a saved receipt remains in history. [Receive Stock and readiness](IT-Assets-Stock-Intake.md)
 
-![Receive Stock draft for two Aster Travel 14 laptops from Northlight with delivery reference DEMO-104.](screenshots/laptop-delivery.png)
+![New Stock Entry with Equipment Type and Tracking Method.](screenshots/new-stock-entry.png)
 
-*Check the supplier, delivery reference and quantity against the delivery paperwork.*
+*Choose the type and tracking method before entering receipt details.*
 
-![Both receipt checks completed for two laptops with Record Receipt available.](screenshots/laptop-delivery-checks.png)
+![Receipt and condition checks above the optional shared computer specifications.](screenshots/new-stock-receipt.png)
 
-*Both laptops are ready to issue. The draft adds them to stock only when you choose Record Receipt.*
+*Record only specifications that apply to all the computers in this stock item. Complete the checks before marking units ready.*
 
-![Receive Stock with one individually tracked mouse, a serial number and an asset tag.](screenshots/mouse-identity.png)
+![New Stock Entry with Individually Tracked selected for one optical mouse.](screenshots/individual-stock-intake.png)
 
-*This single mouse is tracked by identity. The two mice in the walkthrough use quantity-based tracking.*
+*Record the serial number and asset tag against this unit. This example illustrates individual tracking.*
 
-![Receipt checks selected for one mouse with one unit ready to issue.](screenshots/mouse-checks.png)
+![Overview with six units held, four ready to issue and two awaiting checks.](screenshots/stock-status-overview.png)
 
-*Both checks are complete. Choose Record Receipt to add the mouse to stock.*
+*The held total includes the units still awaiting checks. This separate example uses six mice.*
 
 ## 3. Register One Permanent Device
 
 1. On **04/11/2026**, open **IT → Devices → Add Device → General** and choose the **Brand New** button marked **Get From Stock**. Choose the matching laptop under **Ready Unregistered Computer Stock**.
 2. Review the common specifications, enter **Device Name: AST-LAP-014** and the serial if known (here, **DEMO-AST-014**). Complete the normal Device fields, then select **Save Device**. It remains unassigned and Ready.
 3. Reopen Stock Inventory: there is one unregistered Ready laptop and one registered Ready Device. Total laptop Physically Held remains two. Do not add the Device row to its stock-item total again.
-4. If known, use **Edit Device → Hardware** after saving to record **Purchase Date: 03/11/2026** and a confirmed Warranty Expiry. Add Device has no lifecycle date fields. The example paperwork gives **15/12/2026** as the warranty end; use that fact rather than accepting the default 12-month suggestion.
+4. If known, use **Edit Device → General** after saving to record **Purchase Date: 03/11/2026** and a confirmed Warranty Expiry. Add Device has no lifecycle date fields. The example paperwork gives **15/12/2026** as the warranty end; use that fact rather than accepting the default 12-month suggestion.
 5. A receipt's Supplier association is not automatically copied onto the Device. If Aster also wants a Device association, use **Edit Device → General → Supplier (Optional)**, explicitly choose Northlight and save. Its Supplied Equipment view can then list the stock-derived Device without adding another unit to the original receipt quantity.
 
 Registration has not issued anything, declared a first-service date, returned equipment or configured the real machine. Do the actual setup and preparation work required by your organisation. [Device registration](Device-Stock-Registration-and-Reissue.md#register-one-brand-new-device) · [Supplier associations](Equipment-Supplier-Integration.md) · [Lifecycle dates](Equipment-Lifecycle.md)
 
-![Stock Inventory showing two held laptops and AST-LAP-014 listed separately under Registered Devices In Stock History.](../v2.3.3/screenshots/journey-registered-laptop-two-held.png)
+![Stock Inventory in the IT Assets workspace.](screenshots/stock-inventory-list.png)
 
-*The two laptops and two mice make four Ready units. AST-LAP-014 is one of the two laptops, so its registration leaves the total at four.*
+*Check the recorded stock and readiness before choosing an action.*
 
 ## 4. Issue To Alex, Or Choose Department Custody
 
@@ -79,9 +79,9 @@ Registration has not issued anything, declared a first-service date, returned eq
 
 [Issue And Stock History](IT-Assets-Issue-Return-and-Write-Off.md) · [Reissue And Eligibility](Device-Stock-Registration-and-Reissue.md#reissue-an-existing-ready-device) · [Explicit Accessories](Associated-Equipment.md)
 
-![AST-LAP-014 Assigned To showing Alex Morgan as the current holder and the separate movement history.](screenshots/laptop-alex-assignment.png)
+![The Assigned To tab for AST-LAP-014.](screenshots/assigned-laptop-details.png)
 
-*Sam registered AST-LAP-014 on 4 November and issued it to Alex on 5 November. Assignment History shows who holds it. Equipment Movement History also shows registration.*
+*Check the current assignment before starting a return or handover.*
 
 ## 5. View Only The Employee's Permitted Information
 
@@ -92,9 +92,9 @@ Registration has not issued anything, declared a first-service date, returned eq
 
 If Alex leaves, an authorised administrator with Staff Members Edit uses **Mark As Left Company**, atomically disabling the linked login and revoking sessions/proofs while keeping equipment outstanding. **Reactivate** on a later return does not re-enable that login. An administrator separately reviews access and uses **Enable Login**. This employment action creates no stock return. [My Equipment safeguards](Device-Assignments-and-My-Equipment.md#my-equipment) · [Employment and login](Staff-Members.md#mark-as-left-company-or-reactivate)
 
-![Alex’s My Equipment showing his laptop and mouse under Assigned To Me, and the Accounts printer under Shared With My Department.](../v2.3.3/screenshots/journey-alex-my-equipment-current.png)
+![Alex Morgan’s equipment list with Details and Report A Problem for the laptop.](screenshots/employee-equipment-list.png)
 
-*In the support example, Alex still holds the laptop and mouse in December. The Accounts printer was assigned to the Department on 21 December.*
+*Use the action on the correct equipment row.*
 
 What if Alex keeps the laptop into December and the screen starts to flicker? [Follow Alex and Sam through a support ticket](Connected-Service-Desk-Journey.md) for this same laptop.
 
@@ -111,17 +111,9 @@ Back in the November example, Alex’s laptop and mouse physically return on **1
 
 Do not perform both alternatives for the same physical event. A recording mistake belongs in **Correct Movement** where supported; never invent a receipt or return to repair a displayed balance. Individual Device quantity changes are unsupported. [Return/preparation](IT-Assets-Issue-Return-and-Write-Off.md#return-equipment) · [Direct handover](Associated-Equipment.md#reassign-a-workstation-directly) · [Quantity corrections](IT-Assets-Correct-Movement.md)
 
-![Return Equipment draft for AST-LAP-014 from Alex, with none Ready or damaged.](screenshots/laptop-return.png)
+![Return Equipment showing Fictional Mouse issued on 27/12/2026 with two outstanding and one being returned.](screenshots/return-equipment-workspace.png)
 
-*Alex’s mouse is back and Ready. IT now holds two mice and the other laptop. Recording this return on 12 November would bring the total to four, with AST-LAP-014 awaiting preparation.*
-
-![Registered laptop stock details showing the Prepare Returned Equipment draft with the working and data-preparation checks selected.](screenshots/laptop-preparation.png)
-
-*Check serial DEMO-AST-014. Once both checks are complete, recording preparation makes the fourth unit Ready without adding stock or creating another Device.*
-
-![AST-LAP-014 Assigned To showing Sarah Lewis as the current holder and Alex Morgan’s closed assignment.](screenshots/sarah-custody.png)
-
-*Alex returned AST-LAP-014 on 12 November. After preparation, Sam issued it to Sarah on 13 November. Alex’s assignment stays in history.*
+*In this separate example, two mice were issued on 27 December 2026. One has come back and is awaiting preparation.*
 
 ## 7. Review Lifecycle Information
 
@@ -144,18 +136,6 @@ Suppose the laptop later suffers irreparable damage and physically comes back on
 5. Review Movement History and Assignment History. Original receipt, registration, Alex issue/return, preparation, Sarah reissue and final disposition remain distinct. A written-off Device has no general reactivation/reissue operation. Preserve it and its historical records.
 
 [Write-Off And Retention](IT-Assets-Issue-Return-and-Write-Off.md#write-off-equipment) · [Device Management](Devices.md) · [Retired Lifecycle Review](Equipment-Lifecycle.md#use-the-it-dashboard)
-
-![Return Equipment with one damaged AST-LAP-014 returned by Sarah and none Ready.](screenshots/laptop-damaged-return.png)
-
-*On 26 November Sarah returns the damaged laptop. Writing off the one returned unit leaves the other laptop and two mice Ready. Use the separate Write Off route for missing equipment.*
-
-![Retired and Unassigned AST-LAP-014 showing Sarah and Alex’s closed assignments and a separate write-off entry.](screenshots/retired-history.png)
-
-*Both assignments have ended. The 26 November write-off stays in Equipment Movement History after the separate change to Retired.*
-
-![Lifecycle Dashboard with two warranties expiring soon, one expired and two retired Devices listed for reference.](screenshots/lifecycle-retired.png)
-
-*After retirement, open **All Conditions** with **Include Retired Devices**. On 24 December 2026 the active warranties ending today and on day 90 count as expiring soon. Yesterday’s counts as expired. Day 91 falls outside the warning period. The retired AST-LAP-014 and Former Reception PC appear for reference and add nothing to the counters.*
 
 ## Keep The Different Records Clear
 

@@ -246,7 +246,7 @@
     }
     const kinds={received:'Received',issued:'Issued',returned:'Returned',written_off:'Written Off'};
     const movementMax=report.movements.reduce((top,bucket)=>Object.values(bucket.counts).reduce((value,count)=>BigInt(count)>value?BigInt(count):value,top),1n);
-    const movementChart=`<div class="stock-movement-chart" role="img" aria-label="Stock movements from ${report.start} to ${report.end}; exact values in the following data table">${report.movements.map(bucket=>`<div class="stock-movement-column"><div class="stock-movement-bars">${Object.entries(bucket.counts).map(([kind,count])=>`<span class="stock-movement-bar stock-report-${kind}" style="height:${Number(BigInt(count)*10000n/movementMax)/100}%" title="${safe(kinds[kind])}: ${count}"></span>`).join('')}</div><span>${bucket.start.slice(8,10)}/${bucket.start.slice(5,7)}</span></div>`).join('')}</div><p class="sub stock-report-legend">${Object.entries(kinds).map(([key,label])=>`<span><i class="stock-report-${key}" aria-hidden="true"></i>${label}</span>`).join('')}</p>`;
+    const movementChart=`<div class="stock-movement-chart" role="img" aria-label="Stock movements from ${safe(stockDateText(report.start))} to ${safe(stockDateText(report.end))}; exact values in the following data table">${report.movements.map(bucket=>`<div class="stock-movement-column"><div class="stock-movement-bars">${Object.entries(bucket.counts).map(([kind,count])=>`<span class="stock-movement-bar stock-report-${kind}" style="height:${Number(BigInt(count)*10000n/movementMax)/100}%" title="${safe(kinds[kind])}: ${count}"></span>`).join('')}</div><span>${bucket.start.slice(8,10)}/${bucket.start.slice(5,7)}</span></div>`).join('')}</div><p class="sub stock-report-legend">${Object.entries(kinds).map(([key,label])=>`<span><i class="stock-report-${key}" aria-hidden="true"></i>${label}</span>`).join('')}</p>`;
     const movementRows=report.movements.map(bucket=>`<tr><th scope="row">${stockDate(bucket.start)} – ${stockDate(bucket.end)}</th>${Object.values(bucket.counts).map(count=>`<td>${stockReportNumber(count)}</td>`).join('')}</tr>`).join('');
     const movementTable=stockReportTable('Stock Movements',['Dates',...Object.values(kinds)],movementRows);
     const movementsCard=stockCard('Stock Movements',`Last ${reportDays} days. Effective corrected quantities use the original business date.`,movementChart+movementTable+(report.canDrillAggregates?stockButton('View Movement History','report-drill').replace('data-id=""','data-status="movements"'):''));
@@ -304,13 +304,12 @@
     config.redraw();document.getElementById('stock-tab-'+tab)?.focus();
   }
 
-  // Keep the recorded UTC instant unchanged; only the visible date order changes.
   function stockDateText(value){
-    return /^\d{4}-\d{2}-\d{2}$/.test(value||'')
-      ? value.slice(8,10)+'/'+value.slice(5,7)+'/'+value.slice(0,4) : String(value||'Not Recorded');
+    return window.caffootUkDates.toUk(value) || String(value||'Not Recorded');
   }
   function stockDate(value){return /^\d{4}-\d{2}-\d{2}$/.test(value||'')
     ? `<time datetime="${value}">${stockDateText(value)}</time>` : safe(value);}
+  // Recorded times stay in UTC. Movement dates are calendar days.
   function stockRecordedDate(value){
     if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:[\d.]+(?:Z|[+-]\d{2}:\d{2})$/.test(value||'')) return String(value||'Not Recorded');
     const date=new Date(value);
@@ -747,7 +746,7 @@
     const identity=[specification.serialNumber?'Serial '+specification.serialNumber:'',
       specification.assetTag?'Asset '+specification.assetTag:''].filter(Boolean).join(' · ')||receiptLabels.get(issue.stockUnitId);
     return issue.name+' · '+(identity?identity+' · ':'')+'Issue #'+issue.id+
-      ' · '+issue.outstanding+' Outstanding · Issued '+issue.issuedOn;
+      ' · '+issue.outstanding+' Outstanding · Issued '+stockDateText(issue.issuedOn);
   }
   function renderStockIssue(){
     if(!canEdit())return stockNotice('Read Only','IT Assets Edit is required to issue equipment.');
@@ -855,7 +854,7 @@
   function renderStockMovements(){
     const labels={received:'Received',issued:'Issued',reassigned:'Reassigned',returned:'Returned',readiness_changed:'Readiness Changed',written_off:'Written Off',registered:'Registered',corrected:'Corrected'};
     const rows=movements.filter(stockMovementMatches).map(event=>`<tr data-movement-entry="${event.entryId}"><td>${stockDate(event.date)}<div class="sub">${safe(event.actor)}</div><div class="sub">Movement ${event.id} · Entry ${event.entryId}</div></td><td>${safe(event.name)}${event.kind!=='received'&&receiptLabels.has(event.stockUnitId)?'<div class="sub">'+safe(receiptLabels.get(event.stockUnitId))+'</div>':''}</td><td>${labels[event.kind]||safe(event.kind)}</td><td>${event.kind==='corrected'?`${event.previousQuantity} → ${event.correctedQuantity}<div class="sub">Original Entry ${event.correctsEntryId}</div>`:`${event.quantity}<div class="sub">Effective: ${event.effectiveQuantity}</div>`}</td><td>${safe(event.recipientLabel||'—')}</td><td>${safe(stockStateLabel(event.fromState))} → ${safe(stockStateLabel(event.toState))}</td><td>${safe(event.reason||event.note||'—')}<details><summary>Movement Details</summary><p>Recorded: ${safe(stockRecordedDate(event.recordedAt))}</p>${event.sourceIssueEntryId?`<p>Original Issue: ${event.sourceIssueEntryId}</p>`:''}${event.physicalReturnConfirmed?'<p>Physical Return Confirmed. No recorded issue or current assignment was closed.</p>':''}${event.checks?`<p>${Object.entries(event.checks).filter(([name,value])=>typeof value==='boolean'&&!(name==='dataPreparationConfirmed'&&event.checks.dataCheckLabel==='')).map(([name,value])=>`${safe({itemsChecked:'Items Checked',conditionChecked:'Condition Checked',cleanedWorking:event.checks.workingCheckLabel||'Cleaned And Checked Working',dataPreparationConfirmed:event.checks.dataCheckLabel||'Data Wiped / Reset'}[name]||name)}: ${stockCheckLabel(value)}`).join('<br>')}</p>`:''}${event.supplier?'<p>Supplier: '+safe(event.supplier)+'</p>':''}</details></td><td>${canEdit()&&event.canCorrect?stockButton('Correct Movement','correct-movement',event.entryId):'<span class="sub">'+(canEdit()?'No Quantity Correction':'Read Only')+'</span>'}</td></tr>`).join('');
-    return `<div class="stock-card-stack">${correction&&canEdit()?renderStockCorrection():''}${movementFilter?`<div class="section-heading"><p class="sub">Dashboard movement selection${movementFilter.entryId?' · Entry '+movementFilter.entryId:' · '+movementFilter.start+' – '+movementFilter.end+(movementFilter.kind?' · Written Off':'')}.</p>${stockButton('Clear Dashboard Filters','clear-report-filters')}</div>`:''}<h2>Stock Movement History</h2><p class="sub">Original quantities and effective quantities are shown separately. Corrections retain the original reference, reason, actor and date. Each entry in a multi-entry movement is selected separately.</p><div class="card stock-movement-table">${stockTable(['Date / Actor / Reference','Equipment','Movement','Original / Effective Quantity','Original Holder','State Change','Reason / Note','Actions'],rows,'No Recorded Stock Movements')}</div></div>`;
+    return `<div class="stock-card-stack">${correction&&canEdit()?renderStockCorrection():''}${movementFilter?`<div class="section-heading"><p class="sub">Dashboard movement selection${movementFilter.entryId?' · Entry '+movementFilter.entryId:' · '+stockDate(movementFilter.start)+' – '+stockDate(movementFilter.end)+(movementFilter.kind?' · Written Off':'')}.</p>${stockButton('Clear Dashboard Filters','clear-report-filters')}</div>`:''}<h2>Stock Movement History</h2><p class="sub">Original quantities and effective quantities are shown separately. Corrections retain the original reference, reason, actor and date. Each entry in a multi-entry movement is selected separately.</p><div class="card stock-movement-table">${stockTable(['Date / Actor / Reference','Equipment','Movement','Original / Effective Quantity','Original Holder','State Change','Reason / Note','Actions'],rows,'No Recorded Stock Movements')}</div></div>`;
   }
   function renderStockCorrection(){
     const selected=correction;
@@ -1128,7 +1127,7 @@
       returned.elements.readyReturnQuantity.max=String(quantity);returned.elements.writeOffReturnQuantity.max=String(quantity);
       returned.querySelector('[data-stock-wipe]').hidden=!requirements.dataConfirmationRequired;returned.elements.dataPreparationConfirmed.disabled=unassigned||!requirements.dataConfirmationRequired;returned.querySelector('[data-stock-working-label]').textContent=requirements.workingCheckLabel;returned.querySelector('[data-stock-data-label]').textContent=requirements.dataCheckLabel;
       returned.elements.writeOffReason.closest('.record-form-field').hidden=written===0;returned.elements.writeOffReason.required=written>0;
-      returned.querySelector('#stock-original-issue').textContent=unassigned?`${source.name} · This does not close an existing issue or assignment.`:source?`${stockIssueName(source)} · ${source.recipientLabel} · Issued ${source.issuedOn} · ${source.outstanding} Outstanding`:'Select the issued equipment you are returning.';
+      returned.querySelector('#stock-original-issue').textContent=unassigned?`${source.name} · This does not close an existing issue or assignment.`:source?`${stockIssueName(source)} · ${source.recipientLabel} · Issued ${stockDateText(source.issuedOn)} · ${source.outstanding} Outstanding`:'Select the issued equipment you are returning.';
       returned.querySelector('#stock-return-correction').hidden=!stockReturnCorrectionEntry(source)||!!returnCorrection?.refreshRequired;
       returned.querySelector('[data-stock-preparation-note]').textContent=unassigned?'This physical return records Awaiting Preparation only. Confirm the applicable checks later in Stock Inventory.':source?.category==='Printer'?'Clear stored documents, credentials and user data where applicable; a factory reset is not always required.':'Confirm the applicable preparation requirements before returned equipment becomes Ready.';
       const distributionError=returned.querySelector('#stock-return-distribution-error');

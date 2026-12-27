@@ -1,7 +1,7 @@
 // Exercise the same physical specifications through the editor, Details and central copies.
 const assert=require('node:assert/strict');
 const {run,state}=require('../fixtures/browser-session.cjs');
-const {checkControlAppearance}=require('../fixtures/ui-layout.cjs');
+const {checkControlAppearance,contrastRatio}=require('../fixtures/ui-layout.cjs');
 
 const selectedAccent={light:'rgb(173, 80, 16)',dark:'rgb(232, 129, 48)'};
 const storageMethodChoices=['Fibre Channel','iSCSI','SAS','Other'];
@@ -187,6 +187,61 @@ async function checkHardware({page},capture=async()=>{}){
   await page.locator('#modal-container').waitFor({state:'hidden'});
   for(const i of [0,1])assert.deepEqual(groups(await read('Batch Array '+i)),groups(edited));
 }
+// SVG port numbers use fill and the focus ring uses stroke. Measure both against the exposed surface.
+async function checkUnassignedConnectors(page,quantity){
+  const original=await page.evaluate(()=>caffootThemePreference());
+  const face=page.locator('.equipment-face[data-key="unassigned-connectors"]');
+  const first=face.locator('[data-endpoint="1"]');
+  const check=async(theme,selected,focused)=>{
+    const sample=await first.evaluate(port=>{
+      const label=port.querySelector('text'),ring=port.querySelector('.hit');
+      const frame=port.closest('.equipment-face').getBoundingClientRect();
+      const inside=node=>{
+        const r=node.getBoundingClientRect();
+        return r.width>0&&r.height>0&&r.left>=frame.left&&r.right<=frame.right&&r.top>=frame.top&&r.bottom<=frame.bottom;
+      };
+      let surface=label;
+      while(surface){
+        const style=getComputedStyle(surface);
+        if(style.opacity!=='1'||style.filter!=='none'||style.backgroundImage!=='none')throw Error('Check composite port surface');
+        if(style.backgroundColor!=='rgba(0, 0, 0, 0)')break;
+        surface=surface.parentElement;
+      }
+      const text=getComputedStyle(label),hit=getComputedStyle(ring),control=getComputedStyle(port);
+      return {background:getComputedStyle(surface).backgroundColor,fill:text.fill,stroke:hit.stroke,
+        strokeWidth:parseFloat(hit.strokeWidth),outline:control.outlineColor,outlineWidth:parseFloat(control.outlineWidth),
+        opaque:text.fillOpacity==='1'&&hit.strokeOpacity==='1'&&hit.opacity==='1',
+        visible:inside(label)&&inside(ring),focused:port.matches(':focus-visible'),selected:port.getAttribute('aria-checked')};
+    });
+    const details=theme+' '+JSON.stringify(sample);
+    assert.ok(sample.visible&&sample.opaque,details);
+    assert.equal(sample.selected,String(selected),details);
+    assert.equal(sample.focused,focused,details);
+    assert.ok(contrastRatio(sample.fill,sample.background)>=4.5,details);
+    if(selected||focused)assert.ok(sample.strokeWidth>0&&contrastRatio(sample.stroke,sample.background)>=3,details);
+    if(focused)assert.ok(sample.outlineWidth>0&&contrastRatio(sample.outline,sample.background)>=3,details);
+  };
+  // Exercise both compact layouts, then leave five ports for the PoE and group checks.
+  for(const count of [1,2,5]){
+    await quantity.fill(String(count));
+    await face.locator('[data-endpoint="'+count+'"]').waitFor();
+    assert.equal(await face.locator('[data-endpoint]').count(),count);
+    for(const theme of ['light','dark']){
+      await page.evaluate(theme=>caffootSetTheme(theme),theme);
+      await quantity.focus();
+      await check(theme,false,false);
+      await first.press('Home');
+      await check(theme,false,true);
+      await page.keyboard.press('Space');
+      await check(theme,true,true);
+      await quantity.focus();
+      await check(theme,true,false);
+      await page.locator('[data-port-edit="clear"]').click();
+    }
+  }
+  await page.evaluate(theme=>caffootSetTheme(theme),original);
+}
+
 async function checkConditionalHardware({page},capture=async()=>{}){
   const form=page.locator('#device-editor-form');
   const field=id=>form.locator('#device-detail-'+id);
@@ -294,7 +349,8 @@ async function checkConditionalHardware({page},capture=async()=>{}){
   await field('management').selectOption('Unmanaged');
   assert.equal(await field('network-card').count(),0);
   assert.equal(await field('network-connection').count(),0);
-  await field('port-count').fill('5');
+  assert.equal(await mount.inputValue(),'Unknown');
+  await checkUnassignedConnectors(page,field('port-count'));
   await field('poe-support').selectOption('some');
   await field('poe-port-count').fill('3');
   await field('poe-budget').fill('32.5');

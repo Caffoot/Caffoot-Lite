@@ -5,6 +5,16 @@ const {run, checkResponsiveTabStrip} = require('../fixtures/browser-session.cjs'
 
 const {layoutSuite,ticketState,createState,action,one,absent} = require('../fixtures/ticket-layout.cjs');
 
+async function checkTicketPreview(page, name, type) {
+  const preview=page.locator('.service-desk-dialog .ticket-device-preview');
+  await preview.waitFor();
+  assert.equal(await preview.locator('strong').innerText(),name);
+  assert.equal(await preview.locator('span').innerText(),type);
+  const image=preview.locator('img[alt=""]');
+  assert.match(await image.getAttribute('src'),/^data:image\/svg\+xml,/);
+  assert.ok(await image.evaluate(async img=>{await img.decode();return img.naturalWidth>0;}));
+}
+
 async function checkServiceDesk({page, context, address, browser, errors}) {
   const layout=layoutSuite({
     queue:{root:'#ticket-queue-filters',role:'IT editor',source:'interface/screens/service-desk.html',
@@ -53,6 +63,7 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
   await page.getByRole('button', {name: 'Keep Editing', exact: true}).click();
   assert.equal(await form.locator('[name="subject"]').inputValue(), 'Unsaved ticket');
   await form.locator('[name="equipment"]').selectOption('0');
+  await checkTicketPreview(page,'App-VM-01','Virtual Machine');
   assert.equal(await form.locator('.service-desk-field-error').count(), 2);
   await form.locator('[name="categoryId"]').selectOption({index: 1});
   assert.equal(await form.locator('.service-desk-field-error').count(),1);
@@ -85,7 +96,15 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
   const ticketPath = '/api/service-desk/it/tickets/' + ticket.id;
   const detailsRoute = '**' + ticketPath;
   await page.locator('#modal-container').waitFor({state: 'hidden'});
-  await page.locator('[data-ticket-rows] [data-ticket-open="' + ticket.id + '"]').first().click();
+  const row=page.locator('[data-ticket-rows] tr').filter({has:page.locator('[data-ticket-open="'+ticket.id+'"]')});
+  await row.waitFor();
+  const table=row.locator('xpath=ancestor::table');
+  assert.deepEqual((await table.locator('thead th').allTextContents()).slice(0,2),['Ticket','Created By']);
+  const creatorCell=row.locator('td').nth(1);
+  assert.equal(await creatorCell.locator('.service-desk-person > span:last-child').innerText(),'owner');
+  assert.equal(await creatorCell.getByText('owner',{exact:true}).count(),1);
+  assert.ok((await creatorCell.locator('img').getAttribute('src')).endsWith(ticketPath+'/creatorphoto'));
+  await row.locator('[data-ticket-open]').first().click();
   await page.locator('[data-ticket-tabs]').waitFor();
   assert.equal(await page.locator('.service-desk-dialog img[src="x"]').count(), 0);
   const creator=page.locator('.service-desk-dialog .service-desk-person img.loaded');
@@ -101,6 +120,9 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
   await page.keyboard.press('Home');
   assert.equal(await tabs.first().getAttribute('aria-selected'), 'true');
   await layout.measure(page,'overview');
+  await checkTicketPreview(page,'App-VM-01','Virtual Machine');
+  assert.ok(await page.locator('[data-ticket-equipment]').isHidden());
+  assert.ok(await page.locator('[data-ticket-subtitle]').isHidden());
   for (const field of ['priority','category']) {
     const edit=page.locator('[data-ticket-edit-field="'+field+'"]');
     await edit.click();
@@ -113,12 +135,15 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
   await page.locator('[data-ticket-start="assign"]').click();
   const assign = page.locator('[data-ticket-form="assign"]');
   await assign.waitFor();
+  assert.ok(await page.locator('[data-ticket-equipment]').isVisible());
+  assert.ok(await page.locator('[data-ticket-subtitle]').isVisible());
   await layout.measure(page,'assign');
   assert.ok(await assign.locator('[type="submit"]').isDisabled());
   await assign.locator('[name="technicianId"]').selectOption({index: 1});
   await assign.locator('[type="submit"]').click();
   await page.getByRole('button', {name: 'Reassign Ticket', exact: true}).waitFor();
-  assert.match(await page.locator('[data-ticket-subtitle]').innerText(), /In Progress/);
+  assert.ok(await page.locator('[data-ticket-subtitle]').isHidden());
+  assert.match(await page.locator('[data-ticket-body]').innerText(), /In Progress/);
   // Updates are internal by default; original and new attachments are accessible.
   await page.locator('[data-ticket-tab="Updates"]').click();
   const original = page.getByRole('link', {name: 'original.txt', exact: true});
@@ -325,6 +350,7 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
     await report.click();
     await myTickets.locator('#service-desk-create-form [name="equipment"]').waitFor();
     assert.notEqual(await myTickets.locator('#service-desk-create-form [name="equipment"]').inputValue(),'');
+    await checkTicketPreview(myTickets,'Reception-PC','Workstation PC');
     await layout.measure(myTickets,'linked-equipment');
     await myTickets.getByRole('button',{name:'Cancel',exact:true}).click();
     await myTickets.locator('#modal-container').waitFor({state:'hidden'});
@@ -334,6 +360,11 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
     await myTickets.locator('[data-employee-ticket-create]').click();
     const create = myTickets.locator('#service-desk-create-form');
     await create.locator('[name="equipment"]').selectOption('0');
+    await checkTicketPreview(myTickets,'Reception-PC','Workstation PC');
+    await create.locator('[name="ticketKind"]').selectOption('general');
+    assert.equal(await create.locator('.ticket-device-preview').count(),0);
+    await create.locator('[name="ticketKind"]').selectOption('equipment');
+    await checkTicketPreview(myTickets,'Reception-PC','Workstation PC');
     await create.locator('[name="categoryId"]').selectOption({index: 1});
     await create.locator('[name="subject"]').fill('Fictional employee request');
     await create.locator('[name="description"]').fill('Employee ticket description');
@@ -346,6 +377,8 @@ async function checkServiceDesk({page, context, address, browser, errors}) {
     assert.equal(employeeResponse.status(), 201, await employeeResponse.text());
     const employeeTicket = await employeeResponse.json();
     await myTickets.locator('[data-ticket-rows] [data-ticket-open="' + employeeTicket.id + '"]').first().click();
+    await checkTicketPreview(myTickets,'Reception-PC','Workstation PC');
+    assert.match(await myTickets.locator('[data-ticket-body]').innerText(),/Equipment Type\s+Workstation PC/);
     await myTickets.locator('[data-ticket-reply]').click();
     const reply = myTickets.locator('[data-ticket-form="messages"]');
     await reply.locator('textarea').fill('Fictional employee reply');
@@ -429,14 +462,20 @@ async function checkAssetIdentification({page,context,address,browser,errors}){
     await personal.goto(address+'/account#my-tickets');
     await personal.locator('[data-ticket-rows] [data-ticket-open="'+ticket.id+'"]').first().click();
     await personal.getByText('Linked Equipment',{exact:true}).waitFor();
+    assert.match(await personal.locator('[data-ticket-body]').innerText(),/Equipment Type\s+Keyboard/);
+    assert.equal(await personal.locator('.ticket-device-preview').count(),0);
+    await personal.locator('[data-ticket-tab="Updates"]').click();
     assert.match(await personal.locator('[data-ticket-subtitle]').innerText(),/ — Keyboard · /);
     await page.evaluate(()=>switchTab('service-desk'));
     await page.locator('[data-ticket-rows] [data-ticket-open="'+ticket.id+'"]').first().click();
     const equipment=page.locator('[data-ticket-equipment]');
+    const panel=page.locator('.device-review-panel').filter({has:page.getByRole('heading',{name:'Equipment & Requester'})});
+    await panel.waitFor();
+    assert.ok(await equipment.isHidden());
+    assert.match(await panel.innerText(),/Equipment Type\s+Keyboard/);
+    await page.locator('[data-ticket-tab="Updates"]').click();
     await equipment.waitFor();
     assert.equal(await equipment.innerText(),'Device / Asset: '+item.name+' — Keyboard');
-    const panel=page.locator('.device-review-panel').filter({has:page.getByRole('heading',{name:'Equipment & Requester'})});
-    assert.match(await panel.innerText(),/Equipment Type\s+Keyboard/);
     // Unrecorded categories do not produce invented types or empty suffixes.
     const route='**/api/service-desk/it/tickets/'+ticket.id;
     await page.getByRole('button',{name:'Close Window',exact:true}).click();
@@ -446,9 +485,12 @@ async function checkAssetIdentification({page,context,address,browser,errors}){
       await r.fulfill({response,json:{...await response.json(),equipmentType:null}});
     });
     await page.locator('[data-ticket-rows] [data-ticket-open="'+ticket.id+'"]').first().click();
+    await panel.waitFor();
+    assert.ok(await equipment.isHidden());
+    assert.match(await panel.innerText(),/Equipment Type\s+Not Recorded/);
+    await page.locator('[data-ticket-tab="Updates"]').click();
     await equipment.waitFor();
     assert.equal(await equipment.innerText(),'Device / Asset: '+item.name);
-    assert.match(await panel.innerText(),/Equipment Type\s+Not Recorded/);
     await page.unroute(route);
     console.log('#502 assigned Asset name/category, quantity, both ticket audiences and missing-category fallback passed.');
   }finally{await employee.close();}

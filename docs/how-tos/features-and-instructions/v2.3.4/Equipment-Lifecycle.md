@@ -34,22 +34,22 @@ All four dates are optional. Enter a valid calendar date. Purchase Date and Orig
 
 1. Open **IT → Devices → Device Inventory** and open the relevant Device Details. You can also open the Device from a Lifecycle Dashboard result.
 2. Select **Hardware**. In **Hardware & Lifecycle**, find **Equipment Lifecycle**. Review the four dates and the **Calculated** or **Manual Override** label. A blank date is shown as **Not Recorded**.
-3. Choose **Edit Device**, select **Hardware**, and enter the dates you know. To record a warranty from supporting paperwork, type its expiry directly. To use the proposed 12-month date, review it and choose **Use Suggestion**. Changing Purchase Date leaves a recorded warranty in place.
+3. Choose **Edit Device**, select **General**, and enter the dates you know. To record a warranty from supporting paperwork, type its expiry directly. To use the proposed 12-month date, review it and choose **Use Suggestion**. Changing Purchase Date leaves a recorded warranty in place.
 4. Choose **Save Device**. If the application rejects a date, check the message and correct it before trying again. Use **Back To Details** or close the editor to leave without saving. If prompted, **Keep Editing** retains the draft or **Discard Changes** returns to the last saved values.
 
 **Example.** A supplier confirms that a laptop bought on 6 October 2026 has three years of cover. Enter the confirmed 6 October 2029 Warranty Expiry instead of accepting the 12-month suggestion. For a commissioned router with an unknown purchase date, enter the known Original In Service Date and leave Purchase Date blank.
 
 ### Set Or Remove A Manual Replacement Override
 
-1. As an Administrator with **Devices Edit**, open **Edit Device → Hardware → Equipment Lifecycle**.
+1. As an Administrator with **Devices Edit**, open **Edit Device → General → Equipment Lifecycle**.
 2. Enter the fixed **Planned Replacement Date**. Check the **Manual Replacement Override** indicator, then choose **Save Device**. Later changes to the date used in the calculation or to the Device Type's lifespan leave this fixed date in place.
 3. To return to normal calculation, reopen the same section and select **Use Calculated Date**. Review the proposed date or **Not Recorded**, then select **Save Device**. Cancelling and discarding the draft keeps the previous saved override.
 
 **Example.** A router covered by a contract will be replaced on 30 June 2030. Save that date as an override. If the contract plan changes, select **Use Calculated Date** and save to put the router back on the type lifespan schedule.
 
-![Workshop Laptop Hardware editor scrolled to Equipment Lifecycle, with purchase, first-service and warranty dates and an unsaved Manual Replacement Override.](../v2.3.2/screenshots/device-lifecycle-manual-replacement-override-desktop-light.png)
+![Equipment Lifecycle in the General tab of Edit Device.](screenshots/lifecycle-dates-in-general.png)
 
-*This separate Workshop Laptop draft overrides the replacement date to 05/11/2030. Choose **Use Calculated Date** to preview the calculated replacement date again, or leave without saving to discard the example. The current explanation describes the replacement date as entered rather than calculated.*
+*Check the purchase, first service and warranty dates before reviewing the replacement date.*
 
 ## Record First Service From Stock
 
@@ -64,9 +64,9 @@ Choose **Duplicate → Single Device** to open a new Device record with independ
 
 For example, AST-LAP-014 retains its original first-service date of 05/11/2026 after reissue. With a three-year Laptop lifespan, its replacement falls in 2029 rather than restarting at Sarah’s issue. The fictional purchase date is 03/11/2026 and warranty date is 15/12/2026.
 
-![Reissue Existing Device rejecting 24/12/2026 as a future first-service date for AST-LAP-016. Morgan Reed is selected.](../v2.3.3/screenshots/stock-first-service-future-rejected-lifecycle-off.png)
+![Reissue Existing Device in the IT Assets workspace.](screenshots/reissue-device-workspace.png)
 
-*This draft for Morgan was entered before 24 December 2026. That issue date was still in the future, so AST-LAP-016 stayed in stock. First-service checks apply with Equipment Lifecycle off.*
+*Select an eligible registered device and check its history before choosing a new recipient.*
 
 In the separate membership example, after a valid first issue of AST-LAP-016 to Priya on 27/11/2026 while Lifecycle is off, re-enable Lifecycle and check that **Original In Service Date** is 27/11/2026.
 
@@ -85,10 +85,6 @@ In the separate membership example, after a valid first issue of AST-LAP-016 to 
 | Later than the period or date is blank | No warning | No warning |
 
 With a 90-day warranty warning, a warranty expiring in exactly 90 days appears under **Warranty Expiring Soon**. One expiring in 91 days appears when it reaches the threshold. A zero-day replacement period shows replacements due today and still shows overdue dates. An old expired warranty can continue to appear for an in-use Device. Review the record and confirm its warranty before deciding what action to take.
-
-![Lifecycle Dashboard with two warranties expiring soon, one expired and two retired Devices listed for reference.](screenshots/lifecycle-retired.png)
-
-*With **Include Retired Devices** selected on 24 December 2026, the active warranties ending today and on day 90 count as expiring soon. Yesterday’s counts as expired. Day 91 falls outside the warning period. The retired AST-LAP-014 and Former Reception PC appear for reference and add nothing to the counters.*
 
 ## Enable And Configure Equipment Lifecycle
 
@@ -110,15 +106,15 @@ With a 90-day warranty warning, a warranty expiring in exactly 90 days appears u
 
 To turn off Lifecycle, return to the card, switch it off and confirm. The Lifecycle Settings entry, Equipment Lifecycle date controls and Dashboard tab are hidden until re-enabled. Settings and dates are retained. Authorised stock transactions continue to capture eligible first-service dates.
 
-![Lifecycle Settings with separate warranty and replacement warnings set to 90 days.](screenshots/lifecycle-warnings.png)
+![Optional Features and their controls in Settings & Data.](screenshots/settings-optional-features.png)
 
-*Set each warning period independently. Each Device type's lifespan is measured in years.*
+*Check the feature and its dependencies before confirming the change.*
 
 Access Control Controller, Drive Array, Environmental Sensor, IP Intercom, Media Converter, Modem, NVR, PoE Injector, Print Server, Tape Drive, VoIP Gateway and Wireless Bridge each start with a blank lifespan. For example, **NVR (Manually Added)** can retain three years while **NVR** has no lifespan set.
 
-![Lifecycle Settings showing separate lifespans for NVR and NVR (Manually Added).](screenshots/type-lifespans-1440-light.png)
+![Equipment lifecycle settings and their editable values.](screenshots/lifecycle-settings.png)
 
-*Leave a lifespan blank if the number of years is unknown. Choose Save Settings to apply changes or Cancel to leave them unchanged.*
+*Review the settings before applying them to the lifecycle views.*
 
 ## Archive Or Restore A Device Type
 

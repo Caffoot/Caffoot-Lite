@@ -71,6 +71,165 @@ class Batch1NetworkingTests(unittest.TestCase):
                              networking={'details':details, 'reviews':{}})
         return reconstruct_inventory(self.db)
 
+    def test_sparse_port_ownership_growth_retirement_and_legacy_protection(self):
+        from backend.port_inventory import effective_port, endpoint
+        record = dict(self.simple, typeDetails={'portCount': '8'})
+        def save(data, patch=None):
+            args = {} if patch is None else {'networking': {'details': {'portInventory': patch}, 'reviews': {}}}
+            self.reservations.save(self.db, self.actor, 'router', self.reserve(), data, **args)
+            state = reconstruct_inventory(self.db)
+            self.assertEqual(state['devices'][0]['primaryIp'], '192.0.2.20')
+            self.assertEqual(state['devices'][0]['wanConnections'], 'Historical uplink')
+            return active_records(state, 'devices')['router']['portInventory']
+        first = save(record, {'version': 1, 'overrides': {'network': {'2': {'portType': 'SFP+', 'maxSpeed': None}}}})
+        self.assertEqual(effective_port(first, 2), {'portType': 'SFP+', 'maxSpeed': None})
+        self.assertEqual(save(dict(record, notes='Unrelated')), first)
+        smaller = dict(record, typeDetails={'portCount': '4'})
+        with self.assertRaisesRegex(ValueError, 'numbered ports'):
+            save(smaller)
+        small = save(smaller, {'version': 1})
+        self.assertEqual(small['network']['retired'], [{'ordinal': 5, 'length': 4}])
+        grown = save(record, {'version': 1})
+        self.assertEqual(endpoint(grown['network'], 5), 9)
+        self.assertEqual(endpoint(grown['network'], 4), 4)
+        for bad in ({'version': 2}, {'version': True}, {'version': 1, 'history': []},
+                    {'version': 1, 'network': {'nextOrdinal': 1}}, {'version': 1, 'groups': []},
+                    {'version': 1, 'overrides': {'network': {'99': {'label': 'Bad'}}}}):
+            with self.assertRaises(ValueError):
+                save(record, bad)
+        reset = save(record, {'version': 1, 'overrides': {'network': {'2': {
+            'portType': {'reset': True}, 'maxSpeed': {'reset': True}}}}})
+        self.assertFalse(reset['network']['overrides'])
+        self.assertEqual(reset['network']['nextOrdinal'], 13)
+        copy_db = sqlite3.connect(':memory:')
+        self.addCleanup(copy_db.close)
+        self.db.backup(copy_db)
+        schema.initialise_database(copy_db)
+        self.assertEqual(active_records(reconstruct_inventory(copy_db), 'devices')['router']['portInventory'], reset)
+
+    def test_explicit_interface_mapping_conflict_and_wan_identity(self):
+        state = self.configure()
+        before = active_records(state, 'devices')['router']
+        record = dict(state['devices'][0], typeDetails={'portCount': '6'})
+        wan = before['networkInterfaces'][1]['id']
+        details = copy.deepcopy(before)
+        details['networkInterfaces'][1]['portType'] = 'RJ45'
+        def save():
+            self.reservations.save(self.db, self.actor, 'router', self.reserve(), record,
+                                   networking={'details': details, 'reviews': {}})
+            return active_records(reconstruct_inventory(self.db), 'devices')['router']
+        details = save()
+        patch = {'version': 1, 'overrides': {'network': {'3': {'portType': 'SFP'}}},
+                 'bindings': {wan: 3}}
+        details = dict(details, portInventory=patch)
+        with self.assertRaisesRegex(ValueError, 'interface and port'):
+            save()
+        details['networkInterfaces'][1]['portType'] = 'SFP'
+        with self.assertRaisesRegex(ValueError, 'interface and port'):
+            save()
+        patch['resolve'] = {wan: 'usePort'}
+        with self.assertRaisesRegex(ValueError, 'interface and port'):
+            save()
+
+        # Seed an already linked mismatch in this disposable database only.
+        patch.pop('resolve')
+        patch['overrides']['network']['3']['portType'] = 'RJ45'
+        linked = save()
+        linked['portInventory']['network']['overrides']['3']['portType'] = 'SFP'
+        linked['networkInterfaces'][1]['portType'] = 'RJ45'
+        self.db.execute('BEGIN')
+        write_advanced_inventory(self.db, 'devices', 'router', linked)
+        self.db.commit()
+        details = dict(before, portInventory={'version': 1})
+        with self.assertRaisesRegex(ValueError, 'interface and port'):
+            save()
+        details['portInventory']['resolve'] = {wan: 'usePort'}
+        saved = save()
+        inventory = saved['portInventory']
+        self.assertEqual(inventory['bindings'], {wan: 3})
+        self.assertEqual(inventory['history'][0]['previous'], {'portType': 'RJ45'})
+        self.assertEqual(inventory['history'][0]['actor'], self.actor)
+        self.assertEqual(saved['wanConnections'], before['wanConnections'])
+        self.assertEqual(saved['networkInterfaces'], before['networkInterfaces'])
+        self.assertEqual(inventory['groups'], {})
+        details = dict(saved, portInventory={'version': 1, 'bindings': {wan: 4}})
+        with self.assertRaisesRegex(ValueError, 'WAN connection'):
+            save()
+        details['portInventory'] = {'version': 1, 'bindings': {before['networkInterfaces'][0]['id']: 3}}
+        with self.assertRaisesRegex(ValueError, 'only one physical interface'):
+            save()
+        details['portInventory'] = {'version': 1, 'overrides': {'network': {'3': {'portType': 'RJ45'}}}}
+        with self.assertRaisesRegex(ValueError, 'Unmap'):
+            save()
+        from backend.interface_address_saves import prepare_interface_save
+        for section in ('Racks', 'IPAM'):
+            with self.assertRaises(PermissionError):
+                prepare_interface_save(self.db, self.actor, reconstruct_inventory(self.db), record, record,
+                                       {'details': details, 'reviews': {}}, section)
+        details.pop('portInventory')
+        self.assertEqual(save(), saved)
+
+    def test_combo_socket_has_one_capacity_and_a_compatible_binding(self):
+        from backend.port_inventory import apply_inventory
+        record = {'type': 'Firewall', 'model': '6100 MAX', 'manufacturer': 'Netgate',
+                  'typeDetails': {'portCount': 8}}
+        patch = {'version': 1, 'adopt': 'model', 'bindings': {'a': 1}}
+        def save():
+            result = {'networkInterfaces': [{'id': 'a', 'name': 'WAN', 'maxSpeed': '1000 Mbps'},
+                                            {'id': 'b', 'name': 'LAN'}]}
+            apply_inventory(record, {}, {'portInventory': patch}, result, {}, {'a': 'a', 'b': 'b'},
+                            self.actor, {}, True)
+            return result['portInventory']
+        self.assertEqual(save()['media'], {})
+        patch['bindings']['a'] = {'number': 1, 'medium': 'SFP+'}
+        with self.assertRaisesRegex(ValueError, 'shared socket'):
+            save()
+        patch['bindings']['a'] = {'number': 1, 'medium': 'SFP'}
+        self.assertEqual(save()['media'], {'a': 'SFP'})
+        patch['bindings']['b'] = {'number': 1, 'medium': 'RJ45'}
+        with self.assertRaisesRegex(ValueError, 'only one'):
+            save()
+
+    def test_distinct_power_namespaces_and_no_implied_cabling(self):
+        from backend.port_inventory import apply_inventory
+        record = {'type': '__caffoot_builtin_poe_injector__',
+                  'typeDetails': {'powerInputCount': 1, 'poeChannelCount': 8}}
+        result = {}
+        patch = {'version': 1, 'overrides': {
+            kind: {'1': {'label': kind}} for kind in ('network', 'powerOutput', 'powerInput')}}
+        apply_inventory(record, {}, {'portInventory': patch}, result, {}, {}, self.actor, {}, True)
+        inventory = result['portInventory']
+        for kind, count in [('network', 8), ('powerOutput', 8), ('powerInput', 1)]:
+            self.assertEqual(inventory[kind]['overrides'], {'1': {'label': kind}})
+            self.assertEqual(inventory[kind]['nextOrdinal'], count + 1)
+        self.assertFalse(inventory['bindings'])
+        self.assertEqual(set(result), {'portInventory'})
+
+    def test_adopted_model_and_unknown_reset_are_distinct(self):
+        from backend.port_inventory import effective_port
+        record = dict(self.simple, id='switch', name='Switch', type='Switch', manufacturer='Ubiquiti',
+                      model='USW-24-POE', typeDetails={'portCount': '26'}, primaryIp='')
+        def request(**fields):
+            return {'details': {'portInventory': {'version': 1, **fields}}, 'reviews': {}}
+        create_device(self.db, self.actor, record, networking=request(adopt='model'))
+        def inventory():
+            return active_records(reconstruct_inventory(self.db), 'devices')['switch']['portInventory']
+        self.assertEqual(effective_port(inventory(), 25), {'portType': 'SFP', 'maxSpeed': '1 Gb/s'})
+        original = inventory()
+        for value, expected in ((None, None), ('10 Gb/s', '10 Gb/s'), ('1 Gb/s', '1 Gb/s'),
+                                (None, None), ({'reset': True}, '1 Gb/s')):
+            self.reservations.save(self.db, self.actor, 'switch', self.reserve('switch'), record,
+                                   networking=request(overrides={'network': {'25': {'maxSpeed': value}}}))
+            self.assertEqual(effective_port(inventory(), 25)['maxSpeed'], expected)
+            overrides = {} if expected == '1 Gb/s' else {'25': {'maxSpeed': expected}}
+            self.assertEqual(inventory()['network']['overrides'], overrides)
+            self.assertEqual(inventory()['network']['allocated'], original['network']['allocated'])
+            self.assertEqual(inventory()['baseline'], original['baseline'])
+        for kind in ('Layer 3 Switch', 'Router', 'Firewall'):
+            with self.assertRaisesRegex(ValueError, 'ordinary new Switch'):
+                create_device(self.db, self.actor, dict(self.simple, type=kind, id='bad', name='bad',
+                              typeDetails={'portCount': '8'}, primaryIp=''), networking=request(adopt='copper'))
+
     def test_advanced_storage_requires_transaction_and_existing_inventory_identity(self):
         self.db.commit()
         before = list(self.db.iterdump())

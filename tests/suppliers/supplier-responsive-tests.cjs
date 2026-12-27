@@ -83,9 +83,21 @@ async function checkSupplierResponsive({page,context,address}){
     for(const bounds of geometry.header)assert.ok(bounds.left>=0&&bounds.right<=geometry.width,label+' header action '+JSON.stringify(bounds));
     for(const region of geometry.region)assert.ok(region.left>=0&&region.right<=geometry.width&&['auto','scroll'].includes(region.overflow),label+' local scroll '+JSON.stringify(region));
     for(const scroller of await root.locator('.device-table-scroll').all()){
-      const scroll=await scroller.evaluate(e=>{const max=e.scrollWidth-e.clientWidth;if(max>0){e.scrollLeft=max;const reached=e.scrollLeft;e.scrollLeft=0;return{max,reached,root:document.documentElement.scrollWidth,width:innerWidth};}return{max,reached:0,root:document.documentElement.scrollWidth,width:innerWidth};});
+      const scroll=await scroller.evaluate(e=>{
+        // The stable desktop scrollbar gutter is outside the document's layout box.
+        const root=document.documentElement;
+        const width=root.getBoundingClientRect().width;
+        const max=e.scrollWidth-e.clientWidth;
+        e.scrollLeft=max;
+        const reached=e.scrollLeft,during=root.scrollWidth;
+        e.scrollLeft=0;
+        return {max,reached,width,during,after:root.scrollWidth,pageX:window.scrollX};
+      });
       assert.ok(scroll.max<=0||scroll.reached>=scroll.max-1,label+' wide table actually scrolls locally');
-      assert.equal(scroll.root,scroll.width,label+' table scroll does not widen page');
+      assert.equal(geometry.root,scroll.width,label+' page fills the available layout width');
+      assert.equal(scroll.during,scroll.width,label+' table scroll does not widen page');
+      assert.equal(scroll.after,scroll.width,label+' reset preserves the page width');
+      assert.equal(scroll.pageX,0,label+' only the table moves');
     }
     if(checkHeader)for(const action of await root.locator('.section-page-header .record-page-actions button').all()){
       await action.scrollIntoViewIfNeeded();await focusByKeyboard(action);await assertAction(action,label+' header');

@@ -133,6 +133,7 @@ INTERFACE_FILES = {
     for path in INTERFACE_ROOT.rglob("*")
     if path.is_file() and (path.suffix in (".html", ".css", ".js")
                            or path == INTERFACE_ROOT / "installed-software-catalogue.json"
+                           or path == INTERFACE_ROOT / "device-model-facts.json"
                            or path == INTERFACE_ROOT / "device-type-profiles.json")
 }
 

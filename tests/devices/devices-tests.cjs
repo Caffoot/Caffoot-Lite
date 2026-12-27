@@ -109,13 +109,15 @@ async function checkWrappedDeviceTabs(page) {
           return {label:tab.textContent,width:b.width,height:b.height,top:b.top,
             fits:b.left>=bounds.left-1&&b.right<=bounds.right+1};
         });
-        const footer=el.closest('.device-editor-dialog').querySelector('.device-review-footer');
+        const shell=el.closest('.device-editor-dialog');
+        const footer=shell.querySelector('.device-review-footer');
         const f=footer.getBoundingClientRect();
-        return {tabs,rows:new Set(tabs.map(tab=>Math.round(tab.top))).size,
+        return {tabs,height:shell.offsetHeight,rows:new Set(tabs.map(tab=>Math.round(tab.top))).size,
           overflow:el.scrollWidth-el.clientWidth,documentOverflow:document.documentElement.scrollWidth-innerWidth,
           footerVisible:f.top>=0&&f.bottom<=innerHeight+1};
       });
       assert.deepEqual(geometry.tabs.map(tab=>tab.label),expected);
+      assert.equal(geometry.height,820,JSON.stringify({theme,width,geometry}));
       assert.ok(geometry.tabs.every(tab=>tab.fits),JSON.stringify({theme,width,geometry}));
       assert.ok(geometry.overflow<=1&&geometry.documentOverflow<=1&&geometry.footerVisible,JSON.stringify({theme,width,geometry}));
       if(width<=700)assert.ok(geometry.tabs.every(tab=>tab.height>=44),JSON.stringify({theme,width,geometry}));
@@ -164,13 +166,122 @@ async function checkNativeDevices({page}) {
   const mount = page.locator('#dev-mount-type');
   assert.equal(await mount.inputValue(), 'Desktop');
   assert.equal(await mount.locator('option[value="Wall Mounted"]').count(), 0);
+  if(await mount.evaluate(select=>getComputedStyle(select).appearance==='base-select')){
+    await mount.click();
+    assert.ok(await mount.evaluate(select=>select.matches(':open')));
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Escape');
+    assert.ok(await form.isVisible());
+    assert.equal(await mount.inputValue(),'Desktop');
+    assert.ok(await mount.evaluate(select=>!select.matches(':open')));
+  }
   await mount.selectOption('On A Desk');
   assert.equal(await mount.inputValue(), 'On A Desk');
   await mount.selectOption('Desktop');
   await page.locator('.device-editor-dialog [data-action="device-editor-back"]').click();
-  await checkResponsiveTabStrip(page,page.getByRole('tablist',{name:'Device detail sections'}),{wrap:true});
+  const details=page.getByRole('tablist',{name:'Device detail sections'});
+  await checkResponsiveTabStrip(page,details,{wrap:true});
+  for(const theme of ['light','dark']){
+    await page.evaluate(theme=>caffootSetTheme(theme),theme);
+    for(const width of [1440,390,320]){
+      await page.setViewportSize({width,height:width===1440?950:844});
+      const tabs=details.getByRole('tab');
+      assert.equal(await details.evaluate(el=>getComputedStyle(el).padding),'5px 18px 0px');
+      const last=await tabs.count()-1;
+      await tabs.first().focus();
+      for(const [key,index] of [['ArrowRight',1],['End',last],['ArrowRight',0],['ArrowLeft',last],['Home',0]]){
+        await page.keyboard.press(key);
+        const selected=tabs.nth(index);
+        assert.ok(await selected.evaluate(tab=>tab===document.activeElement && tab.tabIndex===0 &&
+          tab.getAttribute('aria-selected')==='true' && !document.getElementById(tab.getAttribute('aria-controls')).hidden),
+          [theme,width,key,index].join(' '));
+        assert.equal(await details.locator('[tabindex="0"]').count(),1);
+        assert.ok(await selected.evaluate(tab=>{
+          const style=getComputedStyle(tab);
+          return style.boxShadow.includes('inset') && style.boxShadow.includes('1px') && style.outlineStyle==='solid' &&
+            style.outlineOffset==='-5px' && style.borderBottomWidth==='0px';
+        }),'Show focus inside the thin selection line');
+        assert.equal(await page.locator('.device-details-panel:visible').count(),1);
+      }
+    }
+  }
+  await page.setViewportSize({width:1440,height:950});
+  await page.evaluate(()=>caffootSetTheme('light'));
   await page.getByRole('button', {name: 'Close device details', exact: true}).click();
   await page.locator('#modal-container').waitFor({state: 'hidden'});
+  await page.getByRole('tab',{name:'Device Inventory',exact:true}).click();
+  const opener=page.locator('.device-name[data-action="view-device"]').first();
+  await opener.press('Enter');
+  await details.waitFor();
+  await page.keyboard.press('Tab');
+  assert.ok(await details.getByRole('tab').first().evaluate(tab=>tab===document.activeElement));
+  await page.keyboard.press('End');
+  await page.keyboard.press('Escape');
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  assert.ok(await opener.evaluate(button=>button===document.activeElement));
+  await page.evaluate(()=>openDeviceModal());
+  await page.locator('#dev-type').selectOption('Desktop');
+  await page.locator('#device-form-tab-software').click();
+  const picker=page.locator('[data-review-picker="software"]');
+  const search=picker.locator('[data-review-search="software"]');
+  await page.selectOption('#platform-select',{label:'Windows'},{force:true});
+  await page.selectOption('#device-software-category',{label:'Security'},{force:true});
+  const options=picker.locator('.device-review-check-item:visible');
+  assert.ok(await options.count()>1);
+  await search.fill('Bitwarden');
+  assert.equal(await options.count(),1);
+  await search.fill('');
+  await page.selectOption('#device-software-category',{label:'All Categories'},{force:true});
+  assert.ok(await options.count()>10);
+  await page.evaluate(()=>{closeModal(true);openDeviceModal()});
+  await page.selectOption('#dev-category',{label:'Networking'},{force:true});
+  assert.ok(await page.locator('#dev-type option[value="NAS"]').evaluate(option=>option.hidden));
+  assert.ok(!await page.locator('#dev-type option[value="Switch"]').evaluate(option=>option.hidden));
+  await page.locator('#dev-type').selectOption('Switch');
+  await page.locator('#dev-mount-type').selectOption('Rack Mounted');
+  assert.ok(await page.locator('#device-form-panel-general #physical-model').isVisible());
+  await page.selectOption('#dev-manufacturer-select',{label:'Ubiquiti'},{force:true});
+  await page.selectOption('#dev-model-select',{label:'USW-24-POE'},{force:true});
+  const ports=page.locator('#device-detail-port-count');
+  assert.equal(await ports.inputValue(),'26');
+  const budget=page.locator('#device-detail-poe-budget');
+  assert.equal(await budget.inputValue(),'95');
+  assert.ok(await page.locator('.device-model-specifications a').count()>=1);
+  await page.locator('#device-form-tab-hardware').click();
+  await budget.fill('');
+  await general.click();
+  await page.selectOption('#dev-model-select',{label:'USW-16-POE'},{force:true});
+  assert.equal(await ports.inputValue(),'18');
+  assert.equal(await budget.inputValue(),'');
+  await page.selectOption('#dev-model-select',{label:'USW-Ultra'},{force:true});
+  assert.equal(await ports.inputValue(),'8');
+  assert.equal(await page.locator('.device-model-specifications button').count(),5);
+  await page.locator('.device-model-specifications summary').click();
+  await page.getByRole('button',{name:'60 W AC · 52 W',exact:true}).click();
+  assert.equal(await budget.inputValue(),'52');
+  await page.selectOption('#dev-model-select',{label:'USW-24-POE'},{force:true});
+  assert.equal(await budget.inputValue(),'52');
+  assert.equal(await ports.inputValue(),'26');
+  await page.locator('#device-form-tab-hardware').click();
+  await page.locator('.equipment-face svg[data-layout="Documented"] [data-endpoint="26"]').waitFor();
+  assert.equal(await page.locator('.equipment-face [data-art-connector="rj45"]').count(),24);
+  const first=page.locator('[data-endpoint="1"]');
+  await first.press('Space');
+  await first.press('Shift+ArrowRight');
+  assert.equal(await page.locator('[data-endpoint][aria-checked=true]').count(),2);
+  await page.keyboard.press('End');
+  assert.equal(await page.evaluate(()=>document.activeElement.dataset.endpoint),'26');
+  await ports.fill('7');
+  await page.waitForFunction(()=>document.querySelectorAll('[data-endpoint]').length===7);
+  assert.equal(await page.locator('.equipment-face svg').getAttribute('data-layout'),'Schematic');
+  await page.setViewportSize({width:320,height:844});
+  await page.locator('.equipment-preview.mobile').waitFor();
+  const hit=await first.locator('.hit').boundingBox();
+  assert.ok(Math.min(hit.width,hit.height)>=44);
+  await general.click();
+  await page.locator('.equipment-preview').waitFor({state:'detached'});
+  await page.evaluate(()=>closeModal(true));
+  await page.setViewportSize({width:1440,height:950});
 }
 
 // Check fresh defaults without modifying saved inventory or the user's deliberate selection.
@@ -220,7 +331,7 @@ async function checkPhysicalCatalogue({page}, capture=async()=>{}) {
   assert.doesNotMatch(await page.locator('#manufacturer-form').innerText(),/__caffoot_builtin_/);
   await page.evaluate(()=>{closeModal(true);openDeviceModal();});
   await page.locator('#dev-type').selectOption('Switch');
-  await page.locator('#device-form-tab-hardware').click();
+  assert.ok(await page.locator('#device-form-panel-general #physical-manufacturer').isVisible());
   await page.locator('#dev-manufacturer-select + .caffoot-select-host button').press('Enter');
   await page.getByRole('listbox').getByRole('option',{name:'MikroTik',exact:true}).press('Enter');
   const modelChoices=await page.locator('#dev-model-select option').allTextContents();
@@ -377,6 +488,20 @@ async function checkPhysicalCatalogue({page}, capture=async()=>{}) {
   assert.doesNotMatch(csv,/__caffoot_builtin/);
 }
 
+async function chooseOptionByKey(page,select,key){
+  await select.focus();
+  const picker=await select.evaluate(element=>getComputedStyle(element).appearance==='base-select');
+  if(picker){
+    await page.keyboard.press('Space');
+    assert.ok(await select.evaluate(element=>element.matches(':open')));
+  }
+  await page.keyboard.press(key);
+  if(picker){
+    await page.keyboard.press('Enter');
+    assert.ok(await select.evaluate(element=>!element.matches(':open')));
+  }
+}
+
 async function checkIpDevices({page}, capture=async()=>{}) {
   const form=page.locator('#device-editor-form');
   const type=form.locator('#dev-type'), placement=form.locator('#dev-mount-type');
@@ -419,8 +544,7 @@ async function checkIpDevices({page}, capture=async()=>{}) {
       assert.ok(await form.locator('#device-form-panel-general .device-editor-identity-fields #device-detail-camera-type').isVisible());
       assert.deepEqual(await values(camera),['','Bullet Camera','Dome Camera','Turret Camera','PTZ Camera']);
       assert.equal(await camera.locator('option:checked').innerText(),'Not Recorded');
-      await camera.focus();
-      await page.keyboard.press('End');
+      await chooseOptionByKey(page,camera,'End');
       assert.equal(await camera.inputValue(),'PTZ Camera');
       await type.selectOption('IP Phone');
       assert.equal(await camera.count(),0);
@@ -438,8 +562,7 @@ async function checkIpDevices({page}, capture=async()=>{}) {
       await subtype.selectOption('Mobile');
       assert.ok(await placement.isHidden());
     }else{
-      await placement.focus();
-      await page.keyboard.press('End');
+      await chooseOptionByKey(page,placement,'End');
     }
     assert.equal(await placement.inputValue(),phone?'Not Applicable':'Pole Mounted');
     await capture(page,phone?'phone-placement':'camera-placement',placement);
@@ -455,7 +578,7 @@ async function checkIpDevices({page}, capture=async()=>{}) {
       await page.keyboard.press('Enter');
       await page.keyboard.type('Battery');
       await page.keyboard.press('Enter');
-    }else await page.keyboard.press('ArrowDown');
+    }else await chooseOptionByKey(page,control,'ArrowDown');
     const selected=phone?'Battery':'PoE';
     assert.equal(await power.inputValue(),selected);
     await capture(page,phone?'phone-hardware':'camera-hardware',control);
@@ -1646,18 +1769,21 @@ async function checkServerQuickAddContrast({page}) {
   await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
 }
 
-// Measure from the whole catalogue action/help row, including wrapped help, to the specifications.
+// Catalogue actions and specifications are now on separate tabs. Measure both boundaries,
+// including wrapped catalogue help and any open quick-add panel.
 async function checkHardwareCatalogueBoundary(page, state) {
+  const previous=await page.locator('#device-editor-form').getAttribute('data-active-device-tab');
   const details=page.locator('#device-form-panel-hardware #details-section');
   for(const theme of ['light','dark']){
     await page.evaluate(value=>caffootSetTheme(value),theme);
     for(const width of [1440,390,320]){
       await page.setViewportSize({width,height:width<=700?844:950});
-      const result=await details.evaluate(section=>{
-        const row=section.previousElementSibling;
+      await page.locator('#device-form-tab-general').click();
+      const result=await page.locator('.device-equipment').evaluate(section=>{
+        const row=section.querySelector(':scope > .device-review-catalogue-actions');
         const button=row?.querySelector('[data-action="hardware-catalog-manage"]');
         const help=row?.querySelector('p');
-        const fields=section.querySelector('#device-detail-fields-panel > .device-review-form-grid');
+        const fields=[...section.children].filter(child=>child!==row&&child.getBoundingClientRect().height).at(-1);
         const bounds=element=>element?.getBoundingClientRect();
         const r=bounds(row), b=bounds(button), h=bounds(help), g=bounds(fields);
         const dialog=section.closest('.device-editor-dialog'),body=dialog.querySelector('.device-review-body');
@@ -1666,17 +1792,31 @@ async function checkHardwareCatalogueBoundary(page, state) {
         return {row:row?.matches('.device-review-catalogue-actions')===true,
           buttonAndHelpContained:contained(b)&&contained(h),
           fieldsVisible:!!(g&&g.width>0&&g.height>0),
-          gap:r&&g?g.top-r.bottom:null,
+          gap:r&&g?r.top-g.bottom:null,
           overflow:body.scrollWidth-body.clientWidth,
           documentOverflow:document.documentElement.scrollWidth-innerWidth,
           footerVisible:f.top>=0&&f.bottom<=innerHeight+1};
       });
+      await page.locator('#device-form-tab-hardware').click();
+      const hardware=await details.evaluate(section=>{
+        const heading=section.parentElement.querySelector(':scope > h3');
+        const fields=section.querySelector('#device-detail-fields-panel > .device-review-form-grid');
+        const dialog=section.closest('.device-editor-dialog'),body=dialog.querySelector('.device-review-body');
+        const footer=dialog.querySelector('.device-review-footer').getBoundingClientRect();
+        const g=fields.getBoundingClientRect();
+        return {visible:g.width>0&&g.height>0,gap:g.top-heading.getBoundingClientRect().bottom,
+          fits:body.scrollWidth<=body.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth+1&&
+            footer.top>=0&&footer.bottom<=innerHeight+1};
+      });
+      assert.ok(hardware.visible&&hardware.fits&&Math.abs(hardware.gap-(width<=700?12:16))<=0.5,
+        JSON.stringify({state,theme,width,hardware}));
       const diagnostic=JSON.stringify({state,theme,width,...result});
       assert.ok(result.row&&result.buttonAndHelpContained&&result.fieldsVisible,diagnostic);
       assert.ok(Number.isFinite(result.gap)&&Math.abs(result.gap-(width<=700?12:16))<=0.5,diagnostic);
       assert.ok(result.overflow<=1&&result.documentOverflow<=1&&result.footerVisible,diagnostic);
     }
   }
+  await page.locator('#device-form-tab-'+previous).click();
   await page.setViewportSize({width:1440,height:950});
   await page.evaluate(()=>caffootSetTheme('light'));
 }
@@ -1754,7 +1894,9 @@ async function checkServerSoftwareLayout(page, {hosting = false, virtual = false
     for(const width of [1440,1200,1199,1024,701,700,390]){
       await page.setViewportSize({width,height:950});
       const dialog = page.locator('.device-editor-dialog');
-      const expectedWidth = width<=700?width:Math.min(width-40,width>=1200?1320:1030);
+      // The stable scrollbar gutter is outside the available desktop layout.
+      const available = await page.evaluate(()=>document.documentElement.getBoundingClientRect().width);
+      const expectedWidth = width<=700?width:Math.min(available-40,width>=1200?1320:1030);
       if (virtual) assert.ok(await dialog.locator('#device-form-tab-hardware').isHidden(), 'VM Hardware tab must be hidden');
       for(const name of expectedTabs){
         const tab=dialog.getByRole('tab',{name,exact:true});
@@ -1833,12 +1975,12 @@ async function checkServerSoftwareQuickAdd(session) {
       ['#device-form-tab-'+panel+'[aria-selected="true"]']:{count:1},
       '.device-form-tabs [role="tab"]':{...(width<=700?{min:{height:44}}:{})},
       '.device-review-body':{count:1,bounded:true,css:{padding:width<=700?'15px':'22px 25px'}},
-      '.device-form-tabs':{count:1,css:{columnGap:width<=700?'8px':'19px'}},
+      '.device-form-tabs':{count:1,css:{columnGap:width<=700?'2px':'3px',flexWrap:'wrap'}},
       '.device-form-tabs [role="tab"]:not([hidden])':{css:{fontSize:'12px',fontWeight:'700'},readable:true},
-      '.device-review-footer button':{css:{fontSize:'12.5px',fontWeight:'750'}},
+      '.device-review-footer button':{css:{fontSize:'13px'}},
       '.device-review-footer':{count:1,css:{gap:'9px',flexShrink:'0',padding:width<=700?'12px 15px':'15px 24px',borderTopWidth:'1px'}},
-      '.device-review-footer [type="submit"]':{count:1,text:'Save Device',...(width<=700?{min:{height:44}}:{})},
-      '.device-review-footer [data-action="close-modal"]':{count:1,text:'Cancel',...(width<=700?{min:{height:44}}:{})},
+      '.device-review-footer [type="submit"]':{count:1,text:'Save Device',css:{fontWeight:'700'},...(width<=700?{min:{height:44}}:{})},
+      '.device-review-footer [data-action="close-modal"]':{count:1,text:'Cancel',css:{fontWeight:'750'},...(width<=700?{min:{height:44}}:{})},
       ...extra(width)
     })
   });
@@ -2366,7 +2508,7 @@ async function checkCatalogues({page}) {
     'software-invalid':softwareLayout({'#software-custom-error':{count:1,contrast:true},'[name="software-custom-type"]:focus':{count:1}}),
     service:catalogue('#server-service-name-input'),types:manager,locations:manager,
     rename:catalogue('#device-catalogue-rename-value',{},true),
-    inline:editorLayout('#review-new-manufacturer',{'#device-form-panel-hardware':{count:1}},true)
+    inline:editorLayout('#review-new-manufacturer',{'#device-form-panel-general':{count:1}},true)
   });
   const before = await state(page);
   await page.evaluate(() => {activeDeviceDetailsTab = 'manufacturers'; switchTab('devices'); openHardwareManufacturerManager();});
@@ -2501,7 +2643,7 @@ async function checkCatalogues({page}) {
   // Inline catalogue creation selects the new suggestion without saving the Device draft.
   await page.evaluate(() => duplicateDevice('visual-device-4'));
   await page.locator('#dev-name').fill('Unsaved duplicate');
-  await page.locator('#device-form-tab-hardware').click();
+  await page.locator('#device-form-tab-general').click();
   await page.evaluate(() => openInlineDeviceQuickAdd('manufacturer'));
   await page.locator('#toast.opacity-0').waitFor({state:'attached'});
   const previousToast = await page.locator('#toast-message').textContent();

@@ -4,12 +4,30 @@
 
 ## Changes
 
+- [UK dates](../../how-tos/features-and-instructions/v2.3.4/README.md#uk-date-entry-and-calendar-controls) now appear consistently on equipment returns, existing issues, stock reports and the Audit Trail. Department history keeps each stock movement on its recorded day in every time zone. Audit event times remain in UTC and exports retain their original values.
+
+- [Ticket lists](../../how-tos/features-and-instructions/v2.3.4/Service-Desk-Tickets.md#find-tickets-in-the-it-queue) show who created each ticket beside its number. Open Overview to check the requester. A small Device preview helps you check which item you are reporting when you select it and when you return to the ticket.
+
+- The [stock receipt](../../how-tos/features-and-instructions/v2.3.4/IT-Assets-Stock-Intake.md#record-the-first-receipt), readiness, preparation and correction forms align with their summaries. [Staff actions](../../how-tos/features-and-instructions/v2.3.4/Staff-Members.md#find-a-staff-member) sit together where space permits. Workspace cards reflow as the available width changes.
+
+- [Edit numbered network ports](../../how-tos/features-and-instructions/v2.3.4/Devices.md#edit-numbered-ports) and share a physical specification with named interfaces. [Record a WAN](../../how-tos/features-and-instructions/v2.3.4/Devices.md#record-a-wan-connection) using a known interface, port or locally documented service.
+
+- [Schema 39](../../technical-details/Database.md#numbered-device-ports--schema-39) protects stable Device port identities. Existing quantities and historical details remain unchanged on upgrade.
+
+- The [Device editor](../../how-tos/features-and-instructions/v2.3.4/Devices.md#read-the-equipment-drawing) groups the equipment identity and placement on General. Edit existing lifecycle dates there too.
+
+- [Device and software categories and offline model specifications](../../how-tos/features-and-instructions/v2.3.4/Devices.md#check-model-specifications-offline) help narrow the available choices. Simple RAID lists include RAID 50 and RAID 60.
+
+- [Equipment drawings](../../how-tos/features-and-instructions/v2.3.4/Devices.md#read-the-equipment-drawing) show compatible enclosures and recorded quantities. Select numbered sockets on Hardware. If a connector change conflicts with the documented layout, review it before choosing **Use Schematic**. Cancel keeps the draft intact. Restoring a documented value removes that individual override.
+
+- [Device Details](../../how-tos/features-and-instructions/v2.3.4/Devices.md#view-an-existing-device) supports the Left and Right arrows, Home and End. A separate focus outline helps you follow the keyboard across the available tabs. The Device editor keeps the tabs and actions in place as you scroll.
+
 - [Offline Device suggestions](../../how-tos/features-and-instructions/v2.3.4/Devices.md#server-software-and-firmware) cover more models, platforms and applications. Choose from 25 independent Server Services. Existing local names, archived choices and saved selections take precedence.
 
 - New [Device placements](../../how-tos/features-and-instructions/v2.3.4/Devices.md#device-types-and-placement-defaults) start at Unknown where applicable. Handheld scanners keep Location without a placement question. Portable document scanners and Cellular modems can explicitly use Not Applicable. Earlier installations and classifications remain available.
 - [Physical hardware](../../how-tos/features-and-instructions/v2.3.4/Devices.md#record-additional-physical-hardware-specifications) distinguishes unknown UPS port answers from No, validates whole quantities and retains decimal ratings. Printers and scanners can record direct connections. Every available VM purpose can open its linked physical host.
 - [Network hardware](../../how-tos/features-and-instructions/v2.3.4/Devices.md#record-port-groups) adds eligible Port Groups, power input and optional PoE budgets. An explicitly Unmanaged Switch no longer prompts for a missing address. A known Ethernet group cannot exceed the Ethernet total. You can still correct existing groups on other physical equipment without assigning an address.
-- NAS records bays and installed drives separately, including empty units, with JBOD and Synology Hybrid RAID choices. [Storage Ports](../../how-tos/features-and-instructions/v2.3.4/Devices.md#record-storage-ports) can describe different controllers under one Drive Array protocol. Standalone Tape Drives and Tape Libraries can record iSCSI alongside Fibre Channel, SAS and Other. Port counts cover the whole tape unit. Recording iSCSI leaves network interfaces and addresses unchanged. Storage checkboxes stay beside their labels when editing. Selected checkboxes are easier to see in Light Mode on General and Hardware.
+- NAS records bays and installed drives separately, including empty units, with RAID 50, RAID 60, JBOD and Synology Hybrid RAID choices. [Storage Ports](../../how-tos/features-and-instructions/v2.3.4/Devices.md#record-storage-ports) can describe different controllers under one Drive Array protocol. Standalone Tape Drives and Tape Libraries can record iSCSI alongside Fibre Channel, SAS and Other. Port counts cover the whole tape unit. Recording iSCSI leaves network interfaces and addresses unchanged. Storage checkboxes stay beside their labels when editing. Selected checkboxes are easier to see in Light Mode on General and Hardware.
 
 - [Record twelve more physical Device Types](../../how-tos/features-and-instructions/v2.3.4/Devices.md#record-physical-equipment), including NVR and Drive Array. Choose Printer and Scanner classifications on General, including Handheld scanners. Older matching names appear separately with **(Manually Added)**.
 - [Manage Device Types](../../how-tos/features-and-instructions/v2.3.4/Devices.md#manage-device-types-and-locations) protects all built-ins against rename and deletion. Archive ordinary physical types to hide them from new selections. Existing names, availability and lifespans are retained.

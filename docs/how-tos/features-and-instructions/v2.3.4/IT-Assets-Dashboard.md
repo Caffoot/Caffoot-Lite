@@ -6,9 +6,9 @@ You need a laptop for a new starter. One is in stock. Is it ready to issue? Open
 
 Opening the dashboard leaves stock unchanged. Follow its links to receive, issue, prepare or write off equipment. If the figures do not load, [recover the dashboard](#recover-from-a-failed-load) before treating a missing figure as zero.
 
-![IT Assets Overview with Last 90 Days selected, 45 units held, eight issued and one item below minimum.](screenshots/stock-ninety-days.png)
+![IT Assets Overview with the stock totals and movement tabs.](../../../development-handovers/evidence/v2.3.4-forms/it-assets-1440.png)
 
-*After Sarah returns the damaged laptop, IT has one other laptop and two mice Ready. On 24 December, IT receives 50 USB keyboards and issues all eight checked units. That leaves 45 held, including 42 keyboards awaiting checks.*
+*Check how many units are ready to issue before committing stock to a request.*
 
 ## Before You Start
 
@@ -58,31 +58,19 @@ With the required Devices access:
 
 1. Choose a current-state card or category row to open the corresponding filtered stock or current-assignment view. Check the **Dashboard selection** description for the category and the selected stock state before acting on the results.
 2. Choose **View Stock** under an awaiting-checks attention item to inspect the equipment needing work.
-3. Choose **View Movement History** under **Stock Movements**, or the **Written Off** card, to inspect permitted history for the selected period.
+3. Choose **View Movement History** under **Stock Movements**, or the **Written Off** card, to inspect permitted history for the selected period. Match the start and end dates (DD/MM/YYYY) above the history to the range on **Overview**. The chart shows day and month. The accompanying table gives the full dates.
 4. In **Recent Activity**, choose **View Movement** for the exact entry.
 5. Read the selection explanation above the destination table. Choose **Clear Dashboard Filters** to return that table to its full existing view. The Overview's own category/period selectors remain separate controls.
 
 **Held Stock Classification**, when permitted, distinguishes **Unregistered Quantity Stock**, **Registered Canonical Devices** and **Individually Tracked IT Assets**. These categories describe how your held equipment is recorded, not extra stock. If you register one of ten desktops, it moves into the registered category but **Physically Held** stays at ten. If you then issue it, **Physically Held** drops to nine. A stock item total can already include its registered units, so do not add the separate Device rows to that total.
 
-![Held Stock Classification, Attention Required and the Stock Movements chart for the last 90 days.](screenshots/stock-movements.png)
+![Overview with six units held, four ready to issue and two awaiting checks.](screenshots/stock-status-overview.png)
 
-*After the eight keyboards leave stock, no keyboards are Ready. The warning still counts one item. Choose View Movement History to check the entries behind the chart.*
-
-![Recent Activity showing six entries with View Movement actions.](screenshots/stock-recent-activity.png)
-
-*The 24 December receipt and issue follow Sarah’s November issue, return and write-off. Choose View Movement beside a row to inspect the entry.*
+*The held total includes the units still awaiting checks. This separate example uses six mice.*
 
 ### Empty Selections And Saving
 
 **No stock categories recorded.**, **No equipment is physically held.** and **No Data For This Selection** describe different parts of the report. **No items below minimum or awaiting checks in this selection.** means no attention rows for that selection; it does not certify that every physical item has been inspected. Use All Categories and both permitted reporting periods when investigating missing activity. The category/period selectors refresh reporting; there is no reporting Save or Cancel and they make no stock changes. A failed load is not a zero-stock result.
-
-![IT Assets Overview before the first receipt, with zero balances and empty charts.](screenshots/stock-empty-overview.png)
-
-*This separate installation has no stock yet. Check the category and reporting period before investigating a missing delivery.*
-
-![Empty attention list, movement report and Recent Activity before the first receipt.](screenshots/stock-empty-activity.png)
-
-*Check Movement History before entering a delivery again.*
 
 ## Configure An Optional Minimum Stock Level
 
@@ -108,17 +96,13 @@ A warning offers **View / Update** for an editor or **View Details** for a read-
 
 In this dashboard example, Manufacturer shows **Not Recorded** for the USB keyboards received on 24 December. The Aster keyboards issued to Training Operations on 21 December belong to a separate example.
 
-![USB Keyboard details with 50 held, eight ready and a minimum stock level of ten.](screenshots/keyboard-minimum.png)
+![Stock Inventory with the held, ready and awaiting balances for an optical mouse.](screenshots/stock-quantity-balances.png)
 
-*Before the issue, eight of the 50 USB keyboards are Ready. Eight is below the minimum of ten, so the item already qualifies for Low Stock.*
+*Compare the item’s ready quantity with the physical total before issuing equipment.*
 
-![USB Keyboard read-only details with 50 held and eight Ready, followed by the separate written-off AST-LAP-014 row.](screenshots/keyboard-read-only.png)
+![Stock Inventory in the IT Assets workspace.](screenshots/stock-inventory-list.png)
 
-*The reader sees the same 50 keyboards and eight Ready before issue. The separate laptop row shows one written off. It contributes nothing to the keyboard balance.*
-
-![Stock Inventory filtered to the low-stock keyboard and showing Clear Dashboard Filters.](screenshots/keyboard-filter.png)
-
-*The low-stock filter shows only the keyboards. Before issue the totals above include one laptop and two mice, giving 53 held and 11 Ready. Choose Clear Dashboard Filters to restore the list.*
+*Check the recorded stock and readiness before choosing an action.*
 
 ## Permissions, Complete Totals And Privacy
 
@@ -128,18 +112,6 @@ You can see those totals without seeing individual Device names or histories, a 
 
 Read-only access offers no stock-changing controls. Changing a feature switch or permission does not erase records; subsequent requests apply the current access rules. **My Equipment** remains a separate safe personal/shared view, not access to organisation-wide stock reporting.
 
-![IT Assets Read without Devices Read showing all 45 held units and eight issued over the same selection.](screenshots/stock-restricted-totals.png)
-
-*After the issue, the IT Assets reader sees the same 45 held, three Ready and eight issued as the editor. All 42 remaining keyboards need checks.*
-
-![Restricted Held Stock Classification, a Low Stock warning with View Details and the Stock Movements chart.](screenshots/stock-restricted-classification.png)
-
-*The reader can open the keyboard warning but cannot see Held Stock Classification. The 90-day chart includes the same stock movements.*
-
-![Recent Activity showing six entries available to an IT Assets-only viewer.](screenshots/stock-restricted-activity.png)
-
-*This reader can inspect the keyboard and mouse movements. The Device movements stay private. The overall balances and chart still include them.*
-
 ## Recover From A Failed Load
 
 If stock or its report cannot be read when you first open IT Assets, **Stock Could Not Be Loaded** appears beneath the Stock tabs instead of the figures or forms. It does not mean you have no equipment. The application waits for you to retry; changing tabs or returning to IT Assets does not start another read while this initial error remains.
@@ -147,12 +119,6 @@ If stock or its report cannot be read when you first open IT Assets, **Stock Cou
 1. Read the message. Check your connection and, if access is mentioned, your sign-in and IT Assets permissions.
 2. Choose **Reload Stock**, immediately below the message.
 3. Wait for the selected tab's figures or form to appear. If the read fails again, the message and **Reload Stock** remain available. Retry when the problem has been resolved.
-
-![IT Assets Overview showing Stock Could Not Be Loaded and Reload Stock beneath the tabs, with no stock figures displayed.](screenshots/stock-initial-load-recovery-desktop-light.png)
-
-*When the stock records cannot be loaded, choose Reload Stock beneath the message to try again. No stock movement is recorded by reloading.*
-
-<!-- Screenshot provenance: application revision aa1f29198999c01f59e96dc4f7daed2b9189eb2e, isolated fictional inventory, Chromium 151.0.7922.34, 1440 × 950 desktop Light Mode, 24 December 2026. A controlled interruption of the initial Stock read produced the actual error and recovery control. -->
 
 A successfully loaded empty selection has ordinary zero figures or an empty-record message. A failed initial read has neither. If an already loaded view cannot refresh, the previous figures may remain visible. Choose **Reload Stock** beneath the error and wait for the current selected tab to refresh before relying on those figures. If the read fails again, you can retry from the same control. If you have just attempted to save a receipt or movement, check its history before submitting it again. Reloading reads data; it does not record or repeat a stock movement.
 

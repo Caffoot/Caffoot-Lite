@@ -31,9 +31,9 @@ On a narrow screen, scroll sideways within a table to reach columns and actions 
 
 An archived supplier is still searchable. Retired categories remain visible on suppliers that already use them. Use **All Categories** to find a record whose only category is archived.
 
-![Supplier Directory with search, category filters and main office towns.](../../../development-handovers/evidence/stage-6-6-batch-3/screenshots/supplier-directory-light-1440.png)
+![Supplier Directory with Northlight Equipment listed.](screenshots/supplier-directory.png)
 
-*Search companies and filter their recorded categories before adding a Supplier.*
+*Search for an existing supplier before creating a new one.*
 
 If the Supplier Directory or Supplier Details cannot load, select **Try Again** beneath the error. The same directory or company details return when the read succeeds. If access is unavailable, check the Suppliers feature and permissions before retrying. A failed read does not indicate an empty directory.
 
@@ -60,13 +60,13 @@ On **Add Supplier**, choose **Main Office** or **Company-wide** under **Contact 
 
 **No Suppliers Match These Filters**, **No Contacts Match These Filters** and **No Notes Match Your Filter** refer to the current list/filter. Clear the relevant filter and check retained archived records before creating another company or person. A company with no recorded contacts can still be a valid Supplier.
 
-![Add Supplier with a fictional company name, optional address fields and Add Contact. Town / City, Postcode and Country share a desktop row.](../v2.3.2/screenshots/add-supplier-details-and-actions-desktop-light.png)
+![Add Supplier with the name, website and description fields.](screenshots/add-supplier.png)
 
-*Northlight Equipment has its Main Office in York. It is a different company from Northlight Technology Ltd. A name is enough to save. For this example, add a description and choose Add Contact to enter Jo Patel before saving.*
+*Begin with the supplier name. You can add more information later.*
 
-![Northlight Equipment Overview showing 12 Training Lane, York, YO1 1AA, one location and one contact.](screenshots/northlight-equipment-overview.png)
+![Supplier Overview for Northlight Equipment.](screenshots/supplier-overview.png)
 
-*Check the saved description and Company Address on Overview. The address comes from the Main Office in York.*
+*Use the supplier tabs to check the details and related records.*
 
 ## Manage Supplier Categories
 
@@ -82,14 +82,6 @@ In the category table, scroll sideways to reach the actions if needed. When you 
 
 Initial categories include Hardware, Software, Licensing, Networking, Telecommunications, Office Supplies, Professional Services and Other. A rename or archive is retained when the feature is switched off and back on.
 
-![Manage Supplier Categories showing Hardware, Software and other company categories with management actions.](../v2.2/screenshots/batch-7c/supplier-categories.png)
-
-*Supplier company categories have their own Archive and Reactivate controls. This catalogue is independent of Issue Categories and company lifecycle actions.*
-
-![Narrow dark Manage Supplier Categories dialogue with keyboard focus visible around Archive and both Rename and Reactivate reachable in the scrolled Actions column.](screenshots/supplier-categories-focused-action-narrow-dark.png)
-
-*On a narrow screen, the Actions column scrolls into view when you reach it with the keyboard. Scroll the table back to read the category names.*
-
 ## Manage Locations And The Company Address
 
 1. Open **Locations** on Supplier Details. The location marked **Primary Address** supplies the address shown on Overview.
@@ -98,15 +90,11 @@ Initial categories include Hardware, Software, Licensing, Networking, Telecommun
 4. If the company moves its main office to another recorded active location, choose **Make Main Office** on that location and confirm. The old location and its contact assignments remain. The new one supplies the company address.
 5. Review **Contacts At This Location**. The list includes company-wide people and people explicitly assigned to this location. Use a contact's name or **View** to open the same Contact Details record used elsewhere.
 
-![Add Location with Training Office and a fictional Leeds address in the shared address layout.](../v2.3.2/screenshots/supplier-add-location-desktop-light.png)
+![Add Location for Northlight Equipment.](screenshots/supplier-location.png)
 
-*Choose Add Location to add Training Office in Leeds as a second location. The Main Office and Company Address stay in York.*
+*Use a distinct name for each site.*
 
 The current primary location is protected from individual permanent deletion. A location with contacts linked directly to it is also protected. See [Archive, Reactivate Or Delete](#archive-reactivate-or-delete).
-
-![Northlight’s Main Office and Leeds Branch with Jo Patel listed at both locations.](screenshots/supplier-locations.png)
-
-*Northlight Technology Ltd has its Main Office in London and a branch in Leeds. Jo Patel already appears at both because the contact is company-wide. The Main Office has protected deletion rules.*
 
 ## Manage Contacts
 
@@ -119,9 +107,9 @@ The current primary location is protected from individual permanent deletion. A 
 
 **Example.** After you save Kim’s Leeds contact, you can extend it to both offices. Open Kim’s Contact Details, choose **Edit Contact**, select both Main Office and Leeds Branch, and save. Each location lists Kim once. A note on Kim’s record is available wherever you open that Contact.
 
-![Add Contact form for Kim Cooper with Leeds Branch selected.](../v2.2/screenshots/batch-7c/supplier-contact.png)
+![Add Contact for Northlight Equipment.](screenshots/supplier-contact.png)
 
-*Kim’s first draft selects only Leeds Branch. To cover all locations automatically, use Company-Wide Contact instead.*
+*Check the name, job title and contact details before saving.*
 
 ## Record, Correct Or Delete Notes
 
@@ -135,13 +123,9 @@ A Supplier Note belongs to the company. A Contact Note belongs to one contact. E
 
 Only put work-related information in notes. Keep passwords, tokens, sensitive personal material and payment details in your approved systems. Suppliers Read includes access to the contact details and notes stored in this section.
 
-![Add Contact Note for Jo Patel, with a fictional delivery note and Cancel and Save Note buttons.](../v2.3.2/screenshots/supplier-contact-note.png)
+![Add Supplier Note for Northlight Equipment.](screenshots/supplier-note.png)
 
-*This draft records a Tuesday delivery call with Jo at Northlight Equipment. Save the note against the contact who took part.*
-
-![Northlight Notes showing company and Jo Patel notes, author labels and owner filter.](../v2.2/screenshots/batch-7c/supplier-notes.png)
-
-*The saved DEMO-104 notes belong to Northlight Technology Ltd and its contact Jo. The owner and author stay visible. Supplier Note history protects the company from deletion. Archive retains it.*
+*Use a note for information that does not require an issue to be tracked.*
 
 ## Archive, Reactivate Or Delete
 
@@ -155,13 +139,9 @@ Check the record and its links before confirming. With Suppliers Read you can vi
 
 Records with linked supply history have stronger permanent retention. Any cross-section **Disable** or **Re-enable** action requires a verified administrator and confirmation of the named affected sections. Equipment editors can confirm Supplier links on Devices and stock receipts. Existing free-text receipt names stay as originally recorded. For explicit assignments, the Supplier Equipment total and historical corrections, see [Equipment Supplier Integration](Equipment-Supplier-Integration.md).
 
-![Archive Supplier confirmation for Northlight Equipment, with Cancel and Archive Supplier.](../v2.3.2/screenshots/supplier-archive-confirmation.png)
+![Archive Supplier confirmation for Northlight Equipment.](screenshots/archive-supplier-review.png)
 
-*This confirmation concerns Northlight Equipment. Archiving keeps its history and relationships. Cancel leaves the Supplier unchanged.*
-
-![Disable Supplier confirmation naming Northlight, affected sections and retained associations and supply history.](../v2.2/screenshots/batch-7c/supplier-disable-impact.png)
-
-*Here an administrator reviews disabling Northlight Technology Ltd, which has supply history. Check the affected sections and retained records. No change has been confirmed.*
+*Check the name before confirming. Existing history and relationships are retained.*
 
 ## Troubleshooting And Related Tasks
 

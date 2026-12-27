@@ -16,24 +16,24 @@ Devices Read lets a colleague see the recorded Supplier name on Device Details w
 ## Record A Supplier On One Device
 
 1. Open **IT → Devices → Device Inventory**. Select **Add Device**, or open a Device and select **Edit Device**.
-2. In the opening **Device Identity** card, find **Supplier (Optional)**. Enter part of a company name. Select an available result with the pointer, or use the arrow keys and press **Enter** to confirm the highlighted company.
+2. On **General**, find **Supplier (Optional)** under **Equipment** for a physical device or **Device Identity** for a virtual machine. Enter part of a company name. Select an available result with the pointer, or use the arrow keys and press **Enter** to confirm the highlighted company.
 3. If the company is unlisted, type its name and leave the field without selecting a result. Caffoot Lite saves that text with the Device. A typed name that exactly matches a company is also text until you explicitly select the result.
 4. Complete the other Device fields as normal. Select **Save Device** to save. Open Device Details to check the recorded name. If you have Suppliers Read and the Device has a confirmed company association, **View Supplier** opens that company.
 5. Choose **Cancel** when adding a Device or **Back To Details** when editing. You can also use the close button or press **Escape**. If the choice list is open, the first Escape closes the list. When asked about unsaved changes, select **Keep Editing** to return to the form or **Discard Changes** to drop the draft.
 
 **Example.** Create Meeting Room Laptop, set its Manufacturer to Dell and select Northlight Technology Ltd as Supplier. If you duplicate the laptop to record another unit, check the blank Supplier field and record its own purchase information if known.
 
-Manufacturer and Model remain on the Hardware tab.
+For a physical device, check **Manufacturer**, **Model** and **Serial Number** together under **General → Equipment**.
 
 If an existing company is unavailable for new selections, the saved Device can still show its linked name. Leave the field alone to retain it. To correct it, select another available company, enter the correct text or clear the field, then save. When Suppliers is switched off, the field and associated display are hidden. Saving an unrelated Device edit retains the existing Supplier data, which becomes visible again when the feature is re-enabled.
 
-![Add Device showing Location and the minimal Northlight Supplier suggestion for a Device editor without Supplier directory access.](../v2.3.2/screenshots/device-supplier-chooser-without-directory-access-desktop-light.png)
+![Add New Device with the Supplier field in the Equipment section of General.](screenshots/device-supplier-choice.png)
 
-*This Devices/IT Assets editor has no Suppliers Read. It can choose the minimal company identity; typing alone is not a link to the Supplier record. The Device draft is discarded.*
+*Choose the matching company to save a confirmed link. A typed name alone is plain text.*
 
 ## Add A Company From An Equipment Form
 
-1. With Suppliers Edit, choose **+ Add Supplier** alongside the Supplier field in Device Identity or Receipt Details.
+1. With Suppliers Edit, choose **+ Add Supplier** beside the supplier field on **General** or in **Receipt Details**.
 2. Enter the company name and any available company details, Main Office address, categories and contacts in the full Add Supplier form. Follow [Add And Correct A Supplier](Supplier-Management.md#add-and-correct-a-supplier) for help with its fields.
 3. Select **Add Supplier**. The equipment form returns with all its entries and the newly saved company selected. Finish and save the equipment form to record the association.
 4. Choose **Cancel**, close or press **Escape** to abandon company creation. If prompted, choose **Keep Editing** or **Discard Changes**. Discard returns you to the equipment form with its previous input intact. If company creation already succeeded, discarding the equipment form leaves that company in the directory.
@@ -49,15 +49,15 @@ If **+ Add Supplier** is missing but company choices are available, ask a collea
 
 **Example.** Receive 50 USB keyboards from Northlight Technology Ltd. If Dockland Equipment Ltd later delivers 25 identical keyboards, use **Receive More Of An Existing Item** and choose Dockland for the second receipt. Each supplier belongs to its own delivery. Both receipts can add to the same pooled stock item.
 
-![Receive More Of An Existing Item with 25 USB keyboards from Dockland Equipment Ltd.](screenshots/dockland-delivery.png)
+![Receive Stock with the option to add to an existing item.](screenshots/receive-existing-stock.png)
 
-*Dockland supplied this second delivery. All 25 keyboards will await checks if you record the receipt as shown.*
+*Check the existing item before adding the new receipt.*
 
 With Suppliers switched off, **Supplier (Optional)** still accepts text on the receiving form. Existing confirmed associations and original receipt facts are retained. If a chosen company becomes unavailable before saving, review the error and select another available company or record text. **Issue Equipment** and **Get From Stock** continue to use their existing stock workflows without a Supplier selection. No receipt is inferred for the unit being issued or registered.
 
-![Receipt History showing two Aster Travel 14 laptops received from Northlight Technology Ltd by sam.taylor on 03/11/2026, both Ready.](screenshots/aster-receipt.png)
+![Receipt History in IT Assets.](screenshots/stock-receipt-history.png)
 
-*Sam received two Aster Travel 14 laptops from Northlight Technology Ltd on 3 November. Both passed the checks. This is the first receipt, before Sam records the mice.*
+*Use the delivery details to identify the receipt you need.*
 
 ## Assign A Supplier To Existing Devices
 
@@ -69,19 +69,11 @@ An administrator needs Devices Edit with Devices and Suppliers enabled. An ordin
 4. Select **Confirm Assignment** to apply the same Supplier to the selected Devices. Open Device Details to check a result. This action preserves their other fields and records who made the changes.
 5. Select **Cancel** or close the dialogue to leave the saved Devices unchanged. If any selected Device was removed, changed or is reserved for editing, the assignment is rejected for the entire selection. Refresh Device Inventory, wait for the other edit to finish if needed, and select the records again.
 
-![Device Inventory showing two selected rows and Assign Supplier beside the sort control.](../v2.3.3/screenshots/device-inventory-bulk-assign-supplier.png)
-
-*Select the Devices, then choose Assign Supplier to review the assignment before saving.*
-
 **Example.** You find a purchase order listing two independently purchased laptops from Northlight Technology Ltd. Search for the two Device Names, select the matching records and confirm the same Supplier. If you change the search before choosing **Assign Supplier**, check the selection again.
 
-![Assign Supplier confirmation for two selected Devices with Northlight explicitly selected.](../v2.2/screenshots/batch-7c/bulk-device-supplier.png)
+![Assign Supplier for one selected device.](screenshots/assign-supplier-review.png)
 
-*The administrator is confirming links on two original Devices. This proposal does not change custody, stock or configuration.*
-
-![Assign Supplier dialog showing selected Device missing, changed or reserved rejection.](../v2.2/screenshots/batch-7c/bulk-device-supplier-rejected.png)
-
-*A real edit reservation on one selected Device rejects the entire proposed Supplier assignment. Neither Device receives a partial link.*
+*Check the selection count and the supplier before confirming.*
 
 ## Link, Correct Or Remove A Historical Receipt Association
 
@@ -99,18 +91,6 @@ You need IT Assets Edit while IT Assets and Suppliers are enabled. Use the origi
 
 Only individual deliveries can be corrected here. A row in Stock Inventory can represent several deliveries, each with a different Supplier. Supplier assignment does not change any Physically Held, Ready To Issue or issued quantities.
 
-![Remove Supplier Association confirmation for one selected receipt.](screenshots/remove-receipt-supplier.png)
-
-*In this separate exercise Sam checks the Aster laptop receipt after recording both items on delivery DEMO-104. Confirm Removal affects the selected link only.*
-
-![Two Aster receipts with No Supplier Association against the two laptops and the Northlight link intact for the two mice.](screenshots/aster-unlinked.png)
-
-*The laptop row keeps the original Supplier name and shows No Supplier Association. The mouse receipt remains linked. All four units are still Ready.*
-
-![Assign Supplier confirmation for two selected receipts with Northlight selected.](screenshots/assign-receipt-supplier.png)
-
-*For a bulk review, Sam selects both receipts. Confirm Assignment would restore the laptop link and keep the mouse receipt with Northlight. The original text and quantities stay unchanged.*
-
 ## Review What A Supplier Provided
 
 You need **Suppliers Read**. You also need **Devices Read** or **IT Assets Read** for each enabled section whose records you want to inspect.
@@ -123,9 +103,9 @@ You need **Suppliers Read**. You also need **Devices Read** or **IT Assets Read*
 
 **Example.** A confirmed receipt for 50 USB keyboards and one independently added Device from the same company show **51 Supplier Equipment** and **2 Visible Records**. If the company supplies 10 laptops in one receipt and four are later registered as Devices, that delivery still represents 10 supplied units. An explicitly linked Device from stock can be listed separately, with a dash in **Original Quantity**. A dash in **Receipt Date** indicates a Device row.
 
-![Desktop light Supplied Equipment table showing a Laptop and a receipt for 50 keyboards, with an Equipment Type filter and View actions](../../../development-handovers/evidence/stage-4-batch-43/images/supplied-equipment-light-1440.png)
+![Supplier Overview for Northlight Equipment.](screenshots/supplier-overview.png)
 
-*Meeting Room Laptop Renamed contributes one unit and the USB keyboard receipt contributes 50. On a narrow screen, scroll sideways within the table to reach View Device or View Receipt. Tab and Shift+Tab bring the focused action into view.*
+*Use the supplier tabs to check the details and related records.*
 
 A delivery keeps its original quantity after issue, return, preparation or write-off. The list shows an explicitly linked Device even when it is retired. Linking or correcting a receipt changes the company that gets credit for that original quantity. Removing the link removes the receipt from the current Supplier list and total while preserving its history.
 
@@ -138,14 +118,6 @@ If **Supplied Equipment** and **Supplier Equipment** are both absent, check whet
 Registration does not automatically copy a receipt's Supplier association onto its new Device. Record a Device association explicitly if appropriate. A stock-derived Device explicitly linked later is listed without another quantity contribution; its original supply belongs to its receipt. Being able to choose a company on an equipment form does not give you access to its contacts, notes or Issues. A reader lacking Devices access may have Device-related source rows withheld, so permitted source totals can differ between users.
 
 **No Supplied Equipment Recorded** means no readable associated source rows for this Supplier; **No Equipment Matches This Type** means its current type filter has no rows. Clear All Equipment Types and check the independent feature/read permissions before inferring that a Supplier has never supplied equipment. Existing original receipt text remains even when Suppliers is off; Supplier selection control and associated displays are hidden and records retained.
-
-![Northlight Supplied Equipment with original fifty-keyboard receipt, independent Device and stock-derived Device, without double counting.](../v2.2/screenshots/batch-7c/supplier-original-fifty-one.png)
-
-*In a separate three-row example, Northlight supplied 50 keyboards and independent AST-LAP-015. Stock-derived AST-LAP-014 adds a row but no extra unit. The original supply total is still 51.*
-
-![Northlight Supplier Overview for a Suppliers-only reader, without Supplied Equipment or equipment metric.](../v2.2/screenshots/batch-7c/supplier-reader-protected-equipment.png)
-
-*Suppliers Read alone does not reveal Device or stock equipment rows. Their independent Read rights are required.*
 
 ## Manage Supplier Availability And Retention
 

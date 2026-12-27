@@ -48,6 +48,7 @@ class GeneralRequestTests(unittest.TestCase):
         for identity in (personal, behalf):
             ticket = read_ticket(self.database, self.employee, 'personal', identity)
             self.assertEqual(ticket['ticketKind'], 'general')
+            self.assertNotIn('preview', ticket)
             self.assertTrue(all(ticket[field] is None for field in ('equipmentKind','equipmentId','equipmentLabel','equipmentType','affectedSoftware')))
             self.assertEqual(ticket['employee'], 'Morgan Reed')
             self.assertEqual(read_ticket(self.database, self.owner, 'it', identity)['id'], identity)

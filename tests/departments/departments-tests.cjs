@@ -222,6 +222,7 @@ async function checkDepartments({page, context, address, department, deviceId}) 
   await page.evaluate(id => openDeviceDetailView(id), deviceId);
   await page.locator('#device-details-tab-assigned').click();
   await page.locator('[data-equipment-action="return-device-stock"]').click();
+  const returnedOn=await page.locator('#stock-return-form [name="returnedOn"]').inputValue();
   await page.locator('#stock-return-form [type="submit"]').click();
   await page.locator('#stock-return-form').waitFor({state: 'detached'});
   await page.evaluate(() => {closeModal(true); switchTab('departments');});
@@ -229,6 +230,22 @@ async function checkDepartments({page, context, address, department, deviceId}) 
   await page.getByText('No Current Shared Equipment', {exact: true}).waitFor();
   await page.locator('#department-tab-history').click();
   await page.locator('#department-panel-history').getByText('Device Returned', {exact: true}).first().waitFor();
+  // Reopen the saved return west of UTC. Midnight conversion would show the previous calendar day.
+  const west=await context.browser().newContext({ignoreHTTPSErrors:true,storageState:await context.storageState(),
+    timezoneId:'America/Los_Angeles',locale:'en-US'});
+  try {
+    await west.route(/https:\/\/(fonts\.googleapis|fonts\.gstatic|cdnjs\.cloudflare)\.com\//,route=>route.abort());
+    const view=await west.newPage();
+    await view.goto(address+'/inventory');
+    await view.locator('#app[aria-busy="false"]').waitFor();
+    await view.evaluate(()=>switchTab('departments'));
+    await view.locator('[data-staff-action="department-details"][data-id="'+other.id+'"]').click();
+    await view.locator('#department-tab-history').click();
+    const returned=view.locator('#department-panel-history tr').filter({hasText:'Device Returned'}).first();
+    assert.equal(await returned.locator('td').first().innerText(),returnedOn.split('-').reverse().join('/'));
+  } finally {
+    await west.close();
+  }
   await page.getByRole('button', {name: 'Manage Department', exact: true}).click();
   await page.getByRole('dialog', {name: 'Manage Department', exact: true}).waitFor();
   assert.equal(await page.locator('[data-staff-action="department-delete"]').count(), 0);

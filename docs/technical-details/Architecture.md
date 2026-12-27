@@ -2,7 +2,7 @@
 
 [Follow a browser request](#a-request-through-the-application) · [Find the components](#the-implemented-pieces) · [Check where data lives](#persistence-and-deployment)
 
-> **v2.3.4 starts with schema 38. v2.3.3 uses [schema 38](Database.md#device-edit-reservation-ownership--schema-38); v2.3.2 uses [schema 37](Database.md#device-duplication-and-personal-inventory-views--schema-37). v2.3.1 uses schema 32.** The earlier schema 33 changes covered IPAM organisation. See [Batch 1 networking and virtual drives](Function-and-Code-Reference.md#batch-1-advanced-networking-and-virtual-drives) and [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+> **v2.3.4 uses schema 39 for numbered Device ports. v2.3.3 uses [schema 38](Database.md#device-edit-reservation-ownership--schema-38); v2.3.2 uses [schema 37](Database.md#device-duplication-and-personal-inventory-views--schema-37). v2.3.1 uses schema 32.** The earlier schema 33 changes covered IPAM organisation. See [Batch 1 networking and virtual drives](Function-and-Code-Reference.md#batch-1-advanced-networking-and-virtual-drives) and [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
 ## In Simple Terms
 
@@ -18,7 +18,7 @@ The approved [#576 changes](https://github.com/Caffoot/Caffoot-Lite/issues/576#i
 
 ## The Implemented Pieces
 
-The published [v2.2.1 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.1) was the baseline for the earlier architecture review. [PR #531](https://github.com/Caffoot/Caffoot-Lite/pull/531) merged at [`f5696f0`](https://github.com/Caffoot/Caffoot-Lite/commit/f5696f08896ab2d972bfb370adb1ef2b2898074a), separately from that image. It corrects Lifecycle Dashboard reset behaviour, refreshes Department deletion eligibility, corrects Service Desk attachment downloads and strengthens account, reset and HTTPS handling. It retains the architecture and schema 32. For revision-specific evidence and outstanding checks, see [Development Status](../development-guide/Development-Status.md). That earlier production guidance applied to v2.2.2. For v2.3.3, follow the [installation](../how-tos/features-and-instructions/v2.3.4/Installation.md) and [recovery](../how-tos/features-and-instructions/v2.3.4/Legacy-Import-and-Docker-Upgrade.md) guides.
+The published [v2.2.1 release](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.2.1) was the baseline for the earlier architecture review. [PR #531](https://github.com/Caffoot/Caffoot-Lite/pull/531) merged at [`f5696f0`](https://github.com/Caffoot/Caffoot-Lite/commit/f5696f08896ab2d972bfb370adb1ef2b2898074a), separately from that image. It corrects Lifecycle Dashboard reset behaviour, refreshes Department deletion eligibility, corrects Service Desk attachment downloads and strengthens account, reset and HTTPS handling. It retains the architecture and schema 32. For revision-specific evidence and outstanding checks, see [Development Status](../development-guide/Development-Status.md). That earlier production guidance applied to v2.2.2. For v2.3.3, follow the [installation](../how-tos/features-and-instructions/v2.3.3/Installation.md) and [recovery](../how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md) guides.
 
 | Part | Source | Responsibility |
 | --- | --- | --- |

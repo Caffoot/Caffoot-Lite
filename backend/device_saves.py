@@ -651,6 +651,7 @@ def persist_advanced_network(connection, state, record, previous, active, alloca
         fields = [label for key, label in (
             ('networkInterfaces', 'Network Interfaces'), ('primaryAddressId', 'Primary IP'),
             ('portGroups', 'Port Groups'), ('wanConnections', 'WAN Connections'),
+            ('portInventory', 'Numbered Ports'),
         ) if previous.get(key) != active.get(key)]
         events.insert(0, {"action": "Updated", "kind": "Device", "label": record['name'][:100],
                           **audit_subject("Device", record['id'], record['name']), "fields": fields})

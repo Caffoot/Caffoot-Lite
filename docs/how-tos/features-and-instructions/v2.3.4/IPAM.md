@@ -68,9 +68,9 @@ In **IP Addresses**, select the Active Subnet. Its summary includes CIDR, VLAN, 
 
 If you cancel or Caffoot Lite blocks deletion, the editor stays open. If its records changed after you opened the review, reload the current subnet and check its linked records again before deciding whether to delete it. A rejected confirmation does not delete the subnet or remove its links.
 
-![Fictional IPv4 grid showing a blue DHCP Pool card and a teal DHCP Reservation card.](../v2.3.1/screenshots/5fa28db-presentation/572-address-statuses-light-1440.png)
+![IP Addresses view with the subnet and address controls.](screenshots/ipam-addresses.png)
 
-*A DHCP Reservation marks a fixed address; DHCP Pool marks an address in the range without an individual managed allocation.*
+*Check which network you are viewing before opening an address.*
 
 A **DHCP Pool** card uses **Dynamic Range** for a slot with no individual allocation. A fixed **DHCP Reservation** without a saved hostname can show **No Hostname Recorded**; this does not make the address available. Review any **Address Requires Review** or **Missing Reserved Device** message before changing the allocation.
 
@@ -84,9 +84,9 @@ With **IPAM Edit**, open **Add Subnet** or **Edit Subnet**, expand **Optional De
 4. Review the totals and select **Save Changes** when all affected rows have a valid choice. A static choice inside the pool shows one advisory, not a checkbox: ensure those addresses are excluded from dynamic allocation on your actual DHCP server. Caffoot Lite does not verify or change the server. If you cancel, nothing is saved; if you change the range, review the affected records again.
 5. Check the saved labels and totals. **Statically Assigned** is the choice when an address enters the pool. The grid, filter and **Configure IP** call the saved state **Static Address**. One fixed reservation and one static exception in the example 11-address pool leave nine **DHCP Pool** addresses; the configured pool size stays 11.
 
-![DHCP review with one static choice, one DHCP reservation and two unconfirmed addresses selected.](../v2.3.1/screenshots/3aa6576-dhcp-catalogues/572-dhcp-pool-review-light-1440.png)
+![The DHCP reservation review for a range with different address states.](screenshots/dhcp-reservation-review.png)
 
-*Individual confirmations stay in place while you select the remaining rows. The static-address reminder is advisory.*
+*Check the affected addresses and the ones that must be left alone.*
 
 To record a standalone fixed reservation, open an eligible address in the pool, select **DHCP Reservation** and enter the optional hostname or address notes. The Device editor can link an eligible standalone reservation after you review its recorded details. A Device-linked allocation is edited through its Device. A reviewed release returns an address to **DHCP Pool** or **Available**, as applicable; it does not silently create another allocation. Address notes belong to the IP and are not Device notes.
 
@@ -108,9 +108,9 @@ Consider this fictional documentation example; substitute your approved real net
 6. Select **Save Subnet**. In **Organise Networks**, find Lab Network under **Ungrouped Networks** in Network Groups or **Unassigned Networks** in IP Address Blocks. Use **Browse IP Addresses** to inspect its saved details. **Cancel** abandons the draft; if prompted, **Keep Editing** returns to it and **Discard Changes** leaves saved inventory unchanged.
 7. If validation fails, correct each field beside its message. Focus moves to the first invalid visible control; entered values remain. The Network Range message identifies the CIDR problem and clears when the value is valid. Correcting it does not remove an unrelated Gateway IP or other field error. A permission, conflict or save failure appears in the form without a duplicate toast. After a connection failure, check saved inventory before retrying rather than creating another network.
 
-![Add Subnet for Lab Network with the fictional CIDR and gateway, LAN purpose, and Optional Details collapsed.](../v2.3.2/screenshots/ipam-add-subnet-desktop-light.png)
+![Add Subnet with network name and CIDR fields.](screenshots/add-a-subnet.png)
 
-*On desktop, name, CIDR and purpose share a row. Gateway choices are underneath, followed by Optional Details. Edit Subnet uses the same order; on narrower screens the fields stack.*
+*Check the network range before saving the subnet.*
 
 ### Create An IP Address Block
 
@@ -168,13 +168,13 @@ The preview scrolls independently with Back/Cancel/Save visible, and rows stack 
 
 Names/descriptions can explain a real VPN range, for example *London ↔ Bristol VPN*. A tunnel which only routes existing LANs does not need a fictional extra subnet. Tunnel relationships, public-IP/WAN and customer-isolated overlapping ranges are outside this workflow.
 
-![Add Multiple Subnets with the main network fields above the open optional planning section.](../v2.3.2/screenshots/add-multiple-subnets-planning-desktop-light.png)
+![Add Multiple Subnets with the planning controls.](screenshots/add-multiple-subnets.png)
 
-*Enter the initial network details before opening the planner. Select Preview Subnets to review the proposed ranges before saving.*
+*Check the proposed range and size before reviewing the individual networks.*
 
-![Review Subnets showing Training A and Training B as consecutive /26 LANs with gateways 198.51.100.1 and 198.51.100.65.](screenshots/training-subnets.png)
+![Review Subnets showing two proposed networks in the selected block.](screenshots/review-subnet-plan.png)
 
-*Training A starts at 198.51.100.0 and Training B at 198.51.100.64. Check the first usable gateways, .1 and .65, before saving. Neither subnet has been created.*
+*Review every row before creating the networks.*
 
 ## Edit An Individual IP
 
@@ -192,13 +192,13 @@ Names/descriptions can explain a real VPN range, for example *London ↔ Bristol
 
 IPAM Notes belong to the address, not the Device. Never try to bypass Device ownership by changing a status.
 
-![Configure IP 10.0.10.42 with Reserved selected, hostname workshop-spare-42 and IPAM Notes.](../v2.3.2/screenshots/ipam-configure-reserved-address-desktop-light.png)
+![Configure IP for 10.0.10.40.](screenshots/configure-ip-address.png)
 
-*An ordinary reservation outside a DHCP pool can include a hostname and address notes.*
+*Check the address and its current use before changing its status.*
 
-![Configure IP 10.0.10.20 showing Hypervisor-01 ownership, protected Status and Hostname, and editable IPAM Notes.](../v2.3.2/screenshots/ipam-protected-device-address-desktop-light.png)
+![Configure IP showing 10.0.10.20 assigned to Hypervisor-01.](screenshots/device-owned-address.png)
 
-*Device ownership protects Status and Hostname here; IPAM Notes can be kept separately.*
+*Edit the device to change ownership. IPAM notes remain separate.*
 
 ## Reserve And Release A Spare Address
 
@@ -234,11 +234,11 @@ Use [the complete Link to IPAM procedure](Optional-Features-and-Link-To-IPAM.md#
 
 **Basic IPs Outside Subnets** on **IPAM → Overview** is visible only with both Devices Read and IPAM Read. It counts non-empty basic addresses outside all managed network ranges. A basic address inside a network is excluded; an Address Block alone is not a managed network. Zero does not mean all addresses are linked. Network/broadcast boundaries count as inside for this statistic even though they are unusable for managed linking. Inspect the exact association instead of treating the count as a conversion tool.
 
-![IPAM Overview showing Add Subnet, Organise Networks and one basic IP outside three managed networks.](../v2.3.2/screenshots/ipam-overview-basic-address-count-desktop-light.png)
+![IPAM Overview with Add Subnet and Add Multiple Subnets.](screenshots/ipam-network-overview.png)
 
-*Basic IPs Outside Subnets is 1: the fictional offsite printer has a basic address outside all three managed networks. A count does not prove linking. Current Overview labels identify Usable IPv4 Addresses and Available IPv4 Addresses In Recorded Inventory; these figures do not measure IPv6.*
+*Use the appropriate action for a single network or a batch.*
 
-*This [saved managed-address example](../v2.3.3/screenshots/device-network-managed-current.png) shows the result after linking.*
+After linking, reopen **Device Details → Network** and check the address and managed subnet together.
 
 ## Record Individual IPv6 Addresses
 
@@ -256,25 +256,29 @@ You need **IPAM Edit** to change the subnet. Your Devices access determines whet
 
 These entries document existing services. They do not deploy or change DHCP or DNS, and do not replace the subnet's separate DHCP pool records.
 
-![Expanded DHCP and DNS settings with fictional external server entries on both sides.](../v2.3.2/screenshots/subnet-dhcp-dns-configuration-desktop-light.png)
+![Subnet settings with custom DHCP details.](screenshots/custom-dhcp-settings.png)
 
-*On desktop, the two lists appear side by side. On smaller screens, DNS Servers appears below DHCP Servers.*
+*Record only the DHCP settings you have confirmed.*
 
-![DHCP and DNS Server 1 cards showing Device Address as the source and a fictional address selected in each card.](../v2.3.2/screenshots/subnet-linked-server-addresses-desktop-light.png)
+![Edit Subnet with the server settings displayed.](screenshots/subnet-server-settings.png)
 
-*Choose **Device Address** as the source, then select the recorded address. If a long name is shortened in the field, open the list to see the complete option.*
+*Check each server against the network documentation before saving.*
 
-![Organise Networks showing a collapsed service count for the Management subnet and the Browse IP Addresses and Edit Subnet actions alongside it.](../v2.3.2/screenshots/organise-networks-services-desktop-light.png)
+![Edit Subnet highlighting a rejected DNS server value.](screenshots/subnet-dns-validation.png)
 
-*Expand the count on the Management row to see the recorded servers. **Edit Subnet** lets you change them.*
+*Correct the individual address and check the remaining server entries before saving.*
+
+![Organise Networks with network groups and address blocks.](screenshots/ipam-organise-networks.png)
+
+*Check the selected organisational view before moving a network.*
 
 ## Mark A Recorded Address As A Honeypot
 
 Open a recorded address and select **Designate As Honeypot**. A purple shield and the text **Honeypot** identify the designation; the existing address status stays the same. Use **Clear Honeypot Designation** to remove the label. For an address recorded only on a Device, use that Device's address designation control. A designation documents an existing decision; Caffoot Lite does not create, monitor or configure honeypots.
 
-![Recorded IPv6 Addresses showing a saved Static Address with the Honeypot label and shield.](../v2.3.3/screenshots/recorded-ipv6-honeypot.png)
+![The IPv6 address entry controls in IPAM.](screenshots/record-ipv6-address.png)
 
-*An IPv6 list contains only addresses you record. The shield marks a designation, not a new address status.*
+*Check the address against the intended network before saving.*
 
 If the message says the designation was saved but inventory could not refresh, reload the page and check the address. Do not repeat the change before reloading. A rejected save shows its own error instead.
 
@@ -290,13 +294,9 @@ This works inside one subnet; it does not create networks or assign Device ident
 
 For example, reserving fictional `192.0.2.40`–`192.0.2.45` with Hostname *training-spare* adds the subnet host offsets (such as *training-spare-40*). Read the preview rather than assuming every address is free. The server rechecks current permissions, conflicts and validity and rolls back the submitted set on rejection. Refresh and preview again after a conflict; the old preview is not a permanent reservation.
 
-![Confirm Bulk Reservation showing ten eligible changes, two protected addresses and Back To Editing.](../v2.3.3/screenshots/ipam-bulk-reservation-preview-current.png)
+![Confirm Bulk Reservation with a summary of the proposed changes.](screenshots/bulk-reservation-review.png)
 
-*The preview excludes the gateway and a Device-owned address. No reservations have been applied.*
-
-![Confirm Bulk Release showing ten eligible releases and two protected addresses.](../v2.3.3/screenshots/ipam-bulk-release-preview-current.png)
-
-*Only eligible unowned reservations can be released. The gateway and Device-owned address remain protected.*
+*Review the affected addresses and any exclusions before confirming.*
 
 ## What Unassigned Networks Means
 
@@ -314,13 +314,9 @@ Network Groups and IP Address Blocks are alternative views of the same records, 
 6. To remove it, use **Edit Group → Delete Group**. Read the confirmation showing how many networks will become ungrouped. Confirm only if intended. The group is deleted and all its members become ungrouped together; no subnet, block, VLAN, Device or allocation is deleted. Cancel leaves everything unchanged.
 7. If another user has taken the name, the editor focuses **Group Name** and keeps your draft so you can choose another name and retry. If the group or a reviewed member changed meanwhile, reopen and review the current records. A rejected save leaves saved records unchanged. If the connection drops before you get a result, check the saved record or its history before trying again. Audit Trail identifies changed group fields and deliberate membership changes within existing IPAM visibility rules. The text of the group description is private and is excluded from the history.
 
-![Organise Networks in Network Groups view, showing Head Office with Office LAN and Warehouse, Home Lab with Isolated Bench, and Ungrouped Networks separately.](../v2.3.2/screenshots/ipam-organisation/network-groups.png)
+![Create Network Group with a group name and description.](screenshots/create-network-group.png)
 
-*Head Office brings together two different ranges. The same networks are available through the alternative IP Address Blocks view.*
-
-![Create Network Group with the duplicate-name error beside Group Name, which has keyboard focus. The optional description remains filled in.](../v2.3.2/screenshots/ipam-organisation/group-name-rejection-after.png)
-
-*Choose a unique Group Name and save again. Your description stays in the editor. The current form marks the duplicate name as an error beside Group Name.*
+*Use a name that explains how the networks belong together.*
 
 ## Worked Example: Rename And Group An Imported Subnet
 
@@ -363,14 +359,6 @@ Deletion is permanent and can remove active address relationships. It is not a w
 6. Reopen the remaining network and Device records to check the outcome. Current permissions, enabled Devices where detachment is needed, dependency sets, VLAN ownership and active Device edits are rechecked. Stale or changed previews, or any live edit reservation on an affected Device (including your other window), reject the entire operation. Finish the edit or wait for expiry, then refresh and review again.
 
 Basic Device addresses are not detached by subnet deletion. They remain basic and may then contribute to Basic IPs Outside Subnets. Do not infer that deleting a subnet releases every address recorded elsewhere.
-
-![Subnet deletion blocked notice for Lab Network explaining that IPAM records still use it.](../v2.2/screenshots/batch-7a/ipam-protected-deletion.png)
-
-*Independent reservations protect Lab Network from subnet deletion; investigate dependencies rather than bypassing them.*
-
-![Delete Subnet review listing training-review-switch at 198.51.100.10 and warning that its active primary IP will be cleared before deletion.](../v2.2/screenshots/batch-7a/ipam-move-devices-review.png)
-
-*Move Devices & Delete Subnet would clear the listed active primary IP; it does not physically relocate equipment. This is a review only. For one affected Device, the current review uses the singular label Move 1 Device To Unassigned.*
 
 ## Investigate A Consistency Warning
 

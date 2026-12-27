@@ -74,6 +74,7 @@ async function checkAudit({page, context, address}) {
   assert.equal(await page.locator('#main-content .group-title').count(), 0);
   const rows = page.locator('#activity-results tr[data-audit-index]');
   assert.equal(await rows.count(), 5);
+  assert.equal(await rows.filter({hasText:'Recorded reader'}).locator('.time').innerText(),'02/12/2026 10:00:00');
   assert.equal(await page.locator('#stat-actors').innerText(),'1');
   await page.getByLabel('Performed By').selectOption('Unauthenticated');
   await layout.measure(page,'actor');
@@ -108,6 +109,7 @@ async function checkAudit({page, context, address}) {
   await details.click();
   const dialog = page.getByRole('dialog', {name: 'Device Updated'});
   assert.ok(await dialog.isVisible());
+  assert.match(await dialog.innerText(),/When \(UTC\)\s+03\/12\/2026 10:00:00/i);
   assert.ok(await dialog.getByText('Displayed Record',{exact:true}).isVisible());
   assert.match(await dialog.innerText(), /Old name[\s\S]*New name/);
   assert.equal(await dialog.getByText('Only values captured in this event and available to your account are shown.',{exact:true}).count(),1);
@@ -141,6 +143,7 @@ async function checkAudit({page, context, address}) {
   assert.equal(await page.locator('#asset-list .asset-item').count(), 1);
   assert.match(await page.locator('#asset-timeline').innerText(), /Recorded reader/);
   const timeline=page.locator('#asset-timeline .timeline-entry');
+  assert.match(await timeline.innerText(),/02\/12\/2026 10:00:00 UTC/);
   const timelineCount=await timeline.count();
   assert.equal(await page.locator('#asset-timeline .subtitle').innerText().then(text=>text.split(' · ')[0]),timelineCount+' saved '+(timelineCount===1?'change':'changes'));
   assert.deepEqual(await page.locator('.audit-stat .label').allTextContents(),['Recorded Events','Inventory Activity','Accounts & Security','Recorded Users']);
@@ -210,7 +213,14 @@ async function checkAudit({page, context, address}) {
   allocation.reason='Initial equipment allocation';
   const movement = presentationEvent({kind:'IT Assets',action:'Issued',label:'Equipment',recordSubject:undefined,
     fields:['Stock Movement'],after:{movementId:18}});
-  const presentationEvents=JSON.parse(JSON.stringify([...samples,staff,setting,feature,batch,allocation,movement,previousPlacement]));
+  const lifecycle={at:'2025-01-01T00:30:15+01:00',actor:'Recorded owner',reason:'Equipment Lifecycle dates changed',
+    changes:[{kind:'Device',action:'Updated',label:'Office laptop',fields:['Purchase Date','Warranty Expiry'],
+      before:{'Purchase Date':'2024-02-29','Warranty Expiry':null},after:{'Purchase Date':'2024-06-05','Warranty Expiry':'2025-01-01'}}]};
+  const calendar={at:'2024-12-31T23:59:59Z',actor:'Recorded owner',reason:'Service Desk calendar changed',
+    changes:[{kind:'Settings',action:'Updated',label:'Excluded Dates',fields:['2025-01-01'],
+      recordSubject:{kind:'Settings',name:'Excluded date 2025-01-01',id:'service-desk:excluded-date:2025-01-01'},
+      before:{value:null},after:{value:'2024-01-02',effectiveAt:'2024-12-31T23:59:59.123456Z'}}]};
+  const presentationEvents=JSON.parse(JSON.stringify([...samples,staff,setting,feature,batch,allocation,movement,previousPlacement,lifecycle,calendar]));
   await page.route('**/api/inventory/state',async route=>{
     const response=await route.fetch(), inventory=await response.json();
     await route.fulfill({response,json:{...inventory,changeHistory:presentationEvents}});
@@ -255,8 +265,25 @@ async function checkAudit({page, context, address}) {
     const visible=await page.getByRole('dialog').innerText();
     assert.match(visible,expected);
     if(forbidden)assert.doesNotMatch(visible,forbidden);
+    if(search==='Workshop laptop'){
+      await page.getByRole('dialog').getByText('Technical Details',{exact:true}).click();
+      assert.match(await page.getByRole('dialog').locator('details').innerText(),/05\/12\/2026/);
+    }
     await page.keyboard.press('Escape');
   }
+  const asset=rows.filter({hasText:'Office laptop'});
+  assert.equal(await asset.locator('.time').innerText(),'31/12/2024 23:30:15');
+  await asset.getByRole('button',{name:'View Details'}).click();
+  assert.match(await page.getByRole('dialog').innerText(),/29\/02\/2024[\s\S]*05\/06\/2024[\s\S]*Null \(recorded\)[\s\S]*01\/01\/2025/);
+  await page.keyboard.press('Escape');
+  await rows.filter({hasText:'Excluded date 01/01/2025'}).getByRole('button',{name:'View Details'}).click();
+  const calendarDetails=page.getByRole('dialog');
+  // A reason that resembles an ISO date is still free text.
+  assert.ok((await calendarDetails.innerText()).includes('2024-01-02'));
+  assert.ok((await calendarDetails.innerText()).includes('31/12/2024 23:59:59.123456 UTC'));
+  await calendarDetails.getByText('Technical Details',{exact:true}).click();
+  assert.ok((await calendarDetails.innerText()).includes('Recorded fields: 01/01/2025'));
+  await page.keyboard.press('Escape');
   await rows.filter({hasText:'Fictional Historical Device'}).getByRole('button',{name:'View Details'}).click();
   const placement=page.getByRole('dialog');
   assert.match(await placement.innerText(),/Type\s+Workstation PC\s+Server\s+Placement\s+Free Standing\s+Under A Desk\s+Side Rail\s+Left\s+Right/);

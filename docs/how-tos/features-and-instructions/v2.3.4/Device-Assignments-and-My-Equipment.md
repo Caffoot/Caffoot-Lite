@@ -28,14 +28,6 @@ Initial allocation is not a stock receipt and does not mark a Device Ready. Thes
 
 Virtual machines do not have an **Assigned To** tab in Device Details because they cannot be physically allocated. Other applicable Device Details tabs remain available according to the existing permissions and feature settings. Physical Devices retain the Assigned To tab, including any saved assignment history.
 
-![App-VM-01 Device Details Overview showing applicable tabs without Assigned To.](../v2.2/screenshots/milestone-01-sidebar-device-staff-corrections/virtual-device-light.png)
-
-*A virtual machine is not physically assigned. The Device Type is now displayed as Virtual Machine.*
-
-![TEST-070-DESKTOP Assigned To tab showing Alex Morgan, the issue date and retained physical assignment history.](../v2.2/screenshots/stage-6-7-approved/physical-device-assigned-light.png)
-
-*TEST-070-DESKTOP is assigned to Alex Morgan; the same Device retains its physical assignment history.*
-
 ## Before An Initial Assignment
 
 You need **Devices Edit**, with Devices enabled. Starting from Staff Details also requires Staff Members Read. Device Details provides a restricted recipient picker without requiring broad Staff Members or Departments access.
@@ -50,10 +42,6 @@ Only **Workstation PC**, **Laptop** and **Printer** qualify for initial allocati
 Choose an **Active** Staff Member or one or more non-archived Departments. A person's login is optional and does not determine equipment eligibility. Other Device types, virtual machines and previously assigned or stock-recorded Devices cannot use this route to bypass stock, preparation or history safeguards.
 
 See [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md) and [Optional Features](Optional-Features-and-Link-To-IPAM.md) for access controls.
-
-![AST-LAP-015 Assigned To with Unassigned status and Assign Device action.](../v2.2/screenshots/batch-7d/unused-device-unassigned.png)
-
-*AST-LAP-015 is an independent Device with no current holder or physical stock receipt. Initial allocation is available only while it remains eligible.*
 
 ## Assign From Staff Details
 
@@ -91,13 +79,13 @@ The recipient picker reveals only eligible recipient names and identifiers neede
 
 Departments share one custody period. Each selected Department has equal access to the Device under its existing membership and permissions. [Departments And Shared Equipment](Departments-and-Shared-Equipment.md)
 
-![Assign Equipment dialogue selecting Department custody and Accounts for AST-PRN-01.](../v2.2/screenshots/batch-7d/assign-printer-department.png)
+![Assign Equipment with recipient and device choices.](screenshots/assign-equipment.png)
 
-*This unsaved assignment selects Accounts for one shared physical printer. Membership affects access, rather than creating another physical issue.*
+*Check the recipient and the selected devices before confirming.*
 
-![Assign Device recipient selection with a changed or reserved Device rejection.](../v2.2/screenshots/batch-7d/initial-allocation-rejected.png)
+![The Assigned To view of a laptop with an existing assignment.](screenshots/device-current-assignment.png)
 
-*A real edit reservation invalidates this initial allocation. The complete selection is rejected; Alex does not receive a partially saved assignment.*
+*Check who is responsible for the device before moving equipment.*
 
 ## Change The Departments Sharing A Device
 
@@ -109,9 +97,9 @@ Departments share one custody period. Each selected Department has equal access 
 
 Choose **Cancel** to leave. If the selection changed, choose **Keep Editing** to return or **Discard Changes** to keep the saved Departments. If a change is rejected because the Device or its assignment changed, reopen **Manage Departments** and check the current selections before saving again. New assignments to archived Departments are unavailable until reactivation. [Ticket confidentiality and access](Service-Desk-Tickets.md#shared-device-ticket-confidentiality)
 
-![Manage Departments for a Device shared by Accounts, Sales and HR](../../../development-handovers/evidence/stage-6-4/screenshots/manage-departments-desktop-light.png)
+![Manage Departments for a shared device.](screenshots/manage-device-departments.png)
 
-*Search and tick the Departments sharing the Device, then choose **Save Changes**. The current form describes the custody period for the selected Departments.*
+*Check the departments that will retain access before saving.*
 
 ## Read Current Assignments And History
 
@@ -123,35 +111,15 @@ Device Details → **Assigned To → Assignment History** keeps **Physical Assig
 
 On a narrow screen, scroll the movement table horizontally. Keyboard users can focus the named table region and use the arrow keys to reach overflow. Viewing requires the existing independent Devices and IT Assets access for their respective information; Read access does not add assignment or stock-editing actions. Hidden movements are not proof that equipment has no history. The Staff Details history keeps its existing presentation.
 
-![Device Assigned To tab showing a separate five-column Equipment Movement History table with a former Device name on the registration row.](../../../development-handovers/evidence/history-racks-poe/after-history-device-light-1440.png)
-
-*The current heading is Fictional History Laptop. Its older registration row still shows History Laptop, the name recorded at the time.*
-
-![Unassigned printer with no Device assignment history and separate Equipment Prepared and Equipment Returned entries.](screenshots/returned-printer.png)
-
-*Fictional Returned Printer is Unassigned. No Device assignment is recorded. Equipment Movement History shows separate entries for Equipment Returned and Equipment Prepared on 9 December.*
-
 Staff Details shows a person's current equipment and corresponding history. Department Details → Equipment shows each Device shared with that Department, plus any outstanding IT Assets issued to it. Staff personal assignments remain in Staff Details. With independent IT Assets access, genuine stock movements appear alongside the original relationships. Hidden stock information must not be interpreted as an absence of stock history.
 
 Devices with assignment history are protected against ordinary deletion and inventory replacements that would remove those relationships. The administrator’s separate Clean Start operation clears those records and their history along with the rest of the operational data. [Clean Start](Service-Desk-Administration.md#clear-operational-data-with-clean-start)
 
 Follow AST-LAP-014 through the November return and reissue. Compare the editor and reader views while Sarah holds it, then check the history after retirement.
 
-![AST-LAP-014 Assigned To showing Alex Morgan as the current holder and the separate movement history.](screenshots/laptop-alex-assignment.png)
+![The Assigned To tab for AST-LAP-014.](screenshots/assigned-laptop-details.png)
 
-*Sam registered AST-LAP-014 on 4 November and issued it to Alex on 5 November. Assignment History shows who holds it. Equipment Movement History also shows registration.*
-
-![AST-LAP-014 Assigned To showing Sarah Lewis as the current holder and Alex Morgan’s closed assignment.](screenshots/sarah-custody.png)
-
-*Alex returned AST-LAP-014 on 12 November. After preparation, Sam issued it to Sarah on 13 November. Alex’s assignment stays in history.*
-
-![Read-only AST-LAP-014 Assigned To with current Sarah and ended Alex custody and dated movement history.](screenshots/sarah-read-only.png)
-
-*With Devices Read and IT Assets Read, you can see the same assignments on 13 November. You cannot reassign, return, write off or edit the laptop.*
-
-![Retired and Unassigned AST-LAP-014 showing Sarah and Alex’s closed assignments and a separate write-off entry.](screenshots/retired-history.png)
-
-*Both assignments have ended. The 26 November write-off stays in Equipment Movement History after the separate change to Retired.*
+*Check the current assignment before starting a return or handover.*
 
 ## Physical Return, Reissue And Direct Handover
 
@@ -181,15 +149,15 @@ If the Device or current holder changes while the form is open, reopen **Reassig
 
 On a narrow screen, scroll inside **Reassign Device** to reach the preparation checks and the **Cancel** and **Confirm Ready And Reassign** buttons.
 
-![Reassign Device in desktop light mode. The form shows the fictional laptop, the selected new Staff holder and the preparation checks.](../v2.2/screenshots/stage-6-6-batch-1/direct-handover-devices-only-desktop-light.png)
+![Reassignment Details with recipient, date and preparation checks.](screenshots/reassignment-preparation.png)
 
-*Check the new holder and complete the preparation checks before you confirm the handover.*
+*Confirm the new recipient and complete the applicable checks before saving.*
 
 Devices-only handover needs Devices Edit. A Device with recorded stock history also requires IT Assets enabled and IT Assets Edit. Use [Associated Equipment And Direct Handover](Associated-Equipment.md#reassign-a-workstation-directly) for the full missing-accessory scenario and recovery guidance. [Correct Movement](IT-Assets-Correct-Movement.md) handles eligible stock-recording mistakes separately. A new holder can raise a separate ticket after a valid assignment. [Ticket privacy after handover](Service-Desk-Administration.md#what-happens-to-service-desk-tickets-when-equipment-changes-hands)
 
-![Device Details showing current custody, an ended assignment and Movement History after direct handover.](../v2.3.3/screenshots/device-current-custody-and-movement-history.png)
+![Equipment Movement History on the Assigned To tab for a laptop.](screenshots/device-movement-history.png)
 
-*In the 21 December handover example, Fictional History Laptop passes from Morgan Reed to Ellis River without a stock return. The earlier assignment remains visible.*
+*Check the movement dates and the current assignment together.*
 
 ## My Equipment
 
@@ -206,18 +174,18 @@ My Equipment is for a person signing in with a login linked to an active Staff M
 
 ### Find Equipment And Open Details
 
-![My Account Overview showing Open My Equipment, an empty Email Address field and an amber Not Verified badge.](../v2.3.3/screenshots/my-equipment-shortcut-amber-desktop-light.png)
+![My Account with the Open My Equipment action.](screenshots/account-equipment-shortcut.png)
 
-*The Open My Equipment shortcut takes you to the personal and Department equipment lists. It does not grant additional access.*
+*Use the shortcut to check the equipment available to you.*
 
 1. In **Search Equipment**, enter part of a name, type, manufacturer, model or operating system. Use **Equipment Type** or **Equipment Kind** to narrow both tables. **Clear Filters** restores the full list your account can see.
 2. On a narrow screen, **Details** and, where available, **Report A Problem** appear beside or below the equipment name. Scroll each table horizontally to view the other equipment information, including **Assigned Date**.
 3. Select **Details** for an item. Device details can include the serial number and operating system. For a Laptop or Workstation PC, **Recorded Installed Software** lists eligible application names recorded on that Device. You see the ordinary operating system recorded for the Device. Software can appear under its current local name even after archiving. Entries without an identifiable name are omitted. Check with IT if the list differs from what is installed today. An IT Asset shows its outstanding quantity where applicable.
 4. Choose **Close** or press Escape to return to the table. **Report A Problem** opens the existing ticket form with the equipment selected. If the assignment changed before you opened Details, the dialogue may say the equipment is no longer available. Reopen My Equipment to refresh the list.
 
-![My Equipment with the Studio Laptop in Assigned to Me and a printer and its associated cable in Shared with My Department.](../../../development-handovers/evidence/stage-6-6-batch-2/screenshots/my-equipment-desktop-light.png)
+![My Equipment in the personal workspace.](../../../development-handovers/evidence/v2.3.4-forms/equipment-1440.png)
 
-*The Assigned To Me and Shared With My Department lists show current custody. The cable quantity is the outstanding quantity. These equipment examples preserve the original scenario. Current brief labels include Assigned To Me and Shared With My Department.*
+*Check your own and shared equipment before reporting a problem. What appears depends on current assignments.*
 
 The employee Details view excludes network configuration, licence keys, credentials, private notes, stock totals and former holders.
 
@@ -247,45 +215,13 @@ IT records one adapter's actual return. Priya's next My Equipment request shows 
 
 Marking Priya **Left Company** disables her linked login, revokes its sessions/proofs and removes self-service equipment visibility while retaining outstanding assignments for authorised IT staff. **Reactivate** alone does not enable the login. IT records actual return, write-off or handover separately. [Linked account security](Roles-Section-Permissions-and-MFA.md#employment-status-and-linked-login-security)
 
-The following historical examples show the equipment each person can see. In the membership example Priya starts with no personal equipment. The adapter return above is a separate exercise.
+For example, if Priya has no personal equipment and her only item was the Accounts printer, moving her to Sales removes that printer from her list. It does not move the printer. Reopen **My Equipment** to see the items currently available.
 
-![Employee-safe equipment Details with recorded hardware fields and Close and Report A Problem.](../v2.2/screenshots/batch-7e/employee-safe-device-details.png)
+![Alex Morgan’s equipment list with Details and Report A Problem for the laptop.](screenshots/employee-equipment-list.png)
 
-*Employee Details offers a safe recorded-equipment summary. It does not grant access to network identities, Supplier purchase information, private IT notes or protected historical records. The illustrated equipment view is historical. Current controls and brief labels use the capitalisation shown in the steps above.*
-
-![Priya’s My Equipment before changing Accounts membership, showing the shared AST-PRN-01 printer.](../v2.2/screenshots/batch-7e/priya-membership-before.png)
-
-*Priya’s current Accounts membership grants the shared Accounts printer. This preserved view precedes her membership change and moves no physical equipment. The illustrated equipment view is historical. Current controls and brief labels use the capitalisation shown in the steps above.*
-
-![Priya’s My Equipment after moving to Sales, with personal AST-LAP-016 and no Accounts shared printer.](../v2.2/screenshots/batch-7e/priya-membership-after.png)
-
-*Priya is now in Sales. The unchanged Accounts printer is absent; AST-LAP-016 is a separately recorded personal first issue. Membership did not move the Accounts printer or confer an IT role. The illustrated equipment view is historical. Current controls and brief labels use the capitalisation shown in the steps above.*
-
-![Employee-safe AST-LAP-016 Details with Windows 11 Pro and recorded Google Chrome, without private IT fields.](../v2.2/screenshots/batch-7e/employee-recorded-software.png)
-
-*Priya’s permitted Details shows recorded Windows and Google Chrome names for her current AST-LAP-016. Private IT notes are excluded. The illustrated equipment view is historical. Current controls and brief labels use the capitalisation shown in the steps above.*
-
-![Earlier Equipment Details showing an unavailable equipment message after Priya lost Accounts membership.](../v2.2/screenshots/batch-7e/r2-equipment-details-denied.png)
-
-*After Priya moves from Accounts to Sales, the Accounts printer is no longer available to her. Opening Details from an older list checks current access and displays the unavailable message; refresh the list to see current equipment.*
-
-![Sarah’s My Equipment showing current AST-LAP-015 and its outstanding associated keyboards.](../v2.2/screenshots/batch-7e/sarah-current-equipment.png)
-
-*Sarah’s current list contains independent AST-LAP-015 and its explicit keyboard issue. Sarah has no current issue of AST-LAP-014. Other holders’ IT history stays private. The illustrated equipment view is historical. Current controls and brief labels use the capitalisation shown in the steps above.*
-
-![Employee-safe USB Keyboards Details showing outstanding quantity two and safe equipment fields.](../v2.2/screenshots/batch-7e/employee-safe-asset-quantity.png)
-
-*The employee asset summary shows only Sarah’s outstanding quantity and safe identity fields, not full stock totals, Supplier details or movement history. The illustrated equipment view is historical. Current controls and brief labels use the capitalisation shown in the steps above.*
+*Use the action on the correct equipment row.*
 
 In this earlier handover exercise Alex has a Northlight laptop and Office Mouse. Resolve the mouse before handing the laptop to Accounts. Here the laptop goes to the Department instead of returning to stock for Sarah.
-
-![Alex’s My Equipment with personal laptop and mouse and shared Accounts printer.](../v2.2/screenshots/batch-7c/alex-before-handover.png)
-
-*Alex sees the personally assigned AST-LAP-014 and outstanding mouse, plus the Accounts printer shared through current membership. This is the preserved pre-handover state. The illustrated equipment view is historical. Current controls and brief labels use the capitalisation shown in the steps above.*
-
-![Alex’s refreshed My Equipment list with AST-LAP-014 shared with Accounts after the real personal-to-Department handover.](../v2.2/screenshots/batch-7e/r1-alex-department-equipment.png)
-
-*In this alternative handover example, AST-LAP-014 moves from Alex to Accounts. Alex remains an Accounts member, so the refreshed list shows it under Shared With My Department rather than Assigned To Me. The illustrated equipment view is historical. Current controls and brief labels use the capitalisation shown in the steps above.*
 
 ## Troubleshooting And Recovery
 
