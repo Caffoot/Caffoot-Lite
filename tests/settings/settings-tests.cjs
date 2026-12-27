@@ -114,7 +114,10 @@ async function checkNativeSettings({page},layout) {
   assert.ok(await page.locator('#main-content footer.footer').isVisible());
   const supportTabs = page.getByRole('tablist', {name: 'Service Desk Settings'});
   await page.setViewportSize({width: 390, height: 900});
-  assert.equal(await supportTabs.evaluate(tabs => getComputedStyle(tabs).display), 'grid');
+  assert.deepEqual(await supportTabs.evaluate(tabs => {
+    const style=getComputedStyle(tabs);
+    return [style.display,style.flexWrap,style.gap];
+  }),['flex','wrap','2px']);
   for (const theme of ['light','dark']) {
     await page.evaluate(theme=>caffootSetTheme(theme),theme);
     for (const width of [1440,390,320]) {

@@ -817,14 +817,16 @@ async function checkWrappedRackTabs(page){
       });
       assert.equal(geometry.tabs.length,3);
       assert.ok(geometry.tabs.every(tab=>tab.fits)&&geometry.overflow<=1,JSON.stringify({width,theme,geometry}));
-      assert.equal(geometry.rows,width===1440?1:2,JSON.stringify({width,theme,geometry}));
+      // Three 90px tab bases and two gaps fit at 390px. The last tab wraps at 320px.
+      assert.equal(geometry.rows,width===320?2:1,JSON.stringify({width,theme,geometry}));
       assert.deepEqual(geometry.tabs.map(tab=>tab.label),['Rack View','Equipment','Rack Settings']);
       if(width!==1440){
         assert.equal(geometry.tabs[0].top,geometry.tabs[1].top,JSON.stringify({width,theme,geometry}));
-        assert.ok(geometry.tabs[2].top>geometry.tabs[1].top,JSON.stringify({width,theme,geometry}));
+        assert.equal(geometry.tabs[2].top>geometry.tabs[1].top,width===320,JSON.stringify({width,theme,geometry}));
+        assert.ok(geometry.tabs.every(tab=>tab.width>=90),JSON.stringify(geometry));
       }
       if(width!==1440)assert.ok(geometry.tabs.every(tab=>tab.height>=44),JSON.stringify(geometry));
-      if(width===390){
+      if(width===390||width===320){
         const tabs=strip.getByRole('tab');
         const expectSelectedAndFocused=async(index)=>{
           const tab=tabs.nth(index);

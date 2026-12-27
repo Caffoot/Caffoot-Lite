@@ -75,10 +75,11 @@ async function checkNetworkActionSpacing({page}){
       return [kind,fixture(row,'Devices editor '+kind+' rows',width=>({
         ...(kind==='port-group'?{
           '#device-port-groups':{css:{marginTop:width<=700?'12px':'16px'}},
-          '#device-form-panel-hardware :has(+ #device-port-groups)':{next:'#device-port-groups',gap:width<=700?12:16}
+          '#device-form-panel-hardware :has(+ .device-numbered-ports[hidden] + #device-port-groups)':{next:'#device-port-groups',gap:width<=700?12:16}
         }:{}),
         [row]:{count:2,css:rowStyle},
-        [row+' > .device-review-form-grid']:{siblings:gridGap(width),...(kind==='wan'?{next:':scope > button',gap:12}:{})},
+        [row+' > .device-review-form-grid']:{siblings:gridGap(width),...(kind==='wan'?{next:':scope > :is(p,button)',gap:12}:{})},
+        ...(kind==='wan'?{[row+' > p']:{count:1,next:':scope > button',gap:12}}:{}),
         ...fieldRules(row),
         [row+(kind==='port-group'?' > .device-port-group-fields > button':' > button')]:{count:2,size:{height:40},reachable:true}
       }))];
@@ -186,7 +187,16 @@ async function checkNetworkActionSpacing({page}){
   for(let index=0;index<2;index++){
     const wan=wans.nth(index);
     await wan.locator('[data-field="provider"]').fill('Fictional ISP '+index);
-    await wan.locator('[data-field="interfaceId"]').selectOption({label:'Fictional Uplink'});
+    const link=wan.locator('[data-field="interfaceId"]');
+    await link.selectOption({label:'Fictional Uplink'});
+    if(index===1){
+      const confirm=page.getByRole('dialog',{name:'Share Interface',exact:true});
+      await confirm.getByRole('button',{name:'Cancel',exact:true}).click();
+      assert.equal(await link.inputValue(),'');
+      await link.selectOption({label:'Fictional Uplink'});
+      await confirm.getByRole('button',{name:'Share Interface',exact:true}).click();
+      assert.equal(await link.inputValue(),await wans.first().locator('[data-field="interfaceId"]').inputValue());
+    }
   }
   assert.equal(await action(panel,'Remove WAN Connection').count(),2);
   await layout.measure(page,'wan');

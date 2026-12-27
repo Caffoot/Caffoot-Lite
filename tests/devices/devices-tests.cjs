@@ -488,6 +488,20 @@ async function checkPhysicalCatalogue({page}, capture=async()=>{}) {
   assert.doesNotMatch(csv,/__caffoot_builtin/);
 }
 
+async function chooseOptionByKey(page,select,key){
+  await select.focus();
+  const picker=await select.evaluate(element=>getComputedStyle(element).appearance==='base-select');
+  if(picker){
+    await page.keyboard.press('Space');
+    assert.ok(await select.evaluate(element=>element.matches(':open')));
+  }
+  await page.keyboard.press(key);
+  if(picker){
+    await page.keyboard.press('Enter');
+    assert.ok(await select.evaluate(element=>!element.matches(':open')));
+  }
+}
+
 async function checkIpDevices({page}, capture=async()=>{}) {
   const form=page.locator('#device-editor-form');
   const type=form.locator('#dev-type'), placement=form.locator('#dev-mount-type');
@@ -530,8 +544,7 @@ async function checkIpDevices({page}, capture=async()=>{}) {
       assert.ok(await form.locator('#device-form-panel-general .device-editor-identity-fields #device-detail-camera-type').isVisible());
       assert.deepEqual(await values(camera),['','Bullet Camera','Dome Camera','Turret Camera','PTZ Camera']);
       assert.equal(await camera.locator('option:checked').innerText(),'Not Recorded');
-      await camera.focus();
-      await page.keyboard.press('End');
+      await chooseOptionByKey(page,camera,'End');
       assert.equal(await camera.inputValue(),'PTZ Camera');
       await type.selectOption('IP Phone');
       assert.equal(await camera.count(),0);
@@ -549,8 +562,7 @@ async function checkIpDevices({page}, capture=async()=>{}) {
       await subtype.selectOption('Mobile');
       assert.ok(await placement.isHidden());
     }else{
-      await placement.focus();
-      await page.keyboard.press('End');
+      await chooseOptionByKey(page,placement,'End');
     }
     assert.equal(await placement.inputValue(),phone?'Not Applicable':'Pole Mounted');
     await capture(page,phone?'phone-placement':'camera-placement',placement);
@@ -566,7 +578,7 @@ async function checkIpDevices({page}, capture=async()=>{}) {
       await page.keyboard.press('Enter');
       await page.keyboard.type('Battery');
       await page.keyboard.press('Enter');
-    }else await page.keyboard.press('ArrowDown');
+    }else await chooseOptionByKey(page,control,'ArrowDown');
     const selected=phone?'Battery':'PoE';
     assert.equal(await power.inputValue(),selected);
     await capture(page,phone?'phone-hardware':'camera-hardware',control);
