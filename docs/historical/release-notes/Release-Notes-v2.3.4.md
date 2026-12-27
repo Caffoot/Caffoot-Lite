@@ -4,6 +4,8 @@
 
 ## Changes
 
+- [Edit numbered network ports](../../how-tos/features-and-instructions/v2.3.4/Devices.md#edit-numbered-ports) and share a physical specification with named interfaces. [Record a WAN](../../how-tos/features-and-instructions/v2.3.4/Devices.md#record-a-wan-connection) using a known interface, port or locally documented service.
+
 - [Schema 39](../../technical-details/Database.md#numbered-device-ports--schema-39) protects stable Device port identities. Existing quantities and historical details remain unchanged on upgrade.
 
 - The [Device editor](../../how-tos/features-and-instructions/v2.3.4/Devices.md#read-the-equipment-drawing) groups the equipment identity and placement on General. Edit existing lifecycle dates there too.

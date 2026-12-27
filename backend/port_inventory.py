@@ -8,18 +8,12 @@ from functools import lru_cache
 from pathlib import Path
 
 from .advanced_inventory_storage import active_records
-from .device_types import PORT_GROUP_TYPES, display_type
+from .device_types import display_type
 
 MAX_NUMBER = 9007199254740991
 NAMESPACES = ('network', 'powerOutput', 'powerInput')
 NETWORK_FIELDS = ('portType', 'maxSpeed', 'poe', 'label')
-WAN_LABELS = {
-    ('Firewall', 'Fortinet', 'FortiGate FG-40F'): {5: 'WAN'},
-    ('Router', 'Ubiquiti', 'UDM-Pro'): {9: '9 · Internet', 10: '10 · Internet'},
-    ('Firewall', 'Netgate', '6100 MAX'): {
-        1: 'WAN1 · ix3', 2: 'WAN2 · ix2', 3: 'WAN3 · ix0', 4: 'WAN4 · ix1',
-        5: 'LAN1 · igc0', 6: 'LAN2 · igc1', 7: 'LAN3 · igc2', 8: 'LAN4 · igc3'},
-}
+
 
 
 def quantity(value):
@@ -36,7 +30,7 @@ def quantities(record):
     output = {'UPS': 'powerOutlets', 'PDU': 'pduOutletCount'}.get(kind)
     return {
         'network': quantity(details.get('poeChannelCount' if injector else 'portCount'))
-        if kind in PORT_GROUP_TYPES or injector else 0,
+        if kind in ('Switch', 'Layer 3 Switch', 'Router', 'Firewall') or injector else 0,
         'powerOutput': quantity(details.get('poeChannelCount' if injector else output)),
         'powerInput': quantity(details.get('powerInputCount')) if injector else 0,
     }
@@ -127,13 +121,11 @@ def baseline(record, state, mode, total, groups):
     if any((item.get('type'), item.get('manufacturer'), item.get('model')) == identity
            for item in settings.get('hardwareCatalogue', [])):
         raise ValueError('A local model cannot establish a numbered port layout.')
-    if (not row or not (row.get('order') or identity in WAN_LABELS)
+    if (not row or not (row.get('order') or row.get('slots'))
             or quantity(row['f'].get('portCount')) != total or sum(item[0] for item in row['g']) != total):
         raise ValueError('Check the confirmed model and its complete port count.')
     result.update(identity=list(identity), revision=revision, reference=row['e'])
-    groups = list(row['g'])
-    if identity == ('Firewall', 'Netgate', '6100 MAX'):
-        groups[0], groups[1] = groups[1], groups[0]
+    groups = [row['g'][i] for i in row.get('bankOrder', range(len(row['g'])))]
     first = 1
     for count, connector, speed in groups:
         run = {'first': first, 'length': count}
@@ -143,7 +135,7 @@ def baseline(record, state, mode, total, groups):
             run['maxSpeed'] = f'{speed * 1000:g} Mb/s' if speed < 1 else f'{speed:g} Gb/s'
         result['runs'].append(run)
         first += count
-    result['labels'] = {str(n): name for n, name in WAN_LABELS.get(identity, {}).items()}
+    result['labels'] = dict(row.get('slots', {}))
     return result
 
 
@@ -276,7 +268,7 @@ def map_interfaces(inventory, submitted, refs, interfaces, wans, actor):
             raise ValueError('Review the existing group before mapping this interface.')
         effective = effective_port(inventory, ordinal)
         alternatives = (effective.get('portType') or '').split(' / ')
-        if len(alternatives) > 1 or identity in media:
+        if identity in media:
             if len(alternatives) < 2 or media.get(identity) not in alternatives:
                 raise ValueError('Choose one connector in the shared socket pair.')
             effective['portType'] = media[identity]
@@ -357,7 +349,9 @@ def apply_inventory(record, old, submitted, result, group_refs, interface_refs, 
         mode = patch.get('adopt', 'manual')
         if mode == 'copper' and not creating:
             raise ValueError('Choose the connector type explicitly on an existing Switch.')
-        inventory['baseline'] = baseline(record, state, mode, totals['network'], result.get('portGroups'))
+        mapped = {group_refs.get(key) for key, numbers in sparse(patch.get('groups', {})) if numbers}
+        unresolved = old.get('portGroups') or [group for group in result.get('portGroups', []) if group['id'] not in mapped]
+        inventory['baseline'] = baseline(record, state, mode, totals['network'], unresolved)
     elif 'adopt' in patch:
         raise ValueError('Keep the saved baseline and review individual port differences.')
     for kind, values in changes(patch.get('overrides', {}), NAMESPACES).items():
@@ -365,8 +359,8 @@ def apply_inventory(record, old, submitted, result, group_refs, interface_refs, 
     if previous:
         for ordinal in previous['bindings'].values():
             before, after = effective_port(previous, ordinal), effective_port(inventory, ordinal)
-            if any(before.get(key) != after.get(key) for key in ('portType', 'maxSpeed')):
-                raise ValueError('Unmap the interface before changing its connector or speed.')
+            if before.get('portType') != after.get('portType'):
+                raise ValueError('Unmap the interface before changing its connector.')
     if previous and not creating:
         changes_by_group = dict(sparse(patch.get('groups', {})))
         incoming = {row['id']: row for row in result.get('portGroups', [])}

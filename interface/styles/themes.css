@@ -222,7 +222,8 @@ html :is(#app #main-content,#modal-container #modal-content) :is(.modal-head,.ra
 }
 :is(#app,#modal-container) .btn.btn-outline:enabled {border-color:var(--theme-control-border)}
 @media(max-width:700px) {
-    #modal-container :is(.device-editor-dialog,.device-duplication-dialog,.service-desk-dialog) .device-review-footer .btn {min-height:44px}
+    #modal-container :is(.device-editor-dialog,.device-duplication-dialog,.service-desk-dialog) .device-review-footer .btn,
+    :is(#app,#modal-container) :is(.stock-form-actions,.record-page-actions,.modal-actions,.ipam-modal-actions,.rack-modal-actions) .btn {min-height:44px}
 }
 :is(#app,#modal-container) :is(.aligned-record-form,.rack-editor-form,.ipam-modal-body,.service-desk-dialog,.modal,.personal-form,.security-actions,.catalog-modal,.device-toolbar,.stock-live,.settings-screen)
  :is(input:not([type=radio],[type=checkbox],[type=hidden],[type=file],[type=color],[type=range],.caffoot-uk-date-source),select,textarea):enabled:not(.caffoot-search-native,[aria-hidden=true],[aria-invalid=true]) {

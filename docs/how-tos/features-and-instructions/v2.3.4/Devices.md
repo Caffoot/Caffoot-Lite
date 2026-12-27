@@ -441,13 +441,15 @@ On a physical Device, open **Hardware → Individual Network Cards & Ports (Opti
 ### Record A WAN Connection
 
 1. On a **Router** or **Firewall**, select **Add WAN Connection** from **Networking**. Caffoot Lite opens the WAN entry under **Network Configuration** in the same tab.
-2. Select a named **Interface**. If it is not listed, add and name it under **Hardware → Individual Network Cards & Ports (Optional)**, then return to **Networking**. Enter the **Provider**, **Connection Method**, **Role** and **Upstream Addressing**, if known.
-3. Choose **Static** or **Dynamic** in **Address Assignment**. For a static connection, use **Add WAN IP Address** to record the upstream address. No internal IPAM subnet is required for that address.
-4. Select **Save Device**, then check the connection in **Device Details → Network**. These fields document the connection; they do not configure your equipment or DHCP service.
+2. Select an existing named **Interface** or choose **Add Named Interface** and enter its name. If you know the physical port, select **Choose Port**. Check the printed label against the actual equipment. Pick an existing compatible interface or confirm **Create Interface**. A suggested jack is available to other rows until you confirm. For a combo socket, enter the connector in use if known. Both choices use the same port.
+3. Choose **DHCP (Automatic IP)** for dynamic assignment or **Static IP** for static assignment. **PPPoE** leaves the assignment open. Choose Static or Dynamic only if known. Leave credentials out. If no standard choice fits, choose **Other / Custom** and enter the exact method. A previously recorded custom method reopens **As Recorded** unless its method and assignment exactly match a standard choice. Cancel replacement to retain both values.
+4. Record **Provider**, **Role** and **Upstream Addressing** if known. Only one WAN can be Primary. This is separate from the Device's Primary IP.
+5. Use **Add WAN IP Address** for known static addresses. No internal IPAM subnet is required. When two WANs share one interface, confirm sharing. Both refer to the same addresses under the first WAN. Changing the method does not transfer ownership of an address.
+6. Select **Save Device**, then check **Device Details → Network**. The entry documents your service. The router's optional **WAN Medium** describes how it connects, independently of its address assignment.
 
-![Networking tab with a WAN connection linked to Uplink, Static selected and a fictional upstream IPv4 address recorded without an IPAM subnet.](../v2.3.2/screenshots/router-wan-static-address-networking-desktop-light.png)
+![The router editor showing a named Internet interface on port 9, its connector and speed, and Static IP.](screenshots/router-wan-static-connection-desktop-light.png)
 
-*Record a static WAN address under the connection it belongs to.*
+*Edit Port uses the same specification as Hardware. Confirm the port against the label on the router.*
 
 ## Check Model Specifications Offline
 
@@ -464,6 +466,18 @@ Select **RAID 50** or **RAID 60** in a simple RAID list only when you have confi
 Check **Device Type**, **Mount Type** and the recorded quantities before using the drawing. A rack switch and a desktop switch can have the same number of ports. Changing the quantity updates the draft drawing without moving the device. A generic enclosure means the available details do not establish a more specific shape. The number of bays shows capacity. Check the installed drives separately.
 
 Open **Hardware** to select a numbered socket. Click it or focus it and press Space. Use the arrow keys, Home or End to move. Hold Shift to extend a network selection, or use Ctrl or Command to pick separate ports. On a phone, scroll the drawing sideways and tap the ports. Selecting a socket does not connect a cable or change a power feed. Verify physical labels on the equipment before relying on the numbering.
+
+### Edit Numbered Ports
+
+With Devices Edit, record the port count on a physical Switch, Layer 3 Switch, Router or Firewall. Use **Select By Number** for a list or range such as **1, 3–5**. Choose **Edit Selected Ports** and check the selection. Set only the connector and speed you know. A blank field keeps mixed values. Clearing a common value records it as unknown. **Reset Selected Ports** returns to the saved baseline. **Apply To Draft** still needs **Save Device**. Cancel the dialogue to discard the proposed change.
+
+![The selected port editor showing RJ45 and the 100 Mb/s speed choice.](screenshots/edit-selected-switch-ports-mobile-dark.png)
+
+*Changing one port's speed leaves the other ports alone.*
+
+On an ordinary new Switch you can choose **No Copper Default** to remove the RJ45 suggestion. A verified ordered model can supply a more specific starting point. Existing records keep their adopted layout. If your records disagree with a connector, check the original equipment and resolve the difference before assigning it. Changes to mapped quantities or occupied ports can be refused. Restore the original count and check the saved groups and interfaces. Removing an unused port and adding the same number later gives it a fresh identity.
+
+To map a named physical interface, select **Assign Port**, check the number and confirm. **Edit Port** changes the same details in Hardware and Networking. An unbound interface can still have its own specification. Keep logical interfaces separate. A quantity or matching label alone makes no association. A duplicate receives the eligible specifications with new identities and no physical bindings, WANs, addresses or MACs.
 
 ## View An Existing Device
 
@@ -768,11 +782,13 @@ Use **Port Groups** on a physical Switch, Layer 3 Switch, Router, Firewall, NVR,
 2. Record the known **Port Type**, **Maximum Port Speed** and **Port Count**. Leave unknown details blank. Add another group if needed.
 3. Select **Save Device**, then open **Device Details → Hardware** to check the saved groups.
 
+Where numbered ports are available, select the ports and choose **Use Selected Ports** on the intended group. The count follows its members. **Remove Membership** returns it to a quantity description. A numbered port can belong to only one mapped group. Existing quantity-only groups are kept separately.
+
 If another physical Device already has a Port Group, you can still review it on **Hardware**. With **Devices Edit**, correct the existing row and choose **Save Device**. For example, you can change a server’s recorded Port Count from 6 to 8 without adding an IP address. There is no **Add Port Group** button on that server. Removing a group and saving means you cannot add it back. Duplication leaves these older groups on the original Device.
 
 Editing a group does not enter or move a Primary IP, create a network interface, or change DHCP or IPAM. If you already record individual Network Interfaces, you can select a saved group on a physical interface. Removing a group clears that association, not the interface or any address.
 
-Use descriptions such as RJ45, SFP or SFP+ and the rated speed, for example 100 Mb/s, 1 Gb/s, 2.5 Gb/s or 10 Gb/s. Leave Ethernet speed blank for FXS and FXO telephone ports. Count a shared combo socket once. With five Ethernet ports, a group of eight RJ45 ports needs correction. Four is fine if the fifth port is different or unknown. Groups may overlap, so the application cannot safely add arbitrary text descriptions together.
+Use descriptions such as RJ45, SFP or SFP+ and the rated speed, for example 100 Mb/s, 1 Gb/s, 2.5 Gb/s or 10 Gb/s. Leave Ethernet speed blank for FXS and FXO telephone ports. Count a shared combo socket once. With five Ethernet ports, a group of eight RJ45 ports needs correction. Four is fine if the fifth port is different or unknown. Quantity-only descriptions may overlap, so the application cannot safely add arbitrary text descriptions together.
 
 ![A Port Group with four RJ45 connectors rated at 1 Gb/s.](screenshots/device-switch-group-1440-light.png)
 
@@ -804,7 +820,7 @@ Changing away from **Some Ports Support PoE** hides the optional count. Switchin
 
 Only **Switch** asks for **Management**. Leave **Not Recorded** unless you know the switch is **Managed** or **Unmanaged**. Unmanaged hides the Network Card and Network Connection Method summaries and removes the missing-address reminder. It preserves saved facts and real interfaces. A Layer 3 Switch keeps its usual controls.
 
-**Network Card** identifies an adapter model. Expand the optional detail where offered. Use **Network Connection Method** only for a real network endpoint. Ethernet, Wi-Fi, Fibre and Other remain available. Physical Laptops and Tablets also offer Cellular. Use named interfaces for actual connections. The Router has **WAN Connection Method** as an optional summary. Prefer the WAN entry for a named interface when you have the details. You need not enter the same fact twice.
+**Network Card** identifies an adapter model. Expand the optional detail where offered. Use **Network Connection Method** only for a real network endpoint. Ethernet, Wi-Fi, Fibre and Other remain available. Physical Laptops and Tablets also offer Cellular. Use named interfaces for actual connections. The Router has **WAN Medium** as an optional summary. Prefer the WAN entry for a named interface when you have the details. You need not enter the same fact twice.
 
 A **PoE Injector** and a **Media Converter** omit the two general network summaries. If the equipment has a separate management interface, record it by name. An injector’s channels and power inputs do not imply a switch total or budget. A receiving Access Point can also supply downstream ports. Only record output when you know it exists. Power Input never determines a budget or creates a cable or address.
 

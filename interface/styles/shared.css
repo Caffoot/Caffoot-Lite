@@ -150,7 +150,7 @@ body{font-size:14px}
 
 .interface-load-error{margin:24px;color:var(--theme-danger-text,#a52626);font-weight:650}
 
-@media(min-width:701px) {html {scrollbar-gutter:stable}}
+@media(min-width:701px) {html:not(:has(#modal-container.ipam-modal-overlay:not(.hidden))) {scrollbar-gutter:stable}}
 
 /* Keep the heading, section choices and first summary aligned across workspaces. */
 #app .main {padding-top:26px}

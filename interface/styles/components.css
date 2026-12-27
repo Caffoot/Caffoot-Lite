@@ -988,9 +988,9 @@ html:not(.dark) :is(#device-form-panel-general, #device-form-panel-hardware) .de
 :is(#modal-container #modal-content,#app #main-content) :is(.device-review-head>.device-review-tabs,.account-management-modal .account-management-tabs):not([hidden]) {
     padding:5px var(--tab-inset,18px) 0;margin:0;border-radius:0;
 }
-#modal-content:is(.catalogue-modal,.ipam-record-modal),
+#modal-content:is(.catalogue-modal,.ipam-record-modal:not(:has(form[data-form-action=subnet]))),
 #modal-content .rack-modal:has(.rack-editor-form[data-form-action=rack]) {width:min(580px,100%);max-width:580px}
-#modal-content.ipam-record-modal:has(form[data-form-action=subnet],#subnet-batch-preview),
+#modal-content.ipam-record-modal:has(#subnet-batch-preview),
 #modal-content:has(>.equipment-dialog,>.supplier-live,>.service-desk-dialog) {width:min(1030px,100%);max-width:1030px}
 @media(max-width:700px) {
     #modal-container #modal-content .device-review-head>.device-review-tabs[role=tablist]>button:not([hidden]) {
@@ -1066,4 +1066,30 @@ html.dark .device-editor-dialog .device-line-icon {color:#ffb77d}
 @media(max-width:700px) {
     #modal-content .device-editor-dialog .device-equipment>.device-review-catalogue-actions,
     #modal-content .device-editor-dialog #device-form-panel-hardware [data-physical-hardware]>#details-section {margin-top:12px}
+}
+
+/* Numbered sockets share the Device form's controls and retain separate keyboard focus. */
+.device-numbered-ports {min-width:0;grid-column:1/-1}
+.device-numbered-ports p,.device-port-prompt p {margin:8px 0;font-size:14px;overflow-wrap:anywhere}
+.device-port-mapping {padding:4px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface)}
+.device-port-actions {display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-width:0;margin-block:8px}
+.device-port-actions :is(button,span,strong) {min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.device-port-actions button,.device-port-prompt [data-prompt-edit],.device-port-prompt :is(select,input) {
+    border-radius:9px;min-height:42px;padding:8px 12px;font:inherit;font-size:14px;
+    border:1px solid var(--theme-control-border,#748498);background:var(--theme-control,#fff);color:var(--ink,#173650)
+}
+.device-port-actions button,.device-port-prompt [data-prompt-edit] {cursor:pointer;font-weight:600}
+.device-port-actions button:disabled {opacity:.6;cursor:default}
+.device-port-actions :is([aria-pressed=true],[data-port-edit=assign],[data-prompt-edit=apply]) {background:#a7460a;color:#fff;border-color:#a7460a}
+html.dark .device-port-actions :is([aria-pressed=true],[data-port-edit=assign],[data-prompt-edit=apply]) {background:#ffab69;color:#132b42;border-color:#ffab69}
+.device-port-prompt {box-sizing:border-box;width:min(580px,calc(100% - 24px));max-height:calc(100dvh - 24px);
+    border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--surface,#fff);color:var(--text,#173650)}
+html.dark .device-port-prompt {background:#112b43;color:#f1f6fc}
+.device-port-prompt::backdrop {background:rgb(8 24 41 / .58)}
+.device-port-prompt h4,.device-port-prompt label:not([hidden]) {display:grid;gap:6px;min-width:0;margin:12px 0 4px;font-weight:600}
+.device-port-prompt :is(select,input) {width:100%;min-width:0;box-sizing:border-box}
+.device-port-prompt [role=alert]:not(:empty) {font-weight:700}
+.device-port-prompt :focus-visible,.device-port-actions :focus-visible {outline:3px solid #2875cc;outline-offset:2px}
+@media(pointer:coarse),(max-width:700px) {
+    .device-port-actions button,.device-port-prompt :is(button,select,input) {min-height:44px}
 }

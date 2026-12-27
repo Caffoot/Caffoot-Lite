@@ -164,6 +164,8 @@ class Batch1NetworkingTests(unittest.TestCase):
             apply_inventory(record, {}, {'portInventory': patch}, result, {}, {'a': 'a', 'b': 'b'},
                             self.actor, {}, True)
             return result['portInventory']
+        self.assertEqual(save()['media'], {})
+        patch['bindings']['a'] = {'number': 1, 'medium': 'SFP+'}
         with self.assertRaisesRegex(ValueError, 'shared socket'):
             save()
         patch['bindings']['a'] = {'number': 1, 'medium': 'SFP'}
