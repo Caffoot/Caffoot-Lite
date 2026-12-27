@@ -52,7 +52,7 @@ html.dark :is(#app,#modal-container) .supplier-live .device-status.issue-progres
 .supplier-live .purchasing-recent .device-table{min-width:480px}
 .supplier-live .purchasing-recent th:first-child{width:24%}
 .supplier-live .purchasing-cell-label{display:none}
-.supplier-live textarea.input[name^="issue-"]{min-height:82px}
+#modal-container #modal-content .supplier-live textarea.input[name^="issue-"]{min-height:82px}
 .supplier-live .db-progress-title .db-dot{display:inline-block;margin-right:7px}
 .supplier-live .db-bar .db-dot{height:100%}
 .supplier-live [data-issue-status]+[data-issue-status]{margin-top:12px}
@@ -100,7 +100,7 @@ html.dark :is(#app,#modal-container) .supplier-live .device-status.issue-progres
   font-size: 12px;
   line-height: 20px
 }
-[data-supplier-dialog] .record-form-field>textarea.input {
+#modal-container #modal-content [data-supplier-dialog] .record-form-field>textarea.input {
   height: auto;
   min-height: 88px;
   resize: vertical

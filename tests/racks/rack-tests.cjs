@@ -960,13 +960,15 @@ async function checkRackFaceControls(page) {
                 reachable: button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))};
             });
             return {buttons, pageWidth: document.documentElement.scrollWidth,
+              available: document.documentElement.getBoundingClientRect().width, viewport: innerWidth,
               inside: box.left >= header.left && box.right <= header.right && box.top >= header.top &&
                 box.bottom <= header.bottom && box.left >= 0 && box.right <= innerWidth &&
                 box.top >= 0 && box.bottom <= innerHeight,
               below: box.top >= heading.bottom, beside: box.left >= heading.right};
           });
           const detail = context + ' ' + JSON.stringify(layout);
-          assert.equal(layout.pageWidth, width, detail);
+          assert.equal(layout.viewport, width, detail);
+          assert.equal(layout.pageWidth, layout.available, detail);
           assert.ok(layout.inside && layout.buttons.every(b => b.fits && b.reachable), detail);
           assert.deepEqual(layout.buttons.map(b => b.label), ['Front', 'Rear'], detail);
           if (width <= 420) assert.ok(layout.below, detail);

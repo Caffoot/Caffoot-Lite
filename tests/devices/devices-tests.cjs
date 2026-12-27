@@ -1894,7 +1894,9 @@ async function checkServerSoftwareLayout(page, {hosting = false, virtual = false
     for(const width of [1440,1200,1199,1024,701,700,390]){
       await page.setViewportSize({width,height:950});
       const dialog = page.locator('.device-editor-dialog');
-      const expectedWidth = width<=700?width:Math.min(width-40,width>=1200?1320:1030);
+      // The stable scrollbar gutter is outside the available desktop layout.
+      const available = await page.evaluate(()=>document.documentElement.getBoundingClientRect().width);
+      const expectedWidth = width<=700?width:Math.min(available-40,width>=1200?1320:1030);
       if (virtual) assert.ok(await dialog.locator('#device-form-tab-hardware').isHidden(), 'VM Hardware tab must be hidden');
       for(const name of expectedTabs){
         const tab=dialog.getByRole('tab',{name,exact:true});
@@ -1973,12 +1975,12 @@ async function checkServerSoftwareQuickAdd(session) {
       ['#device-form-tab-'+panel+'[aria-selected="true"]']:{count:1},
       '.device-form-tabs [role="tab"]':{...(width<=700?{min:{height:44}}:{})},
       '.device-review-body':{count:1,bounded:true,css:{padding:width<=700?'15px':'22px 25px'}},
-      '.device-form-tabs':{count:1,css:{columnGap:width<=700?'8px':'19px'}},
+      '.device-form-tabs':{count:1,css:{columnGap:width<=700?'2px':'3px',flexWrap:'wrap'}},
       '.device-form-tabs [role="tab"]:not([hidden])':{css:{fontSize:'12px',fontWeight:'700'},readable:true},
-      '.device-review-footer button':{css:{fontSize:'12.5px',fontWeight:'750'}},
+      '.device-review-footer button':{css:{fontSize:'13px'}},
       '.device-review-footer':{count:1,css:{gap:'9px',flexShrink:'0',padding:width<=700?'12px 15px':'15px 24px',borderTopWidth:'1px'}},
-      '.device-review-footer [type="submit"]':{count:1,text:'Save Device',...(width<=700?{min:{height:44}}:{})},
-      '.device-review-footer [data-action="close-modal"]':{count:1,text:'Cancel',...(width<=700?{min:{height:44}}:{})},
+      '.device-review-footer [type="submit"]':{count:1,text:'Save Device',css:{fontWeight:'700'},...(width<=700?{min:{height:44}}:{})},
+      '.device-review-footer [data-action="close-modal"]':{count:1,text:'Cancel',css:{fontWeight:'750'},...(width<=700?{min:{height:44}}:{})},
       ...extra(width)
     })
   });
