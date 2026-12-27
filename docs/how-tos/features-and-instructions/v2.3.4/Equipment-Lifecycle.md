@@ -47,10 +47,6 @@ All four dates are optional. Enter a valid calendar date. Purchase Date and Orig
 
 **Example.** A router covered by a contract will be replaced on 30 June 2030. Save that date as an override. If the contract plan changes, select **Use Calculated Date** and save to put the router back on the type lifespan schedule.
 
-![Earlier Workshop Laptop editor scrolled to Equipment Lifecycle, with purchase, first-service and warranty dates and an unsaved Manual Replacement Override.](../v2.3.2/screenshots/device-lifecycle-manual-replacement-override-desktop-light.png)
-
-*This separate Workshop Laptop draft overrides the replacement date to 05/11/2030. Choose **Use Calculated Date** to preview the calculated replacement date again, or leave without saving to discard the example. The current explanation describes the replacement date as entered rather than calculated.*
-
 ## Record First Service From Stock
 
 1. Follow [Receive Stock And Stock Inventory](IT-Assets-Stock-Intake.md) to record the delivery and carry out the applicable checks. Receiving, checking, preparing or registering held equipment leaves the service date blank.
@@ -64,9 +60,9 @@ Choose **Duplicate → Single Device** to open a new Device record with independ
 
 For example, AST-LAP-014 retains its original first-service date of 05/11/2026 after reissue. With a three-year Laptop lifespan, its replacement falls in 2029 rather than restarting at Sarah’s issue. The fictional purchase date is 03/11/2026 and warranty date is 15/12/2026.
 
-![Reissue Existing Device rejecting 24/12/2026 as a future first-service date for AST-LAP-016. Morgan Reed is selected.](../v2.3.3/screenshots/stock-first-service-future-rejected-lifecycle-off.png)
+![Reissue Existing Device in the IT Assets workspace.](screenshots/reissue-device-workspace.png)
 
-*This draft for Morgan was entered before 24 December 2026. That issue date was still in the future, so AST-LAP-016 stayed in stock. First-service checks apply with Equipment Lifecycle off.*
+*Select an eligible registered device and check its history before choosing a new recipient.*
 
 In the separate membership example, after a valid first issue of AST-LAP-016 to Priya on 27/11/2026 while Lifecycle is off, re-enable Lifecycle and check that **Original In Service Date** is 27/11/2026.
 
@@ -85,10 +81,6 @@ In the separate membership example, after a valid first issue of AST-LAP-016 to 
 | Later than the period or date is blank | No warning | No warning |
 
 With a 90-day warranty warning, a warranty expiring in exactly 90 days appears under **Warranty Expiring Soon**. One expiring in 91 days appears when it reaches the threshold. A zero-day replacement period shows replacements due today and still shows overdue dates. An old expired warranty can continue to appear for an in-use Device. Review the record and confirm its warranty before deciding what action to take.
-
-![Lifecycle Dashboard with two warranties expiring soon, one expired and two retired Devices listed for reference.](screenshots/lifecycle-retired.png)
-
-*With **Include Retired Devices** selected on 24 December 2026, the active warranties ending today and on day 90 count as expiring soon. Yesterday’s counts as expired. Day 91 falls outside the warning period. The retired AST-LAP-014 and Former Reception PC appear for reference and add nothing to the counters.*
 
 ## Enable And Configure Equipment Lifecycle
 
@@ -110,15 +102,15 @@ With a 90-day warranty warning, a warranty expiring in exactly 90 days appears u
 
 To turn off Lifecycle, return to the card, switch it off and confirm. The Lifecycle Settings entry, Equipment Lifecycle date controls and Dashboard tab are hidden until re-enabled. Settings and dates are retained. Authorised stock transactions continue to capture eligible first-service dates.
 
-![Lifecycle Settings with separate warranty and replacement warnings set to 90 days.](screenshots/lifecycle-warnings.png)
+![Optional Features and their controls in Settings & Data.](screenshots/settings-optional-features.png)
 
-*Set each warning period independently. Each Device type's lifespan is measured in years.*
+*Check the feature and its dependencies before confirming the change.*
 
 Access Control Controller, Drive Array, Environmental Sensor, IP Intercom, Media Converter, Modem, NVR, PoE Injector, Print Server, Tape Drive, VoIP Gateway and Wireless Bridge each start with a blank lifespan. For example, **NVR (Manually Added)** can retain three years while **NVR** has no lifespan set.
 
-![Lifecycle Settings showing separate lifespans for NVR and NVR (Manually Added).](screenshots/type-lifespans-1440-light.png)
+![Equipment lifecycle settings and their editable values.](screenshots/lifecycle-settings.png)
 
-*Leave a lifespan blank if the number of years is unknown. Choose Save Settings to apply changes or Cancel to leave them unchanged.*
+*Review the settings before applying them to the lifecycle views.*
 
 ## Archive Or Restore A Device Type
 

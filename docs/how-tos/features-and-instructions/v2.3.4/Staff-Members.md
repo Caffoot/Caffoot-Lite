@@ -23,9 +23,9 @@ Collect known work details before starting. Do not enter passwords, recovery cod
 
 ## Find A Staff Member
 
-![Staff Members showing View Details and Edit on a phone in dark mode.](screenshots/staff-directory-actions-mobile-dark.png)
+![Staff Members workspace with directory search and actions.](../../../development-handovers/evidence/v2.3.4-forms/staff-1440.png)
 
-*Use View Details to check the person. Edit is available to people with permission to change Staff records.*
+*A staff record can exist without a login. Account controls depend on your permissions.*
 
 1. Expand **Staff** in the sidebar and choose **Staff Members**.
 2. Enter part of the person’s name or Department in **Find A Staff Member**. Administrators can also enter part of the linked sign-in username.
@@ -39,14 +39,6 @@ Collect known work details before starting. Do not enter passwords, recovery cod
 If the directory could not be loaded, select **Retry** beneath that message. The Staff Members list returns when the read succeeds. If the message appears again, check your connection or access and retry rather than adding a duplicate Staff record.
 
 **No Department**, **No Email Recorded** and **Name Not Recorded** describe missing details. Administrators see linked usernames and **Linked Login** or **No Login** beside the Staff status. Account status, authenticator enrolment and assigned roles appear in the administrator’s Caffoot Login card.
-
-![Staff Members list with a fictional profile illustration beside Morgan Reed and an R initial beside Riley Shaw.](../v2.3.1/screenshots/5fa28db-presentation/473-staff-directory-light-1440.png)
-
-*The directory keeps the name visible whether it displays a profile photograph or an initial.*
-
-![Staff Members directory with employment status and View Details, without login badges or Edit.](screenshots/staff-directory-reader.png)
-
-*In the later offboarding example, Alex has left the company. A directory reader can see employment status but cannot see linked usernames or login badges.*
 
 An active Staff Member with a linked active login can show their current profile photograph in the directory. Otherwise the row shows an initial and the recorded name. For former Staff Members, the initial remains even if a photograph had previously been uploaded.
 
@@ -76,9 +68,9 @@ Names allow up to 100 characters each; Job Title 120, Telephone Number 100, Loca
 
 For a fictional example, create **Alex Morgan**, select **Accounts**, enter `alex.morgan@example.org`, leave Create Caffoot Login off and save. Alex can now receive eligible equipment but has no credentials and cannot open My Equipment. Department membership has granted no application access.
 
-![Add Staff Member with Jordan Rivers, Service Coordinator, Training Office and Create Caffoot Login off.](../v2.3.2/screenshots/staff-add-personal-details-desktop-light.png)
+![Add Staff Member showing the staff profile fields.](screenshots/add-staff-member.png)
 
-*This draft is for Jordan Rivers at the Training Office. Leave Create Caffoot Login off to save only the Staff record. The next example starts after that save.*
+*You can add a directory record without creating a login.*
 
 ## Create And Link An Optional Caffoot Login
 
@@ -110,9 +102,9 @@ Users with an active linked Staff record can raise [General IT Requests](Service
 
 The Staff form offers no general merge or relink control for existing accounts. If an account is already linked to a different record, refer the discrepancy to an administrator; do not create a duplicate login or rewrite names to disguise the conflict.
 
-![Edit Staff Member for Jordan Rivers with Create Caffoot Login on, jordan.rivers username and the two empty password fields side by side.](../v2.3.2/screenshots/staff-create-login-desktop-light.png)
+![Edit Staff Member with the staff and login information for a linked profile.](screenshots/edit-linked-staff.png)
 
-*The existing Jordan record has an unsaved optional login draft. The two initial password fields are empty and the default role is Staff Member.*
+*Check the staff identity and department before saving the change.*
 
 ### Existing Accounts And Migrated Details
 
@@ -124,9 +116,9 @@ A Staff email with a blank account email still needs an administrator’s decisi
 
 A new Username must follow the [reserved account name rules](Roles-Section-Permissions-and-MFA.md#reserved-account-names), including when creating a login for an existing Staff Member. If **This name is reserved. Please choose another.** appears beside Username, no part of that save is committed. Your Staff details remain in the form, focus returns to Username and both password fields are cleared. Choose an allowed name such as `morgan.support`, re-enter the password and confirmation, then save again. Use the existing cancellation controls to leave without saving. Existing linked reserved usernames and display names do not prevent ordinary Staff edits.
 
-![Add Staff Member draft for Morgan Reed with the reserved username error and empty initial password fields.](../v2.3.3/screenshots/staff-reserved-username.png)
+![Add Staff Member with the optional login fields displayed.](screenshots/staff-login-option.png)
 
-*In this separate Morgan Reed draft the username is reserved. Choose another username and re-enter both password fields. The Staff details remain in the form.*
+*Enable the login option only for someone who needs to sign in.*
 
 ## Edit Staff And Shared Personal Details
 
@@ -137,9 +129,9 @@ A new Username must follow the [reserved account name rules](Roles-Section-Permi
 
 Changing Department, job title or location does not change account permissions or move equipment. **Left Company** disables a linked login, ends existing sessions and cancels outstanding codes and temporary-password changes. **Reactivate** leaves the login disabled. Account owners can edit shared names and email in **My Account → Overview → Personal Details → Save Personal Details**. Account display name and photo belong to My Account. The sign-in username stays fixed.
 
-![Edit Staff Member for Jordan Rivers with Service Coordinator, Training Office and Active selected.](../v2.3.2/screenshots/staff-edit-personal-details-desktop-light.png)
+![A validation message in the login section of Add Staff Member.](screenshots/staff-login-validation.png)
 
-*Jordan’s job title and location are on file. The optional login draft shown earlier was left unsaved.*
+*Correct the rejected entry before trying to save the new record again.*
 
 ### Resolve A Difference Between Staff And Account Details
 
@@ -150,10 +142,6 @@ Changing Department, job title or location does not change account permissions o
 5. If the account email changed, ask its owner to verify the saved address in My Account. Previous verification and outstanding verification or recovery codes are cleared. Choosing the existing account address preserves its verification status and outstanding codes.
 
 For example, the Staff record for fictional Taylor Cole might still show Taylor while the account shows Tay. After confirming the preferred name, choose **Keep Account Value** for First Name. Leave an unrelated email difference unresolved until Taylor confirms the address. If My Account asks the user to contact an administrator about a field, they can still save other personal details by leaving that field at its saved account value.
-
-![Edit Staff Member showing Staff Taylor versus Account Tay, different saved emails and separate Resolve Difference selectors set to Leave Both Values Unchanged.](../v2.3.2/screenshots/staff-resolve-differences-desktop-light.png)
-
-*Taylor/Tay and the two fictional email addresses are saved differences. Both resolution selectors still say Leave Both Values Unchanged.*
 
 The native save confirmation asks **“Save the selected personal details to both the Staff record and Caffoot account?”** If you choose the Staff email to replace the account email, it adds **“The account email must be verified before it can be used for password recovery.”** Read the complete message before confirming.
 
@@ -188,10 +176,6 @@ Here Alex leaves with AC-LAP-07 still assigned. Mark As Left Company disables Al
 
 During an upgrade, Caffoot Lite disables enabled logins linked to Staff who have left or were marked inactive, ends their sessions and cancels outstanding codes and temporary-password changes. If that would leave no active administrator, startup stops and reverses those changes. Verify your own isolated upgrade and matching-image recovery before changing production. The recorded recovery tests cover local AMD64 source builds, not Raspberry Pi, Portainer or ARM64 recovery. See [upgrade safeguards](Legacy-Import-and-Docker-Upgrade.md#left-company-linked-login-reconciliation).
 
-![Alex Morgan marked Left Company with a disabled login and AC-LAP-07 still assigned.](screenshots/staff-left-company.png)
-
-*Alex’s linked login is disabled. Roles, MFA enrolment and history stay on record. AC-LAP-07 remains assigned pending its return.*
-
 From Alex’s Staff Details, the browser-native confirmation reads **“Mark As Left Company Alex Morgan? Any linked login will be disabled and active sessions ended. Equipment, tickets and history are retained.”** The Add/Edit Staff form instead asks **“Mark As Left Company? Any linked login will be disabled and active sessions ended. Equipment, tickets and history are retained.”** Read the actual wording and choose Cancel if the change is unintended.
 
 ## Work With Equipment
@@ -200,19 +184,11 @@ In **Add Staff Member** or **Edit Staff Member**, the **Equipment And Ticket Acc
 
 The [Edit Staff Member example](#edit-staff-and-shared-personal-details) shows the guidance for **Active**.
 
-![Edit Staff Member for Jordan Rivers with Left Company selected and guidance about retained equipment and unavailable new assignments.](../v2.3.2/screenshots/staff-left-company-guidance-desktop-light.png)
+![An Edit Staff Member form showing a conflict.](screenshots/staff-edit-conflict.png)
 
-*Jordan’s status is set to **Left Company** in the form. Check the guidance about outstanding equipment before saving.*
-
-![Separate Staff Details example showing Alex Morgan with no linked login, Left Company status and Reception-PC still assigned.](../v2.2/screenshots/milestone-01-native-followups/staff-details-left-company.png)
-
-*This earlier example also uses the name Alex Morgan. Here there is no linked login and Reception-PC remains assigned. Leaving the company does not record a return.*
+*Check the latest saved profile before applying an outstanding change.*
 
 **Assigned Equipment** shows Devices and outstanding IT Assets assigned directly to the person, according to your access. For an IT Asset, the **Equipment** column shows the issued name and, when recorded, its original issue category on a second line. **Tracking** still shows **IT Asset · Quantity: N**. A missing category is not inferred. **Assignment History** retains the original relationships and responsible accounts.
-
-![Staff Details for fictional Morgan Reed showing a Keyboard category on the second line of the Equipment cell and IT Asset quantity two in Tracking.](../v2.3.1/screenshots/5fa28db-presentation/502-staff-equipment-light-1440.png)
-
-*Assigned Equipment shows the category recorded on issue; the quantity stays in Tracking. **No Device assignment history.** means that no Device assignment is recorded here. Stock issue entries can still appear below it.*
 
 With Devices Edit, **Assign Equipment** records an eligible initial Device allocation to an active person. With IT Assets Edit, **Issue Equipment** opens stock issue for them. **Return Equipment** beside outstanding stock remains available for Staff who have left. Device returns require both relevant equipment permissions. Follow [Device Assignments And My Equipment](Device-Assignments-and-My-Equipment.md) and the linked stock guides for the full checks.
 

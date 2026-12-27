@@ -30,9 +30,9 @@ SMTP is the outgoing mail service. Obtain its server, port, transport and relay/
 
 A successful test means SMTP accepted that test message for sending. It does not verify anyone's saved account email address, issue an account recovery code, or establish recovery eligibility. The person verifies their own saved address through **My Account**. Recovery separately requires an active eligible account, a verified saved address and the applicable MFA. A fictional template code cannot verify or recover an account.
 
-![Outgoing Email Settings with the SMTP server, sender, IT Support Email Address and test email controls.](screenshots/email-settings.png)
+![Email Settings in Settings & Data.](screenshots/outgoing-email-settings.png)
 
-*Save the outgoing server and sender details before sending a test to a mailbox you control.*
+*Check the sending details before testing outgoing email.*
 
 ## Open Email Templates
 
@@ -43,9 +43,9 @@ A successful test means SMTP accepted that test message for sending. It does not
 
 The previews use sample data for each notification. SD-0048 here is a placeholder, independent of Alex’s screen fault in the support guide. Previewing a template never changes a ticket.
 
-![Email Templates and Company Branding tabs above the Ticket Created editor, notification list and live preview.](../v2.3.2/screenshots/email-template-ticket-created-desktop-light.png)
+![Email Templates with notification choices and Company Branding.](screenshots/notification-templates.png)
 
-*Choose from seven Service Desk and three Account & Security notifications. Edit the wording in the centre and review the sample on the right. For the current sending prerequisites, check Email Settings as described above.*
+*Select the notification you want to edit. Branding is shared across messages.*
 
 If Email Templates cannot load, select **Try Again** beneath the error in the Email Templates settings tab. After a successful read the Email Templates editor and Company Branding tab are available again. This reads the saved settings without sending a test or publishing wording. If the read still fails, check your connection and administrator access; SMTP delivery has its own checks.
 
@@ -90,10 +90,6 @@ A variable is a token in double braces. For example, `{{ticket_number}}` becomes
 
 **Recipient Name** is the account’s authorised display name when one is available. In Service Desk templates, **Device / Asset** is the authorised equipment name for an equipment ticket or **General IT Request** for a general request. **Visible Explanation** refers to an explanation deliberately made employee-visible. **Employee-Visible Update** and **Employee Reply** refer only to those authorised messages. Internal notes, account codes and proof identifiers are unavailable as editor variables.
 
-![Ticket On Hold with a reason and employee-visible explanation in the sample.](../v2.3.2/screenshots/email-template-ticket-on-hold-desktop-light.png)
-
-*For this fictional ticket, the selected reason is Waiting for Parts. The example also contains an employee-visible explanation. The current sample wording refers to the linked equipment when one is recorded; use the preview of your selected template to check the actual text.*
-
 ## Save A Draft And Publish
 
 1. After editing, check **Unsaved Changes** and preview your wording. Choose **Save As Draft**. The saved version replaces the previous draft for this template. The currently published wording continues to be used for eligible account and Service Desk emails.
@@ -102,13 +98,13 @@ A variable is a token in double braces. For example, `{{ticket_number}}` becomes
 4. Look for **Published** or **Published Default**. **Published Default** means the built-in wording is active. If another administrator changes the template while you are editing it, Caffoot Lite stops you from overwriting that newer version. Reopen Email Templates, check their changes and apply yours again if needed.
 5. If you choose another template or leave Email Templates while you have unsaved edits, Caffoot Lite asks whether to discard them. Cancel the prompt to stay with those edits. Saved drafts remain available.
 
-![Ticket Closed with Saved Draft Ready, the revised subject and the sample resolution.](screenshots/ticket-closed-draft.png)
+![A saved draft in the notification template list.](screenshots/email-template-draft.png)
 
-*Check the subject and sample message. The saved draft leaves the published wording unchanged.*
+*Reopen the draft to review the content before publishing it.*
 
-![Lower part of the Ticket Closed preview with Closed status and Publish available.](screenshots/ticket-closed-publish.png)
+![The recipient controls for a test email.](screenshots/email-template-test-recipient.png)
 
-*Scroll down to check the ticket details. Choose Publish only when the wording is ready to use.*
+*Use a permitted test address and check the message before publishing.*
 
 ## Edit And Publish Ticket Created
 
@@ -131,10 +127,6 @@ A variable is a token in double braces. For example, `{{ticket_number}}` becomes
 3. Choose **Account Security Notice**. Review the warning about the account change and the instruction to contact your administrator if you did not expect it. The administrator can change the surrounding wording. Caffoot Lite always adds the security instructions.
 4. Keep example codes, passwords, confidential ticket details and real customer records out of the editable wording. The code shown in a preview or test is fictional. A real verification or recovery flow issues its own single-use code.
 
-![Password Recovery showing the protected eight-digit sample code and expiry.](../v2.3.2/screenshots/email-template-password-recovery-desktop-light.png)
-
-*The code and security instructions are generated by Caffoot Lite.*
-
 For the sign-in and recovery steps, see [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md).
 
 ## Set Company Branding
@@ -146,9 +138,9 @@ For the sign-in and recovery steps, see [Roles, Section Permissions And MFA](Rol
 5. Check **Shared Branding Preview**. It updates as you work and uses a fictional support email. Choose **Save Company Branding** to apply the settings to supported outgoing emails. Individual template wording and draft status stay as saved.
 6. Return to **Email Templates** to check how the saved branding looks on an account email. To discard changes before saving, leave the section and confirm that you want to discard your unsaved changes.
 
-![Company Branding with Maplebrook Ltd as the header, colour controls, the shared footer and the sample preview.](screenshots/company-branding.png)
+![Company Branding in the Email Templates workspace.](screenshots/email-company-branding.png)
 
-*The preview uses the company name as the heading before a logo is selected.*
+*Check the company details used by the notifications.*
 
 ## Upload, Replace Or Remove A Logo
 
@@ -157,10 +149,6 @@ For the sign-in and recovery steps, see [Roles, Section Permissions And MFA](Rol
 3. Choose **Save Company Branding**. Caffoot Lite includes the logo in supported HTML emails. Recipients can still read the plain-text version. An email client’s image settings may affect whether it shows the logo.
 4. To replace it, choose **Upload Logo** again, check the replacement and save. To remove it, choose **Remove Logo**, check the company-name heading in the preview and save. The company name, colours and footer keep their current values.
 5. If the logo is rejected, check the format, file size and image dimensions. The maximum image size is 16,777,216 pixels in total. Renaming a different image format to `.png` or `.jpg` will not change its contents. Try exporting a new PNG or JPEG from your image editor and choose it again.
-
-![Maplebrook’s fictional PNG logo in the shared branding preview, displayed at 180 by 72 pixels.](../v2.3.2/screenshots/email-company-branding-logo-desktop-light.png)
-
-*Use the preview to check how the logo sits with your company colours before saving.*
 
 ## Send A Test Through Your SMTP Service
 

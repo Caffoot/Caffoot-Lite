@@ -19,10 +19,9 @@ Before saving, choose **Reload Saved Choices** beside **Save & Continue** to rea
 
 With all six off, the administrator Dashboard shows **Your Workspace** without disabled inventory statistics. Staff Members, Departments, Service Desk and My Account remain available to eligible users. You can change individual choices later in **Settings & Data → Optional Features**. Upgraded installations do not show the one-time form and keep their saved choices.
 
-![The Your Workspace dashboard with Staff Members, Departments and Service Desk after leaving optional features off.](../v2.3.2/screenshots/first-run-onboarding/workspace-desktop-light.png)
+![The desktop workspace and its navigation menu.](../../../development-handovers/evidence/v2.3.4-forms/dashboard-1440.png)
 
-*An administrator can use Your Workspace without setting up any inventory features.*
-
+*Your enabled features and section permissions determine which links you can use.*
 
 ### Before You Start
 
@@ -47,9 +46,9 @@ Open **Settings & Data → Optional Features**. The cards are grouped as follows
 | Additional Features | **Equipment Lifecycle** | Physical Device dates, warranty and replacement warnings and lifespan settings in [Equipment Lifecycle](Equipment-Lifecycle.md) |
 | Additional Features | **IT Assets** | Stock receipts, inventory, readiness checks, equipment issue and return, write-offs and related stock reporting |
 
-![Optional Features with all six features enabled.](screenshots/optional-features.png)
+![Optional Features and their controls in Settings & Data.](screenshots/settings-optional-features.png)
 
-*Each account still needs permission to use the features enabled here.*
+*Check the feature and its dependencies before confirming the change.*
 
 ### Feature Access And Retained Information
 
@@ -181,11 +180,11 @@ The Device association and IPAM allocation save together. Before saving, **Cance
 
 After successful linking, the existing managed-IP permissions apply. Disabling IPAM later preserves the managed relationship and makes its address read-only; it does not unlink it or turn it back into basic mode.
 
-![Link To IPAM showing Basic Inside, address 10.0.0.20, and Office LAN, 10.0.0.0/24, selected.](../v2.3.3/screenshots/device-link-basic-address-current.png)
+![Link To IPAM with the existing address and subnet controls.](screenshots/link-address-to-ipam.png)
 
-*Check the full name and range beneath Existing Subnet before choosing Link To IPAM. Nothing has been linked yet.*
+*Check the network range before confirming the link.*
 
-*A [saved managed-address example](../v2.3.3/screenshots/device-network-managed-current.png) shows how the result differs from the chooser.*
+Reopen **Device Details → Network** and check the saved address and managed subnet together.
 
 ## Preserve Devices When Network Racks Is Off
 
@@ -203,11 +202,7 @@ The saved placement, Rack reference, U position/span, face, shelf association an
 
 When Rack information is unavailable, related views may show **Rack information is not available with your current access.** Do not recreate a rack or shelf merely because its details are hidden. To deliberately move or unmount equipment, re-enable Network Racks and use the existing placement workflow with the required permissions.
 
-![Edit Device for Core-Switch-01 with its protected Server Room Location visible and Rack placement controls hidden.](../v2.3.2/screenshots/device-location-with-racks-disabled-desktop-light.png)
-
-*With Network Racks off, the saved Rack relationship protects Location during unrelated Device editing. Hidden controls do not mean the Device has been detached.*
-
-*In a separate shelf example, [the matching saved shelf Location](../v2.2/screenshots/batch-7a/devices-details-shelf-location.png) and [Training Rack Front elevation](../v2.2/screenshots/batch-7a/racks-front-read-only.png) show training-printer-01 on the front shelf at U3 in the Training Equipment Room. U5 is the replacement shelf. To see the elevation, re-enable Network Racks and use an account with access to that rack. A Device linked to a rack shelf displays **On A Shelf**.*
+On a shelf, check the location of the containing rack. Restore access to Network Racks before changing the shelf placement.
 
 ## Troubleshooting And Safe Recovery
 

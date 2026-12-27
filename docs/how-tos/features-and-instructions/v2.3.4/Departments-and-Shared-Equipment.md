@@ -28,13 +28,13 @@ If the directory could not be loaded, choose **Retry** beneath the message. When
 
 Details can show **No Staff Members In This Department** or **No Recorded Activity Available**. Equipment has its own empty and restricted states. A missing permission or failed load is not evidence that there are no members or equipment. Check the selected tab, feature switches and relevant access, then reopen Details to retry.
 
-![Departments directory showing Fictional Accounts, Fictional IT and Fictional Sales as active, with View Details and Manage actions.](../v2.3.3/screenshots/department-directory.png)
+![Departments directory and Add Department action.](../../../development-handovers/evidence/v2.3.4-forms/departments-1440.png)
 
-*These fictional Departments are independent. Membership grants no security role. Archive keeps current and historical associations.*
+*Check the directory before creating a department with a similar name.*
 
-![Fictional Accounts Department Overview for a Departments-only reader, with Staff Members and Shared Devices marked Not Available.](../v2.3.3/screenshots/department-permission-boundary.png)
+![Add Department with its name and description fields.](screenshots/add-department.png)
 
-*Departments Read alone does not disclose Staff or equipment counts. Not Available means missing independent permission, rather than an empty Department. The wording of the access notice has since changed. A Department-only reader still cannot see staff or equipment details they lack permission to read.*
+*Use a distinct department name so staff can choose the right group.*
 
 ## Add A Department
 
@@ -64,9 +64,9 @@ If someone renames, archives or reactivates the Department after you open **Mana
 3. Enter any intended rename again, or choose and confirm the appropriate action. Refreshing does not perform the original action.
 4. If you cancel or the refresh fails, the previous form and unsaved entries remain. Retry the refresh before making a change.
 
-![Manage Department showing an unsaved fictional name and the conflict message with Refresh Current Details.](screenshots/department-stale-confirmation-1440-light.png)
+![Manage Department for a department with links.](screenshots/manage-linked-department.png)
 
-*The draft name is still here. Check your edits before using **Refresh Current Details** to replace them.*
+*Check linked staff and equipment before changing a department.*
 
 The conflict prevents an older confirmation from overwriting or deleting a changed Department. Current and historical associations still independently prevent deletion.
 
@@ -82,13 +82,9 @@ An authorised Staff editor receives the limited Department names needed for this
 
 Moving someone from Accounts to Sales changes which shared Department equipment they see the next time they open **My Equipment**. It does not move the Accounts printer, transfer their laptop or alter either Department's equipment assignments. Use the relevant equipment workflow to change an actual holder.
 
-![Accounts Department Staff Members tab listing Alex and Priya with current eligibility.](../v2.2/screenshots/batch-7d/department-staff-members.png)
+![Edit Staff Member with the staff and login information for a linked profile.](screenshots/edit-linked-staff.png)
 
-*Before Priya’s move, Accounts lists Alex and Priya. Staff Members Read lets you see current members. Their personal equipment stays separate.*
-
-![Edit Priya Shah with Department Sales selected while the saved Accounts membership is unchanged until Save.](../v2.2/screenshots/batch-7d/priya-department-change.png)
-
-*Priya’s unsaved Staff edit selects Sales instead of Accounts. Saving membership changes shared visibility but does not assign or move a Device or change her baseline security role.*
+*Check the staff identity and department before saving the change.*
 
 <a id="department-details--unreleased-v22"></a>
 ## Department Details
@@ -112,13 +108,13 @@ After a successful equipment assignment, change of shared Departments, reassignm
 
 If a panel could not load, reopen Details to retry. Check your access before interpreting a missing count or panel. Devices and IT Assets follow their own switches: disabling one hides its information without removing relationships or preventing authorised use of the other.
 
-![Shared Equipment for Fictional Workshop with the issue and return history for its docks.](screenshots/department-shared-docks.png)
+![Assign Equipment with recipient and device choices.](screenshots/assign-equipment.png)
 
-*The Department received three docks and returned one. Two remain assigned to the Department.*
+*Check the recipient and the selected devices before confirming.*
 
-![Department Details showing Shared Equipment and Assignment History.](../v2.3.3/screenshots/department-shared-equipment.png)
+![The Assigned To tab for equipment shared with a department.](screenshots/department-device-details.png)
 
-*In Purchasing, Reception-PC appears in Shared Equipment. Assignment History records when the Department received it.*
+*Check the current department links before granting more access.*
 
 ## Change Which Departments Share A Device
 
@@ -126,13 +122,9 @@ Open **Device Details → Assigned To → Manage Departments** with **Devices Ed
 
 A saved addition gives eligible Finance members access to employee-visible Device tickets and new associated accessory tickets from the current custody period. Earlier accessory tickets with unverifiable audiences stay with authorised IT. Removing Finance ends that access on the next request. Previous custody-period tickets remain restricted to authorised IT. If Finance is later added back during the same custody period, current-period access resumes. [Manage Departments](Device-Assignments-and-My-Equipment.md#change-the-departments-sharing-a-device) · [Ticket confidentiality](Service-Desk-Tickets.md#shared-device-ticket-confidentiality)
 
-![Sales Department Equipment listing the original Main Office Printer](../../../development-handovers/evidence/stage-6-4/screenshots/department-equipment-desktop-light.png)
+![Manage Departments for a shared device.](screenshots/manage-device-departments.png)
 
-*The Sales row opens the same Main Office Printer that Accounts uses.*
-
-![Manage Departments with no selected Department and Select at least one Department rejection.](../v2.2/screenshots/batch-7d/department-selection-protection.png)
-
-*Manage Departments rejects an empty selection. This older figure illustrates the custody safeguard, not the current feedback: the current form shows one error beside the Department choice without a duplicate notification. This is not a return, reissue or transfer of the printer.*
+*Check the departments that will retain access before saving.*
 
 ## Assign Shared Equipment
 
@@ -183,9 +175,9 @@ Archive changes status after its own confirmation; it does not save a changed De
 
 Archiving keeps Staff membership, equipment holders, movement dates and history. It does not move members, return stock, close assignments, disable accounts or change permissions. Existing archived membership can remain during an unrelated Staff edit. Shared equipment stays linked to the archived Department; archiving does not create personal assignments for its members.
 
-![Manage Department for Fictional Accounts, with Archive, Cancel and Save Department but no Delete action.](../v2.3.3/screenshots/department-protected-management.png)
+![Manage Department with historical use.](screenshots/department-history.png)
 
-*Fictional Accounts has retained associations. The editor offers Archive rather than permanent deletion.*
+*Previous use can prevent removal even when a department has no current members.*
 
 ## Reactivate Or Delete An Unused Department
 

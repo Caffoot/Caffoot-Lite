@@ -50,13 +50,13 @@ Use separate stock items for materially different recorded specifications. Five 
 
 Shared fields must describe every unit represented by the item. Do not put an employee name, unique computer name, serial number, IP address or rack position into a shared specification. Unknown optional values can remain blank. When entering a capacity, use a positive number with its correct unit; do not enter zero as a substitute for unknown.
 
-![Receive Stock with one individually tracked mouse, a serial number and an asset tag.](screenshots/mouse-identity.png)
+![Receive Stock with the fields for a new stock item.](screenshots/new-stock-receipt.png)
 
-*This draft identifies a single mouse. The serial number and asset tag belong to that unit.*
+*Check the equipment name and quantity against the delivery before recording the receipt.*
 
-![Receipt checks selected for one mouse with one unit ready to issue.](screenshots/mouse-checks.png)
+![Receive Stock with individual equipment details.](screenshots/individual-stock-intake.png)
 
-*Both checks are complete. Choose Record Receipt to add the mouse to stock.*
+*Keep individually identified units separate from a bulk quantity.*
 
 ## Receive Or Register A Workstation PC
 
@@ -67,10 +67,6 @@ To register an eligible, unregistered Ready computer, use **Get From Stock** wit
 **Workstation PC (Manually Added)** in the Device editor is a separate user-created type, not a second built-in stock category. See [Device Types And Placement Defaults](Devices.md#device-types-and-placement-defaults) for the distinction. Follow the existing [stock registration steps and permissions](Device-Stock-Registration-and-Reissue.md#register-one-brand-new-device).
 
 ## Record The First Receipt
-
-![Receive Stock with the current totals above the new entry and its receipt summary.](screenshots/receive-stock-summary-desktop-light.png)
-
-*Compare Receipt Summary with the delivery before you save. On narrower screens scroll down from the entry fields to find the summary.*
 
 Have the actual equipment, delivery information and any completed checks available before submitting the form.
 
@@ -87,23 +83,17 @@ Have the actual equipment, delivery information and any completed checks availab
 
 If a submitted date is rejected, **Date Received** is outlined in red and the message appears immediately below it. Focus moves to the date; the other receipt details stay in your draft. Correct the date, check the receipt summary and choose **Record Receipt** again. The rejected receipt has not changed stock or its history. Other field errors identify the first control needing correction; a failure affecting the whole receipt appears as a form message.
 
-![Receive Stock showing the Date Received error below its highlighted field while quantity and readiness remain in the draft.](screenshots/stock-date-received-desktop-light.png)
+![A receipt with a highlighted field and validation feedback.](screenshots/stock-receipt-validation.png)
 
-*In this controlled example, an invalid test date was deliberately submitted while the visible draft remained unchanged. The message beneath Date Received illustrates where feedback appears and what is retained; it does not mean that 24/12/2026 is invalid.*
-
-<!-- Screenshot provenance: application revision 710f762618f21d0ad4eb1f535958bb85bf68b588, isolated fictional inventory, Chromium 151.0.7922.34, 1440 × 950 desktop Light Mode, 24 December 2026. The actual server rejected a deliberately malformed submitted date while the visible draft remained intact. -->
+*Correct the highlighted entry and review the remaining receipt before saving.*
 
 A successful receipt adds every received unit to Physically Held. Only explicitly confirmed units become Ready To Issue; the remainder stays Awaiting Checks. Saving retains the original delivery information and responsible account. It does not create a Device, allocate networking, assign a recipient or change another Device's operational Status.
 
 **Cancel** abandons the unsaved form and returns to Stock Inventory after any unsaved-change confirmation. The same protection applies when leaving a changed receipt for another stock view or section. It cannot reverse a saved receipt. A receipt is saved as one complete operation or not at all. If the outcome is uncertain after a connection interruption, inspect Receipt History before starting a new receipt for the same delivery.
 
-![Receive Stock draft for two Aster Travel 14 laptops from Northlight with delivery reference DEMO-104.](screenshots/laptop-delivery.png)
+![Stock Inventory with feedback about the readiness checks.](screenshots/stock-readiness-feedback.png)
 
-*Check the supplier, delivery reference and quantity against the delivery paperwork.*
-
-![Both receipt checks completed for two laptops with Record Receipt available.](screenshots/laptop-delivery-checks.png)
-
-*Both laptops are ready to issue. The draft adds them to stock only when you choose Record Receipt.*
+*Complete the required checks before marking the equipment ready.*
 
 ## Receive More Of An Existing Item
 
@@ -118,9 +108,9 @@ If Date Received is rejected, correct it in the existing-item draft and choose *
 
 The existing item's common specifications remain unchanged. Earlier receipts, registered Devices and assignments keep their own identity and history. An identical **New Stock Entry** is rejected with a message directing you to **Receive More Of An Existing Item**. A genuinely different specification needs a new item instead.
 
-![Receive More Of An Existing Item showing the saved laptop identity and a draft quantity.](screenshots/additional-laptop.png)
+![Receive Stock with the option to add to an existing item.](screenshots/receive-existing-stock.png)
 
-*A further delivery would add to the existing Aster Travel 14 item. This is a draft. The worked example continues with the original two laptops.*
+*Check the existing item before adding the new receipt.*
 
 ## Understand Stock Inventory
 
@@ -147,13 +137,9 @@ You cannot edit shared specifications or change how this stock is tracked from t
 
 The dashboard’s 24 December delivery shows **USB Keyboard** with **Not Recorded** under Manufacturer. The laptop registration below takes you back to 4 November, before either laptop was issued.
 
-![USB Keyboard read-only details with 50 held and eight Ready, followed by the separate written-off AST-LAP-014 row.](screenshots/keyboard-read-only.png)
+![Stock Inventory in the IT Assets workspace.](screenshots/stock-inventory-list.png)
 
-*Before IT issues any of these 50 keyboards, eight are Ready. The separate laptop row shows one written off. It contributes nothing to the keyboard balance.*
-
-![Stock Inventory showing two held laptops and AST-LAP-014 listed separately under Registered Devices In Stock History.](../v2.3.3/screenshots/journey-registered-laptop-two-held.png)
-
-*The two laptops and two mice make four Ready units. AST-LAP-014 is one of the two laptops, so its registration leaves the total at four.*
+*Check the recorded stock and readiness before choosing an action.*
 
 ## Complete Receipt Checks Later
 
@@ -170,10 +156,6 @@ In a separate readiness exercise, Aster Services receives ten identical keyboard
 
 The quantity form cannot change the registered Ready portion of a computer item's balance. Use the relevant individual Device workflow for registered machines. It also cannot bypass preparation requirements for returned units. A rejected change leaves the saved readiness intact. **Cancel**, changing stock tabs or leaving the changed form may prompt you to **Keep Editing** or **Discard Changes**. Neither choice saves a readiness change; use **Save Readiness Change** to do that.
 
-![USB Keyboard details with 50 held, eight ready and a minimum stock level of ten.](screenshots/keyboard-minimum.png)
-
-*Back in the 24 December example, eight of the 50 USB keyboards are Ready. That is below the minimum of ten, so the item already qualifies for Low Stock.*
-
 ## Move Ready Stock Back For Rechecking
 
 If equipment previously marked ready needs checking again:
@@ -185,9 +167,9 @@ If equipment previously marked ready needs checking again:
 
 The held total does not change. For individually tracked equipment, the saved return history of each selected unit determines whether it moves to Awaiting Checks or Awaiting Preparation. For quantity-based stock, any recorded return for that stock item sends the reduced Ready quantity to Awaiting Preparation. If that stock item has never had a recorded return, the quantity moves to Awaiting Checks. This records a dated readiness change, not a delivery, physical return or Write Off. If equipment has actually been issued or permanently disposed of, use the corresponding movement workflow instead.
 
-![Travel 14 readiness form rejecting two Ready units because the maximum is one.](screenshots/laptop-readiness-limit.png)
+![Stock Inventory showing preparation of returned equipment.](screenshots/prepare-returned-stock.png)
 
-*After Alex returns the registered laptop, only the other Travel 14 is available for this readiness change. The rejected entry leaves the returned laptop awaiting preparation.*
+*Complete the checks that apply to this equipment before making it available again.*
 
 ## Set A Minimum Stock Level
 
@@ -223,9 +205,9 @@ Use [Movement History and Correct Movement](IT-Assets-Correct-Movement.md) to in
 
 Keep notes factual and relevant to equipment handling. Supplier names, serials, asset tags and staff-related movement information may be sensitive; avoid passwords or unrelated personal information. The server checks permission and stock state again when saving, so an open form does not preserve rights that have since been removed.
 
-![Receipt History showing two Aster Travel 14 laptops received from Northlight Technology Ltd by sam.taylor on 03/11/2026, both Ready.](screenshots/aster-receipt.png)
+![Receipt History in IT Assets.](screenshots/stock-receipt-history.png)
 
-*Sam received two Aster Travel 14 laptops from Northlight Technology Ltd on 3 November. Both passed the checks. This is the first receipt, before Sam records the mice.*
+*Use the delivery details to identify the receipt you need.*
 
 ## Related Guidance
 

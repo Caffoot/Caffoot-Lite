@@ -139,13 +139,13 @@ Role editor validation identifies the affected name, status or grants when the e
 
 See [Personal Details](Personal-Details.md) for field limits, examples, cancellation, error handling and screenshots.
 
-![Morgan’s Roles tab with Staff Member selected and IT Staff unchecked.](screenshots/staff-roles.png)
+![Manage Permissions with the Roles tab selected.](screenshots/manage-assigned-roles.png)
 
-*Morgan currently has only the protected Staff Member role.*
+*Review the roles assigned to this account before changing section permissions.*
 
-![Morgan’s Permissions tab with inherited access, overrides and effective permissions for each section.](screenshots/staff-permissions.png)
+![Permissions for morgan.reader with access choices for each section.](screenshots/section-permissions.png)
 
-*All overrides are set to Inherit. Morgan has No Access to each listed section, including Suppliers and Service Desk.*
+*Check the effective access for the sections the person needs.*
 
 ## Assign Or Remove An Additional Role
 
@@ -158,9 +158,9 @@ See [Personal Details](Personal-Details.md) for field limits, examples, cancella
 
 Staff Member cannot be removed. An additional role may be assigned before MFA enrolment, but cannot be used to bypass enrolment. Removing a role does not automatically remove an enrolled authenticator or erase individual overrides.
 
-![Review Access Change comparing Morgan’s current permissions with the proposed IT Staff role.](screenshots/review-role-change.png)
+![Review Access Change with Cancel and Confirm Change.](screenshots/review-access-change.png)
 
-*Review the changes before choosing Confirm Change. This example was cancelled.*
+*Check who will be affected before confirming a change to access.*
 
 ## Set An Individual Section Override
 
@@ -173,10 +173,6 @@ Staff Member cannot be removed. An additional role may be assigned before MFA en
 
 An Edit override may increase access above the roles, so it needs the same care as granting a role. A Read override can intentionally limit inherited Edit. Other sections keep their own permissions; changing Devices does not grant Staff Members, IPAM or IT Assets rights.
 
-![Review Access Change for a proposed Racks permission change affecting one account and one session.](../v2.3.3/screenshots/access-change-review-current.png)
-
-*This separate review concerns Jamie Taylor. Check the proposed access and affected sessions before confirming. This change was cancelled.*
-
 ## Create And Maintain Roles
 
 ### Create A Custom Role
@@ -188,13 +184,13 @@ An Edit override may increase access above the roles, so it needs the same care 
 5. Select **Confirm Change** to create it, or **Cancel** to save nothing.
 6. Assign it to the intended accounts separately. A new role starts enabled and unassigned; creating it alone grants no account access. Every assigned enabled additional role requires MFA.
 
-![Manage Roles directory showing protected Staff Member with no section grants, and enabled IT Staff with Devices, IPAM, Racks and IT Assets Edit.](../v2.2/screenshots/batch-7b/roles-directory.png)
+![Users and Permissions with Manage Roles selected.](screenshots/manage-roles-list.png)
 
-*Manage Roles shows the protected Staff Member baseline and the enabled IT Staff definition.*
+*Review the existing roles before creating or changing one.*
 
-![Create Role dialogue with Equipment Auditors, Enabled selected, IT Assets Read and all other section grants set to No Access.](../v2.2/screenshots/batch-7b/role-configuration.png)
+![Create Role with the section access choices.](screenshots/create-role.png)
 
-*Equipment Auditors is an unsaved role draft with IT Assets Read. Review Changes is still required; this role has not been created.*
+*Choose the minimum access needed for the role and review the change.*
 
 ### Change, Disable Or Delete A Role
 
@@ -227,13 +223,9 @@ Account controls are separate from role previews. Check the account identity bef
 
 You cannot disable, demote or delete your own signed-in administrator account, and the last active administrator is protected. Deleting a login does not delete its Staff directory identity or return its equipment; review those separately in the [Staff lifecycle](Staff-Members.md). These controls do not provide an administrator bypass for a forgotten password or authenticator.
 
-![Morgan’s Account Controls with an enrolled authenticator, unverified email and Make Administrator unavailable.](screenshots/staff-account-controls.png)
+![Account Controls in Manage Permissions.](screenshots/account-controls.png)
 
-*Morgan needs to verify the email address before an administrator can promote this account.*
-
-![Account Controls for Alex Morgan: login Disabled, employment Active and Enable Login available.](../v2.3.2/screenshots/account-disabled-login.png)
-
-*Disabling Alex’s login leaves employment Active. This is not an offboarding result.*
+*Check the selected account before choosing an account action.*
 
 In this example, **Delete User** opens the browser confirmation **Delete alex.morgan?**. Choose **Cancel** to keep the account.
 
@@ -263,14 +255,6 @@ If **Make Administrator** stays disabled, check the guidance beside it. If an em
 
 On a fresh installation, the first administrator can finish setup before outgoing email is configured. They must still enrol their authenticator. After configuring outgoing email, they can verify their address in **My Account → Overview → Personal Details**. Existing administrators keep their access if an address is missing or loses verification. The warning below their email settings explains how to restore eligibility for password recovery. Outgoing email remains optional for everyday operation, and the protected [host-only first-administrator recovery procedure](#recover-administrator-access) remains available to the system operator when its conditions are met.
 
-![Alex Morgan’s Account Controls with an enrolled authenticator, verified email and Make Administrator available.](screenshots/administrator-eligible.png)
-
-*In this example Alex has an enabled login, confirmed MFA and a verified email address. No promotion has been applied.*
-
-![Your Administrator Account: a self-protection warning and unavailable Disable Login, Remove Administrator, Reset Password and Delete User actions.](../v2.3.2/screenshots/account-protected-sole-administrator.png)
-
-*The signed-in account cannot disable, demote, reset or delete itself here. Use My Account to manage your own security settings.*
-
 ## Reset A Staff Member’s Password
 
 Use an assisted reset when a non-administrator needs a temporary password. You need a signed-in administrator account with confirmed MFA. Staff directory editing access alone cannot reset passwords. You can reset Staff Members, IT Staff and users with custom roles, including a disabled user. An administrator changes their own password in **My Account** or uses [account recovery](#recover-your-password-from-sign-in).
@@ -282,10 +266,6 @@ Use an assisted reset when a non-administrator needs a temporary password. You n
 5. Give Morgan the temporary password using a secure channel outside Caffoot Lite. The person must still complete their own authenticator checks and choose a new password. Confirm that they can complete a fresh sign-in without asking them to disclose their new password.
 
 Caffoot Lite records the administrator, affected account and change in the audit trail. Passwords and authenticator values stay out of the audit record.
-
-![Reset Password for morgan.reed with empty temporary password fields, Before Continuing and both actions.](screenshots/staff-reset-password.png)
-
-*Check that the warning names morgan.reed. Read Before Continuing before entering a temporary password. No password has been reset.*
 
 ## Set Up And Use MFA
 
@@ -327,17 +307,9 @@ Once enrolled, MFA remains required at sign-in even if a role is disabled or rem
 
 Removal is unavailable for Administrators, accounts with any enabled additional role, or accounts with wider effective Read/Edit access. The server rechecks eligibility and credentials before saving. Losing an authenticator does not make required MFA optional; contact the administrator and use maintained recovery guidance where applicable.
 
-![My Account Security for a baseline Staff Member with MFA not yet enrolled, an empty Your Password field and the Start MFA Enrolment button.](../v2.3.3/screenshots/account-security-voluntary.png)
+![The Security tab in My Account with password and MFA settings.](screenshots/my-account-security.png)
 
-*Jamie has the baseline Staff Member role and no wider grants. The password fields are empty and voluntary enrolment has not begun.*
-
-![My Account Security with MFA Enabled and an optional Remove MFA form showing empty password and code fields.](../v2.3.3/screenshots/account-mfa-removal-eligible-current.png)
-
-*An eligible account sees Remove MFA. The empty credentials show that removal has not been submitted.*
-
-![Administrator My Account Security showing MFA Enabled without a Remove MFA action.](../v2.3.3/screenshots/account-mfa-removal-protected-current.png)
-
-*This administrator must retain MFA. The Security tab does not offer Remove MFA.*
+*Check the current MFA status before changing your security settings.*
 
 ## Change Your Password Safely
 
@@ -383,13 +355,13 @@ A code works once and expires after 15 minutes. Resending does not reset the lim
 
 To stop, select **Cancel**. This clears the password and code fields without verifying the address.
 
-![My Account Overview with Jamie’s saved email address and an amber Not Verified badge beside Verify Email.](../v2.3.3/screenshots/account-email-not-verified-light.png)
+![My Account Overview and Personal Details.](screenshots/my-account-profile.png)
 
-*The amber Not Verified badge appears beside Verify Email. Saving Personal Details does not verify an address.*
+*Use My Account for your own name, contact details and profile preferences.*
 
-![Verify Email Address form with empty Current Password and eight-digit Email Confirmation Code fields, Resend Confirmation Code, Cancel and Verify Email Address.](screenshots/email-confirmation.png)
+![Verify Email Address with fields for the current password and confirmation code.](screenshots/verify-email-address.png)
 
-*Here Ellis has started verification. Current Password and Email Confirmation Code are empty. The form was captured without sending an email.*
+*Enter the code sent to your own address and keep it private.*
 
 ### Reload My Account Safely
 
@@ -415,17 +387,13 @@ Select **Back To Sign In** from either step to clear recovery and restore the pr
 
 If no email arrives, check the junk folder and ask your administrator to check your verification and outgoing mail privately. The request message confirms neither eligibility nor delivery. If confirmation is rejected, the highlighted error panel distinguishes the message from neutral instructions. Check that the recovery code is current and that you used the correct authenticator. For a sole administrator who cannot use email recovery, see the [last-resort host recovery procedure](#recover-administrator-access).
 
-![Request A Recovery Code in the desktop light theme, with Username blank and the Request Recovery Code and Back To Sign In buttons visible.](../v2.3.2/screenshots/recovery-request-desktop-light.png)
+![The sign-in recovery request form.](screenshots/request-recovery-code.png)
 
-*Request step, with recovery prerequisites and administrator fallback.*
+*Use the account details registered with the installation.*
 
-![Reset Your Password on desktop, with empty recovery fields and Reset Password.](../v2.3.2/screenshots/password-recovery-confirmation-desktop-light.png)
+![The reset form showing the recovery code and replacement password fields.](screenshots/reset-password-code.png)
 
-*Reset step, showing the neutral request response and Reset Password.*
-
-![Reset Your Password showing Invalid or expired confirmation, with the recovery code and password fields blank for the illustration.](../v2.3.2/screenshots/password-recovery-invalid-or-expired-desktop-light.png)
-
-*The message does not reveal account eligibility. Check your username and current code without sharing them.*
+*Enter the code and confirm the replacement password. Keep your code private.*
 
 ### Password Values And Lost Authenticators
 
