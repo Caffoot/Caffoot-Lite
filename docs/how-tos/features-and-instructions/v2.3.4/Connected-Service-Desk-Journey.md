@@ -37,7 +37,7 @@ You’ll need an enabled account linked to your active Staff Member record. IT m
 *Both rows have a **Report A Problem** button. Alex uses the one beside **AST-LAP-014**.*
 
 1. On the laptop’s row, select **Report A Problem**.
-2. In **Create Ticket**, check that **Ticket Type** is **Equipment-Linked Ticket** and **Device / Asset** shows the right laptop. Starting from **My Tickets → Create Ticket** opens the same form, but you choose the equipment yourself.
+2. In **Create Ticket**, check that **Ticket Type** is **Equipment-Linked Ticket** and **Device / Asset** shows the right laptop. Alex checks the name, type and model below the selection. If the preview is unavailable, check the equipment name. Starting from **My Tickets → Create Ticket** opens the same form, but you choose the equipment yourself.
 
 **Using shared equipment?** Read **Department Ticket — Confidentiality Warning** before you type or attach anything. You’ll see it for a shared Device or an accessory that’s still on loan and explicitly linked to that Device. Authorised staff in every Department sharing that Device can see the report, employee-visible replies and permitted files. This includes Departments added later to the same assignment. All these Departments have equal access. There’s no private primary Department.
 
@@ -61,7 +61,7 @@ Sam needs to know when the flicker starts and how long it lasts. Alex can descri
 4. Alex skips **Attachment (Optional)**. If a file helps, attach a genuine PNG, JPEG, PDF, TXT, DOCX or XLSX file. The limit is 10 MB per file and 100 MB for all files kept on the ticket. Use only a harmless sample if you’re following the example.
 5. Select **Create Ticket**. You can do this outside **Working Hours**. Keep the number in the confirmation. Alex gets **SD-0048**.
 
-![Create Ticket with AST-LAP-014 selected, Hardware / Physical Damage chosen and Alex’s description of the flicker filled in.](screenshots/alex-report-laptop-problem.png)
+![Create Ticket with AST-LAP-014 selected, Hardware / Physical Damage chosen and Alex’s description of the flicker filled in.](screenshots/report-laptop-flicker-mobile-dark.png)
 
 *The laptop is already selected. Alex tells Sam the screen flickers on both battery and mains power.*
 
@@ -78,7 +78,7 @@ Waiting for IT? [See how to read and answer a reply](#reply-to-it).
 Sam can pick up the ticket even if [the email alert](#who-gets-an-email) never arrives. To work on this laptop ticket, Sam needs MFA enrolment, **Service Desk Edit** and at least **Devices Read**. **Devices** must be enabled. Check your effective permissions, as a job title, Department or the **IT Staff** role name alone won’t give you access.
 
 1. Sign in with MFA and open **IT → Service Desk → Ticket Queue**.
-2. In the IT queue, **Clear Filters** restores the default **Open** list. For other statuses, choose **Status → All Tickets**. Enter the number in **Search Tickets**.
+2. In the IT queue, **Created By** shows the account that opened the ticket. Sam checks **Requester** on **Overview** if someone called on Alex’s behalf. **Clear Filters** restores the default **Open** list. For other statuses, choose **Status → All Tickets**. Enter the number in **Search Tickets**.
 3. Select **SD-0048** or **Open Details**. Check the problem and laptop on **Overview**.
 4. Select **Assign Ticket**. To take the ticket yourself, choose your own account in **Assign To** and confirm with **Assign Ticket**. **Cancel** leaves the assignment unchanged.
 

@@ -5,7 +5,8 @@ import json
 from backend.permissions import can_access
 from backend.profiles import context_photo_available_sql, read_context_profile_photo
 from backend.role_policy import SERVICE_DESK_SECTION
-from backend.service_desk_access import (EQUIPMENT_COLUMNS, employee_ticket_equipment,
+from backend.service_desk_access import (EQUIPMENT_COLUMNS, TICKET_DEVICE_COLUMNS, employee_ticket_equipment,
+                                        ticket_device_choice,
                                         ticket_equipment_for_creation, ticket_scope_filter)
 from backend.service_desk_attachments import insert_ticket_attachments
 from backend.service_desk_calendar import measure_resolution_attempt, utc_timestamp
@@ -176,8 +177,8 @@ def read_ticket_equipment_choices(connection, actor_id, scope='it'):
     choices = []
     device_access = can_access(connection, actor_id, 'Devices')
     if device_access:
-        choices.extend({'kind': 'device', 'id': identity, 'label': name or identity}
-                       for identity, name in connection.execute('SELECT id,name FROM inventory_devices'))
+        choices.extend(ticket_device_choice(row) for row in connection.execute(
+            f'SELECT {TICKET_DEVICE_COLUMNS} FROM inventory_devices d'))
     if can_access(connection, actor_id, 'IT Assets'):
         issues = {}
         associated = associated_issue_custodies(connection)
@@ -297,9 +298,16 @@ def read_ticket(connection, actor_id, scope, ticket_id, resource=None):
     kind, identity = ticket['equipmentKind'], ticket['equipmentId']
     if ticket['ticketKind'] == 'general':
         ticket['equipmentType'] = None
-    elif scope != 'it' or kind != 'device':
+    elif kind == 'device':
+        row = connection.execute(
+            f'SELECT {TICKET_DEVICE_COLUMNS} FROM inventory_devices d WHERE d.id=?', (identity,)).fetchone()
+        choice = ticket_device_choice(row, employee=scope != 'it') if row else {}
+        if scope != 'it':
+            ticket['equipmentType'] = choice.get('type')
+        if 'preview' in choice:
+            ticket['preview'] = choice['preview']
+    else:
         equipment_type = {
-            'device': "SELECT json_extract(record_json,'$.type') FROM inventory_devices WHERE id=?",
             'stockItem': 'SELECT category FROM it_asset_stock_items WHERE id=?',
             'stockUnit': """SELECT item.category FROM it_asset_stock_items item
                             JOIN it_asset_stock_units unit ON unit.stock_item_id=item.id WHERE unit.id=?""",

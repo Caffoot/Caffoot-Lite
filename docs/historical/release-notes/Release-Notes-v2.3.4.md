@@ -4,6 +4,8 @@
 
 ## Changes
 
+- [Ticket lists](../../how-tos/features-and-instructions/v2.3.4/Service-Desk-Tickets.md#find-tickets-in-the-it-queue) show who created each ticket beside its number. Open Overview to check the requester. A small Device preview helps you check which item you are reporting when you select it and when you return to the ticket.
+
 - The [stock receipt](../../how-tos/features-and-instructions/v2.3.4/IT-Assets-Stock-Intake.md#record-the-first-receipt), readiness, preparation and correction forms align with their summaries. [Staff actions](../../how-tos/features-and-instructions/v2.3.4/Staff-Members.md#find-a-staff-member) sit together where space permits. Workspace cards reflow as the available width changes.
 
 - [Edit numbered network ports](../../how-tos/features-and-instructions/v2.3.4/Devices.md#edit-numbered-ports) and share a physical specification with named interfaces. [Record a WAN](../../how-tos/features-and-instructions/v2.3.4/Devices.md#record-a-wan-connection) using a known interface, port or locally documented service.

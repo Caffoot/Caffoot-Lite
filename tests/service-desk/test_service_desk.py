@@ -27,7 +27,8 @@ from backend.stock_circulation import issue_stock
 from backend.request_auth import csrf_for_session
 from backend.roles import confirm_role_change, preview_role_change
 from backend.schema import initialise_database
-from backend.service_desk import read_ticket, read_ticket_attachment, read_ticket_categories, read_ticket_list, save_ticket_request
+from backend.service_desk import (read_ticket, read_ticket_attachment, read_ticket_categories,
+                                  read_ticket_equipment_choices, read_ticket_list, save_ticket_request)
 from backend.service_desk_email import authorised_mailbox
 from backend.service_desk_attachments import validate_ticket_attachments
 from backend.service_desk_calendar import DEFAULT_WORKING_HOURS, activate_deployment_timezone, eligible_working_time
@@ -336,6 +337,56 @@ class ServiceDeskTests(unittest.TestCase):
         with closing(sqlite3.connect(filename)) as db:
             self.assertEqual(db.execute('SELECT * FROM service_desk_message_reads ORDER BY account_id,message_id').fetchall(), before)
         self.assertEqual(unread(), {})
+
+    def test_device_preview_follows_live_access_and_only_projects_the_drawing(self):
+        db = self.database
+        ticket = self.write(self.employee, 'personal', self.payload)['id']
+        with db:
+            db.execute("""UPDATE inventory_devices SET record_json=json_set(record_json,
+                '$.manufacturer','Example', '$.model','Notebook', '$.serialNumber','SECRET',
+                '$.typeDetails.cameraType','Dome Camera') WHERE id='laptop'""")
+        preview = dict(name='Fictional Laptop', type='Laptop', manufacturer='Example',
+                       model='Notebook', art={'type': 'Laptop'})
+        for actor, scope in ((self.employee, 'personal'), (self.owner, 'it')):
+            choices = read_ticket_equipment_choices(db, actor, scope)['equipment']
+            self.assertEqual(choices[0]['preview'], preview)
+            self.assertEqual(read_ticket(db, actor, scope, ticket)['preview'], preview)
+            self.assertNotIn('preview', read_ticket_list(db, actor, scope)['tickets'][0])
+            self.assertNotIn('preview', read_ticket(db, actor, scope, ticket, 'history'))
+        reader, _ = self.create_it_reader()
+        self.assertEqual(read_ticket(db, reader, 'it', ticket)['preview'], preview)
+        with self.assertRaises(PermissionError):
+            read_ticket_equipment_choices(db, reader, 'it')
+        with db:
+            db.execute("UPDATE organisation_features SET enabled=0 WHERE feature='devices'")
+        for actor, scope in ((self.employee, 'personal'), (self.owner, 'it')):
+            self.assertFalse(read_ticket_equipment_choices(db, actor, scope)['equipment'])
+            with self.assertRaises(LookupError):
+                read_ticket(db, actor, scope, ticket)
+        with db:
+            db.execute("UPDATE organisation_features SET enabled=1 WHERE feature='devices'")
+        self.transfer_laptop(db)
+        self.assertFalse(read_ticket_equipment_choices(db, self.employee, 'personal')['equipment'])
+        with self.assertRaises(LookupError):
+            read_ticket(db, self.employee, 'personal', ticket)
+        self.assertEqual(read_ticket(db, self.owner, 'it', ticket)['preview'], preview)
+        with db:
+            db.execute("""UPDATE staff_members SET department_id=(SELECT id FROM departments WHERE name='New holder')
+                          WHERE account_id=?""", (self.employee,))
+        shared = read_ticket_equipment_choices(db, self.employee, 'department')['equipment']
+        self.assertEqual(shared[0]['preview'], preview)
+        with self.assertRaises(LookupError):
+            read_ticket(db, self.employee, 'department', ticket)
+        current = self.write(self.employee, 'department', self.payload)['id']
+        self.assertEqual(read_ticket(db, self.employee, 'department', current)['preview'], preview)
+        with db:
+            db.execute("UPDATE staff_members SET department_id=NULL WHERE account_id=?", (self.employee,))
+        with self.assertRaises(LookupError):
+            read_ticket(db, self.employee, 'department', current)
+        with db:
+            db.execute("UPDATE inventory_devices SET record_json=json_remove(record_json,'$.type') WHERE id='laptop'")
+        self.assertNotIn('preview', read_ticket(db, self.owner, 'it', ticket))
+        self.assertEqual(read_ticket(db, self.owner, 'it', ticket)['equipmentLabel'], 'Fictional Laptop')
 
     def test_contextual_photo_routes_preserve_identity_and_audience(self):
         employee_image = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAIAAADZSiLoAAAAF0lEQVR4nGOUbKpgYGBgYGBgYoABBAsAHi0BGYjmHPwAAAAASUVORK5CYII=')

@@ -16,6 +16,12 @@ SQLite foreign keys preserve equipment and ticket relationships. Categories have
 
 Attachments belong to messages. Their bytes live in SQLite, which lets Clean Start remove attachments within the same transaction as the rest of the operational data. The reset also requests secure deletion for the SQLite pages it frees. Backups retain the information they captured. The central reset event records the operation without adding ticket contents or identifiers. [Schema](../../backend/service_desk_schema.py) · [Reset writer](../../backend/reset_inventory.py)
 
+## Creator And Linked Device
+
+Both queues use the recorded author for **Created By**. The contextual image follows the creator’s account and the current ticket audience. A missing photograph falls back to an initial. The requester can be a different person. The two names remain separate even if their spelling matches. The Overview cards replace the repeated summary while the other tabs and actions keep their context.
+
+The [access checks](../../backend/service_desk_access.py) select current Devices before building an optional preview for a choice or a single ticket. The existing Device identifier resolves the link. Only the name, public type, available manufacturer and model and the drawing variant reach the preview. The shared renderer uses that variant without port counts, addresses, location, serial number or account details. A missing drawing leaves the existing text. The preview is absent from lists, messages, history, IT Asset choices and General IT Requests. The application stores no copy of it on the ticket.
+
 ## Permission And Request Boundaries
 
 Check the technician’s effective **Service Desk** Read or Edit permission, including roles and individual overrides. Ordinary accounts start with no grants, even when an upgrade retains historical IT Staff memberships.

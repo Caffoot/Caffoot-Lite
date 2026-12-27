@@ -43,7 +43,7 @@ If you open **Report A Problem** for equipment that is no longer available, the 
 
 ## Raise An Equipment-Linked Ticket
 
-1. Select the affected **Device / Asset**. The choices identify equipment assigned to you and equipment shared with your current Department. If you have several issues of the same IT Asset, check the issue shown in the picker. Ask IT to check your assignment if the correct equipment is missing.
+1. Select the affected **Device / Asset**. The choices identify equipment assigned to you and equipment shared with your current Department. If you have several issues of the same IT Asset, check the issue shown in the picker. Ask IT to check your assignment if the correct equipment is missing. For a Device, check the name and type below the selector. The drawing can help you recognise it. The manufacturer and model appear when available. If you only see text, check the name or ask IT before sending your report.
 2. Select one **Ticket Category**. It starts empty. Choose **Other / Not Listed** if the list has no suitable category. **LAN / Shared Drive Issues**, **Email / Sending & Receiving Issues** and **Other / Not Listed** are at the end.
 3. If you choose **Software / Applications** for a Laptop or Workstation PC, **Affected Software (Optional)** appears. Select an application recorded on that Device, choose **Other / Not Listed** for an unlisted application, or leave it blank. If you see **Previously Recorded Software (Name Not Recorded)**, the original software name is unavailable. Choose it only if it applies, or choose **Other / Not Listed**, and describe the application if you know its name. Only recorded applications appear alongside the fallback option. An archived title can still appear if recorded, and you may see its current local name. Later catalogue changes leave the original ticket history intact.
 4. If a **Confidentiality Warning** headed **Department Ticket** appears, read it before entering details or selecting files. Enter a **Subject** of up to 120 characters, such as *Teams calls drop after waking*. In **Description**, use up to 3,000 characters to explain what you expected, what actually happened and which steps bring the problem back.
@@ -54,17 +54,17 @@ If the form reports problems, correct each highlighted or named field and submit
 
 Keep the reference shown after you submit. A new personal or Department request can alert the configured IT mailbox. The confirmation means the request was saved. You can look it up in Caffoot Lite whether or not an email arrived.
 
-![Create Ticket with Equipment-Linked Ticket, Workshop Laptop and Other / Not Listed under Affected Software.](../v2.3.2/screenshots/employee-equipment-ticket-with-software-desktop-light.png)
+[Earlier example of Other / Not Listed under Affected Software.](../v2.3.2/screenshots/employee-equipment-ticket-with-software-desktop-light.png)
 
 *Choose a recorded application, or choose Other / Not Listed and describe the application in the request.*
 
-![Create Ticket opened from My Equipment with Equipment-Linked Ticket and the fictional Reception PC already selected.](../v2.3.2/screenshots/employee-equipment-ticket-from-my-equipment-desktop-light.png)
+![Create Ticket showing the Reception-PC workstation under Device / Asset.](screenshots/report-workstation-problem-mobile-dark.png)
 
-*Report A Problem preselects the equipment. Nothing is saved until you select Create Ticket.*
+*Check the equipment before submitting. Report A Problem preselects it. You can also choose it yourself in My Tickets.*
 
-![My Tickets showing reference SD-0001 linked to the fictional Reception PC, marked Open, Medium and Unassigned.](../v2.3.2/screenshots/employee-saved-equipment-ticket-desktop-light.png)
+![My Tickets shows a workstation fault raised by morgan and a General IT Request raised by owner.](screenshots/my-tickets-created-by-desktop-light.png)
 
-*Alex Reader’s personal Reception-PC request starts Open, Medium and Unassigned. My Tickets follows Alex’s current access.*
+*Both requests are for Morgan. Created By shows which account opened each one.*
 
 ![Create Ticket warns that the original equipment is no longer available and asks for another Device or IT Asset. Create Ticket is unavailable while no replacement is selected.](../v2.3.2/screenshots/employee-stale-equipment-ticket-replacement-desktop-light.png)
 
@@ -82,7 +82,7 @@ The Device’s current Departments can read new associated accessory tickets rai
 
 A physical return, reassignment, write-off or reissue ends the previous employee audience. Fully returning an accessory issue also ends employee access to its tickets. Authorised IT can still review the previous ticket. Internal IT notes and their attachments remain in the technician workspace. [Assignment and ticket privacy](Service-Desk-Administration.md#what-happens-to-service-desk-tickets-when-equipment-changes-hands)
 
-![Fictional shared Device selected in Create Ticket, with the Department Ticket confidentiality warning above Subject and Description.](../v2.3.2/screenshots/department-ticket-confidentiality-warning.png)
+[Earlier example of the Department Ticket confidentiality warning.](../v2.3.2/screenshots/department-ticket-confidentiality-warning.png)
 
 *Read the warning before writing. It applies to all authorised Departments assigned to the Device during its current custody, not just the Department named beside the equipment.*
 
@@ -94,11 +94,11 @@ A physical return, reassignment, write-off or reissue ends the previous employee
 4. Use **Sort By** to choose the newest or oldest update first, or the highest ticket number first. Use **Previous** and **Next** when there are multiple pages. If the table is wider than your screen, scroll it sideways to reach **Actions**.
 5. Select a ticket number or **Open**. **Overview** shows the reported problem, equipment, requester, status, category, priority and technician. It also shows the affected software if recorded, the reason for an On Hold ticket and the resolution note for a Closed ticket. **Updates** shows the conversation and permitted files. **History** shows the people and dates behind the employee-visible changes. Select **Close Window** to return to the list.
 
-![Employee Department Tickets showing Shared With My Department and Created By beneath the requester’s name in the Requester column.](../v2.3.3/screenshots/department-tickets-with-creator.png)
+![The Linked Equipment card on the employee Overview shows Reception-PC, Workstation PC and Assigned To Me.](screenshots/my-ticket-linked-workstation-mobile-dark.png)
 
-*Morgan Reed’s Purchasing desktop request concerns a shared Reception-PC. The ticket starts Open and Unassigned. Created By identifies who recorded it.*
+*The equipment fact uses the current authorised Device details. Check Assignment to see whether this is a personal or shared ticket.*
 
-In a ticket list or **Overview**, **Created By** is the person who opened the ticket. **Requester** is separate and may name someone else. A photograph, when available, belongs to the person beside it. Names remain visible; initials are used when no eligible photograph is available.
+In the second column of a ticket list and on **Overview**, **Created By** is the person who opened the ticket. **Requester** is separate and may name someone else. A photograph, when available, belongs to the person beside it. Names remain visible; initials are used when no eligible photograph is available.
 
 ## Recognise And Read New Replies
 
@@ -116,11 +116,11 @@ For example, Casey and Jordan are both current members of a Department with a sh
 
 If your Department membership or equipment custody changes, the same existing access rules determine which tickets and replies can appear. An unread badge cannot provide access to an earlier holder's conversation. See [Who Can See A Ticket?](#who-can-see-a-ticket) and [Unread Reply Administration](Service-Desk-Administration.md#understand-unread-indicators).
 
-![Department Tickets showing unread badges on My Tickets, the Department Tickets tab and the ticket itself.](../v2.3.3/screenshots/department-tickets-unread-current.png)
+[Earlier example of unread badges in Department Tickets.](../v2.3.3/screenshots/department-tickets-unread-current.png)
 
 *The sidebar and tab count tickets with unread replies. The badge by the ticket tells you how many replies on that ticket are unread.*
 
-![Morgan Reed’s Overview for SD-0001 on Reception-PC, with Hardware / Physical Damage selected and one unread reply on Updates.](screenshots/display-fault-employee.png)
+[Earlier example of an unread reply on the Updates tab.](screenshots/display-fault-employee.png)
 
 *Morgan reported a flickering display on the shared Purchasing desktop. Opening Overview leaves the technician’s reply unread. The badge stays on Updates.*
 
@@ -128,9 +128,9 @@ If your Department membership or equipment custody changes, the same existing ac
 
 *Opening Updates marks this employee’s successfully loaded replies as read. Other eligible accounts keep their own unread state.*
 
-![Department Tickets with All Tickets selected, a named technician, an unread badge and Created By beneath the requester’s name in the Requester column.](../v2.3.3/screenshots/department-ticket-assigned-unread.png)
+[Earlier example of a Department ticket with an unread update.](../v2.3.3/screenshots/department-ticket-assigned-unread.png)
 
-*Compare this assigned request with the Open example. All Tickets includes In Progress requests. This viewer still has an unread update. Created By still identifies who opened it.*
+*All Tickets includes In Progress requests. The badge shows that this viewer still has an unread update.*
 
 A later IT reply gives Morgan a new unread badge even after Morgan has read Updates. Counts follow current eligible tickets and each account’s read receipts.
 
@@ -229,9 +229,9 @@ The IT **Current Workload** and **Ticket Queue** refresh automatically every 30 
 
 If a temporary refresh failure occurs, the last successful results remain visible and the queue shows **Automatic refresh failed. Retrying…**. These results may be out of date until the next successful refresh. If access is withdrawn or the session ends, inaccessible results are cleared or the application returns you to sign-in. The automatic queue refresh does not reload historical reporting or the employee ticket lists.
 
-![The IT Ticket Queue shows search and filters and a fictional open ticket with Created By beneath the requester.](../v2.3.3/screenshots/service-desk-queue.png)
+![Ticket Queue showing Ticket first and Created By second for a general request and a workstation fault.](screenshots/ticket-queue-created-by-desktop-light.png)
 
-*Filter the queue, check the requester and who created the ticket, then select Open Details.*
+*Created By shows who opened the ticket. Select Open Details to check the requester. You can still search by requester.*
 
 <a id="read-unread-replies-in-the-it-queue"></a>
 
@@ -245,7 +245,7 @@ Authorised technicians use **IT → Service Desk** with effective **Service Desk
 4. Select **Updates**. The conversation begins with **Original Request**, identifying the recorded author, creation time and description, followed by replies, notes and permitted files. Once that conversation successfully loads and displays, its original request and eligible displayed replies are marked as read for your account. This also works when the ticket has no replies. You do not need editing permission to acknowledge a conversation you can read.
 5. Select **Close Window** when finished. Reading does not send a reply, change ticket status or acknowledge another account's unread items. To add an update, use the existing **Add Ticket Update** form and review its employee-visibility choice separately.
 
-![Service Desk Ticket Queue showing two new fictional tickets with one unread original request each and Created By beneath the requester’s name in the Requester column.](../v2.3.3/screenshots/it-queue-unread-original-requests-current.png)
+[Earlier example of two unread original requests.](../v2.3.3/screenshots/it-queue-unread-original-requests-current.png)
 
 *In this two-request queue, each new request adds one unread item. An attachment does not count as another reply.*
 
@@ -309,7 +309,7 @@ You need **Service Desk Edit** and access to the Device or IT Asset you want to 
 
 For either IT ticket type, correct each invalid field beside its message. Keyboard focus goes to Ticket Category if it is the first invalid visible field, before the equipment or requester further down the form. If the equipment disappears or the category is unavailable, reopen the form and select a current option. Ask IT to correct an equipment assignment rather than choosing a different item. If the server rejects a file, change the selection and submit again. The form saves the ticket and its files together.
 
-![Create Ticket with Equipment-Linked Ticket and the empty Ticket Category side by side, followed by Reception-PC, Subject, Description and Attachments.](../v2.3.2/screenshots/it-create-equipment-linked-ticket-desktop-light.png)
+![IT Create Ticket with Reception-PC selected and its workstation preview below Device / Asset.](screenshots/create-workstation-ticket-desktop-light.png)
 
 *This unsaved form has Reception-PC selected. For the printer example, select Printer-015 instead. Choose the category before saving.*
 
@@ -326,9 +326,13 @@ The ticket number and subject form the primary heading. **Device / Asset** appea
 
 If a colleague changes the ticket while a technician action is open, the application reloads the current details and shows a conflict message. Review the latest status or classification before trying again.
 
-![Technician Overview for SD-0001 showing Hardware / Physical Damage, creator morgan, requester Morgan Reed and two unread items.](screenshots/display-fault-technician.png)
+![IT Overview showing Reception-PC, the account morgan and requester Morgan Reed.](screenshots/ticket-overview-workstation-desktop-light.png)
 
-*This is the technician’s view of Morgan’s display fault from the unread reply example. Created By shows the account morgan. The requester is Morgan Reed. The two unread items are Morgan’s original request and reply.*
+*The ticket number and subject stay at the top. Overview groups the facts below. Updates, History and ticket actions restore the summary so you can check the context while you work.*
+
+![The account owner opened a General IT Request for Morgan Reed. The Overview shows both names and no equipment preview.](screenshots/general-ticket-on-behalf-desktop-light.png)
+
+*Morgan is the requester. The IT account that recorded the request appears under Created By.*
 
 ![Ticket History for Reception-PC showing attributed ticket events and a recorded attachment removal.](../v2.3.3/screenshots/it-ticket-history-lifecycle-and-file-removal.png)
 
