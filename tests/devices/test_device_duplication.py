@@ -33,6 +33,26 @@ class DeviceDuplicationTests(unittest.TestCase):
     def snapshot(self):
         return list(self.database.iterdump())
 
+    def test_numbered_copy_translates_members_and_omits_bindings(self):
+        from backend.device_saves import create_device
+        group, interface = 'new-' + uuid4().hex, 'new-' + uuid4().hex
+        details = {'portGroups': [{'id': group, 'count': 2}],
+                   'networkInterfaces': [{'id': interface, 'name': 'LAN', 'addresses': [], 'mac': '00:11:22:33:44:55'}],
+                   'portInventory': {'version': 1, 'groups': {group: [2, 4]}, 'bindings': {interface: 2},
+                                     'overrides': {'network': {'2': {'portType': 'RJ45'}}}}}
+        create_device(self.database, self.owner, dict(id='source', type='Switch', name='Source',
+                      location='Office', mountType='On A Desk', typeDetails={'portCount': '4'}, primaryIp=''),
+                      networking={'details': details, 'reviews': {}})
+        identity, = self.save(self.request(mountType='On A Desk'))['deviceIds']
+        records = active_records(reconstruct_inventory(self.database), 'devices')
+        source, copied = records['source'], records[identity]
+        self.assertNotEqual(source['portGroups'][0]['id'], copied['portGroups'][0]['id'])
+        self.assertEqual(copied['portInventory']['groups'], {copied['portGroups'][0]['id']: [2, 4]})
+        self.assertFalse(copied['portInventory']['bindings'])
+        self.assertNotIn('mac', copied['networkInterfaces'][0])
+        self.assertNotEqual(copied['networkInterfaces'][0]['id'], source['networkInterfaces'][0]['id'])
+        self.assertEqual(copied['portInventory']['network']['overrides'], {'2': {'portType': 'RJ45'}})
+
     def test_new_physical_profiles_copy_applicable_specifications(self):
         from backend.device_types import PROFILES
         from backend.device_catalogue import seed_device_types

@@ -4,7 +4,7 @@
 
 To recover a Docker installation, use the [complete restore procedure](../how-tos/features-and-instructions/v2.3.4/Legacy-Import-and-Docker-Upgrade.md#restore-a-complete-installation). An inventory export cannot restore accounts, tickets or a complete installation.
 
-The v2.3.4 database starts with [schema 38](Database.md#device-edit-reservation-ownership--schema-38); migration 38 changes only Device edit reservation ownership, not the inventory JSON format. Schema 33, 35 and 36 below identify when individual migrations were introduced, not the schema to use when checking a complete v2.3.4 backup.
+The v2.3.4 database uses [schema 39](Database.md#numbered-device-ports--schema-39). Numbered connectors belong to the active Device record. The one-way legacy import does not assign numbered connectors or change its file format. Schema 33, 35 and 36 below identify when individual migrations were introduced, not the schema to use when checking a complete v2.3.4 backup.
 
 ## Network Organisation Compatibility — v2.3.2
 

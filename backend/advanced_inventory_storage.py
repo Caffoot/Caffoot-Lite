@@ -79,7 +79,7 @@ def preserve_fields(record, previous, keys):
 
 def preserve_device_collisions(record, previous):
     record = preserve_fields(dict(record), previous,
-                             ('networkInterfaces', 'primaryAddressId', 'portGroups', 'wanConnections'))
+                             ('networkInterfaces', 'primaryAddressId', 'portGroups', 'wanConnections', 'portInventory'))
     old = previous.get('typeDetails')
     new = record.get('typeDetails')
     old = old if isinstance(old, dict) else {}

@@ -4,10 +4,11 @@ import re
 import uuid
 
 from .advanced_inventory_storage import active_records
+from .port_inventory import apply_inventory
 from .device_types import PORT_GROUP_TYPES, HARDWARE_POLICY
 
 ROUTING_TYPES = ('Router', 'Firewall', 'Layer 3 Switch')
-NETWORK_FIELDS = {'networkInterfaces', 'portGroups', 'wanConnections', 'primaryAddressId'}
+NETWORK_FIELDS = {'networkInterfaces', 'portGroups', 'wanConnections', 'primaryAddressId', 'portInventory'}
 SUMMARY_FIELDS = ('primaryIp', 'primaryIpMode', 'ipReserved', 'dhcpReservation',
                   'dhcpAssigned', 'dhcpSubnetId')
 MANAGED_V6 = tuple(map(ipaddress.IPv6Network, ('2000::/3', 'fc00::/7')))
@@ -254,7 +255,7 @@ def validate_port_groups(record, groups, previous=None, old_groups=None):
             raise ValueError('An Ethernet Port Count cannot exceed Number Of Ports.')
 
 
-def validate_interface_input(record, previous, submitted, previous_device=None):
+def validate_interface_input(record, previous, submitted, previous_device=None, *, actor=None, state=None):
     """Return validated canonical active networking details for a Device save."""
     if not isinstance(submitted, dict) or not submitted.keys() <= NETWORK_FIELDS:
         raise ValueError('Invalid Network Interfaces input')
@@ -313,4 +314,6 @@ def validate_interface_input(record, previous, submitted, previous_device=None):
         result['portGroups'] = groups
     if wans:
         result['wanConnections'] = wans
+    apply_inventory(record, previous, submitted, result, port_refs, interface_refs,
+                    actor, state or {}, not previous_device)
     return result

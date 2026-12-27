@@ -180,14 +180,17 @@ def empty_network(active, source):
     if source.get('type') not in PORT_GROUP_TYPES or _is_vm(source):
         active = {key: value for key, value in active.items() if key != 'portGroups'}
     named_interfaces = [row for row in active.get('networkInterfaces', []) if row.get('name') is not None and 'adapterNumber' not in row]
-    if not named_interfaces and not active.get('portGroups'):
+    if not named_interfaces and not active.get('portGroups') and not active.get('portInventory'):
         return None
     groups = {row['id']:'new-'+str(uuid.uuid4()) for row in active.get('portGroups', [])}
     result = {'networkInterfaces':[], 'portGroups':[], 'wanConnections':[]}
     for row in active.get('portGroups', []):
         result['portGroups'].append(dict(id=groups[row['id']], **{key:row[key] for key in ('portType','maxSpeed','count') if key in row}))
+    if active.get('portInventory'):
+        result['portInventory'] = {'version': 1, 'copyFrom': source['id'],
+                                   'copyGroups': {key: groups[key] for key in active['portInventory']['groups']}}
     if not named_interfaces:
-        return {'portGroups':result['portGroups']}
+        return {key: value for key, value in result.items() if value}
     for row in named_interfaces:
         result['networkInterfaces'].append(dict(id='new-'+str(uuid.uuid4()), addresses=[],
             **{key:row[key] for key in ('name','portType','maxSpeed') if key in row},
@@ -334,6 +337,11 @@ def duplicate_devices(connection, actor, token, payload):
                 if actual['portGroups'] != expected['portGroups'] or (
                         expected['networkInterfaces'] and actual['networkInterfaces'] != expected['networkInterfaces']):
                     raise DuplicationRowError(index,'networking','Shared network specifications must match the source. Edit the source separately.')
+            if active.get('portInventory'):
+                intent = networking['details'].get('portInventory', {})
+                if (not isinstance(intent, dict) or intent.keys() != {'version', 'copyFrom', 'copyGroups'}
+                        or intent.get('copyFrom') != source['id']):
+                    raise DuplicationRowError(index, 'networking', 'Review the numbered ports on the source Device.')
             drives = [dict(id='new-'+str(uuid.uuid4()), **{key:entry[key] for key in ('name','purpose','capacity','unit') if key in entry})
                       for entry in active.get('typeDetails',{}).get('virtualDrives',[])] if _is_vm(source) else None
             try:

@@ -4,6 +4,8 @@
 
 ## Changes
 
+- [Schema 39](../../technical-details/Database.md#numbered-device-ports--schema-39) protects stable Device port identities. Existing quantities and historical details remain unchanged on upgrade.
+
 - The [Device editor](../../how-tos/features-and-instructions/v2.3.4/Devices.md#read-the-equipment-drawing) groups the equipment identity and placement on General. Edit existing lifecycle dates there too.
 
 - [Device and software categories and offline model specifications](../../how-tos/features-and-instructions/v2.3.4/Devices.md#check-model-specifications-offline) help narrow the available choices. Simple RAID lists include RAID 50 and RAID 60.
