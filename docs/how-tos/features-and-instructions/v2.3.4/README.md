@@ -16,7 +16,8 @@ On a fresh installation, the first administrator can [choose the optional featur
 
 ## Start With A Task
 
-- [Document connections and prepare an installation list](Devices.md#document-connections-and-prepare-an-installation-list) or [assign VLANs to ports](IPAM.md#define-a-vlan-and-assign-ports).
+- **Connect equipment** — [record a cable](Devices.md#connect-a-device), [trace a power feed](Devices.md#trace-a-power-feed), [add a dependency](Devices.md#add-a-dependency) or [assign VLANs](IPAM.md#define-a-vlan-and-assign-ports).
+- **Prepare for a site visit** — [download a diagram](Devices.md#download-a-diagram), [prepare an installation list](Devices.md#prepare-the-installation-list) or [download rack elevations](Racks.md#download-a-rack-pdf).
 
 - **Set up or upgrade:** [Install Caffoot Lite](Installation.md) or [back up, upgrade or recover an existing installation](Legacy-Import-and-Docker-Upgrade.md).
 - **Record equipment or a network:** [Add a Device](Devices.md#prepare-before-you-add-a-device), [add a subnet](IPAM.md#worked-example-add-one-subnet) or [find space in a Network Rack](Racks.md#find-a-rack-and-read-capacity).
@@ -31,7 +32,9 @@ Choose a different section from the menu to start at the top of its page. For ex
 
 The thin orange outline marks the selected tab. When you use the keyboard, a second outline shows which control has focus. On a small screen the tabs can wrap onto more than one row. In the Device editor, scroll inside the selected panel to see more fields while the tabs and actions stay in place.
 
-On desktop, the left-hand navigation scrolls independently of the main page when the expanded menu is taller than the window. Scroll over the sidebar, or use the keyboard to reach the permitted links. **Settings & Data** (administrators only) and **Collapse Menu** remain reachable at the bottom. For example, if IT, Staff and Purchasing are expanded, scroll down to Settings & Data from either IT Assets Overview or Device Inventory. Collapsing a group or the menu does not change your permissions.
+On desktop, the left-hand navigation scrolls independently of the main page when the expanded menu is taller than the window. Scroll over the sidebar, or use the keyboard to reach the permitted links. **Settings & Data** (administrators only) and **Collapse Menu** remain reachable at the bottom.
+
+For example, if IT, Staff and Purchasing are expanded, scroll down to Settings & Data from either IT Assets Overview or Device Inventory. Collapsing a group or the menu does not change your permissions.
 
 ![The desktop dashboard with the main navigation and the selected Overview tab.](../../../development-handovers/evidence/v2.3.4-forms/dashboard-1440.png)
 
@@ -55,7 +58,15 @@ Caffoot Lite's date-entry controls show and accept **DD/MM/YYYY** regardless of 
 
 The original **Issued** date in [Return Equipment](IT-Assets-Issue-Return-and-Write-Off.md) and the movement date in [Department history](Departments-and-Shared-Equipment.md) show the same calendar day in every time zone. The [Audit Trail](Audit-Trail.md) shows when the change was recorded in UTC, including seconds.
 
-Type a date with slashes, or enter eight consecutive digits (for example, `15032023`), which are formatted as `15/03/2023`. Use the calendar button on the same field if you prefer not to type. The calendar begins each week on Monday and includes the month, year and labelled days. With keyboard focus inside the calendar, use the arrow keys to move by day or week, Home/End for the beginning/end of the week, Page Up/Down to move months, Shift+Page Up/Down to move years, Enter to select and Escape to close it.
+Type a date with slashes or use eight digits. For example, `15032023` becomes `15/03/2023`. You can also select the calendar button beside the field. Each week starts on Monday. Check the month, year and day labels.
+
+| To Move Or Select | Key |
+| --- | --- |
+| Day or week | Arrow keys |
+| Start or end of the week | Home or End |
+| Month | Page Up or Page Down |
+| Year | Shift with Page Up or Page Down |
+| Select or close | Enter or Escape |
 
 Only real calendar dates are accepted: **29/02/2024** is valid, but **29/02/2023** is not. Fields with existing restrictions, such as no future Purchase Date or qualifying first-service Date Issued, keep those restrictions. An invalid date is shown with a validation message and is not submitted as a replacement for the previous recorded value. Clearing an optional date remains possible. The calendar preserves existing permissions, read-only fields, Cancel and the existing handling of unsaved changes.
 
@@ -68,6 +79,7 @@ This is a change to how dates are **entered and shown**, not to the dates alread
 | Find, record, edit and manage physical Devices or virtual machines | [Devices: Creating, Editing And Managing Equipment](Devices.md) |
 | Manage subnets, address blocks, VLANs, reservations and address allocations | [IPAM: Subnets, VLANs And Individual Addresses](IPAM.md) |
 | Record racks, inspect elevations, place equipment and manage shelves/accessories | [Network Racks](Racks.md) |
+| Check cabling, supplies, dependencies and VM hosting | [Topology and the Connection List](Devices.md#read-and-share-the-diagram) |
 | Enable optional features, record basic IPv4 or IPv6 addresses, or link an eligible address to IPAM | [Optional Features, Basic IPv4 And IPv6, And Link To IPAM](Optional-Features-and-Link-To-IPAM.md) |
 
 ### A Sensible Infrastructure Setup Order
@@ -76,8 +88,9 @@ This is a change to how dates are **entered and shown**, not to the dates alread
 2. If you use IPAM to manage addresses, record the subnets you already use, including their purpose, gateway choice and any VLAN. An IP Address Block can organise subnets, but you cannot assign an individual address from the block itself.
 3. For equipment in a rack or on a rack shelf, first record the measured rack and any shelves it contains. Check which side the equipment mounts on and that enough space is free.
 4. Search Devices before adding equipment. You can save a Device without an address, record basic IPv4 or IPv6 addresses, or link an eligible address to an existing managed network in IPAM. [Choose the right address workflow](Devices.md#choose-the-right-address-workflow) before adding an address.
-5. Reopen the Device and related IPAM/Rack records to verify the saved result. Use the specialised assignment and stock guides for custody or physical issue; Add Device alone does not complete those tasks.
-6. Review authorised Audit Trail records where navigation is available. An audit entry explains a change; it is not a backup or proof of a physical action.
+5. [Record connections](Devices.md#document-connections-and-prepare-an-installation-list) and choose any [port VLANs](IPAM.md#choose-the-ports) from IPAM. Use **IT → Topology** to check the saved links.
+6. Reopen the Device, IPAM and rack records. For custody and physical issue, follow the assignment and stock guides as well.
+7. Review authorised Audit Trail records where navigation is available. An audit entry explains a change; it is not a backup or proof of a physical action.
 
 ## Accounts And Access
 
@@ -129,7 +142,9 @@ Before changing stock, keep these distinctions in mind:
 - **Readiness** records preparation/checking for issue. Being unassigned, operationally active or physically present does not by itself mean equipment is Ready.
 - **Assignment History** records successive holders. **Movement History** records stock events. Correcting a movement retains the original event and an attributed correction.
 
-For a new delivery, follow Receive Stock → check/readiness → Issue Equipment, using Device registration first where needed. For equipment already with a holder, inspect the current assignment and associated accessories before choosing Return Equipment or the checked direct-handover route. Use Correct Movement for a recording mistake; do not invent a receipt or return to conceal it.
+For a new delivery, follow Receive Stock → check/readiness → Issue Equipment, using Device registration first where needed.
+
+For equipment already with a holder, inspect the current assignment and associated accessories before choosing Return Equipment or the checked direct-handover route. Use Correct Movement for a recording mistake; do not invent a receipt or return to conceal it.
 
 ## Suppliers
 

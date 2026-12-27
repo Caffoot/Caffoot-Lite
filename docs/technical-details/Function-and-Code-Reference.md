@@ -19,6 +19,10 @@ The [pinned Function Index](Function-Index.md#scope-and-how-to-read-this-referen
 
 [Connection points](../../backend/connection_points.py) resolve the equipment and port. [Infrastructure saves](../../backend/infrastructure.py) validate and project the links. [VLAN membership](../../backend/vlan_membership.py) maintains IPAM references and applies deletion rules. [Equipment controls](../../interface/connections.js) stage edits. [Topology](../../interface/topology.js) prepares the diagram and Connection List for [local downloads](../../interface/topology-exports.js).
 
+The [saved Device descriptor](../../interface/application.js) supplies the same [equipment artwork](../../interface/equipment-preview.js) to Device Details and Topology. The diagram uses the selected view, filters and detail level. The browser lays out related equipment together and uses those positions for PDF, Draw.io and Excalidraw. Each editable file contains shapes, text and attached connectors. These files are independent copies. No external editor account or upload is required to generate them.
+
+The [installation list](../how-tos/features-and-instructions/v2.3.4/Devices.md#prepare-the-installation-list) uses the same authorised records for PDF, CSV and TXT. Rack View downloads the saved elevations directly as PDF.
+
 ## UK Calendar Dates And Recorded Times — v2.3.4
 
 [UK date controls](../../interface/uk-date-controls.js) validate ISO calendar dates before `toUk` displays them as DD/MM/YYYY. [Stock](../../interface/stock-intake.js) uses `stockDateText` for issue labels and the accessible chart range. `stockDate` retains the ISO value in the time element. [Department history](../../interface/staff-directory.js) uses `departmentDate` to display movement days directly. Only timestamps need conversion to local time.

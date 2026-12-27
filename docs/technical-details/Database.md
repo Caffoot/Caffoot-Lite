@@ -31,8 +31,8 @@ Reconstruction and IPAM/state projections include the collection only for IPAM r
 
 | Tables | Ownership and constraints |
 | --- | --- |
-| `socket_locations`, `connection_points` | A point belongs to exactly one Device, rack accessory or named Location. The owner's connector kind and slot identify it. Slots use the saved ordinal, interface identity or explicit reference. A Location rename retains its socket IDs. |
-| `physical_links` | One cable or feed references two points. A single cable can also supply PoE. Save checks enforce endpoint capacity and detect circular power paths. |
+| `socket_locations`, `connection_points` | A point belongs to exactly one Device, rack accessory or named Location. The owner's connector kind and slot identify it. Slots use the saved ordinal, interface identity or explicit reference. Each new wall supply without a socket reference has a separate internal slot. Its public reference stays blank. A Location rename retains its socket IDs. |
+| `physical_links` | One cable or feed references two points. A single cable can also supply PoE. Save checks enforce endpoint capacity and detect circular power paths. An unlabelled wall supply uses its own link identity for display, even if older schema 40 entries share one blank point. A named socket can supply only one input. |
 | `equipment_dependencies` | Directed Device and provider pair with category and notes. Existing VM host IDs stay on Devices. |
 | `vlan_definitions`, `subnet_vlans` | Definition markers distinguish reviewed IPAM entries from unresolved legacy ownership. Each subnet can reference one IPAM identity. Migration requires one unambiguous match in the same scope. |
 | `port_memberships`, `port_tags` | A point has an optional native VLAN and unique additional tags. Explicit absence is distinct from an unknown value. Removing a main VLAN clears the whole membership in the same transaction. |
