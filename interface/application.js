@@ -683,6 +683,10 @@ function hierarchyValidateTypes(subnets) {
             if(!id)id=recordedId(historical?.id);
             if(!name&&safe(historical?.name)){name=historical.name;source='Name from recorded event values';}
           }
+          if(kind==='Settings'&&reason==='Service Desk calendar changed'&&name.startsWith('Excluded date ')){
+            const day=window.caffootUkDates.toUk(name.slice('Excluded date '.length));
+            if(day)name='Excluded date '+day;
+          }
           if(kind==='Settings'&&reason==='Ticket category changed'){
             const historical=change.after;
             if(!id&&recordedId(historical?.id))id='service-desk:category:'+recordedId(historical.id);
@@ -811,8 +815,11 @@ function hierarchyValidateTypes(subnets) {
           return rows;
         }
         function auditDate(value){
-          const d=new Date(value);
-          return Number.isNaN(d.getTime())?'Not Recorded':d.toISOString().replace('T',' ').slice(0,19);
+          if(!value)return 'Not Recorded';
+          const instant=new Date(value);
+          if(Number.isNaN(instant.getTime()))return 'Not Recorded';
+          const utc=instant.toISOString();
+          return window.caffootUkDates.toUk(utc.slice(0,10))+' '+utc.slice(11,19);
         }
         function auditAssetPanels(rows){
           const assetGroups=new Map();
@@ -942,6 +949,8 @@ function hierarchyValidateTypes(subnets) {
           addedDepartments:'Added Departments',removedDepartments:'Removed Departments'
         });
         function auditFieldLabel(key,row){
+          if(row.kind==='Settings'&&row.reason==='Service Desk calendar changed'&&window.caffootUkDates.validIso(key))
+            return window.caffootUkDates.toUk(key);
           if(row.kind==='Staff Member'&&key==='Department')return 'Department Reference';
           if(row.recordKind==='Rack Accessory'&&key==='side')return 'Side Rail';
           if(Object.hasOwn(AUDIT_FIELD_LABELS,key))return AUDIT_FIELD_LABELS[key];
@@ -974,6 +983,15 @@ function hierarchyValidateTypes(subnets) {
           if(value==='')return 'Empty (recorded)';
           if(Array.isArray(value))return value.length?'Recorded list':'Empty list (recorded)';
           if(auditValueObject(value))return Object.keys(value).length?'Recorded group':'Empty group (recorded)';
+          // Only known date fields change presentation. Keep names, notes and references exactly as recorded.
+          if(typeof value==='string'&&['Purchase Date','Original In Service Date','Warranty Expiry','Planned Replacement Date',
+              'assignedAt','endedAt','handedOverOn','returnedOn','issuedOn','createdAt','updatedAt','effectiveAt','changedAt'].includes(key)){
+            const day=window.caffootUkDates.toUk(value.slice(0,10));
+            if(day&&value.length===10)return day;
+            // Preserve the recorded time, fractional seconds and zone in field comparisons and Technical Details.
+            if(day&&/^T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value.slice(10)))
+              return day+' '+value.slice(11).replace(/Z$/,' UTC');
+          }
           if(path.length===1&&!technical){
             if(row?.kind==='Device'&&typeof value==='string'){
               if(key==='type')return publicDeviceTypeName(value);

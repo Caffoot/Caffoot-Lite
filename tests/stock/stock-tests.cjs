@@ -569,6 +569,14 @@ async function checkStock({page, context, address, python, tmp}) {
   await page.locator('#stock-overview').waitFor();
   assert.match(await page.locator('.stock-readiness-donut').getAttribute('aria-label'), /3 ready and 2 awaiting/);
   assert.equal(await page.locator('[data-stock-action="report-drill"][data-status="awaiting"] .stathead').innerText(),'Awaiting Checks Or Preparation');
+  const dates=page.locator('.stock-report-controls time');
+  const range=await dates.allTextContents();
+  assert.equal(range.length,2);
+  for(const day of range)assert.match(day,/^\d{2}\/\d{2}\/\d{4}$/);
+  assert.ok((await page.locator('.stock-movement-chart').getAttribute('aria-label')).includes(range.join(' to ')));
+  await page.locator('[data-stock-action="report-drill"][data-status="movements"]').click();
+  assert.ok((await page.locator('#stock-panel').innerText()).includes('Dashboard movement selection · '+range.join(' – ')));
+  await page.locator('#stock-tab-overview').click();
   await page.getByText('Equipment Distribution — Data Table', {exact: true}).click();
   assert.ok(await page.getByRole('cell', {name: '5', exact: true}).first().isVisible());
   await page.locator('[data-stock-action="report-drill"][data-status="ready"]').first().click();
@@ -632,6 +640,9 @@ async function checkStock({page, context, address, python, tmp}) {
   await page.locator('#stock-return-source').selectOption('stock:' + issue.id);
   await page.locator('#stock-quantity-returned').fill('1');
   const returnForm = page.locator('#stock-return-form');
+  const issued=issue.issuedOn.split('-').reverse().join('/');
+  assert.match(issue.issuedOn,/^\d{4}-\d{2}-\d{2}$/);
+  assert.ok((await returnForm.locator('#stock-original-issue').innerText()).includes('Issued '+issued+' ·'));
   assert.ok(await returnForm.locator('[data-stock-wipe]').isHidden());
   assert.match(await returnForm.locator('#stock-return-summary').innerText(), /1 Awaiting Preparation/);
   await layout.measure(page,'stock-return');
@@ -642,6 +653,7 @@ async function checkStock({page, context, address, python, tmp}) {
   await page.locator('#stock-tab-return').click();
   await page.locator('#stock-return-source').selectOption('stock:' + issue.id);
   await page.locator('#stock-quantity-returned').fill('1');
+  assert.ok((await returnForm.locator('#stock-original-issue').innerText()).includes('Issued '+issued+' ·'));
   const returnSaved = page.waitForResponse(r => r.url() === address + '/api/it-assets/return' && r.request().method() === 'POST');
   await returnForm.locator('[type="submit"]').click();
   assert.equal((await returnSaved).status(), 200);
