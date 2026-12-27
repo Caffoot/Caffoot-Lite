@@ -2,9 +2,13 @@
 
 [Trace a sign-in](#account-and-sign-in-path) · [Check roles and overrides](#roles-and-permissions) · [Check session behaviour after an upgrade](#application-release-changes--v230) · [Trace an email code](#email-proofs-and-optional-delivery)
 
-> **v2.3.4 uses schema 39 for numbered Device ports. v2.3.3 uses [schema 38](Database.md#device-edit-reservation-ownership--schema-38); v2.3.2 uses [schema 37](Database.md#device-duplication-and-personal-inventory-views--schema-37). v2.3.1 uses schema 32.** The earlier schema 33 changes covered IPAM organisation. See [Batch 1 networking and virtual drives](Function-and-Code-Reference.md#batch-1-advanced-networking-and-virtual-drives) and [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+> **v2.3.4 uses schema 40 for connected infrastructure. v2.3.3 uses [schema 38](Database.md#device-edit-reservation-ownership--schema-38); v2.3.2 uses [schema 37](Database.md#device-duplication-and-personal-inventory-views--schema-37). v2.3.1 uses schema 32.** The earlier schema 33 changes covered IPAM organisation. See [Batch 1 networking and virtual drives](Function-and-Code-Reference.md#batch-1-advanced-networking-and-virtual-drives) and [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
 The schema number identifies the structure of the database. The dated v2.2.1 records below describe earlier behaviour and verification, not the current release.
+
+## Connected Infrastructure
+
+Topology follows IT workspace access. The state response checks Read for both ends of each link. Devices owns wall sockets and dependencies. Rack accessories need Racks. A connection change requires Edit on each affected section. Port membership needs Devices Edit and IPAM Read. IPAM Edit controls definitions and also requires Devices Edit to remove affected port assignments. Deletion rechecks references and active reservations under the write lock.
 
 ## In Simple Terms
 

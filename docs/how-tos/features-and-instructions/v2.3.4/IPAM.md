@@ -336,12 +336,30 @@ A subnet must fit entirely inside a larger block. If the save is rejected, check
 3. An existing unclassified subnet may retain **Not Assigned (Previously Recorded)**. A purpose already assigned cannot be cleared. All purposes offer the three gateway states. A configured gateway must be a usable host within the subnet. Correct each marked field; changing the CIDR or gateway state updates the applicable gateway error without clearing other invalid fields.
 4. CIDR changes are blocked while dependent Devices/IPAM allocations remain. The form also checks saved basic addresses within the old range, so investigate a refusal even where no managed assignment is shown. Parent changes must preserve strict containment and valid child/ownership relationships.
 
-VLAN IDs are optional integers 1–4094. Zero is not an unassigned VLAN. A VLAN number belongs to its IP Address Block. Standalone networks share the **Unassigned VLAN Domain**. The same number can exist in different block domains, but conflicting reuse inside one domain is rejected. Subnet Save maintains the corresponding VLAN record together with the network. A Device's displayed VLAN follows its subnet. These records document the network; they do not configure a switch or permit overlapping address ranges.
+### Define A VLAN And Assign Ports
+
+IPAM defines each VLAN. Physical ports refer to those definitions. Topology shows the saved relationships.
+
+1. In **Organise Networks**, select **Add VLAN**. Enter a VLAN ID from 1 to 4094 and a name. Choose its IP Address Block or leave it **Unassigned**. Add a description if helpful and save. Use **Edit VLAN** to change the name or number everywhere it is used.
+2. When saving a subnet, select an existing VLAN in its block or enter a new number. Each subnet takes one optional VLAN. Several subnets can use the same definition. For example, two office subnets can share one Staff VLAN. Editing a subnet's name leaves Staff unchanged. A VLAN can also exist without a subnet.
+3. Open a Switch, Layer 3 Switch, Router or Firewall. Edit the numbered ports or select **VLAN Membership** for a mapped Port Group. Choose up to one untagged VLAN and any additional tagged VLANs. Each VLAN can appear once per port. Select **Not A Member** for a known absence or **Not Recorded** when unsure. Apply the changes to the draft and save the Device.
+4. Check the individual ports in **Topology → Network → Port Detail**. A group edit updates the selected ports together. You can change a single port afterwards. Changing the group later does not confer membership on other ports.
+5. To delete a VLAN, remove or change its subnet references first. Deleting a subnet leaves its VLAN available. Read **Delete VLAN** carefully. If it is the main untagged VLAN, all assignments on that port are cleared. On other ports only that tag is removed. You need IPAM Edit and, when ports are affected, Devices Edit. Check the affected ports afterwards.
+
+![Edit VLAN in IPAM with VLAN 183 named Engineering](screenshots/connected-vlan-definition.png)
+
+*Change the shared name or number in IPAM.*
+
+![Engineering selected as the untagged VLAN for port 6](screenshots/connected-vlan-membership.png)
+
+*Choose the existing definition on the port and save the Device.*
+
+You need Devices Edit and IPAM Read to assign a VLAN. If an option is missing, check both access and the block. You can reuse a number in a different block. These records do not configure equipment or permit overlapping ranges.
 
 ### Review Historical VLAN Ownership
 
 1. In **Organise Networks**, read **VLAN Ownership Check**. It distinguishes uniquely identified block ownership, valid unassigned-domain records, ambiguous matches and orphaned records.
-2. Investigate records matching multiple subnets or no subnet. **Edit VLAN & Subnet** opens a resolvable existing record; it does not create a missing subnet automatically.
+2. Review unresolved historical matches against your original records. A deliberately shared or standalone VLAN is valid.
 3. Only when the check offers **Update VLAN Ownership ([number])** and has no unresolved ambiguous/orphaned matches, review and confirm its proposed update. Cancel leaves ownership unchanged. A conflicting or changed inventory rejects the update. If Caffoot Lite cannot confirm the update, check the saved VLAN ownership before retrying.
 4. Reopen Organise Networks and confirm the correct group. An unassigned domain is permitted and need not be put in an invented block.
 

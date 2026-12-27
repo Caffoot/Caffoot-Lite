@@ -1,8 +1,8 @@
 # SQLite Database
 
-> **v2.3.4 uses schema 39 for numbered Device ports; v2.3.3 uses schema 38; v2.3.2 uses schema 37; v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+> **v2.3.4 uses schema 40 for connected infrastructure; v2.3.3 uses schema 38; v2.3.2 uses schema 37; v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
-[Find current tables and their responsibilities](#current-tables-and-responsibilities) · [Understand schema 39](#numbered-device-ports--schema-39) · [See what a backup must include](#supporting-files-and-backup-boundary)
+[Find current tables and their responsibilities](#current-tables-and-responsibilities) · [Understand schema 40](#connected-infrastructure--schema-40) · [Understand schema 39](#numbered-device-ports--schema-39) · [See what a backup must include](#supporting-files-and-backup-boundary)
 
 ## In Simple Terms
 
@@ -24,6 +24,20 @@ New addressable subnets require `gatewayState`: `configured`, `none` or `unknown
 Group mutations compare the expected group and complete member snapshots inside `BEGIN IMMEDIATE`, recheck IPAM Edit and commit storage and audit together. Deletion removes the group reference from each member, preserving all subnet identities, parent links, VLANs, Devices and allocations. Subnet mutation paths validate group references through live integrity checks. Both subnet save routes compare effective DHCP bounds and the actual excluded gateway, and require reviewed address types if eligibility changes. Releasing a prior gateway's implicit protection requires explicit confirmation tied to the expected subnet. Existing owners and real claims are retained, with conflicting new gateways rejected.
 
 Reconstruction and IPAM/state projections include the collection only for IPAM readers. Device-only accounts do not receive group records or IPAM audit events. Clean Start clears groups and records their removal while preserving existing history. The v1.3.3 importer keeps its original supported format: it rejects new-format group/state fields. Replacement preview discloses affected groups; server-held snapshots are rechecked under the write lock, and confirmed replacement removes the reviewed groups atomically with appended removal events. Matching-image stopped-volume backup/recovery remains the recovery route; schema 33 is not compatible with a schema-32 image.
+
+## Connected Infrastructure — Schema 40
+
+[Migration 40](../../backend/infrastructure_schema.py) adds eight tables in the existing upgrade transaction. It preserves the Device port ordinals introduced at schema 39. It creates no cables, port memberships, feeds or dependencies from quantities, addresses or capabilities.
+
+| Tables | Ownership and constraints |
+| --- | --- |
+| `socket_locations`, `connection_points` | A point belongs to exactly one Device, rack accessory or named Location. The owner's connector kind and slot identify it. Slots use the saved ordinal, interface identity or explicit reference. A Location rename retains its socket IDs. |
+| `physical_links` | One cable or feed references two points. A single cable can also supply PoE. Save checks enforce endpoint capacity and detect circular power paths. |
+| `equipment_dependencies` | Directed Device and provider pair with category and notes. Existing VM host IDs stay on Devices. |
+| `vlan_definitions`, `subnet_vlans` | Definition markers distinguish reviewed IPAM entries from unresolved legacy ownership. Each subnet can reference one IPAM identity. Migration requires one unambiguous match in the same scope. |
+| `port_memberships`, `port_tags` | A point has an optional native VLAN and unique additional tags. Explicit absence is distinct from an unknown value. Removing a main VLAN clears the whole membership in the same transaction. |
+
+Use a complete stopped-volume backup before upgrading. An older image refuses schema 40. Roll back by restoring the matching older image and its complete pre-upgrade backup together. A legacy JSON file cannot represent the new relationships.
 
 ## Numbered Device Ports — Schema 39
 

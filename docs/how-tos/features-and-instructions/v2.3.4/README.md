@@ -16,6 +16,8 @@ On a fresh installation, the first administrator can [choose the optional featur
 
 ## Start With A Task
 
+- [Document connections and prepare an installation list](Devices.md#document-connections-and-prepare-an-installation-list) or [assign VLANs to ports](IPAM.md#define-a-vlan-and-assign-ports).
+
 - **Set up or upgrade:** [Install Caffoot Lite](Installation.md) or [back up, upgrade or recover an existing installation](Legacy-Import-and-Docker-Upgrade.md).
 - **Record equipment or a network:** [Add a Device](Devices.md#prepare-before-you-add-a-device), [add a subnet](IPAM.md#worked-example-add-one-subnet) or [find space in a Network Rack](Racks.md#find-a-rack-and-read-capacity).
 - **Need help with equipment?** [Find your equipment](Device-Assignments-and-My-Equipment.md#my-equipment), [report a fault and check the fix](Connected-Service-Desk-Journey.md) or [raise a General IT Request](Service-Desk-Tickets.md#raise-a-general-it-request) for a different problem.

@@ -1191,6 +1191,10 @@ html.dark .device-editor-dialog .device-line-icon {color:#ffb77d}
 .device-port-body table {width:100%;table-layout:fixed;overflow-wrap:anywhere}
 .device-port-body :is(td,th) {padding:8px 6px;text-align:left;border-bottom:1px solid var(--line)}
 .device-port-body select {padding-right:32px}
+/* Keep long equipment and VLAN names clear of the select arrow. */
+:is(#app #main-content,#modal-container #modal-content) :is(.device-port-body,.topology-filters) select:enabled:not([multiple],[size]) {
+    white-space:normal;overflow-wrap:anywhere;height:auto;
+}
 .device-port-prompt .device-review-close {border:1px solid #c4d0dd}
 .device-port-prompt .device-review-close {margin-left:auto}
 

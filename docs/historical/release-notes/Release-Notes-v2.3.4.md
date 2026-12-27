@@ -4,6 +4,9 @@
 
 ## Changes
 
+- [Topology and the Connection List](../../how-tos/features-and-instructions/v2.3.4/Devices.md#document-connections-and-prepare-an-installation-list) bring together cabling, power, dependencies, VM hosting and rack positions. Download a whole diagram as PDF or Draw.io, a list as PDF, CSV or TXT, or [rack elevations directly as PDF](../../how-tos/features-and-instructions/v2.3.4/Racks.md#download-a-rack-pdf).
+- [Define VLANs in IPAM](../../how-tos/features-and-instructions/v2.3.4/IPAM.md#define-a-vlan-and-assign-ports) and assign them to individual or grouped ports. [Schema 40](../../technical-details/Database.md#connected-infrastructure--schema-40) protects these references. Keep a complete stopped backup and its matching image before upgrading.
+
 - [UK dates](../../how-tos/features-and-instructions/v2.3.4/README.md#uk-date-entry-and-calendar-controls) now appear consistently on equipment returns, existing issues, stock reports and the Audit Trail. Department history keeps each stock movement on its recorded day in every time zone. Audit event times remain in UTC and exports retain their original values.
 
 - [Ticket lists](../../how-tos/features-and-instructions/v2.3.4/Service-Desk-Tickets.md#find-tickets-in-the-it-queue) show who created each ticket beside its number. Open Overview to check the requester. A small Device preview helps you check which item you are reporting when you select it and when you return to the ticket.

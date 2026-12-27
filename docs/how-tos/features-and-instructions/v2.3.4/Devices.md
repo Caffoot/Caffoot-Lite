@@ -1010,3 +1010,74 @@ For example, a returned laptop retains the original Device identity and its prev
 | A colleague sees old details | Reopen the Device or return to the section. The application does not keep refreshing these details in the background. |
 
 Related: [Optional Features and Link to IPAM](Optional-Features-and-Link-To-IPAM.md), [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md), [Guide Index](README.md). See also [IPAM](IPAM.md) and [Network Racks](Racks.md) for complete network and placement procedures.
+
+## Document Connections And Prepare An Installation List
+
+Use **IT → Topology** to check which equipment to fit and which cables to take to a site. The diagram, Connection List and downloads use the records you can read. A missing line may mean a cable has yet to be documented or that you cannot see one end. Check the installation and your access before disconnecting anything.
+
+### Connect A Device
+
+1. Open the Device editor and select **Networking**. Start with either end of the cable. You can save a cable without an IP address or Port Group.
+2. Select **Network Connection**. Choose the local port. For equipment without numbered ports, choose a saved interface or enter the port reference printed on the equipment. If you are editing a single numbered port, you can also select a connection in **Edit Selected Ports**.
+3. Choose **Equipment**, select the other Device or patch panel and identify its port. To record a wall connection, select **Wall Socket**, its Location and its reference. Use **Add Socket** to enter a new reference. You can also prepare individual references or a numbered range under **Locations → Manage Sockets**.
+4. Tick **Provides PoE Power** only when the cable supplies power. Check which end supplies it. A PoE-capable port alone tells you nothing about what is powered.
+5. Apply the details and save the Device. Open the other Device to check the same connection. To correct a mistake, disconnect just that cable and save. IP addresses and port VLANs stay in place.
+
+For example, to connect a Switch through patch port 3, record the Switch cable to port 3 and the second cable from port 3 to the equipment or socket. The two cables share that numbered patch port. A regular port takes one cable. For a PoE Injector, follow **Data In** to the matching **PoE Out** number. Record its shared supply separately.
+
+![Network Connection with Add Socket open for a new wall reference](screenshots/connected-add-socket.png)
+
+*Check the Location and the label on the socket before you apply the connection.*
+
+### Document Power And Dependencies
+
+1. Where the Device has a known number of power inputs, enter **Number Of Power Inputs** in Hardware. Leave it blank if you cannot verify it.
+2. In **Networking → Connections**, select **Power Connection** or the input or PSU you are connecting. Choose a UPS, PDU or wall socket. Select the actual outlet or socket reference when known. Save the Device. Record a second supply against its own input.
+3. Follow the chain upstream, recording the PDU or UPS supply in turn. Edit a rack PDU in Network Racks. If an outlet is already used, check the saved connections before changing them.
+4. For a service relationship, open the dependent Device and select **Add Dependency**. Under **Depends On**, choose the equipment it needs. Add a type or notes if useful, then save. For example, a Server may depend on a NAS for storage. Check **Used By** on the NAS. For a VM, keep using its existing physical host selection.
+5. When moving connected equipment to another rack, check **Review Connections**. Cancel to retain its current placement or confirm to move it with its links. Verify the physical cables on site. Resolve affected connections before retiring a port or removing equipment.
+
+![Power Connection for the server with an outlet on Office UPS selected](screenshots/connected-choose-outlet.png)
+
+*Use a different input for each supply and match the outlet number on the UPS.*
+
+![Office UPS with outlet 2 selected and the name and input of the receiving switch below the drawing](screenshots/connected-ups-outlet.png)
+
+*To check the other end, select an outlet on the UPS drawing. Outlet 2 supplies the first power input on Office Switch.*
+
+![Add Dependency with DNS Service selected for the Office Switch](screenshots/connected-add-dependency.png)
+
+*Choose the provider under Depends On. You can look up the reverse relationship on the provider.*
+
+### Read And Share The Diagram
+
+- Open **Topology** for **Overall**, including standalone equipment. Select **Network**, **Dependencies** or **Power** to concentrate on one kind of connection. Select a Device to open its details.
+- Filter by Location. Use **Network** and **VLAN** where available. A cable may continue to another Location. **Port Detail** identifies connectors and documented VLAN membership. Dashed logical links are separate from the physical cabling. **Outlet Detail** identifies supplies. A dependency arrow points to the provider. **Hosts VM** points from the host to the guest.
+- Drag the background or focus the diagram and use the arrow keys to move around it. Zoom in for labels or choose **Fit**. Download **PDF** for the complete selection or **Draw.io** for an editable copy. Changing a downloaded diagram leaves the inventory unchanged.
+- Choose **Connection List**. Check the Location, rack, face and U positions before fitting equipment. Use the Network and Power rows to connect it, then check VLAN membership and dependencies. **Not Recorded** means you need to check the missing detail. Choose **PDF** for printing, **CSV** for a spreadsheet or **TXT** for plain text. Select **Diagram** to return.
+
+![Overall Topology showing the full installation at reduced scale](screenshots/connected-overall.png)
+
+*Fit shows the entire selection. Zoom in to read individual labels.*
+
+![Network view filtered to Engineering with physical and logical lines](screenshots/connected-network.png)
+
+*Follow the solid cable from the switch. The dashed lines show which ports belong to Engineering.*
+
+![Power view showing a wall socket, UPS, powered equipment and a PoE link](screenshots/connected-power.png)
+
+*Follow the supply from the wall. The switch also supplies the access point through its network cable.*
+
+![Office Switch depends on the server for DNS and the server hosts a VM](screenshots/connected-dependencies.png)
+
+*Follow Depends On to find the provider. Follow Hosts VM down to find a guest.*
+
+![Server Room installation table with the rack, face and U position of each fitted Device](screenshots/connected-installation.png)
+
+*The installer can find Hypervisor-01 at the front of Rack A in U2.*
+
+![Network Connection List with the endpoints of the selected cables](screenshots/connected-cables.png)
+
+*Check the labelled ends against your cables before you connect them.*
+
+Keep downloads with your installation records and share them only with authorised people. If an edit is rejected, reopen the record and check whether someone has changed an endpoint, reserved the Device or changed your access.

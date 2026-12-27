@@ -260,11 +260,13 @@ Correcting a measurement is different from recording a physically replaced enclo
 5. In **Rack Settings**, choose **Delete Rack**. Read **Delete empty rack [name]? This cannot be undone.** Cancel retains it; confirm removes only an eligible empty rack.
 6. Check the inventory afterwards. A rejected deletion keeps the saved record. If someone changed the accessory, reopen it and check the latest details before trying again. If the connection drops before the result, refresh and check whether the accessory is still present before retrying.
 
-## Print Or Save A PDF
+<a id="print-or-save-a-pdf"></a>
 
-1. Open the intended rack and choose **Print / PDF**.
-2. Allow the application's print window if the browser blocks it. The normal flow opens a separate printable view for front and rear elevations, capacity and side-rail equipment, then the browser print dialogue.
-3. Choose the printer or the browser's PDF destination, check pagination and paper size, and print or save. Cancel the print dialogue to leave inventory unchanged.
+## Download A Rack PDF
+
+1. Open the intended rack and choose **Download PDF**. Check your browser's downloads.
+2. Open the file. Check the rack name, Location, front and rear elevations, numbered units and vertical accessories. Check both rails before fitting a PDU. Print the saved file if you need a paper copy.
+3. For a cable schedule, use the [Topology Connection List](Devices.md#read-and-share-the-diagram). Edit a patch panel to document up to two cables per numbered port. Edit a horizontal or vertical PDU to record its outlets and supply. Save the accessory before checking the list.
 
 Printed records reflect saved data visible to your account at that time. They may include equipment names, rooms and positions, so store/share them with appropriate care. Check the print preview before saving or printing, as page layout can vary by browser.
 

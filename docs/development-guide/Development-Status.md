@@ -8,6 +8,8 @@
 
 ## Current Boundary — v2.3.4
 
+The [approved combined implementation](https://github.com/Caffoot/Caffoot-Lite/issues/638#issuecomment-8123622937) for #613, #614, #615 and #616 starts at checkpoint 08 (`7ba11ce`) under [Steve’s clarification](https://github.com/Caffoot/Caffoot-Lite/issues/638#issuecomment-8123691251). The issue branch `v2.3.4-613` introduces schema 40. [Test results and outstanding verification](../development-handovers/v2.3.4-Tests.md) are recorded separately from acceptance, merge and checkpoint authority.
+
 Steve authorised repository preparation for v2.3.4 following his [final v2.3.3 release-specific acceptance](https://github.com/Caffoot/Caffoot-Lite/issues/638#issuecomment-7999496703). v2.3.3 remains the published application and website baseline (website v1.0.1). The v2.3.4 image and release are not yet available. Verify both before promoting or using the installation examples. The starting database schema is 38. The [provisional development plan](https://github.com/Caffoot/Caffoot-Lite/issues/638) does not approve outstanding detailed designs or application implementation. Repository preparation and the mandatory whole-repository audit, technical review, Steve’s explicit readiness approval and the first verified recovery checkpoint precede application development. See the [current test record](../development-handovers/v2.3.4-Tests.md).
 
 <a id="current-boundary--v233"></a>
