@@ -85,7 +85,7 @@ sudo docker inspect --format '{{.Config.Image}} {{.Image}}' caffoot-lite</code><
 <label class="setting-field">Username <input autocomplete="off" name="username" maxlength="254" placeholder="SMTP username" type="text"/></label>
 <label class="setting-field">Password <input autocomplete="new-password" name="password" maxlength="1024" placeholder="Enter SMTP password" type="password"/></label>
 </div>
-<p class="muted-note secret-note">Saved SMTP passwords remain private on the Docker data volume and are never returned to the browser. Leave the password blank to keep an existing one.</p>
+<p class="muted-note secret-note">To keep a saved password, leave Password blank with SMTP Authentication on and the same username. If you change the username, enter its password. Saving with authentication off clears both credentials. The saved password stays on the Docker data volume and never returns to your browser.</p>
 <div class="divider"></div>
 <div class="mini-section">Sender Identity</div>
 <div class="form-grid smtp-fields">

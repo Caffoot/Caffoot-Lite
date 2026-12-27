@@ -1,7 +1,7 @@
-"""Detached published v1.3.3 validateApplicationState parity.
+"""Check inventory in memory using the order of checks in v1.3.3.
 
-Returns diagnostics in the exact source stage order. This is not an import
-approval or persistence API.
+Report problems in the same order as validateApplicationState.
+These checks neither approve an import nor save any records.
 """
 from backend.dhcp_claims import expected_status
 from backend.device_addresses import is_basic_address, basic_address_errors, dhcp_device_errors, dhcp_relationships

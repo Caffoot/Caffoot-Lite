@@ -54,7 +54,7 @@ def write_advanced_inventory(connection, collection, identity, details):
 
 
 class InventorySnapshot(dict):
-    """Source-shaped inventory with active storage outside the legacy key space."""
+    """Keep newer details separate so the original inventory fields stay the same."""
 
     def __init__(self, connection):
         super().__init__()

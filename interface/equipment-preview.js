@@ -516,7 +516,7 @@
             holder.className = 'equipment-preview' + (desk ? '' : ' mobile');
             note.textContent = art.label;
             summary.textContent = '';
-            // Only local SVG templates, fixed connector paths and validated numbers reach this sink.
+            // Build the drawing only from local templates, fixed connector shapes and checked numbers.
             face.innerHTML = art.loose && !art.controls ? '' : art.svg;
             if (desk) body.before(holder);
             else body.prepend(holder);

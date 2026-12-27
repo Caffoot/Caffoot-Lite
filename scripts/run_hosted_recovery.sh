@@ -334,8 +334,8 @@ engine_identity_matches() {
     [[ "$actual_id" == "$engine" && "$actual_root" == "$docker_root" ]]
 }
 
-# lstat succeeds or positively identifies ENOENT; other errors and symlinks
-# must not be interpreted as absence. Keep the path and output private.
+# Treat a path as missing only when the system confirms it is absent.
+# Reject symbolic links and other errors. Keep the path and result private.
 path_kind() {
     local path=$1
     shift
@@ -615,8 +615,8 @@ verify_namespace() {
             ;;
         *) isolation_failure namespace-mode 1; return 1 ;;
     esac
-    # Only the intended daemon/probe bridges and their enslaved veths,
-    # never a physical or peer uplink.
+    # Allow only the test network bridges and their attached virtual interfaces.
+    # Reject any link to a physical network or another environment.
     links=$(isolation_step namespace-link-list sudo -n ip -n "$ns" -j -d link show) || return "$?"
     isolation_step namespace-link-check python3 -I -c '
 import json, sys

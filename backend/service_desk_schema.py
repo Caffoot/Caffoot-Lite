@@ -288,7 +288,7 @@ def general_ticket_identity_guard():
 
 
 def migrate_general_requests(connection):
-    """Copy tickets verbatim using the established FK-safe rebuild procedure."""
+    """Copy tickets unchanged while rebuilding the table and preserving its links."""
     from backend.shared_device_schema import replace_table
     if not connection.in_transaction or connection.execute('PRAGMA foreign_keys').fetchone()[0]:
         raise RuntimeError('Schema 35 requires the locked SQLite table rebuild transaction')

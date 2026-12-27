@@ -59,7 +59,7 @@ async function checkImportPreview({page}) {
     let release,seen;
     return {hold:new Promise(resolve=>release=resolve),started:new Promise(resolve=>seen=resolve),release,seen};
   };
-  // Construct deferreds before exposing their resolvers.
+  // Set up both waits before the test tries to release either reply.
   for(const olderFirst of [true,false]){
     const old=pending(),latest=pending(),cancelled=[];
     let previews=0;

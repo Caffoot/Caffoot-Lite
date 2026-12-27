@@ -76,9 +76,9 @@ CREATE TABLE IF NOT EXISTS inventory_change_history (
 
 def initialise_database(connection: sqlite3.Connection) -> None:
     """Apply schema changes in one transaction; fail closed on newer versions."""
-    # SQLite's table-rebuild procedure requires changing FK enforcement before
-    # beginning the transaction. The writer lock and final FK check cover both
-    # rebuilt tables and their unchanged dependants.
+    # SQLite requires us to pause checks on links between tables before
+    # starting the rebuild. We prevent other writes and check all links,
+    # including those from unchanged tables, before saving the result.
     has_migrations = connection.execute(
         "SELECT 1 FROM sqlite_schema WHERE name='schema_migrations' AND type='table'"
     ).fetchone()

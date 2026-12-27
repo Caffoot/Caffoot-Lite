@@ -210,6 +210,10 @@ async function checkOverview(page) {
     const rackId = await page.evaluate(() => appState.racks[0].id);
     await openRack(page, rackId);
     assert.match(await page.locator('.rack-elev-bottom').innerText(), /^Not Recorded • Total Height:/);
+    const counts = page.locator('.rack-elev-top .muted');
+    assert.match(await counts.innerText(), /^0 devices · 1 horizontal accessory · /);
+    await openRack(page, rackId, 'rear');
+    assert.match(await counts.innerText(), /^1 device · 0 horizontal accessories · /);
   } finally {
     await page.evaluate(location => { appState.racks[0].location = location; }, recordedLocation);
   }

@@ -90,6 +90,7 @@ async function checkNativeSettings({page},layout) {
   await layout?.measure(page,'smtp-insecure');
   await form.locator('[name="security"]').selectOption('starttls');
   assert.ok(await page.locator('#smtp-insecure-warning').isHidden());
+  assert.match(await form.locator('.secret-note').innerText(), /SMTP Authentication on and the same username/);
   const authenticate = form.locator('#smtp-auth');
   const toggle = form.locator('label.toggle:has(#smtp-auth)');
   assert.ok(await authenticate.isChecked());
