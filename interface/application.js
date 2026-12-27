@@ -1788,6 +1788,13 @@ function hierarchyValidateTypes(subnets) {
             }
         });
 
+        // Escape belongs to the open browser picker before it belongs to the enclosing dialogue.
+        if (CSS.supports('selector(select:open)')) {
+            window.addEventListener('keydown', event => {
+                if (event.key === 'Escape' && event.target.closest('select:open')) event.stopPropagation();
+            }, true);
+        }
+
         const keyboardSectionTabs = [
             'select-settings-tab','select-device-section','select-ipam-section','select-rack-section','select-rack-tab','select-users-section','audit-section','device-intelligence-tab',
             'select-device-details-tab'

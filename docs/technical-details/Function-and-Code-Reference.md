@@ -117,6 +117,8 @@ The approved [#576 first correction batch](https://github.com/Caffoot/Caffoot-Li
 | [inventory.py](../../backend/inventory.py), [inventory_projection.py](../../backend/inventory_projection.py) | Reconstruct source-shaped inventory, preserve protected rows during replacement, project only authorised collections/metadata |
 | [audit_events.py](../../backend/audit_events.py), [history_permissions.py](../../backend/history_permissions.py) | Attribute bounded human-readable changes and filter visible history without rewriting stored facts |
 
+The section keyboard handler in [application.js](../../interface/application.js) also serves Device Details. It follows the visible, enabled buttons in the current tab list and invokes the same selection as a click. The selected tab keeps the keyboard focus. The Device editor, Ticket Details and Manage Account retain their own handlers. Escape first closes an open native picker. [Shared layout](../../interface/styles/shared.css), [controls](../../interface/styles/components.css) and [theme states](../../interface/styles/themes.css) keep the selection line separate from keyboard focus.
+
 [Architecture](Architecture.md), [Frontend And Backend](Frontend-and-Backend.md), [Database](Database.md) and [Modular Interface](Modular-Interface.md) describe these responsibilities in more detail. [Dependencies](Dependencies.md) distinguishes first-party runtime code from generated, third-party, deployment and maintenance components.
 
 ## Shared Request And Save Sequence

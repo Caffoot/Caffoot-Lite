@@ -27,6 +27,8 @@ On a fresh installation, the first administrator can [choose the optional featur
 
 Choose a different section from the menu to start at the top of its page. For example, if you scroll down the Dashboard and select **Network Racks**, you’ll see the Network Racks heading. If you choose to locate a Device in a rack, the page takes you straight to the Device.
 
+The thin orange outline marks the selected tab. When you use the keyboard, a second outline shows which control has focus. On a small screen the tabs can wrap onto more than one row. In the Device editor, scroll inside the selected panel to see more fields while the tabs and actions stay in place.
+
 On desktop, the left-hand navigation scrolls independently of the main page when the expanded menu is taller than the window. Scroll over the sidebar, or use the keyboard to reach the permitted links. **Settings & Data** (administrators only) and **Collapse Menu** remain reachable at the bottom. For example, if IT, Staff and Purchasing are expanded, scroll down to Settings & Data from either IT Assets Overview or Device Inventory. Collapsing a group or the menu does not change your permissions.
 
 ![IT Assets Overview with the expanded sidebar scrolled to Settings & Data and Collapse Menu.](../v2.2/screenshots/milestone-01-sidebar-device-staff-corrections/sidebar-it-assets-overview-light.png)

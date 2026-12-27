@@ -4,6 +4,8 @@
 
 ## Changes
 
+- [Device Details](../../how-tos/features-and-instructions/v2.3.4/Devices.md#view-an-existing-device) supports the Left and Right arrows, Home and End. A separate focus outline helps you follow the keyboard across the available tabs. The Device editor keeps the tabs and actions in place as you scroll.
+
 - [Offline Device suggestions](../../how-tos/features-and-instructions/v2.3.4/Devices.md#server-software-and-firmware) cover more models, platforms and applications. Choose from 25 independent Server Services. Existing local names, archived choices and saved selections take precedence.
 
 - New [Device placements](../../how-tos/features-and-instructions/v2.3.4/Devices.md#device-types-and-placement-defaults) start at Unknown where applicable. Handheld scanners keep Location without a placement question. Portable document scanners and Cellular modems can explicitly use Not Applicable. Earlier installations and classifications remain available.

@@ -109,13 +109,15 @@ async function checkWrappedDeviceTabs(page) {
           return {label:tab.textContent,width:b.width,height:b.height,top:b.top,
             fits:b.left>=bounds.left-1&&b.right<=bounds.right+1};
         });
-        const footer=el.closest('.device-editor-dialog').querySelector('.device-review-footer');
+        const shell=el.closest('.device-editor-dialog');
+        const footer=shell.querySelector('.device-review-footer');
         const f=footer.getBoundingClientRect();
-        return {tabs,rows:new Set(tabs.map(tab=>Math.round(tab.top))).size,
+        return {tabs,height:shell.offsetHeight,rows:new Set(tabs.map(tab=>Math.round(tab.top))).size,
           overflow:el.scrollWidth-el.clientWidth,documentOverflow:document.documentElement.scrollWidth-innerWidth,
           footerVisible:f.top>=0&&f.bottom<=innerHeight+1};
       });
       assert.deepEqual(geometry.tabs.map(tab=>tab.label),expected);
+      assert.equal(geometry.height,820,JSON.stringify({theme,width,geometry}));
       assert.ok(geometry.tabs.every(tab=>tab.fits),JSON.stringify({theme,width,geometry}));
       assert.ok(geometry.overflow<=1&&geometry.documentOverflow<=1&&geometry.footerVisible,JSON.stringify({theme,width,geometry}));
       if(width<=700)assert.ok(geometry.tabs.every(tab=>tab.height>=44),JSON.stringify({theme,width,geometry}));
@@ -164,6 +166,15 @@ async function checkNativeDevices({page}) {
   const mount = page.locator('#dev-mount-type');
   assert.equal(await mount.inputValue(), 'Desktop');
   assert.equal(await mount.locator('option[value="Wall Mounted"]').count(), 0);
+  if(await mount.evaluate(select=>getComputedStyle(select).appearance==='base-select')){
+    await mount.click();
+    assert.ok(await mount.evaluate(select=>select.matches(':open')));
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Escape');
+    assert.ok(await form.isVisible());
+    assert.equal(await mount.inputValue(),'Desktop');
+    assert.ok(await mount.evaluate(select=>!select.matches(':open')));
+  }
   await mount.selectOption('On A Desk');
   assert.equal(await mount.inputValue(), 'On A Desk');
   await mount.selectOption('Desktop');
@@ -175,6 +186,7 @@ async function checkNativeDevices({page}) {
     for(const width of [1440,390,320]){
       await page.setViewportSize({width,height:width===1440?950:844});
       const tabs=details.getByRole('tab');
+      assert.equal(await details.evaluate(el=>getComputedStyle(el).padding),'5px 18px 0px');
       const last=await tabs.count()-1;
       await tabs.first().focus();
       for(const [key,index] of [['ArrowRight',1],['End',last],['ArrowRight',0],['ArrowLeft',last],['Home',0]]){
@@ -184,6 +196,11 @@ async function checkNativeDevices({page}) {
           tab.getAttribute('aria-selected')==='true' && !document.getElementById(tab.getAttribute('aria-controls')).hidden),
           [theme,width,key,index].join(' '));
         assert.equal(await details.locator('[tabindex="0"]').count(),1);
+        assert.ok(await selected.evaluate(tab=>{
+          const style=getComputedStyle(tab);
+          return style.boxShadow.includes('inset') && style.boxShadow.includes('1px') && style.outlineStyle==='solid' &&
+            style.outlineOffset==='-5px' && style.borderBottomWidth==='0px';
+        }),'Show focus inside the thin selection line');
         assert.equal(await page.locator('.device-details-panel:visible').count(),1);
       }
     }

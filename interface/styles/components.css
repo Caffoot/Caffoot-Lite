@@ -152,7 +152,7 @@ html{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sa
 
 .caffoot-search-native{position:absolute!important;width:1px!important;height:1px!important;min-height:1px!important;opacity:0!important;pointer-events:none!important}
 
-.caffoot-search-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:40px;padding:9px 12px;border:1px solid #94a3b8;border-radius:10px;background:#fff;color:#0f172a;font-size:.875rem;text-align:left}
+.caffoot-search-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:42px;padding:9px 12px;border:1px solid var(--theme-control-border);border-radius:9px;background:#fff;color:#0f172a;font-size:.875rem;text-align:left}
 
 .caffoot-search-trigger:focus-visible{outline:2px solid #4f46e5;outline-offset:2px}
 
@@ -168,9 +168,78 @@ html{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sa
 
 .caffoot-search-options button{display:block;width:100%;padding:8px 10px;border-radius:8px;text-align:left;font-size:.875rem;color:inherit;background:transparent}
 
-.caffoot-search-options button:hover,.caffoot-search-options button:focus-visible,.caffoot-search-options button[aria-selected="true"]{background:#dbeafe;color:#1e3a8a}
+/* Native Safari menu chrome ignores parts of the approved field treatment.
+   Keep real selects and their existing sizes, using one predictable chevron. */
+#app #main-content select:not([multiple]):not([size]),
+#modal-container #modal-content select:not([multiple]):not([size]) {
+ -webkit-appearance:none;appearance:none;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23647b91' stroke-width='1.5'/%3E%3C/svg%3E");
+ background-repeat:no-repeat;background-position:right 11px center;background-size:12px 8px;
+ padding-inline-end:32px;
+}
+@media (forced-colors:active) {
+ #app #main-content select:not([multiple]):not([size]),#modal-container #modal-content select:not([multiple]):not([size]) {appearance:auto;background-image:none;}
+}
 
-.dark .caffoot-search-options button:hover,.dark .caffoot-search-options button:focus-visible,.dark .caffoot-search-options button[aria-selected="true"]{background:#334155;color:#fff}
+/* Use the existing select, checkmark and value. Only style a browser-controlled
+   picker where the engine supports both halves and a fine pointer is present. */
+@supports (appearance:base-select) and selector(::picker(select)){
+ @media (pointer:fine) and (forced-colors:none){
+  :is(#app #main-content,#modal-container #modal-content) select:enabled:not([multiple],[size],.caffoot-search-native){
+   appearance:base-select;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0
+  }
+  :is(#app #main-content,#modal-container #modal-content) select:enabled:not([multiple],[size],.caffoot-search-native)::picker-icon {display:none}
+  :is(#app,#modal-container) select:enabled:not([multiple],[size],.caffoot-search-native)::picker(select) {
+   appearance:base-select;background:var(--theme-control);color:var(--heading);border:1px solid var(--theme-control-border);
+   border-radius:9px;padding:4px;margin-block:4px;max-height:min(315px,50dvh);overflow:auto;overscroll-behavior:contain;
+   box-shadow:0 8px 22px #0c213836
+  }
+  :is(#app,#modal-container) select:enabled:not([multiple],[size],.caffoot-search-native) option {
+   min-height:34px;display:flex;gap:6px;align-items:center;padding:7px 10px;white-space:normal;
+   border-radius:5px;font:500 14px/20px Inter,system-ui,sans-serif;overflow-wrap:anywhere;
+   background:var(--theme-control);color:var(--heading)
+  }
+  :is(#app,#modal-container) select:enabled:not([multiple],[size],.caffoot-search-native) option::checkmark {order:1;margin-inline-start:auto}
+  :is(#app,#modal-container) select:enabled:not([multiple],[size],.caffoot-search-native) option:disabled {color:GrayText}
+ }
+}
+@media (forced-colors:none){
+ .caffoot-search-popup .caffoot-search-input,body .caffoot-search-popup{border-color:var(--theme-control-border);background:var(--theme-control);color:var(--heading)}
+ body .caffoot-search-popup .caffoot-search-input::placeholder{color:var(--muted)}
+ body .caffoot-search-popup [role=option][aria-selected=true]::after {content:'✓' / '';float:right;margin-inline-start:4px}
+ /* In the supplier lookup aria-selected tracks the active descendant, not a saved value. */
+ body :is(.caffoot-search-popup,#app #main-content,#modal-container #modal-content) [role=listbox] [role=option]:is(:hover,:focus-visible) {
+  background:var(--picker-hover);color:var(--heading);box-shadow:inset 0 0 0 2px var(--picker-edge)
+ }
+ body :is(.caffoot-search-popup,#app #main-content,#modal-container #modal-content) [role=listbox] [role=option][aria-selected=true] {
+  background:#1d4ed8;color:white;font-weight:650;box-shadow:inset 0 0 0 1px var(--picker-edge)
+ }
+ body :is(.caffoot-search-popup,#app #main-content,#modal-container #modal-content) [role=listbox] [role=option]:focus-visible {
+  outline:2px dashed currentColor;outline-offset:-4px
+ }
+}
+@supports (appearance:base-select) and selector(::picker(select)){
+ @media (pointer:fine) and (forced-colors:none){
+  :is(#app,#modal-container) select:enabled:not([multiple],[size],.caffoot-search-native) option:enabled:is(:hover,:focus):not(:checked) {
+   background:var(--picker-hover);color:var(--heading,#142b43);box-shadow:inset 0 0 0 2px var(--picker-edge);outline:none
+  }
+  :is(#app,#modal-container) select:enabled:not([multiple],[size],.caffoot-search-native) option:enabled:checked {
+   color:white;background:#1d4ed8;font-weight:650;box-shadow:inset 0 0 0 1px var(--picker-edge)
+  }
+  :is(#app,#modal-container) select:enabled:not([multiple],[size],.caffoot-search-native) option:enabled:focus-visible {
+   outline:2px dashed currentColor;outline-offset:-4px
+  }
+  :is(#app,#modal-container) select:enabled:not([multiple],[size],.caffoot-search-native) option:enabled:checked:hover {outline:2px solid white;outline-offset:-4px}
+ }
+}
+/* Keep the original chevron shape and use the shared control border for contrast. */
+@media(forced-colors:none){
+ html.dark :is(#app #main-content,#modal-container #modal-content) select:not([multiple],[size],.caffoot-search-native) {
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%238ea5bd' stroke-width='1.5'/%3E%3C/svg%3E")
+ }
+ :is(#app #main-content,#modal-container #modal-content) :is(.caffoot-search-trigger, select:not([multiple],[size],.caffoot-search-native)):enabled:not([aria-invalid=true]):not(:hover,:focus) {border-color:var(--theme-control-border)}
+ :is(#app #main-content,#modal-container #modal-content) :is(.caffoot-search-trigger, select:not([multiple],[size],.caffoot-search-native)):enabled:not([aria-invalid=true]):hover {border-color:var(--picker-edge);box-shadow:inset 0 0 0 1px var(--picker-edge)}
+}
 
 /* The shared mount contributes no extra box around the approved device dialog. */
 #modal-content:has(> .device-review-dialog,> .rack-modal){display:contents}
@@ -257,7 +326,7 @@ html.dark #app .switch-row.account-status-control[data-account-status="disabled"
 #main-content :is(.users-management-modal,.users-sections,.account-screen,.settings-screen) :is(input:not([type]),input[type="text"],input[type="email"],input[type="password"],input[type="number"],input[type="search"],select) {
  box-sizing:border-box;min-width:0;width:100%;height:42px;min-height:42px;
  padding:10px 11px;border:1px solid var(--theme-control-border,#d2dfeb);border-radius:9px;
- background:var(--theme-control,#fff);color:var(--theme-text,#223b53);font-family:inherit;font-size:13px;line-height:20px;
+ background:var(--theme-control,#fff);color:var(--theme-text,#223b53);font-family:inherit;font-size:14px;font-weight:500;line-height:20px;
 }
 #modal-content :is(input,select,textarea,.caffoot-search-trigger,.app-modal-close):focus-visible,
 #modal-content .device-details-dialog .device-review-close:focus-visible,
@@ -298,7 +367,7 @@ html.dark #app .switch-row.account-status-control[data-account-status="disabled"
    metrics-to-insights and insight groups 17; metric grid gaps 14/10. */
 #main-content .rack-overview-section .racks-hub-bar {margin-bottom:17px;}
 #main-content .rack-overview-section .rack-subtabs {padding-top:6px;padding-bottom:6px;margin-bottom:19px;}
-#main-content .rack-overview-section .rack-subtabs button {min-height:41px;}
+
 #rack-overview-stats {gap:14px;margin-bottom:17px;}
 #rack-overview-insights,#rack-overview-insights .rack-overview-stack {display:grid;gap:17px;}
 #rack-overview-insights .rack-overview-stack > * {margin-top:0;margin-bottom:0;}
@@ -462,18 +531,6 @@ html.dark #modal-container .device-editor-dialog #device-form-installed-software
 .ipam-subnet-preview-table [aria-invalid=true]{outline:2px solid var(--theme-danger,#b45309);outline-offset:1px}
 @media(max-width:720px){.ipam-subnet-preview-table,.ipam-subnet-preview-table tbody,.ipam-subnet-preview-table tr,.ipam-subnet-preview-table td,.ipam-subnet-preview-table th[scope=row]{display:block}.ipam-subnet-preview-table thead{display:none}.ipam-subnet-preview-table tr{border:1px solid var(--theme-border,#d3e0e9);border-radius:9px;margin-bottom:13px;padding:10px}.ipam-subnet-preview-table td,.ipam-subnet-preview-table th{border:0;padding:6px 0}.ipam-preview-label{position:static;width:auto;height:auto;overflow:visible;clip-path:none}}
 
-/* Native Safari menu chrome ignores parts of the approved field treatment.
-   Keep real selects and their existing sizes, using one predictable chevron. */
-#app #main-content select:not([multiple]):not([size]),
-#modal-container #modal-content select:not([multiple]):not([size]) {
- -webkit-appearance:none;appearance:none;
- background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23647b91' stroke-width='1.5'/%3E%3C/svg%3E");
- background-repeat:no-repeat;background-position:right 11px center;background-size:12px 8px;
- padding-inline-end:32px;
-}
-@media (forced-colors:active) {
- #app #main-content select:not([multiple]):not([size]),#modal-container #modal-content select:not([multiple]):not([size]) {appearance:auto;background-image:none;}
-}
 :is(#modal-content,#app [data-form-action='record-ipv6']) .ipam-field-error {display:block;color:#a52626;font-size:12px;line-height:1.5;font-weight:650;white-space:normal;}
 .dark #modal-content .ipam-field-error {color:#ffb4b4;}
 #modal-content .ipam-modal-body > .form-error.is-visible,
@@ -629,12 +686,10 @@ html.dark #account-mfa-removal-form .btn-primary{background:var(--orange,#ed8532
 .equipment-dialog #stock-reissue-form[data-direct-handover="true"] > .assignment-modal-actions .btn{min-height:42px;padding:10px 18px}
 
 /* Keep account navigation and dismissal visible while the selected content scrolls. */
-#main-content .account-management-modal .modal{width:min(980px,100%);max-height:calc(100dvh - 32px)}
+#main-content .account-management-modal .modal{width:min(1030px,100%);max-height:calc(100dvh - 32px)}
 .account-management-modal .modal-head,.account-management-tabs,.account-management-footer{flex:none}
-.account-management-modal .modal-head{align-items:flex-start}
+.account-management-modal{--tab-inset:24px}
 .account-management-modal .manage-meta{margin:12px 0 0;gap:6px}
-.account-management-tabs{margin:0;padding:0 24px;gap:24px}
-.account-management-tabs .tab{padding-top:12px;padding-bottom:12px}
 .account-management-content{flex:1;overscroll-behavior:contain}
 .account-management-content [role="tabpanel"][hidden]{display:none}
 .account-management-footer{margin:0;padding:16px 24px;border-top:1px solid var(--theme-border,#e0e8ee)}
@@ -644,7 +699,7 @@ html.dark #account-mfa-removal-form .btn-primary{background:var(--orange,#ed8532
  #main-content .account-management-modal{padding:10px}
  #main-content .account-management-modal .modal{max-height:calc(100dvh - 20px)}
  .account-management-modal .modal-head{padding:16px}
- .account-management-tabs{padding:0 16px;gap:16px}
+ .account-management-tabs{--tab-inset:16px}
  .account-management-footer{padding:12px 16px;gap:12px}
  .account-management-modal .manage-meta .badge{white-space:normal}
 }
@@ -658,33 +713,6 @@ html.dark #account-mfa-removal-form .btn-primary{background:var(--orange,#ed8532
 #modal-content .device-catalogue-manager:has(#software-name,#server-service-manager-name-input) button.btn {appearance:none;box-shadow:none;}
 #modal-content .device-catalogue-manager:has(#software-name,#server-service-manager-name-input) button.btn.danger-button {width:auto;}
 
-/* #576: wrap the approved record-level tab strips without changing desktop or workspace navigation. */
-@media(max-width:700px){
- .device-review-head .device-form-tabs{
-  flex-wrap:wrap;gap:4px 8px;padding:2px 2px 4px;overflow:visible;
- }
- .device-review-head .device-form-tabs > button{
-  min-height:44px;max-width:100%;padding:9px 8px 11px;white-space:normal;overflow-wrap:anywhere;
- }
- /* Minimum widths reconstructed from the accepted preview, independent of font metrics.
-    Keep them bounded by the strip so enlarged or longer labels can still wrap. */
- .device-review-head .device-form-tabs #device-form-tab-general{min-width:min(100%,62px)}
- .device-review-head .device-form-tabs #device-form-tab-hardware{min-width:min(100%,73px)}
- .device-review-head .device-form-tabs #device-form-tab-software{min-width:min(100%,138px)}
- .device-review-head .device-form-tabs #device-form-tab-networking{min-width:min(100%,85px)}
- .device-review-head .device-form-tabs #device-form-tab-notes{min-width:min(100%,50px)}
- #main-content .rack-subtabs[aria-label="Selected rack sections"]{
-  flex-wrap:wrap;gap:4px 7px;padding:2px 2px 4px;overflow:visible;
- }
- #main-content .rack-subtabs[aria-label="Selected rack sections"] > button{
-  flex:none;min-height:44px;max-width:100%;padding:8px 9px;white-space:normal;overflow-wrap:anywhere;
- }
-}
-/* Preserve the approved two-row layout when the available rack strip is especially narrow. */
-@media(max-width:360px){
- #main-content .rack-subtabs[aria-label="Selected rack sections"] > button{padding-inline:6px}
-}
-
 #rack-accessory-form .rack-form-actions,
 #rack-shelf-removal-form .rack-form-actions,
 #vertical-pdu-placement > .flex {flex-wrap:wrap}
@@ -694,43 +722,6 @@ html.dark #account-mfa-removal-form .btn-primary{background:var(--orange,#ed8532
 /* Long IPv6 addresses and the designation action share the IP editor width. */
 #modal-content.ipam-record-modal .ipam-modal-head > div {min-width:0;overflow-wrap:anywhere}
 #modal-content.ipam-record-modal form[data-form-action="ip"] > .ipam-honeypot-legend {white-space:normal}
-
-/* Wrap workspace and record tabs without changing their order or table scrolling. */
-@media (max-width: 700px) {
-  #modal-container .device-details-dialog .device-review-head > nav[aria-label="Device detail sections"],
-  #main-content :is(.rack-subtabs[aria-label="Overview insights"], nav:is(.subnav, .intelligence-pills, .racks-tabs, .ipam-tabs, .audit-tabs, .employee-ticket-tabs, .tabs:not(.account-management-tabs))),
-  #main-content .account-management-modal > .modal > .account-management-tabs {
-    flex-wrap: wrap;
-    align-items: stretch;
-    gap: 4px 8px;
-    padding-block: 2px 4px;
-    overflow: visible;
-  }
-
-  #modal-container .device-details-dialog nav[aria-label="Device detail sections"] > [role="tab"],
-  #main-content :is(.rack-subtabs[aria-label="Overview insights"], nav:is(.subnav, .intelligence-pills, .racks-tabs, .ipam-tabs, .audit-tabs, .employee-ticket-tabs, .tabs:not(.account-management-tabs))) > button,
-  #main-content .account-management-modal > .modal > .account-management-tabs > [role="tab"] {
-    flex: 0 0 auto;
-    min-height: 44px;
-    max-width: 100%;
-    padding-inline: 8px;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
-  /* Ticket tabs already fit. Equalise the targets without changing the row. */
-  .service-desk-dialog [data-ticket-tabs] > [role="tab"] {
-    min-height: 44px;
-  }
-}
-
-@media (max-width: 360px) {
-  /* Keep the approved My Account and Device Details rows at 320 px. */
-  #main-content .account-screen nav.subnav[aria-label="My Account Sections"] > button,
-  #modal-container .device-details-dialog nav[aria-label="Device detail sections"] > [role="tab"] {
-    padding-inline: 6px;
-  }
-}
 
 /* Let Device Inventory actions wrap without widening the page on narrow screens. */
 @media (max-width: 360px) {
@@ -994,3 +985,28 @@ html:not(.dark) :is(#device-form-panel-general, #device-form-panel-hardware) .de
 .device-storage-ports [data-storage-port] {padding:12px; border:1px solid var(--line); border-radius:12px}
 .device-storage-ports .btn {white-space:normal; max-width:100%; height:auto; min-height:44px}
 .device-storage-ports [data-controller-label] {min-width:0}
+
+/* The editor header, tabs and actions stay still while the selected panel scrolls. */
+#modal-container .device-review-dialog.device-editor-dialog {
+    height:min(820px,calc(100dvh - 32px));max-height:calc(100dvh - 32px);
+}
+#modal-container .device-review-head:has(>.device-review-headline) {padding:0}
+:is(#modal-container #modal-content,#app #main-content) :is(.device-review-head>.device-review-tabs,.account-management-modal .account-management-tabs):not([hidden]) {
+    padding:5px var(--tab-inset,18px) 0;margin:0;border-radius:0;
+}
+#modal-content:is(.catalogue-modal,.ipam-record-modal),
+#modal-content .rack-modal:has(.rack-editor-form[data-form-action=rack]) {width:min(580px,100%);max-width:580px}
+#modal-content.ipam-record-modal:has(form[data-form-action=subnet],#subnet-batch-preview),
+#modal-content:has(>.equipment-dialog,>.supplier-live,>.service-desk-dialog) {width:min(1030px,100%);max-width:1030px}
+@media(max-width:700px) {
+    #modal-container #modal-content .device-review-head>.device-review-tabs[role=tablist]>button:not([hidden]) {
+        flex-basis:min(90px,calc((100% - 4px)/3));
+    }
+    /* Keep Software & Firmware together on its approved row at 320 and 390 px. */
+    #modal-container #modal-content .device-form-tabs #device-form-tab-software {
+        flex-basis:138px;
+    }
+    #modal-container .device-review-dialog.device-editor-dialog {
+        height:min(820px,calc(100dvh - 14px));max-height:calc(100dvh - 14px);
+    }
+}

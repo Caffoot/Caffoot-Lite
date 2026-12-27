@@ -4,11 +4,14 @@ html.dark {
  --canvas:#172536;--white:#223448;--ink:#f1f5f9;--muted:#c0cddd;--line:#3b4e62;
  --navy:#142b43;--orange:#ed8532;--orange2:#d87327;
  --theme-text:var(--ink);--theme-secondary:var(--muted);--theme-border:var(--line);
- --theme-control:#1b2c3e;--theme-control-border:#72869a;--theme-disabled:#34485c;--theme-hover:#30465c;
+ --theme-control:#1b2c3e;--theme-control-border:#8ea5bd;--theme-disabled:#34485c;--theme-hover:#30465c;
  --theme-warning-bg:#503b28;--theme-warning-text:#fde68a;--theme-warning-border:var(--line);
  --theme-good-bg:#234b40;--theme-good-text:#b0ebcd;
  --theme-danger-bg:#4c2d3a;--theme-danger-text:#fecdd3;
  --theme-focus:#9dc9ff;--theme-link:#ffb77d;
+ --heading:var(--ink);--selection-edge:#ffb77d;--selection-fill:#503b28;
+ --tab-surface:#223448;--control-hover:#283e54;
+ --picker-edge:#bfdbfe;--picker-hover:#283e54;
 }
 html.dark body {background:var(--canvas);color:var(--ink);}
 /* Component categories live here so late-loaded page CSS cannot leave light
@@ -29,7 +32,7 @@ html.dark :is(#app,#modal-container) :is(.device-table th,.rack-table th) {backg
 html.dark :is(#app,#modal-container) :is(.divider,.db-slimrow,.device-table td,.rack-table td,.audit-table td,.audit-table th,.list-header,.userrow,.list-footer,.modal-head,.modal-actions,.diff-row,.subnav,.tabs,.racks-tabs,.ipam-tabs,.device-review-tabs,.coverage-row,.device-review-panel h3,.device-review-footer,.device-review-head,.catalog-count,.footer,.form-foot) {border-color:var(--line);}
 html.dark :is(#app,#modal-container) :is(.subnav button,.tab,.audit-tab,.device-review-tab,.ipam-tab,.racks-tab,.intelligence-pills button,.rack-subtabs button,.rack-face-control button) {color:var(--muted);}
 html.dark :is(#app,#modal-container) :is(.subnav button.active,.tab.active,.audit-tab.active,.device-review-tab[aria-selected=true],.ipam-tab[aria-selected=true],.racks-tab[aria-selected=true]) {color:var(--ink);}
-html.dark :is(#app,#modal-container) :is(.intelligence-pills button.active,.rack-subtabs button.active,.ipam-range button.active) {background:var(--white);color:var(--ink);border-color:var(--line);}
+html.dark :is(#app,#modal-container) .ipam-range button.active {background:var(--white);color:var(--ink);border-color:var(--line);}
 html.dark :is(#app,#modal-container) :is(.btn-outline,.device-action-details,.device-more summary,.audit-row-button,.intelligence-chart-row,.intelligence-quality-card,.db-metric,.ipam-overview-group,.rack-directory-item,.device-review-check-item,.device-more-menu button):hover,
 html.dark :is(#app,#modal-container) :is(.device-table,.rack-table,.audit-table) tbody tr:hover {background:var(--theme-hover);color:var(--ink);}
 html.dark :is(#app,#modal-container) :is(.appearance-buttons button.selected,.device-review-pick button.active,.rack-height-picker button.active,.catalog-type-option:has(input:checked),.device-review-check-item:has(input:checked)) {background:var(--theme-warning-bg);color:var(--theme-warning-text);border-color:var(--theme-warning-border);}
@@ -63,13 +66,13 @@ html.dark :is(#app,#modal-container) :is(.rack-face-control button.rear.active) 
 html.dark .caffoot-search-popup {background:var(--white);color:var(--ink);border-color:var(--theme-control-border);}
 html.dark .caffoot-search-options button {color:var(--ink);}
 html.dark .caffoot-search-popup .caffoot-search-input::placeholder {color:var(--muted);opacity:1;}
-html.dark .caffoot-search-options button:is(:hover,:focus-visible,[aria-selected=true]) {background:var(--theme-hover);color:var(--ink);}
 
-/* Ordinary primary buttons share the approved foregrounds and existing hover fills. */
+
+/* Keep destructive actions and the account security confirmation distinct. */
 :is(#app,#modal-container) :is(.btn-primary,.btn.primary,.device-review-smallbtn.primary):not(:disabled,:hover,.danger,.warn,#account-mfa-removal-form *) {
- background:var(--orange,#ed8532);border-color:var(--orange,#ed8532);color:#142b43;
+ background:var(--orange);border:1px solid var(--selection-edge);color:var(--navy);font-weight:700;
 }
-:is(#app,#modal-container) :is(.btn-primary,.btn.primary,.device-review-smallbtn.primary):not(:disabled,.danger,.warn,#account-mfa-removal-form *):hover {color:#0f172a;}
+:is(#app,#modal-container) :is(.btn-primary,.btn.primary,.device-review-smallbtn.primary):not(:disabled,.danger,.warn,#account-mfa-removal-form *):hover {color:var(--navy);background:#ffab64;border-color:var(--selection-edge);}
 :is(#app,#modal-container) .device-review-smallbtn.primary:hover:not(:disabled) {background:var(--orange2,#d87327);}
 /* Readable Light Mode secondary text on the audited light surfaces. */
 html:not(.dark) :is(#app,#modal-container) :is(
@@ -114,23 +117,20 @@ html.dark #app .db-alert-action:hover,html.dark #app .asset-item:is(:hover,.sele
 html:not(.dark) {
  --light-focus:#142b43;
  --light-selected:#ad5010;
- --theme-control-border:#72869a;
+ --theme-control-border:#687e93;
+ --theme-control:#fff;--theme-focus:var(--light-focus);
+ --heading:var(--navy);--selection-edge:var(--light-selected);--selection-fill:#fff3e4;
+ --tab-surface:#eaf0f5;--control-hover:#fff;
+ --picker-edge:#1d4ed8;--picker-hover:#eaf2fb;
 }
 html:not(.dark) :is(#app,#modal-container,.caffoot-search-popup,.caffoot-uk-date-picker)
- :is(button,input,select,textarea,summary,a[href],[tabindex]):focus-visible:not(.rack-elevation *,#sidebar *,.settings-screen .command *) {
- outline:2px solid var(--light-focus);outline-offset:2px;
+ :is(button,input,select,textarea,summary,a[href],[tabindex]):focus-visible:not(.rack-elevation *,#sidebar *,.settings-screen .command *,[role=tab],.rack-subtabs button) {
+ outline:3px solid var(--light-focus);outline-offset:2px;
 }
 html:not(.dark) :is(#sidebar,.settings-screen .command) :is(button,a[href],[tabindex]):focus-visible {
  outline:2px solid #f4a569;outline-offset:-2px;
 }
-html:not(.dark) :is(#app,#modal-container,.caffoot-search-popup) :is(.tabs,.subnav,.audit-tabs,.ipam-tabs,.racks-tabs,.device-review-tabs,.employee-ticket-tabs,.caffoot-search-options)
- :is(button,[role=tab]):focus-visible:not(#sidebar *) {
- outline-offset:-2px;
-}
 html:not(.dark) .switch-control input:focus-visible + .switch-slider {outline-color:var(--light-focus);}
-html:not(.dark) :is(#app,#modal-container) :is(.subnav button.active,.tab.active,.audit-tab.active,.ipam-tab,.racks-tab,.device-review-tab,.employee-ticket-tab):is(.active,[aria-selected=true],[aria-current=page]) {
- border-bottom-color:var(--light-selected);
-}
 html:not(.dark) :is(#app,#modal-container) :is(.service-desk-workload-card,[data-lifecycle-category])[aria-pressed=true] {
  border-color:var(--light-selected);
 }
@@ -141,8 +141,8 @@ html.dark #sidebar :is(.nav-item.current,.nav-item.subtle:hover,.sidebar-button:
 html.dark :is(#app,#modal-container) :is(.btn,.device-review-smallbtn,.device-action-details,.device-more summary,.audit-row-button,.appearance-buttons button,.caffoot-search-trigger):disabled {
  background:var(--theme-disabled);color:var(--muted);
 }
-html.dark :is(#app,#modal-container,.caffoot-search-popup,.caffoot-uk-date-picker) :is(button,input,select,textarea,summary,a[href],[tabindex]):focus-visible:not(.rack-elevation *) {
- outline:2px solid var(--theme-focus);outline-offset:2px;
+html.dark :is(#app,#modal-container,.caffoot-search-popup,.caffoot-uk-date-picker) :is(button,input,select,textarea,summary,a[href],[tabindex]):focus-visible:not(.rack-elevation *,[role=tab],.rack-subtabs button) {
+ outline:3px solid var(--theme-focus);outline-offset:2px;
 }
 html.dark :is(#app,#modal-container) :is(.device-review-close,.device-review-check-item,.service-desk-workload-card,.caffoot-search-trigger):not(:disabled) {
  border-color:var(--theme-control-border);
@@ -199,3 +199,40 @@ html :is(#app,#modal-container) [data-validation-invalid][aria-invalid="true"] {
     --validation-danger:var(--theme-danger-text,var(--validation-light,#a52626));
 }
 .rack-editor-form,.stock-live,.device-editor-dialog { --validation-light:#892020; }
+
+/* Shared dialogue titles sit on navy in both themes. */
+:is(#app #main-content,#modal-container #modal-content) :is(.modal-head,.rack-modal-top,.ipam-modal-head,.catalog-modal-head,.assignment-modal-head,.device-review-headline) {
+    background:var(--navy);color:white;border:0;gap:12px;align-items:center;padding:16px 20px;
+}
+:is(#app #main-content,#modal-container #modal-content) :is(.modal-head,.rack-modal-top,.ipam-modal-head,.catalog-modal-head,.assignment-modal-head,.device-review-headline) :is(h1,h2,h3) {color:white}
+:is(#app #main-content,#modal-container #modal-content) :is(.modal-head,.rack-modal-top,.ipam-modal-head,.catalog-modal-head,.assignment-modal-head,.device-review-headline) :is(p,.sub) {color:#d8e5f2}
+:is(#app #main-content,#modal-container #modal-content) :is(.modal-head,.rack-modal-top,.ipam-modal-head,.catalog-modal-head,.assignment-modal-head,.device-review-headline) :is(.eyebrow,.device-review-eyebrow) {color:#ffb77d}
+:is(#app #main-content,#modal-container #modal-content) :is(.modal-head,.rack-modal-top,.ipam-modal-head,.catalog-modal-head,.assignment-modal-head,.device-review-headline) button {
+    color:white;border:1px solid #96abc0;background:var(--navy2);border-radius:9px;min-height:36px;min-width:36px;
+}
+:is(#app #main-content,#modal-container #modal-content) :is(.modal-head,.rack-modal-top,.ipam-modal-head,.catalog-modal-head,.assignment-modal-head,.device-review-headline) button:hover {background:#365672}
+html :is(#app #main-content,#modal-container #modal-content) :is(.modal-head,.rack-modal-top,.ipam-modal-head,.catalog-modal-head,.assignment-modal-head,.device-review-headline) button:focus-visible {
+    outline:3px solid #ffb77d;outline-offset:2px;
+}
+@media(max-width:800px) {
+    :is(#app #main-content,#modal-container #modal-content) :is(.modal-head,.rack-modal-top,.ipam-modal-head,.catalog-modal-head,.assignment-modal-head,.device-review-headline) {padding:12px 14px}
+}
+:is(#app,#modal-container) :is(.header,.stock-form-actions,.device-review-footer,.record-page-actions,.modal-actions,.ipam-modal-actions,.rack-modal-actions) .btn {
+    min-height:42px;border-radius:9px;font-size:13px;
+}
+:is(#app,#modal-container) .btn.btn-outline:enabled {border-color:var(--theme-control-border)}
+@media(max-width:700px) {
+    #modal-container :is(.device-editor-dialog,.device-duplication-dialog,.service-desk-dialog) .device-review-footer .btn {min-height:44px}
+}
+:is(#app,#modal-container) :is(.aligned-record-form,.rack-editor-form,.ipam-modal-body,.service-desk-dialog,.modal,.personal-form,.security-actions,.catalog-modal,.device-toolbar,.stock-live,.settings-screen)
+ :is(input:not([type=radio],[type=checkbox],[type=hidden],[type=file],[type=color],[type=range],.caffoot-uk-date-source),select,textarea):enabled:not(.caffoot-search-native,[aria-hidden=true],[aria-invalid=true]) {
+    color:var(--ink);background-color:var(--theme-control);border-color:var(--theme-control-border);
+    font-size:14px;font-weight:500;border-radius:9px;min-height:42px;
+}
+:is(#app #main-content,#modal-container #modal-content) :is(input,textarea)::placeholder {opacity:1;color:var(--muted)}
+:is(#app #main-content,#modal-container #modal-content) :is(input:not([type=checkbox],[type=radio],[type=color],[type=range],[type=file]),textarea):enabled:not([aria-invalid=true],.switch):hover {
+    border-color:var(--selection-edge);box-shadow:inset 0 0 0 1px var(--selection-edge);
+}
+:is(#app,#modal-container) form [aria-invalid=true]:not([data-validation-invalid],:disabled) {
+    border-color:var(--theme-danger-text,#991b1b);box-shadow:inset 0 0 0 1px var(--theme-danger-text,#991b1b);
+}
