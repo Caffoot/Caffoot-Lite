@@ -38,7 +38,11 @@ def project_connections(connection, sections):
             result['sockets'].append(dict(points[key], id=key))
     for key, kind, source, target, poe in connection.execute('SELECT * FROM physical_links'):
         if source in points and target in points:
-            result['links'].append(dict(id=key, kind=kind, source=points[source],
+            origin = points[source]
+            if origin['kind'] == 'wallPower' and not origin['label']:
+                # Earlier schema 40 drafts could share a blank point. The link is still unique.
+                origin = dict(origin, feed=key)
+            result['links'].append(dict(id=key, kind=kind, source=origin,
                                         target=points[target], poe=bool(poe)))
     if sections['Devices']:
         result['dependencies'] = [dict(id=key, device=device, provider=provider, category=category, notes=notes)
@@ -59,7 +63,7 @@ def owner(spec):
 
 
 def check_capacity(connection, point, spec):
-    if spec['kind'] == 'powerOutput' and 'number' not in spec or spec['kind'] == 'wallPower' and not spec.get('label'):
+    if spec['kind'] == 'powerOutput' and 'number' not in spec:
         return
     capacity = 2 if spec.get('accessory') and spec['kind'] == 'network' else 1
     if connection.execute('SELECT count(*) FROM physical_links WHERE source=? OR target=?',

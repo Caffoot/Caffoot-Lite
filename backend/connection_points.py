@@ -52,7 +52,8 @@ def wall_point(connection, name, kind, reference, *, create=False):
         raise ValueError('Select a socket type.')
     location = socket_location(connection, name)
     label = '' if kind == 'wallPower' and not reference and not create else text(reference)
-    slot = label.casefold()
+    # An unknown outlet belongs only to this feed. A control character cannot occur in a user reference.
+    slot = label.casefold() if label else '\x01' + identity()
     row = connection.execute('SELECT id FROM connection_points WHERE location=? AND kind=? AND slot=?',
                              (location, kind, slot)).fetchone()
     if row and not create:

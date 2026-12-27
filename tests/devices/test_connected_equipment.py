@@ -118,6 +118,37 @@ class ConnectedEquipmentTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             change_sockets(self.db,self.actor,dict(remove=self.view()['sockets'][0]['id']))
 
+    def test_wall_feeds_are_independent_even_for_an_earlier_blank_point(self):
+        def feed(number, **wall):
+            return dict(kind='power', source=dict(location='Office', kind='wallPower', **wall),
+                        target=port('u', number, 'powerInput'))
+
+        self.save('u', links=[feed(1), feed(2)])
+        links = self.view()['links']
+        self.assertEqual(len(links), 2)
+        self.assertEqual({link['source']['feed'] for link in links}, {link['id'] for link in links})
+        self.assertFalse(self.view()['sockets'])
+        self.assertFalse(self.view(Devices=False)['links'])
+        self.assertEqual(self.db.execute('SELECT count(DISTINCT source) FROM physical_links').fetchone()[0], 2)
+        restored = sqlite3.connect(':memory:')
+        self.addCleanup(restored.close)
+        self.db.backup(restored)
+        initialise_database(restored)
+        self.assertEqual(project_connections(restored, dict(Devices=True, Racks=False, IPAM=False))['links'], links)
+        with self.db:
+            self.db.execute('UPDATE physical_links SET source=(SELECT source FROM physical_links LIMIT 1)')
+        self.assertEqual(self.view()['links'], links)
+        first, second = links
+        self.save('u', remove=[dict(table='links', id=first['id'])])
+        self.assertEqual(self.view()['links'], [second])
+        self.save('u', links=[feed(first['target']['number'], label='A1', create=True)])
+        before = self.view()
+        with self.assertRaisesRegex(ValueError, 'available'):
+            self.save('u', remove=[dict(table='links', id=second['id'])],
+                      links=[feed(second['target']['number'], label='a1')])
+        self.assertEqual(self.view(), before)
+        self.assertEqual(len(before['sockets']), 1)
+
     def test_denied_cleanup_and_reserved_peer_leave_everything_intact(self):
         from backend.permissions import create_user, can_access
         vlan = self.vlan('v', 8)
