@@ -27,7 +27,7 @@ The [installation list](../how-tos/features-and-instructions/v2.3.4/Devices.md#p
 
 [UK date controls](../../interface/uk-date-controls.js) validate ISO calendar dates before `toUk` displays them as DD/MM/YYYY. [Stock](../../interface/stock-intake.js) uses `stockDateText` for issue labels and the accessible chart range. `stockDate` retains the ISO value in the time element. [Department history](../../interface/staff-directory.js) uses `departmentDate` to display movement days directly. Only timestamps need conversion to local time.
 
-In [Audit Trail](../../interface/application.js), `auditDate` converts an event instant to UTC and displays seconds. `auditReadableValue` formats known date fields and keeps the recorded time, fractional seconds and zone where present. `auditRecordPresentation` and `auditFieldLabel` format excluded calendar days for display. The original labels, identifiers, free text, stored values and authorised JSON remain available in their original form.
+In [Audit Trail](../../interface/application.js), `auditDate` shows event times in UTC as `DD/MM/YYYY HH:MM:SS`. It shows **Not Recorded** for missing or invalid times. `auditReadableValue` formats known date fields and keeps the recorded time, fractional seconds and zone where present. `auditRecordPresentation` and `auditFieldLabel` format excluded calendar days for display. The original labels, identifiers, free text, stored values and authorised JSON remain available in their original form.
 
 ## Reviewed Writes And Request Feedback
 
@@ -293,9 +293,13 @@ The v2.2.2 [shared keyboard handler](https://github.com/Caffoot/Caffoot-Lite/blo
 
 The v2.3.1 [vertical rail action](https://github.com/Caffoot/Caffoot-Lite/blob/4fbd6739a3654326c1c0a0de33c9eb243a0a3ca6/interface/application.js#L10389) invokes [`openRackAccessoryEditor`](https://github.com/Caffoot/Caffoot-Lite/blob/4fbd6739a3654326c1c0a0de33c9eb243a0a3ca6/interface/application.js#L9760) directly. It preselects a Vertical PDU and the selected rack face and side. The [outlet field](https://github.com/Caffoot/Caffoot-Lite/blob/4fbd6739a3654326c1c0a0de33c9eb243a0a3ca6/interface/screens/racks.html#L292) is optional and enabled only for a Vertical PDU accessory. The browser and [shared Rack validation](https://github.com/Caffoot/Caffoot-Lite/blob/4fbd6739a3654326c1c0a0de33c9eb243a0a3ca6/backend/rack_validation.py#L106) accept only a positive safe integer when provided; a cleared count is not a zero. The count belongs to the accessory JSON record, not a linked Device, and does not alter occupancy or schema. Existing tracked PDU Devices continue to use the Device mounting form. See the [Rack guide](../how-tos/features-and-instructions/v2.3.1/Racks.md#add-and-maintain-vertical-0u-accessories).
 
-`openRackShelfRemovalReview` gathers explicit reassignment/retirement choices. `/api/inventory/rack-shelves/remove` calls `remove_linked_rack_shelf`, which compares the saved shelf and exact linked Device set, revisions and reservations and commits all chosen Device changes, shelf removal and audit together. This cross-section operation requires both Devices and Racks Edit.
+`openRackShelfRemovalReview` collects the choice to reassign or retire each Device. Before sending the removal request, the editor uses `reviewMove` to check affected connections for each move to another rack. Cancelling a review keeps the choices and leaves the saved shelf and connections untouched.
 
-`readRackDimension`/`formatRackDimension` accept valid modern/legacy recorded dimensions; missing values are Not Recorded, not invented defaults. `printRackElevation` generates a browser print document. `printRackElevationInFrame` is used only for the explicit same-tab printing option, `rack-print=same-tab`. Printing/CSV creation does not persist inventory. See [Modular Interface](Modular-Interface.md) for print-frame lifecycle and native acceptance limits.
+`/api/inventory/rack-shelves/remove` calls `remove_linked_rack_shelf`, which compares the saved shelf and exact linked Device set, revisions and reservations and commits all chosen Device changes, shelf removal and audit together. This cross-section operation requires both Devices and Racks Edit.
+
+`readRackDimension` and `formatRackDimension` accept valid current and older measurements. Missing dimensions appear as **Not Recorded**.
+
+**Download PDF** calls `printRackElevation`, which sends both faces to `downloadRack` in [topology-exports.js](../../interface/topology-exports.js). Generating a PDF or CSV leaves inventory unchanged. See [Modular Interface](Modular-Interface.md) for the download and the old inventory link.
 
 ## Device Custody, Shared Departments And My Equipment
 

@@ -62,9 +62,15 @@ Shared fields must describe every unit represented by the item. Do not put an em
 
 With **IT Assets Edit**, open **IT → IT Assets → Receive Stock**. For a **New Stock Entry**, choose **Workstation PC** under **Equipment Type** for the built-in computer category previously shown as **Desktop**. To add another delivery to an existing matching item, use **Receive More Of An Existing Item** rather than creating another item because the label changed. The stock category, quantities and receipt history are unchanged by the new label.
 
-To register an eligible, unregistered Ready computer, use **Get From Stock** with both **Devices Edit** and **IT Assets Edit** and both features enabled. Check the Device Type and any prefilled stock specifications. These are starting values for the Device draft; verify the individual Device before saving. On **General**, choose the Device’s actual **Location**. A new **Workstation PC** defaults to **On A Desk**. Choose a different placement if it better describes the equipment. If you choose **On A Shelf** and select a rack, also select an existing shelf within it. The shelf owns the rack position; the Device takes no separate rack units. Receiving stock or selecting a batch does not save the individual Device’s placement. Check optional [Boot and Additional Storage](Devices.md#record-boot-and-additional-storage) in Hardware rather than assuming that the stock summary describes the individual drives.
+To register one eligible, unregistered **Ready** computer, you need both Devices and IT Assets enabled, with **Devices Edit** and **IT Assets Edit**. Follow [Register One Brand New Device](Device-Stock-Registration-and-Reissue.md#register-one-brand-new-device) to use **Get From Stock**.
 
-**Workstation PC (Manually Added)** in the Device editor is a separate user-created type, not a second built-in stock category. See [Device Types And Placement Defaults](Devices.md#device-types-and-placement-defaults) for the distinction. Follow the existing [stock registration steps and permissions](Device-Stock-Registration-and-Reissue.md#register-one-brand-new-device).
+- Check the Device Type and prefilled details against the computer. In **Hardware**, check [Boot And Additional Storage](Devices.md#record-boot-and-additional-storage) if you know the drives fitted.
+- On **General**, check **Location**. For a new **Workstation PC**, **Placement** starts at **Unknown**. If you know where the computer sits, choose its actual placement, such as **On A Desk**.
+- If you choose **On A Shelf** and select a rack, choose an existing shelf in it. Only the shelf takes up rack units.
+
+Receiving stock or choosing a batch does not set the individual computer’s placement. Check the details before saving the Device.
+
+**Workstation PC (Manually Added)** in the Device editor is a separate user-created type, not a second built-in stock category. See [Device Types And Placement Defaults](Devices.md#device-types-and-placement-defaults) for the distinction.
 
 ## Record The First Receipt
 

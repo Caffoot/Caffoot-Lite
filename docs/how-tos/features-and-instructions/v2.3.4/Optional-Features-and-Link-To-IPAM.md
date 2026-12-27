@@ -95,7 +95,20 @@ Disabling does not delete inventory, stock, placements, address relationships or
 
 ### Defaults And Independent Use
 
-A new installation starts with all six switches off until the first administrator makes a choice. If a save is rejected and the saved choices have not changed, your selections stay in the form so you can try again. If someone else changed the saved choices, review the current settings before continuing. When feature settings were introduced in schema 13, that migration enabled Devices, IPAM and Network Racks for existing installations, even if the inventory was empty. Current upgrades preserve the choices already saved, including features you turned off; they do not repeat those old defaults or ask you to go through first-run onboarding again. For an existing installation, use the isolated [upgrade guidance](Legacy-Import-and-Docker-Upgrade.md); verify your own isolated upgrade and matching-image recovery before changing production. The recorded recovery tests cover local AMD64 source builds, not Raspberry Pi, Portainer or ARM64 recovery.
+On a new installation, all six switches start off. The first administrator chooses which features to enable.
+
+If the save fails, check the form before trying again.
+
+- If the saved settings are unchanged, your selections stay in the form. Correct any errors and try again.
+- If someone else saved changes, review the current settings before deciding what to change.
+
+### Upgrading An Existing Installation
+
+Before changing production, follow the [upgrade and recovery steps](Legacy-Import-and-Docker-Upgrade.md). Test the upgrade and recovery with the matching image on an isolated copy. The recorded recovery tests cover local AMD64 source builds only. Raspberry Pi, Portainer and ARM64 recovery still need separate checks.
+
+An upgrade keeps your saved choices, including features you turned off. You do not repeat the initial setup. When schema 13 first introduced these settings, it enabled Devices, IPAM and Network Racks on existing installations, even with empty inventory. Current upgrades do not repeat that change.
+
+### Choose Features For Your Work
 
 | Intended Use | Feature Choices And Practical Effect |
 | --- | --- |

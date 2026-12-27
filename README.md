@@ -35,7 +35,7 @@ For the changes in this version, see the [v2.3.4 release notes](docs/historical/
 - **Devices:** find, filter, create, duplicate and maintain physical equipment and virtual machines. Record hardware, serial numbers, software, locations, host/guest relationships and type-specific details, including physical-server boot storage and ZFS information. Five-minute editing reservations protect a Device from competing edits.
 - **Flexible Networking:** save a Device without an address, record IPv4 or IPv6 addresses without using IPAM, or link an eligible saved IPv4 address to an existing subnet. Enabling IPAM does not silently convert an address.
 - **IPAM:** manage named LAN, Management and VPN subnets, optional VLANs and address blocks, gateways, allocations, notes and reservations. Preview guided subnet batches and bulk address changes before confirming them.
-- **Network Racks:** document measured enclosures, front/rear elevations, Device placement, horizontal and vertical 0U accessories, shelves and capacity. Review collisions and dependent equipment; print or save a rack view as PDF.
+- **Network Racks:** document measured enclosures, front/rear elevations, Device placement, horizontal and vertical 0U accessories, shelves and capacity. Check for clashes and equipment that depends on the rack. Choose **Download PDF** to save both faces. Open the file in a PDF reader to print it.
 
 ![Device Inventory with personal views, search and filters above the records.](docs/how-tos/features-and-instructions/v2.3.4/screenshots/device-inventory-workspace.png)
 

@@ -252,7 +252,16 @@ Use a separate isolated instance when testing a source build or upgrade; do not 
    export CAFFOOT_PORT='8446'
    ```
 
-3. Put your private configuration copy beside the original example file, using a distinct filename, so `../../../..` still resolves to the same source root; if storing it elsewhere, explicitly set its build context to the absolute verified source root. Edit the `TZ: "Europe/London"` line in your private YAML copy if your organisation uses a different time zone. A private `.env` file can supply the address and port values instead; use an explicit `--env-file /path/to/private.env` consistently if it is outside Compose's normal environment-file location. Keep it outside Git and protect it as installation configuration. Retain the intended `/data` mapping. Use a distinct project consistently; for illustration, commands below use `aster-review`. In every command replace `/path/to/private-installation.yaml` with the absolute path to that edited private copy.
+3. Save a private copy of the example under a different name beside the original. This keeps `../../../..` pointing to the verified source root. Keep private files out of Git and protect them from other users.
+
+   - Set `TZ` to your organisation’s time zone. The example uses `Europe/London`.
+   - Check that `/data` points to the intended isolated storage.
+   - Use one distinct project name throughout. The commands use `aster-review`. Replace `/path/to/private-installation.yaml` with the absolute path to your edited copy in every command.
+
+   **If you store the copy elsewhere**, change `build.context` to the absolute path of the verified source root.
+
+   **If you use a private environment file** instead of the exports above, keep it outside Git. For a file outside the usual Compose location, add `--env-file /path/to/private.env` immediately after `docker compose` in every command, including the status and log checks. Use the actual path to your protected file.
+
 4. Validate the configuration without starting services:
 
    ```sh
