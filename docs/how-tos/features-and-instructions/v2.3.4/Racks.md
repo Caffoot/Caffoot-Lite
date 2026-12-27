@@ -51,21 +51,29 @@ Focus the elevation and use the keyboard to reach lower units, including **U1**.
 
 During a drag, keep the pointer near the visible top or bottom edge to scroll the elevation. If the page is partly scrolled, use the part of the elevation visible on screen. Re-rendering keeps the elevation's scroll position within its current limits. Existing placement validation still rejects collisions and out-of-range positions; an expanded view does not create more rack capacity or change saved placements.
 
-![Rack View showing the front elevation and face controls.](screenshots/rack-front-elevation.png)
+### Compare Both Faces Of A Rack
 
-*Check the selected rack and face before interpreting the occupied units.*
+You need Racks Read and Devices Read to follow this example. The pictures show an administrator’s view. With Read access you can check the positions without moving anything.
 
-**Rack Inventory** utilisation counts each numbered U once across both faces. **Overview → Capacity** combined face utilisation counts front and rear separately. For example, if both faces use the same three positions, the card counts three numbered U and the combined figure counts six face-U. Vertical rails do not consume central U. These are inventory estimates using the records available to the view.
+Find **Training Rack** in the **Server Room**. In this example the rack has 12 numbered positions. **Rack Inventory** counts each position once, even if both faces use it.
 
-Open **Training Rack** in the **Server Room** with Racks Read and Devices Read. Compare the card with both faces of this 12U rack. The switch, shelf and patch panel use three different positions.
+![Rack Inventory showing Training Rack in the Server Room with 3U occupied out of 12U.](screenshots/training-rack-search.png)
 
-![Rack Inventory and the rack selection controls.](screenshots/rack-inventory.png)
+*The card counts the switch and three accessories. The vertical power distribution unit (PDU) uses the side rail, so only three numbered positions are occupied.*
 
-*Choose the rack before checking its equipment or available space.*
+Open the rack and choose **Front** in **Rack View**.
 
-![The rear elevation of the same rack.](screenshots/rack-rear-elevation.png)
+![Front of Training Rack with the switch at U9, the shelf at U6 and both Download PDF buttons.](screenshots/training-rack-front-download.png)
 
-*The rear view uses the same physical units. Check both faces when reviewing a position.*
+*The switch and shelf use 2U on the front. There are 10U free.*
+
+Choose **Rear**. Check the rack name and face before reading the positions.
+
+![Rear of Training Rack with a patch panel at U10 and a PDU on the right rail.](screenshots/training-rack-rear-download.png)
+
+*The patch panel uses 1U on the rear, leaving 11U free. Either Download PDF button saves both faces.*
+
+**Overview → Capacity** counts the two faces separately. Together they use 3 of 24 positions in this example. If both faces used the same three numbered positions, Capacity would count six and the card would still count three. Both figures depend on the records you can see.
 
 ## Choose How The Device Is Installed
 
