@@ -198,11 +198,15 @@ Use positive whole numbers for known counts. An empty NAS or Drive Array can hav
 
 ### Record NAS Bays And Installed Drives
 
-On **Hardware**, enter **Number Of Drive Bays** for the enclosure and **Number Of Installed Drives** for the drives actually fitted. Four bays with no drives means 4 and 0. If you have not checked inside, leave the installed count blank. It cannot exceed a known bay count. For **RAID Type**, choose None, RAID 0, 1, 5, 6 or 10, JBOD, Synology Hybrid RAID (SHR) or Other. Leave an unknown layout unrecorded. Only NAS offers JBOD and SHR. Record memory and storage separately. No usable capacity is calculated.
+On **Hardware**, enter **Number Of Drive Bays** for the enclosure and **Number Of Installed Drives** for the drives actually fitted. Four bays with no drives means 4 and 0. If you have not checked inside, leave the installed count blank. It cannot exceed a known bay count. For **RAID Type**, choose **None**, **RAID 0**, **RAID 1**, **RAID 5**, **RAID 6**, **RAID 10**, **RAID 50**, **RAID 60**, **JBOD**, **Synology Hybrid RAID (SHR)** or **Other**. Leave **Not Recorded** selected if you do not know the layout. Only NAS offers JBOD and SHR. Record memory and storage separately. No usable capacity is calculated.
 
 ![NAS Hardware with four bays, zero installed drives and RAID Type Not Recorded.](screenshots/device-nas-empty-1440-light.png)
 
 *An empty NAS has a known installed count. History retains the earlier Number Of Hard Drives even after you enter new counts.*
+
+![NAS Hardware showing RAID 60, twelve drive bays and ten installed drives.](screenshots/nas-raid-type.png)
+
+*Record the confirmed RAID type separately from the bay and drive counts.*
 
 ### Record Storage Ports
 
@@ -459,7 +463,7 @@ Choose a built-in manufacturer and the exact model. Open **Model Specifications*
 
 Only verified compatible values can fill untouched blanks. Previously recorded and manually changed values take priority. Clear a suggestion if the value is unknown. Review the result if you change model. For a USW-Ultra, check the installed input before selecting the corresponding power budget. For example, **60 W AC** suggests 52 W. A local model with a similar name does not establish the specification.
 
-Select **RAID 50** or **RAID 60** in a simple RAID list only when you have confirmed the configuration. A bay count cannot establish the RAID level. Existing boot storage rules still apply.
+The simple **RAID Type** list offers **None**, **RAID 0**, **RAID 1**, **RAID 5**, **RAID 6**, **RAID 10**, **RAID 50**, **RAID 60** and **Other**. Leave it unrecorded when you cannot confirm the configuration. [NAS](#record-nas-bays-and-installed-drives) adds JBOD and SHR. Hardware RAID for **Boot Storage** offers RAID 0 and RAID 1 only.
 
 ## Read The Equipment Drawing
 
@@ -467,17 +471,45 @@ Check **Device Type**, **Mount Type** and the recorded quantities before using t
 
 Open **Hardware** to select a numbered socket. Click it or focus it and press Space. Use the arrow keys, Home or End to move. Hold Shift to extend a network selection, or use Ctrl or Command to pick separate ports. On a phone, scroll the drawing sideways and tap the ports. Selecting a socket does not connect a cable or change a power feed. Verify physical labels on the equipment before relying on the numbering.
 
+![Five numbered RJ45 ports on the desk switch in Hardware.](screenshots/switch-documented-ports.png)
+
+*Check the documented layout before changing an individual port.*
+
 ### Edit Numbered Ports
 
-With Devices Edit, record the port count on a physical Switch, Layer 3 Switch, Router or Firewall. Use **Select By Number** for a list or range such as **1, 3–5**. Choose **Edit Selected Ports** and check the selection. Set only the connector and speed you know. A blank field keeps mixed values. Clearing a common value records it as unknown. **Reset Selected Ports** returns to the saved baseline. **Apply To Draft** still needs **Save Device**. Cancel the dialogue to discard the proposed change.
+With Devices Edit, record the port count on a physical Switch, Layer 3 Switch, Router or Firewall. Use **Select By Number** for a list or range such as **1, 3–5**. Choose **Edit Selected Ports** and check the selection. Set only the connector and speed you know. A blank field keeps mixed values. Clearing a common value records it as unknown. Entering the original value removes the exception for that field. **Reset Selected Ports** restores both the connector and speed for the selection to their original defaults. **Apply To Draft** still needs **Save Device**. Cancel the dialogue to discard the proposed change.
 
-![The selected port editor showing RJ45 and the 100 Mb/s speed choice.](screenshots/edit-selected-switch-ports-mobile-dark.png)
+![Edit Selected Ports with port 10 selected and the speed set to 100 Mb/s.](screenshots/edit-selected-switch-ports.png)
 
-*Changing one port's speed leaves the other ports alone.*
+*Changing one port’s speed leaves the other ports alone.*
+
+![Ports 1 and 2 with different connector types and the common speed cleared.](screenshots/mixed-port-values.png)
+
+*Keep Existing Values preserves each connector. Clearing the shared speed leaves both speeds unknown after saving.*
+
+When the proposed connector differs from the documented type, **Review Connector Change** appears before either field changes. **Cancel** keeps the selection and discards the proposal. Choose **Use Schematic** only after checking the equipment. The drawing becomes a generic schematic. The port numbers and references stay in place. Check which ports support PoE separately.
+
+![Review Connector Change with Cancel and Use Schematic.](screenshots/review-connector-change.png)
+
+*Cancel to keep the draft as it was, including the previous speed.*
+
+![The same five numbered ports with the connector on port 2 changed and physical order marked unverified.](screenshots/switch-generic-schematic.png)
+
+*The schematic shows the draft. Use Save Device to keep the change.*
 
 On an ordinary new Switch you can choose **No Copper Default** to remove the RJ45 suggestion. A verified ordered model can supply a more specific starting point. Existing records keep their adopted layout. If your records disagree with a connector, check the original equipment and resolve the difference before assigning it. Changes to mapped quantities or occupied ports can be refused. Restore the original count and check the saved groups and interfaces. Removing an unused port and adding the same number later gives it a fresh identity.
 
 To map a named physical interface, select **Assign Port**, check the number and confirm. **Edit Port** changes the same details in Hardware and Networking. An unbound interface can still have its own specification. Keep logical interfaces separate. A quantity or matching label alone makes no association. A duplicate receives the eligible specifications with new identities and no physical bindings, WANs, addresses or MACs.
+
+You cannot assign an incompatible interface or change a linked connector directly. Check the recorded values and the WAN connection before changing an assignment. If a previously linked interface already disagrees with its port, open **Hardware** and select **Use Port Specification** beside that interface. Compare both sets of values. Choose **Cancel** to keep the existing details or **Use Port Specification** to take the port’s values. Select **Save Device** and reopen **Hardware** to check the previous interface values.
+
+![Use Port Specification compares a recorded SFP interface at 100 Mb/s with port 9 at RJ45 and 1 Gb/s.](screenshots/review-linked-interface.png)
+
+*This review is available for an existing link with conflicting values.*
+
+![Reopened Hardware shows Internet 9 at RJ45 and 1 Gb/s with the previous SFP and 100 Mb/s values underneath.](screenshots/linked-interface-history.png)
+
+*The Internet interface stays linked to port 9.*
 
 ## View An Existing Device
 
