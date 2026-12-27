@@ -1789,19 +1789,29 @@ function hierarchyValidateTypes(subnets) {
         });
 
         const keyboardSectionTabs = [
-            'select-settings-tab','select-device-section','select-ipam-section','select-rack-section','select-rack-tab','select-users-section','audit-section','device-intelligence-tab'
+            'select-settings-tab','select-device-section','select-ipam-section','select-rack-section','select-rack-tab','select-users-section','audit-section','device-intelligence-tab',
+            'select-device-details-tab'
         ].map(action=>`[role="tab"][data-action="${action}"]`).join(',');
         document.addEventListener('keydown',event=>{
-            const tab=event.target.closest('#main-content [role="tab"]');
-            if(!tab?.matches(keyboardSectionTabs)||event.altKey||event.ctrlKey||event.metaKey)return;
+            const tab=event.target.closest(':is(#main-content,#modal-container) [role="tab"]');
+            if(!tab?.matches(keyboardSectionTabs)||event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey)return;
             const strip=tab.closest('[role="tablist"]');
             if(!strip)return;
-            const tabs=[...strip.querySelectorAll(keyboardSectionTabs)].filter(button=>!button.disabled&&!button.hidden);
+            // Only move between available tabs in this row. Some records have fewer sections.
+            const tabs=[...strip.children].filter(button=>button.matches(keyboardSectionTabs) &&
+                !button.matches(':disabled,[aria-disabled="true"],[hidden],[inert]') &&
+                button.getClientRects().length && getComputedStyle(button).visibility==='visible');
             const index=tabs.indexOf(tab);
+            if(index<0)return;
             const next={ArrowLeft:(index-1+tabs.length)%tabs.length,ArrowRight:(index+1)%tabs.length,Home:0,End:tabs.length-1}[event.key];
             if(next===undefined||!tabs[next])return;
             event.preventDefault();
-            if(tabs[next]!==tab)tabs[next].click();
+            const destination=tabs[next];
+            if(destination!==tab)destination.click();
+            // Device Details keeps the same buttons when the selected panel changes.
+            if(destination.isConnected && destination.getAttribute('aria-selected')==='true'){
+                destination.focus({preventScroll:true});
+            }
         });
         function renderContent(discardSettings = false) {
             if(inventoryViewBridge){

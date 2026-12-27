@@ -453,6 +453,8 @@ On a physical Device, open **Hardware → Individual Network Cards & Ports (Opti
 
 The **Details** action opens the read-only Device view. Opening and viewing a Device **does not reserve it for editing**.
 
+To use the keyboard, press **Tab** to reach the selected tab in **Device Details**. **Left Arrow** and **Right Arrow** open the previous or next available tab and wrap at either end. **Home** opens the first tab and **End** opens the last. Press **Tab** again to leave the tabs. If you opened the details from the inventory, press **Escape** to return to the list.
+
 | Tab | Information |
 | --- | --- |
 | Overview | Name, type, status, primary IP, recorded location and platform; Supplier information when available. |

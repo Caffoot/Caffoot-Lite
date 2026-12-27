@@ -168,9 +168,40 @@ async function checkNativeDevices({page}) {
   assert.equal(await mount.inputValue(), 'On A Desk');
   await mount.selectOption('Desktop');
   await page.locator('.device-editor-dialog [data-action="device-editor-back"]').click();
-  await checkResponsiveTabStrip(page,page.getByRole('tablist',{name:'Device detail sections'}),{wrap:true});
+  const details=page.getByRole('tablist',{name:'Device detail sections'});
+  await checkResponsiveTabStrip(page,details,{wrap:true});
+  for(const theme of ['light','dark']){
+    await page.evaluate(theme=>caffootSetTheme(theme),theme);
+    for(const width of [1440,390,320]){
+      await page.setViewportSize({width,height:width===1440?950:844});
+      const tabs=details.getByRole('tab');
+      const last=await tabs.count()-1;
+      await tabs.first().focus();
+      for(const [key,index] of [['ArrowRight',1],['End',last],['ArrowRight',0],['ArrowLeft',last],['Home',0]]){
+        await page.keyboard.press(key);
+        const selected=tabs.nth(index);
+        assert.ok(await selected.evaluate(tab=>tab===document.activeElement && tab.tabIndex===0 &&
+          tab.getAttribute('aria-selected')==='true' && !document.getElementById(tab.getAttribute('aria-controls')).hidden),
+          [theme,width,key,index].join(' '));
+        assert.equal(await details.locator('[tabindex="0"]').count(),1);
+        assert.equal(await page.locator('.device-details-panel:visible').count(),1);
+      }
+    }
+  }
+  await page.setViewportSize({width:1440,height:950});
+  await page.evaluate(()=>caffootSetTheme('light'));
   await page.getByRole('button', {name: 'Close device details', exact: true}).click();
   await page.locator('#modal-container').waitFor({state: 'hidden'});
+  await page.getByRole('tab',{name:'Device Inventory',exact:true}).click();
+  const opener=page.locator('.device-name[data-action="view-device"]').first();
+  await opener.press('Enter');
+  await details.waitFor();
+  await page.keyboard.press('Tab');
+  assert.ok(await details.getByRole('tab').first().evaluate(tab=>tab===document.activeElement));
+  await page.keyboard.press('End');
+  await page.keyboard.press('Escape');
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  assert.ok(await opener.evaluate(button=>button===document.activeElement));
 }
 
 // Check fresh defaults without modifying saved inventory or the user's deliberate selection.
