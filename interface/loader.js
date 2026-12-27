@@ -259,19 +259,22 @@ async function loadInterfaceText(path) {
     if (!response.ok) throw new Error('Unable to load the interface. Please sign in again.');
     return response.text();
 }
-let installedSoftwareCatalogue, deviceTypeProfiles, deviceHardwarePolicy;
+let installedSoftwareCatalogue, deviceTypeProfiles, deviceHardwarePolicy, deviceModelFacts;
 async function initialiseInterface() {
     const screenNames = [
         'audit-trail', 'dashboard', 'migration', 'my-account', 'users',
         'settings', 'racks', 'ipam', 'device-management', 'device-details',
         'devices', 'device-inventory', 'service-desk', 'shared'
     ];
-    const [catalogueText, profilesText, ...files] = await Promise.all([
+    const [catalogueText, profilesText, factsText, ...files] = await Promise.all([
         loadInterfaceText('installed-software-catalogue.json'),
         loadInterfaceText('device-type-profiles.json'),
+        loadInterfaceText('device-model-facts.json'),
         ...screenNames.map(name => loadInterfaceText('screens/' + name + '.html'))
     ]);
     installedSoftwareCatalogue = JSON.parse(catalogueText);
+    deviceModelFacts = JSON.parse(factsText);
+    if (deviceModelFacts.version !== 1) throw new Error('Unsupported Device model facts.');
     deviceHardwarePolicy = JSON.parse(profilesText);
     deviceTypeProfiles = deviceHardwarePolicy.profiles;
     for (const text of files) {

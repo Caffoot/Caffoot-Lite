@@ -758,6 +758,20 @@ with sqlite3.connect(values["path"]) as db:
         self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['type'], 'Unknown')
         self.assertNotIn('Old Recorder', reconstruct_inventory(self.database)['deviceTypes'])
 
+    def test_simple_raid_levels_round_trip_without_inferred_storage(self):
+        seed_device_types(self.database)
+        self.database.commit()
+        for kind in ('NAS', '__caffoot_builtin_drive_array__', '__caffoot_builtin_nvr__'):
+            for level in ('RAID 50', 'RAID 60'):
+                details = {'raid': level}
+                record = self.device(kind + level, type=kind, typeDetails=details)
+                self.assertEqual(record['typeDetails'], details)
+                revision = self.reserve(record['id'])
+                self.reservations.save(self.database, self.owner, record['id'], revision,
+                                       dict(record, notes='Unrelated edit'))
+                self.assertEqual(next(d['typeDetails'] for d in reconstruct_inventory(self.database)['devices']
+                                      if d['id'] == record['id']), details)
+
     def test_physical_profiles_and_incompatible_fields(self):
         seed_device_types(self.database)
         self.database.commit()
@@ -774,7 +788,7 @@ with sqlite3.connect(values["path"]) as db:
                 ('Drive Array', dict(storageConnectionMethods=['SAS', 'SAS'])),
                 ('Drive Array', dict(storageConnectionMethods=['USB'])),
                 ('Drive Array', dict(controllerCount=0)), ('Drive Array', dict(installedDriveCount=-1)),
-                ('Drive Array', dict(raid='RAID 50')), ('Tape Drive', dict(tapeSlotCount=5)),
+                ('Drive Array', dict(raid='RAID 70')), ('Tape Drive', dict(tapeSlotCount=5)),
                 ('PoE Injector', dict(powerInputCount=0)), ('PoE Injector', dict(poeChannelCount=1.5)),
                 ('NVR', dict(cameraChannelCount=9007199254740992)),
                 ('NVR', dict(portCount=8, poeSupport='some', poePortCount=8)),

@@ -1,7 +1,7 @@
 """Validate reviewed optional physical hardware without rewriting historical values."""
 import json
 
-from .device_storage import STORAGE_UNITS, storage_number, storage_text
+from .device_storage import RAID_MINIMUMS, STORAGE_UNITS, storage_number, storage_text
 from .device_types import HARDWARE_POLICY, POE_TYPES, PROFILES
 
 
@@ -49,7 +49,7 @@ PROFILE_COUNTS = {
 STORAGE_CHOICES = {
     'storageUnit': STORAGE_UNITS,
     'storageType': ('HDD', 'SATA HDD', 'SAS HDD', 'SATA SSD', 'SAS SSD', 'NVMe SSD', 'Other'),
-    'raid': ('None', 'RAID 0', 'RAID 1', 'RAID 5', 'RAID 6', 'RAID 10', 'Other'),
+    'raid': ('None', *RAID_MINIMUMS, 'Other'),
 }
 DOCUMENT_FIELDS = {'scannerDocumentSize', 'scannerAdf', 'scannerDuplex'}
 

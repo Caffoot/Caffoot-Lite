@@ -449,6 +449,16 @@ On a physical Device, open **Hardware → Individual Network Cards & Ports (Opti
 
 *Record a static WAN address under the connection it belongs to.*
 
+## Check Model Specifications Offline
+
+Choose **All Categories** for the complete available list or choose a **Category** to narrow it. A category is optional. The software list still depends on the Device Type and platform. For example, select Windows on a Workstation PC, choose Security and search for Bitwarden. Clear the search and return to **All Categories** to see other eligible software. A filter does not install or remove anything.
+
+Choose a built-in manufacturer and the exact model. Open **Model Specifications** to check the evidence, supported form and suggested values. The reference is bundled with Caffoot Lite. Opening a source link requires internet access. Compare the manufacturer's revision, region and installed options with your unit before saving.
+
+Only verified compatible values can fill untouched blanks. Previously recorded and manually changed values take priority. Clear a suggestion if the value is unknown. Review the result if you change model. For a USW-Ultra, check the installed input before selecting the corresponding power budget. For example, **60 W AC** suggests 52 W. A local model with a similar name does not establish the specification.
+
+Select **RAID 50** or **RAID 60** in a simple RAID list only when you have confirmed the configuration. A bay count cannot establish the RAID level. Existing boot storage rules still apply.
+
 ## Read The Equipment Drawing
 
 Check **Device Type**, **Mount Type** and the recorded quantities before using the drawing. A rack switch and a desktop switch can have the same number of ports. Changing the quantity updates the draft drawing without moving the device. A generic enclosure means the available details do not establish a more specific shape. The number of bays shows capacity. Check the installed drives separately.

@@ -5656,7 +5656,7 @@ function openIpModal(ip) {
         function modalFormSnapshot(form) {
             return JSON.stringify(Array.from(form.querySelectorAll('input,select,textarea'))
                 .filter(field => !field.classList.contains('caffoot-uk-date-text') &&
-                    !field.matches('[data-department-search],[data-department-choice],[data-equipment-device],[data-installed-software-select],[data-server-service-select],#device-catalogue-search-input,#equipment-recipient-search,#equipment-device-search') &&
+                    !field.matches('#dev-category,#device-software-category,[data-department-search],[data-department-choice],[data-equipment-device],[data-installed-software-select],[data-server-service-select],#device-catalogue-search-input,#equipment-recipient-search,#equipment-device-search') &&
                     (field.matches('[data-department-selection],[data-equipment-selection],[data-equipment-supplier-id],[data-lifecycle-replacement-mode]') ||
                     !['button','submit','reset','hidden'].includes(field.type)))
                 .map(field => {
@@ -6809,12 +6809,8 @@ function openIpModal(ip) {
                 rackUHeight:Number(readValue('rackUHeight'))||0,isVirtual:virtual,pduMountingOrientation:readValue('pduMountingOrientation'),
                 face:readValue('face'),unmapped};
             const maker=readValue('manufacturer'),model=readValue('model');
-            if(['Ubiquiti','Lenovo'].includes(maker)&&model){
-                const origins=new Map();
-                getVisibleBuiltInHardwareSuggestions(origins);
-                const identity=origins.get([model,maker,type].map(text=>text.toLowerCase()).join('|'));
-                if(identity===JSON.stringify([type,maker,model]))Object.assign(descriptor,{manufacturer:maker,model});
-            }
+            if(['Ubiquiti','Lenovo'].includes(maker)&&exactDeviceModel(type,maker,model))
+                Object.assign(descriptor,{manufacturer:maker,model});
             for(const id of ['portCount','powerOutlets','pduOutletCount','poeChannelCount','powerInputCount',
                 'driveBayCount','installedDriveCount','driveCount']){
                 const raw=detail(id);
@@ -6928,6 +6924,9 @@ function openIpModal(ip) {
             window.caffootEquipmentPreview.install(document.querySelector('.device-details-dialog'),()=>
                 equipmentDescriptor(d.type,d.isVirtual||d.type==='Server - Virtual',key=>d[key],
                     key=>deviceDetails[key]??d[key],!!recordedNetwork(d.id).portGroups?.length));
+            const facts=!isRecordedVirtualMachine(d)&&exactDeviceModel(d.type,d.manufacturer,d.model);
+            if(facts)document.querySelector('#device-details-panel-hardware')?.prepend(
+                modelEvidence(facts,d.type,key=>key==='height'?d.rackUHeight:deviceDetails[key]??d[key]));
             const lifecycle=lifecycleDeviceDates.get(d.id);
             if(lifecycle){
                 document.querySelector('#device-details-panel-hardware .device-review-panel')
@@ -8731,6 +8730,226 @@ function openIpModal(ip) {
             document.getElementById('host-platform-fields')?.classList.toggle('hidden',type!=='Server - Physical');
             syncHostingFieldVisibility();
         }
+        // The origin must still be a visible, unrenamed built-in entry. Local labels are not identities.
+        const modelFactsByIdentity=new Map(deviceModelFacts.rows.map(row=>[JSON.stringify([row.t,row.m,row.v]),row]));
+        function exactDeviceModel(type,maker,model) {
+            if(!maker||!model||!Object.hasOwn(deviceModelFacts.deviceCategories,type))return null;
+            const facts=modelFactsByIdentity.get(JSON.stringify([publicDeviceTypeName(type),maker,model]));
+            if(!facts)return null;
+            const origins=new Map();
+            getVisibleBuiltInHardwareSuggestions(origins);
+            const origin=origins.get([model,maker,type].map(text=>text.toLowerCase()).join('|'));
+            if(origin!==JSON.stringify([type,maker,model]))return null;
+            if(getConfiguredHardwareCatalogueEntries().some(entry=>entry.type===type&&entry.manufacturer===maker&&entry.model===model))return null;
+            return facts;
+        }
+        function deviceCategory(type) {
+            return Object.hasOwn(deviceModelFacts.deviceCategories,type)?deviceModelFacts.deviceCategories[type]:'Unclassified';
+        }
+        function categoryFilter(categories,id,caption,selected='') {
+            const wrapper=document.createElement('div');
+            wrapper.className='device-review-field';
+            const label=document.createElement('label'),select=document.createElement('select');
+            label.htmlFor=select.id=id;
+            label.textContent=caption;
+            select.append(new Option('All Categories',''));
+            for(const name of [...new Set(categories)].sort(catalogueOrder.compare))select.append(new Option(name,name));
+            select.value=selected;
+            wrapper.append(label,select);
+            return wrapper;
+        }
+        function installDeviceCategory(form){
+            const type=form.querySelector('#dev-type'),deployment=form.querySelector('#dev-deployment');
+            const wrapper=categoryFilter(Object.values(deviceModelFacts.deviceCategories),'dev-category','Category',
+                form.dataset.deviceId?deviceCategory(type.value):'');
+            const category=wrapper.querySelector('select');
+            category.disabled=!!form.dataset.deviceId;
+            const physical=form.querySelector('#device-form-physical-purpose');
+            physical.before(wrapper);
+            const filter=()=>{
+                wrapper.hidden=deployment.value==='virtual';
+                for(const option of type.options){
+                    if(!option.value||option.value==='Server - Virtual')continue;
+                    option.hidden=!wrapper.hidden&&!!category.value&&deviceCategory(option.value)!==category.value;
+                }
+                type.dispatchEvent(new Event('device-dropdown-refresh'));
+            };
+            category.addEventListener('change',()=>{
+                // A filter cannot silently clear a populated type or its draft hardware.
+                if(type.value&&category.value&&deviceCategory(type.value)!==category.value){
+                    if(!confirm('Clear the current Device Type and choose one in this category?')){
+                        category.value=category.dataset.previous||'';
+                        category.dispatchEvent(new Event('device-dropdown-refresh'));
+                        return;
+                    }
+                    type.value='';
+                    type.dispatchEvent(new Event('change',{bubbles:true}));
+                }
+                category.dataset.previous=category.value;
+                filter();
+            });
+            deployment.addEventListener('change',()=>{if(!category.disabled)category.value='';filter();});
+            filter();
+        }
+        function softwareCategory(key) {
+            const name=softwareByKey.get(key)?.name;
+            return name?deviceModelFacts.softwareCategories[name]:'Unclassified';
+        }
+        function filterSoftwareChoices(picker){
+            const query=picker.querySelector('[data-review-search]').value.trim().toLowerCase();
+            const category=picker.querySelector('#device-software-category')?.value;
+            for(const row of picker.querySelectorAll('.device-review-check-item')){
+                const key=row.querySelector('input').dataset.deviceDetailField;
+                row.hidden=!row.textContent.toLowerCase().includes(query)||!!category&&softwareCategory(key)!==category;
+            }
+        }
+
+        function modelFieldValue(key,value){
+            if(key==='poeSupport')return {'All Ports Support PoE':'all','Some Ports Support PoE':'some','No PoE Ports':'none'}[value];
+            if(['serialPort','usbPort'].includes(key))return value.toLowerCase();
+            return value;
+        }
+        function modelFieldName(key,type){
+            return key==='height'?'U Height':getDeviceDetailFieldLabel(key,type);
+        }
+        function modelEvidence(row,type,readValue,automatic={}){
+            const details=document.createElement('details');
+            details.className='device-model-specifications';
+            const summary=document.createElement('summary');
+            summary.textContent='Model Specifications';
+            details.append(summary);
+            const line=text=>{const p=document.createElement('p');p.textContent=text;details.append(p);};
+            line([row.m,row.v,row.status,deviceModelFacts.revision].join(' · '));
+            if(row.note)line(row.note);
+            if(row.mount)line('Supported form · '+row.mount);
+            if(row.base)line('Fixed ports only. Check expansion modules separately.');
+            if(row.status==='Verified'){
+                for(const [key,value] of Object.entries(row.f)){
+                    const current=readValue(key);
+                    const state=automatic[key]!==undefined&&current===automatic[key]?'Suggested':
+                        current===undefined?'Not Applicable':String(current)===modelFieldValue(key,value)?'Recorded':'Check Recorded Value';
+                    line([modelFieldName(key,type),value+(deviceModelFacts.units[key]?' '+deviceModelFacts.units[key]:''),state].join(' · '));
+                }
+                for(const [count,connector,speed] of row.g||[]){
+                    line(count+' × '+connector+(speed?' · '+(speed<1?speed*1000+' Mb/s':speed+' Gb/s'):''));
+                }
+            }
+            for(const ref of row.refs){
+                const [url,fingerprint]=deviceModelFacts.refs[ref];
+                const link=document.createElement('a');
+                link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+                link.textContent=new URL(url).hostname+' · '+ref;
+                details.append(link);
+                line('SHA-256 · '+fingerprint);
+            }
+            return details;
+        }
+
+        // Draft suggestions are withdrawn only while untouched. Saved fields and relationships take priority.
+        function installModelFacts(form,draft) {
+            const read=id=>form.querySelector('#dev-'+id)?.value;
+            const control=key=>form.querySelector(key==='height'?'#dev-rack-height':'[data-device-detail-field="'+key+'"]');
+            const current=key=>control(key)?.value;
+            const touched=new Set(draft?.modelDraft?.touched);
+            const saved=getDeviceById(form.dataset.deviceId||form.dataset.duplicateSourceId);
+            for(const [key,value] of Object.entries(saved?.typeDetails||{})){
+                if(value===''||value===null)touched.add(key);
+            }
+            const automatic={...draft?.modelDraft?.automatic};
+            const strip=document.createElement('div');
+            strip.className='device-model-strip wide';
+            form.querySelector('#physical-model').parentElement.append(strip);
+            const active=()=>isVirtualDeviceForm()||read('model-select')==='__custom__'||read('manufacturer-select')==='__custom__'?
+                null:exactDeviceModel(read('type'),read('manufacturer'),read('model'));
+            const linked=()=>{
+                const saved=recordedNetwork(form.dataset.deviceId);
+                return !!(saved.portInventory||saved.portGroups?.length||saved.networkInterfaces?.length||
+                    form.querySelector('#device-port-groups [data-field],#device-interface-hardware [data-interface-id]'));
+            };
+            function present(){
+                const row=active(),open=strip.querySelector('details')?.open;
+                strip.hidden=!read('model')||isVirtualDeviceForm();
+                strip.replaceChildren();
+                if(strip.hidden)return;
+                const status=document.createElement('strong');
+                status.setAttribute('role','status');
+                status.textContent=!row?'Manual hardware · no verified selection':row.status!=='Verified'?'Manual hardware · '+row.status:
+                    Object.keys(automatic).length?'Suggested Model Specifications':'Hardware Kept As Recorded';
+                strip.append(status);
+                if(!row)return;
+                const evidence=modelEvidence(row,read('type'),current,automatic);
+                evidence.open=!!open;
+                strip.append(evidence);
+                if(row.v.startsWith('USW-Ultra')&&row.status==='Verified'&&!current('poeBudget')&&
+                    current('poeSupport')==='some'&&current('poePortCount')==='7'&&current('portCount')==='8'&&!linked()){
+                    const prompt=document.createElement('p');
+                    prompt.textContent='Confirm the installed input before setting the available PoE budget.';
+                    evidence.append(prompt);
+                    for(const [source,watts] of Object.entries(deviceModelFacts.supplies)){
+                        const button=document.createElement('button');
+                        button.type='button';button.className='device-review-smallbtn';button.textContent=source+' · '+watts+' W';
+                        button.addEventListener('click',()=>{
+                            const budget=control('poeBudget');
+                            if(!budget||budget.disabled||budget.value||linked())return;
+                            budget.value=String(watts);
+                            budget.dispatchEvent(new Event('input',{bubbles:true}));
+                            budget.focus();
+                        });
+                        evidence.append(button);
+                    }
+                }
+            }
+            function revise(row){
+                const type=read('type'),guarded=linked();
+                const protectedKey=key=>guarded&&['portCount','poeSupport','poePortCount','poeBudget'].includes(key);
+                for(const [key,value] of Object.entries(automatic)){
+                    if(current(key)===value&&!touched.has(key)&&!protectedKey(key)&&!control(key).disabled)control(key).value='';
+                    delete automatic[key];
+                }
+                if(row?.status==='Verified'){
+                    for(const [key,raw] of Object.entries(row.f)){
+                        const input=control(key),value=modelFieldValue(key,raw);
+                        if(!input||input.disabled||input.value||touched.has(key)||protectedKey(key))continue;
+                        if(key==='height'&&(read('mount-type')!=='Rack Mounted'||read('pdu-orientation')==='Vertical (0U)'||read('rack-u')))continue;
+                        if(key==='portCount'&&Number(current('poePortCount'))>Number(value))continue;
+                        if(key.startsWith('poe')&&((row.f.portCount&&current('portCount')!==row.f.portCount)||
+                            (key!=='poeSupport'&&current('poeSupport')!==modelFieldValue('poeSupport',row.f.poeSupport))||
+                            (value==='none'&&(current('poePortCount')||current('poeBudget')))))continue;
+                        if(key==='management'&&value==='Unmanaged'&&(current('networkCard')||current('networkConnection')))continue;
+                        if(key==='driveBayCount'&&Number(current('installedDriveCount'))>Number(value))continue;
+                        if(classificationFields.includes(key)&&read('mount-type')&&read('mount-type')!=='Unknown'&&
+                            !getSuggestedMountTypes(type,{...deviceDetailFormValues,[key]:value}).includes(read('mount-type')))continue;
+                        if(input.options&&![...input.options].some(option=>option.value===value&&!option.disabled))continue;
+                        input.value=value;
+                        automatic[key]=value;
+                        if(key==='poeSupport')updateDevicePoeFields(input);
+                    }
+                }
+                refreshDeviceDetailFields();
+                updateDeviceRackLimits();
+                present();
+            }
+            function remember(event){
+                const key=event.target.id==='dev-rack-height'?'height':event.target.dataset.deviceDetailField;
+                if(!key)return;
+                if(!Object.hasOwn(automatic,key)&&!active()?.f?.[key]&&!optionalPhysicalHardwareFields.has(key)&&key!=='height'&&key!=='portCount')return;
+                touched.add(key);
+                delete automatic[key];
+                present();
+            }
+            form.addEventListener('input',remember,true);
+            form.addEventListener('change',remember,true);
+            form.addEventListener('change',event=>{
+                if(['dev-manufacturer-select','dev-model-select'].includes(event.target.id))revise(active());
+                if(['dev-type','dev-deployment'].includes(event.target.id)){
+                    if(Object.keys(automatic).length)revise(null);else present();
+                }
+            });
+            form.addEventListener('input',event=>{if(event.target.matches('#dev-model-custom,#dev-manufacturer-custom'))present();});
+            form.modelDraft=()=>({touched:[...touched],automatic:{...automatic}});
+            form.activeModelFacts=active;
+            present();
+        }
         function refreshHardwareSuggestions(preserve=true) {
             const type=document.getElementById('dev-type')?.value||'';
             updateVirtualHardwareFieldVisibility();
@@ -8828,12 +9047,13 @@ function openIpModal(ip) {
             'pdu':'pdu','nas':'nas','phone system':'phone','ups':'ups','tape drive':'tape','access point':'ap','ap':'ap','print server':'network','wireless access point':'ap','wireless lan controller':'network'
         };
 
+        const storageRaidLevels = ['RAID 0','RAID 1','RAID 5','RAID 6','RAID 10','RAID 50','RAID 60'];
         const deviceDetailFieldChoices = {
             portCount:['4','8','12','16','24','48'],networkConnection:['Ethernet','Wi-Fi','Fibre','Other'],printerColour:['Colour','Monochrome'],
             printerDesign:['Laser','Inkjet','Thermal','Dot matrix','Other'],
             memoryUnit:['MB','GB','TB'],storageUnit:['GB','TB','PB'],
             storageType:['HDD','SATA HDD','SAS HDD','SATA SSD','SAS SSD','NVMe SSD','Other'],
-            raid:['None','RAID 0','RAID 1','RAID 5','RAID 6','RAID 10','Other']
+            raid:['None',...storageRaidLevels,'Other']
         };
         Object.assign(deviceDetailFieldLabels,{portCount:'Number Of Ports',wifiGeneration:'Wi-Fi Generation',uplinkSpeed:'Maximum Uplink Speed',cameraType:'Camera Type',powerInput:'Power Input',upsRatingVA:'Power Rating (VA)',upsRatingW:'Power Rating (W)',pduType:'PDU Type',pduCurrentRating:'Current Rating (A)',pduOutletCount:'Number Of Power Outlets',scannerType:'Scanner Type',scannerDocumentSize:'Maximum Document Size',scannerAdf:'Automatic Document Feeder',scannerDuplex:'Duplex Scanning'});
         const classificationFields = ['ipPhoneType','cameraType','scannerType','printerType','tapeDriveType','modemType','sensorType'];
@@ -9436,8 +9656,10 @@ function openIpModal(ip) {
               getAvailableServerServiceCatalogueEntries().filter(item=>type!=='Server - Physical'||item.key!=='serverService_Hypervisor'));
             const selected=entries.filter(item=>isDeviceSoftwareSelected(item.key,values,deviceEditorSoftwareSource)).length;
             const deviceTypes=getUniqueDeviceTypes();
-            const choices=entries.map(item=>renderInterfaceTemplate("devices/choices-1",[escapeHtml(item.key),isDeviceSoftwareSelected(item.key,values,deviceEditorSoftwareSource)?'checked':'',escapeHtml(item.label)])).join('');
-            return (software ? '<p class="device-review-quiet">Suggestions depend on this device and its OS. Check package availability for the recorded edition, release and model. Custom software remains available.</p>'+renderDeviceEditorRetainedSoftware(type,values) : '') + renderInterfaceTemplate("devices/render-inline-device-picker-3",[kind,kind,software?'Software':'Server Services',kind,kind,software?'software':'server services',kind,label,kind,selected,entries.length,software?'Installed Software':'Server Services',kind,choices,kind,label,kind,label,kind,kind,label.toLowerCase(),software?renderInterfaceTemplate("devices/render-inline-device-picker-2",[deviceTypes.map(t=>renderInterfaceTemplate("devices/render-inline-device-picker-1",[escapeHtml(t),t===type?'checked':'',escapeHtml(publicDeviceTypeName(t))])).join('')]):'',kind,kind]);
+            const category=software?categoryFilter(entries.map(item=>softwareCategory(item.key)),
+                'device-software-category','Category').outerHTML:'';
+            const choices=entries.map(item=>renderInterfaceTemplate("devices/choices-1" ,[escapeHtml(item.key),isDeviceSoftwareSelected(item.key,values,deviceEditorSoftwareSource)?'checked':'',escapeHtml(item.label)])).join('');
+            return (software ? '<p class="device-review-quiet">Suggestions depend on this device and its OS. Check package availability for the recorded edition, release and model. Custom software remains available.</p>'+renderDeviceEditorRetainedSoftware(type,values) : '') + renderInterfaceTemplate("devices/render-inline-device-picker-3",[kind,kind,software?'Software':'Server Services',kind,kind,software?'software':'server services',kind,label,kind,selected,entries.length,software?'Installed Software':'Server Services',kind,choices,kind,label,kind,label,kind,kind,label.toLowerCase(),software?renderInterfaceTemplate("devices/render-inline-device-picker-2",[deviceTypes.map(t=>renderInterfaceTemplate("devices/render-inline-device-picker-1",[escapeHtml(t),t===type?'checked':'',escapeHtml(publicDeviceTypeName(t))])).join('')]):'',kind,kind,category]);
         }
                 function updateInlinePickerCount(picker) {
             if(!picker)return;
@@ -9621,8 +9843,10 @@ function openIpModal(ip) {
         document.addEventListener('input',event=>{
           const search=event.target.closest('.device-review-inline-pick [data-review-search]');
           if(!search)return;
-          const picker=search.closest('.device-review-inline-pick'),query=String(search.value||'').trim().toLowerCase();
-          picker.querySelectorAll('.device-review-check-item').forEach(row=>{row.hidden=!row.textContent.toLowerCase().includes(query)});
+          filterSoftwareChoices(search.closest('.device-review-inline-pick'));
+        });
+        document.addEventListener('change',event=>{
+            if(event.target.id==='device-software-category')filterSoftwareChoices(event.target.closest('.device-review-inline-pick'));
         });
         document.addEventListener('change',event=>{
           if(event.target.matches('#device-form-installed-software-fields [data-device-detail-field="catalogSoftware_docker_engine"]')){
@@ -9730,7 +9954,6 @@ function openIpModal(ip) {
         const storageMedia = deviceDetailFieldChoices.storageType;
         function storageMediumLabel(value) { return value==='HDD'?'HDD — Interface Not Recorded':value; }
         const storageMethods = ['No RAID','Hardware RAID','ZFS','Other'];
-        const storageRaidLevels = ['RAID 0','RAID 1','RAID 5','RAID 6','RAID 10','RAID 50','RAID 60'];
         const storageLayouts = ['Single','Mirror','RAIDZ1','RAIDZ2','RAIDZ3'];
         const storageUnits = ['GB','TB','PB'];
         function usesSharedStorage(type, virtual=false) {
@@ -10155,14 +10378,16 @@ function openIpModal(ip) {
                 refreshDeviceDetailFields();
                 document.getElementById('device-detail-management')?.focus();
             }
-            if(event.target.id!=='device-detail-poe-support')return;
-            const budget=document.getElementById('device-detail-poe-budget');
-            if(budget)budget.closest('.device-review-field').hidden=!['all','some'].includes(event.target.value);
-            const count=document.querySelector('[data-device-poe-count]');
-            if(count)count.hidden=event.target.value!=='some';
-            const input=document.getElementById('device-detail-poe-port-count');
-            if(input)input.disabled=event.target.value!=='some';
+            if(event.target.id==='device-detail-poe-support')updateDevicePoeFields(event.target);
         });
+        function updateDevicePoeFields(support){
+            const budget=document.getElementById('device-detail-poe-budget');
+            if(budget)budget.closest('.device-review-field').hidden=!['all','some'].includes(support.value);
+            const count=document.querySelector('[data-device-poe-count]');
+            if(count)count.hidden=support.value!=='some';
+            const input=document.getElementById('device-detail-poe-port-count');
+            if(input)input.disabled=support.value!=='some';
+        }
         function devicePoeDetailRows(type,details,field,virtual=false) {
             if(!supportsPhysicalDevicePoe(type,virtual))return '';
             const support=details.poeSupport;
@@ -11479,6 +11704,8 @@ function openIpModal(ip) {
             updateDeviceRackLimits();
             updateDeviceMountChoices();
             updateVirtualHardwareFieldVisibility();
+            installDeviceCategory(tabbedDeviceForm);
+            installModelFacts(tabbedDeviceForm,draft);
             window.caffootEquipmentPreview.install(tabbedDeviceForm.closest('.device-editor-dialog'),
                 ()=>draftEquipmentDescriptor(tabbedDeviceForm),tabbedDeviceForm);
             const lifecycle=device&&lifecycleDeviceDates.get(device.id);
@@ -12308,6 +12535,7 @@ function openIpModal(ip) {
                 supplier: form.supplierChooser?.value(),
                 lifecycle: form.lifecycleDraft?.(),
                 activeDeviceTab: form.dataset.activeDeviceTab || 'general',
+                modelDraft:form.modelDraft?.(),
                 networkingDraft: form.networkingDraft?.(),
                 ...form.networkAddressPresentation?.(),
                 virtualDrivesDraft: form.virtualDrivesDraft?.(),

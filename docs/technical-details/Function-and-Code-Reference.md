@@ -394,3 +394,9 @@ The UI captures the existing filter predicate through `currentInventoryFilters` 
 ### Equipment Drawings
 
 [Equipment graphics](../../interface/equipment-graphics.js) contains the original local SVG paths and connector factory from [the approved sources](https://github.com/Caffoot/Caffoot-Lite/issues/608#issuecomment-8100347251). [Equipment preview](../../interface/equipment-preview.js) applies compatible studies, numbered layouts, sizing and selection to the authorised fields projected by `equipmentDescriptor`. Both saved Details and new, edited or duplicated drafts use this route. Unresolved network housings show only the controls on Hardware. A drawing supplies no inventory facts or physical connections.
+
+### Offline Model Facts
+
+[The bundled catalogue](../../interface/device-model-facts.json) is loaded by [loader.js](../../interface/loader.js) from the authenticated interface allowlist. Its revision and fingerprint identify the [accepted source](https://github.com/Caffoot/Caffoot-Lite/issues/617#issuecomment-8115819831). Each exact type, manufacturer and model row shares its applicability, revision, reference keys and source fingerprints across its fixed fields. Only verified rows supply fixed values in `f`. Units are shared by field, quantities count items, omitted values remain unknown and fitted inputs use the separate conditional supply list. Group data in `g` does not establish physical order without explicit evidence.
+
+In [application.js](../../interface/application.js), `exactDeviceModel` checks seed provenance and `installModelFacts` tracks manual and provisional draft fields. Filters use stored types and built-in software keys. [Device hardware validation](../../backend/device_hardware.py) shares standard RAID names with advanced storage. Minimum drive counts remain specific to advanced configurations.

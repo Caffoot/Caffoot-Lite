@@ -4,6 +4,8 @@
 
 ## Changes
 
+- [Device and software categories and offline model specifications](../../how-tos/features-and-instructions/v2.3.4/Devices.md#check-model-specifications-offline) help narrow the available choices. Simple RAID lists include RAID 50 and RAID 60.
+
 - [Equipment drawings](../../how-tos/features-and-instructions/v2.3.4/Devices.md#read-the-equipment-drawing) show compatible enclosures and recorded quantities. You can select numbered sockets on the Hardware tab.
 
 - [Device Details](../../how-tos/features-and-instructions/v2.3.4/Devices.md#view-an-existing-device) supports the Left and Right arrows, Home and End. A separate focus outline helps you follow the keyboard across the available tabs. The Device editor keeps the tabs and actions in place as you scroll.

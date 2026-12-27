@@ -1040,3 +1040,13 @@ html.dark .equipment-face.compact {background:#ccd7e2}
     .equipment-face.compact {height:59px;width:84px;margin-top:6px}
     .equipment-preview:has(.compact)::after {left:125px;margin-top:-29px}
 }
+.device-model-strip,.device-model-specifications {min-width:0;overflow-wrap:anywhere;grid-column:1/-1}
+.device-model-specifications {padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.device-model-specifications summary {cursor:pointer;font-weight:700}
+.device-model-specifications :is(p,a,button) {margin:6px 6px 0 0;font-size:14px}
+.device-model-specifications a {display:inline-block;text-decoration:underline}
+.device-model-strip>strong {display:block;margin-bottom:6px}
+.device-review-inline-pick>.device-review-field:has(#device-software-category) {margin-bottom:12px}
+@media(min-width:1081px) {
+    .device-editor-dialog .device-editor-identity-fields:has(#dev-category) {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
