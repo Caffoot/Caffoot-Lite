@@ -121,6 +121,7 @@ The live route list is defined by the conditions in `Handler.do_GET` and `Handle
 | IT Assets | `/api/it-assets/…` for stock, receive, readiness, issue, return, preparation, write-off, correction, report, registration and reissue; see [code journeys](Function-and-Code-Reference.md#it-assets-and-registration) |
 | Suppliers and Purchasing | `/api/suppliers` and its protected child routes; see [source ownership](Function-and-Code-Reference.md#suppliers-purchasing-and-equipment-attribution) |
 | Service Desk | `/api/service-desk/…` with `personal`, `department` and `it` scopes; see [ticket contracts](Service-Desk-Foundation.md) |
+| [Server Health](Function-and-Code-Reference.md#server-health) | Administrator-only `GET /api/settings/server-health` returns the current readings with caching disabled. |
 | Organisation settings | `/api/settings/features`, `/api/settings/lifecycle`, `/api/settings/service-desk`, `/api/settings/email-templates` |
 | v1.3.3 import | `/api/import/preview`, `/api/import/access-point-choices`, `/api/import/confirm`, `/api/import/cancel` |
 

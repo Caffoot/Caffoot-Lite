@@ -96,6 +96,8 @@ Optional **IT Assets** records quantity-based and individually tracked equipment
 
 ## History And Everyday Use
 
+Administrators can open [Server Health](docs/how-tos/features-and-instructions/v2.3.4/Server-Health.md) in **Settings & Data** to check container resource use, available storage and the running version. Readings update every five seconds while the page is visible.
+
 **Audit Trail** shows what changed, who made the change and the names in use at the time. You can see only the details your permissions allow. If authorised, you can export the history as JSON. Each record keeps its own timeline. Ticket conversations have their own History; an audit export is not a backup.
 
 The responsive interface supports light/dark themes, independently scrolling desktop navigation, keyboard-accessible **DD/MM/YYYY** date controls and built-in help. Devices, IPAM, Network Racks, IT Assets, Suppliers and Equipment Lifecycle can be enabled independently; Staff and Departments remain core, permission-controlled sections.

@@ -4,6 +4,8 @@
 
 ## Changes
 
+- Administrators can check [Server Health](../../how-tos/features-and-instructions/v2.3.4/Server-Health.md) in **Settings & Data**. The page shows container resources, filesystem space, system details and network interfaces. It refreshes every five seconds while visible and marks stale or unavailable readings.
+
 - [Topology and the Connection List](../../how-tos/features-and-instructions/v2.3.4/Devices.md#document-connections-and-prepare-an-installation-list) bring together cabling, power, dependencies, VM hosting and rack positions. Each unrecorded wall supply appears separately. Download a complete selection as PDF or an editable Draw.io or Excalidraw diagram. Save the list as PDF, CSV or TXT, or download [rack elevations directly as PDF](../../how-tos/features-and-instructions/v2.3.4/Racks.md#download-a-rack-pdf).
 - [Define VLANs in IPAM](../../how-tos/features-and-instructions/v2.3.4/IPAM.md#define-a-vlan-and-assign-ports) and assign them to individual or grouped ports. [Schema 40](../../technical-details/Database.md#connected-infrastructure--schema-40) protects these references. Keep a complete stopped backup and its matching image before upgrading.
 

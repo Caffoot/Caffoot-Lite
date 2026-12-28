@@ -98,6 +98,8 @@ Personal **My Tickets** authorisation is independent of equipment navigation. Ge
 
 ## My Account, Users And Settings
 
+[Server Health](Function-and-Code-Reference.md#server-health) rechecks the current session, active administrator status and confirmed MFA on every read. A failed check returns 401 or 403 before collection. The public `/health` response contains only the database availability status.
+
 Individual account controls are in Staff Details → Manage Permissions; shared
 role controls are under Staff → Permissions. Settings and other-account
 administration require an active, MFA-confirmed administrator. My Account holds
