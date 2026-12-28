@@ -151,8 +151,10 @@
 #server-health .iconwrap svg {width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 html:not(.dark) #server-health .iconwrap {color:#456683}
 .health-refresh,.health-values {display:flex;align-items:baseline;flex-wrap:wrap;gap:12px}
-.health-refresh {align-items:center;justify-content:flex-end}
+.health-refresh {align-items:center;justify-content:flex-end;min-width:min(260px,100%)}
 .health-refresh button {white-space:nowrap}
+/* Allow room for Stale without moving Refresh when a reading fails. */
+#health-updated {min-width:min(20em,100%);text-align:right}
 .health-metric + .health-metric {border-top:1px solid var(--line);margin-top:17px;padding-top:17px}
 .health-values {justify-content:space-between;font-weight:650}
 .health-values .sub {font-weight:400}
@@ -175,5 +177,9 @@ html.dark .health-track span {background:var(--theme-focus)}
 @media(max-width:720px){
   #server-health .section-heading {flex-direction:column;gap:10px}
   .health-refresh {justify-content:flex-start}
+  #health-updated {text-align:left}
   .health-details div {gap:8px}
+}
+@media(max-width:360px){
+  #health-updated {min-height:2lh}
 }

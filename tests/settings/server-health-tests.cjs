@@ -49,6 +49,8 @@ run(async ({page, context, address}) => {
   const successful = await updated.textContent();
   assert.notEqual(successful, initial);
 
+  await page.setViewportSize({width:320, height:950});
+  const narrowPosition = await refresh.boundingBox();
   const held = Promise.withResolvers();
   reply = () => held.promise;
   await Promise.all([page.waitForRequest('**' + path), page.keyboard.press('Enter')]);
@@ -58,6 +60,7 @@ run(async ({page, context, address}) => {
   held.resolve({status:503, json:{error:'Unavailable'}});
   await updated.getByText(/Stale/).waitFor();
   assert.equal(await updated.textContent(), 'Stale · ' + successful);
+  assert.deepEqual(await refresh.boundingBox(), narrowPosition);
   assert.equal(await field('cpu').textContent(), '20%');
   reply = () => ({json:{...reading, resources:{cpuLimit:'max', allowedCpus:2, memoryLimit:'max', memoryUsed:0},
     storage:{}, interfaces:[]}});
