@@ -267,43 +267,45 @@ If an edit fails, reopen the record. Check for changes to an endpoint, an editin
 
 ### Read And Share The Diagram
 
-1. Open **IT → Topology → Overall** to see the installation, including equipment without connections. Select a Device to open its details.
-2. Choose **Location** to narrow the diagram. In **Overall** and **Power**, you can select a room even if its only record is a wall supply with no socket reference. A cable can continue into another Location. Use **Network** and **VLAN** where available.
+1. Open **IT → Topology → Overall** to see the saved installation, including equipment without connections. Select a Device to open **Device Details**. For physical equipment, check **Hardware** for the recorded specifications.
+2. Choose **Location** to narrow the diagram. In **Overall** and **Power**, you can select a room even if its only record is a wall supply with no socket reference. A cable can continue into another Location. With IPAM Read, you can also filter **Overall** and **Network** by **Network** or **VLAN**.
 3. Choose **Fit** to see the selection. Use **+** to enlarge labels and **−** to zoom out. Drag the background, scroll on a phone or focus the diagram and use the arrow keys.
+
+If you see **No authorised records match these filters**, choose **All Locations** and clear any network and VLAN filters. Check that you have saved the connections for this view. If you see **No authorised records are available**, ask your administrator to check your access to Devices, IPAM or Network Racks.
 
 Follow the recorded internet service from the top to its router or firewall, then follow the port labels to the switches and connected equipment. You may have several gateways, more than one cable or power feed, or separate installations. If no service is recorded, start with the equipment. Follow the lines and their labels to check which items are connected. A virtual router or firewall stays under its host even when its internet service appears at the top.
 
-![Overall Topology with a firewall, two switches, two guests below Hypervisor-01 and separate groups for Wi-Fi and unconnected equipment](screenshots/overall-office.png)
+![Overall Topology with Core Switch in Rack A, Office Switch, two guests below Hypervisor-01 and separate groups for wireless and unconnected equipment](screenshots/topology-office-overall.png)
 
-*In this office, follow Port 5 on Core Switch to Office Switch. Port 3 on Office Switch supplies the entrance camera with power over Ethernet (PoE). Hypervisor-01 depends on Storage-01 and hosts two virtual machines.*
+*Follow port 5 on Core Switch in Rack A to port 1 on Office Switch. Port 3 on Office Switch powers Entrance Camera over Ethernet (PoE). Hypervisor-01 depends on Storage-01 and hosts two virtual machines.*
 
 Look under **Wi-Fi Devices** for wireless clients. If a Device also has a recorded network cable, follow the dashed wireless line to its tile. The wireless symbol does not identify an access point. **Unconnected Equipment** means there is no recorded connection in this view. Check the filters and your access before investigating a missing cable.
 
-The following examples use a different installation.
+The next three diagrams show a different installation. Check the labels in each diagram before following a cable.
 
 #### Trace A Network Cable
 
-Select **Network → Port Detail**. Follow the physical cable and check each port. Dashed lines show recorded wireless or logical connections such as VLAN membership.
+Select **Network → Port Detail**. Choose a **Location** to focus on one room. Follow the physical cable and check each port. Dashed lines show recorded wireless or logical connections such as VLAN membership.
 
-![Office Switch with physical cables to the NAS, entrance camera and phone, and a dashed link to Staff](screenshots/connected-network.png)
+![Office Switch ports 2, 3 and 5 connected to Backup NAS, Entrance Camera and Reception Phone, with a dashed line from port 3 to Staff](screenshots/topology-office-port-detail.png)
 
-*Port 3 supplies the entrance camera with power. Its untagged VLAN is Staff.*
+*In the Office, port 3 powers Entrance Camera. The dashed line links that port to its untagged VLAN, Staff (183).*
 
 #### Trace A Power Feed
 
-Choose **Power → Outlet Detail**. Start at the receiving input and follow the line back to the outlet. Check the number on the equipment.
+Choose **Power → Outlet Detail** and select **All Locations** to include supplies in other rooms. Start at the receiving input and follow the line back to the outlet. Check the number on the equipment.
 
-![Separate unrecorded Office wall supplies for Office UPS and Backup NAS, with PoE feeds from Office Switch](screenshots/connected-power.png)
+![Separate wall supplies for Office UPS and Backup NAS, and power from Office UPS through Office Switch to the camera and phone](screenshots/topology-office-outlet-detail.png)
 
-*The two wall supplies have no socket references. Office UPS supplies the switch, which powers the camera and phone.*
+*The two wall supplies have no socket references. In this example, outlet 1 on Office UPS feeds input 1 on Office Switch. Ports 3 and 5 power the camera and phone.*
 
 #### Check What Depends On A Device
 
 Choose **Dependencies**. **Depends On** points to the provider. **Hosts VM** points from the host to the guest.
 
-![Backup NAS depends on Office Switch and Hypervisor-01 hosts three guests](screenshots/connected-dependencies.png)
+![Backup NAS depends on Office Switch for network access and Hypervisor-01 hosts three guests](screenshots/topology-switch-and-host-dependencies.png)
 
-*Before work on the switch, check the NAS. Before work on the host, check all three guests.*
+*Before work on Office Switch, check how losing network access would affect Backup NAS. Before work on Hypervisor-01, check all three guests.*
 
 ### Download A Diagram
 
@@ -428,13 +430,18 @@ The existing legacy import does not import DHCP configurations or silently remov
 
 ## Read The Equipment Drawing
 
-Check **Device Type**, **Placement** and the recorded quantities before using the drawing. A rack switch and a desktop switch can have the same number of ports. Changing the quantity updates the draft drawing without moving the device. A generic enclosure means the available details do not establish a more specific shape. The number of bays shows capacity. Check the installed drives separately.
+Check **Device Type**, **Placement** and the recorded quantities against the equipment. The number of bays shows capacity. Check the installed drives separately.
 
-Open **Hardware** to select a numbered socket. Click it or focus it and press Space. Use the arrow keys, Home or End to move. Hold Shift to extend a network selection, or use Ctrl or Command to pick separate ports. On a phone, scroll the drawing sideways and tap the ports. Selecting a socket does not connect a cable or change a power feed. Verify physical labels on the equipment before relying on the numbering.
+For a switch, compare the [model specifications](#check-model-specifications-offline), mounting, rack height where applicable, port count and connector types. A rack switch and a desk switch can have the same number of ports. Changing a quantity updates the draft drawing without moving the Device.
 
-![Physical Ports & PoE shows five RJ45 ports at 1 Gb/s and the selection controls beneath the drawing.](screenshots/switch-documented-ports.png)
+- **Generic schematic · physical order unverified** means you need to check the socket positions on the equipment.
+- **Chassis unresolved · connectors only** means the placement does not establish the shape of the enclosure. Hardware can still show numbered connectors. Leave unknown details blank until you can confirm them.
 
-*Check the drawing and port summary together. Use Individual Network Cards & Ports (Optional) below Port Groups for named interfaces.*
+With **Devices Edit**, choose **Edit Device → Hardware** to select a numbered socket. Click it or focus it and press Space. Use the arrow keys, Home or End to move. Hold Shift to extend a network selection, or use Ctrl or Command to pick separate ports. On a phone, scroll the drawing sideways and tap the ports. Selecting a socket does not connect a cable or change a power feed. Verify physical labels on the equipment before relying on the numbering.
+
+![Five numbered RJ45 sockets on a USW-Flex-Mini, the 1 Gb/s summary and the port selection controls on Hardware](screenshots/switch-five-rj45-ports.png)
+
+*This USW-Flex-Mini has **Placement** set to **On A Desk**. Check the five sockets against the port summary before selecting one.*
 
 ### Edit Numbered Ports
 
@@ -443,31 +450,33 @@ With **Devices Edit**, open **Hardware → Physical Ports & PoE** on a physical 
 1. Record the port count. Select ports on the drawing or choose **Select By Number**.
 2. If using numbers, enter a list or range such as **1, 3–5**. Choose **Select Ports**. If **Port Numbers** is highlighted, check each number against the total and put ranges in ascending order.
 3. Check the selection beside **Edit Selected Ports**.
-
 4. Choose **Edit Selected Ports**. A tick marks the selected connector and speed. Use the **Current Or Custom** fields for other values.
-5. Choose **Apply To Draft**, then **Save Device**. To discard the proposal, choose **Cancel**, close the window or press **Escape**.
+5. If you select one available port, **Network Connection** offers a **Connection Type**. Leave **No New Connection** selected to change the specification alone. For a port with a saved cable, check the connection shown.
+6. Choose **Apply To Draft**, then **Save Device**. To discard the proposal before applying it, choose **Cancel**, close the window or press **Escape**.
 
-![Edit Selected Ports for port 10 with ticks beside RJ45 and 100 Mb/s, a close button and Apply To Draft at the bottom right.](screenshots/edit-selected-switch-ports.png)
+![Edit Selected Ports for port 10 with RJ45 and 100 Mb/s selected and Connection Type set to No New Connection](screenshots/switch-port-speed-and-connection.png)
 
-*Changing the speed for port 10 leaves the other ports alone.*
+*On this rack switch, changing only the speed of port 10 keeps the socket layout and leaves the other ports alone.*
 
-A blank field keeps mixed values. Clearing a common value records it as unknown. Entering the original value removes the exception for that field. **Reset Selected Ports** restores both the connector and speed for the selection to their original defaults.
+If you propose a different connector for a port with a documented type, **Review Connector Change** appears before the draft changes. **Cancel** keeps the selection and discards the proposal. Choose **Use Schematic** only after checking the equipment. The drawing becomes a generic schematic. The port numbers and references stay in place. Check which ports support PoE separately.
 
-![Ports 1 and 2 with different connector types and the common speed cleared.](screenshots/mixed-port-values.png)
+![Review Connector Change offers Cancel and Use Schematic for the proposed change to port 2](screenshots/switch-connector-review.png)
 
-*Keep Existing Values preserves each connector. Clearing the shared speed leaves both speeds unknown after saving.*
+*In this example, someone has selected SFP for port 2 on the five-port switch. Choose **Cancel** if the label confirms RJ45.*
 
-When the proposed connector differs from the documented type, **Review Connector Change** appears before either field changes. **Cancel** keeps the selection and discards the proposal. Choose **Use Schematic** only after checking the equipment. The drawing becomes a generic schematic. The port numbers and references stay in place. Check which ports support PoE separately.
+![Port 2 selected in a generic schematic with one SFP and four RJ45 sockets and a warning that physical order is unverified](screenshots/switch-port-two-schematic.png)
 
-![Review Connector Change with Cancel and Use Schematic.](screenshots/review-connector-change.png)
+*After **Use Schematic**, the draft shows SFP on port 2 and RJ45 on the other four ports. The USW-Flex-Mini has five RJ45 ports. Discard this example change before saving.*
 
-*Cancel to keep the draft as it was, including the previous speed.*
+To change a shared speed on ports with different connectors, select them together and choose **Edit Selected Ports**. The example below uses ports 1 and 2 in the same unsaved draft. Leave a field showing **Keep Existing Values** to keep the differences. Clearing a common value records it as unknown. Entering the original value removes the exception for that field. **Reset Selected Ports** restores both the connector and speed for the selection to their original defaults.
 
-![The same five numbered ports with the connector on port 2 changed and physical order marked unverified.](screenshots/switch-generic-schematic.png)
+![Ports 1 and 2 with Keep Existing Values under port type and Not Recorded under speed](screenshots/switch-keep-mixed-connectors.png)
 
-*The schematic shows the draft. Use Save Device to keep the change.*
+*Keep Existing Values preserves each connector. Clearing the shared speed leaves both speeds unknown in the draft. Save only values you have confirmed on the equipment.*
 
-On an ordinary new Switch you can choose **No Copper Default** to remove the RJ45 suggestion. A verified ordered model can supply a more specific starting point. Existing records keep their adopted layout. If your records disagree with a connector, check the original equipment and resolve the difference before assigning it. Changes to mapped quantities or occupied ports can be refused. Restore the original count and check the saved groups and interfaces. Removing an unused port and adding the same number later gives it a fresh identity.
+On a new Switch, enter the port count before adding groups. If you leave the model blank and the connection method is not **Fibre**, **No Copper Default** removes the RJ45 suggestion. Choose **Use Default Group** to restore it. A model with a verified port order can supply the starting values instead. Existing records keep their saved layout.
+
+If a connector looks wrong, check the equipment before assigning it. If the application refuses to change a port count, restore the original count and check the saved groups, interfaces and connections. Removing an unused port and adding the same number later gives it a fresh identity.
 
 #### Assign An Interface To A Port
 
@@ -477,7 +486,7 @@ To map a named physical interface, find it under **Individual Network Cards & Po
 
 You cannot assign an incompatible interface or change a linked connector directly. If **Current Or Custom Port Type** is highlighted, keep the existing connector or cancel and review the interface and its WAN connection. Changing only the speed leaves the connector warning in place.
 
-![A referenced port 9 with SFP selected, focus on Current Or Custom Port Type and a warning immediately below it.](screenshots/referenced-port-connector.png)
+![Edit Selected Ports with SFP selected for port 9 and a warning below Current Or Custom Port Type to review the assignment](screenshots/router-linked-port-warning.png)
 
 *Port 9 is linked to Internet 9. Select RJ45 again to keep its connector, or cancel to review the assignment.*
 
@@ -521,9 +530,9 @@ Editing a group does not enter or move a Primary IP, create a network interface,
 
 Use descriptions such as RJ45, SFP or SFP+ and the rated speed, for example 100 Mb/s, 1 Gb/s, 2.5 Gb/s or 10 Gb/s. Leave Ethernet speed blank for FXS and FXO telephone ports. Count a shared combo socket once. With five Ethernet ports, a group of eight RJ45 ports needs correction. Four is fine if the fifth port is different or unknown. Quantity-only descriptions may overlap, so the application cannot safely add arbitrary text descriptions together.
 
-![Port Groups below the numbered socket selection, with four RJ45 ports at 1 Gb/s and the Use Selected Ports button.](screenshots/device-switch-group-1440-light.png)
+![Port Groups with four RJ45 ports at 1 Gb/s, Quantity Only and the Use Selected Ports button](screenshots/switch-quantity-only-group.png)
 
-*This group describes part of the switch. You can leave the remaining port unrecorded.*
+*This group records four connectors without assigning socket numbers. Choose **Use Selected Ports** only if you know which four they are and have selected them on the drawing.*
 
 ## Record Physical Network Ports And PoE
 
@@ -571,9 +580,9 @@ The Audit Trail retains its existing Device update event, without PoE field-leve
 
 For example, a physical branch Router with 24 total ports and 8 PoE ports shows 16 non-PoE ports. A physical Firewall with 8 ports and **All Ports Support PoE** shows 8 PoE and 0 non-PoE. Neither virtual equivalent has a physical PoE editor.
 
-![Physical Ports & PoE on an unmanaged switch with five Ethernet ports, three PoE ports and a 32.5 W budget.](screenshots/device-switch-output-1440-light.png)
+![Physical Ports & PoE on an unmanaged five-port switch with three PoE ports, a 32.5 W budget and Number Of Power Inputs left blank](screenshots/switch-poe-output-budget.png)
 
-*The switch can supply power without having a management address.*
+*Three of the five ports can supply power. The 32.5 W budget covers the whole switch. Leave **Number Of Power Inputs** blank if you have not checked the incoming supplies.*
 
 <a id="devices-virtual-machines-and-physical-hosts"></a>
 <a id="virtual-machines"></a>
@@ -1033,13 +1042,13 @@ The rack and Device save separately. If you cancel the Device draft, the saved r
 
 ## Check Model Specifications Offline
 
-Choose a built-in manufacturer and the exact model. Open **Model Specifications** to check the evidence, supported form and suggested values. The reference is bundled with Caffoot Lite. Opening a source link requires internet access. Compare the manufacturer's revision, region and installed options with your unit before saving.
+On **General**, choose a built-in manufacturer and the exact model. Under **Suggested Model Specifications**, open **Model Specifications** to check the evidence, supported form and suggested values. The reference is bundled with Caffoot Lite. Opening a source link requires internet access. Compare the manufacturer's revision, region and installed options with your unit before saving.
 
 Check the installed firmware if it affects the power supply. For example, on a US TP-Link EAP773 V1, compare the firmware version with the one shown in **Model Specifications** before choosing a Power over Ethernet (PoE) supply. Leave any optional value you cannot confirm blank.
 
-![Model Specifications expanded for a Ubiquiti switch on General.](screenshots/model-specifications.png)
+![Model Specifications for a rack-mounted USW-24-POE showing 24 RJ45 and two SFP ports, 16 PoE ports and a 95 W budget](screenshots/switch-rack-model-specifications.png)
 
-*Compare the recorded model with the equipment label before using the suggested specifications.*
+*Check the model label first. On this 1U USW-24-POE, ports 1–24 take RJ45 connectors and ports 25 and 26 take SFP modules. Ports 1–16 support PoE+.*
 
 Only verified compatible values can fill untouched blanks. Previously recorded and manually changed values take priority. Clear a suggestion if the value is unknown. Review the result if you change model. For a USW-Ultra, check the installed input before selecting the corresponding power budget. For example, **60 W AC** suggests 52 W. A local model with a similar name does not establish the specification.
 
