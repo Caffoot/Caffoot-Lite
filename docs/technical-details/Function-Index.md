@@ -6001,6 +6001,8 @@ Use the current module links for [interface validation](#backendnetwork_interfac
 
 ## interface/equipment-preview.js
 
+The [#613 correction](https://github.com/Caffoot/Caffoot-Lite/issues/613#issuecomment-8156179085) keeps the indexed definitions in place. The call to `refineFace` moved from the form in the snapshot below to [the shared drawing at line 381](https://github.com/Caffoot/Caffoot-Lite/blob/b624d1da9b50f17a5e06b6c13d4f6da8a1a892ab/interface/equipment-preview.js#L381). [Service Desk](https://github.com/Caffoot/Caffoot-Lite/blob/b624d1da9b50f17a5e06b6c13d4f6da8a1a892ab/interface/service-desk.js#L193) now supplies its limited ticket preview to that drawing.
+
 - [Immediately invoked function · 2:2](https://github.com/Caffoot/Caffoot-Lite/blob/dcb5d46b4d75f5a6cc64f4b7e32929ecea0ded0d/interface/equipment-preview.js#L2)
 - [studyPanel · 4:5](https://github.com/Caffoot/Caffoot-Lite/blob/dcb5d46b4d75f5a6cc64f4b7e32929ecea0ded0d/interface/equipment-preview.js#L4) · Owner: Immediately invoked function@2 · Local call sites: 345
 - [rect · 35:22](https://github.com/Caffoot/Caffoot-Lite/blob/dcb5d46b4d75f5a6cc64f4b7e32929ecea0ded0d/interface/equipment-preview.js#L35) · Owner: studyPanel@4 · Local call sites: 52, 53, 56, 63, 64, 65, 66, 67, 71, 78, 79, 87, 100, 117, 118, 119, 120

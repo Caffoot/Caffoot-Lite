@@ -1269,10 +1269,68 @@ async function checkConnectedInstallation({page,context,address}) {
   assert.deepEqual(art.mismatch,[]);
   for(const key of ['camera-dome','camera-turret','camera-ptz','ip-phone','generic-unknown'])
     assert.ok(art.keys.includes(key),key);
+  // Measure the image actually loaded by Overall against the approved Review 04 switch faces (#608).
+  // The projection check above would also pass if both consumers received the unfinished drawing.
+  const faces=await page.evaluate(async()=>{
+    const examples=[
+      ['USW-16-POE',18],['USW-24-POE',26],['USW-48-POE',52],['USW-Flex-Mini',5],
+      ['USW-24-POE',18],['USW-24-POE',26,2],['USW-Flex-Mini',5,1,'Unknown']
+    ];
+    const length=appState.devices.length;
+    const overall=document.querySelector('.topology [data-view="Overall"]');
+    try{
+      examples.forEach(([model,portCount,rackUHeight=1,mountType=portCount===5?'On A Desk':'Rack Mounted'],index)=>{
+        const id='face-'+index;
+        appState.devices.push({id,name:id,type:'Switch',manufacturer:'Ubiquiti',model,rackUHeight,mountType,
+          typeDetails:{portCount}});
+      });
+      overall.click();
+      return await Promise.all(examples.map(async(_,index)=>{
+        const image=document.querySelector('.topology-node[data-id="face-'+index+'"] img');
+        await image.decode();
+        const svg=new DOMParser().parseFromString(decodeURIComponent(image.src.split(',')[1]),'image/svg+xml');
+        return {
+          layout:svg.documentElement.getAttribute('data-layout'),
+          banks:[...svg.querySelectorAll('.recesses rect')].map(rect=>[+rect.getAttribute('x'),+rect.getAttribute('width')]),
+          ports:[...svg.querySelectorAll('[data-art-port]')].map(port=>[
+            +port.querySelector('text').textContent,port.dataset.artConnector,port.getAttribute('transform')
+          ])
+        };
+      }));
+    }finally{
+      appState.devices.length=length;
+      document.querySelector('.topology [data-view="Overall"]').click();
+    }
+  });
+  assert.deepEqual(faces.map(face=>face.layout),['Documented','Documented','Documented','Documented','Schematic','Schematic',null]);
+  assert.deepEqual(faces[0].banks,[[588,136],[726,136],[875,37]]);
+  assert.deepEqual(faces[1].banks,[[456,202],[660,202],[875,37]]);
+  assert.deepEqual(faces[2].banks,[[23,200],[225,200],[427,200],[629,200],[842,70]]);
+  for(const [index,copper,fibre] of [[0,16,2],[1,24,2],[2,48,4],[3,5,0]]){
+    const {ports}=faces[index];
+    assert.equal(ports.length,copper+fibre);
+    ports.forEach(([number,type,position],i)=>{
+      assert.equal(number,i+1);
+      assert.equal(type,i<copper?'rj45':'sfp');
+      if(fibre)assert.ok(position.endsWith(i%2?',74)':',43)'));
+      else assert.equal(position,'translate('+[278,334,390,446,502][i]+',49)');
+    });
+  }
+  assert.deepEqual(faces[1].ports.slice(-2),[[25,'sfp','translate(878.5,43)'],[26,'sfp','translate(878.5,74)']]);
+  assert.equal(faces[6].ports.length,0);
+  let downloadCount=0,firstDownload;
   async function download(format){
+    // Chromium drops requests after ten downloads in one second. Start the next group
+    // once that second has passed, even on a fast computer.
+    if(downloadCount===10){
+      await page.waitForFunction(start=>performance.now()-start>1000,firstDownload);
+      downloadCount=0;
+    }
     const pending=page.waitForEvent('download');
     await root.locator('[data-export="'+format+'"]').click();
     const file=await pending;
+    if(downloadCount===0)firstDownload=await page.evaluate(()=>performance.now());
+    downloadCount++;
     assert.ok(file.suggestedFilename().endsWith('.'+format));
     return fs.readFileSync(await file.path());
   }
@@ -1341,7 +1399,9 @@ async function checkConnectedInstallation({page,context,address}) {
     for(const text of ['Rack A','Installation','Power','Office UPS','Engineering','VM Hosting','Network Infrastructure','Socket Not Recorded'])
       assert.ok(contents.includes(text),text);
   }
-  assert.ok((await download('pdf')).toString('latin1').startsWith('%PDF-'));
+  const listPdf=(await download('pdf')).toString('latin1');
+  assert.ok(listPdf.startsWith('%PDF-'));
+  assert.ok(listPdf.includes(Buffer.from('Overall Topology · Connection List','utf16le').swap16().toString('hex')));
   await root.locator('[data-filter="location"]').selectOption('Server Room');
   const crossLocation=(await download('txt')).toString();
   assert.match(crossLocation,/Office Switch · Port 3/);

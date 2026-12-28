@@ -192,12 +192,12 @@ window.caffootServiceDesk = (() => {
 
     function ticketDevicePreview(preview) {
         if (!preview?.art || !preview.name || !preview.type) return '';
-        const image = window.CaffootEquipmentGraphics?.image({...preview.art, deviceForm:true, generalPreview:true});
-        if (!image) return '';
+        // Only the safe ticket preview may supply drawing details, even for an IT user.
+        const {svg} = window.caffootEquipmentPreview.drawing({...preview.art, key:preview.art.type, type:preview.type}, false);
         const fields = [preview.type, preview.manufacturer, preview.model].filter(Boolean);
-        return '<div class="ticket-device-preview"><img alt="" src="' + escapeHtml(image) + '">' +
-            '<div><strong>' + escapeHtml(preview.name) + '</strong><span>' +
-            escapeHtml(fields.join(' · ')) + '</span></div></div>';
+        const image = svg ? '<img alt="" src="data:image/svg+xml,' + encodeURIComponent(svg) + '">' : '';
+        return '<div class="ticket-device-preview">' + image + '<div><strong>' + escapeHtml(preview.name) +
+            '</strong><span>' + escapeHtml(fields.join(' · ')) + '</span></div></div>';
     }
 
     function ticketEquipmentFact(ticket) {
