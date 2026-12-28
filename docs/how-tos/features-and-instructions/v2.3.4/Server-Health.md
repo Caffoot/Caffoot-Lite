@@ -23,7 +23,7 @@ Sign in as an active administrator with [multi-factor authentication (MFA)](Role
 
 **CPU Usage** shows the share of available processing time used by the container between readings. **CPU Limit** shows the configured quota in CPU equivalents. For example, with a limit of two CPUs and at least two CPUs available, five seconds of processor time over a five-second interval uses 50% of the allowance.
 
-**No Quota** means the container has no explicit CPU quota at this level. The page then uses the number of CPUs the application may run on. It also uses that number if it is lower than the quota. Other workloads can share those CPUs.
+**No Quota** means the container has no explicit CPU quota at this level. The page then uses the number of CPUs the application may run on. It also uses that number if it is lower than the quota. Other workloads can share those CPUs. A higher-level CPU limit may still restrict the container. Server Health cannot detect that limit, so the percentage may not reflect the full allowance imposed by Docker or its host.
 
 **Memory Usage** compares memory in use, including cached data, with the configured limit. **No Limit Set** means there is no limit at this level. You can still see the amount used when available. A percentage needs a known limit. A higher-level limit may still apply.
 
