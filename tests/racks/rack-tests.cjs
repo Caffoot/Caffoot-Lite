@@ -1175,6 +1175,53 @@ async function checkConnectedInstallation({page,context,address}) {
   assert.equal(await canvas.locator('[data-id="edge"]').count(),1);
   assert.equal(await canvas.locator('[points*="NaN"],img[src=""]').count(),0);
   assert.equal(await canvas.locator('.topology-node').filter({hasText:'Socket Not Recorded'}).count(),2);
+  // Exercise the same projection with two recorded services, a ring, two feeds and a separate pair.
+  const overall=await page.evaluate(()=>{
+    const graph=topology.project({view:'Overall'});
+    const add=(id,type)=>graph.nodes.push({id:'d:'+id,device:id,label:id,row:{type}});
+    const join=(a,b,kind='network')=>graph.edges.push({source:'d:'+a,target:'d:'+b,kind,label:kind});
+    const original=advancedInventory.devices;
+    try{
+      advancedInventory.devices={...original};
+      for(const gateway of ['primary','secondary']){
+        add(gateway,'Router');
+        advancedInventory.devices[gateway]={wanConnections:[{role:gateway,provider:gateway+' ISP'}]};
+        join(gateway,'edge');
+      }
+      add('access','Switch');
+      join('primary','access');
+      join('edge','access');
+      join('reserve','access','power');
+      join('battery','access','power');
+      add('isolated','Switch');
+      add('storage','NAS');
+      join('isolated','storage');
+      const wireless={id:'wireless-example',name:'Wireless Example',type:'Laptop',typeDetails:{networkConnection:'Wi-Fi'}};
+      appState.devices.push(wireless);
+      const wifi=topology.project({view:'Overall'});
+      const client='d:'+wireless.id;
+      const drawn=topology.layout(wifi);
+      const expected=graph.edges.length;
+      const {nodes,edges}=topology.layout(graph);
+      const at=id=>nodes.find(node=>node.id===id);
+      return {
+        wifi:drawn.groups.some(group=>group.label==='Wi-Fi Devices')&&
+          drawn.edges.filter(edge=>edge.target===client).map(edge=>edge.source),
+        dimensions:new Set(nodes.filter(n=>n.device).map(n=>n.width+'x'+n.height)).size,
+        clear:nodes.every((a,i)=>nodes.slice(i+1).every(b=>a.x+a.width<=b.x||b.x+b.width<=a.x||
+          a.y+a.height<=b.y||b.y+b.height<=a.y)),
+        ranked:['primary','secondary'].every(id=>at('wan:d:'+id).y<at('d:'+id).y&&at('d:'+id).y<at('d:edge').y)&&
+          at('d:visual-device-0').y<at('d:Mail').y&&at('d:isolated').y<at('d:storage').y,
+        retained:edges.length===expected+2&&edges.every(e=>e.route.length>=2)&&
+          edges.filter(e=>e.kind==='power'&&e.target==='d:access').length===2&&
+          edges.filter(e=>e.source==='d:isolated'||e.target==='d:isolated').length===1
+      };
+    }finally{
+      advancedInventory.devices=original;
+      if(appState.devices.at(-1)?.id==='wireless-example')appState.devices.pop();
+    }
+  });
+  assert.deepEqual(overall,{wifi:['wifi'],dimensions:1,clear:true,ranked:true,retained:true});
   // Compare the read-only projection with the saved Device Details renderer for each placement.
   const art=await page.evaluate(()=>{
     const fixtures=[];

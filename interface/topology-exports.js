@@ -39,7 +39,7 @@
                 width: positiveSize(item.width), height: positiveSize(item.height),
                 label: exportText(item.label), lines:item.lines,
                 wireless: item.wireless === true,
-                artwork: item.graphic,
+                artwork: item.graphic, artTop:item.artTop, textTop:item.textTop,
                 equipmentHeight: item.graphic && item.artHeight
             });
         }
@@ -48,13 +48,30 @@
 
     function equipmentArtworkBox(node) {
         if (!node.artwork || node.width <= 26) return null;
-        return {x:13, y:5, width:node.width - 26, height:node.equipmentHeight};
+        return {x:13, y:node.artTop??5, width:node.width - 26, height:node.equipmentHeight};
     }
 
     function wirelessSvg() {
         return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#334866" stroke-width="1.5">' +
             topology.wirelessSymbol().map(line => '<polyline points="' +
                 line.map(point => point.join(',')).join(' ') + '"/>').join('') + '</svg>';
+    }
+
+    // Draw.io positions a label by its distance along the connector, including turns around other rows.
+    function labelPosition(edge) {
+        let length=0, travel=0, closest=Infinity;
+        for(let i=1;i<edge.route.length;i++){
+            const [x,y]=edge.route[i-1],[nextX,nextY]=edge.route[i];
+            const clamp=(value,a,b)=>Math.min(Math.max(a,b),Math.max(Math.min(a,b),value));
+            const px=clamp(edge.labelX,x,nextX),py=clamp(edge.labelY,y,nextY);
+            const distance=Math.hypot(edge.labelX-px,edge.labelY-py);
+            if(distance<closest){
+                closest=distance;
+                travel=length+Math.hypot(px-x,py-y);
+            }
+            length+=Math.hypot(nextX-x,nextY-y);
+        }
+        return length?2*travel/length-1:0;
     }
 
     function drawioDiagram({title, nodes, edges, groups = []}) {
@@ -81,7 +98,7 @@
             const artwork = equipmentArtworkBox(node);
             cells.push('<mxCell id="' + key + '" value="' + escapedXml(node.lines.join('\n')) +
                 '" style="rounded=1;whiteSpace=wrap;html=0;' + (node.wireless ? 'fillColor=none;spacingTop=24;' : '') +
-                (artwork ? 'verticalAlign=top;spacingTop=' + (artwork.height + 5) + ';' : '') +
+                (artwork ? 'verticalAlign=top;spacingTop=' + (node.textTop ?? artwork.height + 5) + ';' : '') +
                 '" vertex="1" parent="1"><mxGeometry x="' +
                 node.x + '" y="' + node.y + '" width="' + node.width + '" height="' +
                 node.height + '" as="geometry"/></mxCell>');
@@ -102,11 +119,7 @@
                 side+'Y='+((point[1]-node.y)/node.height)+';'+side+'Perimeter=0;';
             const anchors = 'noEdgeStyle=1;labelBackgroundColor=#ffffff;strokeColor='+edge.colour+';'+
                 anchor('exit',locations.get(edge.source),edge.route[0])+anchor('entry',locations.get(edge.target),edge.route.at(-1));
-            // Draw.io measures its editable label position along the complete connector.
-            const [start,first,last,end]=edge.route;
-            const rise=Math.abs(first[1]-start[1]);
-            const length=rise+Math.abs(first[0]-last[0])+Math.abs(last[1]-end[1]);
-            const position=length?2*(rise+Math.abs(edge.labelX-first[0]))/length-1:0;
+            const position=labelPosition(edge);
             cells.push('<mxCell id="edge-' + index + '" value="' + escapedXml(edge.lines.join('\n')) +
                 '" style="html=0;' + dashed + 'endArrow=' + (edge.directed ? 'classic' : 'none') + ';' + anchors + '" edge="1" parent="1" source="' +
                 ids.get(edge.source) + '" target="' + ids.get(edge.target) + '"><mxGeometry relative="1" x="' + position + '" as="geometry">' +
@@ -118,7 +131,7 @@
     }
 
     // Only visible labels and the resolved artwork leave the application. File IDs are local to this snapshot.
-    function excalidrawDiagram({title, nodes, edges}) {
+    function excalidrawDiagram({title, nodes, edges, groups = []}) {
         const locations=diagramNodes(nodes), shapes=new Map(), files={}, elements=[];
         const assets=new Map(), now=Date.now();
         const context=drawingContext(document.createElement('canvas'),14);
@@ -142,7 +155,7 @@
                 groupIds:parent?.groupIds??[],strokeColor:parent?.strokeColor??'#16344b'});
             if(parent)parent.boundElements.push({type:'text',id:item.id});
         }
-        function image(shape,svg,height){
+        function image(shape,svg,height,top=6){
             if(!assets.has(svg)){
                 const id='artwork-'+(assets.size+1);
                 let bytes='';
@@ -153,17 +166,22 @@
             const view=new DOMParser().parseFromString(svg,'image/svg+xml').documentElement.viewBox.baseVal;
             const scale=Math.min((shape.width-16)/view.width,height/view.height);
             const width=view.width*scale, tall=view.height*scale;
-            element('image',{x:shape.x+(shape.width-width)/2,y:shape.y+6+(height-tall)/2,width,height:tall,
+            element('image',{x:shape.x+(shape.width-width)/2,y:shape.y+top+(height-tall)/2,width,height:tall,
                 groupIds:shape.groupIds,fileId:assets.get(svg),status:'saved',scale:[1,1],strokeColor:'transparent'});
         }
         label(null,[title],Math.max(...nodes.map(node=>node.x+node.width),0)/2,-20,18);
+        for(const group of groups.filter(item=>item.label)){
+            const {x,y,width,height}=group;
+            element('rectangle',{x,y,width,height,strokeStyle:'dashed',strokeColor:'#476887'});
+            label(null,[group.label,...group.details],x+width/2,y+27,14);
+        }
         for(const node of nodes){
             const {x,y,width,height,artwork}=locations.get(node.id);
             const shape=element('rectangle',{x,y,width,height,groupIds:['group-'+shapes.size],
                 backgroundColor:node.logical?'#f3f0ff':'#ffffff',strokeStyle:node.logical?'dashed':'solid',
                 roundness:{type:3}});
             shapes.set(node.id,shape);
-            if(artwork)image(shape,artwork,node.artHeight);
+            if(artwork)image(shape,artwork,node.artHeight,node.artTop);
             if(node.wireless)image(shape,wirelessSvg(),24);
             const above=artwork||node.wireless;
             label(shape,node.lines,x+width/2,y+(above?height-6-node.lines.length*8.75:height/2),14,above?'bottom':'middle');
@@ -171,18 +189,32 @@
         for(const edge of edges){
             const source=shapes.get(edge.source),target=shapes.get(edge.target);
             if(!source||!target)continue;
-            const [start,first,last,end]=edge.route;
-            const gap=4;
-            const x=start[0],y=start[1]+Math.sign(first[1]-start[1])*gap;
-            const finish=end[1]+Math.sign(last[1]-end[1])*gap;
-            const points=x===end[0]?[[0,0],[0,edge.labelY-y],[0,finish-y]]:
-                [[0,0],[0,first[1]-y],[edge.labelX-x,edge.labelY-y],
-                [last[0]-x,last[1]-y],[end[0]-x,finish-y]];
-            const offsets=points.map(point=>point[1]);
+            const start=edge.route[0],end=edge.route.at(-1),gap=4;
+            // Keep the binding on the tile and the arrowhead just outside its edge.
+            const inset=(point,next)=>point.map((value,i)=>value+Math.sign(next[i]-value)*gap);
+            const [x,y]=inset(start,edge.route[1]);
+            const finish=inset(end,edge.route.at(-2));
+            // Keep the caption at the middle point without cutting across a bend on longer links.
+            const turns=edge.route.slice(1,-1);
+            const split=turns.findIndex(point=>point[1]===edge.labelY)+1;
+            const before=[[x,y],...turns.slice(0,split)];
+            const after=[finish,...turns.slice(split).reverse()];
+            const centre=[edge.labelX,edge.labelY];
+            for(const side of [before,after]){
+                while(side.length>1&&side.at(-1).every((value,i)=>value===centre[i]))side.pop();
+            }
+            const count=Math.max(before.length,after.length);
+            for(const side of [before,after]){
+                while(side.length<count){
+                    const next=side[1]||centre;
+                    side.splice(1,0,side[0].map((value,i)=>(value+next[i])/2));
+                }
+            }
+            const points=[...before,centre,...after.reverse()].map(([px,py])=>[px-x,py-y]);
+            const extent=i=>Math.max(...points.map(p=>p[i]))-Math.min(...points.map(p=>p[i]));
             const binding=(box,point)=>({elementId:box.id,focus:0,gap,
                 fixedPoint:[(point[0]-box.x)/box.width,(point[1]-box.y)/box.height]});
-            const arrow=element('arrow',{x,y,points,width:Math.abs(end[0]-x),
-                height:Math.max(...offsets)-Math.min(...offsets),strokeColor:edge.colour,strokeWidth:2,
+            const arrow=element('arrow',{x,y,points,width:extent(0),height:extent(1),strokeColor:edge.colour,strokeWidth:2,
                 strokeStyle:logicalLink(edge)||wirelessLink(edge)?'dashed':'solid',
                 startBinding:binding(source,start),endBinding:binding(target,end),
                 startArrowhead:null,endArrowhead:edge.directed?'arrow':null,elbowed:false,lastCommittedPoint:null});
@@ -312,7 +344,7 @@
     }
 
     function wirelessLink(edge) {
-        return edge.kind==='wireless';
+        return edge.kind==='wireless'||edge.kind==='wan';
     }
 
     function pdfShape(item, height) {
@@ -499,7 +531,7 @@
 
     async function diagramPdf({title, nodes, edges, groups = []}) {
         const locations = diagramNodes(nodes), placedNodes = [...locations.values()];
-        const width = Math.min(14400,Math.max(landscape[0], ...nodes.map(node=>node.x+node.width+160), ...edges.map(edge=>Math.max(...edge.route.map(p=>p[0]))+160)));
+        const width = Math.min(14400,Math.max(landscape[0], ...groups.map(group=>group.x+group.width+60), ...nodes.map(node=>node.x+node.width+160), ...edges.map(edge=>Math.max(...edge.route.map(p=>p[0]))+160)));
         const height = Math.min(14400,Math.max(landscape[1], ...nodes.map(node=>node.y+node.height+220), ...edges.map(edge=>edge.labelY+220)));
         const inset = 30, font = 12, lineHeight = 15, overlap = 43;
         const heading = titleItems(title, width, drawingContext(document.createElement('canvas'), 15));
@@ -565,7 +597,8 @@
             for (const [index, text] of lines.entries()) {
                 const wide = context.measureText(text).width;
                 drawing.push({kind:'text', x:node.x + (node.width - wide)/2,
-                    y:node.y + (tall + symbolHeight)/2 + (index-(lines.length-1)/2)*lineHeight + 4,
+                    y:node.y + (node.textTop!==undefined?node.textTop+12+index*lineHeight:
+                        (tall+symbolHeight)/2+(index-(lines.length-1)/2)*lineHeight+4),
                     text, size:font, wide});
             }
         }

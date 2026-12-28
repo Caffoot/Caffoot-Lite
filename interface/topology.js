@@ -214,19 +214,345 @@ const topology = (() => {
                 compare(a[0],b[0])||groups.indexOf(a[1])-groups.indexOf(b[1])||compare(a[2],b[2]));
         const title=[view+' Topology',location&&[...nodes.values()].some(n=>n.location===location)?location:'',network&&nodes.get('n:'+network)?.label.split('\n')[0],vlan&&vlanName(vlan),
             detail&&(view==='Power'?'Outlet Detail':'Port Detail')].filter(Boolean).join(' · ');
-        return {title,nodes:[...visible].map(id=>nodes.get(id)),edges:displayed,
+        return {title,overall,nodes:[...visible].map(id=>nodes.get(id)),edges:displayed,
             list:{title:title+' · Connection List',columns:['Location','Section','Equipment / Input','Connection / Position','Details'],rows:lines}};
+    }
+
+    // A WAN describes a service on an authorised Device. It is never an inventory item or cable.
+    function addWanLabels(graph) {
+        for(const node of graph.nodes.slice()){
+            if(!node.device)continue;
+            const services=recordedNetwork(node.device).wanConnections||[];
+            if(!services.length)continue;
+            const descriptions=services.map(service=>{
+                const role=wanConnectionValueLabels[service.role];
+                return [service.provider,[role,'WAN'].filter(Boolean).join(' '),service.method].filter(Boolean).join('\n');
+            });
+            const id='wan:'+node.id;
+            graph.nodes.push({id,label:descriptions.join('\n'),service:true,primary:services.some(item=>item.role==='primary')});
+            graph.edges.push({source:id,target:node.id,label:'Recorded WAN',kind:'wan',colour:hues.wireless});
+        }
+    }
+
+    // Choose positions using cables and VM hosts only. Every visible edge is routed afterwards,
+    // including additional gateways, rings, parallel feeds and links across branches.
+    function overallRows(graph,index) {
+        const links=new Map(graph.nodes.map(node=>[node,[]]));
+        const children=new Map(graph.nodes.map(node=>[node,[]]));
+        const hosts=new Map(),services=new Map();
+        for(const edge of graph.edges){
+            const a=index.get(edge.source),b=index.get(edge.target);
+            links.get(a).push({peer:b,edge});
+            links.get(b).push({peer:a,edge});
+            if(edge.kind==='hosting')hosts.set(b,a);
+            if(edge.kind==='wan')services.set(b,a);
+        }
+        const has=(node,kind)=>links.get(node).some(link=>link.edge.kind===kind);
+        const order=(a,b)=>compare(a.label,b.label)||compare(a.id,b.id);
+        const priority=node=>{
+            if(services.has(node))return services.get(node).primary?-1:0;
+            const type=node.row?.type;
+            if(type==='Router'||type==='Firewall')return 1;
+            if(type==='Layer 3 Switch'||type==='Switch')return 2;
+            if(node.row?.type===injector||node.id.startsWith('r:'))return 3;
+            return 4;
+        };
+        const byRole=(a,b)=>priority(a)-priority(b)||order(a,b);
+        const roots=[],supplies=[],logical=[],clients=[],loose=[];
+        const main=new Set();
+        for(const node of graph.nodes.slice().sort(byRole)){
+            if(node.service||node.wireless)continue;
+            if(node.logical)logical.push(node);
+            else if(!links.get(node).length)loose.push(node);
+            else if(has(node,'network')||has(node,'hosting')||services.has(node))main.add(node);
+            else if(has(node,'wireless'))clients.push(node);
+            else if(links.get(node).some(link=>link.edge.kind==='power'&&link.edge.source===node.id))supplies.push(node);
+            else main.add(node);
+        }
+        const placed=new Set();
+        const physical=node=>{
+            const port=({edge})=>edge.item?.[edge.source===node.id?'source':'target'].number||0;
+            return links.get(node).filter(({edge})=>edge.kind==='network')
+                .sort((a,b)=>port(a)-port(b)||byRole(a.peer,b.peer)).map(link=>link.peer);
+        };
+        // Seed each physical installation independently. Guests always follow the recorded host.
+        for(const seed of main){
+            if(placed.has(seed)||hosts.has(seed))continue;
+            const candidates=[seed];
+            if(priority(seed)<=1){
+                const component=new Set([seed]);
+                for(const node of component){
+                    for(const peer of physical(node)){
+                        if(placed.has(peer)||hosts.has(peer)||component.has(peer))continue;
+                        component.add(peer);
+                        if(priority(peer)<=priority(seed)||services.has(peer))candidates.push(peer);
+                    }
+                }
+            }
+            const queue=candidates.sort(byRole);
+            for(const node of queue){
+                roots.push(node);
+                placed.add(node);
+            }
+            for(const node of queue){
+                const guests=links.get(node).filter(link=>hosts.get(link.peer)===node).map(link=>link.peer);
+                const peers=physical(node).filter(peer=>!hosts.has(peer));
+                for(const child of [...peers,...guests.sort(order)]){
+                    if(placed.has(child))continue;
+                    children.get(node).push(child);
+                    placed.add(child);
+                    queue.push(child);
+                }
+            }
+        }
+        // Keep historical records visible even if a malformed host cycle has no root.
+        for(const node of main)if(!placed.has(node))roots.push(node);
+        const rows=[],pitch=244,margin=20;
+        function place(node,level,centre){
+            node.level=level;
+            node.x=centre-node.width/2;
+            (rows[level]??=[]).push(node);
+        }
+        const walk=roots.slice(),span=new Map();
+        for(const node of walk)walk.push(...children.get(node));
+        for(const node of walk.slice().reverse()){
+            const width=children.get(node).reduce((sum,child)=>sum+span.get(child),0);
+            span.set(node,Math.max(pitch,width));
+        }
+        const branchWidth=roots.reduce((sum,node)=>sum+span.get(node),0);
+        const first=services.size?1:0;
+        let cursor=0;
+        for(const node of roots){
+            place(node,first,cursor+span.get(node)/2);
+            cursor+=span.get(node);
+        }
+        for(const node of walk){
+            const centre=node.x+node.width/2;
+            if(services.has(node))place(services.get(node),node.level-1,centre);
+            let start=centre-span.get(node)/2;
+            for(const child of children.get(node)){
+                place(child,node.level+1,start+span.get(child)/2);
+                start+=span.get(child);
+            }
+        }
+        // Keep each socket beside its supply chain when more than one feed is recorded.
+        const powerOrder=node=>node.wallPower?0:node.row?.type==='UPS'?1:2;
+        supplies.sort((a,b)=>powerOrder(a)-powerOrder(b)||order(a,b));
+        const remaining=new Set(supplies);
+        supplies.length=0;
+        for(const source of remaining){
+            const chain=[source];
+            for(const supply of chain){
+                if(!remaining.delete(supply))continue;
+                supplies.push(supply);
+                for(const {edge,peer} of links.get(supply)){
+                    if(edge.kind==='power'&&edge.source===supply.id&&remaining.has(peer))chain.push(peer);
+                }
+            }
+        }
+        logical.sort((a,b)=>compare(a.id[0],b.id[0])||order(a,b));
+        // Use the space beside narrow rows before widening the whole diagram.
+        const room=(nodes,west)=>nodes.reduce((space,node,i)=>{
+            const row=rows[first+i]||[];
+            const clearance=Math.min(branchWidth,...row.map(other=>west?other.x:branchWidth-other.x-other.width));
+            return Math.max(space,(row.length?396:pitch)-clearance);
+        },0);
+        const supplyWidth=room(supplies,true);
+        const networkWidth=Math.max(branchWidth+supplyWidth+room(logical,false),
+            (Number(!!supplies.length)+Number(!!logical.length))*pitch);
+        const hub=index.get('wifi');
+        const groupWidth=count=>Math.max(350,Math.min(6,Math.ceil(Math.sqrt(count*2)),count)*pitch+12);
+        const gap=hub&&loose.length?26:0;
+        let wifiWidth=hub?groupWidth(clients.length):0;
+        let looseWidth=loose.length?groupWidth(loose.length):0;
+        const spare=Math.max(0,networkWidth-wifiWidth-looseWidth-gap);
+        if(hub)wifiWidth+=spare*(loose.length?2/3:1);
+        if(loose.length)looseWidth+=spare*(hub?1/3:1);
+        graph.width=Math.max(networkWidth,wifiWidth+looseWidth+gap)+2*margin;
+        const left=(graph.width-networkWidth)/2;
+        for(const node of rows.flat())node.x+=left+supplyWidth;
+        supplies.forEach((node,i)=>place(node,first+i,left+pitch/2));
+        logical.forEach((node,i)=>place(node,first+i,left+networkWidth-pitch/2));
+        const footer=rows.length;
+        graph.groups=[];
+        function group(nodes,x,width,label,details,offset){
+            const columns=Math.floor((width-12)/pitch);
+            nodes.forEach((node,i)=>{
+                const row=Math.floor(i/columns);
+                const count=Math.min(columns,nodes.length-row*columns);
+                place(node,footer+offset+row,x+width/2+(i%columns-(count-1)/2)*Math.min(328,(width-12)/count));
+            });
+            graph.groups.push({label,details,x,width,first:footer,last:Math.max(footer,footer+offset+Math.ceil(nodes.length/columns)-1)});
+        }
+        const start=margin;
+        if(hub){
+            place(hub,footer,start+wifiWidth/2);
+            group(clients,start,wifiWidth,'Wi-Fi Devices',['Recorded Wi-Fi only. No access point inferred.'],1);
+        }
+        if(loose.length)group(loose,start+wifiWidth+gap,looseWidth,'Unconnected Equipment',
+            ['No documented connection in this view.'],hub&&clients.length?1:0);
+        graph.start=walk.map(node=>services.get(node)).find(Boolean)||roots[0]||rows[0]?.[0];
+        return rows;
+    }
+
+    // Keep connector tracks in the space between rows. Long links go around intervening tiles.
+    function routeOverall(graph,index,rows) {
+        const bands=rows.map(()=>[]),ends=new Map(),direct=[];
+        const header=graph.groups[0]?.first;
+        const centre=node=>node.x+node.width/2;
+        function terminal(node,side,other,wire,key){
+            const face=node.id+':'+side;
+            if(!ends.has(face))ends.set(face,[]);
+            ends.get(face).push({node,other,wire,key});
+        }
+        let left=0,right=graph.width;
+        for(const edge of graph.edges){
+            const from=index.get(edge.source),to=index.get(edge.target);
+            const [a,b]=from.level<=to.level?[from,to]:[to,from];
+            const wire={a,b,edge,reverse:a!==from};
+            const level=a.level,same=level===b.level;
+            const adjacent=same&&Math.abs(centre(a)-centre(b))>a.width+edge.width+16&&
+                !rows[level].some(node=>node.x>Math.min(a.x,b.x)&&node.x<Math.max(a.x,b.x));
+            if(adjacent&&!direct.some(w=>w.a===a&&w.b===b||w.b===a&&w.a===b)){
+                direct.push(wire);
+                continue;
+            }
+            terminal(a,'bottom',b,wire,'start');
+            terminal(b,same?'bottom':'top',a,wire,'end');
+            if(b.level>level+1){
+                const west=centre(a)+centre(b)<graph.width;
+                wire.outside=west?(left-=14):(right+=14);
+                bands[b.level-1].push({wire,arrival:true});
+            }
+            bands[level].push({wire,arrival:false});
+        }
+        for(const ports of ends.values()){
+            ports.sort((a,b)=>centre(a.other)-centre(b.other));
+            ports.forEach(({node,wire,key},i)=>{
+                wire[key]=centre(node)+(i-(ports.length-1)/2)*Math.min(36,(node.width-30)/ports.length);
+            });
+        }
+        let y=20;
+        for(const [level,row] of rows.entries()){
+            if(level===header){
+                for(const group of graph.groups)group.y=y;
+                y+=64;
+            }
+            const height=Math.max(...row.map(node=>node.height));
+            for(const node of row)node.y=y+(height-node.height)/2;
+            y+=height;
+            const lanes=[],band=bands[level];
+            for(const segment of band){
+                const {wire,arrival}=segment;
+                const {start,end,outside}=wire;
+                segment.x1=arrival?outside:start;
+                segment.x2=arrival?end:outside??end;
+                // Keep the text on the leg nearest the destination for a long route.
+                segment.label=arrival||outside===undefined;
+            }
+            const length=part=>Math.abs(part.x1-part.x2);
+            const stops=band.flatMap(part=>[part.x1,part.x2]);
+            // Fan out the longest runs first. On approach, leave the shortest label above the other inputs.
+            const converging=new Set(band.map(part=>part.wire.b)).size<band.length;
+            for(const segment of band.sort((a,b)=>converging?length(a)-length(b):length(b)-length(a))){
+                const {wire,x1,x2,label,arrival}=segment;
+                const {edge}=wire;
+                const low=Math.min(x1,x2),high=Math.max(x1,x2);
+                const half=label?edge.width/2+4:0;
+                let mid=(low+high)/2;
+                if(label){
+                    const free=x=>stops.every(stop=>stop===x1||stop===x2||Math.abs(x-stop)>half);
+                    const candidates=arrival||wire.a.level===wire.b.level?[mid,x2,x1]:[x2,mid,x1];
+                    mid=candidates.find(x=>x>=low&&x<=high&&x>=half&&x<=graph.width-half&&free(x))??mid;
+                    mid=Math.max(half,Math.min(graph.width-half,mid));
+                    edge.labelX=mid;
+                }
+                const start=Math.min(low,mid-half),end=Math.max(high,mid+half);
+                let lane=lanes.find(slot=>slot.ranges.every(range=>range.end+6<start||range.start>end+6));
+                if(!lane){lane={height:10,ranges:[]};lanes.push(lane);}
+                lane.ranges.push({start,end,wire,arrival,label});
+                if(label)lane.height=Math.max(lane.height,edge.height);
+            }
+            y+=12;
+            for(const lane of lanes){
+                for(const {wire,arrival,label} of lane.ranges){
+                    const mid=y+lane.height/2;
+                    if(label)wire.edge.labelY=mid;
+                    if(arrival)wire.last=mid;
+                    else wire.first=mid;
+                }
+                y+=lane.height+6;
+            }
+            y+=lanes.length?8:18;
+            for(const group of graph.groups)if(group.last===level)group.height=y-group.y;
+            if(level+1===header)y+=12;
+        }
+        for(const {a,b,edge} of direct){
+            const x1=a.x+(a.x<b.x?a.width:0),x2=b.x+(b.x<a.x?b.width:0);
+            edge.labelX=(x1+x2)/2;
+            edge.labelY=a.y+a.height/2;
+            edge.route=[[x1,edge.labelY],[x2,edge.labelY]];
+        }
+        for(const {wire,arrival} of bands.flat()){
+            if(arrival)continue;
+            const {a,b,edge,start,end,first,last,outside,reverse}=wire;
+            const route=[[start,a.y+a.height],[start,first]];
+            if(outside!==undefined)route.push([outside,first],[outside,last]);
+            route.push([end,last??first],[end,b.level===a.level?b.y+b.height:b.y]);
+            edge.route=reverse?route.reverse():route;
+        }
+        const shift=left?12-left:0;
+        graph.width=right+shift+12;
+        graph.height=y+12;
+        for(const item of [...graph.nodes,...graph.groups])item.x+=shift;
+        for(const edge of graph.edges){
+            edge.labelX+=shift;
+            for(const point of edge.route)point[0]+=shift;
+        }
+    }
+
+    function layoutOverall(graph,index,measure,wrap) {
+        let height=140;
+        for(const node of graph.nodes){
+            node.width=184;
+            const [name,...details]=node.label.split('\n');
+            measure.font='700 16px system-ui';
+            const title=wrap(name,164);
+            node.titleLines=title.length;
+            measure.font='500 14px system-ui';
+            node.lines=title.concat(details.flatMap(line=>wrap(line,164)));
+            node.artHeight=node.graphic?37:0;
+            node.artTop=12;
+            node.textTop=node.graphic?57:undefined;
+            if(node.service)node.height=14+18*node.lines.length;
+            else if(node.wireless)node.height=54;
+            else height=Math.max(height,68+node.lines.length*18);
+        }
+        // If a recorded name or address wraps, allow the same additional lines on every equipment tile.
+        for(const node of graph.nodes)node.height??=height;
+        const rows=overallRows(graph,index);
+        routeOverall(graph,index,rows);
+        return graph;
     }
 
     // Lay out one connected component at a time. Walk each identity once, even in a ring.
     // A breadth-first layer keeps every wire between neighbours or within one row.
     // Put separate installations beside each other where space permits.
     function layout(graph) {
+        if(graph.overall)addWanLabels(graph);
         const index=new Map(graph.nodes.map(node=>[node.id,node]));
-        const neighbours=new Map(graph.nodes.map(node=>[node,[]]));
+
         const measure=document.createElement('canvas').getContext('2d');
         const pitch=216, margin=12;
         const wrap=(value,width)=>window.caffootTopologyExports.wrappedLines(value,measure,width);
+        measure.font='600 13px system-ui';
+        for(const edge of graph.edges){
+            edge.lines=wrap(edge.label,pitch-46);
+            edge.width=Math.ceil(Math.max(...edge.lines.map(line=>measure.measureText(line).width)))+20;
+            edge.height=16*edge.lines.length+8;
+        }
+        if(graph.overall)return layoutOverall(graph,index,measure,wrap);
+        const neighbours=new Map(graph.nodes.map(node=>[node,[]]));
         measure.font='700 15px system-ui';
         for(const node of graph.nodes){
             node.width=pitch-2*margin;
@@ -235,16 +561,12 @@ const topology = (() => {
             node.height=14+node.lines.length*18+(node.graphic?node.artHeight+4:node.wireless?26:0);
             node.incoming=0;
         }
-        measure.font='600 13px system-ui';
         for(const edge of graph.edges){
             const from=index.get(edge.source),to=index.get(edge.target);
             neighbours.get(from).push(to);
             neighbours.get(to).push(from);
             if(edge.directed)to.incoming++;
             if(edge.kind==='hosting')from.host=true;
-            edge.lines=wrap(edge.label,pitch-46);
-            edge.width=Math.ceil(Math.max(...edge.lines.map(line=>measure.measureText(line).width)))+20;
-            edge.height=16*edge.lines.length+8;
         }
         const priority=node=>node.logical?60:node.wallPower?-2:node.host?-1:
             (node.incoming?20:0)+(rank(node.row||{})<0?10:rank(node.row));
@@ -415,21 +737,26 @@ const topology = (() => {
             const art=node.graphic?'<img alt="" src="'+'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(node.graphic)+'">':
                 node.wireless?'<svg role="img" aria-label="Wi-Fi" width="24" height="24" stroke="currentColor" fill="none">'+
                     wirelessSymbol().map(points=>'<polyline points="'+points.map(p=>p.join(',')).join(' ')+'"/>').join('')+'</svg>':'';
+            const lines=graph.overall?'<strong>'+html(node.lines.slice(0,node.titleLines).join('\n'))+'</strong>'+
+                html(node.lines.slice(node.titleLines).join('\n')):html(node.lines.join('\n'));
             return '<'+(button?'button type="button" data-action="view-device" data-id="'+html(node.device)+'"':'div')+
-                ' class="topology-node'+(node.logical?' logical':'')+'" style="left:'+node.x+'px;top:'+node.y+'px;width:'+
-                node.width+'px;height:'+node.height+'px">'+art+'<span>'+html(node.lines.join('\n'))+'</span></'+(button?'button':'div')+'>';
+                ' class="topology-node'+(node.logical?' logical':'')+(node.graphic?' illustrated':'')+(node.wireless?' wireless':'')+'" style="left:'+node.x+'px;top:'+node.y+'px;width:'+
+                node.width+'px;height:'+node.height+'px">'+art+'<span>'+lines+'</span></'+(button?'button':'div')+'>';
         }
+        const groups=graph.groups.filter(group=>group.label).map(group=>
+            '<div class="topology-group" style="left:'+group.x+'px;top:'+group.y+'px;width:'+group.width+
+            'px;height:'+group.height+'px"><strong>'+html(group.label)+'</strong>'+html(group.details.join(' '))+'</div>');
         const wires=graph.edges.map(edge=>{
             const points=edge.route.map(p=>p.join(',')).join(' ');
-            return '<polyline stroke="'+edge.colour+'" points="'+points+'"'+
+            return '<polyline class="route-'+edge.kind+'" stroke="'+edge.colour+'" points="'+points+'"'+
                 (edge.directed?' marker-end="url(#topology-end)"':'')+
-                (edge.kind==='logical'||edge.kind==='wireless'?' stroke-dasharray="6 4"':'')+'/>';
+                (edge.kind==='logical'||edge.kind==='wireless'||edge.kind==='wan'?' stroke-dasharray="6 4"':'')+'/>';
         });
-        const labels=graph.edges.map(e=>'<span class="topology-label" style="top:'+e.labelY+'px;left:'+e.labelX+
-            'px;border-color:'+e.colour+'">'+html(e.lines.join('\n'))+'</span>');
-        return '<div class="topology-viewport" tabindex="0" role="region" aria-label="Scrollable Topology Diagram">'+
-            '<div class="topology-sheet"><div class="topology-canvas" style="width:'+graph.width+'px;height:'+graph.height+'px">'+
-            '<svg width="'+graph.width+'" height="'+graph.height+'" fill="none" aria-hidden="true" stroke-width="2">'+
+        const labels=graph.edges.map(e=>'<span class="topology-label route-'+e.kind+'" style="top:'+e.labelY+'px;left:'+e.labelX+
+            'px;--route:'+e.colour+'">'+html(e.lines.join('\n'))+'</span>');
+        return '<div class="topology-viewport'+(graph.overall?' topology-overall':'')+'" tabindex="0" role="region" aria-label="Scrollable Topology Diagram">'+
+            '<div class="topology-sheet"><div class="topology-canvas'+(graph.overall?' overall':'')+'" style="width:'+graph.width+'px;height:'+graph.height+'px">'+
+            groups.join('')+'<svg width="'+graph.width+'" height="'+graph.height+'" fill="none" aria-hidden="true" stroke-width="2">'+
             '<defs><marker id="topology-end" orient="auto" markerWidth="7" markerHeight="7" refX="6" refY="3">'+
             '<path d="M0,0 L6,3 L0,6 Z" fill="currentColor"/></marker></defs>'+wires.join('')+'</svg>'+
             labels.join('')+graph.nodes.map(card).join('')+'</div></div></div>';
@@ -445,7 +772,7 @@ const topology = (() => {
             viewport.querySelector('.topology-canvas').style.transform='scale('+zoom+')';
             root.querySelector('output').textContent=Math.round(zoom*100)+'%';
         }
-        const start=graph.nodes.reduce((first,node)=>node.y<first.y?node:first);
+        const start=graph.start||graph.nodes.reduce((first,node)=>node.y<first.y?node:first);
         const fit=()=>Math.min(1,(viewport.clientWidth-4)/graph.width,(viewport.clientHeight-4)/graph.height);
         resize(Math.min(1,(viewport.clientWidth-10)/start.width,Math.max(.86,fit())));
         viewport.scrollLeft=Math.max(0,(start.x+start.width/2)*zoom-viewport.clientWidth/2);

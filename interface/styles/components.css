@@ -1222,6 +1222,25 @@ button.topology-node:hover {border-color:currentColor;cursor:pointer}
 .topology-node img {width:170px;height:37px;object-fit:contain;margin-bottom:4px}
 .topology-node span::first-line {font-weight:700;font-size:15px}
 .topology-label {transform:translate(-50%,-50%);width:max-content;max-width:202px;font:600 13px/16px system-ui;padding:3px 7px;border-radius:7px}
+.topology-overall {height:clamp(420px,calc(100dvh - 342px),1500px)}
+.overall .topology-label {border-color:var(--route)}
+.topology-group {position:absolute;border:1px dashed var(--theme-control-border);background:var(--canvas);border-radius:11px;padding:12px 16px;font:500 13px/18px system-ui;color:var(--theme-secondary)}
+.topology-group strong,.overall .topology-node strong {display:block;font:700 16px/18px system-ui;color:var(--ink)}
+.topology-group strong {margin-bottom:4px}
+.overall .topology-node {border-radius:8px;padding:0 6px;box-shadow:none}
+.overall .topology-node.illustrated {align-content:start;padding-top:11px}
+.overall .topology-node img {margin-bottom:8px}
+.overall .topology-node span::first-line {font:inherit}
+.overall .topology-node.wireless {background:transparent;border-color:transparent}
+.overall .topology-node.wireless svg {fill:none;stroke-width:2}
+html.dark .overall .route-network {--night-route:#80baf0}
+html.dark .overall .route-power {--night-route:#64cdb0}
+html.dark .overall .route-logical {--night-route:#c5aaf7}
+html.dark .overall .route-hosting {--night-route:#7bd5b5}
+html.dark .overall .route-dependency {--night-route:#ffb48a}
+html.dark .overall :is(.route-wan,.route-wireless) {--night-route:#a6c4e2}
+html.dark .overall .topology-label {border-color:var(--night-route)}
+html.dark .overall>svg>polyline {stroke:var(--night-route)}
 .topology-table {overflow:auto;margin-top:12px}
 .topology-table table {width:100%;min-width:540px;table-layout:fixed;white-space:pre-line;overflow-wrap:anywhere}
 .topology-table caption {text-align:left;font-weight:700;padding:8px 0}
