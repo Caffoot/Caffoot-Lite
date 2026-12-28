@@ -430,7 +430,7 @@ function hierarchyValidateTypes(subnets) {
 }
         // Read-only ownership assessment: never migrate records during rendering.
         function previewLegacyVlanOwnershipInApp(state = appState) {
-            return state.vlans.filter(v => v && !v.parentId).map(v => {
+            return state.vlans.filter(v => v && !v.parentId&&!connections.saved.definitions.includes(v.id)).map(v => {
                 const matches = state.subnets.filter(sub =>
                     sub && (!sub.kind || sub.kind === 'network') &&
                     Number(sub.vlan) === Number(v.vlanId));
@@ -484,7 +484,6 @@ function hierarchyValidateTypes(subnets) {
             errors.push(...hierarchyValidate(appState.subnets));
             errors.push(...hierarchyValidateTypes(appState.subnets));
             const subnetIds = new Set();
-            const vlanNumbers = new Set();
             const deviceIds = new Set();
             const primaryIps = new Map();
 
@@ -498,10 +497,7 @@ function hierarchyValidateTypes(subnets) {
                 if (!((subnet.purpose==='VPN'||['none','unknown'].includes(subnet.gatewayState))&&!subnet.gateway)&&(!isValidIpv4(subnet.gateway) || !ipBelongsToSubnet(subnet.gateway, subnet.cidr))) errors.push(`Invalid gateway for subnet ${subnet.name || subnet.cidr}.`);
                 if(subnet.vlan==null||subnet.vlan==='')return;
                 const vlan = Number(subnet.vlan);
-                const domain = subnet.parentId || '__unassigned__';
-                const vlanKey = JSON.stringify([domain, vlan]);
-                if (!Number.isInteger(vlan) || vlan < 1 || vlan > 4094 || vlanNumbers.has(vlanKey)) errors.push(`Invalid or duplicate VLAN ${subnet.vlan} in this IP Address Block.`);
-                vlanNumbers.add(vlanKey);
+                if (!Number.isInteger(vlan) || vlan < 1 || vlan > 4094) errors.push('Enter a valid VLAN ID.');
             });
 
             appState.devices.forEach(device => {
@@ -1493,6 +1489,13 @@ function hierarchyValidateTypes(subnets) {
                     return {deviceId:d.id,revision:d.revision,action:'reassign',rackId:shelf?.rackId||'',shelfId:shelf?.id||''};});
                 form.inventoryWritePending=true;
                 try{
+                    // Review every move before sending any of the choices to the server.
+                    for(const choice of choices){
+                        if(choice.action!=='reassign')continue;
+                        const confirmed=await connections.reviewMove({device:choice.deviceId},review.shelf.rackId,
+                            choice.rackId,event.submitter||form.querySelector('[type="submit"]'));
+                        if(!confirmed||!ownsAction())return;
+                    }
                     const saved=await rackPersistenceBridge.removeShelf(review.shelf,choices,ownsAction,message=>{
                         feedback.textContent=message;feedback.tabIndex=-1;feedback.focus();
                     });
@@ -1709,7 +1712,6 @@ function hierarchyValidateTypes(subnets) {
             String(!document.getElementById('app').classList.contains('collapsed')));
 
         function switchTab(tabId) {
-            document.getElementById('rack-print-frame')?.remove();
             modalOpeningRequest++;
             currentTab = tabId;
             document.querySelectorAll('#sidebar .nav-item[data-tab]').forEach(button => {
@@ -1727,7 +1729,7 @@ function hierarchyValidateTypes(subnets) {
                 'service-desk': 'Service Desk',
                 suppliers: 'Suppliers',
                 purchasing: 'Purchasing',
-                racks: 'Network Racks',
+                racks: 'Network Racks', topology: 'Topology',
 
 
                 audit: 'Audit Trail',
@@ -1863,7 +1865,7 @@ function hierarchyValidateTypes(subnets) {
             const previousStrips=container.dataset.renderedTab===currentTab
                 ? [...container.querySelectorAll('.subnav,.tabs,.audit-tabs,.intelligence-tabs')].map(strip=>strip.scrollLeft) : [];
             const deviceDesign=activeDeviceDetailsTab==='overview'?'devices':activeDeviceDetailsTab==='inventory'?'device-inventory':'device-management';
-            const design = {devices:deviceDesign, audit:'audit-trail', account:'my-account',equipment:'device-inventory',
+            const design = {devices:deviceDesign, topology:'racks', audit:'audit-trail', account:'my-account',equipment:'device-inventory',
                 'service-desk':'service-desk-queue','my-tickets':'service-desk-queue',purchasing:location.hash==='#purchasing/issues'?'suppliers':'purchasing'}[currentTab] || currentTab;
             document.getElementById('interface-page-style').textContent = interfaceStyles.get(design);
             // replace the view once, avoiding an extra DOM teardown.
@@ -1871,6 +1873,7 @@ function hierarchyValidateTypes(subnets) {
             if (currentTab === 'dashboard') html = renderDashboardHTML();
             else if (currentTab === 'ipam') html = renderIpamHTML();
             else if (currentTab === 'devices') html = renderDevicesHTML();
+            else if (currentTab === 'topology') html = '<section class="topology"></section>';
             else if (currentTab === 'racks') html = renderRacksWorkspaceHTML();
             else if (currentTab === 'audit') html = renderAuditHTML();
             else if (currentTab === 'users') html = renderUsersPageHTML();
@@ -1895,6 +1898,7 @@ function hierarchyValidateTypes(subnets) {
             const accountLayer=currentTab==='staff'?container.querySelector(':scope > [data-staff-account-modal]'):null;
             const accountFocus=accountLayer?.contains(document.activeElement)?document.activeElement:null;
             container.innerHTML = html;
+            if(currentTab==='topology')topology.mount(container.querySelector('.topology'),connections.reload);
             mountInventoryViewControls();
             container.querySelector('[data-inventory-view-retry]')?.addEventListener('click',()=>{void enterInventoryViews(true);renderContent();});
             if (departmentLayer) {
@@ -2370,65 +2374,26 @@ function hierarchyValidateTypes(subnets) {
         function printRackElevation(rackId) {
             const rack = appState.racks.find(r=>r.id===rackId);
             if (!rack) { showToast('Rack not found.', 'error'); return; }
-            const safe = value => escapeHtml(String(value ?? ''));
-            const pages=['front','rear'].map(face=>{
+            const faces=['front','rear'].map(face=>{
                 const usage=getOccupiedRackUnits(rack,face);
-                const slots=Array.from({length:Number(rack.heightU)},(_,i)=>Number(rack.heightU)-i).map(u=>{
+                const rows=Array.from({length:Number(rack.heightU)},(_,i)=>Number(rack.heightU)-i).map(u=>{
                     const d=appState.devices.find(d=>isCentralRackDevice(d)&&d.rackId===rack.id&&(d.face||'front')===face&&Number(d.rackUStart)<=u&&Number(d.rackUEnd||d.rackUStart)>=u);
                     const a=(appState.rackAccessories||[]).find(a=>a.rackId===rack.id&&a.face===face&&!['pdu_vertical','cable_vertical'].includes(a.type)&&Number(a.startU)<=u&&Number(a.startU)+Number(a.heightU)-1>=u);
                     const item=d||a;
                     const name=d?.name||a?.name||'';
                     const cls=d?'device':a?'accessory':'empty';
                     const first=d?u===Number(d.rackUEnd||d.rackUStart):a?u===Number(a.startU)+Number(a.heightU)-1:false;
-                    return renderInterfaceTemplate("racks/slots-1",[cls,u,item&&first?safe(name):item?'↳':'']);
-                }).join('');
-                const rails=[...(appState.rackAccessories||[]).filter(a=>a.rackId===rack.id&&a.face===face&&['pdu_vertical','cable_vertical'].includes(a.type)),...verticalPduRailRecords(rack.id,face)].sort((a,b)=>Number(b.startU)-Number(a.startU)).map(a=>renderInterfaceTemplate("racks/rails-1",[safe(a.name||rackAccessoryTypeDefinitions[a.type]?.label||'Vertical accessory'),safe(a.side==='right'?'Right':'Left'),safe(a.startU),safe(Number(a.startU)+Number(a.heightU)-1)])).join('');
-                return renderInterfaceTemplate("racks/print-capacity-page",[face==='front'?'Front':'Rear',usage.occupied,usage.available,usage.percent,slots,rails?renderInterfaceTemplate("racks/print-equipment-list",[rails]):'<p>None fitted</p>']);
-            }).join('');
-            const html = renderInterfaceTemplate("racks/print-rack-elevation-1",[safe(rack.name),safe(rack.name),safe(rack.location||''),safe(rack.heightU),safe(new Date().toLocaleString('en-GB')),pages]);
-            // Keep normal printing until the same-tab trial passes browser acceptance.
-            if (new URLSearchParams(window.location.search).get('rack-print') === 'same-tab') {
-                printRackElevationInFrame(html);
-                return;
-            }
-            const w=window.open('','_blank');
-            if (!w) { showToast('Allow pop-ups to print the rack elevation.', 'error'); return; }
-            w.document.open();
-            w.document.write(html);
-            w.document.close();
-            w.focus();
-            // User initiates the browser print/PDF flow explicitly via the toolbar.
-            w.print();
-        }
-
-        function printRackElevationInFrame(html) {
-            document.getElementById('rack-print-frame')?.remove();
-            const frame = document.createElement('iframe');
-            const previousFocus = document.activeElement;
-            const position = {left: window.scrollX, top: window.scrollY};
-            frame.id = 'rack-print-frame';
-            frame.title = 'Rack Elevation Print / PDF';
-            frame.tabIndex = -1;
-            frame.setAttribute('aria-hidden', 'true');
-            frame.style.cssText = 'position:fixed;left:-20000px;top:0;width:800px;height:1100px;border:0;pointer-events:none';
-            frame.onload = async () => {
-                try {
-                    await frame.contentDocument.fonts.ready;
-                    frame.contentWindow.addEventListener('afterprint', () => {
-                        previousFocus?.focus({preventScroll: true});
-                        window.scrollTo(position);
-                    }, {once: true});
-                    frame.contentWindow.focus();
-                    frame.contentWindow.print();
-                } catch (error) {
-                    showToast('Could not open printing here. Open Caffoot Lite using your usual address, go to Network Racks and choose Print / PDF again.', 'error');
-                }
-            };
-            frame.srcdoc = html;
-            // Keep the document after printing: browsers differ in when afterprint fires.
-            // The next trial or navigation removes it without interrupting PDF saving.
-            // The application shell is hidden in print media; keep this document outside it.
-            document.body.append(frame);
+                    return {unit:u,kind:cls,name:first?name:item?'↳':''};
+                });
+                const rails=[...appState.rackAccessories.filter(a=>a.rackId===rack.id&&a.face===face&&
+                    ['pdu_vertical','cable_vertical'].includes(a.type)),...verticalPduRailRecords(rack.id,face)]
+                    .sort((a,b)=>Number(b.startU)-Number(a.startU))
+                    .map(a=>({name:a.name||rackAccessoryTypeDefinitions[a.type]?.label||'Vertical Accessory',
+                        side:a.side==='right'?'Right':'Left',start:a.startU,end:Number(a.startU)+Number(a.heightU)-1}));
+                return {...usage,face:face==='front'?'Front':'Rear',rows,rails};
+            });
+            window.caffootTopologyExports.downloadRack({name:rack.name,location:rack.location,height:rack.heightU,
+                exportedAt:new Date().toLocaleString('en-GB'),faces},rack.name+' Elevations');
         }
 
         // Render the selected Rack Overview, Inventory or Accessories view.
@@ -2588,7 +2553,7 @@ function hierarchyValidateTypes(subnets) {
                 }
             }
 
-            return renderInterfaceTemplate("racks/render-racks-html-11",[escapeHtml(currentRack.name),escapeHtml(currentRack.location||'Not Recorded'),escapeHtml(currentRack.heightU),escapeHtml(currentRack.type||'Not Recorded'),escapeHtml(formatRackDimension(currentRack.widthMm ?? currentRack.width)),escapeHtml(formatRackDimension(currentRack.depthMm ?? currentRack.depth)),appState.racks.map(r=>`<option value="${escapeHtml(r.id)}" ${r.id===currentRack.id?'selected':''}>${escapeHtml(r.name)}</option>`).join(''),escapeHtml(currentRack.id),[['view','Rack View','i-rack'],['equipment','Equipment','i-box'],['settings','Rack Settings','i-settings']].map(([key,label,icon])=>`<button type="button" role="tab" data-action="select-rack-tab" data-tab="${key}" aria-selected="${activeRackTab===key}" tabindex="${activeRackTab===key?0:-1}" class="section-tab-control ${activeRackTab===key?'active':''}">${renderSectionTabIcon(icon)}${label}</button>`).join(''),activeRackTab==='view'?'':'hidden',activeRackFace==='rear'?'rear':'',escapeHtml(currentRack.name),activeRackFace==='front'?'Front':'Rear',faceDevices.length,faceAccessories.length,getOccupiedRackUnits(currentRack,activeRackFace).percent,activeRackFace==='front',activeRackFace==='front'?'active':'',activeRackFace==='rear',activeRackFace==='rear'?'active':'','false',activeRackFace.toUpperCase(),renderRackVerticalAccessoryRail(currentRack,verticalAccessories,"left"),rackSlotsHtml,renderRackVerticalAccessoryRail(currentRack,verticalAccessories,"right"),activeRackFace,activeRackFace,escapeHtml(currentRack.location || 'Not Recorded'),escapeHtml(currentRack.heightU),['front','rear'].map(face=>{const used=getOccupiedRackUnits(currentRack,face);return renderInterfaceTemplate("racks/render-racks-html-2",[face==='front'?'Front':'Rear',used.occupied,used.available,face==='rear'?'rear':'',used.percent]);}).join(''),[['Location',currentRack.location||'Not Recorded'],['Physical Rack Height',currentRack.heightU+'U'],['Front Mounted Devices',rackDevices.filter(d=>(d.face||'front')==='front').length],['Rear Mounted Devices',rackDevices.filter(d=>(d.face||'front')==='rear').length],['Selected Face Occupancy',getOccupiedRackUnits(currentRack,activeRackFace).occupied+'U / '+currentRack.heightU+'U']].map(([k,v])=>renderInterfaceTemplate("racks/render-racks-html-3",[escapeHtml(k),escapeHtml(String(v))])).join(''),escapeHtml(currentRack.id),activeRackFace,[1,2,3,4].map(n=>`<button type="button" class="${rackAccessoryPlacementHeightU===n?'active':''}" data-action="select-rack-accessory-height" data-height="${n}">${n}U</button>`).join(''),(()=>{const positions=findAvailableRackUnitRanges(currentRack,activeRackFace,rackAccessoryPlacementHeightU);return renderInterfaceTemplate("racks/render-racks-html-5",[positions.length?renderInterfaceTemplate("racks/render-racks-html-4",[formatInventoryCount(positions.length, 'possible position'),positions[0],rackAccessoryPlacementHeightU>1?'–U'+(positions[0]+rackAccessoryPlacementHeightU-1):'']):'No contiguous space for this height on the selected face.',positions[0]??'',positions.length?'':'disabled']);})(),activeRackFace==='front'?'Rear':'Front',rackDevices.filter(d=>(d.face||'front')!==activeRackFace).map(d=>renderInterfaceTemplate("racks/render-racks-html-6",[escapeHtml(d.name),escapeHtml(String(d.rackUStart)),escapeHtml(d.primaryIp||'No IP'),escapeHtml(d.face||'front'),escapeHtml(String(d.rackUStart))])).join('')||'<p class="rack-note">No devices mounted on the opposite face.</p>',activeRackTab==='equipment'?'':'hidden',(()=>{const ds=[...faceDevices].sort((a,b)=>Number(b.rackUStart)-Number(a.rackUStart));const acc=[...faceAccessories,...verticalAccessories];return renderInterfaceTemplate("racks/render-racks-html-9",[activeRackFace==='front'?'Front':'Rear',formatInventoryCount(ds.length, 'device'),rackDevices.length,activeRackFace==='front',activeRackFace==='front'?'active':'',activeRackFace==='rear',activeRackFace==='rear'?'active':'',acc.length,acc.map(a=>renderInterfaceTemplate("racks/render-racks-html-7",[escapeHtml(a.name||rackAccessoryTypeDefinitions[a.type]?.label||'Accessory'),rackAccessoryTypeDefinitions[a.type]?.vertical?(activeRackFace==='front'?'Front':'Rear')+' '+(a.side==='right'?'Right':'Left')+' 0U rail':(activeRackFace==='front'?'Front':'Rear')+' · U'+a.startU+'–'+(Number(a.startU)+Number(a.heightU)-1),escapeHtml(rackAccessoryTypeDefinitions[a.type]?.label||'Accessory'),escapeHtml(a.id)])).join('')||'<tr><td colspan="4">No accessories on this face.</td></tr>',ds.map(d=>renderInterfaceTemplate("racks/render-racks-html-8",[escapeHtml(d.name+(isVerticalPduDevice(d)?' · Vertical PDU Device (0U)':'')),activeRackFace==='front'?'Front':'Rear',escapeHtml(String(d.rackUStart)),Number(d.rackUEnd)>Number(d.rackUStart)?'–U'+escapeHtml(String(d.rackUEnd)):'',escapeHtml(d.primaryIp||'—'),activeRackFace,escapeHtml(String(d.rackUStart))])).join('')||'<tr><td colspan="5">No devices mounted on this face.</td></tr>']);})(),activeRackTab==='settings'?'':'hidden',[['Rack Name',currentRack.name],['Location',currentRack.location||'Not Recorded'],['Rack Type',currentRack.type||'Not Recorded'],['Height',currentRack.heightU+'U'],['Width',formatRackDimension(currentRack.widthMm ?? currentRack.width)],['Depth',formatRackDimension(currentRack.depthMm ?? currentRack.depth)],['Mounted Devices',rackDevices.length],['Accessories',rackAccessories.length]].map(([name,value])=>renderInterfaceTemplate("racks/render-racks-html-10",[escapeHtml(name),escapeHtml(String(value))])).join(''),escapeHtml(currentRack.id),escapeHtml(currentRack.id),escapeHtml(currentRack.id)]);
+            return renderInterfaceTemplate("racks/render-racks-html-11",[escapeHtml(currentRack.name),escapeHtml(currentRack.location||'Not Recorded'),escapeHtml(currentRack.heightU),escapeHtml(currentRack.type||'Not Recorded'),escapeHtml(formatRackDimension(currentRack.widthMm ?? currentRack.width)),escapeHtml(formatRackDimension(currentRack.depthMm ?? currentRack.depth)),appState.racks.map(r=>`<option value="${escapeHtml(r.id)}" ${r.id===currentRack.id?'selected':''}>${escapeHtml(r.name)}</option>`).join(''),escapeHtml(currentRack.id),[['view','Rack View','i-rack'],['equipment','Equipment','i-box'],['settings','Rack Settings','i-settings']].map(([key,label,icon])=>`<button type="button" role="tab" data-action="select-rack-tab" data-tab="${key}" aria-selected="${activeRackTab===key}" tabindex="${activeRackTab===key?0:-1}" class="section-tab-control ${activeRackTab===key?'active':''}">${renderSectionTabIcon(icon)}${label}</button>`).join(''),activeRackTab==='view'?'':'hidden',activeRackFace==='rear'?'rear':'',escapeHtml(currentRack.name),activeRackFace==='front'?'Front':'Rear',formatInventoryCount(faceDevices.length,'device'),formatInventoryCount(faceAccessories.length,'horizontal accessory','horizontal accessories'),getOccupiedRackUnits(currentRack,activeRackFace).percent,activeRackFace==='front',activeRackFace==='front'?'active':'',activeRackFace==='rear',activeRackFace==='rear'?'active':'','false',activeRackFace.toUpperCase(),renderRackVerticalAccessoryRail(currentRack,verticalAccessories,"left"),rackSlotsHtml,renderRackVerticalAccessoryRail(currentRack,verticalAccessories,"right"),activeRackFace,activeRackFace,escapeHtml(currentRack.location || 'Not Recorded'),escapeHtml(currentRack.heightU),['front','rear'].map(face=>{const used=getOccupiedRackUnits(currentRack,face);return renderInterfaceTemplate("racks/render-racks-html-2",[face==='front'?'Front':'Rear',used.occupied,used.available,face==='rear'?'rear':'',used.percent]);}).join(''),[['Location',currentRack.location||'Not Recorded'],['Physical Rack Height',currentRack.heightU+'U'],['Front Mounted Devices',rackDevices.filter(d=>(d.face||'front')==='front').length],['Rear Mounted Devices',rackDevices.filter(d=>(d.face||'front')==='rear').length],['Selected Face Occupancy',getOccupiedRackUnits(currentRack,activeRackFace).occupied+'U / '+currentRack.heightU+'U']].map(([k,v])=>renderInterfaceTemplate("racks/render-racks-html-3",[escapeHtml(k),escapeHtml(String(v))])).join(''),escapeHtml(currentRack.id),activeRackFace,[1,2,3,4].map(n=>`<button type="button" class="${rackAccessoryPlacementHeightU===n?'active':''}" data-action="select-rack-accessory-height" data-height="${n}">${n}U</button>`).join(''),(()=>{const positions=findAvailableRackUnitRanges(currentRack,activeRackFace,rackAccessoryPlacementHeightU);return renderInterfaceTemplate("racks/render-racks-html-5",[positions.length?renderInterfaceTemplate("racks/render-racks-html-4",[formatInventoryCount(positions.length, 'possible position'),positions[0],rackAccessoryPlacementHeightU>1?'–U'+(positions[0]+rackAccessoryPlacementHeightU-1):'']):'No contiguous space for this height on the selected face.',positions[0]??'',positions.length?'':'disabled']);})(),activeRackFace==='front'?'Rear':'Front',rackDevices.filter(d=>(d.face||'front')!==activeRackFace).map(d=>renderInterfaceTemplate("racks/render-racks-html-6",[escapeHtml(d.name),escapeHtml(String(d.rackUStart)),escapeHtml(d.primaryIp||'No IP'),escapeHtml(d.face||'front'),escapeHtml(String(d.rackUStart))])).join('')||'<p class="rack-note">No devices mounted on the opposite face.</p>',activeRackTab==='equipment'?'':'hidden',(()=>{const ds=[...faceDevices].sort((a,b)=>Number(b.rackUStart)-Number(a.rackUStart));const acc=[...faceAccessories,...verticalAccessories];return renderInterfaceTemplate("racks/render-racks-html-9",[activeRackFace==='front'?'Front':'Rear',formatInventoryCount(ds.length, 'device'),rackDevices.length,activeRackFace==='front',activeRackFace==='front'?'active':'',activeRackFace==='rear',activeRackFace==='rear'?'active':'',acc.length,acc.map(a=>renderInterfaceTemplate("racks/render-racks-html-7",[escapeHtml(a.name||rackAccessoryTypeDefinitions[a.type]?.label||'Accessory'),rackAccessoryTypeDefinitions[a.type]?.vertical?(activeRackFace==='front'?'Front':'Rear')+' '+(a.side==='right'?'Right':'Left')+' 0U rail':(activeRackFace==='front'?'Front':'Rear')+' · U'+a.startU+'–'+(Number(a.startU)+Number(a.heightU)-1),escapeHtml(rackAccessoryTypeDefinitions[a.type]?.label||'Accessory'),escapeHtml(a.id)])).join('')||'<tr><td colspan="4">No accessories on this face.</td></tr>',ds.map(d=>renderInterfaceTemplate("racks/render-racks-html-8",[escapeHtml(d.name+(isVerticalPduDevice(d)?' · Vertical PDU Device (0U)':'')),activeRackFace==='front'?'Front':'Rear',escapeHtml(String(d.rackUStart)),Number(d.rackUEnd)>Number(d.rackUStart)?'–U'+escapeHtml(String(d.rackUEnd)):'',escapeHtml(d.primaryIp||'—'),activeRackFace,escapeHtml(String(d.rackUStart))])).join('')||'<tr><td colspan="5">No devices mounted on this face.</td></tr>']);})(),activeRackTab==='settings'?'':'hidden',[['Rack Name',currentRack.name],['Location',currentRack.location||'Not Recorded'],['Rack Type',currentRack.type||'Not Recorded'],['Height',currentRack.heightU+'U'],['Width',formatRackDimension(currentRack.widthMm ?? currentRack.width)],['Depth',formatRackDimension(currentRack.depthMm ?? currentRack.depth)],['Mounted Devices',rackDevices.length],['Accessories',rackAccessories.length]].map(([name,value])=>renderInterfaceTemplate("racks/render-racks-html-10",[escapeHtml(name),escapeHtml(String(value))])).join(''),escapeHtml(currentRack.id),escapeHtml(currentRack.id),escapeHtml(currentRack.id)]);
         }
 
         // --- DEVICES VIEW (With Manage Type & Location Buttons) ---
@@ -3706,7 +3671,7 @@ function hierarchyValidateTypes(subnets) {
             const actions=renderInterfaceTemplate("device-management/actions-7",[]);
             openCatalogueModal(`Manage ${label}`,
               `${all.length} configured · ${isType?'Changes update the existing saved device inventory.':'Shared by Devices and Network Racks.'}`,
-              fields,actions,
+              fields+(isType?'':connections.button('sockets','Manage Sockets')),actions,
               isType?'Built-in Device Types cannot be renamed or deleted. Archive hides a type from new selections. Deleting a manually added type requires confirmation and changes affected Devices to Unknown.':'Unknown is protected. Locations used by Devices or Racks cannot be deleted.');
         }
         function openManageTypesModal(){openDeviceCatalogueManager('type');}
@@ -3937,20 +3902,14 @@ function hierarchyValidateTypes(subnets) {
                         '<button class="btn btn-outline" type="button" data-action="ipam-open-network-addresses" data-id="'+escapeHtml(n.id)+'">Browse IP Addresses</button>'+
                         '<button class="btn btn-outline" type="button" data-action="edit-subnet" data-id="'+escapeHtml(n.id)+'">Edit Subnet</button></div></div>';
                 }).join('');
-                // Keep legacy VLANs inspectable if they have no unambiguous
-                // linked network, as the existing page already allowed.
-                const unmatched=group.vlans.filter(v=>group.list.filter(n=>Number(n.vlan)===Number(v.vlanId)).length!==1)
-                    .map(v=>'<div class="ipam-subnet-row"><div><strong>'+escapeHtml(v.name||'VLAN')+'</strong> '+
-                        '<span class="ipam-mini-badge">VLAN '+escapeHtml(v.vlanId??'—')+'</span>'+
-                        '<p>Review linked subnet and VLAN ownership</p></div>'+
-                        '<div class="ipam-subnet-row-actions"><button class="btn btn-outline" type="button" data-action="open-subnet-by-vlan" data-id="'+escapeHtml(v.id)+'">Edit VLAN &amp; Subnet</button></div></div>').join('');
+                const unmatched=connections.vlanRows(group.vlans);
                 return '<details class="ipam-block-group" data-ipam-hierarchy-block="'+escapeHtml(group.id||'__unassigned__')+'" open>'+
                     '<summary class="ipam-block-head"><span><strong>'+escapeHtml(group.name)+'</strong>'+
                     '<small>'+(group.cidr?escapeHtml(group.cidr)+' · ':'')+group.list.length+' network'+(group.list.length===1?'':'s')+'</small></span>'+
                     '<span class="ipam-mini-badge">Click to expand / collapse</span></summary>'+
                     '<div class="ipam-block-body">'+editBlock+(networkRows+unmatched||'<p class="ipam-empty">No networks in this group. Use Edit Subnet to assign an existing network deliberately.</p>')+'</div></details>';
             }).join('');
-            return renderInterfaceTemplate("ipam/render-ipam-manage-1",[escapeHtml(activeNetwork?.id||''),!activeNetwork?'disabled':'',ipamManageBlockFilter===null?'ipam-hidden':'',ipamManageBlockFilter!==null?'Showing '+escapeHtml(displayed[0]?.name||'selected IP Address Block')+' only. <button type="button" class="btn btn-outline" data-action="ipam-show-all-blocks">Show All IP Address Blocks</button>':'',managedGroups||'<p class="ipam-empty">No matching IP Address Blocks or networks.</p>',needsUpdate||hasIssues?'Review required':'No action required',needsUpdate?scoped+(scoped===1?' VLAN record can be linked to its identified IP Address Block.':' VLAN records can be linked to their identified IP Address Block.'):'VLAN ownership is up to date. No action required.',unassigned,hasIssues?'<p class="ipam-warning">VLANs With Multiple Matching Subnets: '+ambiguous+'; VLANs Without A Matching Subnet: '+orphaned+'. Review these records before updating ownership.</p>':'',needsUpdate&&!hasIssues?'<button type="button" class="btn btn-primary" data-action="reconcile-legacy-vlans">Update VLAN Ownership ('+scoped+')</button>':'']).replace('data-view="groups"','data-view="groups" aria-pressed="'+(ipamOrganisationView==='groups')+'"').replace('data-view="blocks"','data-view="blocks" aria-pressed="'+(ipamOrganisationView==='blocks')+'"').replace('>Network Groups</button>','>'+(ipamOrganisationView==='groups'?'✓ ':'')+'Network Groups</button>').replace('>IP Address Blocks</button>','>'+(ipamOrganisationView==='blocks'?'✓ ':'')+'IP Address Blocks</button>');
+            return renderInterfaceTemplate("ipam/render-ipam-manage-1",[escapeHtml(activeNetwork?.id||''),!activeNetwork?'disabled':'',ipamManageBlockFilter===null?'ipam-hidden':'',ipamManageBlockFilter!==null?'Showing '+escapeHtml(displayed[0]?.name||'selected IP Address Block')+' only. <button type="button" class="btn btn-outline" data-action="ipam-show-all-blocks">Show All IP Address Blocks</button>':'',(managedGroups||'<p class="ipam-empty">No matching IP Address Blocks or networks.</p>')+(ipamOrganisationView==='groups'?connections.vlanRows(vlans):''),needsUpdate||hasIssues?'Review required':'No action required',needsUpdate?scoped+(scoped===1?' VLAN record can be linked to its identified IP Address Block.':' VLAN records can be linked to their identified IP Address Block.'):'VLAN ownership is up to date. No action required.',unassigned,hasIssues?'<p class="ipam-warning">VLANs With Multiple Matching Subnets: '+ambiguous+'; VLANs Without A Matching Subnet: '+orphaned+'. Review these records before updating ownership.</p>':'',needsUpdate&&!hasIssues?'<button type="button" class="btn btn-primary" data-action="reconcile-legacy-vlans">Update VLAN Ownership ('+scoped+')</button>':'',connections.edits.IPAM?connections.button('vlan:','Add VLAN'):'']).replace('data-view="groups"','data-view="groups" aria-pressed="'+(ipamOrganisationView==='groups')+'"').replace('data-view="blocks"','data-view="blocks" aria-pressed="'+(ipamOrganisationView==='blocks')+'"').replace('>Network Groups</button>','>'+(ipamOrganisationView==='groups'?'✓ ':'')+'Network Groups</button>').replace('>IP Address Blocks</button>','>'+(ipamOrganisationView==='blocks'?'✓ ':'')+'IP Address Blocks</button>');
         }
 
         function openNetworkGroupModal(identifier=null) {
@@ -4574,6 +4533,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
     document.getElementById('sub-gateway-state').value=subnet?effectiveGatewayState(subnet):'';
     document.getElementById('sub-network-group').innerHTML=networkGroupOptions(subnet?.networkGroupId);
     document.getElementById('sub-optional-details').open=!!(subnet&&(subnetHasVlan(subnet)||subnet.parentId||subnet.networkGroupId||subnet.dhcpPool||subnet.description));
+    connections.subnetChoices(form);
     subnetFormReviews.set(form, structuredClone({subnets: subnet ? [subnet] : [], vlans: appState.vlans}));
     installSubnetServiceEditor(form, subnet);
     // Editing the proposed subnet invalidates its confirmation, not the saved pool.
@@ -4806,18 +4766,6 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                     formReview.gatewayReviews[proposedSubnet.id]={gateway:existingSubnet.gateway,confirmed:true};
                 }
             }
-            const otherSubnetWithVlan = vlanIdVal===null?null:appState.subnets.find(s => (!s.kind || s.kind === 'network') && Number(s.vlan) === vlanIdVal && (s.parentId || '__unassigned__') === (parentId || '__unassigned__') && s.id !== subnetId);
-            if (otherSubnetWithVlan) {
-                showSubnetFormError(`VLAN ${vlanIdVal} is already used by ${otherSubnetWithVlan.name}.`,'sub-vlan');
-                return;
-            }
-
-            const otherVlan = vlanIdVal===null?null:appState.vlans.find(v => Number(v.vlanId) === vlanIdVal && (v.parentId || '__unassigned__') === (parentId || '__unassigned__'));
-            if (otherVlan && otherVlan.name !== name && !appState.subnets.some(s => Number(s.vlan) === vlanIdVal && (s.parentId || '__unassigned__') === (parentId || '__unassigned__') && s.id === subnetId)) {
-                showSubnetFormError(`VLAN ${vlanIdVal} already exists with the name ${otherVlan.name}.`,'sub-vlan');
-                return;
-            }
-
             // preserve an unchanged gateway owned by one eligible network device.
             // Do not release or reassign an existing IPAM record during subnet edits.
             const existingGatewaySubnet = subnetId ? appState.subnets.find(s => s.id === subnetId) : null;
@@ -4841,8 +4789,6 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                     showSubnetFormError('Subnet no longer exists.');
                     return;
                 }
-                const previousVlanId = Number(sub.vlan);
-                const previousParentId = sub.parentId || '__unassigned__';
                 if (sub.cidr !== cidr) {
                     const dependentDevices = appState.devices.filter(d => {
                         const rows = recordedNetwork(d.id).networkInterfaces;
@@ -4866,10 +4812,6 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 if(dhcpPool)sub.dhcpPool=dhcpPool;else delete sub.dhcpPool;
                 if (parentId) sub.parentId = parentId;
                 else if(sub.parentId)delete sub.parentId;
-                if (Number.isInteger(previousVlanId)&&previousVlanId>=1&&(previousVlanId !== vlanIdVal || previousParentId !== (parentId || '__unassigned__')) &&
-                    !appState.subnets.some(item => item.id !== sub.id && Number(item.vlan) === previousVlanId && (item.parentId || '__unassigned__') === previousParentId)) {
-                    appState.vlans = appState.vlans.filter(v => !(Number(v.vlanId) === previousVlanId && (v.parentId || '__unassigned__') === previousParentId));
-                }
             } else {
                 const newSub = proposedSubnet;
                 appState.subnets.push(newSub);
@@ -4877,10 +4819,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
 
             if(vlanIdVal!==null){
             let existingVlan = appState.vlans.find(v => Number(v.vlanId) === vlanIdVal && (v.parentId || '__unassigned__') === (parentId || '__unassigned__'));
-            if (existingVlan) {
-                existingVlan.name = name;
-                existingVlan.description = description;
-            } else {
+            if (!existingVlan) {
                 appState.vlans.push({
                     id: 'vlan_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9),
                     vlanId: vlanIdVal,
@@ -5185,7 +5124,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             return draft.rows.map(row=>({id:row.id,kind:'network',cidr:row.cidr,name:row.name.trim(),purpose:row.purpose,description:row.description,gatewayState:row.gatewayState,...(draft.group?{networkGroupId:draft.group}:{}),...(draft.parent?{parentId:draft.parent.id}:{}),...(row.vlan.trim()?{vlan:Number(row.vlan)}:{}),...(row.gatewayState==='configured'&&row.gateway.trim()?{gateway:row.gateway.trim()}:{})}));
         }
         function getSubnetBatchIssues(records) {
-            const issues=[],draft=subnetBatchDraft,vlans=new Set(appState.subnets.filter(subnetHasVlan).map(s=>JSON.stringify([s.parentId||'',Number(s.vlan)])));
+            const issues=[],draft=subnetBatchDraft;
             records.forEach((record,index)=>{
                 const add=(field,message)=>issues.push({index,field,message});
                 if(!record.name)add('name','Enter a subnet name.');
@@ -5195,12 +5134,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 if(pool&&range&&(range.start<pool.start||range.end>pool.end))add('cidr','This subnet is outside the selected quick-fill range.');
                 if(!['LAN','Management','VPN'].includes(record.purpose))add('purpose','Select LAN, Management or VPN.');
                 if(subnetHasVlan(record)){
-                    const key=JSON.stringify([record.parentId||'',record.vlan]);
                     if(!Number.isInteger(record.vlan)||record.vlan<1||record.vlan>4094)add('vlan','VLAN must be an integer from 1 to 4094.');
-                    else if(vlans.has(key))add('vlan','This VLAN is already used in this Address Block.');
-                    vlans.add(key);
-                    const catalogue=appState.vlans.find(v=>Number(v.vlanId)===record.vlan&&(v.parentId||'')===(record.parentId||''));
-                    if(catalogue&&catalogue.name!==record.name)add('vlan','This VLAN already has another catalogue name.');
                 }
                 if(!['configured','none','unknown'].includes(record.gatewayState))add('gatewayState','Select Gateway Configured, No Gateway or Not Yet Known.');
                 if(record.gatewayState==='configured'){
@@ -5256,8 +5190,8 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             };
             rows.forEach((_,index)=>updateGateway(index));
             const capture=event=>{
-                // Disabled controls can blur as a submitted optimistic batch is
-                // awaiting its reply; do not validate that batch against itself.
+                // Disabling a field during a save can make it lose focus.
+                // Wait for the reply so we do not check the same subnets twice.
                 if(form.dataset.saving==='true')return;
                 const key=event.target.dataset.subnetField,index=Number(event.target.closest('[data-subnet-row]')?.dataset.subnetRow);
                 if(!key||!rows[index])return;
@@ -5381,18 +5315,9 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 return;
             }
             if (isNetwork && linked.length === 0 && appState.vlans.some(v =>
-                Number(v.vlanId) === Number(subnet.vlan) && !v.parentId
+                Number(v.vlanId) === Number(subnet.vlan) && !v.parentId && !connections.saved.definitions.includes(v.id)
             )) {
                 showToast('Legacy VLAN ownership is unresolved. Reconcile VLAN ownership before deleting.', 'error');
-                return;
-            }
-            const otherUsers = linked.length ? appState.subnets.filter(x =>
-                x.id !== subId && (!x.kind || x.kind === 'network') &&
-                Number(x.vlan) === Number(subnet.vlan) &&
-                (x.parentId || '__unassigned__') === domain
-            ) : [];
-            if (otherUsers.length) {
-                showToast('This VLAN is shared by another subnet in the same block. Reassign it before deleting.', 'error');
                 return;
             }
             const block = appState.subnets.find(x => x.id === subnet.parentId);
@@ -5480,8 +5405,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             const isNetwork = !subnet.kind || subnet.kind === 'network';
             const domain = subnet.parentId || '__unassigned__';
             const linked = isNetwork&&subnetHasVlan(subnet) ? appState.vlans.filter(v => Number(v.vlanId) === Number(subnet.vlan) && (v.parentId || '__unassigned__') === domain) : [];
-            if (linked.length > 1 || (isNetwork && linked.length === 0 && appState.vlans.some(v => Number(v.vlanId) === Number(subnet.vlan) && !v.parentId)) ||
-                appState.subnets.some(s => subnetHasVlan(subnet)&&s.id !== subId && (!s.kind || s.kind === 'network') && Number(s.vlan) === Number(subnet.vlan) && (s.parentId || '__unassigned__') === domain)) {
+            if (linked.length > 1 || (isNetwork && linked.length === 0 && appState.vlans.some(v => Number(v.vlanId) === Number(subnet.vlan) && !v.parentId && !connections.saved.definitions.includes(v.id)))) {
                 showToast('The VLAN assignment changed. Nothing was deleted. Review the subnet again.', 'error');
                 return;
             }
@@ -5509,7 +5433,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                 showToast('Delete or reassign the linked subnet before deleting this VLAN.', 'error');
                 return;
             }
-            if (confirm('Delete this VLAN?')) {
+            if (confirm('Delete this VLAN? Ports using it as their main VLAN will lose all VLAN assignments. Other ports will lose only this tagged VLAN.')) {
                 const before = JSON.stringify(appState),ownsAction=captureModalOpening();
                 appState.vlans = appState.vlans.filter(v => v.id !== vId);
                 if (!ipamPersistenceBridge || !await ipamPersistenceBridge.saveSubnet(before, 'VLAN deleted.', undefined, {reportInForm:false,ownsAction})) {
@@ -5939,6 +5863,8 @@ function openIpModal(ip) {
             const removeConfirm = document.getElementById('remove-confirm');
             const auditDetail = document.getElementById('audit-detail-layer');
             const auditDialog = auditDetail && !auditDetail.hidden ? auditDetail : null;
+            // A prompt can replace its focused field. Let Escape close that prompt first.
+            if(container?.querySelector('.device-port-prompt[open]'))return;
             if ((!container || container.classList.contains('hidden')) && !(event.key === 'Tab' && (removeConfirm || auditDialog))) return;
             if (event.key === 'Escape') {
                 event.preventDefault();
@@ -6840,6 +6766,12 @@ function openIpModal(ip) {
             return descriptor;
         }
 
+        function savedEquipmentDescriptor(device) {
+            const network=recordedNetwork(device.id);
+            return withPortFace(equipmentDescriptor(device.type,isRecordedVirtualMachine(device),key=>device[key],
+                key=>device.typeDetails?.[key]??device[key],!!network.portGroups?.length),network.portInventory);
+        }
+
         function draftEquipmentDescriptor(form) {
             const ids={mountType:'mount-type',rackUHeight:'rack-height',face:'rack-face',pduMountingOrientation:'pdu-orientation'};
             const readValue=key=>form.querySelector('#dev-'+(ids[key]||key))?.value;
@@ -6938,11 +6870,10 @@ function openIpModal(ip) {
                 ?.insertAdjacentHTML('afterbegin', section('Needs Attention', 'fa-list-check', documentation, true,
                     'Review these documentation gaps. Optional details remain optional.', true));
             document.querySelector('#device-details-panel-network')
-                ?.insertAdjacentHTML('beforeend',networkInterfaceDetails(d));
+                ?.insertAdjacentHTML('beforeend',networkInterfaceDetails(d)+connections.details({device:d.id}));
             document.querySelector('#device-details-panel-hardware')?.insertAdjacentHTML('beforeend',devicePortGroupDetails(d));
             window.caffootEquipmentPreview.install(document.querySelector('.device-details-dialog'),()=>
-                withPortFace(equipmentDescriptor(d.type,d.isVirtual||d.type==='Server - Virtual',key=>d[key],
-                    key=>deviceDetails[key]??d[key],!!recordedNetwork(d.id).portGroups?.length),recordedNetwork(d.id).portInventory));
+                savedEquipmentDescriptor(d));
             const facts=!isRecordedVirtualMachine(d)&&exactDeviceModel(d.type,d.manufacturer,d.model);
             if(facts)document.querySelector('#device-details-panel-hardware')?.prepend(
                 modelEvidence(facts,d.type,key=>key==='height'?d.rackUHeight:deviceDetails[key]??d[key]));
@@ -9307,6 +9238,11 @@ function openIpModal(ip) {
             return hidden;
         }
         function getDetailFieldsForDeviceType(type,virtual=false,values={}) {
+            const fields=profileDetailFields(type,virtual,values);
+            return !virtual&&connections.powerTypes.includes(type)&&!fields.includes('powerInputCount')
+                ? [...fields,'powerInputCount']:fields;
+        }
+        function profileDetailFields(type,virtual,values) {
             const profile=Object.hasOwn(deviceTypeProfiles,type)?deviceTypeProfiles[type]:null;
             const group=type==='IP Camera'?'camera':type==='IP Phone'?'ipPhone':deviceTypeDetailGroups[String(type||'').toLowerCase().trim()];
             const hidden=inactiveDeviceFields(type,values,virtual);
@@ -11709,6 +11645,7 @@ function openIpModal(ip) {
             installNetworkEditor(tabbedDeviceForm, device, draft, isDuplicate ? draft.duplicatedFrom : null);
             installVirtualDriveEditor(tabbedDeviceForm, device, draft, isDuplicate ? draft.duplicatedFrom : null);
             installDeviceDesignationEditor(tabbedDeviceForm,device,draft);
+            connections.install(tabbedDeviceForm,device,isDuplicate?null:draft?.connectionDraft);
             document.getElementById('dev-location')?.addEventListener('change',()=>{tabbedDeviceForm.dataset.locationManuallyOverridden='true';});
             if(draft?.rackId)defaultDeviceLocationFromRack(draft.rackId);
             const deviceTypeSelectElement=document.getElementById('dev-type');
@@ -11949,6 +11886,9 @@ function openIpModal(ip) {
         // A prompt edits only its own draft until the user confirms a valid choice.
         function portPrompt(form,trigger,title,contents,action,submit,validate){
             const dialog=document.createElement('dialog');
+            const connection=trigger.dataset.connect;
+            const card=trigger.closest('.connection-card');
+            const workspace=trigger.closest('#modal-content,#main-content');
             const wan=trigger.closest('[data-network-wan]')?.dataset.networkWan;
             const intf=trigger.closest('[data-network-interface]')?.dataset.networkInterface;
             dialog.className='device-port-prompt';
@@ -11960,7 +11900,7 @@ function openIpModal(ip) {
                 '<div class="device-port-body">'+contents+'<p data-port-feedback hidden tabindex="-1"></p></div>'+
                 '<footer class="device-review-footer">'+editorButton('Cancel','cancel','prompt')+
                 '<button type="button" class="btn btn-primary" data-prompt-edit="apply">'+escapeHtml(action)+'</button></footer>';
-            form.closest('.device-editor-dialog').append(dialog);
+            (form.closest('.device-editor-dialog,#modal-content')||document.getElementById('app')).append(dialog);
             dialog.addEventListener('keydown',event=>{
                 if(['Escape','Tab'].includes(event.key))event.stopPropagation();
             });
@@ -11969,7 +11909,14 @@ function openIpModal(ip) {
                 // Applying a change can replace the original button with the updated interface.
                 let target=trigger;
                 if(!target.isConnected){
-                    if(wan){
+                    if(connection){
+                        const scope=card||workspace;
+                        target=scope?.querySelector('[data-connect="'+CSS.escape(connection)+'"]');
+                        // A connected input loses its button. Continue at the next available action.
+                        if(!target&&card)target=card.querySelector('[data-connect^="power:"], [data-connect="depend"]')||
+                            card.querySelector('[data-connect]');
+                        if(!target&&connection.startsWith('vlan:'))target=scope?.querySelector('[data-connect="vlan:"]');
+                    }else if(wan){
                         const control=trigger.hasAttribute('data-wan-method')?'[data-wan-method]':'[data-field="interfaceId"]';
                         target=form.querySelector('[data-network-wan="'+CSS.escape(wan)+'"] '+control);
                     }else if(intf)target=form.querySelector('[data-network-interface="'+CSS.escape(intf)+'"] [data-port-edit="edit"]');
@@ -12000,8 +11947,18 @@ function openIpModal(ip) {
                     }}],{id:'device-port-field-error',className:'device-editor-field-error'});
                     return;
                 }
-                submit(dialog,task);
-                dialog.close();
+                const result=submit(dialog,task);
+                if(!result?.then){dialog.close();return;}
+                const apply=dialog.querySelector('[data-prompt-edit="apply"]');
+                apply.disabled=true;
+                result.then(()=>dialog.close()).catch(exception=>{
+                    apply.disabled=false;
+                    const message=dialog.querySelector('[data-port-feedback]');
+                    message.hidden=false;
+                    message.textContent=exception.message;
+                    message.setAttribute('role','alert');
+                    message.focus();
+                });
             });
             dialog.showModal();
             dialog.querySelector('input,select,[data-prompt-edit="cancel"]')?.focus();
@@ -12157,7 +12114,10 @@ function openIpModal(ip) {
                     }
                     return updates;
                 }
+                const connectionsEditor=form.connectionPorts?.(numbers);
                 function checkPorts(root,action){
+                    const problem=action!=='reset'&&connectionsEditor?.validate(root);
+                    if(problem)return problem;
                     const updates=changes(root,action);
                     const field=root.querySelector('[data-pick="portType"]');
                     if('portType' in updates&&numbers.some(n=>linked(n)&&
@@ -12168,11 +12128,12 @@ function openIpModal(ip) {
                         return {field,message:'Review the linked interface in Hardware before editing this port.'};
                 }
                 const prompt=portPrompt(form,trigger,'Edit Selected Ports','<p class="device-port-notice">Ports '+numberedList(numbers)+' · '+numbers.length+' selected</p>'+
-                    content+'<p>A blank field keeps mixed values. Reset to remove exceptions. No speed or link is inferred.</p>'+
+                    content+(connectionsEditor?.body||'')+'<p>A blank field keeps mixed values. Reset to remove exceptions. No speed or link is inferred.</p>'+
                     editorButton('Reset Selected Ports','reset','prompt'),'Apply To Draft',(root,action)=>{
                     const updates=changes(root,action);
-                    if(!Object.keys(updates).length)return;
                     function applyChanges(){
+                        if(action!=='reset')connectionsEditor?.apply(root);
+                        if(!Object.keys(updates).length)return;
                         const overrides=(patch.overrides||={}).network||={};
                         for(const n of numbers)Object.assign(overrides[n]||={},updates);
                         render();
@@ -12191,6 +12152,7 @@ function openIpModal(ip) {
                     }
                     applyChanges();
                 },checkPorts);
+                connectionsEditor?.bind(prompt);
                 prompt.addEventListener('click',event=>{
                     const key=event.target.dataset.choice;
                     if(!key)return;
@@ -12250,6 +12212,7 @@ function openIpModal(ip) {
                 return '<div class="device-port-actions"><span>'+escapeHtml(group?
                     (bound?'Ports '+numberedList(list):'Quantity Only'):(n?portText(n,id):'Unmapped'))+'</span>'+
                     (group||!n?editorButton(group?'Use Selected Ports':'Assign Port','map','port'):editorButton('Edit Port','edit','port'))+
+                    (group&&bound&&connections.rights.IPAM?editorButton('VLAN Membership','membership','port'):'')+
                     (!group&&linkedConflict(row,n)?
                         editorButton('Use Port Specification','resolve','port'):'')+
                     (bound?editorButton(group?'Remove Membership':'Unmap Port','unmap','port'):'')+'</div>'+
@@ -12287,6 +12250,7 @@ function openIpModal(ip) {
                         });
                     return;
                 }
+                if(action==='membership'&&group)return edit(members(row.id),trigger);
                 if(action==='edit')return edit([binding(row.id)],trigger);
                 if(group){
                     const numbers=action==='unmap'?[]:selection();
@@ -13258,6 +13222,7 @@ function openIpModal(ip) {
                 activeDeviceTab: form.dataset.activeDeviceTab || 'general',
                 modelDraft:form.modelDraft?.(),
                 networkingDraft: form.networkingDraft?.(),
+                connectionDraft: form.connectionDraft?.(),
                 wanChoices: form.wanChoices?.(),
                 ...form.networkAddressPresentation?.(),
                 virtualDrivesDraft: form.virtualDrivesDraft?.(),
@@ -13850,7 +13815,7 @@ function openIpModal(ip) {
             }
           }
           form.elements.namedItem('password').value='';
-          form.elements.namedItem('password').placeholder=s?.passwordConfigured?'Leave blank to keep the saved password':'Enter SMTP password';
+          form.elements.namedItem('password').placeholder=s?.passwordConfigured?'Enter a new password':'Enter SMTP password';
           const status=root.querySelector('#smtp-config-status');
           if(status)status.textContent=smtpLoading||!smtpLoaded&&!smtpLoadFailed?'Loading…':s?.configured?'Configured':smtpLoaded?'Not Configured':'Unavailable';
           const readError=root.querySelector('#smtp-load-error');
@@ -14332,7 +14297,7 @@ function openIpModal(ip) {
                 portField.style.display=isPatch?'':'none';
                 portSelect.disabled=!isPatch;
                 portSelect.required=isPatch;
-                const isVerticalPdu=typeSelect.value==='pdu_vertical';
+                const isVerticalPdu=['pdu_vertical','pdu_horizontal'].includes(typeSelect.value);
                 outletField.style.display=isVerticalPdu?'':'none';
                 outletInput.disabled=!isVerticalPdu;
                 const h=Number(heightInput.value);
@@ -14371,6 +14336,7 @@ function openIpModal(ip) {
                 refreshAccessoryOptions();
             });
             refreshAccessoryOptions();
+            connections.install(form,existing||{id:''},null,true);
             rememberForm(form);
             form.addEventListener('submit',async event=>{
                 event.preventDefault();
@@ -14379,7 +14345,7 @@ function openIpModal(ip) {
                     'Choose an available Start U before saving this accessory.',startSelect,[faceSelect,heightInput,sideSelect,typeSelect]);
                 const data=new FormData(event.currentTarget);
                 const candidate={id:existing?.id||('acc-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)),rackId,type:rackShelfReturnContext?'shelf':String(data.get('type')),name:String(data.get('name')).trim(),face:String(data.get('face')),startU:Number(data.get('startU')),heightU:Number(data.get('heightU')),side:rackAccessoryTypeDefinitions[String(data.get('type'))]?.vertical?String(data.get('side')):null,portCount:String(data.get('type'))==='patch'?Number(data.get('portCount')):null};
-                if(candidate.type==='pdu_vertical'&&outletInput.value!==''){
+                if(['pdu_vertical','pdu_horizontal'].includes(candidate.type)&&outletInput.value!==''){
                     const count=Number(outletInput.value);
                     if(!Number.isSafeInteger(count)||count<1)return showRackFormFeedback(form,
                         'Enter a positive whole number of power outlets, or leave it blank.',outletInput);
@@ -14399,7 +14365,7 @@ function openIpModal(ip) {
                 controls.forEach(control=>control.disabled=true);
                 let saved,saveError;
                 try {
-                    saved=await rackPersistenceBridge.saveAccessory(candidate.id,candidate,message=>{saveError=message;},reviewedAccessory,before,ownsAction);
+                    saved=await rackPersistenceBridge.saveAccessory(candidate.id,candidate,message=>{saveError=message;},reviewedAccessory,before,ownsAction,form.connectionPayload?.(candidate.id));
                 } finally {
                     delete form.dataset.saving;
                     controls.forEach(control=>control.disabled=false);
@@ -15173,6 +15139,7 @@ function openIpModal(ip) {
                     break;
                 }
                 case 'dashboard-racks-overview': activeRackSection='overview'; isRackDetailOpen=false; switchTab('racks'); break;
+                case 'tab-topology': switchTab('topology'); break;
                 case 'tab-racks': switchTab('racks'); break;
                 case 'toggle-dark-mode': toggleDarkMode(); break;
                 case 'cancel-subnet-modal': returnToDeviceFormFromSubnet(); break;
@@ -15227,6 +15194,7 @@ void (async () => {
   let sessionPermissionsRequest = 0;
   let inventoryPermissionsRequest = 0;
   const sidebar = document.getElementById('sidebar');
+  const topologyAccess = () => sessionIsAdmin || inventorySectionAccess() || permissions['IT Assets'] || permissions['Service Desk'];
   const inventorySectionAccess = () => ['Devices','IPAM','Racks'].some(key=>permissions[key]);
   function addDirectoryAccess(){
     permissions['Staff Members']=!!sessionDirectoryPermissions.staffMembers?.read;
@@ -15320,6 +15288,8 @@ void (async () => {
     advancedInventory = state.batch1 || {};
     staleHoneypotAddresses.clear();
     deviceRevisions = state.deviceRevisions || {};
+    connections.update(state.connections,permissions,editPermissions,deviceRevisions,postInventory,refreshCentralInventory);
+    connections.rackIds=new Map((state.devices||[]).map(row=>[row.id,row.rackId]));
     deviceSuppliers = state.deviceSuppliers || {};
     deviceDocumentationReasons = state.deviceDocumentationReasons || {};
     equipmentLifecycle = state.equipmentLifecycle || null;
@@ -15351,6 +15321,7 @@ void (async () => {
     applyNavigationVisibility();
     sidebar.removeAttribute('data-inventory-permissions-pending');
     void window.caffootServiceDesk.refreshUnread();
+    return true;
   }
   async function postInventory(path, data, openingDevice=false) {
     // Finish obsolete local opening/close cleanup before acquiring another reservation.
@@ -15462,6 +15433,7 @@ void (async () => {
       if(area)button.hidden=!permissions[area];
       if(button.dataset.tab==='my-tickets')button.hidden=!sessionCanUseMyTickets;
       if(button.dataset.tab==='dashboard')button.hidden=!sessionIsAdmin&&!inventorySectionAccess();
+      if(button.dataset.tab==='topology')button.hidden=!topologyAccess();
       if(button.dataset.tab==='audit')button.hidden=!inventorySectionAccess();
     });
     document.querySelectorAll('#sidebar [data-nav-group]').forEach(group=>{
@@ -15720,11 +15692,11 @@ void (async () => {
   // Refresh SQLite-backed inventory when another user may have changed it.
   // Only read/navigation actions are deferred; do not replace an open edit draft.
   const freshNavigationActions = new Set([
-    'tab-dashboard','tab-devices','tab-ipam','tab-racks','tab-audit','tab-settings',
+    'tab-dashboard','tab-devices','tab-ipam','tab-racks','tab-topology','tab-audit','tab-settings',
     'dashboard-tab','inventory-tab','device-intelligence-tab',
     'select-ipam-tab','ipam-open-block','ipam-show-all-blocks',
     'select-rack','select-rack-tab','rack-face-front','rack-face-rear',
-    'open-rack-details','select-rack-overview-tab','open-alert',
+    'open-rack-details','print-rack-capacity-details','select-rack-overview-tab','open-alert',
     'view-device','view-hosted-virtual-machine','edit-device','edit-device-from-details',
     'open-device-modal','open-ip','select-next-available-ip-address',
     'open-rack-modal','edit-rack','correct-rack-specifications','edit-rack-accessory',
@@ -15736,6 +15708,7 @@ void (async () => {
     const element = event.target.closest('[data-action]');
     if (!element) return;
     const action = element.dataset.action || '';
+    if(action==='tab-topology'&&!sessionCanEnterInventory)return;
     if (!(freshNavigationActions.has(action) ||
           /^sidebar-(devices|ipam|racks)-/.test(action))) return;
     if (isBlockedAction(action, element) || pendingSave || activeEdit || activeDelete ||
@@ -15811,10 +15784,10 @@ void (async () => {
     const destination = window.location.hash.slice(1);
     const legacyDestination = {
       dashboard:'dashboard', devices:'devices', ipam:'ipam',
-      racks:'racks', audit:'audit', users:'users',
+      racks:'racks', topology:'topology', audit:'audit', users:'users',
       settings:'settings', account:'account',equipment:'equipment',staff:'staff',departments:'departments','it-assets':'it-assets'
     }[destination];
-    const canOpen = (legacyDestination === 'dashboard' && (sessionIsAdmin||inventorySectionAccess())) || legacyDestination === 'account' || legacyDestination === 'equipment' ||
+    const canOpen = (legacyDestination==='topology' && topologyAccess()) || (legacyDestination === 'dashboard' && (sessionIsAdmin||inventorySectionAccess())) || legacyDestination === 'account' || legacyDestination === 'equipment' ||
       (legacyDestination === 'it-assets' && permissions['IT Assets']) ||
       (legacyDestination === 'staff' && permissions['Staff Members']) ||
       (legacyDestination === 'departments' && permissions.Departments) ||
@@ -15826,8 +15799,8 @@ void (async () => {
     return canOpen ? legacyDestination : '';
   }
   switchTab = function(tab, fromRoute = false) {
-    if ((tab === 'my-tickets' && !sessionCanUseMyTickets) ||
-        (!sessionCanEnterInventory && !['account','equipment','staff','departments','it-assets','suppliers','purchasing','service-desk','my-tickets'].includes(tab) && !(sessionIsAdmin && ['dashboard','users','settings'].includes(tab))) || ((tab==='dashboard'&&!sessionIsAdmin||tab==='audit') && !inventorySectionAccess()) || ((tab === 'users' || tab === 'settings') && !sessionIsAdmin) ||
+    if ((tab==='topology' && !topologyAccess()) || (tab === 'my-tickets' && !sessionCanUseMyTickets) ||
+        (!sessionCanEnterInventory && !['topology','account','equipment','staff','departments','it-assets','suppliers','purchasing','service-desk','my-tickets'].includes(tab) && !(sessionIsAdmin && ['dashboard','users','settings'].includes(tab))) || ((tab==='dashboard'&&!sessionIsAdmin||tab==='audit') && !inventorySectionAccess()) || ((tab === 'users' || tab === 'settings') && !sessionIsAdmin) ||
         (section[tab] && !permissions[section[tab]])) {
       showToast('You do not have access to this section.', 'error');
       return;
@@ -16336,6 +16309,11 @@ void (async () => {
       const designations = form?.honeypotEdits?.();
       if (designations?.length) payload.honeypotEdits = designations;
       const stockRegistration=!deviceId&&form?.stockRegistration;
+      const changes=form.connectionPayload?.(record.id);
+      if(changes&&stockRegistration)throw Error('Register this Device before adding connections.');
+      if(changes)payload.connections=changes;
+      if(previous&&!await connections.reviewMove({device:deviceId},connections.rackIds.get(deviceId),record.rackId,form))return false;
+      if(!ownsForm())return false;
       if (deviceId && form?.lifecycleChanges) {
         const changes=form.lifecycleChanges();
         if (Object.keys(changes).length) payload.lifecycle=changes;
@@ -16981,6 +16959,7 @@ void (async () => {
       const record=appState.devices.find(device=>device.id===deviceId);
       if (!record) { onError('Device no longer exists.'); return false; }
       const reviewedRevision=deviceRevisions[deviceId];
+      if(!await connections.reviewMove({device:deviceId},connections.rackIds.get(deviceId),record.rackId,document.activeElement)||!ownsPlacement())return false;
       pendingSave=true;
       let grant=null,writeStarted=false;
       try {
@@ -17013,8 +16992,12 @@ void (async () => {
     async save(rackId, record, locationReview, onError, beforeJson, ownsAction) {
       return this.persist('racks',rackId,record,locationReview,onError,beforeJson,ownsAction);
     },
-    async saveAccessory(accessoryId,record,onError,expectedRecord,beforeJson,ownsAction) {
-      return this.persist('rackAccessories',accessoryId,record,{expectedRecord},onError,beforeJson,ownsAction);
+    async saveAccessory(accessoryId,record,onError,expectedRecord,beforeJson,ownsAction,connectionsDraft) {
+      if(record&&expectedRecord&&!await connections.reviewMove({accessory:accessoryId},expectedRecord.rackId,record.rackId,document.activeElement)){
+        appState=JSON.parse(beforeJson);
+        return false;
+      }
+      return this.persist('rackAccessories',accessoryId,record,{expectedRecord,connections:connectionsDraft},onError,beforeJson,ownsAction);
     },
     async persist(collection,recordId,record,locationReview,onError = message=>showToast(message,'error'),beforeJson,ownsAction) {
       const optimisticState=appState;
@@ -17669,7 +17652,7 @@ void (async () => {
       html+='<section class="section active" aria-label="Users Overview">'+
         renderInterfaceTemplate("users/overview-summary",[])+
         '<button class="btn" type="button" data-action="users-view-staff">Staff Members</button></div>';
-      html+='<div class="cards4">'+stats.map(stat).join('')+'</div>';
+      html+='<div class="cards4 account-metrics">'+stats.map(stat).join('')+'</div>';
       html+='<div class="two-col"><div class="card cardpad"><h3 class="cardtitle">Accounts By Role</h3>'+
         '<p class="sub">Staff Member is automatic; additional roles grant reusable section access.</p>'+
         bars([['Administrators',admins,''],['Staff Members',total,'soft']])+

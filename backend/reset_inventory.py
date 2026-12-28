@@ -6,6 +6,7 @@ import json
 from .application_integrity import validate_detached_application_state
 from .audit_events import attribute_event, audit_subject
 from .equipment_lifecycle_schema import seed_equipment_lifecycle_defaults
+from .infrastructure_schema import TABLES as INFRASTRUCTURE_TABLES
 from .inventory import _write_detached, reconstruct_inventory
 from .device_types import IP_DEVICE_TYPES, PROFILES
 from .normalisation_pipeline import PUBLISHED_DEFAULTS
@@ -17,7 +18,7 @@ from .supplier_schema import INITIAL_CATEGORIES
 
 # Ticket detail rows cascade with their ticket. Other dependants are removed
 # before their parents, apart from the cycles in the stock and assignment ledger.
-OPERATIONAL_TABLES = (
+OPERATIONAL_TABLES = INFRASTRUCTURE_TABLES + (
     'service_desk_tickets', 'service_desk_categories',
     'device_equipment_associations', 'device_suppliers', 'receipt_suppliers',
     'device_lifecycle', 'it_asset_stock_entries', 'device_assignment_departments', 'device_assignments',

@@ -1022,6 +1022,8 @@ async function checkNumberedPorts({page,python,tmp}) {
   assert.equal(await prompt.locator('[data-pick="maxSpeed"]').inputValue(),'');
   await button('RJ45').click();
   await apply();
+  // The equipment preview redraws on the next animation frame.
+  await preview.locator('[data-endpoint="2"][aria-label*="RJ45"]').waitFor();
   assert.doesNotMatch(await preview.innerText(),fallback);
   const restored=await save('Desk Mini');
   assert.deepEqual(restored.details.portInventory.network.overrides,{'1':{maxSpeed:null},'2':{maxSpeed:null}});

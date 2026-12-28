@@ -62,9 +62,15 @@ Shared fields must describe every unit represented by the item. Do not put an em
 
 With **IT Assets Edit**, open **IT → IT Assets → Receive Stock**. For a **New Stock Entry**, choose **Workstation PC** under **Equipment Type** for the built-in computer category previously shown as **Desktop**. To add another delivery to an existing matching item, use **Receive More Of An Existing Item** rather than creating another item because the label changed. The stock category, quantities and receipt history are unchanged by the new label.
 
-To register an eligible, unregistered Ready computer, use **Get From Stock** with both **Devices Edit** and **IT Assets Edit** and both features enabled. Check the Device Type and any prefilled stock specifications. These are starting values for the Device draft; verify the individual Device before saving. On **General**, choose the Device’s actual **Location**. A new **Workstation PC** defaults to **On A Desk**. Choose a different placement if it better describes the equipment. If you choose **On A Shelf** and select a rack, also select an existing shelf within it. The shelf owns the rack position; the Device takes no separate rack units. Receiving stock or selecting a batch does not save the individual Device’s placement. Check optional [Boot and Additional Storage](Devices.md#record-boot-and-additional-storage) in Hardware rather than assuming that the stock summary describes the individual drives.
+To register one eligible, unregistered **Ready** computer, you need both Devices and IT Assets enabled, with **Devices Edit** and **IT Assets Edit**. Follow [Register One Brand New Device](Device-Stock-Registration-and-Reissue.md#register-one-brand-new-device) to use **Get From Stock**.
 
-**Workstation PC (Manually Added)** in the Device editor is a separate user-created type, not a second built-in stock category. See [Device Types And Placement Defaults](Devices.md#device-types-and-placement-defaults) for the distinction. Follow the existing [stock registration steps and permissions](Device-Stock-Registration-and-Reissue.md#register-one-brand-new-device).
+- Check the Device Type and prefilled details against the computer. In **Hardware**, check [Boot And Additional Storage](Devices.md#record-boot-and-additional-storage) if you know the drives fitted.
+- On **General**, check **Location**. For a new **Workstation PC**, **Placement** starts at **Unknown**. If you know where the computer sits, choose its actual placement, such as **On A Desk**.
+- If you choose **On A Shelf** and select a rack, choose an existing shelf in it. Only the shelf takes up rack units.
+
+Receiving stock or choosing a batch does not set the individual computer’s placement. Check the details before saving the Device.
+
+**Workstation PC (Manually Added)** in the Device editor is a separate user-created type, not a second built-in stock category. See [Device Types And Placement Defaults](Devices.md#device-types-and-placement-defaults) for the distinction.
 
 ## Record The First Receipt
 
@@ -98,6 +104,15 @@ A successful receipt adds every received unit to Physically Held. Only explicitl
 ![Receipt and condition checks above the optional shared computer specifications.](screenshots/new-stock-receipt.png)
 
 *Record only specifications that apply to all the computers in this stock item. Complete the checks before marking units ready.*
+
+### Check The Receipt Fields
+
+- Select an **Equipment Type** and **Tracking Method** for new stock. Enter **Model / Description**. It and **Manufacturer** each allow up to 120 characters.
+- **Processor**, **Supplier**, **Serial Number** and **Asset Tag** each allow 200 characters. **Receipt Notes** allows 2,000.
+- Leave unknown memory and storage sizes blank. Otherwise enter a positive value and its unit.
+- Enter a whole **Quantity Received** of at least one. **Minimum Stock Level** can be zero. Both have an upper limit of 9,007,199,254,740,991. The application also checks the resulting stock balance when you save.
+- Enter a valid **Date Received** for a delivery that has taken place. The form can accept future dates, so check the date before saving.
+- Check the two condition choices and the ready quantity. Only count units as ready when both checks are complete.
 
 ## Receive More Of An Existing Item
 
@@ -135,19 +150,17 @@ Open **Stock Inventory** to compare recorded balances. **View / Update** opens a
 
 Stock Inventory has no separate text-search or category-filter toolbar. In **Overview**, choose an **Equipment Category**, then select an available summary card to open the filtered stock list. Read **Dashboard selection**, then choose **Clear Dashboard Filters** to remove that selection. A Stock Inventory table showing **No Stock Received** has no rows in its current view; check any dashboard selection, permissions and the registered-Device table before concluding that no equipment is held. The existing-item chooser can show **No Stock Items Recorded**; do not enter a second receipt to recover a hidden or failed-to-load record.
 
-The receiving form requires Model / Description (up to 120 characters), a recognised Equipment Type and Tracking Method, positive whole Quantity Received, valid Date Received and explicit check/ready values. Manufacturer allows 120 characters; Processor 200; Supplier text, Serial Number and Asset Tag 200 each; Receipt Notes 2,000. Nonblank memory/storage must be positive finite values with the displayed unit. Blank is unknown; zero or a negative capacity is invalid. Quantity Received and Minimum Stock Level use whole numbers up to 9,007,199,254,740,991, with the corresponding stock limits also checked at save. Minimum permits zero; receipt quantity does not. Dates must describe completed physical receipt; the ordinary receipt field does not impose a universal no-future-date rule.
-
 You cannot edit shared specifications or change how this stock is tracked from this screen. Correct a supported movement quantity through its specialised workflow and a Supplier association through Receipt History; ask your administrator to review other mistakes and give them the receipt reference.
 
-The dashboard’s 24 December delivery shows **USB Keyboard** with **Not Recorded** under Manufacturer. The laptop registration below takes you back to 4 November, before either laptop was issued.
+In this quantity-based example, look for **Northlight Optical Mouse**. Six mice are physically held. Four are ready and two still need checks. The individually tracked mouse shown on the receipt form is a separate example.
 
 ![Stock Inventory with the held, ready and awaiting balances for an optical mouse.](screenshots/stock-quantity-balances.png)
 
 *Compare the item’s ready quantity with the physical total before issuing equipment.*
 
-![Stock Inventory in the IT Assets workspace.](screenshots/stock-inventory-list.png)
+![An empty Stock Inventory with zero balances and No Stock Received.](screenshots/stock-inventory-list.png)
 
-*Check the recorded stock and readiness before choosing an action.*
+*In this separate view there are no stock rows. Check your filters and access before recording another delivery.*
 
 ## Complete Receipt Checks Later
 

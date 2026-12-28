@@ -32,6 +32,28 @@ class SchemaTests(unittest.TestCase):
         from backend.inventory import read_shared_location_names
         self.assertEqual(read_shared_location_names(self.connection), ['Unknown', 'Mobile Working'])
 
+    def test_schema_40_adopts_only_scoped_unique_matches(self):
+        db = self.connection
+        with patch.object(schema, 'SCHEMA_VERSION', 39):
+            initialise_database(db)
+        for ordinal, parent in enumerate(['a', 'b', 'b', 'c']):
+            record = dict(id=str(ordinal), parentId=parent, vlan=10)
+            db.execute('INSERT INTO inventory_subnets VALUES(?,?,?)', (str(ordinal), json.dumps(record), ordinal))
+        for ordinal, parent in enumerate(['a', 'b', '']):
+            record = dict(id=parent or 'legacy', parentId=parent, vlanId=10, name='Office')
+            db.execute('INSERT INTO inventory_vlans VALUES(?,?,?)', (record['id'], json.dumps(record), ordinal))
+        db.commit()
+        before = db.execute('SELECT * FROM inventory_subnets').fetchall()
+        self.assertEqual(SCHEMA_VERSION, 40)
+        initialise_database(db)
+        initialise_database(db)
+        self.assertEqual(db.execute('SELECT * FROM subnet_vlans').fetchall(), [('0','a')])
+        self.assertEqual(db.execute('SELECT * FROM inventory_subnets').fetchall(), before)
+        self.assertFalse(db.execute('SELECT * FROM physical_links').fetchall())
+        with patch.object(schema, 'SCHEMA_VERSION', 39), self.assertRaisesRegex(RuntimeError, 'newer'):
+            initialise_database(db)
+
+    @patch.object(schema, 'SCHEMA_VERSION', 39)
     def test_marker_39_preserves_records_and_refuses_older_writers(self):
         db = self.connection
         with patch.object(schema, 'SCHEMA_VERSION', 38):
@@ -42,7 +64,7 @@ class SchemaTests(unittest.TestCase):
         db.commit()
         before = list(db.iterdump())
         initialise_database(db)
-        self.assertEqual(SCHEMA_VERSION, 39)
+        self.assertEqual(schema.SCHEMA_VERSION, 39)
         after = list(db.iterdump())
         applied = db.execute('SELECT applied_at FROM schema_migrations WHERE version=39').fetchone()[0]
         self.assertRegex(applied, r'^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$')
@@ -88,7 +110,12 @@ class SchemaTests(unittest.TestCase):
         other_before=other_tables()
         markers=db.execute('SELECT * FROM schema_migrations ORDER BY version').fetchall()
         initialise_database(db)
-        self.assertEqual(other_tables(),other_before)
+        from backend.infrastructure_schema import TABLES
+        other_after = other_tables()
+        self.assertEqual(set(other_after) - set(other_before), set(TABLES))
+        for table in TABLES:
+            self.assertEqual(other_after.pop(table)[1], [])
+        self.assertEqual(other_after, other_before)
         self.assertEqual(db.execute('SELECT * FROM schema_migrations WHERE version<38 ORDER BY version').fetchall(),markers)
         rows=db.execute("SELECT * FROM device_edit_reservations ORDER BY device_id").fetchall()
         self.assertEqual([row[:4] for row in rows],[('a',5,2000000000,2),('b',5,0,3)])

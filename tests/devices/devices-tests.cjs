@@ -1461,7 +1461,7 @@ async function checkDeletionCompletion({page,context,address,python,tmp},only=nu
     else if(legacy)await page.evaluate(id=>{void deleteDevice(id);},id);
     else await page.locator('[data-action="delete-device-from-details"]').click();
     await started;
-    // The server can have advanced since the old optimistic snapshot.
+    // Another user can save a change while this browser waits for a reply.
     const record=(await state(page)).devices.find(d=>d.id===other);
     const freshName='Authoritative '+mode;
     const acquired=await post('/api/devices/edit/start',{deviceId:other,reservationVersion:1});
@@ -3213,8 +3213,9 @@ async function checkSwitchPoe({page,context,address,python,tmp}) {
     const ports=['portCount','poeSupport','poePortCount','poeBudget'];
     const expected=id==='poe-switch'?['management',...ports]:ports;
     assert.deepEqual(hardware.slice(0,expected.length),expected);
+    assert.equal(hardware.filter(field=>field==='powerInputCount').length,1);
     if(id==='layer-switch'){
-      assert.deepEqual(hardware,[...ports,'networkCard','networkConnection']);
+      assert.deepEqual(hardware,[...ports,'powerInputCount','networkCard','networkConnection']);
       await page.locator('#device-detail-fields-panel summary').filter({hasText:'Network Card'}).click();
       assert.ok(await page.getByLabel('Network Card',{exact:true}).isVisible());
       assert.ok(await page.getByLabel('Network Connection Method',{exact:true}).isVisible());

@@ -34,7 +34,7 @@ You’ll need an enabled account linked to your active Staff Member record. IT m
 
 ![Alex Morgan’s My Equipment list showing AST-LAP-014 and Report A Problem.](screenshots/employee-equipment-list.png)
 
-*Choose the action on the laptop row. Other equipment can have its own tickets.*
+*This separate 27 December example shows the laptop on its own. Choose Report A Problem on the laptop row. The mouse in Alex’s 24 December exercise can have its own ticket.*
 
 1. On the laptop’s row, select **Report A Problem**.
 2. In **Create Ticket**, check that **Ticket Type** is **Equipment-Linked Ticket** and **Device / Asset** shows the right laptop. Alex checks the name, type and model below the selection. If the preview is unavailable, check the equipment name. Starting from **My Tickets → Create Ticket** opens the same form, but you choose the equipment yourself.

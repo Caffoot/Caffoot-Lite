@@ -1,7 +1,7 @@
-"""Detached import review preparation, matching published v1.3.3 stage order.
+"""Prepare an import in memory using the v1.3.3 order of checks.
 
-This is NOT an import acceptance gate. Full validateApplicationState parity,
-backup version gate and explicit confirmation are required before persistence.
+Before saving, check the backup version, repeat the inventory checks
+and require the user to confirm the replacement.
 """
 from backend.access_point_review import (
     find_access_point_mount_conflicts, apply_access_point_mount_choices,
@@ -131,6 +131,6 @@ def confirm_detached_import_review(review, *, legacy_mount_approved=False,
     issues.extend(find_rack_import_conflicts(candidate))
     if issues:
         raise ValueError("Reviewed candidate failed integrity revalidation.")
-    # Do not change the review or mark it as permission to persist. The
-    # eventual authenticated backend must revalidate before any database write.
+    # This checks the uploaded records only. The server must still check
+    # access and the current inventory before replacing anything.
     return review["candidate"]

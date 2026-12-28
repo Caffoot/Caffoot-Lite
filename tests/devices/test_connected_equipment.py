@@ -1,0 +1,198 @@
+"""Exercise real equipment reservations, sparse ports and cross-section edits."""
+import sqlite3
+import time
+import unittest
+
+from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
+from backend.collection_saves import change_inventory_record, change_ipam_subnet_and_vlan_records
+from backend.device_saves import create_device
+from backend.infrastructure import project_connections, change_sockets
+from backend.inventory import reconstruct_inventory, require_legacy_replacement_compatible, ImportRejected
+from backend.mfa import code_at
+from backend.schema import initialise_database
+from enabled_inventory import DeviceReservationFixtures, enable_inventory_features
+
+
+def port(device, number, kind='network'):
+    return dict(device=device, kind=kind, number=number)
+
+
+class ConnectedEquipmentTests(unittest.TestCase):
+    def setUp(self):
+        self.db = sqlite3.connect(':memory:')
+        self.addCleanup(self.db.close)
+        self.db.execute('PRAGMA foreign_keys=ON')
+        initialise_database(self.db)
+        enable_inventory_features(self.db)
+        self.actor, secret = bootstrap_first_admin(self.db, 'owner', 'Fictional password')
+        confirm_admin_mfa(self.db, self.actor, code_at(secret, time.time()))
+        self.grants = DeviceReservationFixtures(self.db)
+        for key, kind, details in [('a','Switch',dict(portCount=4)), ('b','Switch',dict(portCount=8)),
+                                   ('p','PDU',dict(pduOutletCount=4, powerInputCount=1)),
+                                   ('u','UPS',dict(powerOutlets=5, powerInputCount=2))]:
+            create_device(self.db, self.actor, dict(id=key, name=key.upper(), type=kind,
+                          typeDetails=details, location='Office', primaryIp='', status='Active'))
+
+    def view(self, **rights):
+        return project_connections(self.db, dict({'Devices':True,'Racks':True,'IPAM':True}, **rights))
+
+    def save(self, key, **changes):
+        revision = self.grants.reserve(key, self.actor)
+        record = next(d for d in reconstruct_inventory(self.db)['devices'] if d['id'] == key)
+        record.update(changes.pop('fields', {}))
+        changes.setdefault('revisions', dict(self.db.execute('SELECT id,revision FROM inventory_devices')))
+        self.grants.save(self.db, self.actor, key, revision, record, connections=changes)
+
+    def vlan(self, key, number, expected=None):
+        record = dict(id=key, name=key.upper(), vlanId=number) if number else None
+        change_inventory_record(self.db, self.actor, 'vlans', key, record, expected_record=expected)
+        return record
+
+    def test_shared_vlan_renumber_and_delete(self):
+        main = self.vlan('v', 24)
+        extra = self.vlan('t', 30)
+        self.vlan('x', 35)
+        operations = [dict(collection='subnets', id=str(i), expected=None,
+                           record=dict(id=str(i), name='Area '+str(i), kind='network', purpose='LAN', gatewayState='configured', vlan=24,
+                                       cidr=f'10.64.{i}.0/24', gateway=f'10.64.{i}.1')) for i in (1,2)]
+        change_ipam_subnet_and_vlan_records(self.db, self.actor, operations, expected_vlans=[main])
+        self.save('a', memberships=[dict(port=port('a',1),native='v',tags=['t','x']),
+                                    dict(port=port('a',2),native='x',tags=['v','t'])])
+        updated = self.vlan('v', 25, main)
+        self.assertEqual([s['vlan'] for s in reconstruct_inventory(self.db)['subnets']], [25,25])
+        with self.assertRaises(ValueError):
+            self.vlan('v', None, updated)
+        self.assertFalse(self.view(IPAM=False)['memberships'])
+        self.vlan('t', None, extra)
+        self.assertEqual(self.view()['memberships'][0]['tags'], ['x'])
+        for item in operations:
+            new = dict(item['record'],vlan=25)
+            change_inventory_record(self.db,self.actor,'subnets',item['id'],dict(new,vlan=None),
+                                    expected_record=new,expected_vlans=[updated])
+        self.vlan('v', None, updated)
+        self.assertEqual(self.view()['memberships'], [dict(port=port('a',2),native='x',tags=None)])
+
+    def test_patch_and_occupancy(self):
+        rack = dict(id='r', name='Office', heightU=12, location='Office')
+        panel = dict(id='panel', type='patch', rackId='r', face='front', portCount=12, startU=2, heightU=1)
+        for table, row in [('racks',rack), ('rackAccessories',panel)]:
+            change_inventory_record(self.db,self.actor,table,row['id'],row)
+        peer = dict(accessory='panel', kind='network', number=3)
+        for key in 'ab':
+            self.save(key, links=[dict(kind='network', source=port(key,4), target=peer)])
+        self.assertEqual(len(self.view()['links']), 2)
+        self.assertFalse(self.view(Racks=False)['links'])
+        with self.assertRaises(ValueError):
+            self.save('a', links=[dict(kind='network', source=port('a',1), target=peer)])
+        with self.assertRaises(ValueError):
+            self.save('a', fields={'typeDetails':dict(portCount=3)})
+        with self.assertRaises(ImportRejected):
+            require_legacy_replacement_compatible(self.db)
+        self.save('a', remove=[dict(table='links', id=self.view()['links'][0]['id'])])
+        self.assertEqual(len(self.view()['links']), 1)
+
+    def test_reciprocal_power_cycles_and_atomic_save(self):
+        def feed(source,target):
+            return dict(kind='power',source=port(source,1,'powerOutput'),target=port(target,1,'powerInput'))
+        self.save('p', links=[feed('u','p')])
+        with self.assertRaisesRegex(ValueError, 'circular'):
+            self.save('u', links=[feed('p','u')])
+        self.assertEqual(len(self.view()['links']), 1)
+        self.save('a', dependencies=[dict(device='a',provider='b'),dict(device='b',provider='a')])
+        with self.assertRaises(ValueError):
+            self.save('a', links=[dict(kind='network',source=port('a',1),target=port('b',1),poe=True)],
+                      dependencies=[dict(device='a',provider='b')])
+        self.assertEqual(len(self.view()['links']), 1)
+        self.assertEqual(len(self.view()['dependencies']), 2)
+        with self.assertRaises(ValueError):
+            self.save('a', revisions={'b':0}, links=[dict(kind='network',source=port('a',1),target=port('b',1))])
+
+    def test_socket_conflict_rolls_back_and_hides_restricted_links(self):
+        change_sockets(self.db,self.actor,dict(location='Office',kind='wallNetwork',references=['A1','A2']))
+        with self.assertRaises(ValueError):
+            change_sockets(self.db,self.actor,dict(location='Office',kind='wallNetwork',references=['A3','a1']))
+        self.assertEqual(len(self.view()['sockets']), 2)
+        self.save('a', links=[dict(kind='network',source=port('a',2),target=dict(location='Office',kind='wallNetwork',label='A1'))])
+        self.assertFalse(self.view(Devices=False)['links'])
+        self.assertFalse(self.view(Devices=False)['sockets'])
+        with self.assertRaises(ValueError):
+            change_sockets(self.db,self.actor,dict(remove=self.view()['sockets'][0]['id']))
+
+    def test_wall_feeds_are_independent_even_for_an_earlier_blank_point(self):
+        def feed(number, **wall):
+            return dict(kind='power', source=dict(location='Office', kind='wallPower', **wall),
+                        target=port('u', number, 'powerInput'))
+
+        self.save('u', links=[feed(1), feed(2)])
+        links = self.view()['links']
+        self.assertEqual(len(links), 2)
+        self.assertEqual({link['source']['feed'] for link in links}, {link['id'] for link in links})
+        self.assertFalse(self.view()['sockets'])
+        self.assertFalse(self.view(Devices=False)['links'])
+        self.assertEqual(self.db.execute('SELECT count(DISTINCT source) FROM physical_links').fetchone()[0], 2)
+        restored = sqlite3.connect(':memory:')
+        self.addCleanup(restored.close)
+        self.db.backup(restored)
+        initialise_database(restored)
+        self.assertEqual(project_connections(restored, dict(Devices=True, Racks=False, IPAM=False))['links'], links)
+        with self.db:
+            self.db.execute('UPDATE physical_links SET source=(SELECT source FROM physical_links LIMIT 1)')
+        self.assertEqual(self.view()['links'], links)
+        first, second = links
+        self.save('u', remove=[dict(table='links', id=first['id'])])
+        self.assertEqual(self.view()['links'], [second])
+        self.save('u', links=[feed(first['target']['number'], label='A1', create=True)])
+        before = self.view()
+        with self.assertRaisesRegex(ValueError, 'available'):
+            self.save('u', remove=[dict(table='links', id=second['id'])],
+                      links=[feed(second['target']['number'], label='a1')])
+        self.assertEqual(self.view(), before)
+        self.assertEqual(len(before['sockets']), 1)
+
+    def test_denied_cleanup_and_reserved_peer_leave_everything_intact(self):
+        from backend.permissions import create_user, can_access
+        vlan = self.vlan('v', 8)
+        self.save('a', memberships=[dict(port=port('a', 1), native='v', tags=[])])
+        editor = create_user(self.db, self.actor, 'ipam-editor', 'Fictional password')
+        self.db.execute('UPDATE accounts SET mfa_confirmed=1,mfa_secret=(SELECT mfa_secret FROM accounts WHERE id=?) WHERE id=?',
+                        (self.actor, editor))
+        self.db.execute("INSERT INTO account_permission_overrides VALUES(?,'IPAM','edit')", (editor,))
+        self.db.commit()
+        self.assertTrue(can_access(self.db, editor, 'IPAM', edit=True))
+        before = self.view()
+        with self.assertRaises(PermissionError):
+            change_inventory_record(self.db, editor, 'vlans', 'v', None, expected_record=vlan)
+        self.grants.reserve('b', self.actor)
+        with self.assertRaises(ValueError):
+            self.save('a', links=[dict(kind='network', source=port('a', 1), target=port('b', 1))])
+        self.assertEqual(self.view(), before)
+        self.assertEqual(reconstruct_inventory(self.db)['vlans'], [vlan])
+
+    def test_injector_dual_supply_backup_and_clean_start(self):
+        from backend.device_catalogue import seed_device_types
+        from backend.reset_inventory import _clear_operational_records
+        with self.db:
+            seed_device_types(self.db)
+        from backend.infrastructure_schema import TABLES
+        create_device(self.db, self.actor, dict(id='inject', name='Injector', mountType='On A Desk',
+                      type='__caffoot_builtin_poe_injector__', status='Active', location='Office',
+                      primaryIp='', typeDetails=dict(poeChannelCount=2, powerInputCount=1)))
+        self.save('inject', links=[
+            dict(kind='network', source=port('a', 1), target=port('inject', 2)),
+            dict(kind='network', source=port('inject', 2, 'poeOut'), target=port('b', 4), poe=True),
+            dict(kind='power', source=port('p', 3, 'powerOutput'), target=port('inject', 1, 'powerInput'))])
+        self.save('u', links=[dict(kind='power', source=dict(location='Office', kind='wallPower',
+                         label=f'A-{i}', create=True), target=port('u', i, 'powerInput')) for i in (1, 2)])
+        self.assertEqual(len(self.view()['links']), 5)
+        restored = sqlite3.connect(':memory:')
+        self.addCleanup(restored.close)
+        self.db.backup(restored)
+        restored.execute('PRAGMA foreign_keys=ON')
+        initialise_database(restored)
+        self.assertEqual(project_connections(restored, dict(Devices=True, Racks=True, IPAM=True)), self.view())
+        restored.execute('BEGIN IMMEDIATE')
+        _clear_operational_records(restored)
+        for table in TABLES:
+            self.assertEqual(restored.execute(f'SELECT count(*) FROM {table}').fetchone()[0], 0)
+        restored.rollback()
+        self.assertEqual(project_connections(restored, dict(Devices=True, Racks=True, IPAM=True)), self.view())

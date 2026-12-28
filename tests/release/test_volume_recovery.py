@@ -64,7 +64,7 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
         self.source_revision = os.environ['CAFFOOT_PUBLISHED_SOURCE_REVISION']
         self.source_schema = int(os.environ['CAFFOOT_SOURCE_SCHEMA'])
         self.target_schema = int(os.environ['CAFFOOT_TARGET_SCHEMA'])
-        self.assertEqual((self.source_schema, self.target_schema), (38, 39),
+        self.assertEqual((self.source_schema, self.target_schema), (38, 40),
                          'Unsupported recovery migration contract')
         self.assertRegex(self.source_revision, r'^[0-9a-f]{40}$')
         super().setUp((('CAFFOOT_PUBLISHED_TEST_IMAGE', self.source_revision),
@@ -115,7 +115,7 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
 
     def verify_upgrade_table_facts(self, legacy_facts, facts, legacy_projection, projection, rows):
         # The original whole-table digests still cover every unaffected table.
-        # Compare the four original facts separately for legacy fixtures and the full row on 38 → 39.
+        # Compare the four original facts separately for legacy fixtures and the full row on 38 → 40.
         exceptions = {'schema_migrations', 'sqlite_sequence', 'account_sessions', 'account_email_proofs'}
         for name, value in legacy_facts.items():
             self.assertRegex(value, r'^[0-9a-f]{64}$')
@@ -334,10 +334,10 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
         self.assertTrue(reservation[4] != grant['reservationId'], 'Raw reservation identity stored')
         checksum = self.helper(self.review, restored, 'save', 'candidate-grant')
         self.assertRegex(checksum, r'^[a-f0-9]{64}$')
-        grant_volume = self.volume('restore39-grant')
+        grant_volume = self.volume('restore40-grant')
         self.helper(self.review, grant_volume, 'restore', 'candidate-grant')
         self.compare(self.snapshot(self.review, grant_volume), held)
-        clone = self.compose('restore39-grant', self.review, grant_volume)
+        clone = self.compose('restore40-grant', self.review, grant_volume)
         container = self.start(clone, grant_volume, self.review)
         self.assertLess(int(recovery.time.time()), grant['expiresAt'], 'The restored lock must still be live')
         self.request('/api/session', session=owner)
@@ -451,37 +451,40 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
 
         print("RECOVERY OPERATION upgrade", flush=True)
         # Independent restored copy; change only the image for the direct migration.
-        up = t.volume("upgrade39")
+        up = t.volume("upgrade40")
         t.helper(old, up, "restore", "source")
         t.compare(t.snapshot(old, up), b38)
-        stack39 = t.compose("upgrade39", new, up)
-        c = t.start(stack39, up, new)
-        t.stop(stack39, c)
-        b39 = t.snapshot(new, up)
-        audit39 = t.audit_facts(new, up)
+        stack40 = t.compose("upgrade40", new, up)
+        c = t.start(stack40, up, new)
+        t.stop(stack40, c)
+        b40 = t.snapshot(new, up)
+        audit40 = t.audit_facts(new, up)
         rows = t.read_reservation_facts(new, up, complete=True)
         t.verify_upgrade_table_facts(f38, json.loads(t.helper(new, up, "upgrade-facts")),
                                      p38, t.read_reservation_facts(new, up), rows)
         assert rows == original_rows, "Reservation verifiers changed during the marker upgrade"
-        assert b39["version"] == t.target_schema and b39["tables"]["schema_migrations"][0] == t.target_schema
-        assert b39["tables"]["account_sessions"][0] == 0
+        assert b40["version"] == t.target_schema and b40["tables"]["schema_migrations"][0] == t.target_schema
+        assert b40["tables"]["account_sessions"][0] == 0
         assert json.loads(t.helper(new, up, "upgrade-locations")) == loc38
-        assert set(b39["tables"]) == set(b38["tables"])
+        from backend.infrastructure_schema import TABLES
+        assert set(b40["tables"]) == set(b38["tables"]) | set(TABLES)
+        for table in set(TABLES) - {'subnet_vlans', 'vlan_definitions'}:
+            assert b40["tables"][table][0] == 0, table
         exceptions = {"schema_migrations", "account_sessions"}
         for name in b38["tables"].keys()-exceptions:
-            assert b39["tables"][name] == b38["tables"][name], name
-        assert {k:v for k,v in b39["files"].items() if not k.startswith("caffoot.sqlite3")} == {k:v for k,v in b38["files"].items() if not k.startswith("caffoot.sqlite3")}
+            assert b40["tables"][name] == b38["tables"][name], name
+        assert {k:v for k,v in b40["files"].items() if not k.startswith("caffoot.sqlite3")} == {k:v for k,v in b38["files"].items() if not k.startswith("caffoot.sqlite3")}
         for key in ("mode","uid","gid"):
-            assert b39["files"]["caffoot.sqlite3"][key] == b38["files"]["caffoot.sqlite3"][key]
+            assert b40["files"]["caffoot.sqlite3"][key] == b38["files"]["caffoot.sqlite3"][key]
         t.compare(t.snapshot(old, source), b38)
-        t.record_json("candidate-upgraded", b39)
+        t.record_json("candidate-upgraded", b40)
         print(t.helper(new, up, "verify-final-security"), flush=True)
 
         # Both the old session proof and a stored verifier must fail under the new session.
         # The live-grant check must complete before original expiry, not merely pass
         # because the lock expired. Keep raw proof material out of logs/evidence.
         print("RECOVERY OPERATION migration-reservation", flush=True)
-        c = t.start(stack39, up, new, recreate=True)
+        c = t.start(stack40, up, new, recreate=True)
         assert time.time() < grant["expiresAt"], "Expired before live migration check"
         t.request("/api/session", status=401, session=legacy_session)
         owner = t.login("restore-owner")
@@ -494,9 +497,9 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
                 assert t.request(route, session=owner, status=409,
                                  payload=dict(proof, revision=grant["revision"], **fields))[0]["code"] == "stale_device_reservation"
         assert time.time() < grant["expiresAt"], "Grant expired during rejection checks"
-        t.stop(stack39, c)
+        t.stop(stack40, c)
         assert t.read_reservation_facts(new, up, complete=True) == rows
-        c = t.start(stack39, up, new, recreate=True)
+        c = t.start(stack40, up, new, recreate=True)
         fresh, _ = t.request("/api/devices/edit/start", session=owner,
                              payload={"deviceId":"restore-device","reservationVersion":1})
         assert fresh["status"]=="reserved" and fresh["reservationId"]!=proof["reservationId"]
@@ -514,44 +517,44 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
             t.assertEqual(final[key], state[key], key)
         t.request("/api/logout", session=owner, payload={})
         functional(new, up)
-        t.stop(stack39, c)
-        saved39, saved_audit = t.compare_after_probes(
-            new, up, b39, audit39, [('sign_in', 'restore-owner')] + FUNCTIONAL_AUDIT,
+        t.stop(stack40, c)
+        saved40, saved_audit = t.compare_after_probes(
+            new, up, b40, audit40, [('sign_in', 'restore-owner')] + FUNCTIONAL_AUDIT,
             changed_tables=('device_edit_reservations',))
-        self.assertEqual(saved39["tables"]["device_edit_reservations"][0], 0)
-        self.assertEqual(saved39["tables"]["account_sessions"][0], 0)
-        t.verify_populated_fixture(new, up, saved39, data)
+        self.assertEqual(saved40["tables"]["device_edit_reservations"][0], 0)
+        self.assertEqual(saved40["tables"]["account_sessions"][0], 0)
+        t.verify_populated_fixture(new, up, saved40, data)
         print("RECOVERY OPERATION candidate-backup", flush=True)
-        t.record_json("candidate-stopped", saved39)
+        t.record_json("candidate-stopped", saved40)
         t.retain_archive(new, up, "candidate", evidence)
         print("DIRECT UPGRADE PASS", flush=True)
 
         print("RECOVERY OPERATION candidate-restore", flush=True)
         # Fresh matching candidate restore, restart, recreate, complete comparisons.
-        r39 = t.volume("restore39")
-        t.helper(new, r39, "restore", "candidate")
-        t.compare(t.snapshot(new, r39), saved39)
-        target = t.compose("restore39", new, r39)
-        c = t.start(target, r39, new)
-        functional(new, r39)
+        r40 = t.volume("restore40")
+        t.helper(new, r40, "restore", "candidate")
+        t.compare(t.snapshot(new, r40), saved40)
+        target = t.compose("restore40", new, r40)
+        c = t.start(target, r40, new)
+        functional(new, r40)
         print("RECOVERY OPERATION candidate-restart", flush=True)
         t.docker(*target, "restart")
         t.wait_ready(target)
-        functional(new, r39)
+        functional(new, r40)
         t.stop(target, c)
-        t.compare_after_probes(new, r39, saved39, saved_audit, FUNCTIONAL_AUDIT * 2)
+        t.compare_after_probes(new, r40, saved40, saved_audit, FUNCTIONAL_AUDIT * 2)
         print("RECOVERY OPERATION candidate-recreate", flush=True)
-        replacement = t.start(target, r39, new, recreate=True)
+        replacement = t.start(target, r40, new, recreate=True)
         assert replacement != c
-        functional(new, r39)
+        functional(new, r40)
         t.stop(target, replacement)
-        restored_snapshot, restored_audit = t.compare_after_probes(new, r39, saved39, saved_audit, FUNCTIONAL_AUDIT * 3)
+        restored_snapshot, restored_audit = t.compare_after_probes(new, r40, saved40, saved_audit, FUNCTIONAL_AUDIT * 3)
         print("DIRECT CANDIDATE RESTORE AND RECREATE PASS", flush=True)
-        print(t.helper(new, r39, "verify-final-security"), flush=True)
+        print(t.helper(new, r40, "verify-final-security"), flush=True)
 
         print("RECOVERY OPERATION independent-receipts", flush=True)
         # Retain the independent employee and IT-reader acknowledgement check.
-        replacement = t.start(target, r39, new, recreate=True)
+        replacement = t.start(target, r40, new, recreate=True)
         t.acknowledge_one_member(data)
         t.docker(*target, "restart")
         t.wait_ready(target)
@@ -560,20 +563,20 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
         receipt_events = [('sign_in', name) for name in
                           ('staff', 'reader-enrolled', 'staff', 'staff-voluntary', 'reader-enrolled', 'editor')]
         after, after_audit = t.compare_after_probes(
-            new, r39, restored_snapshot, restored_audit, receipt_events,
+            new, r40, restored_snapshot, restored_audit, receipt_events,
             changed_tables=('service_desk_message_reads', 'service_desk_ticket_reads'))
         t.record_json("candidate-after-receipt", after)
         assert after["tables"]["service_desk_ticket_reads"][0] == 2
-        assert after["tables"]["service_desk_message_reads"][0] > saved39["tables"]["service_desk_message_reads"][0]
-        replacement = t.start(target, r39, new, recreate=True)
+        assert after["tables"]["service_desk_message_reads"][0] > saved40["tables"]["service_desk_message_reads"][0]
+        replacement = t.start(target, r40, new, recreate=True)
         t.verify_acknowledged_member(data)
         t.stop(target, replacement)
-        t.compare_after_probes(new, r39, after, after_audit, receipt_events[2:])
+        t.compare_after_probes(new, r40, after, after_audit, receipt_events[2:])
         print("INDEPENDENT RECEIPT WRITE PASS", flush=True)
         print("RECOVERY OPERATION restored-reservation", flush=True)
-        t.verify_restored_reservation(target, r39)
+        t.verify_restored_reservation(target, r40)
         print("RECOVERY OPERATION bind-restore", flush=True)
-        t.focus_bind(saved39, saved_audit)
+        t.focus_bind(saved40, saved_audit)
         print("CANDIDATE GRANT AND BIND PASS", flush=True)
 
         print("RECOVERY OPERATION rollback", flush=True)
@@ -594,7 +597,7 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
         t.stop(rollback, replacement)
         t.compare_after_probes(old, rb, b38, audit38, FUNCTIONAL_AUDIT * 2)
         t.compare(t.snapshot(old, source), b38)
-        t.compare(t.snapshot(new, up), saved39)
+        t.compare(t.snapshot(new, up), saved40)
         print("RECOVERY OPERATION fixture-cleanup", flush=True)
         assert t.doCleanups()
         print("PREVIOUS RELEASE BACKUP UPGRADE RESTORE ROLLBACK PASS", flush=True)

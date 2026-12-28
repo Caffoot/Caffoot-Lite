@@ -4,7 +4,11 @@
 
 To recover a Docker installation, use the [complete restore procedure](../how-tos/features-and-instructions/v2.3.4/Legacy-Import-and-Docker-Upgrade.md#restore-a-complete-installation). An inventory export cannot restore accounts, tickets or a complete installation.
 
-The v2.3.4 database uses [schema 39](Database.md#numbered-device-ports--schema-39). Numbered connectors belong to the active Device record. The one-way legacy import does not assign numbered connectors or change its file format. Schema 33, 35 and 36 below identify when individual migrations were introduced, not the schema to use when checking a complete v2.3.4 backup.
+The v2.3.4 database uses [schema 40](Database.md#connected-infrastructure--schema-40). Numbered connectors belong to the active Device record. The one-way legacy import does not assign numbered connectors or change its file format. Schema 33, 35 and 36 below identify when individual migrations were introduced, not the schema to use when checking a complete v2.3.4 backup.
+
+## Connected Infrastructure
+
+A schema 40 upgrade adopts unambiguous scoped subnet references. Resolve disputed historical entries in IPAM. A replacement legacy import is refused when the inventory contains protected connection data. Clean Start clears these operational rows in child-first order. A full stopped-volume restore includes the relationship tables.
 
 ## Network Organisation Compatibility — v2.3.2
 

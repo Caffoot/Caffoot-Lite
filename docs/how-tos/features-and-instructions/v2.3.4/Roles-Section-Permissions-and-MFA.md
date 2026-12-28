@@ -104,7 +104,7 @@ Capital letters and surrounding spaces do not make a reserved name available: `A
 
 The rule also applies when creating the first administrator; there is no exception for a new `admin` account. Choose a personal username such as `aster.admin`. This naming safeguard does not grant or remove administrator status or other permissions.
 
-If you see **This name is reserved. Please choose another.**, enter a different username or display name and submit again. In the Staff login form, focus returns to Username; your other details remain and both password fields are cleared. Re-enter the initial password and confirmation before saving. In Personal Details, correct Display Name and select **Save Personal Details & Close Window** again; in My Account, correct it and select **Save Personal Details**. Rejection saves none of the submitted Staff, account or profile changes.
+The form can show **This name is reserved. Please choose another.** Enter a different username or display name and submit again. In the Staff login form, focus returns to Username; your other details remain and both password fields are cleared. Re-enter the initial password and confirmation before saving. In Personal Details, correct Display Name and select **Save Personal Details & Close Window** again; in My Account, correct it and select **Save Personal Details**. Rejection saves none of the submitted Staff, account or profile changes.
 
 Existing accounts with reserved usernames keep their usernames and can still sign in, finish interrupted authenticator setup and use the usual recovery procedures. Usernames remain read-only after creation. An existing reserved display name may stay unchanged while you edit other fields; changing its capitalisation or replacing it with another reserved name is rejected. You may replace it with an allowed name or clear it. Existing Audit Trail history is retained.
 
@@ -283,7 +283,11 @@ Caffoot Lite records the administrator, affected account and change in the audit
 2. On **Verify Your Identity**, enter the current six-digit **Authenticator Code** from your app. Select **Verify & Sign In** if entering the sixth digit did not submit the form. If the code is incomplete or has the wrong format, correct the entry using the message beside the field. Select **Back To Sign In** to start again with your username and password.
 3. After successful sign-in, wait for the menu to load. The available destinations depend on your effective permissions. If permissions fail to load, reload the page or sign in again. Contact your administrator if the problem continues.
 
-If you see **Unable to sign in. Please check your credentials or contact your administrator.**, check your username and password. The same message covers incorrect credentials and unavailable accounts. At **Verify Your Identity**, check the time on your authenticator device and try the next code if the previous one expired. After repeated failures, wait for the temporary sign-in limit to expire. For lost credentials, use [password recovery from sign-in](#recover-your-password-from-sign-in) if available, or contact your administrator.
+Incorrect credentials and unavailable accounts give the same message.
+
+> **Unable to sign in. Please check your credentials or contact your administrator.**
+
+Check your username and password. At **Verify Your Identity**, check the time on your authenticator device and try the next code if the previous one expired. After repeated failures, wait for the temporary sign-in limit to expire. For lost credentials, use [password recovery from sign-in](#recover-your-password-from-sign-in) if available, or contact your administrator.
 
 ### If An Authenticator Code Is Rejected
 
@@ -318,7 +322,7 @@ Removal is unavailable for Administrators, accounts with any enabled additional 
 1. At **Sign In**, enter your username and the temporary password. For example, Morgan Reed enters `morgan.reed` and the password the administrator supplied privately.
 2. If prompted, enter the six-digit authenticator code. If **Secure Your Account** appears first, [complete enrolment](#required-enrolment-at-sign-in) and sign in again with the temporary password and your authenticator.
 3. On **Change Your Password**, enter a personal **New Password** and repeat it in **Confirm New Password**. Select **Change Password**. Use a password different from the temporary password. Correct any mismatch and submit again.
-4. When you see **Password changed successfully. Sign in again with your new password.**, enter the new password on the sign-in screen and provide your authenticator code if prompted. Only that fresh sign-in opens the workspace.
+4. Wait for **Password changed successfully. Sign in again with your new password.** Enter the new password on the sign-in screen and provide your authenticator code if prompted. Only that fresh sign-in opens the workspace.
 
 **Back To Sign In** clears the form. The restricted password-change screen expires after five minutes and cannot open normal application pages. The password change remains required the next time you sign in with the temporary password. If the change screen expires, begin again at sign-in. If the administrator resets the account again, use the latest temporary password. If the account is disabled, ask your administrator to check its status. A verified-email recovery can also complete the required password change when recovery is available and you choose a different password.
 

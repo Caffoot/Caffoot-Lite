@@ -2,9 +2,13 @@
 
 [Trace a sign-in](#account-and-sign-in-path) · [Check roles and overrides](#roles-and-permissions) · [Check session behaviour after an upgrade](#application-release-changes--v230) · [Trace an email code](#email-proofs-and-optional-delivery)
 
-> **v2.3.4 uses schema 39 for numbered Device ports. v2.3.3 uses [schema 38](Database.md#device-edit-reservation-ownership--schema-38); v2.3.2 uses [schema 37](Database.md#device-duplication-and-personal-inventory-views--schema-37). v2.3.1 uses schema 32.** The earlier schema 33 changes covered IPAM organisation. See [Batch 1 networking and virtual drives](Function-and-Code-Reference.md#batch-1-advanced-networking-and-virtual-drives) and [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+> v2.3.4 uses [schema 40 for connected infrastructure](Database.md#connected-infrastructure--schema-40). See the [database schema history](Database.md), [Batch 1 networking and virtual drives](Function-and-Code-Reference.md#batch-1-advanced-networking-and-virtual-drives) and [development status and remaining checks](../development-guide/Development-Status.md).
 
 The schema number identifies the structure of the database. The dated v2.2.1 records below describe earlier behaviour and verification, not the current release.
+
+## Connected Infrastructure
+
+Topology follows IT workspace access. The state response checks Read for both ends of each link. Devices owns wall sockets and dependencies. Rack accessories need Racks. A connection change requires Edit on each affected section. Port membership needs Devices Edit and IPAM Read. IPAM Edit controls definitions and also requires Devices Edit to remove affected port assignments. Deletion rechecks references and active reservations under the write lock.
 
 ## In Simple Terms
 
@@ -74,7 +78,13 @@ The shared source of truth for role decisions is [`role_policy.py`](../../backen
 | Administrator, wider reader/editor or enabled additional role without completed MFA | Cannot obtain an ordinary session or exercise inventory access until MFA requirements are met |
 | Inactive account | No inventory access |
 
-Section grants cover Devices, IPAM, Racks, Staff Members, Departments, IT Assets, Suppliers and Service Desk. The backend checks the right for the **specific operation**, including cross-section dependencies. Ordinary device properties require Devices Edit; changing a primary IP or its reservation requires IPAM Edit; changing rack/U placement or rack mounting requires Racks Edit. Adding an address-free or eligible basic-IP Device requires Devices Edit; managed IP changes additionally require IPAM Edit, and rack placement requires Racks Edit. A Racks-only editor may move a device but not change its unrelated properties, and an IPAM-only editor cannot bypass Devices permissions through the shared save API. The mixed-permission Device form shows IP/rack fields read-only when the respective rights are absent; the backend independently enforces these boundaries.
+Section grants cover Devices, IPAM, Racks, Staff Members, Departments, IT Assets, Suppliers and Service Desk. The backend checks the operation and any related changes separately.
+
+- **Devices Edit** allows ordinary Device changes, including adding a Device without an address or editing an eligible basic address. A basic address stays on the Device without an IPAM allocation. Enabling IPAM does not link it.
+- **IPAM Edit** is also required to change a managed address or its reservation in the Device editor. Linking a basic address to IPAM requires both Edit grants. An IPAM editor using the IPAM route can change only permitted address fields.
+- **Racks Edit** is also required to change rack placement, rack units or rack mounting in the Device editor. An editor working through Racks can change placement only.
+
+The form protects fields outside the user’s access. The [Device save checks](../../backend/device_saves.py) enforce the limits independently. See [Optional Features And Link To IPAM](../how-tos/features-and-instructions/v2.3.4/Optional-Features-and-Link-To-IPAM.md) for the address choices.
 
 Only administrators can manage other users. The code prevents administrators from deleting, disabling or demoting themselves and protects the last active administrator. `permissions.set_administrator` requires the recipient's enrolled MFA and verified saved email and rejects promotion with a pending mandatory password change. Account activation separately calls `require_active_staff_login` to prevent enabling the login of someone marked Left Company. Confirmed role/override changes may configure Read or Edit before enrolment; the shared policy blocks its use until MFA is complete. Session rows are cleared after relevant security-sensitive account changes.
 

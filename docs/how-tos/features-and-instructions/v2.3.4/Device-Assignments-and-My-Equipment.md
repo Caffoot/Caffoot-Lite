@@ -115,7 +115,9 @@ Staff Details shows a person's current equipment and corresponding history. Depa
 
 Devices with assignment history are protected against ordinary deletion and inventory replacements that would remove those relationships. The administrator’s separate Clean Start operation clears those records and their history along with the rest of the operational data. [Clean Start](Service-Desk-Administration.md#clear-operational-data-with-clean-start)
 
-Follow AST-LAP-014 through the November return and reissue. Compare the editor and reader views while Sarah holds it, then check the history after retirement.
+In the [November return and reissue](Connected-Equipment-Journey.md#6-return-and-reissue-or-hand-over-directly), Sarah receives AST-LAP-014 on 13 November. Compare the editor and reader views while Sarah holds it, then check the history after retirement.
+
+The illustration below uses a separate record of the same name. **Alex Morgan** is the current holder and the issue date is **27/12/2026**. Check both details before acting.
 
 ![The Assigned To tab for AST-LAP-014.](screenshots/assigned-laptop-details.png)
 
@@ -191,7 +193,7 @@ The employee Details view excludes network configuration, licence keys, credenti
 
 If the recorded software list is long, scroll inside **Details** to reach the actions. Escape closes the details and returns keyboard focus to the equipment row's **Details** button.
 
-The server checks the active Staff link and current custody on every request. Without a current Department there is no Department-shared list. A Left Company or unlinked Staff record gives no self-service equipment visibility. Left Company also disables its linked login and revokes sessions/proofs; reactivation leaves login enabling as a separate administrator decision. Authorised IT staff can still resolve outstanding assignments. A current Department member can see equipment still shared with their archived Department until an authorised change ends that relationship.
+The server checks the active Staff link and current custody on every request. Without a current Department there is no Department-shared list. A Left Company or unlinked Staff record gives no self-service equipment visibility. Marking someone **Left Company** disables their linked login, signs them out and cancels outstanding verification codes and temporary password changes. After reactivation, an administrator must enable the login separately. Authorised IT staff can still resolve outstanding assignments. A current Department member can see equipment still shared with their archived Department until an authorised change ends that relationship.
 
 Devices and IT Assets obey independent feature switches. Disabling one hides its equipment and blocks its protected actions while preserving saved relationships. Ordinary baseline Staff access therefore exposes personal/shared equipment without opening the organisation's inventory pages.
 
@@ -209,19 +211,21 @@ Only the permitted Device name/type, manufacturer/model, serial number, recorded
 
 ### Example: A Partial Return And Department Move
 
-For this return exercise, **Priya Shah** in Accounts holds a laptop and two quantity-tracked adapters personally. In the shared printer example in the Departments guide, Accounts holds the adapters. Accounts holds a shared printer. Assigned To Me shows Priya's laptop and **Quantity: 2** adapters; Shared With My Department shows the printer.
+In this return exercise, **Priya Shah** in Accounts holds a laptop and two adapters personally. **Assigned To Me** shows the laptop and two adapters. **Shared With My Department** shows the Accounts printer. In the [separate Department exercise](Departments-and-Shared-Equipment.md#assign-shared-equipment), Accounts holds the adapters.
 
 IT records one adapter's actual return. Priya's next My Equipment request shows one outstanding adapter, rather than the original two. If Priya moves to Sales, the Accounts printer disappears from the shared list. The remaining adapter and laptop stay personally assigned to Priya, and the printer remains assigned to Accounts. Nothing is duplicated or physically returned by the membership change.
 
-Marking Priya **Left Company** disables her linked login, revokes its sessions/proofs and removes self-service equipment visibility while retaining outstanding assignments for authorised IT staff. **Reactivate** alone does not enable the login. IT records actual return, write-off or handover separately. [Linked account security](Roles-Section-Permissions-and-MFA.md#employment-status-and-linked-login-security)
+If Priya leaves, **Mark As Left Company** signs her out and disables her linked login. She loses access to **My Equipment**. Authorised IT staff can still see her outstanding assignments. **Reactivate** alone does not enable the login. IT records actual return, write-off or handover separately. [Linked account security](Roles-Section-Permissions-and-MFA.md#employment-status-and-linked-login-security)
 
 For example, if Priya has no personal equipment and her only item was the Accounts printer, moving her to Sales removes that printer from her list. It does not move the printer. Reopen **My Equipment** to see the items currently available.
+
+In the [December example](#read-current-assignments-and-history), Alex can see AST-LAP-014 in **Assigned To Me**. The list shows one laptop.
 
 ![Alex Morgan’s equipment list with Details and Report A Problem for the laptop.](screenshots/employee-equipment-list.png)
 
 *Use the action on the correct equipment row.*
 
-In this earlier handover exercise Alex has a Northlight laptop and Office Mouse. Resolve the mouse before handing the laptop to Accounts. Here the laptop goes to the Department instead of returning to stock for Sarah.
+For a separate [direct handover exercise](Associated-Equipment.md#permissions-for-a-direct-handover), suppose Alex also has an Office Mouse linked to a Northlight laptop. Resolve the mouse before handing the laptop to Accounts. This exercise ends with the Department holding the laptop. The November exercise ends with Sarah’s return and the write-off.
 
 ## Troubleshooting And Recovery
 

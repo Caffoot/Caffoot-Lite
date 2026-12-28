@@ -53,7 +53,7 @@ Attachment access checks the ticket and its parent message before returning a no
 
 ## Employee Tickets
 
-The application mounts employee queues in the shared shell. The queue and details requests use the personal or Department scope. An equipment list, filtered total, status shortcut and download each apply that scope on the server. The seven-column projection shows equipment names, the requester and their technician assignment. The employee dialogue uses the same ticket window and only requests employee-visible updates and history.
+The application mounts employee queues in the shared shell. The queue and details requests use the personal or Department scope. An equipment list, filtered total, status shortcut and download each apply that scope on the server. The seven-column list shows **Created By**, the equipment or request type and the assigned technician. Open **Overview** to see **Requester** and **Created By** together. The employee dialogue uses the same ticket window and only requests employee-visible updates and history.
 
 The scoped equipment picker returns current canonical Devices and outstanding stock issues. **Report A Problem** uses the same form with a choice preselected. Each submission validates the equipment, enabled feature, current identity, Department membership and exact stock issue inside the ticket transaction. The server stores files on the initial report or reply using the existing validation and quota. It checks Closed status again under the write lock. Any current authorised employee may explicitly reopen a visible Closed ticket, including one raised by IT. The reopen links to the existing closure event and preserves the assignee and ticket number.
 

@@ -8,7 +8,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from .advanced_inventory_storage import active_records
-from .device_types import display_type
+from .device_types import display_type, POWER_INPUT_TYPES
 
 MAX_NUMBER = 9007199254740991
 NAMESPACES = ('network', 'powerOutput', 'powerInput')
@@ -32,7 +32,7 @@ def quantities(record):
         'network': quantity(details.get('poeChannelCount' if injector else 'portCount'))
         if kind in ('Switch', 'Layer 3 Switch', 'Router', 'Firewall') or injector else 0,
         'powerOutput': quantity(details.get('poeChannelCount' if injector else output)),
-        'powerInput': quantity(details.get('powerInputCount')) if injector else 0,
+        'powerInput': quantity(details.get('powerInputCount')) if kind in POWER_INPUT_TYPES else 0,
     }
 
 

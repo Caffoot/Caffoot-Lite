@@ -5,6 +5,9 @@ from pathlib import Path
 HARDWARE_POLICY = json.loads((Path(__file__).resolve().parents[1] / 'interface' /
                               'device-type-profiles.json').read_text(encoding='utf-8'))
 PROFILES = HARDWARE_POLICY['profiles']
+POWER_INPUT_TYPES = {'Switch', 'Layer 3 Switch', 'Router', 'Firewall', 'Server - Physical', 'NAS',
+                     'Access Point', 'Wireless LAN Controller', 'PDU', 'UPS', 'IP Camera',
+                     '__caffoot_builtin_nvr__', '__caffoot_builtin_poe_injector__'}
 IP_DEVICE_TYPES = ('IP Camera', 'IP Phone')
 TYPE_LABELS = {'Server - Physical': 'Server', 'Desktop': 'Workstation PC',
                'Server - Virtual': 'Virtual Machine',

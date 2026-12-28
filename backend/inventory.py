@@ -367,6 +367,10 @@ def _write_detached(connection: sqlite3.Connection, data, *, clean_start=False):
             "INSERT INTO inventory_ip_allocations(ip,record_json) VALUES(?,?)",
             (ip, _json(record)),
         )
+    if not clean_start:
+        from .infrastructure_schema import adopt_subnet_vlans, has_infrastructure
+        if has_infrastructure(connection):
+            adopt_subnet_vlans(connection)
     # Preserve optional and historical top-level inventory settings.
     # Backup metadata is not authoritative inventory state.
     for key, value in data.items():
@@ -399,6 +403,10 @@ def require_legacy_replacement_compatible(connection):
     """An older backup cannot represent current network and virtual drive relationships."""
     if not has_advanced_inventory_schema(connection):
         return
+    from .infrastructure_schema import TABLES, has_infrastructure
+    if has_infrastructure(connection) and any(connection.execute(
+            f'SELECT 1 FROM {table} LIMIT 1').fetchone() for table in TABLES):
+        raise ImportRejected('This older export cannot replace documented connections or VLAN relationships. Restore a complete backup with the matching application.')
     has_active_data = any(connection.execute(f'SELECT 1 FROM {table} LIMIT 1').fetchone()
                           for table, _, _ in ADVANCED_INVENTORY_TABLES.values())
     has_ipv6 = connection.execute("""

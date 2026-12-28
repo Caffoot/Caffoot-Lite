@@ -48,9 +48,9 @@ See the [full stock-intake guide](IT-Assets-Stock-Intake.md) for partial checks,
 
 1. Open **IT → Devices → Add Device**. On the **General** tab, choose the **Brand New** button marked **Get From Stock**.
 2. Under **Ready Unregistered Computer Stock**, select the correct batch. The list shows its actual unregistered Ready quantity. It excludes already registered Devices, awaiting equipment, issued stock and written-off stock.
-3. On **General**, check the physical **Device Type** under **Device Identity**, then the prefilled **Manufacturer** and **Model** under **Equipment**. In **Hardware**, check the prefilled processor, memory and recorded storage capacity, unit and drive type. The stock receipt calls the drive information Storage Type; the Device editor uses its storage controls.
+3. On **General**, check **Physical Device Type** under **Device Identity**, then the prefilled **Manufacturer** and **Model** under **Equipment**. In **Hardware**, check the prefilled processor, memory and recorded storage capacity, unit and drive type. The stock receipt calls the drive information Storage Type; the Device editor uses its storage controls.
 4. Enter an individual, unique **Device Name**. Enter the genuine **Serial Number** under **Equipment** if known. Otherwise leave it blank. Distinct Devices can have blank serials. Do not use a dummy serial or another machine's serial.
-5. Select the real **Location** on **General** and complete applicable ordinary Device fields. Shared stock does not supply an individual hostname, serial, networking, location, rack placement or recipient. An IP address remains optional. Check the [placement choices](Devices.md#device-types-and-placement-defaults). For a physical Laptop or Tablet, choose Cellular on Hardware only when confirmed. This does not assign an address.
+5. Select the real **Location** on **General** and complete applicable ordinary Device fields. Shared stock does not supply an individual hostname, serial, networking, location, rack placement or recipient. An IP address remains optional. Check the [placement choices](Devices.md#device-types-and-placement-defaults). For a physical Laptop, choose **Cellular** on **Hardware** only if you have confirmed that connection method. This does not assign an address.
 6. Review all relevant Device tabs and select **Save Device**.
 7. After success, check the Device record and **IT Assets → Stock Inventory**. One unregistered Ready unit has become one registered Ready Device; overall Physically Held is unchanged. The Device is still unassigned.
 
@@ -70,9 +70,9 @@ If a connection interruption leaves the outcome uncertain, look for the Device a
 
 In the two-laptop example, select one Ready laptop for registration. Saving keeps one permanent AST-LAP-014 identity without assigning it. Check the remaining stock before continuing.
 
-![Stock Inventory in the IT Assets workspace.](screenshots/stock-inventory-list.png)
+![Stock Inventory showing No Stock Received and three zero balances.](screenshots/stock-inventory-list.png)
 
-*Check the recorded stock and readiness before choosing an action.*
+*This is an empty view. If you expected the laptops, check your filters and access. Verify the receipt and the saved Device before trying again.*
 
 ## Worked Example: Receive, Register, Issue, Return And Reissue
 
@@ -145,7 +145,9 @@ Preparation preserves Physically Held and the original return. If checks are out
 
 ## Supplier And Lifecycle Data Are Separate
 
-A stock registration takes common technical specifications from its source, not an employee, IP address, saved lifecycle dates or a new purchasing decision. The source receipt retains its original Supplier information. A link to a Supplier record on the Device is separately recorded through the [Device Supplier field](Equipment-Supplier-Integration.md#record-a-supplier-on-one-device); do not assume registration copied that association. **Add Device** has no Lifecycle date fields: save the physical Device, then use Edit Device → Hardware for known Purchase Date and warranty information. Only a qualifying first stock issue automatically records first service.
+Registration copies common specifications. You still need to record the individual Device’s address, holder and dates where applicable. The receipt keeps its original Supplier. Use the [Device Supplier field](Equipment-Supplier-Integration.md#record-a-supplier-on-one-device) to link a Supplier to the Device separately.
+
+**Add Device** has no lifecycle date fields. Save the physical Device first. With Equipment Lifecycle enabled and **Devices Edit**, open **Edit Device → General** to record known purchase and warranty dates. Review them under **Hardware** in Device Details. Only a [qualifying first issue from stock](Equipment-Lifecycle.md#record-first-service-from-stock) records first service automatically.
 
 Reissue is not a way to reactivate genuinely written-off equipment. A written-off Device retains its identity/history and is excluded. An operationally Retired Device and a written-off unit are distinct facts; review the physical and operational records with IT before any further use.
 
@@ -156,10 +158,6 @@ The common **Storage Type**, storage capacity and unit on a stock receipt descri
 On a physical Server, or in Advanced Storage Configuration on a supported Workstation PC or Laptop, choose **Record Boot Storage** if needed and select the actual **Configuration Method**. To add a ZFS pool on a Server or Workstation PC, choose ZFS under **New Storage Configuration**, then **Add Storage**. Use **Add VDEV** to record its groups of drives. Laptop advanced storage supports Boot Storage only. Follow [Record Boot And Additional Storage](Devices.md#record-boot-and-additional-storage) for the exact options, applicable drive-count and layout rules, and pool selection and removal safeguards.
 
 Previously recorded RAID, drive-count and capacity information is kept with its original meaning. Existing values are not converted simply by opening the editor or saving an unrelated change. Review the saved Device after editing storage. These controls document inventory; they do not manage disks, operating systems or real ZFS resources.
-
-UPS/PDU Manufacturer suggestions include Ubiquiti and the other approved manufacturers.
-They are suggestions, with no added model lists. Existing user-managed entries,
-hidden suggestions, custom values and historical Device records remain intact.
 
 ## Troubleshooting And Recovery
 
@@ -179,6 +177,8 @@ hidden suggestions, custom values and historical Device records remain intact.
 Use factual equipment notes and avoid passwords, recovery information or unrelated personal details. Stock rights do not expose unrestricted Staff records; linked employees see only their permitted equipment relationships. The server rechecks permissions, recipient eligibility and balances when saving, including after an account's access changes.
 
 ## Related Guidance
+
+For other equipment, see [Laptops And Tablets](Devices.md#laptops-and-tablets) and [Manufacturer And Model Choices](Devices.md#manufacturers-and-models). Tablets, UPS units and PDUs are outside this computer registration workflow.
 
 Continue with [stock intake](IT-Assets-Stock-Intake.md), [Issue, Return And Write Off](IT-Assets-Issue-Return-and-Write-Off.md), [assignments and My Equipment](Device-Assignments-and-My-Equipment.md), [Associated Equipment and handovers](Associated-Equipment.md), [corrections](IT-Assets-Correct-Movement.md) and [IT Assets reporting](IT-Assets-Dashboard.md).
 

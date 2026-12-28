@@ -8,7 +8,9 @@ For example, if a delivery arrives with a damaged monitor, [record an Issue](#re
 
 This area is the Supplier directory, Supplier Issues, contacts, notes and their reporting. It does not create purchase orders, budgets, invoices, payment records, approval chains, accounts or automated replenishment. A Billing Issue is a tracked problem category, not an accounting transaction. Keep financial and procurement processing in the organisation's appropriate systems.
 
-Supplier Issues concern the Supplier company and its contacts. Employee **My Tickets / Department Tickets** and the IT **Service Desk** concern support work on permitted equipment, with separate permissions, status rules and privacy. Creating or resolving a Supplier Issue does not create, close or transfer a Service Desk ticket, receive replacement equipment or alter stock. [Service Desk instructions](Service-Desk-Tickets.md)
+Use **Supplier Issues** to follow up with a company or its contacts. Creating or resolving an Issue leaves Service Desk tickets, deliveries and stock unchanged.
+
+For internal support, employees use **My Tickets** for [General IT Requests](Service-Desk-Tickets.md#raise-a-general-it-request) and personal equipment problems. Use **Department Tickets** for eligible shared equipment. IT handles both kinds of request in the **Service Desk** queue. General IT Requests need no equipment and stay out of Department Tickets. Each area keeps its own permissions, status rules and privacy checks.
 
 ## Get Access
 

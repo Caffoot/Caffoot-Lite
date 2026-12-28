@@ -68,11 +68,11 @@ def replace_from_published_export(connection, raw_bytes, *,
 def preview_published_export(connection, raw_bytes, *,
                              cookie_header, origin, allowed_origin,
                              csrf_header, access_point_choices=None, now=None):
-    """Read-only, authenticated preparation for the published import reviews.
+    """Check the signed-in user’s access and preview an import without saving it.
 
-    Access Point decisions come first. Only a fully validated candidate gets
-    replacement counts. This returns no approval and never persists inventory.
-    The eventual HTTP workflow must retain original bytes server-side.
+    Resolve Access Point choices before showing how many records would change.
+    The server keeps the original file so it can repeat the checks when the
+    user confirms the replacement. A preview alone cannot approve a change.
     """
     if authorised_inventory_import(
         connection, cookie_header, origin, allowed_origin, csrf_header, now=now

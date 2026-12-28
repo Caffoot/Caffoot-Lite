@@ -387,7 +387,7 @@
     }
 
     // Selection belongs to the open draft. No connection or assignment is made by the drawing.
-    function enableSelection(face, nodes, art, s, selection, summary) {
+    function enableSelection(face, nodes, art, s, selection, summary, form) {
         if (!nodes.length) return;
         face.removeAttribute('aria-hidden');
         face.setAttribute('role', 'group');
@@ -401,7 +401,8 @@
                     ? 'Selected · ' + [...selected].sort((a, b) => a - b).join(', ')
                     : 'No Ports Selected'
                 : selected.size
-                  ? nodes[[...selected][0] - 1].getAttribute('aria-label') + ' · No connection recorded'
+                  ? nodes[[...selected][0] - 1].getAttribute('aria-label') + ' · ' +
+                    (form?.powerPeer?.([...selected][0], nodes.length) || 'No connection recorded')
                   : '';
             face.dispatchEvent(new CustomEvent('equipment-selection', { bubbles: true, detail: [...selected] }));
         };
@@ -515,7 +516,7 @@
             holder.className = 'equipment-preview' + (desk ? '' : ' mobile');
             note.textContent = art.label;
             summary.textContent = '';
-            // Only local SVG templates, fixed connector paths and validated numbers reach this sink.
+            // Build the drawing only from local templates, fixed connector shapes and checked numbers.
             face.innerHTML = art.loose && !art.controls ? '' : art.svg;
             if (desk) body.before(holder);
             else body.prepend(holder);
@@ -548,7 +549,7 @@
                                       (g.querySelector(':scope > text') && g.textContent.includes('Outlet')),
                               );
                 }
-                if (nodes.length) enableSelection(face, nodes, art, s, selection, summary);
+                if (nodes.length) enableSelection(face, nodes, art, s, selection, summary, form);
                 else if (art.net && s.portCount)
                     note.textContent =
                         'Dense preview · individual targets unresolved. The recorded quantity remains unchanged.';

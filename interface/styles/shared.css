@@ -260,16 +260,16 @@ body{font-size:14px}
     #app .main :is(.db-metric,.ipam-stat,.rack-stat,.intelligence-metric,.service-desk-workload-card) {min-height:136px}
 }
 @media(max-width:1100px) {
-    #app .main :is(.db-summary,.ipam-stats,.intelligence-grid:has(>.intelligence-metric),.racks-grid:has(>.rack-stat),.service-desk-workload,.service-desk-report-metrics,.stock-report-metrics,.audit-stats,.stock-metrics,.supplier-metrics) {
+    #app .main :is(.db-summary,.ipam-stats,.intelligence-grid:has(>.intelligence-metric),.racks-grid:has(>.rack-stat),.service-desk-workload,.service-desk-report-metrics,.stock-report-metrics,.audit-stats,.stock-metrics,.supplier-metrics,.account-metrics) {
         display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,158px),1fr));gap:10px;
     }
-    #app .main :is(.db-metric,.ipam-stat,.rack-stat,.intelligence-metric,.service-desk-workload-card,.stock-report-metric,.audit-stat,.stock-metrics>.stat) {
+    #app .main :is(.db-metric,.ipam-stat,.rack-stat,.intelligence-metric,.service-desk-workload-card,.stock-report-metric,.audit-stat,.stock-metrics>.stat,.account-metrics>.stat) {
         min-width:0;white-space:normal;height:auto;overflow-wrap:break-word;
     }
     #app .main :is(.metric-label,.db-metric-head,.service-desk-stat-head,.stathead,.ipam-stat small,.rack-stat small) {white-space:normal;line-height:1.35}
 }
 @media(max-width:435px) {
-    #app .main :is(.db-metric,.ipam-stat,.rack-stat,.intelligence-metric,.service-desk-workload-card,.stock-report-metric,.audit-stat,.stock-metrics>.stat) {
+    #app .main :is(.db-metric,.ipam-stat,.rack-stat,.intelligence-metric,.service-desk-workload-card,.stock-report-metric,.audit-stat,.stock-metrics>.stat,.account-metrics>.stat) {
         padding:13px 15px;min-height:0;
     }
 }

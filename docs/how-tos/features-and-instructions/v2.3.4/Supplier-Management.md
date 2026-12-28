@@ -29,7 +29,7 @@ If Suppliers is missing, check the organisation's switch, the user's active role
 
 On a narrow screen, scroll sideways within a table to reach columns and actions that are out of view. Use Tab and Shift+Tab to move between controls.
 
-An archived supplier is still searchable. Retired categories remain visible on suppliers that already use them. Use **All Categories** to find a record whose only category is archived.
+An archived supplier is still searchable. Archived Supplier Categories remain visible on suppliers that already use them. Use **All Categories** to find a record whose only category is archived.
 
 ![Supplier Directory with Northlight Equipment listed.](screenshots/supplier-directory.png)
 

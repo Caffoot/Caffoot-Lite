@@ -27,7 +27,7 @@ from backend.staff_employment import reconcile_employment_logins
 
 from backend.shared_device_schema import migrate_shared_devices, validate_relationships
 
-SCHEMA_VERSION = 39
+SCHEMA_VERSION = 40
 
 DDL = """
 CREATE TABLE IF NOT EXISTS inventory_devices (
@@ -76,9 +76,9 @@ CREATE TABLE IF NOT EXISTS inventory_change_history (
 
 def initialise_database(connection: sqlite3.Connection) -> None:
     """Apply schema changes in one transaction; fail closed on newer versions."""
-    # SQLite's table-rebuild procedure requires changing FK enforcement before
-    # beginning the transaction. The writer lock and final FK check cover both
-    # rebuilt tables and their unchanged dependants.
+    # SQLite requires us to pause checks on links between tables before
+    # starting the rebuild. We prevent other writes and check all links,
+    # including those from unchanged tables, before saving the result.
     has_migrations = connection.execute(
         "SELECT 1 FROM sqlite_schema WHERE name='schema_migrations' AND type='table'"
     ).fetchone()
@@ -402,6 +402,12 @@ def _initialise_database(connection):
                     (json_type(details, '$.portInventory.version') IS NOT 'integer'
                     OR json_extract(details, '$.portInventory.version') != 1) LIMIT 1""").fetchone():
                 raise RuntimeError('Unsupported Device port inventory version')
+        if SCHEMA_VERSION >= 40:
+            from .infrastructure_schema import migrate_infrastructure, validate_infrastructure_storage
+            if 40 not in versions:
+                migrate_infrastructure(connection)
+                connection.execute('INSERT INTO schema_migrations(version) VALUES(40)')
+            validate_infrastructure_storage(connection)
         connection.commit()
     except BaseException:
         connection.rollback()

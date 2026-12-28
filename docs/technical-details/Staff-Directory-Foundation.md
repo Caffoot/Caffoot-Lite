@@ -43,7 +43,9 @@ The existing account-delete operation still deletes the login under its existing
 administrator and last-administrator safeguards. The optional foreign key uses
 `ON DELETE SET NULL`: removing that login retains the Staff identity and profile,
 as [already required](https://github.com/Caffoot/Caffoot-Lite/issues/232#issuecomment-6771823411).
-Disabling a login does not mark Staff Inactive. The initial profile copy is a one-time schema-14 migration. The current application shares linked first name, surname and email through the [linked-personal-details contract](Staff-Directory-APIs.md#linked-personal-details). Marking Staff Left Company disables the linked login; reactivation leaves it disabled until explicitly enabled by an administrator.
+Disabling a login leaves the Staff member’s employment status unchanged. **Mark As Left Company** sets the Staff record’s `active` flag to false and disables the linked login. **Reactivate** sets the flag to true. An administrator must enable the login separately.
+
+The initial profile copy was a one-time schema-14 migration. The current application shares the linked first name, surname and email through the [linked personal details contract](Staff-Directory-APIs.md#linked-personal-details).
 
 ## Permissions
 

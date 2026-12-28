@@ -336,8 +336,8 @@ async function checkPendingOwnershipAndRedraw({page,context,address}){
   assert.ok(await reload.evaluate(el=>el===document.activeElement));
   assert.equal(await page.evaluate(()=>inventoryViews.requiresReload),true);
   failReload=false;
-  // Hold a real older GET, then establish a newer document without reconciling the write.
-  // The concurrent non-reconciling read is invoked explicitly to cover the defensive branch.
+  // Delay the first reply while a second request loads newer views.
+  // Neither reply should clear the warning about the unconfirmed save.
   let releaseOlder,startedOlder,finishedOlder;
   delayReload={hold:new Promise(resolve=>releaseOlder=resolve),started:()=>startedOlder(),finished:()=>finishedOlder(),fail:false};
   const olderStarted=new Promise(resolve=>startedOlder=resolve),olderFinished=new Promise(resolve=>finishedOlder=resolve);

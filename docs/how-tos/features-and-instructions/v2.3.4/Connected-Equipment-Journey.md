@@ -64,9 +64,9 @@ The laptop stock now has two Physically Held and two Ready units; the separate m
 
 Registration has not issued anything, declared a first-service date, returned equipment or configured the real machine. Do the actual setup and preparation work required by your organisation. [Device registration](Device-Stock-Registration-and-Reissue.md#register-one-brand-new-device) · [Supplier associations](Equipment-Supplier-Integration.md) · [Lifecycle dates](Equipment-Lifecycle.md)
 
-![Stock Inventory in the IT Assets workspace.](screenshots/stock-inventory-list.png)
+![Stock Inventory showing No Stock Received and three zero balances.](screenshots/stock-inventory-list.png)
 
-*Check the recorded stock and readiness before choosing an action.*
+*This is an empty view. If you expected the laptops, check your filters and access. Verify the receipt and the saved Device before trying again.*
 
 ## 4. Issue To Alex, Or Choose Department Custody
 
@@ -81,7 +81,7 @@ Registration has not issued anything, declared a first-service date, returned eq
 
 ![The Assigned To tab for AST-LAP-014.](screenshots/assigned-laptop-details.png)
 
-*Check the current assignment before starting a return or handover.*
+*This December illustration shows Alex’s assignment on 27/12/2026. In the November exercise, check for Alex and 05/11/2026 before continuing.*
 
 ## 5. View Only The Employee's Permitted Information
 
@@ -90,11 +90,11 @@ Registration has not issued anything, declared a first-service date, returned eq
 3. Device Details here shows only permitted recorded hardware/operating-system/serial and eligible software names. It supplies no IP/MAC information, credentials, private notes, Supplier purchase details, lifecycle dates, stock totals or former holders. It has no issue/return/write-off controls.
 4. In the Department alternative, eligible current members see the laptop under **Shared With My Department**. If Alex moves from Accounts to Sales, the next request follows the new membership; it does not move the Accounts laptop. A saved shared Department selection also controls which current members can see the same Device.
 
-If Alex leaves, an authorised administrator with Staff Members Edit uses **Mark As Left Company**, atomically disabling the linked login and revoking sessions/proofs while keeping equipment outstanding. **Reactivate** on a later return does not re-enable that login. An administrator separately reviews access and uses **Enable Login**. This employment action creates no stock return. [My Equipment safeguards](Device-Assignments-and-My-Equipment.md#my-equipment) · [Employment and login](Staff-Members.md#mark-as-left-company-or-reactivate)
+If Alex leaves, an authorised administrator with **Staff Members Edit** selects **Mark As Left Company**. This disables Alex’s linked login, signs Alex out and cancels outstanding verification codes and temporary password changes. The equipment remains assigned to Alex. **Reactivate** on a later return does not re-enable that login. An administrator separately reviews access and uses **Enable Login**. This employment action creates no stock return. [My Equipment safeguards](Device-Assignments-and-My-Equipment.md#my-equipment) · [Employment and login](Staff-Members.md#mark-as-left-company-or-reactivate)
 
 ![Alex Morgan’s equipment list with Details and Report A Problem for the laptop.](screenshots/employee-equipment-list.png)
 
-*Use the action on the correct equipment row.*
+*This separate December list shows the laptop alone. In the November exercise, also check the mouse issued to Alex.*
 
 What if Alex keeps the laptop into December and the screen starts to flicker? [Follow Alex and Sam through a support ticket](Connected-Service-Desk-Journey.md) for this same laptop.
 

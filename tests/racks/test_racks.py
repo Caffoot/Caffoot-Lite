@@ -458,6 +458,8 @@ class RackTests(unittest.TestCase):
                         rackId='other-rack', shelfId='destination'),
                    dict(deviceId='spare', revision=0, action='retire')]
         arguments = (self.database, 1, 'shelf', shelf)
+        self.rejected(PermissionError, 'edit permissions', remove_linked_rack_shelf,
+                      self.database, 2, 'shelf', shelf, choices)
         self.rejected(ValueError, 'every linked device', remove_linked_rack_shelf, *arguments, choices[:1])
         self.rejected(ValueError, 'changed after review', remove_linked_rack_shelf,
                       self.database, 1, 'shelf', dict(shelf, startU=4), choices)

@@ -28,7 +28,9 @@ Test with two fictional Staff accounts. One raises a [General IT Request](Servic
 
 A personal request stays with the original Staff record and the account linked when it was raised. Unlinking or deactivating either removes personal access. Restoring the same active pair restores access; a replacement login does not inherit it. A request created for Staff without an active linked login remains IT-only. Only that requester can read employee-visible updates and their attachments outside IT. Notes, history and attachments marked for IT stay private to authorised IT staff.
 
-Access to the general queue depends on **Service Desk Read** or **Edit**, even when equipment features are off. Creating a request for another Staff Member requires **Edit**. Equipment-linked tickets also require the corresponding feature, equipment permission and current custody.
+Access to the general queue depends on **Service Desk Read** or **Edit**, even when equipment features are off. Creating a request for another Staff Member requires **Edit**. For equipment tickets, IT also needs the relevant feature enabled and Read access to that equipment area. A technician with those rights can review earlier tickets after the equipment changes hands.
+
+Employee access follows the current assignment or outstanding issue. A new holder does not inherit a previous holder’s conversation. Check Department membership as well for shared equipment.
 
 ![IT Create Ticket with General IT Request and a Staff requester selected.](screenshots/ticket-on-behalf.png)
 
@@ -77,15 +79,15 @@ See [New Requests In IT Service Desk](Service-Desk-Tickets.md#recognise-new-requ
 The **Ticket Created** email alerts IT when an employee raises a General IT Request or reports a problem with a Device or IT Asset assigned to them or their Department. It contains the ticket reference, its initial **Open** status and a link to the authorised IT ticket view. The description, attachments and request subject stay inside Caffoot Lite.
 
 1. Sign in as an administrator with your authenticator. Open **Settings & Data → Email Settings**. If the settings could not be loaded, select **Retry Loading Email Settings** before editing.
-2. Under **Outgoing Email Settings**, enter the **Server Address**, **Port**, **Connection Security**, SMTP authentication details and **Sender Identity** supplied by your mail administrator. Keep credentials private. If you are editing an existing installation and the SMTP username stays the same, leave **Password** blank to keep the saved password. Select the TLS option your provider requires. [Outgoing email fields and security](Email-Templates-and-Company-Branding.md#configure-outgoing-email-smtp)
+2. Under **Outgoing Email Settings**, enter the **Server Address**, **Port**, **Connection Security**, SMTP authentication details and **Sender Identity** supplied by your mail administrator. Keep credentials private. To keep a saved password, keep **SMTP Authentication** on, use the same **Username** and leave **Password** blank. Enter the new password if you change the username. Saving with authentication off clears both credentials. Select the TLS option your provider requires. [Outgoing email fields and security](Email-Templates-and-Company-Branding.md#configure-outgoing-email-smtp)
 3. Under **Service Desk Email Notifications**, enter one mailbox in **IT Support Email Address**. For example, use `it-support@example.invalid` for a shared mailbox, or enter the address of the administrator who checks new requests. Give the people who monitor a shared mailbox their own authorised Caffoot Lite accounts. Enter the address alone, without a display name or a list of mailboxes.
 4. Select **Save Email Settings**. If the address is rejected, correct it and save again. **Discard Changes** reloads the last saved settings. To stop **Ticket Created** mail, clear the address and save. The other approved events use their own eligible recipients.
 5. Under **Send A Test Email**, enter your IT mailbox in **Recipient Email Address** and select **Send Test Email**. Check the mailbox and its junk folder. A successful connection test means your mail server accepted the test for sending. It can still take time to reach the mailbox. Wait at least 30 seconds between tests.
 6. Use the [Ticket Created template instructions](Email-Templates-and-Company-Branding.md#edit-and-publish-ticket-created) to review or publish the wording. In a test installation with a mailbox you control, have a Staff Member create one ticket for a personal item and one for a shared Department item. Check the references in the IT mailbox and open each link with an authorised technician account. Creating a ticket from **IT → Service Desk** creates a queue entry without that alert.
 
-![Email Settings in Settings & Data.](screenshots/outgoing-email-settings.png)
+![Email Settings with SMTP Authentication on, a saved username and a blank Password field.](screenshots/smtp-saved-username.png)
 
-*Check the sending details before testing outgoing email.*
+*The saved password stays private. Leave Password blank to keep it only when authentication stays on and the username is unchanged.*
 
 ## Check Which Service Desk Emails Are Sent
 
