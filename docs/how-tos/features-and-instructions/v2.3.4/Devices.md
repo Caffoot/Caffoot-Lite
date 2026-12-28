@@ -1023,7 +1023,7 @@ The rack and Device save separately. If you cancel the Device draft, the saved r
 
 Choose a built-in manufacturer and the exact model. Open **Model Specifications** to check the evidence, supported form and suggested values. The reference is bundled with Caffoot Lite. Opening a source link requires internet access. Compare the manufacturer's revision, region and installed options with your unit before saving.
 
-A partial specification starts with the warning **This extract is incomplete.** Check the manufacturer’s data sheet for your exact model and revision. Leave any value you cannot confirm blank.
+Check the installed firmware if it affects the power supply. For example, on a US TP-Link EAP773 V1, compare the firmware version with the one shown in **Model Specifications** before choosing a Power over Ethernet (PoE) supply. Leave any optional value you cannot confirm blank.
 
 ![Model Specifications expanded for a Ubiquiti switch on General.](screenshots/model-specifications.png)
 
