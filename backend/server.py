@@ -22,6 +22,7 @@ from .ipam_saves import change_independent_allocation, change_bulk_allocations
 from .collection_saves import (StaleIpamReview, change_inventory_record, remove_linked_rack_shelf,
                                change_ipam_subnet_and_vlan_records,
                                delete_subnet_with_dependencies)
+from .server_health import read_server_health
 from .settings_saves import save_inventory_setting
 from .inventory import (LegacyTypeConflict, ProtectedDeviceConflict, ReviewedInventoryConflict,
                         reconstruct_inventory)
@@ -346,7 +347,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(data)
                 return
-        elif self.path == "/api/settings/email":
+        elif self.path in ("/api/settings/email", "/api/settings/server-health"):
             with connect() as connection:
                 account_id = authenticated_account(connection, self.headers.get("Cookie"))
                 if account_id is None:
@@ -358,6 +359,9 @@ class Handler(BaseHTTPRequestHandler):
                 ).fetchone()
                 if admin != (1, 1, 1):
                     self.respond(403, {"error": "forbidden"})
+                    return
+                if self.path == "/api/settings/server-health":
+                    self.respond(200, read_server_health(DB_PATH.parent))
                     return
                 try:
                     safe_settings = smtp_public_settings(smtp_config_path(DB_PATH))
