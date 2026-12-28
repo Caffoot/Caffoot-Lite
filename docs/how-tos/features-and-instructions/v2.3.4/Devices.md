@@ -6,12 +6,18 @@
 
 ## Start With A Task
 
-- **New equipment** — [add a Device](#prepare-before-you-add-a-device), [record a switch](#worked-example-add-a-switch) or [add a virtual machine](#record-a-virtual-machine).
-- **Existing equipment** — [find a Device](#find-equipment-and-understand-your-inventory), [edit it](#edit-save-and-cancel), [make a copy](#duplicate-a-device) or [retire it](#remove-or-retire-a-device).
-- **Installation** — [connect a cable](#connect-a-device), [record a power supply](#document-power-and-dependencies), [record a dependency](#add-a-dependency) or [prepare the installation list](#prepare-the-installation-list).
-- **Diagrams** — [read Topology](#read-and-share-the-diagram) or [download an editable copy](#download-a-diagram).
-- **Networking** — [choose an address](#choose-the-right-address-workflow), [edit numbered ports](#edit-numbered-ports) or [assign VLANs](IPAM.md#define-a-vlan-and-assign-ports).
-- **Hardware** — [check placement](#device-types-and-placement-defaults), [create a rack from a draft](#create-a-rack-without-losing-your-device-draft) or [check the equipment drawing](#read-the-equipment-drawing).
+- [Add a Device](#add-a-device). Check [what to prepare](#prepare-before-you-add-a-device) or [follow the worked switch example](#worked-example-add-a-switch).
+- [Find equipment](#find-equipment-and-understand-your-inventory) and [open its details](#view-an-existing-device).
+- [Edit a Device, save your changes or cancel](#edit-save-and-cancel).
+- [Make a copy](#duplicate-a-device) or [retire equipment](#remove-or-retire-a-device).
+
+**Specialist tasks**
+
+- **Hardware** — [check Model Specifications offline](#check-model-specifications-offline), [check placement](#device-types-and-placement-defaults) or [read the equipment drawing](#read-the-equipment-drawing).
+- **Racks and servers** — [create a rack from a draft](#create-a-rack-without-losing-your-device-draft), [place equipment on a shelf](#place-equipment-on-a-rack-shelf) or [record a virtual machine](#record-a-virtual-machine).
+- **Networking** — [choose an address](#choose-the-right-address-workflow), [assign it in IPAM](IPAM.md#give-an-address-to-a-device), [edit numbered ports](#edit-numbered-ports) or [assign VLANs](IPAM.md#define-a-vlan-and-assign-ports).
+- **Connections** — [connect a cable](#connect-a-device), [record power](#document-power-and-dependencies) or [add a dependency](#add-a-dependency).
+- **Topology** — [read the diagram](#read-and-share-the-diagram), [download an editable copy](#download-a-diagram) or [prepare the installation list](#prepare-the-installation-list).
 - **Inventory checks** — [save a view](#save-personal-inventory-views), [review gaps](#review-documentation-gaps) or [solve a problem](#troubleshooting).
 
 ## What A Device Record Represents
@@ -265,9 +271,15 @@ If an edit fails, reopen the record. Check for changes to an endpoint, an editin
 2. Choose **Location** to narrow the diagram. In **Overall** and **Power**, you can select a room even if its only record is a wall supply with no socket reference. A cable can continue into another Location. Use **Network** and **VLAN** where available.
 3. Choose **Fit** to see the selection. Use **+** to enlarge labels and **−** to zoom out. Drag the background, scroll on a phone or focus the diagram and use the arrow keys.
 
-![Overall Topology with three virtual machines under Hypervisor-01 and separate Office power feeds](screenshots/connected-overall.png)
+Follow the recorded internet service from the top to its router or firewall, then follow the port labels to the switches and connected equipment. You may have several gateways, more than one cable or power feed, or separate installations. If no service is recorded, start with the equipment. Follow the lines and their labels to check which items are connected. A virtual router or firewall stays under its host even when its internet service appears at the top.
 
-*Follow the three Hosts VM arrows from Hypervisor-01. The Office equipment is on the right.*
+![Overall Topology with a firewall, two switches, two guests below Hypervisor-01 and separate groups for Wi-Fi and unconnected equipment](screenshots/overall-office.png)
+
+*In this office, follow Port 5 on Core Switch to Office Switch. Port 3 on Office Switch supplies the entrance camera with power over Ethernet (PoE). Hypervisor-01 depends on Storage-01 and hosts two virtual machines.*
+
+Look under **Wi-Fi Devices** for wireless clients. If a Device also has a recorded network cable, follow the dashed wireless line to its tile. The wireless symbol does not identify an access point. **Unconnected Equipment** means there is no recorded connection in this view. Check the filters and your access before investigating a missing cable.
+
+The following examples use a different installation.
 
 #### Trace A Network Cable
 
@@ -1106,14 +1118,14 @@ Review the fields and select **Save Device**, then reopen Device Details to chec
 
 ### Place Equipment On A Rack Shelf
 
-Enable Network Racks. You need Racks Edit for rack changes and Devices Edit for linked Devices.
+For a rack shelf, enable Devices and Network Racks. You need **Devices Edit** and **Racks Edit**.
 
-1. For a physical Device, open **General → Placement & Location** and choose **On A Shelf**.
-2. Leave **Rack (Optional)** empty for an ordinary shelf. If you choose a rack, select a **Rack Shelf** in it.
-3. To create a missing shelf, select **+ Add Rack Shelf**. Saving in the Horizontal Accessory editor returns you to the Device draft. Cancelling that draft leaves the saved shelf in place.
-4. Save the Device and check **Details** for the rack, current shelf U and face. The Device uses the shelf’s location without taking another rack unit.
+1. Open a supported physical Device. Under **General → Placement & Location**, choose **On A Shelf**.
+2. Leave **Rack (Optional)** empty for an ordinary shelf. For a rack shelf, choose the rack and select a **Rack Shelf** in it.
+3. If the shelf is missing, select **+ Add Rack Shelf**. Complete the Horizontal Accessory form and choose **Place Accessory**. This saves the shelf immediately and returns you to the Device draft. Your [editing reservation](#if-someone-else-is-editing) keeps its original expiry. If it expires, reopen the saved Device before continuing.
+4. Choose **Save Device**. Check **Details → Location** for the rack, face and U position. The Device uses the shelf’s location without taking another rack unit.
 
-**Duplicate → Single Device** can retain an eligible shelf. Check the copy’s location, use a unique name and give it a unique address if it needs one.
+Cancelling the Device draft leaves a separately saved shelf in place. **Duplicate → Single Device** creates a separate record and can retain an eligible shelf. Check the location, use a unique name and give the copy a unique address if it needs one.
 
 ### Before Removing A Shelf
 

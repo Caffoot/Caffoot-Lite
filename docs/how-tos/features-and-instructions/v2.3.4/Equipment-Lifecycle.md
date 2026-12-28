@@ -62,7 +62,7 @@ All four dates are optional. Enter a valid calendar date. Purchase Date and Orig
 
 Choose **Duplicate → Single Device** to open a new Device record with independent dates. The new Device starts without the source's dates, replacement override or history. The Add Device and Single Device duplication forms have no lifecycle date fields. Use Edit Device after creating the physical record.
 
-For example, AST-LAP-014 retains its original first-service date of 05/11/2026 after reissue. With a three-year Laptop lifespan, its replacement falls in 2029 rather than restarting at Sarah’s issue. The fictional purchase date is 03/11/2026 and warranty date is 15/12/2026.
+See [how the replacement date for AST-LAP-014 is calculated after reissue](Connected-Equipment-Journey.md#7-review-lifecycle-information).
 
 ![Reissue Existing Device in the IT Assets workspace.](screenshots/reissue-device-workspace.png)
 

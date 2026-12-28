@@ -227,24 +227,15 @@ To remove the placement, choose **Unmount Device** and review the confirmation. 
 
 ## Record A Device On A Rack Shelf
 
-To place a Device on a rack shelf, follow [Record Equipment Resting On A Shelf](#record-equipment-resting-on-a-shelf). For a standalone shelf, leave **Rack (Optional)** empty. To abandon an unsaved Device change, leave the editor and discard changes if prompted.
+For [shelf placement](Devices.md#place-equipment-on-a-rack-shelf), use the Device editor. To abandon an unsaved Device change, leave the editor and discard changes if prompted.
 
 Existing shelf links stay in place and now display **On A Shelf**. Legacy **Tabletop / Shelf Mounted** records without a shelf link keep their original wording until deliberately changed; they are not silently assigned to a shelf.
 
 For an existing shelf-linked Laptop or Tablet, use [Recorded Rack Shelf in the Device editor](Devices.md#laptops-and-tablets) with Devices Edit and Racks Edit. To detach only that Device, select **Remove From Shelf** and **Save Device**. This records **Not Applicable** without retiring the Device or removing the shelf. To remove the shelf itself, use [Remove A Shelf That Holds Devices](#remove-a-shelf-that-holds-devices) instead.
 
-See [Device Types And Placement Defaults](Devices.md#device-types-and-placement-defaults) and [the shelf procedures below](#record-equipment-resting-on-a-shelf).
-
 ## Record Equipment Resting On A Shelf
 
-Use a shelf for supported physical **On A Shelf** equipment. An actual **Rack shelf** accessory must exist in the selected rack.
-
-1. Open the Device's editor with Devices Edit and Racks Edit. On **General → Placement & Location**, choose **On A Shelf**.
-2. Leave **Rack (Optional)** empty for equipment outside a rack. If choosing a rack, choose its existing shelf. A rack with no shelf cannot substitute for one.
-3. Use **+ Add Rack Shelf** if you need to record a real missing shelf. Complete its existing Horizontal Accessory editor and **Place Accessory**. This saves the shelf immediately and returns you to the Device draft. Your original editing reservation remains in place, without extending its expiry. If that Device edit is no longer current, reopen its saved details before making further Device changes.
-4. Select **Save Device**, then check **Details → Location**. The Device uses the shelf’s rack, face and U position. It does not occupy a separate position on the rack diagram.
-
-A separately saved shelf remains if you cancel the Device draft. **Duplicate** can copy an eligible shelf association, but creates a separate Device identity; check actual equipment before saving. Read [Devices](Devices.md#shelves-and-recorded-software) for the complete Device-side context.
+Follow [Place Equipment On A Rack Shelf in Devices](Devices.md#place-equipment-on-a-rack-shelf) to choose or create a shelf and check the saved position. A shelf you save separately remains in the rack if you cancel the Device draft.
 
 ### Remove A Shelf That Holds Devices
 
