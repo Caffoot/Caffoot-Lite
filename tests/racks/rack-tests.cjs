@@ -1318,10 +1318,19 @@ async function checkConnectedInstallation({page,context,address}) {
   }
   assert.deepEqual(faces[1].ports.slice(-2),[[25,'sfp','translate(878.5,43)'],[26,'sfp','translate(878.5,74)']]);
   assert.equal(faces[6].ports.length,0);
+  let downloadCount=0,firstDownload;
   async function download(format){
+    // Chromium drops requests after ten downloads in one second. Start the next group
+    // once that second has passed, even on a fast computer.
+    if(downloadCount===10){
+      await page.waitForFunction(start=>performance.now()-start>1000,firstDownload);
+      downloadCount=0;
+    }
     const pending=page.waitForEvent('download');
     await root.locator('[data-export="'+format+'"]').click();
     const file=await pending;
+    if(downloadCount===0)firstDownload=await page.evaluate(()=>performance.now());
+    downloadCount++;
     assert.ok(file.suggestedFilename().endsWith('.'+format));
     return fs.readFileSync(await file.path());
   }
@@ -1390,7 +1399,9 @@ async function checkConnectedInstallation({page,context,address}) {
     for(const text of ['Rack A','Installation','Power','Office UPS','Engineering','VM Hosting','Network Infrastructure','Socket Not Recorded'])
       assert.ok(contents.includes(text),text);
   }
-  assert.ok((await download('pdf')).toString('latin1').startsWith('%PDF-'));
+  const listPdf=(await download('pdf')).toString('latin1');
+  assert.ok(listPdf.startsWith('%PDF-'));
+  assert.ok(listPdf.includes(Buffer.from('Overall Topology · Connection List','utf16le').swap16().toString('hex')));
   await root.locator('[data-filter="location"]').selectOption('Server Room');
   const crossLocation=(await download('txt')).toString();
   assert.match(crossLocation,/Office Switch · Port 3/);
