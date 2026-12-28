@@ -1188,6 +1188,9 @@ async function checkConnectedInstallation({page,context,address}) {
         advancedInventory.devices[gateway]={wanConnections:[{role:gateway,provider:gateway+' ISP'}]};
         join(gateway,'edge');
       }
+      add('guest','Firewall');
+      advancedInventory.devices.guest={wanConnections:[{provider:'Virtual WAN'}]};
+      join('visual-device-0','guest','hosting');
       add('access','Switch');
       join('primary','access');
       join('edge','access');
@@ -1211,8 +1214,9 @@ async function checkConnectedInstallation({page,context,address}) {
         clear:nodes.every((a,i)=>nodes.slice(i+1).every(b=>a.x+a.width<=b.x||b.x+b.width<=a.x||
           a.y+a.height<=b.y||b.y+b.height<=a.y)),
         ranked:['primary','secondary'].every(id=>at('wan:d:'+id).y<at('d:'+id).y&&at('d:'+id).y<at('d:edge').y)&&
+          at('wan:d:guest').level===0&&at('d:guest').y>at('d:visual-device-0').y&&
           at('d:visual-device-0').y<at('d:Mail').y&&at('d:isolated').y<at('d:storage').y,
-        retained:edges.length===expected+2&&edges.every(e=>e.route.length>=2)&&
+        retained:edges.length===expected+3&&edges.every(e=>e.route.length>=2)&&
           edges.filter(e=>e.kind==='power'&&e.target==='d:access').length===2&&
           edges.filter(e=>e.source==='d:isolated'||e.target==='d:isolated').length===1
       };

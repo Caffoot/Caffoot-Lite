@@ -328,12 +328,18 @@ const topology = (() => {
         }
         for(const node of walk){
             const centre=node.x+node.width/2;
-            if(services.has(node))place(services.get(node),node.level-1,centre);
             let start=centre-span.get(node)/2;
             for(const child of children.get(node)){
                 place(child,node.level+1,start+span.get(child)/2);
                 start+=span.get(child);
             }
+        }
+        // A virtual gateway stays below its host. Its WAN still belongs in the service row.
+        let serviceEnd=0;
+        for(const node of [...services.keys()].sort((a,b)=>a.x-b.x)){
+            const centre=Math.max(node.x+node.width/2,serviceEnd+pitch/2);
+            place(services.get(node),0,centre);
+            serviceEnd=centre+pitch/2;
         }
         // Keep each socket beside its supply chain when more than one feed is recorded.
         const powerOrder=node=>node.wallPower?0:node.row?.type==='UPS'?1:2;
@@ -358,7 +364,7 @@ const topology = (() => {
             return Math.max(space,(row.length?396:pitch)-clearance);
         },0);
         const supplyWidth=room(supplies,true);
-        const networkWidth=Math.max(branchWidth+supplyWidth+room(logical,false),
+        const networkWidth=Math.max(supplyWidth+serviceEnd,branchWidth+supplyWidth+room(logical,false),
             (Number(!!supplies.length)+Number(!!logical.length))*pitch);
         const hub=index.get('wifi');
         const groupWidth=count=>Math.max(350,Math.min(6,Math.ceil(Math.sqrt(count*2)),count)*pitch+12);
