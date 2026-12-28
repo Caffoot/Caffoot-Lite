@@ -136,18 +136,18 @@
         };
     }
 
-    function refineFace(svg, net, loose, r, n, rack) {
-        if (!net || loose) return;
+    function refineFace(svg, layout, n, rack) {
+        svg.setAttribute('font-weight', '700');
         const list = [...svg.querySelectorAll('[data-art-port]')];
-        const confirmed = !!r;
-        if (!rack && confirmed && r.layout === '5' && list.length === 5) {
+        svg.setAttribute('font-family', 'Inter, system-ui, sans-serif');
+        if (!rack && layout?.layout === '5' && list.length === 5) {
             svg.dataset.layout = 'Documented';
             list.forEach((node, i) => node.setAttribute('transform', 'translate(' + (278 + i * 56) + ',49)'));
             return;
         }
-        if (!n || n > 128 || list.length !== n || !rack) return;
-        const cu = confirmed ? +r.layout : n,
-            optic = n - cu;
+        if (list.length !== n || !rack) return;
+        for (const label of svg.querySelectorAll(':scope > text')) label.setAttribute('fill', '#e5edf5');
+        const cu = layout ? +layout.layout : n, optic = n - cu;
         const banks = cu <= 8 ? 1 : cu <= 24 ? 2 : Math.ceil(cu / 12);
         const cols = Math.ceil(cu / 2),
             gap = 6,
@@ -195,7 +195,7 @@
             x = end + 17;
             drawBank(Math.ceil(optic / 2), 33, n);
         }
-        svg.dataset.layout = confirmed ? 'Documented' : 'Schematic';
+        svg.dataset.layout = layout ? 'Documented' : 'Schematic';
     }
     const candidates = {
         'Drive Array': ['rack', 'M24 39h18v23H24z M28 46h10M28 52h10 M53 39h18v23H53z M57 46h10M57 52h10', 'ARRAY'],
@@ -352,20 +352,20 @@
             (s.type === 'IP Phone' && s.ipPhoneType !== 'Desktop') ||
             (s.type === 'Printer' && s.printerType === 'Label Printer') ||
             (s.type === 'Scanner' && s.scannerType === 'Handheld') ||
-            (s.type === 'Print Server' && rack) ||
+            (loose && !interactive) || (s.type === 'Print Server' && rack) ||
             (s.type === 'Wireless LAN Controller' && !rack && s.mountType !== 'On A Desk') ||
             (s.type === 'PDU' && (!s.pduMountingOrientation || s.model === 'USP-PDU-HD')) ||
             (s.type === 'PoE Injector' && (s.powerInputCount !== 1 || !s.poeChannelCount || s.poeChannelCount > 48)) ||
             (!net &&
-                (!s.mountType || s.mountType === 'Unknown') &&
+                ((!s.mountType && s.key !== 'Desktop') || s.mountType === 'Unknown') &&
                 !['Laptop', 'Tablet', 'Virtual Machine'].includes(s.type))
         )
             type = 'Custom';
+        let label = special?.label || '';
+        if (loose) label = 'Chassis unresolved · connectors only';
+        else if (net && s.portCount && !layout) label = 'Generic schematic · physical order unverified';
         const descriptor = {
-            ...s,
-            type,
-            deviceForm: true,
-            generalPreview: true,
+            ...s, type, deviceForm: true, generalPreview: true,
             portModel: {
                 count: s.portCount,
                 display: (number) => ({ number, type: socket(number).type }),
@@ -373,16 +373,16 @@
             },
         };
         const key = special?.key || (study ? 'study-' + study : graphics.key(descriptor));
-        const svg = special?.svg || (study ? concept(study) : graphics.svg(descriptor));
-        const label =
-            special?.label ||
-            (loose
-                ? 'Chassis unresolved · connectors only'
-                : net && s.portCount && !layout
-                  ? 'Generic schematic · physical order unverified'
-                  : power && !key.startsWith('generic') && s.type !== 'PoE Injector'
-                    ? 'Schematic · recorded outlets · physical order unverified'
-                    : '');
+        let svg = special?.svg || (study ? concept(study) : graphics.svg(descriptor));
+        // Finish the same local drawing before it can become a form, a diagram image or an export.
+        if ((layout || (net && rack)) && s.portCount && s.portCount <= 128) {
+            const face = document.createElement('template');
+            face.innerHTML = svg;
+            refineFace(face.content.firstElementChild, layout, s.portCount, rack);
+            svg = face.innerHTML;
+        }
+        if (power && !label && !key.startsWith('generic') && s.type !== 'PoE Injector')
+            label = 'Schematic · recorded outlets · physical order unverified';
         return { key, svg, net, rack, power, loose, layout, socket, label, controls: interactive && (net || power) };
     }
 
@@ -522,7 +522,7 @@
             else body.prepend(holder);
             const svg = face.firstElementChild;
             if (!svg) return;
-            refineFace(svg, art.net, art.loose, art.layout, s.portCount, art.rack);
+            // Only Hardware shows individual connectors when the chassis is unresolved.
             if (art.loose) {
                 svg.replaceChildren(...svg.querySelectorAll('[data-art-port]'));
                 svg.setAttribute('viewBox', '217 14 390 96');
