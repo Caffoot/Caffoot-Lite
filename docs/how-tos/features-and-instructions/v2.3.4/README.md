@@ -19,6 +19,7 @@ On a fresh installation, the first administrator can [choose the optional featur
 - **Connect equipment** — [record a cable](Devices.md#connect-a-device), [trace a power feed](Devices.md#trace-a-power-feed), [add a dependency](Devices.md#add-a-dependency) or [assign VLANs](IPAM.md#define-a-vlan-and-assign-ports).
 - **Prepare for a site visit** — [download a diagram](Devices.md#download-a-diagram), [prepare an installation list](Devices.md#prepare-the-installation-list) or [download rack elevations](Racks.md#download-a-rack-pdf).
 
+- **Check server resources** — [view Server Health](Server-Health.md) to check processor and memory usage, available space, the running version and network interfaces.
 - **Set up or upgrade:** [Install Caffoot Lite](Installation.md) or [back up, upgrade or recover an existing installation](Legacy-Import-and-Docker-Upgrade.md).
 - **Record equipment or a network:** [Add a Device](Devices.md#prepare-before-you-add-a-device), [add a subnet](IPAM.md#worked-example-add-one-subnet) or [find space in a Network Rack](Racks.md#find-a-rack-and-read-capacity).
 - **Need help with equipment?** [Find your equipment](Device-Assignments-and-My-Equipment.md#my-equipment), [report a fault and check the fix](Connected-Service-Desk-Journey.md) or [raise a General IT Request](Service-Desk-Tickets.md#raise-a-general-it-request) for a different problem.

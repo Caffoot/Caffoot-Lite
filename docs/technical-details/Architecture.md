@@ -72,6 +72,8 @@ The server listens on **HTTPS on internal port 8080**. `CAFFOOT_PORT` controls t
 
 ## A Request Through The Application
 
+[Server Health](Function-and-Code-Reference.md#server-health) reads the running environment on demand for administrators. Only the visible page requests updates. The application stores no samples in SQLite, runs no monitoring service and uses no Docker socket or additional host mounts. The public Docker health check still tests database availability.
+
 Caffoot Lite shares account access and MFA decisions through `backend/role_policy.py`. The server, permissions, authentication, sessions and recovery call that policy over the four schema-11 role tables. The old permission table is historical only. See [Shared Roles And Account Permissions](Role-Permissions.md). Existing-account pre-login enrolment and voluntary MFA removal reuse the account services, shared policy, TOTP verifier and SQLite write transactions; they create no restricted session or separate authentication system. `backend/roles.py` uses that same policy for administrator impact previews and confirmation. Preview simulation is rolled back; confirmed values, history and affected revocation commit together. Optional existing security email is queued only afterwards. The interface integrates those services into sign-in, My Account and Staff account administration. Its authenticated `/account` entry reuses My Account for Staff-only users; it loads own-account data and packaged static resources while inventory and administrator APIs retain their independent checks.
 
 1. The browser loads `/setup` for initial account setup or sign-in, then `/inventory` for inventory.

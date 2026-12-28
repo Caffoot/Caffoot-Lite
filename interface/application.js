@@ -1897,6 +1897,7 @@ function hierarchyValidateTypes(subnets) {
             }
             const accountLayer=currentTab==='staff'?container.querySelector(':scope > [data-staff-account-modal]'):null;
             const accountFocus=accountLayer?.contains(document.activeElement)?document.activeElement:null;
+            stopServerHealth?.();
             container.innerHTML = html;
             if(currentTab==='topology')topology.mount(container.querySelector('.topology'),connections.reload);
             mountInventoryViewControls();
@@ -13847,6 +13848,141 @@ function openIpModal(ip) {
           if(warning)warning.hidden=!plain;
           if(!plain)form.elements.namedItem('insecureConfirmed').checked=false;
         }
+        let stopServerHealth = null;
+
+        function formatHealthBytes(bytes) {
+            if (!Number.isFinite(bytes) || bytes < 0) return 'Unavailable';
+            const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'];
+            let unit = 0;
+            while (bytes >= 1024 && unit < units.length - 1) {
+                bytes /= 1024;
+                unit++;
+            }
+            return Number(bytes.toFixed(1)) + ' ' + units[unit];
+        }
+
+        function renderServerHealth(panel, reading, previous) {
+            const {resources, storage, uptime, interfaces} = reading;
+            const field = (key, root = panel) => root.querySelector('[data-health="' + key + '"]');
+            const show = (key, text, root) => {
+                field(key, root).textContent = typeof text === 'string' && text.trim() ? text : 'Unavailable';
+            };
+            const metric = (key, used, total, fallback = 'Unavailable') => {
+                const percent = Number.isFinite(used) && used >= 0 && Number.isFinite(total) && total > 0
+                    ? 100 * used / total : null;
+                show(key, percent === null ? fallback : percent > 0 && percent < 0.1 ? '<0.1%' : Number(percent.toFixed(1)) + '%');
+                const bar = field(key).closest('.health-metric').querySelector('.health-track span');
+                bar.style.width = Math.min(100, percent ?? 0) + '%';
+            };
+
+            // Divide CPU time by elapsed time and the capacity available during that interval.
+            const {cpuLimit, cpuMicros, allowedCpus, memoryUsed, memoryLimit} = resources;
+            const capacity = cpuLimit === 'max' ? allowedCpus : Math.min(cpuLimit, allowedCpus);
+            const comparable = previous && previous.capacity === capacity && uptime > previous.uptime
+                && cpuMicros >= previous.cpuMicros && Number.isFinite(cpuMicros);
+            const measuring = Number.isFinite(cpuMicros) && capacity > 0;
+            metric('cpu', comparable ? cpuMicros - previous.cpuMicros : null,
+                comparable ? (uptime - previous.uptime) * 1000000 * capacity : null, measuring ? 'Measuring…' : 'Unavailable');
+            const quota = cpuLimit === 'max' ? 'No Quota' : Number.isFinite(cpuLimit)
+                ? cpuLimit + (cpuLimit === 1 ? ' CPU equivalent' : ' CPU equivalents') : 'Unavailable';
+            const basis = capacity > 0 && capacity !== cpuLimit ? ' · Based on ' + capacity + (capacity === 1 ? ' CPU' : ' CPUs') : '';
+            show('cpu-limit', 'CPU Limit: ' + quota + basis);
+            metric('memory', memoryUsed, memoryLimit);
+            const limit = memoryLimit === 'max' ? 'No Limit Set' : Number.isFinite(memoryLimit)
+                ? formatHealthBytes(memoryLimit) + ' Limit' : 'Limit Unavailable';
+            show('memory-limit', (Number.isFinite(memoryUsed) ? formatHealthBytes(memoryUsed) + ' Used' : 'Usage Unavailable') + ' · ' + limit);
+
+            metric('filesystem', storage.used, storage.total);
+            for (const key of ['used', 'available', 'total']) show(key, formatHealthBytes(storage[key]));
+            for (const key of ['version', 'system', 'architecture', 'kernel']) show(key, reading[key]);
+            const minutes = Math.floor(uptime / 60);
+            show('uptime', minutes ? Math.floor(minutes / 1440) + 'd ' + Math.floor(minutes / 60) % 24 + 'h ' + minutes % 60 + 'm' : '<1m');
+
+            const first = field('name').closest('dl');
+            const groups = [...first.parentElement.querySelectorAll('dl')];
+            const networks = interfaces.length ? interfaces : [{}];
+            groups.slice(networks.length).forEach(group => group.remove());
+            networks.forEach(({name, state, ipv4}, index) => {
+                const group = groups[index] || first.cloneNode(true);
+                if (!groups[index]) first.parentElement.querySelector('.health-note').before(group);
+                show('name', name, group);
+                show('state', state && state[0].toUpperCase() + state.slice(1), group);
+                show('ipv4', ipv4, group);
+            });
+            return measuring ? {cpuMicros, capacity, uptime} : null;
+        }
+
+        function startServerHealth(panel) {
+            const updated = panel.querySelector('#health-updated');
+            const status = panel.querySelector('[role="status"]');
+            const refresh = panel.querySelector('#refresh-server-health');
+            let timer, request, previous, lastUpdated;
+            const pause = () => {
+                clearInterval(timer);
+                timer = null;
+                request?.abort();
+                request = previous = null;
+            };
+            const stale = () => {
+                updated.textContent = lastUpdated ? 'Stale · ' + lastUpdated : 'Last Updated: Unavailable';
+                const message = lastUpdated ? 'Server health readings are stale.' : 'Server health readings are unavailable.';
+                if (status.textContent !== message) status.textContent = message;
+                previous = null;
+            };
+            async function refreshHealth(manual = false) {
+                if (request || document.hidden || !panel.isConnected || panel.hidden || window.caffootSessionRedirectPending) return;
+                const current = new AbortController();
+                request = current;
+                const timeout = setTimeout(() => current.abort(), 10000);
+                try {
+                    const response = await fetch('/api/settings/server-health', {cache: 'no-store', signal: current.signal});
+                    const reading = await readApplicationJson(response, 'Server health is unavailable.');
+                    if (request !== current) return;
+                    if (!Number.isFinite(reading.uptime) || reading.uptime < 0 || !isPlainObject(reading.resources) ||
+                        !isPlainObject(reading.storage) || !Array.isArray(reading.interfaces) ||
+                        !reading.interfaces.every(isPlainObject)) throw new Error();
+                    previous = renderServerHealth(panel, reading, previous);
+                    lastUpdated = 'Last Updated: ' + new Date().toLocaleString('en-GB');
+                    updated.textContent = lastUpdated;
+                    // Avoid announcing every background reading to a screen reader.
+                    const message = manual || status.textContent ? 'Server health updated.' : '';
+                    if (status.textContent !== message) status.textContent = message;
+                } catch (error) {
+                    if (request !== current) return;
+                    if (error.status === 401 || error.status === 403) {
+                        stopServerHealth();
+                        panel.querySelector('.settings-grid').remove();
+                        refresh.disabled = true;
+                        lastUpdated = null;
+                    }
+                    stale();
+                } finally {
+                    clearTimeout(timeout);
+                    if (request === current) request = null;
+                }
+            }
+            const sync = () => {
+                if (document.hidden) pause();
+                else if (!timer) {
+                    if (lastUpdated) stale();
+                    void refreshHealth();
+                    timer = setInterval(refreshHealth, 5000);
+                }
+            };
+            refresh.addEventListener('click', () => refreshHealth(true));
+            document.addEventListener('visibilitychange', sync);
+            window.addEventListener('pagehide', pause);
+            window.addEventListener('pageshow', sync);
+            stopServerHealth = () => {
+                pause();
+                document.removeEventListener('visibilitychange', sync);
+                window.removeEventListener('pagehide', pause);
+                window.removeEventListener('pageshow', sync);
+                stopServerHealth = null;
+            };
+            sync();
+        }
+
         function hydrateSettings(container){
           const root=container.querySelector('.settings-screen');
           if(!root)return;
@@ -13864,6 +14000,7 @@ function openIpModal(ip) {
           const importButton=root.querySelector('[data-action="choose-legacy-inventory-file"]');
           if(importButton)importButton.disabled=!canImportLegacyInventory;
           renderInventorySafetyResult();
+          if(activeSettingsTab==='server-health')startServerHealth(root.querySelector('#server-health'));
           if(activeSettingsTab==='features')void optionalFeatureSettingsBridge?.hydrate(root);
           if(activeSettingsTab==='email-templates')void window.caffootEmailTemplates.hydrate(root);
           if(activeSettingsTab==='service-desk')void window.caffootServiceDesk.hydrateSettings(root);
@@ -18336,6 +18473,7 @@ void (async () => {
     if(event.target.id!=='my-account-sign-out')return;
     event.preventDefault();
     void postInventory('/api/logout',{}).then(()=>{
+      stopServerHealth?.();
       window.caffootServiceDesk.stopUnread();
       window.location.assign('/setup');
     })
@@ -18509,7 +18647,7 @@ void (async () => {
       void openLifecycleSettings(target).catch(error=>showToast(error.message,'error'));
     }else if(action==='close-lifecycle-settings'){
       leaveLifecycleSettings?.();
-    }else if(action==='select-settings-tab'&&['data','email','email-templates','maintenance','features','service-desk'].includes(target.dataset.tab)){
+    }else if(action==='select-settings-tab'&&['data','email','email-templates','maintenance','server-health','features','service-desk'].includes(target.dataset.tab)){
       if(leaveLifecycleSettings&&!leaveLifecycleSettings())return;
       if(target.dataset.tab===activeSettingsTab)return;
       if(activeSettingsTab==='email-templates'&&!window.caffootEmailTemplates.canLeave())return;

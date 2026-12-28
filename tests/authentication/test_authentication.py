@@ -984,6 +984,41 @@ class AuthenticationTests(unittest.TestCase):
                                         (self.owner,)).fetchone(), (MAX_FAILURES,))
             self.assertIsNone(issue_email_proof(db, self.owner, 'recover', now=self.now))
 
+    def test_server_health_is_read_only_and_requires_current_administrator_mfa(self):
+        self.enrol_owner()
+        token = login_session(self.database, 'owner', self.password, mfa_code=code_at(self.secret, time.time()))
+        self.create_staff_account()
+        staff = login_session(self.database, 'staff', self.password)
+        self.start_http()
+        route = '/api/settings/server-health'
+
+        def get(identity, expected, path=route):
+            with closing(http.client.HTTPConnection(*self.address, timeout=10)) as client:
+                client.request('GET', path, headers={'Cookie': session_cookie(identity)} if identity else {})
+                response = client.getresponse()
+                self.assertEqual(response.status, expected)
+                self.assertEqual(response.getheader('Cache-Control'), 'no-store')
+                return json.loads(response.read())
+
+        with patch('backend.server.read_server_health') as collect:
+            self.assertEqual(get(None, 200, '/health'), {'status': 'ok'})
+            get(None, 401)
+            get(staff, 403)
+            self.assertEqual(self.post(route, {}, token=token)[0], 404)
+            collect.assert_not_called()
+        reading = get(token, 200)
+        self.assertEqual(reading['version'], APPLICATION_RELEASE)
+        self.assertGreater(reading['storage']['total'], 0)
+        self.assertEqual(set(reading), {'version', 'system', 'architecture', 'kernel', 'uptime',
+                                        'resources', 'storage', 'interfaces'})
+        with self.database:
+            self.database.execute('UPDATE accounts SET mfa_confirmed=0 WHERE id=?', (self.owner,))
+        get(token, 401)
+        with self.database:
+            self.database.execute('UPDATE accounts SET mfa_confirmed=1 WHERE id=?', (self.owner,))
+            self.database.execute('UPDATE account_sessions SET expires_at=0')
+        get(token, 401)
+
     def test_onboarding_http_requires_live_admin_session_origin_and_csrf(self):
         self.enrol_owner()
         token = login_session(self.database, 'owner', self.password, mfa_code=code_at(self.secret, time.time()))

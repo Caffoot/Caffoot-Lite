@@ -9,6 +9,7 @@
 <button aria-selected="false" data-tab="email" data-action="select-settings-tab" role="tab" type="button"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-mail"></use></svg> Email Settings</button>
 <button id="settings-email-templates-tab" aria-selected="false" data-tab="email-templates" data-action="select-settings-tab" role="tab" type="button"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><use href="#i-mail"></use></svg> Email Templates</button>
 <button aria-selected="false" data-tab="maintenance" data-action="select-settings-tab" role="tab" type="button"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-tool"></use></svg> System Maintenance</button>
+<button id="server-health-tab" aria-controls="server-health" aria-selected="false" data-tab="server-health" data-action="select-settings-tab" role="tab" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><use href="#i-rack"></use></svg> Server Health</button>
 <button aria-selected="false" data-tab="features" data-action="select-settings-tab" role="tab" type="button"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-grid"></use></svg> Optional Features</button>
 <button id="settings-service-desk-tab" aria-selected="false" data-tab="service-desk" data-action="select-settings-tab" role="tab" type="button"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><use href="#i-tool"></use></svg> Service Desk</button>
 </nav>
@@ -121,6 +122,68 @@ sudo docker inspect --format '{{.Config.Image}} {{.Image}}' caffoot-lite</code><
 <div class="card card-padded"><div class="card-head"><span class="iconwrap red"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-alert"></use></svg></span><div><h3>Danger Zone</h3><p class="sub">Protected, destructive operations — use with care.</p></div></div><div class="divider"></div><div class="danger-panel"><div><strong>Clear System / Clean Start</strong><p>Review the protected confirmation steps before clearing operational records and restoring default catalogues.</p></div><button class="btn danger-button" data-action="clear-inventory-data" type="button">Review Clear System</button></div><p class="muted-note">Before considering this operation, make and verify a database backup. Clearing inventory cannot be treated as a reversible test.</p></div>
 <div class="card card-padded"><div class="card-head"><span class="iconwrap orange"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-database"></use></svg></span><div><h3>Backups First</h3><p class="sub">Good backups make maintenance safer.</p></div></div><div class="divider"></div><button class="btn btn-outline full-button" data-action="select-settings-tab" data-tab="data" type="button">Review Backup Guidance</button></div>
 </div>
+</section>
+<section id="server-health" class="account-panel" data-section="server-health" role="tabpanel" aria-labelledby="server-health-tab" hidden>
+  <div class="section-heading">
+    <div><h2>Server Health</h2><p>View resources available to your Caffoot Lite installation.</p></div>
+    <div class="health-refresh">
+      <span class="sub" id="health-updated">Last Updated: Unavailable</span>
+      <button class="btn btn-outline" type="button" id="refresh-server-health" aria-describedby="health-updated"><span aria-hidden="true">↻</span> Refresh</button>
+      <span class="visually-hidden" role="status"></span>
+    </div>
+  </div>
+  <div class="settings-grid">
+    <div class="settings-stack">
+      <section class="card card-padded">
+        <div class="card-head"><span class="iconwrap" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/></svg></span><div><h3>Processor &amp; Memory</h3><p class="sub">Container resource usage and configured limits.</p></div></div>
+        <div class="health-metric">
+          <div class="health-values"><span>CPU Usage</span><strong data-health="cpu">Unavailable</strong></div>
+          <div class="health-track" aria-hidden="true"><span></span></div>
+          <p class="sub" data-health="cpu-limit">CPU Limit: Unavailable</p>
+        </div>
+        <div class="health-metric">
+          <div class="health-values"><span>Memory Usage</span><strong data-health="memory">Unavailable</strong></div>
+          <div class="health-track" aria-hidden="true"><span></span></div>
+          <p class="sub" data-health="memory-limit">Unavailable</p>
+        </div>
+      </section>
+      <section class="card card-padded">
+        <div class="card-head"><span class="iconwrap" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 13h18m-5 3h2"/></svg></span><div><h3>Data Storage</h3><p class="sub">Filesystem containing Caffoot Lite's persistent data.</p></div></div>
+        <div class="health-metric">
+          <div class="health-values"><span>Filesystem Usage</span><strong data-health="filesystem">Unavailable</strong></div>
+          <div class="health-track" aria-hidden="true"><span></span></div>
+          <div class="health-values">
+            <div><span class="sub">Used</span><strong data-health="used">Unavailable</strong></div>
+            <div><span class="sub">Available</span><strong data-health="available">Unavailable</strong></div>
+            <div><span class="sub">Total</span><strong data-health="total">Unavailable</strong></div>
+          </div>
+        </div>
+        <p class="sub health-note">This filesystem may be shared with other applications.</p>
+      </section>
+    </div>
+    <div class="settings-stack">
+      <section class="card card-padded">
+        <div class="card-head"><span class="iconwrap" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="7" rx="2"/><rect x="4" y="14" width="16" height="7" rx="2"/><path d="M7 6.5h.1M7 17.5h.1m4-11h6m-6 11h6"/></svg></span><div><h3>System Information</h3><p class="sub">Caffoot Lite's running environment.</p></div></div>
+        <dl class="health-details">
+          <div><dt>Application Version</dt><dd data-health="version">Unavailable</dd></div>
+          <div><dt>Operating System</dt><dd data-health="system">Unavailable</dd></div>
+          <div><dt>Architecture</dt><dd data-health="architecture">Unavailable</dd></div>
+          <div><dt>Linux Kernel</dt><dd data-health="kernel">Unavailable</dd></div>
+          <div><dt>Application Uptime</dt><dd data-health="uptime">Unavailable</dd></div>
+        </dl>
+      </section>
+      <section class="card card-padded">
+        <div class="card-head"><span class="iconwrap" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4m-6 4v-4h12v4"/></svg></span><div><h3>Network Information</h3><p class="sub">Interfaces visible inside the container.</p></div></div>
+        <dl class="health-details">
+          <div><dt>Interface</dt><dd data-health="name">Unavailable</dd></div>
+          <div><dt>Interface State</dt><dd data-health="state">Unavailable</dd></div>
+          <div><dt>Container IPv4 Address</dt><dd data-health="ipv4">Unavailable</dd></div>
+        </dl>
+        <p class="sub health-note">The container address may differ from the server address used in your browser.</p>
+      </section>
+    </div>
+  </div>
+  <p class="sub health-note">Information is read-only and limited to the resources visible to this installation. It is not a physical server hardware report.</p>
 </section>
 <section class="account-panel optional-features-panel" data-section="features" role="tabpanel" hidden>
 <div class="panel-heading"><div><h2>Optional Features</h2><p>Choose which sections your organisation uses. Features can be enabled independently, with permissions retained.</p></div></div>
