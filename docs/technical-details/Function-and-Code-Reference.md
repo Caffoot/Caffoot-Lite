@@ -15,6 +15,10 @@ The [pinned Function Index](Function-Index.md#scope-and-how-to-read-this-referen
 
 > **Historical v2.3.0 source references.** The [#521 naming checkpoint `2803903`](https://github.com/Caffoot/Caffoot-Lite/tree/28039032b91d231854190c6bedfc20413cc5eaf2) and the [shared live JSON validation update](#shared-live-json-field-validation) record the original development evidence. The original v2.3.0 index and reference use the same [application source](https://github.com/Caffoot/Caffoot-Lite/tree/31414de197d3e2282d120ce71ab775067ec58ebe).
 
+## Current Rack Location
+
+[Device saves](../../backend/device_saves.py) check the selected rack under the write lock. A new directly mounted Device takes its room from that rack. An edit preserves the stored independent value. [Rack placement](../../backend/device_rack_fields.py) keeps hidden relationships intact. Moving a rack does not rewrite its occupants. [Documentation gaps](../../backend/inventory_completeness.py), [saved views](../../backend/device_inventory_views.py) and [duplication previews](../../backend/device_duplication.py) use permitted current rack information, including the rack of an eligible physical host. Shelves keep separate location choices. The original Device and event records remain the sources for writes and history.
+
 ## Connected Infrastructure
 
 [Connection points](../../backend/connection_points.py) resolve the equipment and port. [Infrastructure saves](../../backend/infrastructure.py) validate and project the links. [VLAN membership](../../backend/vlan_membership.py) maintains IPAM references and applies deletion rules. [Equipment controls](../../interface/connections.js) stage edits. [Topology](../../interface/topology.js) prepares the diagram and Connection List for [local downloads](../../interface/topology-exports.js).

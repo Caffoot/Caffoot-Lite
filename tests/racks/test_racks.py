@@ -529,6 +529,26 @@ class RackTests(unittest.TestCase):
         self.rejected(ValueError, 'no longer current', self.reservations.save,
                       self.database, 3, 'switch', revision, candidate, section='Racks')
 
+    def test_mounted_location_is_read_only_and_checked_under_the_write_lock(self):
+        device = self.mounted_device('switch', 2)
+        change_inventory_record(self.database, 3, 'racks', 'rack', dict(self.rack, location='Studio'),
+                                expected_location='Room', new_location=True)
+        self.assertEqual(self.record('devices', 'switch'), device)
+        self.rejected(ValueError, 'Rack Location has changed', create_device, self.database, 1,
+                      dict(device, id='new', name='New', rackUStart=4, rackUEnd=4))
+        revision = self.reserve('switch')
+        self.rejected(ValueError, 'comes from the Rack', self.reservations.save,
+                      self.database, 1, 'switch', revision, dict(device, location='Studio'))
+        self.reservations.save(self.database, 1, 'switch', revision, dict(device, name='Core'))
+        current = self.record('devices', 'switch')
+        self.assertEqual(current['location'], 'Room')
+        revision = self.reserve('switch', account=3)
+        self.rejected(PermissionError, 'rack placement', self.reservations.save,
+                      self.database, 3, 'switch', revision, dict(current, location='Studio'), section='Racks')
+        self.reservations.save(self.database, 3, 'switch', revision, dict(current, rackUStart=5, rackUEnd=5),
+                               section='Racks')
+        self.assertEqual(self.record('devices', 'switch')['location'], 'Room')
+
     def test_shared_locations(self):
         # Simulate an old Rack-only name missing from the managed list.
         self.database.execute("DELETE FROM inventory_settings WHERE key='deviceLocations'")

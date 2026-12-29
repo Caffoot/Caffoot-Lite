@@ -1054,7 +1054,7 @@ New VMs do not show physical placement controls.
 
 You need **Devices Edit** and **Racks Edit**, with both features enabled. Check whether the rack already exists before you add it.
 
-1. In **General → Placement & Location**, choose **Rack Mounted**. If the rack is missing, select **+ Create Network Rack**.
+1. In **General → Placement & Location**, choose **Rack Mounted**. If the rack is missing, select **+ Add Rack**.
 2. [Enter the rack details](Racks.md#worked-example-create-a-training-rack) and select **Save Rack**. If the form reports an error, correct it there. To return without creating a rack, select **Cancel** and confirm discarding any unwanted rack edits if prompted.
 3. Check the Device draft when it reopens. After a successful save, the new rack is selected. Check the location, face and position before you select **Save Device**.
 
@@ -1152,7 +1152,7 @@ For a rack shelf, enable Devices and Network Racks. You need **Devices Edit** an
 1. Open a supported physical Device. Under **General → Placement & Location**, choose **On A Shelf**.
 2. Leave **Rack (Optional)** empty for an ordinary shelf. For a rack shelf, choose the rack and select a **Rack Shelf** in it.
 3. If the shelf is missing, select **+ Add Rack Shelf**. Complete the Horizontal Accessory form and choose **Place Accessory**. This saves the shelf immediately and returns you to the Device draft. Your [editing reservation](#if-someone-else-is-editing) keeps its original expiry. If it expires, reopen the saved Device before continuing.
-4. Choose **Save Device**. Check **Details → Location** for the rack, face and U position. The Device uses the shelf’s location without taking another rack unit.
+4. Choose **Save Device**. Check **Details → Location** for the rack, face and U position. The shelf takes the rack units. Check the Device’s own Location separately.
 
 Cancelling the Device draft leaves a separately saved shelf in place. **Duplicate → Single Device** creates a separate record and can retain an eligible shelf. Check the location, use a unique name and give the copy a unique address if it needs one.
 
@@ -1242,15 +1242,17 @@ Software already saved on this Device remains checked under **Previously recorde
 
 Changing device type or virtual purpose refreshes the related OS, version, software and hardware choices straight away. Incompatible new standard OS/version choices are cleared; saved historical values and Custom entries remain available. Previously recorded values are marked for review and remain until you deliberately replace or remove them. Changing an OS edition or hosting product starts its version choice afresh. Cancel leaves the saved device unchanged.
 
-When adding a physical Device, selecting a Rack can suggest its recorded **Location** from the [shared list](#shared-locations). This does not save the Device draft. You can choose a different area, and later Rack selections will not overwrite that choice. Moving an existing Device keeps its saved Location, and **Duplicate → Single Device** starts with the copied area. If the Rack has no recorded area, choose one normally.
+For **Rack Mounted** equipment, **Location** comes from the selected Rack. Check it alongside the mounting position. To correct the room, edit the [Rack](Racks.md) with Racks Edit. A rack with no room shows **Unknown**. Choose another rack to see its room before saving the Device. Cancel to keep the saved placement.
 
 Use the labelled × control or **Close** to leave read-only details. Escape also closes the view and returns keyboard focus to the control that opened it.
 
 ## Shared Locations
 
-Devices and Network Racks use the same Location Area list ([shared locations change history](https://github.com/Caffoot/Caffoot-Lite/issues/561)). Existing recorded Rack locations are available without re-entering them. Choose a **Location** on General or use **Add Location** to record a new name.
+Devices and Network Racks use the same Location list ([shared locations change history](https://github.com/Caffoot/Caffoot-Lite/issues/561)). For equipment outside a rack, choose **Location** on **General** or use **Add Location**. A rack shelf keeps its own association. You can still choose a separate room for equipment on the shelf.
 
-Creating a Rack from the Device editor preselects that location; saving the Rack remains separate from saving the Device. Cancelling the Rack form returns to the unsaved Device. Selecting an existing Rack still suggests its location unless you deliberately chose another. If your selected location has been renamed or removed, reopen the Device editor and choose an available **Location** before saving.
+For direct mounting, select the Rack and check the read-only **Location**. If you use **+ Add Rack**, check the room on the Rack form. Saving the Rack is separate from saving the Device. Cancelling that form returns to the unsaved Device. If another person has changed the room or taken the position, check the latest Rack before retrying.
+
+For example, move a switch from a rack in Reception to a rack in the Studio. Check the new face, **Start U** and **U Height**, then select **Save Device**. With access to the Rack, search for Studio in **Device Inventory** and check the switch in **Details**. If you later change the rack’s room, the switch follows it. A VM on a mounted eligible host follows that host’s rack. Older independent values and past events stay intact. When releasing equipment from direct mounting, check the independent **Location** before saving.
 
 With Devices Edit, open **Locations → Manage Locations** to rename a location or delete an unused one. Renaming updates matching Devices and Racks together; Rack changes additionally require Racks Edit. Active Device edits or protected hidden placement may block the change.
 

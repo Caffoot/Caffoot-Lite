@@ -12,6 +12,7 @@ from .device_hardware import (inactive_hardware_fields, power_inputs, hardware_c
                               OTHER_COUNTS, validate_storage_ports)
 from .device_saves import create_device_in_transaction, _is_vm
 from .inventory import reconstruct_inventory
+from .inventory_completeness import mounted_location
 from .permissions import can_access, feature_enabled
 from .sessions import session_account
 from .ticket_software import CATALOGUE, available_defaults
@@ -221,11 +222,15 @@ def preview_duplication(connection, actor, token, payload):
     connection.execute('BEGIN')
     try:
         require_editor(connection, actor, token)
-        _, source, active, revision, specifications, fingerprint = source_context(connection, payload['sourceId'])
+        state, source, active, revision, specifications, fingerprint = source_context(connection, payload['sourceId'])
+        room = None
+        if can_access(connection, actor, 'Racks'):
+            room = mounted_location(source, {row['id']: row for row in state['devices']},
+                                    {row['id']: row for row in state['racks']})
         # Preview carries no custody, notes, source addresses, MAC or private history.
         result = {'sourceId':source['id'], 'sourceName':source['name'], 'sourceRevision':revision,
                   'sourceFingerprint':fingerprint, 'specifications':specifications,
-                  'location':source.get('location') or 'Unknown', 'networking':empty_network(active, source),
+                  'location':room or source.get('location') or 'Unknown', 'networking':empty_network(active, source),
                   'virtualDrives':[{key:row[key] for key in ('name','purpose','capacity','unit') if key in row}
                                    for row in active.get('typeDetails',{}).get('virtualDrives',[])]}
         connection.commit()

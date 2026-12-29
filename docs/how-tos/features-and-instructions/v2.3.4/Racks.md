@@ -102,7 +102,9 @@ In a different installation, imagine a 12U *Training Rack*, 600 mm wide and 600 
 5. Enter **Width (mm)** and **Depth (mm)** as positive whole millimetres from 1 to 10,000. Do not enter decimal dimensions or a description in these fields.
 6. Select **Save Rack**, reopen the rack and check the empty elevation and specifications. **Cancel** abandons the unsaved form. When entries prevent saving, the form keeps your draft, identifies each affected field or related placement group and focuses the first invalid visible control.
 
-Creating a Rack from within a Device draft saves that enclosure independently. Returning to or cancelling the Device form does not undo the saved Rack. The Rack’s **Location** uses the shared list. Saving the Rack also records a new name entered in its form; cancelling the Rack form does not. A Rack can suggest a Location Area for a new Device, but moving an existing Device between racks does not overwrite its saved Location Area automatically.
+Creating a Rack from a Device draft saves that enclosure independently. Cancelling the Device form leaves the saved Rack in place. The Rack’s **Location** uses the shared list. Saving the Rack also records a new name entered in its form. Cancelling the Rack form leaves the list unchanged.
+
+Equipment mounted directly in the rack shows its current **Location** as read-only. If the rack moves, edit its **Location** here and save. Check the mounted Devices in **Device Inventory** with access to both sections. A blank rack room appears as **Unknown**. Moving equipment between racks changes the room it shows. The earlier independent value and historical events are preserved. A shelf association still allows independent Location selection.
 
 ![Add Network Rack with its configuration fields visible.](screenshots/add-network-rack.png)
 

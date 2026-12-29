@@ -12,7 +12,7 @@ from .honeypots import require_honeypot_release, stage_device_designations
 from .network_interfaces import SUMMARY_FIELDS, canonical_ip, effective_addresses, validate_port_groups
 from .application_integrity import validate_live_application_state as validate_detached_application_state
 from .device_addresses import prepare_device_address, prepare_device_dhcp, is_basic_address
-from .device_rack_fields import prepare_device_rack_fields
+from .device_rack_fields import directly_mounted, prepare_device_rack_fields, rack_room
 from .device_placement import validate_new_device_placement
 from .dhcp_claims import require_address_review, pool_networks, expected_status, STATIC_CONFIRMATION, RESERVATION
 from .device_storage import validate_device_storage
@@ -280,6 +280,19 @@ def validate_device_catalogue_selections(record, previous, state):
 def validate_device_location(record, previous, state):
     """Keep an unchanged location and check new choices against the saved catalogue."""
     location = record.get("location")
+    if directly_mounted(record):
+        # A placement change cannot overwrite the independent value kept for release.
+        # Read the current rack under the same write lock as the new Device.
+        if previous:
+            if location != previous.get('location'):
+                raise ValueError('Location comes from the Rack. Reopen the Device to check its placement.')
+            return
+        rack = next((row for row in state['racks'] if row['id'] == record['rackId']), None)
+        if rack is not None:
+            if location not in (None, '', 'Unknown', rack_room(rack)):
+                raise ValueError('The Rack Location has changed. Check the Rack and try again.')
+            record['location'] = rack_room(rack)
+            return
     if location != previous.get("location") and location not in (None, ""):
         if not isinstance(location, str) or location not in shared_location_names(state):
             raise ValueError("The selected Location Area has changed. Reopen the Device editor and select an available location.")
