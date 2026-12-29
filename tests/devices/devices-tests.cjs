@@ -3233,10 +3233,13 @@ async function checkSwitchPoe({page,context,address,python,tmp}) {
     assert.deepEqual(hardware.slice(0,expected.length),expected);
     assert.equal(hardware.filter(field=>field==='powerInputCount').length,1);
     if(id==='layer-switch'){
-      assert.deepEqual(hardware,[...ports,'powerInputCount','networkCard','networkConnection']);
+      assert.deepEqual(hardware,[...ports,'powerInputCount','networkConnection','networkCard']);
       await page.locator('#device-detail-fields-panel summary').filter({hasText:'Network Card'}).click();
       assert.ok(await page.getByLabel('Network Card',{exact:true}).isVisible());
       assert.ok(await page.getByLabel('Network Connection Method',{exact:true}).isVisible());
+      const card=await page.locator('#device-detail-network-card').boundingBox();
+      const method=await page.locator('#device-detail-network-connection').boundingBox();
+      assert.ok(method.x<card.x&&Math.abs(method.y-card.y)<1&&method.height===card.height);
     }
     const support=page.locator('#device-detail-poe-support'),count=page.locator('#device-detail-poe-port-count');
     assert.equal(await page.locator('#device-port-count-help').innerText(),'Count Ethernet ports only. Count shared sockets once. Leave blank if unknown.');

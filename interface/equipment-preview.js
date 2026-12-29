@@ -342,6 +342,7 @@
         const net = ['Switch', 'Layer 3 Switch', 'Router', 'Firewall'].includes(s.type);
         const power = ['UPS', 'PDU', 'PoE Injector'].includes(s.type);
         const loose = net && !rack && s.mountType !== 'On A Desk';
+        const connectors = loose && interactive && !!s.portCount;
         const special = rack && studyPanel(s);
         const study = studyName(s);
         const layout = net && approvedLayout(s, rack);
@@ -352,7 +353,7 @@
             (s.type === 'IP Phone' && s.ipPhoneType !== 'Desktop') ||
             (s.type === 'Printer' && s.printerType === 'Label Printer') ||
             (s.type === 'Scanner' && s.scannerType === 'Handheld') ||
-            (loose && !interactive) || (s.type === 'Print Server' && rack) ||
+            (loose && !connectors) || (s.type === 'Print Server' && rack) ||
             (s.type === 'Wireless LAN Controller' && !rack && s.mountType !== 'On A Desk') ||
             (s.type === 'PDU' && (!s.pduMountingOrientation || s.model === 'USP-PDU-HD')) ||
             (s.type === 'PoE Injector' && (s.powerInputCount !== 1 || !s.poeChannelCount || s.poeChannelCount > 48)) ||
@@ -362,7 +363,7 @@
         )
             type = 'Custom';
         let label = special?.label || '';
-        if (loose) label = 'Chassis unresolved · connectors only';
+        if (loose) label = connectors ? 'Port numbers only · mounting unknown' : 'Mounting unknown';
         else if (net && s.portCount && !layout) label = 'Generic schematic · physical order unverified';
         const descriptor = {
             ...s, type, deviceForm: true, generalPreview: true,
@@ -383,7 +384,7 @@
         }
         if (power && !label && !key.startsWith('generic') && s.type !== 'PoE Injector')
             label = 'Schematic · recorded outlets · physical order unverified';
-        return { key, svg, net, rack, power, loose, layout, socket, label, controls: interactive && (net || power) };
+        return { key, svg, net, rack, power, loose, connectors, layout, socket, label, controls: interactive && (net || power) };
     }
 
     // Selection belongs to the open draft. No connection or assignment is made by the drawing.
@@ -456,7 +457,12 @@
             }))
                 rect.setAttribute(key, value);
             node.prepend(rect);
-            node.addEventListener('click', (event) => select(n, event));
+            node.addEventListener('click', (event) => {
+                select(n, event);
+                // Touch, range selection and explicit multiple selection keep the drawing available.
+                if (art.net && !selection.multi && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
+                    event.pointerType !== 'touch') form?.editNumberedPorts?.([n], node);
+            });
             node.addEventListener('keydown', (event) => {
                 const target = {
                     ArrowRight: n + 1,
@@ -517,13 +523,13 @@
             note.textContent = art.label;
             summary.textContent = '';
             // Build the drawing only from local templates, fixed connector shapes and checked numbers.
-            face.innerHTML = art.loose && !art.controls ? '' : art.svg;
+            face.innerHTML = art.svg;
             if (desk) body.before(holder);
             else body.prepend(holder);
             const svg = face.firstElementChild;
             if (!svg) return;
             // Only Hardware shows individual connectors when the chassis is unresolved.
-            if (art.loose) {
+            if (art.connectors) {
                 svg.replaceChildren(...svg.querySelectorAll('[data-art-port]'));
                 svg.setAttribute('viewBox', '217 14 390 96');
                 face.dataset.key = 'unassigned-connectors';

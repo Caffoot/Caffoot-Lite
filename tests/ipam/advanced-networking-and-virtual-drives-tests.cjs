@@ -959,6 +959,39 @@ async function checkNumberedPorts({page,python,tmp}) {
   await page.evaluate(id=>openDeviceModal(id),record.id);
   await tab('hardware');
   assert.match(await page.locator('.device-port-mapping').innerText(),/25–26 · SFP/);
+  // Opening either the mapped group or an individual socket must not write to the parent.
+  const draft=()=>page.locator('#device-editor-form').evaluate(form=>({
+    dirty:formHasChanges(form),reservation:form.editReservationDirty,connections:form.connectionDraft()
+  }));
+  const clean=await draft();
+  assert.equal(clean.dirty,false);
+  const endpoint=n=>page.locator('[data-endpoint="'+n+'"]');
+  await endpoint(10).click();
+  assert.match(await prompt.innerText(),/Port Group 1/);
+  assert.equal(await prompt.locator('[data-pick="maxSpeed"]').inputValue(),'100 Mb/s');
+  assert.ok(await prompt.locator('[data-input="native"]').isVisible());
+  await apply();
+  assert.deepEqual(await draft(),clean);
+  await button('Use Selected Ports').click();
+  assert.deepEqual(await draft(),clean);
+  await endpoint(11).click();
+  assert.doesNotMatch(await prompt.innerText(),/Port Group 1/);
+  await cancel();
+  await endpoint(12).click({modifiers:['Control']});
+  assert.equal(await prompt.count(),0);
+  await button('Edit Selected Ports').click();
+  assert.match(await prompt.innerText(),/2 selected/);
+  await apply();
+  assert.deepEqual(await draft(),clean);
+  await button('Clear Selection').click();
+  await button('Edit Ports & VLAN Membership').click();
+  assert.ok(await prompt.locator('[data-input="tags"]').isVisible());
+  await apply();
+  assert.deepEqual(await draft(),clean);
+  await page.keyboard.press('Escape');
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  await page.evaluate(id=>openDeviceModal(id),record.id);
+  await tab('hardware');
   await page.locator('[data-endpoint="10"]').press('Space');
   await button('Edit Selected Ports').click();
   await button('Reset Selected Ports').click();

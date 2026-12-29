@@ -57,10 +57,15 @@ const connections = (() => {
         return 'Untagged: '+vlanName(item.native)+' · Tagged: '+(item.tags===null?'Not Recorded':
             item.tags.length?item.tags.map(key=>vlanName(key)).join(', '):'Not A Member');
     }
+    // Tagged VLANs are a set. A different IPAM display order is not an edit.
+    function sameMembership(left,right) {
+        return left===right || (Array.isArray(left)&&Array.isArray(right)&&left.length===right.length&&
+            left.every(id=>right.includes(id)));
+    }
     function membershipControls(ports,draft) {
         if(!rights.IPAM)return '';
         const rows=ports.map(port=>readMembership(port,draft)), first=rows[0];
-        const mixed=key=>rows.some(row=>JSON.stringify(row[key])!==JSON.stringify(first[key]));
+        const mixed=key=>rows.some(row=>!sameMembership(row[key],first[key]));
         const status=(key,initial)=> (mixed(key)?option('keep','Keep Mixed Values',true):'')+
             option('unknown','Not Recorded',!mixed(key)&&initial===null)+option('none','Not A Member',!mixed(key)&&initial===false);
         const vlans=appState.vlans;
@@ -96,12 +101,13 @@ const connections = (() => {
             const native=nativeMode==='keep'?previous.native:nativeMode==='unknown'?null:nativeMode==='none'?false:appState.vlans[nativeMode].id;
             const tags=tagMode==='keep'?previous.tags:tagMode==='unknown'?null:tagMode==='none'?[]:selected;
             if(tags?.includes(native))return error(root,'native','Choose different tagged and untagged VLANs on each port.');
-            if(previous.native!==native || JSON.stringify(previous.tags)!==JSON.stringify(tags))changes.push({port,native,tags});
+            if(previous.native!==native || !sameMembership(previous.tags,tags))changes.push({port,native,tags});
         }
         if(apply)for(const item of changes){
             draft.memberships=draft.memberships.filter(row=>!same(row.port,item.port));
             draft.memberships.push(item);
         }
+        if(apply)return changes.length>0;
     }
 
     function vlanRows(vlans) {
@@ -408,13 +414,15 @@ const connections = (() => {
             rows.push({title:outgoing?'Depends On':'Used By',item,label:[name(lookup({device:outgoing?item.provider:item.device})),
                 item.category,item.notes].filter(Boolean).join(' · ')});
         }
-        const body=['Network Connections','Power','Depends On','Used By'].map(title=>{
+        function section(title){
             const items=rows.map(({title:group,label,item},index)=>group!==title?'':'<div class="connection-line"><span>'+html(label)+'</span>'+
                 (edit&&(!item.source||[item.source,item.target].every(p=>p.accessory?edits.Racks:edits.Devices))?
                     button('disconnect:'+index,item.source?'Disconnect':'Remove Dependency'):'')+'</div>').join('');
             return items?'<h4>'+title+'</h4>'+items:'';
-        }).join('');
-        return {body,rows};
+        }
+        const power=section('Power');
+        const other=section('Network Connections')+section('Depends On')+section('Used By');
+        return {body:other+power,other,power,rows};
     }
     function details(base) {
         const body=rowsFor(base,saved).body;
@@ -436,6 +444,9 @@ const connections = (() => {
         if(!container)return;
         if(accessory)form.querySelector('[type="submit"]')?.closest('footer,.modal-actions,.rack-form-actions')?.before(host);
         if(!host.isConnected)container.append(host);
+        const powerHost=document.createElement('div');
+        const powerCard=accessory?host:powerHost;
+        powerHost.className='connection-card device-input-feeds';
         const readRow=()=>accessory?{...record,type:form.elements.type.value,portCount:form.elements.portCount?.value}:
             {...record,id:current.device,type:form.querySelector('#dev-type').value,name:form.querySelector('#dev-name').value,
                 isVirtual:isVirtualDeviceForm(),typeDetails:Object.fromEntries([...form.querySelectorAll('[data-device-detail-field]')].map(
@@ -477,8 +488,8 @@ const connections = (() => {
                 apply(root){
                     const link=cable?.read(root).link;
                     if(link)state.links.push(link);
-                    membershipChanges(root,points,state,true);
-                    changed();
+                    const assigned=membershipChanges(root,points,state,true);
+                    if(link||assigned)changed();
                 }
             };
         }
@@ -516,7 +527,7 @@ const connections = (() => {
             const root=modal(trigger,'Power Connection','<p>'+html(name(row)+' · '+(number?portName(local):'Power Input'))+'</p>'+editor.markup,
                 dialog=>{
                     state.links.push(editor.read(dialog).link);
-                    const field=control(host,'input');
+                    const field=control(powerCard,'input');
                     if(field)field.value='';
                     changed();
                 },dialog=>{
@@ -542,7 +553,13 @@ const connections = (() => {
         }
         function render() {
             const row=readRow(),type=row.type;
-            const {body,rows}=rowsFor(current,data(),true);
+            const groups=rowsFor(current,data(),true);
+            const {rows}=groups;
+            const body=accessory?groups.body:groups.other;
+            const inputsField=form.querySelector('[data-device-detail-field="powerInputCount"]');
+            const grid=inputsField?.closest('.device-review-form-grid');
+            if(grid)(grid.parentElement.querySelector('.device-port-guidance')||grid).after(powerHost);
+            else if(!accessory)form.querySelector('#device-form-panel-hardware .device-review-grid')?.append(powerHost);
             const physical=!isVirtual(row);
             const inputs=Number(row.typeDetails?.powerInputCount)||0;
             const power=physical&&powerTypes.includes(type);
@@ -550,14 +567,16 @@ const connections = (() => {
             const deps=!accessory&&logical.includes(type);
             const connect=network?button('network','Network Connection'):'';
             const ports=Array.from({length:inputs>32?0:inputs||1},(_,i)=>inputs?i+1:0);
-            const previous=control(host,'input');
+            const previous=control(powerCard,'input');
             const feeds=power?(inputs>32?input('input','Power Input','','type="number" min="1" max="'+inputs+'"')+button('power','Power Connection'):
                 ports.filter(number=>available({...current,kind:'powerInput',number:number||undefined},data())).map(number=>
                     button('power:'+number,number?'Connect '+(type==='Server - Physical'?'PSU ':'Power Input ')+number:'Power Connection')).join('')):'';
-            host.hidden=!type||!(body||connect||feeds||deps);
-            host.innerHTML='<h3>Connections</h3><div class="connection-actions">'+connect+feeds+
+            powerHost.hidden=accessory||!type||!(feeds||groups.power);
+            powerHost.innerHTML=powerHost.hidden?'':'<div class="connection-actions">'+feeds+'</div>'+groups.power;
+            host.hidden=!type||!(body||connect||(accessory&&feeds)||deps);
+            host.innerHTML='<h3>Connections</h3><div class="connection-actions">'+connect+(accessory?feeds:'')+
                 (deps?button('depend','Add Dependency'):'')+'</div>'+body;
-            const field=control(host,'input');
+            const field=control(powerCard,'input');
             function powerError(){
                 const number=Number(field.value);
                 if(!Number.isSafeInteger(number)||number<1||number>inputs)return 'Enter a whole number from 1 to '+inputs+'.';
@@ -565,7 +584,7 @@ const connections = (() => {
             }
             function checkPower(focus){
                 const message=powerError();
-                if(message)showIndependentFieldErrors(host,[{field,message,currentMessage:powerError}],
+                if(message)showIndependentFieldErrors(powerCard,[{field,message,currentMessage:powerError}],
                     {id:'power-input-error',className:'device-editor-field-error',focus});
                 if(message&&focus)field.closest('.connection-actions').scrollIntoView({block:'center'});
                 return !message;
@@ -574,7 +593,7 @@ const connections = (() => {
                 field.value=previous.value;
                 if(previous.hasAttribute('aria-invalid'))checkPower(false);
             }
-            host.onclick=event=>{
+            host.onclick=powerHost.onclick=event=>{
                 const trigger=event.target.closest('[data-connect]');
                 if(!trigger)return;
                 const [action,index]=trigger.dataset.connect.split(':');
@@ -598,7 +617,11 @@ const connections = (() => {
         form.addEventListener('change',event=>{
             if(event.target.matches('#dev-type,#dev-deployment,[name="type"],[data-device-detail-field]'))render();
         });
-        form.addEventListener('click',event=>{if(event.target.closest('#device-form-tab-networking'))render();});
+        form.refreshConnections=render;
+        form.addEventListener('input',event=>{
+            if(event.target.matches('[data-device-detail-field="powerInputCount"]'))render();
+        });
+        form.addEventListener('click',event=>{if(event.target.closest('#device-form-tab-networking,#device-form-tab-hardware'))render();});
         form.connectionDraft=()=>structuredClone(state);
         form.connectionPorts=ports;
         form.connectionPayload=id=>{

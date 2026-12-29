@@ -70,6 +70,8 @@ async function checkGeneralRequests({page, context, browser, address, errors, py
     await personal.getByRole('heading',{name:'General IT Request',exact:true}).waitFor();
     await personal.getByRole('heading',{name:'Original Request',exact:true}).waitFor();
     await layout.measure(personal,'employee-overview');
+    assert.equal(await personal.locator('.service-desk-dialog dt:text-is("Requester")').count(),0);
+    assert.equal(await personal.locator('.service-desk-dialog dt:text-is("Created By")').count(),1);
     assert.equal(await personal.getByText('Linked To IT Inventory',{exact:true}).count(),0);
     await personal.getByRole('tab',{name:/^Updates/}).click();
     await personal.getByText('Follow replies and updates shared with you by IT.',{exact:true}).waitFor();

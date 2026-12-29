@@ -288,10 +288,17 @@ def read_ticket(connection, actor_id, scope, ticket_id, resource=None):
             """, (ticket_id,)))
         return result
     ticket, = ticket_rows(connection.execute(f"""
-        SELECT {TICKET_SUMMARY},ticket.description,ticket.affected_software AS affectedSoftware,
+        SELECT {TICKET_SUMMARY},
+               (CASE WHEN ticket.employee_id IS NULL AND ticket.employee_label IS NULL
+                          AND ticket.requester_account_id IS NULL AND ticket.ticket_kind='equipment' THEN 1
+                     WHEN ticket.requester_account_id=ticket.created_by THEN 1
+                     ELSE 0 END) AS redundantRequester,
+               ticket.description,ticket.affected_software AS affectedSoftware,
                {UNREAD_COUNT} AS unreadCount
         FROM service_desk_tickets ticket WHERE ticket.id=?
     """, (*unread_parameters(actor_id, scope), ticket_id)))
+    # Use creation-time facts only. A current staff login may have changed since the request.
+    ticket['redundantRequester'] = bool(ticket['redundantRequester'])
     if scope == 'it':
         ticket.update(technicianId=access[3], statusBeforeHold=access[2],
                       canEdit=can_access(connection, actor_id, SERVICE_DESK_SECTION, edit=True))
