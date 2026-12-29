@@ -45,7 +45,7 @@ Have a unique name ready. Check the Device Type and Location are available. You 
 4. Enter any other details you know. Select **Save Device**.
 5. Find the new name in **Device Inventory**. Open **Details** and check the saved identity and location.
 
-To leave without saving, choose **Cancel**. If prompted, choose **Discard Changes** or **Keep Editing**.
+To leave without saving, choose **Cancel** or press Escape. An unchanged new Device form closes without a discard prompt. If you have made changes, choose **Discard Changes** to leave or **Keep Editing** to return to your draft.
 
 ## Worked Example: Add A Switch
 

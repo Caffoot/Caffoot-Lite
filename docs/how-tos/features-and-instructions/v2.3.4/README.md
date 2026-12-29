@@ -37,9 +37,11 @@ On desktop, the left-hand navigation scrolls independently of the main page when
 
 For example, if IT, Staff and Purchasing are expanded, scroll down to Settings & Data from either IT Assets Overview or Device Inventory. Collapsing a group or the menu does not change your permissions.
 
-![The desktop dashboard with the main navigation and the selected Overview tab.](../../../development-handovers/evidence/v2.3.4-forms/dashboard-1440.png)
+![Administrator navigation with Topology below Network Racks, Settings & Data selected and the Server Health tab outlined.](screenshots/server-health.png)
 
-*The blue sidebar selection and orange icon identify the current section. The orange outline marks the active horizontal tab.*
+*The blue sidebar selection and orange icon identify Settings & Data. The orange outline marks Server Health. Topology appears under IT when available. Other sections depend on the enabled features and your permissions.*
+
+Some earlier illustrations show the menu before Topology was added. Follow the current menu rather than the order shown in those illustrations.
 
 The same navigation works from [Device Inventory](Devices.md#find-equipment-and-understand-your-inventory). In the main tabs for Devices, IPAM, Network Racks and Settings & Data, Tab reaches the selected tab. Use Left or Right Arrow to change tabs, or Home and End to go to the first or last tab.
 
