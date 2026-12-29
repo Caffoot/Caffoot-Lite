@@ -3125,6 +3125,24 @@ async function checkRequiredDeviceName({page,context,address}) {
   await page.evaluate(()=>{switchTab('devices');openDeviceModal();});
   const form=page.locator('#device-editor-form');
   const name=form.locator('#dev-name');
+  // With stock disabled, an unchanged new Device closes directly.
+  await form.waitFor();
+  assert.equal(await form.locator('#device-stock-source').count(),0);
+  await page.keyboard.press('Escape');
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  await page.evaluate(()=>openDeviceModal());
+  await name.fill('Fictional unsaved parent');
+  await page.evaluate(()=>createSubnetFromDevice());
+  await page.locator('form[data-form-action="subnet"]').waitFor();
+  await page.getByRole('button',{name:'Cancel',exact:true}).click();
+  await form.waitFor();
+  assert.equal(await name.inputValue(),'Fictional unsaved parent');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:'Keep Editing',exact:true}).click();
+  await name.fill('');
+  await page.keyboard.press('Escape');
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  await page.evaluate(()=>openDeviceModal());
   const toast=await page.locator('#toast-message').textContent();
   await form.evaluate(element=>element.requestSubmit());
   const fieldError=form.locator('#device-editor-field-error');
