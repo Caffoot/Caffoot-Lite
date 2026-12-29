@@ -727,7 +727,7 @@ html.dark #account-mfa-removal-form .btn-primary{background:var(--orange,#ed8532
 #virtual-drive-editor {margin-top:20px}
 #virtual-drive-editor .device-review-field > span {font-size:12px;font-weight:750;color:#34526c}
 html.dark #virtual-drive-editor .device-review-field > span {color:var(--muted)}
-fieldset.form-section-card {
+fieldset.form-section-card, .device-quantity-group[open] {
     min-width:0;
     margin:14px 0;
     padding:14px;
@@ -966,7 +966,11 @@ form.aligned-record-form .record-form-field > label {
 .device-editor-dialog > .device-review-head h2 .device-line-icon {
     background:#223b53;color:#ffb77d;padding:8px;border-radius:9px;width:38px;height:38px
 }
-.device-editor-dialog .device-network-pair {margin-top:16px;align-items:start;row-gap:8px}
+.device-editor-dialog .device-network-pair {align-items:start;row-gap:8px}
+.device-editor-dialog .device-network-pair:not(:first-child) {margin-top:16px}
+@media(max-width:700px) {
+    .device-editor-dialog .device-network-pair:not(:first-child) {margin-top:12px}
+}
 .device-network-pair h3 {grid-column:1/-1;display:flex;align-items:center;gap:9px;font-weight:700}
 .device-card-option summary,.device-quantity-group summary {cursor:pointer;font-weight:700;overflow-wrap:anywhere}
 .device-network-pair details.device-card-option {display:block}
@@ -976,8 +980,8 @@ form.aligned-record-form .record-form-field > label {
 .equipment-preview:has([data-art-port]) [role=status] {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
 .device-editor-dialog .device-input-feeds .connection-actions {justify-content:flex-end}
 .device-card-option[open] > .device-review-field {margin-top:6px}
-.device-quantity-group,.device-mapped-group {margin-block:10px;padding-block:8px;border-top:1px solid var(--line)}
-.device-quantity-group[open] summary {margin-bottom:10px}
+.device-quantity-group:not([open]),.device-mapped-group {margin-block:10px;padding-block:8px;border-top:1px solid var(--line)}
+.device-quantity-group[open] summary {margin-bottom:12px}
 .device-editor-dialog .device-input-feeds {margin-top:8px;padding:0;border:0}
 .device-editor-dialog .device-input-feeds .connection-actions {margin:0}
 @media(min-width:1310px) {
