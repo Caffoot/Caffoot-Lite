@@ -341,7 +341,7 @@
         const rack = s.mountType === 'Rack Mounted';
         const net = ['Switch', 'Layer 3 Switch', 'Router', 'Firewall'].includes(s.type);
         const power = ['UPS', 'PDU', 'PoE Injector'].includes(s.type);
-        const loose = net && !rack && s.mountType !== 'On A Desk';
+        const loose = net && !rack && !['On A Desk','Shelf Mounted','Tabletop / Shelf Mounted','Desktop'].includes(s.mountType);
         const connectors = loose && interactive && !!s.portCount;
         const special = rack && studyPanel(s);
         const study = studyName(s);
@@ -363,7 +363,7 @@
         )
             type = 'Custom';
         let label = special?.label || '';
-        if (loose) label = connectors ? 'Port numbers only · mounting unknown' : 'Mounting unknown';
+        if (loose) label = ((s.mountType && s.mountType !== 'Unknown') ? s.mountType + ' · No Matching Chassis' : 'Mounting Unknown') + (connectors ? ' · Recorded Ports' : '');
         else if (net && s.portCount && !layout) label = 'Generic schematic · physical order unverified';
         const descriptor = {
             ...s, type, deviceForm: true, generalPreview: true,
@@ -460,6 +460,7 @@
             node.addEventListener('click', (event) => {
                 select(n, event);
                 // Touch, range selection and explicit multiple selection keep the drawing available.
+                if (!art.net && s.type==='PoE Injector' && n===nodes.length)form?.querySelector('[data-connect="power:1"]')?.click();
                 if (art.net && !selection.multi && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
                     event.pointerType !== 'touch') form?.editNumberedPorts?.([n], node);
             });
@@ -504,7 +505,7 @@
             const next = JSON.stringify([s, hardware, desk, dialog.clientWidth, dialog.clientHeight]);
             if (next === signature) return;
             signature = next;
-            holder.remove();
+            holder.querySelector('.neutral-key')?.remove();holder.remove();
             body.style.removeProperty('margin-inline-start');
             if (!s || (!desk && !hardware)) return;
             const art = drawing(s, hardware);
@@ -533,6 +534,8 @@
                 svg.replaceChildren(...svg.querySelectorAll('[data-art-port]'));
                 svg.setAttribute('viewBox', '217 14 390 96');
                 face.dataset.key = 'unassigned-connectors';
+                const neutral=document.createElement('span');neutral.className='neutral-key';
+                neutral.innerHTML=drawing(s,false).svg;neutral.setAttribute('aria-hidden','true');holder.prepend(neutral);
             }
             const bounds = svg.getBBox();
             if (!bounds.height) {

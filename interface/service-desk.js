@@ -1195,7 +1195,7 @@ window.caffootServiceDesk = (() => {
               ${employee ? ticketTypeField : '<div class="aligned-field-row ticket-create-classification">' + ticketTypeField + categoryField + '</div>'}
               ${employee ? '' : `<label class="service-desk-field" data-ticket-requester hidden>Requester <span aria-hidden="true">*</span><select name="requesterStaffId" disabled required>
                 ${ticketOptions([['','Select a Staff Member…'], ...requesters.map(entry=>[entry.id,entry.name || 'Unnamed Staff Member'])])}</select></label>`}
-              <p data-ticket-general-help hidden>General IT Requests are visible to the requester and authorised Service Desk users. They do not appear in Department Tickets.</p>
+              <p data-ticket-general-help hidden>Only the person receiving support and authorised Service Desk staff can see general requests.</p>
               ${employee ? '<div class="employee-ticket-create-fields">' + '<div data-ticket-equipment-fields>' + equipmentField + equipmentHelp + '</div>' + categoryField + '</div>'
                   : '<div data-ticket-equipment-fields>' + equipmentField + '<p>Employee access follows the equipment’s verified assignment.</p>' + equipmentHelp + '</div>'}
               ${employee ? `<div class="device-review-warning service-desk-confidentiality" data-ticket-confidentiality role="status" hidden>
@@ -1350,15 +1350,6 @@ window.caffootServiceDesk = (() => {
         }
     }
 
-    function ticketRequester(ticket) {
-        // A selected person can have a blank name. Equipment can also have no individual requester.
-        return ticket.employee == null ? ticket.author : ticket.employee || 'Unnamed Staff Member';
-    }
-
-    function requesterFact(ticket) {
-        return ticket.redundantRequester === true ? '' : ticketFact('Requester', ticketRequester(ticket));
-    }
-
     // The cards replace the summary only while Overview is on screen.
     function showTicketContext(dialog, overview = false) {
         const {root, ticket, employee} = dialog;
@@ -1382,7 +1373,7 @@ window.caffootServiceDesk = (() => {
         line.textContent = general ? equipment : `Device / Asset: ${equipment}`;
         line.hidden = overview && !general;
         subtitle.hidden = overview;
-        subtitle.textContent = `Requester: ${ticketRequester(ticket)} · ${ticket.status} · ${ticket.priority} Priority`;
+        subtitle.textContent = `${ticket.status} · ${ticket.priority} Priority`;
     }
 
     function ticketFact(label, value, edit = '') {
@@ -1396,7 +1387,7 @@ window.caffootServiceDesk = (() => {
     function renderTicketOverview(ticket) {
         const edit = (key, label) => ticket.canEdit ? ` <button type="button" class="device-review-smallbtn" data-ticket-edit-field="${key}" aria-label="Edit ${label}"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5 4 4M4 20l1-5L16 4a2.8 2.8 0 0 1 4 4L9 19l-5 1z"/></svg> Edit</button>` : '';
         return `<div class="device-review-grid">
-          <section class="device-review-panel"><h3>Ticket Information</h3><p>Current support request and classification.</p>
+          <section class="device-review-panel"><h3>Ticket Information</h3>
             <dl class="device-review-facts">
               ${ticketFact('Ticket Number', ticketNumber(ticket.id))}${ticketCreatorFact(ticket, 'it')}${ticketFact('Status', ticket.status)}
               ${ticketFact('Ticket Category', ticket.category, edit('category', 'Ticket Category'))}
@@ -1405,9 +1396,9 @@ window.caffootServiceDesk = (() => {
               ${ticketFact('Assigned Technician', ticket.technician || 'Unassigned')}${ticketFact('Last Updated', ticketDate(ticket.updatedAt))}
             </dl><div data-ticket-classification></div></section>
           ${ticket.ticketKind === 'general' ? `<section class="device-review-panel"><h3>General IT Request</h3>
-            <dl class="device-review-facts">${requesterFact(ticket)}${ticketFact('Ticket Audience', 'Requester and authorised Service Desk users')}</dl></section>` : `          <section class="device-review-panel"><h3>Equipment${ticket.redundantRequester === true ? '' : ' &amp; Requester'}</h3><p>This ticket stays linked to its canonical Device / IT Asset.</p>
+            <dl class="device-review-facts">${ticketFact('Ticket Audience', 'The person receiving support and authorised Service Desk users')}</dl></section>` : `          <section class="device-review-panel"><h3>Equipment</h3>
             <dl class="device-review-facts">${ticketEquipmentFact(ticket)}
-              ${ticket.equipmentKind !== 'device' ? ticketFact('Equipment Type', ticketEquipmentType(ticket) || 'Not Recorded') : ''}${requesterFact(ticket)}${ticketFact('Equipment Record', 'Linked To IT Inventory')}
+              ${ticket.equipmentKind !== 'device' ? ticketFact('Equipment Type', ticketEquipmentType(ticket) || 'Not Recorded') : ''}${ticketFact('Equipment Record', 'Linked To IT Inventory')}
               ${ticketFact('Ticket Audience', 'Derived from verified equipment assignment')}</dl></section>
 `}
           <section class="device-review-panel full"><h3>${ticket.ticketKind === 'general' ? 'Original Request' : 'Original Problem'}</h3><p class="service-desk-message-text">${escapeHtml(ticket.description)}</p></section>
@@ -1422,9 +1413,9 @@ window.caffootServiceDesk = (() => {
                 ? `<section class="device-review-panel full"><h3>Resolution Note</h3><p class="service-desk-message-text">${escapeHtml(statusDetails.body)}</p></section>`
                 : '';
         return `<div class="device-review-grid">
-          <section class="device-review-panel"><h3>Ticket Information</h3><p>Current status and the people involved in your support request.</p>
+          <section class="device-review-panel"><h3>Ticket Information</h3>
             <dl class="device-review-facts">
-              ${ticketFact('Ticket Number', ticketNumber(ticket.id))}${requesterFact(ticket)}${ticketCreatorFact(ticket, scope)}
+              ${ticketFact('Ticket Number', ticketNumber(ticket.id))}${ticketCreatorFact(ticket, scope)}
               ${ticketFact('Status', ticket.status)}${ticketFact('Priority', ticket.priority)}
               ${ticketFact('Assigned To', ticket.technician || 'Unassigned')}${ticketFact('Category', ticket.category)}
               ${ticket.affectedSoftware ? ticketFact('Affected Software', ticket.affectedSoftware) : ''}
@@ -1490,7 +1481,7 @@ window.caffootServiceDesk = (() => {
             ${entries || '<p>No updates have been added to this ticket yet.</p>'}</section>
           ${ticket.canEdit ? `<section class="device-review-panel full"><h3>${ticket.status === 'Closed' ? 'Add Internal Note' : 'Add Ticket Update'}</h3>
             <form data-ticket-form="messages">
-              <label class="service-desk-field">Update<textarea name="body" rows="4" maxlength="16000" required placeholder="Record progress or write a message to the employee…"></textarea></label>
+              <label class="service-desk-field">Update<textarea name="body" rows="4" maxlength="16000" required placeholder="Progress or message…"></textarea></label>
               ${ticket.status === 'Closed' ? '<p>Closed tickets accept internal IT notes. Reopen before adding an employee-visible update.</p>' : ''}
               ${ticket.status !== 'Closed' || visibleDraft ? '<label class="device-review-checkbox"><input name="employeeVisible" type="checkbox"> Make Update Visible To Employee</label><p>Updates and their attachments are internal to IT by default. Authorised employees can read employee-visible updates and download their attachments.</p>' : ''}
               ${ticketFileInput()}

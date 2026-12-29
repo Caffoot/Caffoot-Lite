@@ -112,7 +112,9 @@ async function checkGeneralRequests({page, context, browser, address, errors, py
     await onBehalfRow.locator('[data-ticket-open]').first().click();
     await page.getByRole('heading',{name:'General IT Request',exact:true}).waitFor();
     await page.getByRole('heading',{name:'Original Request',exact:true}).waitFor();
-    assert.ok(await page.getByText('General Requester',{exact:true}).count()>0);
+    const ticketDetails=async id=>(await context.request.get(address+'/api/service-desk/it/tickets/'+id)).json();
+    assert.equal((await ticketDetails(behalfTicket.id)).employee,'General Requester');
+    assert.equal(await page.locator('.service-desk-dialog').getByText('General Requester',{exact:true}).count(),0);
     assert.ok(await page.locator('.service-desk-dialog').getByText('owner',{exact:true}).count()>0);
     for (const theme of ['light','dark']) for (const width of [1440,390]) {
       await page.setViewportSize({width,height:900});
@@ -133,20 +135,23 @@ with sqlite3.connect(sys.argv[1]+'/inventory.sqlite3') as db:
         data:{ticketKind:'general',requesterStaffId:staff.id,categoryId:categories.categories[0].id,
           subject:'Help with a new account',description:'Please check the account settings.'}});
       assert.equal(response.status(),201,await response.text());
-      const saved=await response.json();
+      const saved=await ticketDetails((await response.json()).id);
       const requester=name||'Unnamed Staff Member';
       for(const view of [page,personal]){
         await view.goto(address+(view===page?'/inventory#service-desk':'/account#my-tickets'));
         await view.reload();
         await view.locator('[data-ticket-rows] [data-ticket-open="'+saved.id+'"]').first().click();
         const facts=view.locator('.service-desk-dialog');
-        assert.equal(await facts.locator('dt:text-is("Requester") + dd').innerText(),requester);
+        await facts.locator('dt:text-is("Created By")').waitFor();
+        assert.equal(saved.employee || 'Unnamed Staff Member',requester);
+        assert.equal(await facts.locator('dt:text-is("Requester")').count(),0);
+        assert.equal(await facts.locator('dt:text-is("Created By")').count(),1);
         assert.equal(await facts.locator('dt:text-is("Created By") + dd .service-desk-person > span:last-child').innerText(),'owner');
         if(view===page){
           const subtitle=facts.locator('[data-ticket-subtitle]');
           assert.ok(await subtitle.isHidden());
           await facts.locator('[data-ticket-tab="History"]').click();
-          assert.ok((await subtitle.innerText()).startsWith('Requester: '+requester+' · '));
+          assert.equal(await subtitle.innerText(),saved.status+' · '+saved.priority+' Priority');
         }
         await view.getByRole('button',{name:'Close Window',exact:true}).click();
       }

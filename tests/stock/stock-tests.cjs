@@ -423,12 +423,12 @@ async function checkStock({page, context, address, python, tmp}) {
     // Only the measured Receive Stock reference receives precise field metrics.
     'stock-receive-new':stockFixture('receipt','Record Receipt',{
       ...receiptFields,
-      '.staff-fields':{count:2,css:{rowGap:'17px',columnGap:'16px'}},
+      '.staff-fields':{count:2,css:{rowGap:'10px',columnGap:'14px'}},
       '#stock-computer-fields .stock-capacity-fields':{count:2},
       [select('#stock-memory-unit')]:{count:1,size:{height:42}},
       [select('#stock-storage-unit')]:{count:1,size:{height:42}},
       '.record-form-field':{css:{rowGap:'7px'}},
-      '.record-form-field > label':{css:{fontSize:'11px',fontWeight:'750',lineHeight:'16px'}},
+      '.record-form-field > label':{css:{fontSize:'13px',fontWeight:'750',lineHeight:'16px'}},
       ...Object.fromEntries([select('#stock-category'),select('#stock-tracking-mode'),
         '#stock-manufacturer','#stock-model','#stock-quantity','#stock-ready-quantity',
         '#stock-processor','#stock-memory','#stock-storage'].map(selector=>[selector,{count:1,size:{height:42}}])),

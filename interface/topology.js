@@ -52,7 +52,7 @@ const topology = (() => {
             if(!nodes.has(source)||!nodes.has(target))return;
             edges.push({source,target,label,kind,directed,colour:hues[kind],...extra});
         }
-        for(const row of appState.devices){
+        for(const row of devicesAtCurrentLocations(appState.devices)){
             const addressRows=deviceAddressRows(row);
             const addresses=addressRows.map(a=>a.address).filter(Boolean);
             const position=placement(row);
@@ -814,7 +814,7 @@ const topology = (() => {
             const {view,list,detail}=options;
             const network=['Overall','Network'].includes(view)&&connections.rights.IPAM;
             if(!network){options.network='';options.vlan='';}
-            const locations=[...new Set([...appState.devices,...appState.rackAccessories].map(place)
+            const locations=[...new Set([...devicesAtCurrentLocations(appState.devices),...appState.rackAccessories].map(place)
                 .concat(wallPoints().map(p=>p.location)))].sort(compare);
             if(!locations.includes(options.location))options.location='';
             if(!appState.vlans.some(v=>v.id===options.vlan))options.vlan='';

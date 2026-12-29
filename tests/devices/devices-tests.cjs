@@ -464,7 +464,7 @@ async function checkPhysicalCatalogue({page}, capture=async()=>{}) {
       else assert.ok(!hardware.includes(choices[name][1]));
     }
     if(name==='Drive Array')assert.match(hardware,/Fibre Channel, iSCSI/);
-    if(name==='Tape Drive')assert.match(hardware,/Number Of Tape Slots\s+16/i);
+    if(name==='Tape Drive')assert.match(hardware,/Tape Slots\s+16/i);
     await page.evaluate(()=>closeModal(true));
     await page.evaluate(id=>openDeviceModal(id),record.id);
     await form.waitFor();
@@ -740,8 +740,11 @@ async function checkMountingDefaults({page}) {
   await form.locator('#dev-location').selectOption('Office');
   await mount.selectOption({value: 'Rack Mounted'});
   await layout.measure(page,'rack');
-  assert.ok(await rackHint.isVisible());
-  assert.equal(await rackHint.innerText(),'End U is calculated automatically from Start U and U Height. Choose a position that fits without overlapping other equipment.');
+  assert.ok(await rackHint.isHidden());
+  assert.ok(await form.locator('#dev-rack-range-hint').isVisible());
+  assert.match(await form.locator('#dev-rack-range-hint').innerText(),/Select or create a network rack/);
+  assert.ok(await form.locator('#rack-room').isVisible());
+  assert.ok(await form.locator('#dev-location').isHidden());
   // The approved narrow layout must keep the actual rack controls reachable.
   await page.setViewportSize({width:390,height:844});
   await form.locator('[data-action="create-rack-from-device"]').click();
@@ -1542,7 +1545,7 @@ async function checkRelatedDeviceCompletion({page,context,address,python,tmp},on
   await persisted(page,v=>v.settings.installedSoftware.find(x=>x.key===software.key)?.archived,'archived installation');
   for(const kind of onlyKind?[onlyKind]:['placement','quick','editor'])for(const mode of onlyMode?[onlyMode]:['success','failure','unknown','refresh-failure']){
     const id=kind+'-completion-'+mode,isRack=kind==='placement',isQuick=kind==='quick';
-    await post('/api/devices/create',{record:{id,name:id,type:isRack?'Switch':'Desktop',status:'Active',mountType:isRack?'Rack Mounted':'On A Desk',location:'Office',primaryIp:'',typeDetails:{},
+    await post('/api/devices/create',{record:{id,name:id,type:isRack?'Switch':'Desktop',status:'Active',mountType:isRack?'Rack Mounted':'On A Desk',location:isRack?rack.location:'Office',primaryIp:'',typeDetails:{},
       ...(isRack?{rackId,face:'front',rackUStart:1,rackUEnd:1,rackUHeight:1}:{})}});
     // This models a historical installation of software archived later, as in
     // the existing reservation recovery fixture; no production data is used.
@@ -1934,7 +1937,7 @@ async function checkServerSoftwareLayout(page, {hosting = false, virtual = false
       });
       assert.equal(layout.columns,width<=700?1:hosting||width<1200?2:3,JSON.stringify({width,theme,hosting,layout}));
       assert.equal(layout.align,'start');
-      assert.equal(layout.gap,width<=700?'12px':'16px');
+      assert.equal(layout.gap,'10px');
       assert.ok(Math.abs(layout.width-expectedWidth)<2,JSON.stringify(layout));
       assert.ok(layout.overflow<=1,JSON.stringify({width,theme,layout}));
       assert.equal(layout.fixedFooter,'0');
@@ -1974,7 +1977,7 @@ async function checkServerSoftwareQuickAdd(session) {
       '.device-form-tabs [role="tab"][aria-selected="true"]':{count:1},
       ['#device-form-tab-'+panel+'[aria-selected="true"]']:{count:1},
       '.device-form-tabs [role="tab"]':{...(width<=700?{min:{height:44}}:{})},
-      '.device-review-body':{count:1,bounded:true,css:{padding:width<=700?'15px':'22px 25px'}},
+      '.device-review-body':{count:1,bounded:true,css:{padding:width<=700?'12px 15px 15px':'12px 25px 22px'}},
       '.device-form-tabs':{count:1,css:{columnGap:width<=700?'2px':'3px',flexWrap:'wrap'}},
       '.device-form-tabs [role="tab"]:not([hidden])':{css:{fontSize:'12px',fontWeight:'700'},readable:true},
       '.device-review-footer button':{css:{fontSize:'13px'}},
@@ -1988,7 +1991,7 @@ async function checkServerSoftwareQuickAdd(session) {
     'device-add-general':fixture('general',width=>({
       '#dev-name':field,[select('#dev-type')]:field,[select('#dev-location')]:field,
       '.device-form-tabs [role="tab"]':{count:5,...(width<=700?{min:{height:44}}:{})},
-      '#device-form-panel-general .device-review-grid':{count:1,css:{columnGap:width<=700?'12px':'16px',rowGap:width<=700?'12px':'16px'}}
+      '#device-form-panel-general .device-review-grid':{count:1,css:{columnGap:'10px',rowGap:'10px'}}
     })),
     'device-server-hardware':fixture('hardware',()=>({
       '#device-storage-controls':{count:1},
@@ -1999,7 +2002,7 @@ async function checkServerSoftwareQuickAdd(session) {
     })),
     'device-server-notes':fixture('notes',()=>({'#dev-notes':{count:1,min:{height:125}}})),
     'device-server-software':fixture('software',width=>({
-      '.device-server-software-grid':{count:1,columns:width<=700?1:3,css:{columnGap:width<=700?'12px':'16px',alignItems:'start'}},
+      '.device-server-software-grid':{count:1,columns:width<=700?1:3,css:{columnGap:'10px',alignItems:'start'}},
       '[data-action="device-inline-quick-open"][data-kind="software"]':{count:1},
       '[data-action="device-inline-quick-open"][data-kind="services"]':{count:1}
     })),
@@ -2015,7 +2018,7 @@ async function checkServerSoftwareQuickAdd(session) {
       '#dev-ip':field,[select('#dev-subnet')]:field,'#dev-dhcp-assigned':{count:1}
     })),
     'device-host-software':fixture('software',width=>({
-      '.device-server-software-grid':{count:1,columns:width<=700?1:2,css:{columnGap:width<=700?'12px':'16px',alignItems:'start'}},
+      '.device-server-software-grid':{count:1,columns:width<=700?1:2,css:{columnGap:'10px',alignItems:'start'}},
       '#software-platform':{count:0},
       '[data-action="device-inline-quick-open"][data-kind="software"]':{count:1},
       '[data-action="device-inline-quick-open"][data-kind="services"]':{count:1}
@@ -2025,7 +2028,8 @@ async function checkServerSoftwareQuickAdd(session) {
   await page.evaluate(()=>{switchTab('devices');openDeviceModal();});
   assert.equal(await page.locator('#dev-location').inputValue(),'');
   assert.equal(await page.locator('#dev-location option').nth(1).textContent(),'Unknown');
-  assert.equal(await page.locator('#dev-location-help').textContent(),'Select Unknown if you do not yet know where the device is located.');
+  assert.equal(await page.locator('#dev-location option').first().textContent(),'Select Location…');
+  assert.ok(await page.locator('#dev-location').evaluate(field=>field.required && !field.validity.valid));
   await layout.measure(page,'device-add-general');
   await page.locator('#dev-type').selectOption('Server - Physical');
   for (const panel of ['hardware','networking','notes']) {
@@ -3234,18 +3238,22 @@ async function checkSwitchPoe({page,context,address,python,tmp}) {
     assert.deepEqual(hardware.slice(0,expected.length),expected);
     assert.equal(hardware.filter(field=>field==='powerInputCount').length,1);
     if(id==='layer-switch'){
+      assert.deepEqual(hardware,[...ports,'powerInputCount']);
+      assert.equal(await page.locator('#device-detail-fields-panel .device-network-pair').count(),0);
+    }
+    if(id==='poe-firewall'){
       assert.deepEqual(hardware,[...ports,'powerInputCount','networkConnection','networkCard']);
-      await page.locator('#device-detail-fields-panel summary').filter({hasText:'Network Card'}).click();
+      assert.ok(await page.locator('#device-detail-fields-panel details[open] summary').filter({hasText:'Recorded Adapter Details'}).isVisible());
       assert.ok(await page.getByLabel('Network Card',{exact:true}).isVisible());
-      assert.ok(await page.getByLabel('Network Connection Method',{exact:true}).isVisible());
+      assert.ok(await page.getByLabel('Connection Method',{exact:true}).isVisible());
       const card=await page.locator('#device-detail-network-card').boundingBox();
       const method=await page.locator('#device-detail-network-connection').boundingBox();
       assert.ok(method.x<card.x&&Math.abs(method.y-card.y)<1&&method.height===card.height);
     }
     const support=page.locator('#device-detail-poe-support'),count=page.locator('#device-detail-poe-port-count');
-    assert.equal(await page.locator('#device-port-count-help').innerText(),'Count Ethernet ports only. Count shared sockets once. Leave blank if unknown.');
+    assert.equal(await page.locator('#device-port-count-help').innerText(),'Count shared Ethernet sockets once. Blank means unknown.');
     assert.equal(await page.locator('#device-detail-port-count').getAttribute('aria-describedby'),'device-port-count-help');
-    assert.equal(await page.locator('#device-poe-help').innerText(),'Power supplied by ports, not received. Saving clears the PoE count unless Some Ports Support PoE is selected.');
+    assert.equal(await page.locator('#device-poe-help').innerText(),'Changing from Some clears the count on save.');
     assert.equal(await support.inputValue(),'');
     assert.equal(await count.isVisible(),false);
     await support.selectOption('some');await count.fill('3');

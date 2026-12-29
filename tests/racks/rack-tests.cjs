@@ -71,28 +71,39 @@ async function openAccountContext(session, name) {
 async function checkNativeControls(session) {
   const {page, context, address} = session;
   const initial = savedRecords(await state(page));
-  // Selecting a rack suggests its room, but an existing room or a manual choice is respected.
-  for (const [deviceId, rackField, original] of [
-    ['mounted', 'dev-rack-id', 'Original Rack Name'],
-    ['shelf', 'dev-shelf-rack', 'Original Shelf Location']
-  ]) {
-    await page.evaluate(id => {switchTab('devices'); openDeviceModal(id);}, deviceId);
-    await page.locator('#device-editor-form').waitFor();
-    const location = page.locator('#dev-location');
-    assert.equal(await location.inputValue(), original);
-    await page.locator(`#${rackField}`).selectOption('rack-b');
-    assert.equal(await location.inputValue(), 'Second Rack Room');
-    await location.selectOption('Office');
-    await page.locator(`#${rackField}`).selectOption('rack');
-    assert.equal(await location.inputValue(), 'Office');
-    await closeEditor(page);
-  }
+  // A direct mount follows its rack. The stored independent value is kept for release.
+  await page.evaluate(() => {switchTab('devices'); openDeviceModal('mounted');});
+  await page.locator('#device-editor-form').waitFor();
+  const room = page.locator('#rack-room');
+  assert.equal(await room.inputValue(), 'Rack Room');
+  assert.equal(await room.evaluate(field => field.readOnly), true);
+  assert.ok(await page.locator('#dev-location').isHidden());
+  assert.ok(await page.getByRole('button',{name:'+ Add Location',exact:true}).count() === 0);
+  assert.equal(await page.locator('#dev-location').inputValue(), 'Original Rack Name');
+  await page.locator('#dev-rack-id').selectOption('rack-b');
+  assert.equal(await room.inputValue(), 'Second Rack Room');
+  await page.locator('#dev-rack-id').selectOption('rack');
+  assert.equal(await room.inputValue(), 'Rack Room');
+  assert.equal(await page.locator('#dev-location').inputValue(), 'Original Rack Name');
+  await closeEditor(page);
+  // A shelf still allows a deliberate independent Location.
+  await page.evaluate(() => {switchTab('devices');openDeviceModal('shelf');});
+  await page.locator('#device-editor-form[data-device-id="shelf"]').waitFor();
+  const shelfLocation = page.locator('#dev-location');
+  assert.equal(await shelfLocation.inputValue(), 'Original Shelf Location');
+  await page.locator('#dev-shelf-rack').selectOption('rack-b');
+  assert.equal(await shelfLocation.inputValue(), 'Second Rack Room');
+  await shelfLocation.selectOption('Office');
+  await page.locator('#dev-shelf-rack').selectOption('rack');
+  assert.equal(await shelfLocation.inputValue(), 'Office');
+  await closeEditor(page);
   await page.evaluate(() => openDeviceModal());
   await page.locator('#device-editor-form').waitFor();
   await page.locator('#dev-type').selectOption('Switch');
   await page.locator('#dev-mount-type').selectOption('Rack Mounted');
   await page.locator('#dev-rack-id').selectOption('rack');
-  assert.equal(await page.locator('#dev-location').inputValue(), 'Rack Room');
+  assert.equal(await room.inputValue(), 'Rack Room');
+  assert.ok(await room.isVisible());
   await closeEditor(page);
   // A missing U must prevent submission and show an error at the form, not behind it.
   await page.evaluate(() => openDeviceModal('mounted'));
@@ -100,7 +111,9 @@ async function checkNativeControls(session) {
   await page.locator('#dev-rack-u').selectOption('');
   await page.locator('button[form="device-editor-form"][type="submit"]').click();
   await page.waitForFunction(() => document.querySelector('#dev-rack-u')?.getAttribute('aria-invalid') === 'true');
-  const feedback = page.locator('#device-editor-field-error');
+  const feedback = page.locator('#device-editor-form').locator('[data-validation-message]:visible');
+  assert.equal(await feedback.count(),1);
+  assert.ok((await page.locator('#dev-rack-u').getAttribute('aria-describedby')).split(/\s+/).includes(await feedback.getAttribute('id')));
   assert.match(await feedback.innerText(), /Start U/i);
   assert.ok(await feedback.isVisible());
   // Error feedback moves focus on the next animation frame.
@@ -899,7 +912,7 @@ async function checkRackViewport({page,context,address}) {
     if(units===12 || (units===18&&height===950))assert.ok(metrics.content<=metrics.height+1,'Short elevation fits naturally');
     if(units===42)assert.equal(metrics.overflow,'true');
     await pane.focus();await page.keyboard.press('End');
-    await page.waitForFunction(()=>{const e=document.querySelector('[data-rack-scroll="true"]');return e.scrollHeight-e.clientHeight-e.scrollTop<4&&e.dataset.moreBelow==='false';});
+    await page.waitForFunction(()=>{const e=document.querySelector('[data-rack-scroll="true"]');return e.scrollHeight-e.clientHeight-e.scrollTop<1&&e.dataset.moreBelow==='false';});
     assert.equal(await pane.getAttribute('data-more-below'),'false');
     const scroll=await pane.evaluate(e=>e.scrollTop);
     await page.evaluate(()=>renderRackViewPreservingScrollPosition());
@@ -1516,7 +1529,11 @@ async function checkPortDrafts({page,context,address}){
   await action('assign').click();
   assert.equal(await field('mode').count(),0);
   await field('native').selectOption({index:2});
-  await field('tags').selectOption('select');
+  assert.equal(await field('tags').count(),0);
+  assert.equal(await dialog.locator('[data-tag-state]').count(),0);
+  assert.equal(await dialog.locator('[data-vlan]:visible').count(),2);
+  assert.ok(await dialog.locator('[data-vlan="zone0"]').isHidden());
+  assert.ok(await dialog.locator('[data-vlan="zone0"]').isDisabled());
   for(const box of await dialog.locator('[data-vlan]:enabled').all())await box.check();
   await apply();
   assert.equal((await state(page)).connections.memberships.length,0);
@@ -1563,6 +1580,41 @@ async function checkPortDrafts({page,context,address}){
   const others=value=>value.connections.memberships.filter(item=>item.port.number!==3);
   assert.deepEqual(others(final),others(first));
   assert.deepEqual(final.connections.links,second.connections.links);
+  await open();
+  await socket(1).click();
+  const tags=dialog.locator('[data-vlan]:visible');
+  await field('native').selectOption('id:zone1');
+  assert.equal(await tags.evaluateAll(items=>items.filter(box=>box.checked).map(box=>box.dataset.vlan)).then(ids=>ids.join()),'zone2');
+  await dialog.locator('[data-vlan="zone2"]').uncheck();
+  await apply();
+  await socket(5).click();
+  await field('native').selectOption('none');
+  await apply();
+  await socket(6).click();
+  await dialog.locator('[data-vlan="zone2"]').check();
+  await dialog.locator('[data-vlan="zone2"]').uncheck();
+  await apply();
+  const saved=await save();
+  const member=n=>saved.connections.memberships.find(item=>item.port.number===n);
+  assert.equal(member(1).native,'zone1');
+  assert.deepEqual(member(1).tags,[]);
+  assert.equal(member(5).tags,null);
+  assert.deepEqual(member(6).tags,[]);
+  await open();
+  await action('multiple').click();
+  for(const n of [1,2,5,6])await socket(n).click();
+  await action('multiple').click();
+  await action('assign').click();
+  const keep=dialog.locator('[data-tag-state="keep"]');
+  assert.ok(await keep.isChecked());
+  assert.ok(await dialog.locator('[data-vlan="zone2"]').evaluate(box=>box.indeterminate));
+  await dialog.locator('[data-vlan="zone2"]').click();
+  assert.ok(!await keep.isChecked());
+  await keep.check();
+  await apply();
+  assert.ok(!await form.evaluate(f=>formHasChanges(f)));
+  await page.evaluate(()=>closeModal());
+  assert.deepEqual((await state(page)).connections.memberships,saved.connections.memberships);
 }
 
 async function checkConnectionPrompts({page,context,address}) {

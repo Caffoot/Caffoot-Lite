@@ -395,7 +395,7 @@
                         <select id="sub-purpose">{{slot:12}}</select>
                     </label>
                     <label class="ipam-field wide" for="sub-gateway-state" data-network-only>Default Gateway *
-                        <select id="sub-gateway-state" required aria-describedby="sub-gateway-state-hint"><option value="">Select A Gateway State...</option><option value="configured">Gateway Configured</option><option value="none">No Gateway</option><option value="unknown">Not Yet Known</option></select>
+                        <select id="sub-gateway-state" required aria-describedby="sub-gateway-state-hint"><option value="">Select Gateway…</option><option value="configured">Gateway Configured</option><option value="none">No Gateway</option><option value="unknown">Not Yet Known</option></select>
                         <small id="sub-gateway-state-hint"></small>
                     </label>
                     <label class="ipam-field wide" for="sub-gw" data-network-only><span>Gateway IP <span id="sub-gw-required">*</span></span>
@@ -411,7 +411,7 @@
                         <select id="sub-parent">
                             <option value="">No IP Address Block</option>
                             {{slot:9}}
-                        </select><small>Choose a block that contains the whole range, or leave it unassigned. Creating a block never adopts existing networks.</small>
+                        </select><small>Use a containing block or leave unassigned. New blocks never adopt existing networks.</small>
                     </label>
                     <label class="ipam-field wide" for="sub-desc">Description
                         <input type="text" id="sub-desc" value="{{slot:10}}" placeholder="Purpose or department">

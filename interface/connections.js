@@ -62,46 +62,83 @@ const connections = (() => {
         return left===right || (Array.isArray(left)&&Array.isArray(right)&&left.length===right.length&&
             left.every(id=>right.includes(id)));
     }
+    // One native choice, direct IPAM checkboxes and the existing explicit states.
     function membershipControls(ports,draft) {
         if(!rights.IPAM)return '';
         const rows=ports.map(port=>readMembership(port,draft)), first=rows[0];
         const mixed=key=>rows.some(row=>!sameMembership(row[key],first[key]));
-        const status=(key,initial)=> (mixed(key)?option('keep','Keep Mixed Values',true):'')+
-            option('unknown','Not Recorded',!mixed(key)&&initial===null)+option('none','Not A Member',!mixed(key)&&initial===false);
         const vlans=appState.vlans;
-        return '<h4>VLAN Membership</h4><div class="connection-grid">'+
-            select('native','Untagged VLAN (Native)',status('native',first.native)+
-                vlans.map((v,i)=>option(i,vlanName(v.id,true),!mixed('native')&&first.native===v.id)).join(''))+
-            select('tags','Tagged VLANs',status('tags',first.tags?.length===0?false:first.tags)+
-                option('select','Select VLANs',!mixed('tags')&&!!first.tags?.length))+'</div>'+
-            '<div data-tag-options>'+vlans.map((v,i)=>'<label class="connection-check"><input type="checkbox" data-vlan="'+i+'" '+
-                (!mixed('tags')&&first.tags?.includes(v.id)?'checked':'')+'>'+html(vlanName(v.id,true))+'</label>').join('')+'</div>'+
-            (!vlans.length?'<p>Define VLANs in IPAM first.</p>':'');
+        const labels=new Set(vlans.map(v=>vlanName(v.id)));
+        const describe=id=>vlanName(id,labels.size!==vlans.length);
+        const native=mixed('native')?null:first.native;
+        const keep=mixed('tags') ? '<div class="tag-states"><label class="connection-check">'+
+            '<input type="checkbox" data-tag-state="keep" checked>Keep Mixed Values</label></div>' : '';
+        return '<h4>VLAN Membership</h4><div class="port-membership">'+
+            select('native','Untagged VLAN (Native)',(mixed('native')?option('keep','Keep Mixed Values',true):'')+
+                option('unknown','Not Recorded',!mixed('native')&&native===null)+option('none','Not A Member',native===false)+
+                vlans.map(v=>option('id:'+v.id,describe(v.id),native===v.id)).join(''))+
+            '<fieldset class="tagged-members"><legend>Tagged VLANs</legend><div data-tag-options>'+
+            vlans.map(v=>'<label class="connection-check"><input type="checkbox" data-vlan="'+html(v.id)+'" '+
+                (!mixed('tags')&&first.tags?.includes(v.id)?'checked':'')+'>'+html(describe(v.id))+'</label>').join('')+'</div>'+
+            (!vlans.length?'<p>Define VLANs in IPAM first.</p>':'')+
+            keep+'</fieldset></div>';
     }
-    function bindMembership(root) {
-        if(!control(root,'tags'))return;
-        function update() {
-            root.querySelector('[data-tag-options]').hidden=value(root,'tags')!=='select';
-            for(const box of root.querySelectorAll('[data-vlan]')){
-                box.disabled=box.dataset.vlan===value(root,'native');
-                if(box.disabled)box.checked=false;
+    function bindMembership(root,ports,draft) {
+        const native=control(root,'native');
+        if(!native)return;
+        const boxes=[...root.querySelectorAll('[data-vlan]')];
+        const mixed=root.querySelector('[data-tag-state="keep"]');
+        const rows=ports.map(port=>readMembership(port,draft));
+        function update(event) {
+            const src=event?.target;
+            if(mixed && src===mixed)mixed.checked=true;
+            if(mixed && src?.hasAttribute('data-vlan'))mixed.checked=false;
+            const keep=mixed?.checked;
+            let removed=false;
+            for(const box of boxes){
+                const id=box.dataset.vlan;
+                box.indeterminate=false;
+                if(keep){
+                    const count=rows.filter(row=>row.tags?.includes(id)).length;
+                    box.indeterminate=count>0&&count<rows.length;
+                    box.checked=count===rows.length;
+                }
+                const excluded=native.value==='id:'+id;
+                box.closest('label').hidden=excluded;
+                box.disabled=excluded;
+                if(excluded){
+                    removed ||= box.checked;
+                    box.checked=false;
+                    box.indeterminate=false;
+                }
             }
+            if(src?.hasAttribute('data-vlan') || (src===native && removed && !keep))
+                root.querySelector('[data-tag-options]').dataset.edited='true';
         }
         root.addEventListener('change',update);
         update();
     }
     function membershipChanges(root,ports,draft,apply=false) {
-        if(!control(root,'tags'))return;
-        const selected=[...root.querySelectorAll('[data-vlan]:checked')].map(box=>appState.vlans[box.dataset.vlan].id);
-        const tagMode=value(root,'tags'), nativeMode=value(root,'native');
-        if(tagMode==='select'&&!selected.length)return error(root,'tags','Choose at least one tagged VLAN.');
+        if(!control(root,'native'))return;
+        const selected=[...root.querySelectorAll('[data-vlan]:checked')].map(box=>box.dataset.vlan);
+        const state=root.querySelector('[data-tag-state]:checked')?.dataset.tagState;
+        const first=root.querySelector('[data-tag-options] label:not([hidden]) input, [data-tag-state]');
+        const nativeMode=value(root,'native');
+        const edited=root.querySelector('[data-tag-options]').dataset.edited==='true';
+        const known=id=>appState.vlans.some(v=>v.id===id);
+        if(!nativeMode||nativeMode.startsWith('id:')&&!known(nativeMode.slice(3)))
+            return error(root,'native','Review the current VLANs in IPAM.');
+        if(selected.some(id=>!known(id)))return {field:first,message:'Review the current VLANs in IPAM.'};
         const changes=[];
         for(const port of ports){
             const previous=readMembership(port,draft);
-            const native=nativeMode==='keep'?previous.native:nativeMode==='unknown'?null:nativeMode==='none'?false:appState.vlans[nativeMode].id;
-            const tags=tagMode==='keep'?previous.tags:tagMode==='unknown'?null:tagMode==='none'?[]:selected;
+            const native=nativeMode==='keep'?previous.native:nativeMode==='unknown'?null:nativeMode==='none'?false:nativeMode.slice(3);
+            // Preserve unknown membership until someone explicitly edits the tags.
+            // Keeping mixed values removes only conflicts with the new native VLAN.
+            const tags=state==='keep'?(previous.tags===null?null:previous.tags.filter(id=>id!==native)):
+                !edited && previous.tags===null ? null : selected;
             if(tags?.includes(native))return error(root,'native','Choose different tagged and untagged VLANs on each port.');
-            if(previous.native!==native || !sameMembership(previous.tags,tags))changes.push({port,native,tags});
+            if(previous.native!==native||!sameMembership(previous.tags,tags))changes.push({port,native,tags});
         }
         if(apply)for(const item of changes){
             draft.memberships=draft.memberships.filter(row=>!same(row.port,item.port));
@@ -280,8 +317,8 @@ const connections = (() => {
             ...(edits.Racks?appState.rackAccessories.filter(a=>power?supplies.includes(a.type):a.type==='patch').map(rackPoint):[])];
         const modes=(optional?option('','No New Connection'):'')+(power?option('PDU','PDU')+option('UPS','UPS'):option('equipment','Equipment'))+
             (edits.Devices?option('wall','Wall Socket'):'');
-        const markup='<div data-endpoint-editor>'+(optional?'<h4>Network Connection</h4>':'')+
-            select('mode',power?'Power Source':'Connection Type',modes)+'<div data-peer></div></div>';
+        const markup='<div data-endpoint-editor>'+(optional?'<h4>Connect Port</h4>':'')+
+            select('mode',power?'Power Source':'Connect To',modes)+'<div data-peer></div></div>';
         let peers=[];
         function bind(root){
             const panel=root.querySelector('[data-peer]');
@@ -294,7 +331,7 @@ const connections = (() => {
                     return;
                 }
                 peers=possible.filter(p=>owner(p)!==owner(local)&&(!power||(mode==='UPS'?lookup(p).type==='UPS':supplies.includes(lookup(p).type)&&lookup(p).type!=='UPS')));
-                panel.innerHTML=select('peer',power?mode:'Connected To',option('','Select Equipment')+peers.map((p,i)=>{
+                panel.innerHTML=select('peer',power?mode:'Equipment',option('','Select Equipment')+peers.map((p,i)=>{
                     const item=lookup(p);
                     return option(i,[name(item),rack(item)?.name||item.location].filter(Boolean).join(' · '));
                 }).join(''))+'<div data-peer-fields class="connection-grid"></div><div data-poe></div>';
@@ -414,15 +451,15 @@ const connections = (() => {
             rows.push({title:outgoing?'Depends On':'Used By',item,label:[name(lookup({device:outgoing?item.provider:item.device})),
                 item.category,item.notes].filter(Boolean).join(' · ')});
         }
-        function section(title){
+        function section(title,inline=false){
             const items=rows.map(({title:group,label,item},index)=>group!==title?'':'<div class="connection-line"><span>'+html(label)+'</span>'+
                 (edit&&(!item.source||[item.source,item.target].every(p=>p.accessory?edits.Racks:edits.Devices))?
                     button('disconnect:'+index,item.source?'Disconnect':'Remove Dependency'):'')+'</div>').join('');
-            return items?'<h4>'+title+'</h4>'+items:'';
+            return items?(inline?'':'<h4>'+title+'</h4>')+items:'';
         }
         const power=section('Power');
         const other=section('Network Connections')+section('Depends On')+section('Used By');
-        return {body:other+power,other,power,rows};
+        return {body:other+power,other,power,rows,feedLines:section('Power',true)};
     }
     function details(base) {
         const body=rowsFor(base,saved).body;
@@ -480,7 +517,7 @@ const connections = (() => {
             return {
                 body:existing.map(link=>'<h4>Network Connection</h4><p>'+html(caption(same(local,link.source)?link.target:link.source))+'</p>').join('')+
                     (cable?.markup||'')+membershipControls(points,state),
-                bind(root){cable?.bind(root);bindMembership(root);},
+                bind(root){cable?.bind(root);bindMembership(root,points,state);},
                 validate(root){
                     const result=cable?.read(root);
                     return result?.message?result:membershipChanges(root,points,state);
@@ -533,7 +570,7 @@ const connections = (() => {
                 },dialog=>{
                     const result=editor.read(dialog);
                     if(result.message)return result;
-                });
+                },'Apply To Draft');
             editor.bind(root);
         }
         function dependency(trigger) {
@@ -558,10 +595,19 @@ const connections = (() => {
             const body=accessory?groups.body:groups.other;
             const inputsField=form.querySelector('[data-device-detail-field="powerInputCount"]');
             const grid=inputsField?.closest('.device-review-form-grid');
-            const guidance=grid?.parentElement.querySelector('.device-port-guidance');
-            if(guidance)guidance.after(powerHost);
-            else if(grid)grid.append(powerHost);
-            else if(!accessory)form.querySelector('#device-form-panel-hardware .device-review-grid')?.append(powerHost);
+            const inputGroup=inputsField?.closest('.device-review-field');
+            if(inputGroup&&grid){
+                let section=inputGroup.closest('.device-power-section');
+                if(!section){
+                    section=document.createElement('div');
+                    section.className='device-power-section';
+                    const hints=grid.parentElement.querySelector('.device-port-guidance');
+                    if(hints&&hints.parentElement===grid.parentElement)grid.append(hints);
+                    grid.append(section);
+                    section.append(inputGroup);
+                }
+                if(powerHost.parentElement!==section)section.append(powerHost);
+            }else if(!accessory)form.querySelector('#device-form-panel-hardware .device-review-grid')?.append(powerHost);
             const physical=!isVirtual(row);
             const inputs=Number(row.typeDetails?.powerInputCount)||0;
             const power=physical&&powerTypes.includes(type);
@@ -572,9 +618,10 @@ const connections = (() => {
             const previous=control(powerCard,'input');
             const feeds=power?(inputs>32?input('input','Power Input','','type="number" min="1" max="'+inputs+'"')+button('power','Power Connection'):
                 ports.filter(number=>available({...current,kind:'powerInput',number:number||undefined},data())).map(number=>
-                    button('power:'+number,number?'Connect '+(type==='Server - Physical'?'PSU ':'Power Input ')+number:'Power Connection')).join('')):'';
+                    button('power:'+number,number?'Connect '+(type==='Server - Physical'?'PSU ':'Input ')+number:'Power Connection')).join('')):'';
             powerHost.hidden=accessory||!type||!(feeds||groups.power);
-            powerHost.innerHTML=powerHost.hidden?'':'<div class="connection-actions">'+feeds+'</div>'+groups.power;
+            powerHost.innerHTML=powerHost.hidden?'':'<h4>Power Connections</h4>'+
+                groups.feedLines+(feeds?'<div class="connection-actions">'+feeds+'</div>':'');
             host.hidden=!type||!(body||connect||(accessory&&feeds)||deps);
             host.innerHTML='<h3>Connections</h3><div class="connection-actions">'+connect+(accessory?feeds:'')+
                 (deps?button('depend','Add Dependency'):'')+'</div>'+body;

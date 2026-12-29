@@ -3,14 +3,19 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const {run,state}=require('../fixtures/browser-session.cjs');
-async function checkInventoryCompleteness({page,context,address}) {
+async function checkInventoryCompleteness({page,context,address,tmp}) {
   const session=await(await context.request.get(address+'/api/session')).json();
   const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
   const create=async record=>{const r=await context.request.post(address+'/api/devices/create',{headers,data:{record}});assert.equal(r.status(),200,await r.text());};
   const common={status:'Active',location:'Office',primaryIp:'',mountType:'On A Desk'};
   await create({...common,id:'hardware-ap',name:'Fictional Access Point',type:'Access Point',typeDetails:{wifiGeneration:'Wi-Fi 6E',uplinkSpeed:'2.5 Gbps',powerInput:'PoE+'}});
   await create({...common,id:'hardware-scanner',name:'Fictional Scanner',type:'Scanner',typeDetails:{scannerType:'Flatbed with Feeder',scannerDocumentSize:'A3',scannerDuplex:'no',printerColour:'Colour'}});
-  await create({...common,id:'hardware-pdu',name:'Fictional Vertical PDU',type:'PDU',mountType:'Rack Mounted',pduMountingOrientation:'Vertical (0U)',rackId:'rack-0',rackSide:'left',face:'front',rackUStart:1,rackUHeight:8,rackUEnd:8,typeDetails:{pduType:'Metered',pduCurrentRating:'16',pduOutletCount:'12'}});
+  await create({...common,id:'hardware-pdu',location:'Server Room',name:'Fictional Vertical PDU',type:'PDU',mountType:'Rack Mounted',pduMountingOrientation:'Vertical (0U)',rackId:'rack-0',rackSide:'left',face:'front',rackUStart:1,rackUHeight:8,rackUEnd:8,typeDetails:{pduType:'Metered',pduCurrentRating:'16',pduOutletCount:'12'}});
+  assert.equal((await state(page)).devices.find(d=>d.id==='hardware-pdu').location,'Server Room');
+  // Model an earlier independent room. Moving the PDU must not rewrite it.
+  require('node:child_process').execFileSync('python3',['-c',`import sqlite3,sys
+with sqlite3.connect(sys.argv[1]) as database:
+    database.execute("UPDATE inventory_devices SET record_json=json_set(record_json,'$.location','Office') WHERE id='hardware-pdu'")`,path.join(tmp,'inventory.sqlite3')]);
   await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(()=>switchTab('devices'));
   await page.evaluate(()=>openDeviceDetailView('hardware-ap'));

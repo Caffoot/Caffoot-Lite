@@ -35,8 +35,8 @@ async function checkNetworkActionSpacing({page}){
     [hardwareRow]:{count,css:rowStyle},
     [hardwareRow+' > .device-review-form-grid']:{count:count*2,siblings:gridGap(width)},
     ...(count?fieldRules(hardwareRow):{}),
-    [hardwareRow+' > .device-interface-port-fields > button']:{count,size:{height:40},reachable:true,text:'Remove Interface'},
-    '#device-interface-hardware > button':{count:1,size:{height:40},reachable:true,text:'Add Network Interface'},
+    [hardwareRow+' > .device-interface-port-fields > button']:{count,size:{height:42},reachable:true,text:'Remove Interface'},
+    '#device-interface-hardware > button':{count:1,size:{height:42},reachable:true,text:'Add Network Interface'},
     ...footer(width)
   }));
   const addressState=count=>fixture('#device-interface-editor','Devices Networking address actions',width=>({
@@ -44,10 +44,10 @@ async function checkNetworkActionSpacing({page}){
     [networkingRow+' > .device-network-actions']:{count:2,
       css:{columnGap:'10px',rowGap:'12px',marginTop:'12px',flexWrap:'wrap'},
       siblings:{selector:':scope > button',count:1,column:10,row:12}},
-    [networkingRow+' > .device-network-actions > button']:{count:2,size:{height:40},reachable:true,text:'Add IP Address'},
+    [networkingRow+' > .device-network-actions > button']:{count:2,size:{height:42},reachable:true,text:'Add IP Address'},
     [networkingRow+' '+addresses]:{count:0},
     [directRow]:{count,css:rowStyle},
-    [directRow+' > button']:{count,size:{height:40},reachable:true,text:'Remove Address'},
+    [directRow+' > button']:{count,size:{height:42},reachable:true,text:'Remove Address'},
     ...(count?{
       [directRow+' > .device-review-form-grid']:{siblings:gridGap(width)},
       ...fieldRules(directRow)
@@ -62,13 +62,13 @@ async function checkNetworkActionSpacing({page}){
         count:1,css:{columnGap:'10px',rowGap:'12px',marginTop:'12px',flexWrap:'wrap'},
         siblings:{selector:':scope > button',count:2,column:10,row:12}
       },
-      '#device-address-editor .device-network-actions > button':{count:2,size:{height:40},reachable:true}
+      '#device-address-editor .device-network-actions > button':{count:2,size:{height:42},reachable:true}
     })),
     'direct-populated':fixture(directRow,'Devices Networking direct address fields',width=>({
       [directRow]:{count:1,css:rowStyle},
       [directRow+' > .device-review-form-grid']:{siblings:gridGap(width)},
       ...fieldRules(directRow),
-      [directRow+' > button']:{count:1,size:{height:40},reachable:true,text:'Remove Address'}
+      [directRow+' > button']:{count:1,size:{height:42},reachable:true,text:'Remove Address'}
     })),
     ...Object.fromEntries(['port-group','wan'].map(kind=>{
       const row=(kind==='port-group'?'#device-port-groups':'#device-interface-editor')+' [data-network-'+kind+']';
@@ -82,7 +82,7 @@ async function checkNetworkActionSpacing({page}){
         [row+' > .device-review-form-grid']:{siblings:gridGap(width),...(kind==='wan'?{next:':scope > :is(p,button)',gap:12}:{})},
         ...(kind==='wan'?{[row+' > p']:{count:1,next:':scope > button',gap:12}}:{}),
         ...fieldRules(row),
-        [row+(kind==='port-group'?' > .device-port-group-fields > button':' > button')]:{count:2,size:{height:40},reachable:true}
+        [row+(kind==='port-group'?' > .device-port-group-fields > button':' > button')]:{count:2,size:{height:42},reachable:true}
       }))];
     }))
   });
@@ -250,7 +250,7 @@ async function checkAddressPresentationParity({page}){
     await simple.locator('#dev-ip').fill('10.0.10.75');
     const labels=await inputs(simple);
     const reservations=await choices(simple.locator('#dev-reservation'));
-    assert.deepEqual(labels,['Choose An Available IP Address','IP Address','Reservation']);
+    assert.deepEqual(labels,['Available IPs','IP Address','Reservation']);
     assert.deepEqual(reservations,['None','Reserved','DHCP Reservation']);
     const entry=[...await simple.locator('.device-address-entry :is(input,select:not(.caffoot-search-native),.caffoot-search-trigger)').evaluateAll(fields=>fields.map(field=>{
       const {top,height}=field.getBoundingClientRect();

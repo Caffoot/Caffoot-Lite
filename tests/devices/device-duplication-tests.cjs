@@ -140,7 +140,7 @@ async function checkVmAndRetry({page,context,address}){
   await page.locator('#device-details-tab-history').click();
   const history=page.locator('#device-details-panel-history');
   for(const summary of await history.locator('details > summary').all())await summary.click();
-  for(const [caption,value] of [['Hypervisor Software/OS','KVM'],['Hypervisor Version','Fictional 1.2'],['Allocated RAM (GB)','4'],['Virtual Network Adapters','2'],[historicalDisk,'80'],['Graphics Card','Recorded graphics'],['Network Card','Recorded network'],['Printer Colour Type','Colour'],['Printer Design Type','Laser'],['Microsoft Office','Yes']]){
+  for(const [caption,value] of [['Hypervisor Software/OS','KVM'],['Hypervisor Version','Fictional 1.2'],['Allocated RAM (GB)','4'],['Virtual Network Adapters','2'],[historicalDisk,'80'],['Graphics Card','Recorded graphics'],['Network Card','Recorded network'],['Colour Capability','Colour'],['Printer Design','Laser'],['Microsoft Office','Yes']]){
     const row=history.locator('.device-details-field').filter({has:page.getByText(caption,{exact:true})});
     assert.equal(await row.locator('dd').innerText(),value);
   }
@@ -540,15 +540,10 @@ async function checkPendingRackAndAddressChoices({page,context,address}) {
   await rack(0);
   const first=page.locator('#duplicate-0-rackUStart'),second=page.locator('#duplicate-1-rackUStart');
   const guidance=page.locator('[data-duplicate-row="0"] [data-duplicate-rack-guidance]');
-  assert.match(await guidance.innerText(),/available starting positions/);
-  const offset=await guidance.evaluate(message=>{
-    const text=document.createRange();
-    text.selectNodeContents(message);
-    const bounds=text.getBoundingClientRect();
-    const height=document.getElementById('duplicate-0-rackUHeight').getBoundingClientRect();
-    return (bounds.top+bounds.bottom-height.top-height.bottom)/2;
-  });
-  assert.ok(Math.abs(offset)<=3,'Rack guidance should be centred beside the U Height control');
+  assert.equal(await guidance.textContent(),'');
+  assert.ok(await first.locator('option:not([value=""])').count()>1);
+  assert.equal(await page.locator('#duplicate-0-room').inputValue(),'Server Room');
+  assert.ok(await page.locator('#duplicate-0-room').evaluate(field=>field.readOnly));
   assert.equal(await first.locator('option[value="8"]').count(),0,'The source position is occupied');
   await first.selectOption('3');
   const firstTrigger=page.locator('#duplicate-0-rackUStart + .caffoot-select-host button');
@@ -596,6 +591,14 @@ async function checkPendingRackAndAddressChoices({page,context,address}) {
   assert.equal(await first.inputValue(),'');
   assert.equal(await second.inputValue(),'4');
   assert.match(await page.locator('[data-duplicate-row="0"] [data-duplicate-rack-guidance]').textContent(),/Choose another Start U/);
+  const offset=await guidance.evaluate(message=>{
+    const text=document.createRange();
+    text.selectNodeContents(message);
+    const bounds=text.getBoundingClientRect();
+    const height=document.getElementById('duplicate-0-rackUHeight').getBoundingClientRect();
+    return (bounds.top+bounds.bottom-height.top-height.bottom)/2;
+  });
+  assert.ok(Math.abs(offset)<=3,'Rack guidance should be centred beside the U Height control');
   assert.equal(await firstTrigger.getAttribute('aria-invalid'),'true');
   const addressRow=async index=>{
     await open(index);
@@ -699,11 +702,11 @@ async function checkSimpleDuplicationAddresses({page}) {
   for(const occupied of ['10.0.10.1','10.0.10.2','10.0.10.20']) assert.ok(!candidates.includes(occupied),occupied);
   const selected=candidates[0];
   assert.equal(await input.inputValue(),'');
-  const trigger=first.getByRole('button',{name:'Choose An Available IP Address',exact:true});
+  const trigger=first.getByRole('button',{name:'Available IPs',exact:true});
   await trigger.scrollIntoViewIfNeeded();
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   await trigger.press('Enter');
-  const search=page.getByRole('searchbox',{name:'Search Choose An Available IP Address'});
+  const search=page.getByRole('searchbox',{name:'Search Available IPs'});
   await search.fill(selected);
   await search.press('Enter');
   assert.equal(await input.inputValue(),selected);
@@ -719,7 +722,7 @@ async function checkSimpleDuplicationAddresses({page}) {
   const remaining=await choices(repeatable);
   assert.ok(remaining.length>0 && !remaining.includes(selected));
   assert.equal(await repeatable.evaluate(node=>node.inert),true);
-  const repeatableTrigger=address.getByRole('button',{name:'Choose An Available IP Address',exact:true});
+  const repeatableTrigger=address.getByRole('button',{name:'Available IPs',exact:true});
   await repeatableTrigger.scrollIntoViewIfNeeded();
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   await repeatableTrigger.press('Enter');

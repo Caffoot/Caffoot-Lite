@@ -866,7 +866,7 @@ async function checkNumberedPorts({page,python,tmp}) {
   assert.equal(await physical.locator('.device-numbered-ports').count(),1);
   assert.equal(await physical.locator('#device-interface-hardware').count(),0);
   const interfaces=page.locator('#device-interface-hardware');
-  assert.deepEqual(await page.getByRole('heading',{name:/Individual Network Cards/}).allTextContents(),['Individual Network Cards & Ports (Optional)']);
+  assert.deepEqual(await page.getByRole('heading',{name:/Named Interfaces/}).allTextContents(),['Named Interfaces (Optional)']);
   const numbers=button('Select By Number');
   await numbers.click();
   const numberList=prompt.locator('input');
@@ -897,7 +897,7 @@ async function checkNumberedPorts({page,python,tmp}) {
         const rect=selector=>dialog.querySelector(selector).getBoundingClientRect();
         const header=rect('header'),body=rect('.device-port-body'),footer=rect('footer');
         const close=rect('header button'),cancel=rect('footer button'),action=rect('footer button:last-child');
-        return dialog.matches(':modal')&&dialog.offsetWidth===Math.min(580,innerWidth-24)&&
+        return dialog.matches(':modal')&&dialog.offsetWidth===(innerWidth>=640?Math.round(Math.min(810,innerWidth*.96,innerWidth-24)):Math.min(580,innerWidth-24))&&
           header.top>=0&&footer.bottom<=innerHeight&&header.bottom<=body.top&&body.bottom<=footer.top&&
           getComputedStyle(dialog.querySelector('header')).backgroundColor==='rgb(20, 43, 67)'&&
           close.right<=header.right&&close.left>rect('h3').right&&cancel.right<action.left&&
@@ -958,7 +958,7 @@ async function checkNumberedPorts({page,python,tmp}) {
   assert.deepEqual(details.portInventory.groups[details.portGroups[0].id],[10]);
   await page.evaluate(id=>openDeviceModal(id),record.id);
   await tab('hardware');
-  assert.match(await page.locator('.device-port-mapping').innerText(),/25–26 · SFP/);
+  assert.match(await page.locator('.device-port-mapping').innerText(),/2 × SFP Ports 25–26 · 1 Gb\/s/);
   // Opening either the mapped group or an individual socket must not write to the parent.
   const draft=()=>page.locator('#device-editor-form').evaluate(form=>({
     dirty:formHasChanges(form),reservation:form.editReservationDirty,connections:form.connectionDraft()
@@ -980,12 +980,13 @@ async function checkNumberedPorts({page,python,tmp}) {
   await endpoint(12).click({modifiers:['Control']});
   assert.equal(await prompt.count(),0);
   await button('Edit Selected Ports').click();
-  assert.match(await prompt.innerText(),/2 selected/);
+  assert.match(await prompt.innerText(),/Edit 2 Ports\s+Ports 11–12/);
   await apply();
   assert.deepEqual(await draft(),clean);
   await button('Clear Selection').click();
   await button('Edit Ports & VLAN Membership').click();
-  assert.ok(await prompt.locator('[data-input="tags"]').isVisible());
+  assert.ok(await prompt.getByRole('group',{name:'Tagged VLANs'}).isVisible());
+  assert.equal(await prompt.locator('[data-input="tags"]').count(),0);
   await apply();
   assert.deepEqual(await draft(),clean);
   await page.keyboard.press('Escape');

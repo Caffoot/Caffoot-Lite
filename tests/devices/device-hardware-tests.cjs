@@ -295,7 +295,7 @@ async function checkConditionalHardware({page},capture=async()=>{}){
   assert.equal(await field('installed-drive-count').getAttribute('aria-invalid'),'true');
   await field('installed-drive-count').fill('5');
   await submit();
-  assert.match(await form.innerText(),/cannot exceed Number Of Drive Bays/);
+  assert.match(await form.innerText(),/Installed Drives cannot exceed Drive Bays/);
   await field('installed-drive-count').fill('0');
   await capture(page,'nas-empty',field('installed-drive-count'),1440,'light');
   assert.equal((await save('Empty NAS')).typeDetails.installedDriveCount,'0');

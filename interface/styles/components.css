@@ -1283,3 +1283,69 @@ html.dark .overall>svg>polyline {stroke:var(--night-route)}
 .topology-table td,.topology-table th {text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:10px}
 .topology-table th {background:var(--canvas)}
 .topology :focus-visible {outline:3px solid var(--theme-text);outline-offset:2px}
+
+:root :is(#stock-panel,#staff-record-form) form .card-padded,:root #staff-record-form .card-padded{padding:16px;box-shadow:none}
+:root :is(#stock-panel form,#staff-record-form,.supplier-form-section) .card-head{padding-bottom:8px;margin-bottom:10px}
+:root :is(#stock-panel form,#staff-record-form) .divider{margin:10px 0}
+:root :is(#stock-panel form,#staff-record-form) .formhint{font-size:12px;line-height:1.45;margin-block:6px}
+:root #stock-panel .stock-card-stack{gap:12px}
+:root :is(#stock-panel,#staff-record-form) .staff-fields{gap:10px 14px}
+:root #stock-panel form input[type=number]{max-width:158px}
+:root #stock-panel .stock-form-actions,:root #staff-record-form .staff-actions{padding-top:10px;margin-top:10px}
+:root #stock-panel .stock-check{margin:0;min-height:42px}
+:root #stock-panel .stock-check input,:root [data-supplier-form] input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:#1d4ed8}
+:is(#stock-panel, #staff-record-form, [data-supplier-form]) button.btn{min-height:42px}
+:root #staff-record-form .staff-role-note,:root #staff-record-form .staff-mfa-hint{padding:10px 12px;margin-block:8px}
+:root #staff-record-form .staff-role-note p,:root #staff-record-form .staff-mfa-hint p{margin:4px 0;font-size:13px;line-height:1.45}
+:root [data-supplier-form] .staff-fields{gap:12px 16px}
+:root [data-supplier-form] textarea{min-height:68px}
+:root [data-supplier-form] fieldset label:has(input[type=checkbox]){min-height:42px}
+:root #lifecycle-settings-form .settings-grid {grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),260px));gap:14px}
+:root #lifecycle-settings-form .lifecycle-lifespans {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(296px,100%),1fr));gap:6px 24px}
+:root #lifecycle-settings-form .lifecycle-lifespan-row{display:flex;align-items:center;justify-content:space-between;flex-direction:row;gap:10px;padding:5px 0;border-bottom:1px solid var(--editor-line)}
+:root #lifecycle-settings-form .lifecycle-lifespan-row input{max-width:108px;min-width:0}
+:root #smtp-settings-form input[name=port]{max-width:145px}
+:root #smtp-settings-form .setting-field:has(input[name=port]){align-items:start}
+:root #smtp-settings-form .settings-grid:has(input[name=port]){grid-template-columns:minmax(125px,.5fr) 1fr}
+@media(min-width:1100px){
+:root #stock-panel #stock-receipt-form .staff-fields:has(#stock-quantity){grid-template-columns:minmax(115px,.64fr) minmax(154px,.86fr) minmax(180px,1.3fr)}
+:root #stock-panel #stock-receipt-form .record-form-field:has(#stock-notes){grid-column:1/-1}
+:root #stock-panel #stock-notes{min-height:42px;height:47px}
+:root #stock-panel #stock-association-new .staff-fields{grid-template-columns:minmax(0,1.5fr) minmax(120px,.65fr) minmax(0,1fr)}
+:root #stock-panel #stock-receipt-form .stock-check{display:inline-flex;margin-right:16px}
+}
+@media(max-width:700px){
+:root #smtp-settings-form .settings-grid:has(input[name=port]){grid-template-columns:1fr}
+}
+:root #stock-panel #stock-receipt-form .staff-side-stack{position:static;gap:12px}
+:root #stock-panel #stock-receipt-form .card .stock-check{display:flex;font-size:13px;line-height:1.35;margin:0}
+:root #stock-panel #stock-receipt-form .info-row{padding:8px 0;min-height:36px}
+:root #stock-panel #stock-receipt-form .info-row b {font-size:16px}
+:root #stock-panel #stock-receipt-form .staff-side-stack .card-head{margin-bottom:6px}
+:root #stock-panel #stock-receipt-form .staff-side-stack .card-head p{margin-bottom:0}
+:root #stock-panel #stock-receipt-form .card-head h3{font-size:15px}
+:root #stock-panel #stock-receipt-form :is(label,.btn){font-size:13px}
+:root #stock-panel #stock-receipt-form .staff-side-stack .record-form-field{display:flex;align-items:center;flex-direction:row;justify-content:space-between;gap:12px;flex-wrap:wrap}
+:root #stock-panel #stock-receipt-form #stock-ready-quantity{width:100px}
+:root #stock-panel #stock-receipt-form .staff-main-grid{margin-bottom:0}
+:root #stock-panel #stock-receipt-form .stock-card-stack{align-content:start}
+:root #stock-panel #stock-receipt-form .stock-card-stack > p:empty{display:none}
+:root #stock-panel #stock-receipt-form .stock-form-actions{margin-top:0}
+/* Match the existing password label spacing. Keep the shared keyboard outlines. */
+:root #main-content .security-actions label.field>span:first-child{
+ display:block;margin-bottom:7px;font-size:12.5px;font-weight:700;color:var(--muted)
+}
+:root #main-content .personal-field,
+:root #main-content .rack-detail-controls label,
+:root #main-content .lifecycle-filters label:not(.lifecycle-retired){gap:7px}
+:root #device-editor-form .device-network-pair .spec-option[open]>.device-review-field{
+ display:inline-grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:7px
+}
+:root #modal-content #equipment-assignment-form .assignment-field .input{
+ min-height:42px;font:500 14px/20px Inter,sans-serif;border-color:var(--theme-control-border);border-radius:9px
+}
+html:root:not(.dark) #app #ipam-select-network:enabled:not(:hover,[aria-invalid=true]){
+ border-color:var(--theme-control-border)
+}
+/* The existing QR surface stays white in both themes. Use the sign-in fallback text colour. */
+html:root.dark #my-account-mfa-setup-qr{color:#38526b}
