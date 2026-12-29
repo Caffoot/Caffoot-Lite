@@ -3225,6 +3225,7 @@ async function checkSwitchPoe({page,context,address,python,tmp}) {
   for(const id of ['poe-switch','layer-switch','poe-router','poe-firewall']) {
     const original=await saved(id);
     await open(id);
+    assert.equal(await page.locator('.device-editor-identity-fields #dev-status').count(),1);
     await checkHardwareCatalogueBoundary(page,id+' — physical network hardware');
     assert.equal(await page.locator('#device-detail-port-count').inputValue(),original.typeDetails.portCount);
     const hardware=await page.locator('#device-detail-fields-panel [data-device-detail-field]').evaluateAll(fields=>fields.map(f=>f.dataset.deviceDetailField));

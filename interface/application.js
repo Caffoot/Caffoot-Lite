@@ -8615,10 +8615,8 @@ function openIpModal(ip) {
                 select.innerHTML = deviceStatusOptions(virtual,null);
             select.dataset.deployment = deployment;
             const field = select.parentElement;
-            const identity=form.querySelector('.device-editor-identity-fields');
-            const target=virtual?identity:form.querySelector('.device-editor-record-fields');
-            identity?.classList.toggle('device-vm-identity-fields',virtual);
-            if (target && field.parentElement!==target) target.append(field);
+            // The original Identity row holds Status for both deployments.
+            form.querySelector('.device-editor-identity-fields')?.classList.toggle('device-vm-identity-fields',virtual);
             field.hidden = !existing && !virtual;
             field.classList.toggle('hidden', !existing && !virtual);
             select.required = virtual && !existing;
