@@ -117,7 +117,7 @@ Equipment mounted directly in the rack shows its current **Location** as read-on
 3. Set **Placement Type → Device** and choose the existing **Device**. New placement lists eligible unmounted Devices or Devices already in this rack; a Device mounted in another rack is not offered as a second copy.
 4. Check **Rack Face**, **Start U** and **Height (U)**. For a Device, height is taken from the saved record and is read-only in this placement form. Change an incorrect recorded height using its authorised Device workflow first.
 5. Choose a free start span. Options are recalculated for the Device height and face. If none fits, the form reports **No available positions for this device on the selected face. Choose another face or device.** Do not reduce the recorded height merely to force a fit.
-6. Select **Place Equipment**. Reopen Rack View and Device Details → Location to check the recorded face/U span. The Rack operation preserves the Device's existing Location Area.
+6. Select **Place Equipment**. Reopen Rack View and Device Details → Location to check the recorded face/U span. Check that **Location** follows the rack. An independent room recorded before mounting stays on file.
 
 For example, a 1U *training-switch-01* at Front U10 occupies U10 alone. A 2U *training-host-01* at Front U7 occupies U7–U8. A horizontal patch panel cannot overlap those units on Front; Rear positions are recorded independently. **Cancel** leaves the saved Device and rack unchanged.
 
@@ -155,7 +155,7 @@ When **Review Connections** appears, compare **Current Rack** and **Destination 
 
 ### Remove A Device From Its Position
 
-Check the Device name first. The ordinary **Remove from rack** action clears the placement immediately when permitted. The Device keeps its Location Area, address and custody. You still need to move the physical equipment separately.
+Check the Device name first. The ordinary **Remove from rack** action clears the placement immediately when permitted. The independent Location becomes available again. Check it after removal. Address and custody stay unchanged. You still need to move the physical equipment separately.
 
 After removal, the recorded placement depends on the Device:
 
@@ -225,7 +225,7 @@ If the PDU already has a Device record, use that record. Choose **Add Vertical A
 
 If the position is rejected, check the current rack and Device records before trying again. If the Device is no longer eligible, reopen the placement review.
 
-To remove the placement, choose **Unmount Device** and review the confirmation. Confirming sets the placement to **Unknown** and clears the rail position. You keep the Device, its orientation and its Location Area.
+To remove the placement, choose **Unmount Device** and review the confirmation. Confirming sets the placement to **Unknown** and clears the rail position. You keep the Device, its orientation and its independent Location.
 
 ## Record A Device On A Rack Shelf
 
@@ -325,7 +325,7 @@ Edit the patch panel to record up to two cables per numbered port. Edit a horizo
 | Move rejected while a colleague edits | Finish/cancel or wait for expiry of the Device reservation, then refresh and reopen; do not force a stale move |
 | Shelf missing or removal blocked | Real shelf in the selected rack, both Edit grants, explicit choice for every Device, current preview/revisions and no active affected Device edit, including your other window |
 | Rack cannot shrink or delete | Check Devices, shelves and accessories on both faces and 0U rails, including hidden relationships |
-| Device Location Area differs from rack room | Existing moves preserve descriptive Device location. Correct it separately with authorised Device editing |
+| Mounted Device shows the wrong room | Check the rack assignment first. With Racks Edit, correct the room on the rack. If the Device is on a shelf, check its independent Location instead. |
 | Feature switched off | Saved racks, accessories, Device placement and Location Area are retained. Re-enable deliberately; do not recreate hidden inventory |
 | Save succeeded but view did not refresh | Reload and inspect the saved record before repeating the action |
 

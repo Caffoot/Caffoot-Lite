@@ -60,9 +60,9 @@ On **Add Supplier**, choose **Main Office** or **Company-wide** under **Contact 
 
 **No Suppliers Match These Filters**, **No Contacts Match These Filters** and **No Notes Match Your Filter** refer to the current list/filter. Clear the relevant filter and check retained archived records before creating another company or person. A company with no recorded contacts can still be a valid Supplier.
 
-![Add Supplier with the name, website and description fields.](screenshots/add-supplier.png)
+![Add Supplier with Supplier Name focused and the optional address, categories and contacts below](screenshots/suppliers-form.png)
 
-*Begin with the supplier name. You can add more information later.*
+*Enter the business name first. Check existing entries before adding a supplier.*
 
 ![Supplier Overview for Northlight Equipment.](screenshots/supplier-overview.png)
 

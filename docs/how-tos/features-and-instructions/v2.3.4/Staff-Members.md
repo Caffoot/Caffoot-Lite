@@ -68,9 +68,9 @@ Names allow up to 100 characters each; Job Title 120, Telephone Number 100, Loca
 
 For a fictional example, create **Alex Morgan**, select **Accounts**, enter `alex.morgan@example.org`, leave Create Caffoot Login off and save. Alex can now receive eligible equipment but has no credentials and cannot open My Equipment. Department membership has granted no application access.
 
-![Add Staff Member showing the staff profile fields.](screenshots/add-staff-member.png)
+![Add Staff Member with personal details and the optional Create Caffoot Login switch off](screenshots/staff-form.png)
 
-*You can add a directory record without creating a login.*
+*Leave Create Caffoot Login off for a person who only needs a staff record.*
 
 ## Create And Link An Optional Caffoot Login
 

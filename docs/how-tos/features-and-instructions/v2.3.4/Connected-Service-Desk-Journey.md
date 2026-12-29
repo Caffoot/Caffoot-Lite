@@ -78,7 +78,7 @@ Waiting for IT? [See how to read and answer a reply](#reply-to-it).
 Sam can pick up the ticket even if [the email alert](#who-gets-an-email) never arrives. To work on this laptop ticket, Sam needs MFA enrolment, **Service Desk Edit** and at least **Devices Read**. **Devices** must be enabled. Check your effective permissions, as a job title, Department or the **IT Staff** role name alone won’t give you access.
 
 1. Sign in with MFA and open **IT → Service Desk → Ticket Queue**.
-2. In the IT queue, **Created By** shows the account that opened the ticket. Sam checks **Requester** on **Overview** if someone called on Alex’s behalf. **Clear Filters** restores the default **Open** list. For other statuses, choose **Status → All Tickets**. Enter the number in **Search Tickets**.
+2. In the IT queue, **Created By** shows the account that opened the ticket. For a call logged on Alex’s behalf, Sam checks the ticket number and original request. The account that logged it appears once on **Overview**. **Clear Filters** restores the default **Open** list. For other statuses, choose **Status → All Tickets**. Enter the number in **Search Tickets**.
 3. Select **SD-0001** or **Open Details**. Check the problem and laptop on **Overview**.
 4. Select **Assign Ticket**. To take the ticket yourself, choose your own account in **Assign To** and confirm with **Assign Ticket**. **Cancel** leaves the assignment unchanged.
 

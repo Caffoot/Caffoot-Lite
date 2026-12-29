@@ -21,6 +21,20 @@ The [pinned Function Index](Function-Index.md#scope-and-how-to-read-this-referen
 
 ## Connected Infrastructure
 
+### Editing A Physical Port
+
+[Numbered port controls](../../interface/application.js) feed the same draft from the drawing, individual sockets, multi-selection and mapped groups. Unmapped quantities and optional named interfaces remain distinct. A highlighted choice reflects the recorded or selected value. [The connection editor](../../interface/connections.js) associates the local socket, peer and optional power direction. The Hardware input number opens the power editor for that input. Cancelling a child window leaves the parent draft intact. Applying a port or feed change stages it until the Device save.
+
+`membershipControls`, `bindMembership` and `membershipChanges` use IPAM IDs. Native membership distinguishes unknown, explicitly absent and a VLAN reference. Tags preserve an untouched null, store an intentional empty list after clearing the last tick and compare ID sets independently of display order. In a mixed selection, partial ticks show membership on some ports. Keeping the original sets excludes a newly assigned native ID for each port. [The server](../../backend/vlan_membership.py) enforces membership and deletion rules. The editor cannot create IPAM records through these controls.
+
+### Shared Form And Ticket Behaviour
+
+[The Device editor](../../interface/application.js) retains protected type and deployment values while showing the record context in the heading. Catalogue entries are limited to the selected type and model choices also require the chosen maker. The physical host and VM editors use the existing host checks, guest resolution, migration history and atomic save paths. [Ticket details](../../interface/service-desk.js) show the creator once. The requester association still controls personal access to a general request. Creation on behalf of another person retains the requester field.
+
+`revealFocusedField` considers visible labels and linked help or errors when scrolling the nearest containers. The popup guard handles overscroll inside open application selectors. [Dialog styles](../../interface/styles/dialogs.css) keep the destructive alert, personal details and email reset controls flat while preserving keyboard outlines. [Shared components](../../interface/styles/components.css) retain common field and action alignment.
+
+### Connection Storage And Authority
+
 [Connection points](../../backend/connection_points.py) resolve the equipment and port. [Infrastructure saves](../../backend/infrastructure.py) validate and project the links. [VLAN membership](../../backend/vlan_membership.py) maintains IPAM references and applies deletion rules. [Equipment controls](../../interface/connections.js) stage edits. [Topology](../../interface/topology.js) prepares the diagram and Connection List for [local downloads](../../interface/topology-exports.js).
 
 The [saved Device descriptor](../../interface/application.js) supplies the same [equipment artwork](../../interface/equipment-preview.js) to Device Details and Topology. The diagram uses the selected view, filters and detail level. In [Overall](../how-tos/features-and-instructions/v2.3.4/Devices.md#read-and-share-the-diagram), saved network cables and host records determine the branches. A WAN label describes a recorded service on a visible router or firewall. Wi-Fi records identify the connection method only. The browser routes additional connections between the same tiles and uses the layout for PDF, Draw.io and Excalidraw. Each editable file contains shapes, text and attached connectors. These files are independent copies. No external editor account or upload is required to generate them.

@@ -97,9 +97,9 @@ A successful receipt adds every received unit to Physically Held. Only explicitl
 
 **Cancel** abandons the unsaved form and returns to Stock Inventory after any unsaved-change confirmation. The same protection applies when leaving a changed receipt for another stock view or section. It cannot reverse a saved receipt. A receipt is saved as one complete operation or not at all. If the outcome is uncertain after a connection interruption, inspect Receipt History before starting a new receipt for the same delivery.
 
-![New Stock Entry with Equipment Type and Tracking Method.](screenshots/new-stock-entry.png)
+![Receive Stock with a new Workstation PC entry and its receipt summary](screenshots/stock-form.png)
 
-*Choose the type and tracking method before entering receipt details.*
+*Choose the tracking method before entering receipt details. Check the summary before saving.*
 
 ![Receipt and condition checks above the optional shared computer specifications.](screenshots/new-stock-receipt.png)
 

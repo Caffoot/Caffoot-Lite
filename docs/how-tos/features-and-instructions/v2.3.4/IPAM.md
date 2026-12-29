@@ -241,7 +241,7 @@ An orphaned reservation is a reference to a Device that is no longer present. Or
 2. On **Networking → Network Identity**, choose the subnet by name and CIDR.
    - If it is missing, use **Show All Networks**, or clear **Filter By IP Address Block (Optional)** with **All Address Blocks / Standalone Subnets**. To see only standalone choices, select **Networks Without An IP Address Block**.
    - If you need a new subnet and have permission, choose **Create Subnet In IPAM** below **VLAN**. A block groups the choices; you cannot assign an address from a block alone. The read-only **VLAN** comes from the selected subnet or shows **Not Assigned**.
-3. Under **IP Addresses**, use **Choose An Available IP Address**, or enter the exact address in **IP Address**. Both fill the same address field. Nothing is recorded until you save the Device. Only a usable host in the selected subnet is accepted. A subnet gateway can belong only to an eligible Firewall, Router or Layer 3 Switch; it is protected from ordinary allocation.
+3. Under **IP Addresses**, use **Available IPs**, or enter the exact address in **IP Address**. Both fill the same address field. Nothing is recorded until you save the Device. Only a usable host in the selected subnet is accepted. A subnet gateway can belong only to an eligible Firewall, Router or Layer 3 Switch; it is protected from ordinary allocation.
 4. For the fictional Training Management subnet above, choose or enter **203.0.113.70** for **training-mgmt-switch-01**, provided the address is available and matches the switch's configuration. Do not choose the gateway, an address in the DHCP pool or someone else's allocation. Complete the other Device fields and choose **Save Device**.
 5. Reopen **Device Details → Network** and the subnet's **IP Addresses** grid. Check the saved subnet and that `.70` shows **Static Address** for the Device. If you reserve that same Device IP, it shows **Reserved** instead. Cancelling or discarding unsaved changes leaves both saved records unchanged.
 
@@ -409,35 +409,33 @@ Each subnet can have one VLAN or none. Two office subnets can share Staff. Renam
 
 #### Choose The Ports
 
-You need **Devices Edit** and **IPAM Read**. If no VLANs are listed, check your access and ask an IPAM editor to define any missing VLANs. **Unassigned** after a VLAN name means it has no IP Address Block.
+You need **Devices Edit** and **IPAM Read**. If no VLANs are listed, check your access and ask an IPAM editor to define any missing VLANs. In this example Port Group 1 covers ports 21 to 24 on Office Switch.
 
 1. Edit the physical Switch, Layer 3 Switch, Router or Firewall. On **Hardware**, choose **Edit Ports & VLAN Membership** beside a [mapped Port Group](Devices.md#record-port-groups). For one port, click it. For several, [select their numbers](Devices.md#edit-numbered-ports) and choose **Edit Selected Ports**. You can assign VLANs without a Port Group.
-2. Under **Untagged VLAN (Native)**, choose at most one main VLAN.
-3. For additional VLANs, choose **Tagged VLANs → Select VLANs** and tick each one. Each VLAN can appear only once on a port.
-4. Use **Not A Member** for a known absence or **Not Recorded** if unsure. **Keep Mixed Values** preserves different settings on selected ports.
+2. Under **Untagged VLAN (Native)** choose one main VLAN, such as Engineering. Choose **Not A Member** for a known absence of a native VLAN, or **Not Recorded** if unsure.
+3. Under **Tagged VLANs** tick each additional VLAN directly. The native VLAN is excluded. Switching the native VLAN removes it from the tags. Check the remaining ticks before applying.
+4. Untick the last tagged VLAN to remove the tagged assignments. A port with no ticks has no assigned tags. If the original information was unknown, leaving the boxes untouched preserves that distinction. On a mixed selection, leave **Keep Mixed Values** selected to retain each port’s own settings.
 5. Choose **Apply To Draft**, then **Save Device**. Check the individual ports in **Topology → Network → Port Detail**.
 
-![Ports 1–4 with Engineering selected as the untagged VLAN and Voice and Guest Wi-Fi ticked as tagged VLANs](screenshots/connected-vlan-group.png)
+![Ports 21 to 24 with Engineering as the native VLAN and Phones and Lab ticked directly](screenshots/direct-tagged-vlans.png)
 
-*All four ports now use Engineering (183) as their main VLAN. Voice (192) and Guest Wi-Fi (205) are tagged.*
-
-![Edit Selected Ports for Port Group 1 showing Keep Mixed Values for the native VLAN](screenshots/mapped-ports-mixed-vlans.png)
-
-*In this separate example, the four ports share two tags but have different native settings. Leave **Keep Mixed Values** selected to preserve those differences.*
+*Engineering is absent from the tag list. Phones and Lab are the two tagged VLANs.*
 
 #### Change One Port In A Group
 
-In this example, Studio (220) is already defined in IPAM. Use the VLANs and port numbers for your own equipment.
+1. Reopen Office Switch and click port 23 on the drawing. Check the number in **Edit Port 23**.
+2. Choose **Phones** as the native VLAN. Phones disappears from the tags. Leave **Lab** ticked and **Engineering** clear.
+3. Choose **Apply To Draft**, then **Save Device**. Reopen **Details → Network**. Under **VLAN Membership**, check that ports 21, 22 and 24 still have their original settings.
 
-1. Reopen the Device for editing and click port 3 on the drawing. In **Edit Selected Ports**, review the existing assignments. Check that just one port is selected.
-2. Choose **Studio** as the main VLAN. Under **Tagged VLANs**, tick **Engineering** and **Voice** and clear **Guest Wi-Fi**.
-3. Select **Apply To Draft**, then **Save Device**. Reopen **Details → Network**. Under **VLAN Membership**, check that ports 1, 2 and 4 still have their original settings.
+![Port 23 with Phones selected as native and only Lab ticked](screenshots/native-port-change.png)
 
-![Port 3 with Studio selected as the main VLAN and Engineering and Voice ticked as tagged VLANs](screenshots/connected-vlan-membership.png)
+*The former native VLAN becomes available as a tag. It is not ticked automatically.*
 
-*Only port 3 now uses Studio (220) as its main VLAN. You cannot tick the main VLAN as a tag.*
+![Port Group 1 with mixed native settings, a partial tick for Phones and a full tick for Lab](screenshots/mixed-membership.png)
 
-When you reopen the group, **Keep Mixed Values** leaves the different settings in place. Adding another port to the group later leaves that port’s VLAN settings unchanged.
+*A dash means some ports carry the tag. A tick means all of them do.*
+
+To leave different assignments in place, retain **Keep Mixed Values**. If you change the tagged checkboxes, check the proposed common set carefully. Select **Keep Mixed Values** again to restore each port’s tags, or cancel the editor. Changing the native VLAN still removes that VLAN from the tags on each affected port. Adding a port to the group later leaves its existing assignments alone.
 
 #### Check Which Ports Use A VLAN
 

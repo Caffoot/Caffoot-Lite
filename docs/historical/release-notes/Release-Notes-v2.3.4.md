@@ -4,6 +4,10 @@
 
 ## Changes
 
+- [Edit a Device](../../how-tos/features-and-instructions/v2.3.4/Devices.md#add-a-device) with its name and type in the heading. Mounted equipment follows the rack’s current room. The location filter and report follow the same room.
+- Choose physical sockets to document uplinks and groups, select [tagged VLANs](../../how-tos/features-and-instructions/v2.3.4/IPAM.md#choose-the-ports) directly and record power sources beside their inputs. Named interfaces, WAN connections and recorded adapter details remain available where applicable.
+- [Ticket Overview](../../how-tos/features-and-instructions/v2.3.4/Service-Desk-Tickets.md#review-and-correct-ticket-details) shows the creator once. Requests made for a colleague retain their existing access rules. Form labels, validation feedback and keyboard focus are easier to follow.
+
 - Administrators can check [Server Health](../../how-tos/features-and-instructions/v2.3.4/Server-Health.md) in **Settings & Data**. The page shows container resources, filesystem space, system details and network interfaces. It refreshes every five seconds while visible and marks stale or unavailable readings.
 
 - [Topology and the Connection List](../../how-tos/features-and-instructions/v2.3.4/Devices.md#document-connections-and-prepare-an-installation-list) bring together cabling, power, dependencies, VM hosting and rack positions. Each unrecorded wall supply appears separately. Download a complete selection as PDF or an editable Draw.io or Excalidraw diagram. Save the list as PDF, CSV or TXT, or download [rack elevations directly as PDF](../../how-tos/features-and-instructions/v2.3.4/Racks.md#download-a-rack-pdf).

@@ -34,7 +34,7 @@ Employee access follows the current assignment or outstanding issue. A new holde
 
 ![IT Create Ticket with General IT Request and a Staff requester selected.](screenshots/ticket-on-behalf.png)
 
-*Check the requester before saving. The application records the signed-in IT account as the creator.*
+*Check the requester before saving. On Overview, Created By identifies the signed-in IT account. The person receiving support keeps access through the saved Staff link.*
 
 ## Give A Technician Access
 
