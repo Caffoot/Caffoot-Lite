@@ -86,13 +86,13 @@ A physical return, reassignment, write-off or reissue ends the previous employee
 2. Each tab starts with **Open** selected. Choose **Open**, **In Progress** or **On Hold** in **Current Tickets** to change the status filter. The cards show totals for the selected tab even when a search or equipment filter narrows the list. Choose **Closed** or **All Tickets** from **Ticket Status** for other views.
 3. In **Search Tickets**, enter a ticket number, subject, requester or equipment name. Choose an item under **Device / Asset** to narrow the list. **Clear Filters** clears both fields, shows **All Tickets** and resets **Sort By** to **Updated · Newest**.
 4. Use **Sort By** to choose the newest or oldest update first, or the highest ticket number first. Use **Previous** and **Next** when there are multiple pages. If the table is wider than your screen, scroll it sideways to reach **Actions**.
-5. Select a ticket number or **Open**. **Overview** shows the reported problem, equipment, requester, status, category, priority and technician. It also shows the affected software if recorded, the reason for an On Hold ticket and the resolution note for a Closed ticket. **Updates** shows the conversation and permitted files. **History** shows the people and dates behind the employee-visible changes. Select **Close Window** to return to the list.
+5. Select a ticket number or **Open**. **Overview** shows the reported problem, equipment, any separate requester, status, category, priority and technician. It also shows the affected software if recorded, the reason for an On Hold ticket and the resolution note for a Closed ticket. **Updates** shows the conversation and permitted files. **History** shows the people and dates behind the employee-visible changes. Select **Close Window** to return to the list.
 
 ![An employee’s ticket Overview with the linked equipment and original problem.](screenshots/my-ticket-overview.png)
 
 *Use Overview to check the request. Open Updates to read and reply to messages.*
 
-In the second column of a ticket list and on **Overview**, **Created By** is the person who opened the ticket. **Requester** can be someone else. **Unnamed Staff Member** means a person was selected but had no saved name. If the equipment had no individual requester, the ticket shows the creator as the requester.
+In the second column of a ticket list and on **Overview**, **Created By** is the person who opened the ticket. **Requester** can be someone else. **Unnamed Staff Member** means a person was selected but had no saved name. Overview shows **Created By** once if the same account requested help or the equipment had no individual requester. It keeps both roles when the requester differs or the match is uncertain, even if the names are identical.
 
 A photograph, when available, belongs to the person beside it. Names remain visible; initials are used when no eligible photograph is available.
 
@@ -287,7 +287,7 @@ If no authorised equipment is available, **Create Ticket** defaults to **General
 
 The ticket number and subject stay at the top. On **Updates** and **History**, look below them for the equipment name or **General IT Request**, followed by the requester, status and priority. On **Overview**, the panels show these details without repeating the summary at the top.
 
-1. Open a ticket. On **Overview**, check **Created By** in **Ticket Information**. Compare it with **Requester** under **Equipment & Requester** or **General IT Request**. Read the original problem or request before changing anything.
+1. Open a ticket. On **Overview**, check **Created By** in **Ticket Information**. If shown, compare it with **Requester** under **Equipment & Requester** or **General IT Request**. Read the original problem or request before changing anything.
 2. With **Service Desk Edit**, choose the pencil **Edit** button to the right of **Ticket Category** or **Priority** in **Ticket Information**. The saved value appears below its heading. Select an available category or **Low**, **Medium** or **High**.
 3. Choose **Save** to record the correction in **History**. **Cancel** leaves the saved classification in place. Changing a software ticket to a category where its software selection does not apply clears the current **Affected Software** field. The original category and software label remain in the attributed history.
 4. Open **Updates** for the conversation and **History** for attributed changes. If you have a valid ordinary IT update in progress, **Save & Close Window** saves it before closing. With no pending update, **Close Window** closes the window. The header close button or Escape asks whether to keep or discard changed entries. None of these actions changes the ticket status.
@@ -297,6 +297,14 @@ If a colleague changes the ticket while a technician action is open, the applica
 ![IT ticket Overview with requester, creator and linked equipment.](screenshots/service-desk-ticket-overview.png)
 
 *The number and subject stay at the top. Check the requester separately from the account that created the ticket.*
+
+![Overview of a general request with the person who submitted it shown once under Created By](screenshots/same-ticket-requester.png)
+
+*The requester used their own account. The ticket audience still tells you who can see the request.*
+
+![IT Overview of an equipment ticket with Created By and no separate requester](screenshots/ticket-without-requester.png)
+
+*No individual requester was recorded for this equipment. Check the equipment link before replying.*
 
 ![Overview of a General IT Request created by the owner account for Morgan Reed.](screenshots/requester-and-creator.png)
 

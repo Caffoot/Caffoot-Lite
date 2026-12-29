@@ -81,7 +81,7 @@ If you have permission to create a missing subnet, you can do it without leaving
 
 A subnet can have a known static address, a fixed DHCP reservation or a DHCP association even when its gateway is unknown. Selecting a subnet supplies no gateway and assigns no individual address to a **DHCP Assigned** Device.
 
-![The Networking tab of a physical device in Edit Device.](screenshots/device-networking-draft.png)
+![The Networking tab of a physical device in Edit Device.](screenshots/switch-addresses.png)
 
 *Check the addressing method before choosing a subnet or entering an address.*
 
@@ -163,9 +163,9 @@ Devices Edit permits ordinary Device fields and eligible basic addresses, but ma
 
 A recorded assignment or stock unit protects the Device's type and physical/virtual identity even when related features are hidden. If the server refuses a change to that identity, keep the original identity and edit only permitted fields. Do not create another Device to conceal its history.
 
-![Edit Device with General selected and equipment shown alongside the form.](screenshots/edit-physical-device.png)
+![Edit Device with General selected and the switch drawing above the form.](screenshots/switch-edit-general.png)
 
-*Check the existing device identity and location before saving.*
+*Check the existing identity and equipment before saving.*
 
 ## Document Connections And Prepare An Installation List
 
@@ -176,7 +176,7 @@ Open **IT → Topology** to plan the work. Check both ends on site before discon
 You need Devices Edit for a Device or wall socket. You also need Racks Edit for a rack accessory. You can start at either end without an IP address or Port Group.
 
 1. Open **Details → Edit Device → Networking**. In **Connections**, select **Network Connection**.
-2. Choose the local port. For equipment without numbered ports, select a saved interface or enter the reference printed beside the socket. For one numbered port you can also work in **Edit Selected Ports**.
+2. Choose the local port. For equipment without numbered ports, select a saved interface or enter the reference printed beside the socket. You can also click a numbered port on **Hardware** to open **Edit Selected Ports** for that port.
 3. Set **Connection Type** to **Equipment**. Under **Connected To**, select the other Device or patch panel, then choose its port. For a wall connection, choose **Wall Socket**, its **Location** and **Socket Reference**.
 4. Tick **Provides PoE Power** only if the cable carries power. Check which end supplies it. If you correct the local port, check the other end again. The form keeps compatible choices. If the new connector cannot supply power, check the power source before saving.
 5. Select **Save** in the connection window, then **Save Device**. If you cancel the Device edit and discard the draft, the new connection is lost.
@@ -220,16 +220,22 @@ Record a power cable against the input it feeds. Use a dependency for a service 
 ### Connect A Power Supply
 
 1. In **Hardware**, enter **Number Of Power Inputs** if you know it. Leave an unknown count blank.
-2. Open **Networking → Connections**. Choose the button for the input or power supply unit (PSU) you are connecting. If the count is unknown, select **Power Connection**.
+2. Stay on **Hardware**. Choose the button for the input or power supply unit (PSU) you are connecting. If the count is unknown, select **Power Connection**.
    - For more than 32 inputs, enter the number in **Power Input** first, then select **Power Connection**.
    - Use a whole number from 1 to the number of inputs recorded in Hardware. If that input is already connected, check the existing cable before choosing another input.
 3. Under **Power Source**, choose the UPS, PDU or wall socket. For a UPS or PDU, choose the actual outlet. If it is occupied, check the saved connection first.
 4. For **Wall Socket**, select the **Location**. Choose an existing reference or use **Add Socket** to enter a new one. If you cannot identify the socket, leave **Socket Reference (Optional)** blank without selecting **Add Socket**.
 5. Select **Save**, then **Save Device**. Record a second supply against its own input. Trace each cable back to its source. Use **Network Racks** to edit a rack PDU.
 
+To remove a feed, find its **Power** entry on **Hardware**. Choose **Disconnect**, check the confirmation and save the Device.
+
 Check **Topology → Power → Outlet Detail**. Two supplies with blank references in the same room appear separately. **Socket Not Recorded** means the physical socket is unknown. A saved socket reference still identifies one occupied outlet.
 
-![Power Connection for Lab UPS input 2 with Server Room selected and the socket reference empty](screenshots/connected-second-supply.png)
+![Switch Hardware with Number Of Power Inputs set to one and Connect Power Input 1 underneath](screenshots/switch-hardware-power.png)
+
+*Start beside the input count. A connected input shows its existing supply. Check that supply before disconnecting it.*
+
+![Power Connection for switch input 2 with Office selected and the socket reference empty](screenshots/second-input-wall-socket.png)
 
 *Choose the room even when you cannot identify the socket. Leave the reference blank.*
 
@@ -435,11 +441,15 @@ Check **Device Type**, **Placement** and the recorded quantities against the equ
 For a switch, compare the [model specifications](#check-model-specifications-offline), mounting, rack height where applicable, port count and connector types. A rack switch and a desk switch can have the same number of ports. Changing a quantity updates the draft drawing without moving the Device.
 
 - **Generic schematic · physical order unverified** means you need to check the socket positions on the equipment.
-- **Chassis unresolved · connectors only** means the placement does not establish the shape of the enclosure. Hardware can still show numbered connectors. Leave unknown details blank until you can confirm them.
+- **Mounting unknown** accompanies a neutral equipment symbol when the mounting is unknown. On **Hardware**, you can still choose numbered ports if the count is known. Leave the mounting blank or unknown until you can confirm it.
 
-With **Devices Edit**, choose **Edit Device → Hardware** to select a numbered socket. Click it or focus it and press Space. Use the arrow keys, Home or End to move. Hold Shift to extend a network selection, or use Ctrl or Command to pick separate ports. On a phone, scroll the drawing sideways and tap the ports. Selecting a socket does not connect a cable or change a power feed. Verify physical labels on the equipment before relying on the numbering.
+![The neutral equipment symbol and Mounting unknown above a switch Overview](screenshots/unknown-switch-mounting.png)
 
-![Five numbered RJ45 sockets on a USW-Flex-Mini, the 1 Gb/s summary and the port selection controls on Hardware](screenshots/switch-five-rj45-ports.png)
+*The symbol gives no information about the case or the number of sockets. Check the mounting on site.*
+
+With **Devices Edit**, choose **Edit Device → Hardware** and click a numbered socket to edit just that port. To select ports without opening the editor, choose **Select Multiple** or focus a socket and press Space. Use the arrow keys, Home or End to move. Hold Shift to extend a network selection, or use Ctrl or Command to pick separate ports. On a phone, scroll the drawing sideways and tap the ports. Selecting a socket does not connect a cable or change a power feed. Verify physical labels on the equipment before relying on the numbering.
+
+![Five numbered RJ45 sockets on a USW-Flex-Mini, the 1 Gb/s summary and the port selection controls on Hardware](screenshots/five-desk-ports.png)
 
 *This USW-Flex-Mini has **Placement** set to **On A Desk**. Check the five sockets against the port summary before selecting one.*
 
@@ -447,24 +457,24 @@ With **Devices Edit**, choose **Edit Device → Hardware** to select a numbered 
 
 With **Devices Edit**, open **Hardware → Physical Ports & PoE** on a physical Switch, Layer 3 Switch, Router or Firewall.
 
-1. Record the port count. Select ports on the drawing or choose **Select By Number**.
+1. Record the port count. Click one port to go straight to step 4. For several ports, use **Select Multiple** or **Select By Number**.
 2. If using numbers, enter a list or range such as **1, 3–5**. Choose **Select Ports**. If **Port Numbers** is highlighted, check each number against the total and put ranges in ascending order.
 3. Check the selection beside **Edit Selected Ports**.
-4. Choose **Edit Selected Ports**. A tick marks the selected connector and speed. Use the **Current Or Custom** fields for other values.
+4. If the editor is not already open, choose **Edit Selected Ports**. Check the port numbers and any mapped group. A tick marks the selected connector and speed. Use the **Current Or Custom** fields for other values.
 5. If you select one available port, **Network Connection** offers a **Connection Type**. Leave **No New Connection** selected to change the specification alone. For a port with a saved cable, check the connection shown.
-6. Choose **Apply To Draft**, then **Save Device**. To discard the proposal before applying it, choose **Cancel**, close the window or press **Escape**.
+6. To [set VLAN membership](IPAM.md#choose-the-ports), use the native and tagged choices in the same window. Choose **Apply To Draft**, then **Save Device**. To discard the proposal before applying it, choose **Cancel**, close the window or press **Escape**.
 
-![Edit Selected Ports for port 10 with RJ45 and 100 Mb/s selected and Connection Type set to No New Connection](screenshots/switch-port-speed-and-connection.png)
+![Edit Selected Ports for port 10 with RJ45 and 100 Mb/s selected and Connection Type set to No New Connection](screenshots/socket-speed-and-cable.png)
 
-*On this rack switch, changing only the speed of port 10 keeps the socket layout and leaves the other ports alone.*
+*On this switch, changing only the speed of port 10 keeps the socket layout and leaves the other ports alone.*
 
 If you propose a different connector for a port with a documented type, **Review Connector Change** appears before the draft changes. **Cancel** keeps the selection and discards the proposal. Choose **Use Schematic** only after checking the equipment. The drawing becomes a generic schematic. The port numbers and references stay in place. Check which ports support PoE separately.
 
-![Review Connector Change offers Cancel and Use Schematic for the proposed change to port 2](screenshots/switch-connector-review.png)
+![Review Connector Change offers Cancel and Use Schematic for the proposed change to port 2](screenshots/review-switch-connector.png)
 
 *In this example, someone has selected SFP for port 2 on the five-port switch. Choose **Cancel** if the label confirms RJ45.*
 
-![Port 2 selected in a generic schematic with one SFP and four RJ45 sockets and a warning that physical order is unverified](screenshots/switch-port-two-schematic.png)
+![Port 2 selected in a generic schematic with one SFP and four RJ45 sockets and a warning that physical order is unverified](screenshots/switch-schematic-draft.png)
 
 *After **Use Schematic**, the draft shows SFP on port 2 and RJ45 on the other four ports. The USW-Flex-Mini has five RJ45 ports. Discard this example change before saving.*
 
@@ -506,19 +516,25 @@ If a previously linked interface already disagrees with its port, open **Hardwar
 
 ## Record Port Groups
 
+On a Switch, Layer 3 Switch, Router or Firewall, start with **Number Of Ports**. Hardware groups matching ports into short summaries. For example, changing the last four connectors on a 48-port RJ45 switch to SFP gives you 44 RJ45 and four SFP ports if the other settings match. You do not need to add a group for each port or VLAN. Opening the editor saves nothing.
+
+![Hardware with ports 45–48 selected and separate summaries for 44 RJ45 and four SFP ports](screenshots/switch-connector-counts.png)
+
+*The connector counts follow the selected ports. Neither speed is known.*
+
 Use **Port Groups** on a physical Switch, Layer 3 Switch, Router, Firewall, NVR, Media Converter, VoIP Gateway, Access Control Controller or Access Point. Add only the groups you know. A Media Converter or VoIP Gateway can have groups without an Ethernet total or PoE count. Keep camera channels, storage connectors, telephony and relays separate from Ethernet.
 
 1. Open the Device editor and select **Hardware → Port Groups → Add Port Group**.
 2. Record the known **Port Type**, **Maximum Port Speed** and **Port Count**. Leave unknown details blank. Add another group if needed.
 3. Select **Save Device**, then open **Device Details → Hardware** to check the saved groups.
 
-Where numbered ports are available, select the ports and choose **Use Selected Ports** on the intended group. The count follows its members. **Remove Membership** returns it to a quantity description. A numbered port can belong to only one mapped group. Existing quantity-only groups are kept separately.
+Where numbered ports are available, choose **Select Multiple** and pick the ports. Expand the intended **Quantity Only** row and choose **Use Selected Ports**. The count follows its members. **Remove Membership** returns it to a quantity description. A numbered port can belong to only one mapped group. Existing quantity-only groups are kept separately.
 
 On a Switch, Layer 3 Switch, Router or Firewall with a mapped group, you can [assign VLANs from IPAM](IPAM.md#choose-the-ports). You need **Devices Edit** and **IPAM Read**.
 
-![Office Switch with ports 1–4 selected, Network Connection Method above the saved Port Group and VLAN Membership beside Use Selected Ports](screenshots/connected-mapped-group.png)
+![Office Switch with ports 1–4 in Port Group 1, Network Connection Method above the saved Port Group and Edit Ports & VLAN Membership beside Use Selected Ports](screenshots/mapped-switch-ports.png)
 
-*Check the port numbers before choosing VLAN Membership. A quantity alone cannot identify which ports to change.*
+*Check the port numbers before choosing **Edit Ports & VLAN Membership**. A quantity alone cannot identify which ports to change.*
 
 ### Check An Older Port Group
 
@@ -530,9 +546,9 @@ Editing a group does not enter or move a Primary IP, create a network interface,
 
 Use descriptions such as RJ45, SFP or SFP+ and the rated speed, for example 100 Mb/s, 1 Gb/s, 2.5 Gb/s or 10 Gb/s. Leave Ethernet speed blank for FXS and FXO telephone ports. Count a shared combo socket once. With five Ethernet ports, a group of eight RJ45 ports needs correction. Four is fine if the fifth port is different or unknown. Quantity-only descriptions may overlap, so the application cannot safely add arbitrary text descriptions together.
 
-![Port Groups with four RJ45 ports at 1 Gb/s, Quantity Only and the Use Selected Ports button](screenshots/switch-quantity-only-group.png)
+![An expanded older group with twelve RJ45 ports, the recorded speed text and Use Selected Ports](screenshots/older-port-quantities.png)
 
-*This group records four connectors without assigning socket numbers. Choose **Use Selected Ports** only if you know which four they are and have selected them on the drawing.*
+*The first group describes twelve connectors. Its original wording is preserved. Check the actual sockets before selecting them and choosing **Use Selected Ports**.*
 
 ## Record Physical Network Ports And PoE
 
@@ -567,6 +583,10 @@ Changing away from **Some Ports Support PoE** hides the optional count. Switchin
 Only **Switch** asks for **Management**. Leave **Not Recorded** unless you know the switch is **Managed** or **Unmanaged**. Unmanaged hides the Network Card and Network Connection Method summaries and removes the missing-address reminder. It preserves saved facts and real interfaces. A Layer 3 Switch keeps its usual controls.
 
 ### Check Network And Power Summaries
+
+![Network Connection Method and the expanded Network Card side by side above older port descriptions](screenshots/network-card-and-method.png)
+
+*Expand **Network Card** to enter the adapter model. The choice of connection method stays separate.*
 
 **Network Card** identifies an adapter model. Expand the optional detail where offered. Use **Network Connection Method** only for a real network endpoint. Ethernet, Wi-Fi, Fibre and Other remain available. Physical Laptops and Tablets also offer **Cellular**. Select it only when confirmed. Selecting a connection method does not assign an address. Use named interfaces for actual connections. The Router has **WAN Medium** as an optional summary. Prefer the WAN entry for a named interface when you have the details. You need not enter the same fact twice.
 
@@ -856,7 +876,7 @@ Where a second choice appears in **Device Identity**, leave **Not Recorded** sel
 
 A **Handheld** scanner keeps Location and hides Placement and document questions. A **Portable** document scanner can have a fixed placement. Select **Not Applicable** only if it has none. For **Flatbed with Feeder**, the editor omits the separate Automatic Document Feeder question. It does not enter Yes for you. Review any earlier answer in **History**.
 
-![Handheld Scanner Type and Office Location on General with Placement hidden.](screenshots/device-scanner-handheld-1440-light.png)
+![Handheld Scanner Type and Office Location on General with Placement hidden.](screenshots/form-scanner-handheld.png)
 
 *The scanner can move around the office. Its Location still identifies where to find it.*
 
@@ -864,7 +884,7 @@ A **Handheld** scanner keeps Location and hides Placement and document questions
 
 For any Scanner or Printer, open **Hardware**. Choose **Scanner Connection Method** or **Printer Connection Method** for a direct connection to a computer or cradle. Choose USB, Bluetooth, Wi-Fi (including Wi-Fi Direct) or Other, or leave **Not Recorded**. Record a separate LAN or wireless network connection only if one exists. Direct connection choices do not allocate an IP address.
 
-![Printer Connection Method set to Wi-Fi with the separate Network Connection Method blank.](screenshots/device-printer-direct-1440-light.png)
+![Printer Connection Method set to Wi-Fi with the separate Network Connection Method blank.](screenshots/form-printer-direct.png)
 
 *Use this combination for a printer used over Wi-Fi Direct only.*
 
@@ -879,11 +899,11 @@ Use positive whole numbers for known counts. An empty NAS or Drive Array can hav
 - For an **NVR**, record camera channels and hard drives separately. For example, a recorder with 16 channels might have eight Ethernet ports, four of which supply PoE. Use the [port and PoE fields](#record-physical-network-ports-and-poe) for those eight ports.
 - For a **Drive Array**, count the drive bays, installed drives and controllers separately. Installed drives cannot exceed known bays. Tick every applicable **Storage Connection Method** from Fibre Channel, iSCSI, SAS and Other. Use **Tab** to move between the checkboxes and **Space** to tick or clear each one. Leave them all clear if the connections are unknown. This records capabilities without creating connections.
 
-![NVR Hardware with 16 channels, two drives, 8 TB, eight ports and four PoE ports.](screenshots/device-nvr-hardware-1440-light.png)
+![NVR Hardware with 16 channels, two drives, 8 TB, eight ports and four PoE ports.](screenshots/form-nvr-hardware.png)
 
 *Camera channels describe recording capacity. Count physical ports separately.*
 
-![Drive Array with Fibre Channel and iSCSI selected under Storage Connection Method.](screenshots/device-drive-array-1440-light.png)
+![Drive Array with Fibre Channel and iSCSI selected under Storage Connection Method.](screenshots/form-drive-array.png)
 
 *Selecting a method creates no rows. You can save it without knowing any port details.*
 
@@ -893,11 +913,11 @@ On **Hardware**, enter **Number Of Drive Bays** for the enclosure and **Number O
 
 For **RAID Type**, choose **None**, **RAID 0**, **RAID 1**, **RAID 5**, **RAID 6**, **RAID 10**, **RAID 50**, **RAID 60**, **JBOD**, **Synology Hybrid RAID (SHR)** or **Other**. Leave **Not Recorded** selected if you do not know the layout. Only NAS offers JBOD and SHR. Record memory and storage separately. No usable capacity is calculated.
 
-![NAS Hardware with four drive bays, zero installed drives and RAID Type set to Not Recorded.](screenshots/device-nas-empty-1440-light.png)
+![NAS Hardware with four drive bays, zero installed drives and RAID Type set to Not Recorded.](screenshots/form-nas-empty.png)
 
 *Enter zero only when you have checked that the enclosure is empty. Leave the count blank if it is unknown.*
 
-![NAS Hardware showing RAID 60, twelve drive bays and ten installed drives.](screenshots/nas-raid-type.png)
+![NAS Hardware showing RAID 60, twelve drive bays and ten installed drives.](screenshots/form-nas-raid.png)
 
 *Record the confirmed RAID type separately from the bay and drive counts.*
 
@@ -912,11 +932,11 @@ Both **Standalone Tape Drive** and **Tape Library** offer the same choices. A Ta
 3. For an array, leave **Count Applies To** at **Not Recorded** if unsure. Choose **Whole Device** for the entire enclosure, **Each Controller** only for a known common quantity, or **Specific Controller** to reveal the optional **Controller Label**. Use the same label on several independent rows if needed. No totals or controller identities are generated.
 4. Choose **Save Device** and review **Device Details → Hardware**. To change one row, choose **Edit Device** and edit just that group. To remove a method, first choose **Remove Storage Port Group** on each of its rows. Review earlier saved groups in **History**. Cancel and discard the draft to keep the last save.
 
-![Two Fibre Channel Host groups with Controller Label and Add Storage Port Group visible.](screenshots/device-array-add-1440-light.png)
+![Two Fibre Channel Host groups with Controller Label and Add Storage Port Group visible.](screenshots/form-array-add.png)
 
 *In this example Controller 1 has two 8 Gb/s ports and Controller 2 has four 16 Gb/s ports. You can add another group under Fibre Channel.*
 
-![A third Fibre Channel group uses Each Controller and hides its Controller Label.](screenshots/device-array-edit-1440-light.png)
+![A third Fibre Channel group uses Each Controller and hides its Controller Label.](screenshots/form-array-edit.png)
 
 *Here the third group describes additional connectors common to both controllers. Keep it separate from the ports already counted.*
 
@@ -924,17 +944,17 @@ Both **Standalone Tape Drive** and **Tape Library** offer the same choices. A Ta
 
 *Check each group’s speed, count and basis. The application leaves the counts as entered.*
 
-![Tape Library with SAS selected, iSCSI available and one SAS connector rated at 6 Gb/s per lane.](screenshots/device-tape-group-1440-light.png)
+![Tape Library with SAS selected, iSCSI available and one SAS connector rated at 6 Gb/s per lane.](screenshots/form-tape-group.png)
 
 *Tape Drive counts cover the whole unit. There is no controller question.*
 
 Tick **iSCSI** if the equipment supports carrying storage traffic over IP. This leaves any existing network settings unchanged. It creates no interface, address, physical link or Ethernet port count. If the drive shares an Ethernet socket with another function, count the socket once.
 
-![Standalone Tape Drive with iSCSI selected, no storage groups and no network interface added.](screenshots/device-tape-iscsi-1440-light.png)
+![Standalone Tape Drive with iSCSI selected, no storage groups and no network interface added.](screenshots/form-tape-iscsi.png)
 
 *If you only know the drive supports iSCSI, choose **Save Device** here. You can add the connector details later.*
 
-![Edit Device showing two separate iSCSI groups, one for two RJ45 ports and one for a single SFP+ port.](screenshots/device-tape-iscsi-groups-1440-light.png)
+![Edit Device showing two separate iSCSI groups, one for two RJ45 ports and one for a single SFP+ port.](screenshots/form-tape-iscsi-groups.png)
 
 *The two RJ45 ports run at 10 Gb/s each. The SFP+ speed is unknown, so its **Rated Speed (Gb/s)** is blank.*
 
@@ -948,7 +968,7 @@ With **Devices Edit**, open **IT → Devices → Device Inventory → Add Device
 
 For an **IP Camera**, choose **Camera Type** in **Device Identity** on **General**. Choose **Bullet Camera**, **Dome Camera**, **Turret Camera** or **PTZ Camera**. Leave **Not Recorded** selected if you are unsure. When editing, choose **Not Recorded** to clear the previous choice. IP Phones have no Camera Type or handset count field. Existing **Phone System** records keep their own details.
 
-![Add New Device on General with PTZ Camera selected in Device Identity above Equipment.](screenshots/device-camera-add-1440-light.png)
+![Add New Device on General with PTZ Camera selected in Device Identity above Equipment.](screenshots/form-camera-add.png)
 
 *Camera Type describes the design. You can change where the camera sits without changing its type.*
 
@@ -956,7 +976,7 @@ Choose the **Location**, or **Unknown** if you need to check it. Under **Placeme
 
 On **Hardware**, record **Power Input** if you know how the device receives power.
 
-![IP Camera Hardware with PoE selected and no network connection method selected.](screenshots/device-camera-hardware-1440-light.png)
+![IP Camera Hardware with PoE selected and no network connection method selected.](screenshots/form-camera-hardware.png)
 
 *This camera receives PoE. Choosing a power input does not create a power connection or allocate an address.*
 
@@ -964,11 +984,11 @@ On **Hardware**, record **Power Input** if you know how the device receives powe
 
 For a phone, choose **General → Device Identity → IP Phone Type**. **Not Recorded** hides Placement and saves **Unknown** on a new phone. **Desktop** starts at **Unknown** and offers **On A Desk** or **Wall Mounted**. **Mobile** hides Placement and saves **Not Applicable** on a new phone. Historical desk or Mobile placements stay as recorded until deliberately changed. They do not set IP Phone Type.
 
-![Desktop IP Phone with Wall Mounted chosen under Placement and Location.](screenshots/device-phone-desktop-1440-light.png)
+![Desktop IP Phone with Wall Mounted chosen under Placement and Location.](screenshots/form-phone-desktop.png)
 
 *Desktop describes the handset design. You can mount this one on a wall.*
 
-![Mobile IP Phone with Office as its Location and no Placement selector.](screenshots/device-phone-mobile-1440-light.png)
+![Mobile IP Phone with Office as its Location and no Placement selector.](screenshots/form-phone-mobile.png)
 
 *Choosing Mobile does not change Location to Mobile Working or select Battery.*
 
@@ -976,7 +996,7 @@ For a phone, choose **General → Device Identity → IP Phone Type**. **Not Rec
 
 For either type, **Power Input** is optional. Choose **PoE**, **PoE+**, **PoE++**, **Passive PoE**, **DC Adapter**, **AC Mains** or **Other**. IP Phones also offer **Battery**. To find Battery with the keyboard, focus the Power Input selector, press Enter, type *Battery* and press Enter again.
 
-![IP Phone Hardware showing Battery in the Power Input selector.](screenshots/device-phone-power-1440-light.png)
+![IP Phone Hardware showing Battery in the Power Input selector.](screenshots/form-phone-power.png)
 
 *Leave the selector blank if the power source is unknown. A new type has no assumed replacement lifespan.*
 
@@ -1071,7 +1091,7 @@ On **Hardware**, record what you can confirm on the equipment. These are specifi
 2. Enter **UPS Power Outlets** as a positive whole number. Leave it blank if you have not counted them.
 3. Check **UPS Serial Port** and **UPS USB Port**. Each starts at **Not Recorded**. Choose **Yes** or **No** only if known. Existing answers stay as saved.
 
-![UPS outlet error for 2.5 with Serial Port No and USB Port Not Recorded.](screenshots/device-ups-count-1440-light.png)
+![UPS outlet error for 2.5 with Serial Port No and USB Port Not Recorded.](screenshots/form-ups-count.png)
 
 *Correct the highlighted count or leave it blank. Choose **No** for a known absence or **Not Recorded** if you are unsure.*
 

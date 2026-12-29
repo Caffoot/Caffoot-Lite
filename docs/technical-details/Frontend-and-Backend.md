@@ -8,6 +8,8 @@
 
 GET `/api/inventory/state` includes `connections` with filtered links, dependencies, sockets, memberships, definition IDs and subnet references. Device create and reserved edit saves and rack accessory saves accept an optional `connections` change set. Omission preserves relationships. The server checks endpoint ownership, permission, current revisions, occupancy and connector identities before commit. POST `/api/inventory/sockets` accepts a Location, socket kind and list of references or a saved socket ID to remove. It requires the existing session, origin and CSRF checks and Devices Edit.
 
+On Hardware, a plain network socket click opens the existing selected-port editor. The range controls use the same editor. Summaries split physical ranges at saved and draft exceptions, model runs and explicit group membership. Quantity-only records never allocate endpoints. An unchanged application of the draft does not raise the reservation flag. Tagged membership compares sets while keeping unknown and empty distinct. The Hardware power controls and Networking cable and dependency controls share one connection draft. Only the parent save writes it. Unknown network mounting uses the approved neutral cube outside connector selection. No schema changes are needed.
+
 ## In Simple Terms
 
 The application uses an HTML shell, screen templates, stylesheets and JavaScript

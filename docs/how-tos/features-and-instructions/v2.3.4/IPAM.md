@@ -411,7 +411,7 @@ Each subnet can have one VLAN or none. Two office subnets can share Staff. Renam
 
 You need **Devices Edit** and **IPAM Read**. If no VLANs are listed, check your access and ask an IPAM editor to define any missing VLANs. **Unassigned** after a VLAN name means it has no IP Address Block.
 
-1. Edit the physical Switch, Layer 3 Switch, Router or Firewall. On **Hardware**, choose **VLAN Membership** beside a [mapped Port Group](Devices.md#record-port-groups). For individual ports, [select their numbers](Devices.md#edit-numbered-ports) and choose **Edit Selected Ports**.
+1. Edit the physical Switch, Layer 3 Switch, Router or Firewall. On **Hardware**, choose **Edit Ports & VLAN Membership** beside a [mapped Port Group](Devices.md#record-port-groups). For one port, click it. For several, [select their numbers](Devices.md#edit-numbered-ports) and choose **Edit Selected Ports**. You can assign VLANs without a Port Group.
 2. Under **Untagged VLAN (Native)**, choose at most one main VLAN.
 3. For additional VLANs, choose **Tagged VLANs → Select VLANs** and tick each one. Each VLAN can appear only once on a port.
 4. Use **Not A Member** for a known absence or **Not Recorded** if unsure. **Keep Mixed Values** preserves different settings on selected ports.
@@ -421,11 +421,15 @@ You need **Devices Edit** and **IPAM Read**. If no VLANs are listed, check your 
 
 *All four ports now use Engineering (183) as their main VLAN. Voice (192) and Guest Wi-Fi (205) are tagged.*
 
+![Edit Selected Ports for Port Group 1 showing Keep Mixed Values for the native VLAN](screenshots/mapped-ports-mixed-vlans.png)
+
+*In this separate example, the four ports share two tags but have different native settings. Leave **Keep Mixed Values** selected to preserve those differences.*
+
 #### Change One Port In A Group
 
 In this example, Studio (220) is already defined in IPAM. Use the VLANs and port numbers for your own equipment.
 
-1. Reopen the Device for editing and select only port 3 on the drawing. Choose **Edit Selected Ports**. Check that just one port is selected.
+1. Reopen the Device for editing and click port 3 on the drawing. In **Edit Selected Ports**, review the existing assignments. Check that just one port is selected.
 2. Choose **Studio** as the main VLAN. Under **Tagged VLANs**, tick **Engineering** and **Voice** and clear **Guest Wi-Fi**.
 3. Select **Apply To Draft**, then **Save Device**. Reopen **Details → Network**. Under **VLAN Membership**, check that ports 1, 2 and 4 still have their original settings.
 
