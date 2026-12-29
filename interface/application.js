@@ -12128,7 +12128,7 @@ function openIpModal(ip) {
             dialog.addEventListener('equipment-selection',updateSelection);
             function render(){
                 const fields=form.querySelector('#device-detail-fields-panel > .device-review-form-grid');
-                const anchor=fields?.parentElement.querySelector('.device-input-feeds')||fields?.parentElement.querySelector('.device-port-guidance')||fields;
+                const anchor=fields?.parentElement.querySelector(':scope > .device-input-feeds')||fields?.parentElement.querySelector('.device-port-guidance')||fields;
                 if(eligible()&&anchor&&anchor.nextElementSibling!==panel)anchor.after(panel);
                 panel.hidden=!network();
                 if(panel.hidden){signature='';return;}

@@ -983,6 +983,7 @@ form.aligned-record-form .record-form-field > label {
 .device-quantity-group:not([open]),.device-mapped-group {margin-block:10px;padding-block:8px;border-top:1px solid var(--line)}
 .device-quantity-group[open] summary {margin-bottom:12px}
 .device-editor-dialog .device-input-feeds {margin-top:8px;padding:0;border:0}
+.device-editor-dialog .device-review-form-grid > .device-input-feeds {grid-column:1/-1;margin-top:0}
 .device-editor-dialog .device-input-feeds .connection-actions {margin:0}
 @media(min-width:1310px) {
     .device-editor-dialog .device-physical-port-fields:has(#device-detail-management) {

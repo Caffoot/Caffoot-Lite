@@ -558,7 +558,9 @@ const connections = (() => {
             const body=accessory?groups.body:groups.other;
             const inputsField=form.querySelector('[data-device-detail-field="powerInputCount"]');
             const grid=inputsField?.closest('.device-review-form-grid');
-            if(grid)(grid.parentElement.querySelector('.device-port-guidance')||grid).after(powerHost);
+            const guidance=grid?.parentElement.querySelector('.device-port-guidance');
+            if(guidance)guidance.after(powerHost);
+            else if(grid)grid.append(powerHost);
             else if(!accessory)form.querySelector('#device-form-panel-hardware .device-review-grid')?.append(powerHost);
             const physical=!isVirtual(row);
             const inputs=Number(row.typeDetails?.powerInputCount)||0;
