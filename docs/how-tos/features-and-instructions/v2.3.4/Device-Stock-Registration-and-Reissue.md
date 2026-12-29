@@ -60,7 +60,7 @@ The application rejects a duplicate Device Name or a supplied serial already use
 
 ### Saving, Cancelling And Failed Registration
 
-Selecting stock and editing the form do not change stock or create a Device. **Cancel** leaves the saved inventory and balances unchanged after any unsaved-change confirmation. **Use Direct Device Add** deliberately removes the selected stock source; saving through that route creates an ordinary Device without a stock registration. Review any prefilled fields you retain.
+Selecting stock and editing the form do not change stock or create a Device. Opening **Get From Stock** without choosing a batch does not change an otherwise untouched form. If a batch remains selected or the Device has unsaved changes, **Cancel** offers **Discard Changes** or **Keep Editing**. Discarding leaves saved inventory and stock balances unchanged. **Use Direct Device Add** deliberately removes the selected stock source; saving through that route creates an ordinary Device without a stock registration. Review any prefilled fields you retain.
 
 A successful registration saves the Device, its link to stock, the stock history entry and any authorised managed address change together. A failed save leaves none of those partly applied. Stock availability and access are checked again at saving time. Another technician may use the available unit after you opened the form.
 

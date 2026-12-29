@@ -5599,7 +5599,7 @@ function openIpModal(ip) {
         function modalFormSnapshot(form) {
             return JSON.stringify(Array.from(form.querySelectorAll('input,select,textarea'))
                 .filter(field => !field.classList.contains('caffoot-uk-date-text') &&
-                    !field.matches('#dev-category,#device-software-category,[data-department-search],[data-department-choice],[data-equipment-device],[data-installed-software-select],[data-server-service-select],#device-catalogue-search-input,#equipment-recipient-search,#equipment-device-search') &&
+                    !field.matches('#dev-category,#device-software-category,[data-department-search],[data-department-choice],[data-equipment-device],[data-installed-software-select],[data-server-service-select],#device-catalogue-search-input,#equipment-recipient-search,#equipment-device-search,#device-stock-source') &&
                     (field.matches('[data-department-selection],[data-equipment-selection],[data-equipment-supplier-id],[data-lifecycle-replacement-mode]') ||
                     !['button','submit','reset','hidden'].includes(field.type)))
                 .map(field => {
@@ -5621,7 +5621,7 @@ function openIpModal(ip) {
         }
         function formHasChanges(form) {
             if(form?.id==='device-duplication-form'&&deviceDuplicationDraft)return deviceDuplicationDraft.rows.length>0||Number(deviceDuplicationDraft.count)!==1;
-            return !!form && (form.editReservationDirty===true || (modalFormSnapshots.has(form) && modalFormSnapshot(form) !== modalFormSnapshots.get(form)));
+            return !!form && (form.editReservationDirty===true || !!form.stockRegistration || (modalFormSnapshots.has(form) && modalFormSnapshot(form) !== modalFormSnapshots.get(form)));
         }
         function leaveDraftForms(forms, next, pageLevel = true) {
             if (forms.some(form => form?.dataset.saving === 'true')) return;
@@ -13216,6 +13216,8 @@ function openIpModal(ip) {
                 editReservation: form.editReservation || null,
                 editReservationBlocked: !!form.editReservationBlocked,
                 hasUnsavedChanges: formHasChanges(form),
+                initialFormSnapshot: modalFormSnapshots.get(form),
+                editReservationDirty: form.editReservationDirty===true,
                 duplicatedFrom: form.dataset.duplicateSourceId || null,
                 stockRegistration: form.stockRegistration || null,
                 supplier: form.supplierChooser?.value(),
@@ -16318,6 +16320,13 @@ void (async () => {
       applyDeviceFormSectionPermissions(null);
       installDeviceSupplier(null, supplierDraft);
       installDeviceStockControls(stockRegistration);
+      // The stock chooser is not a saved field. A selected stock registration is an unsaved change.
+      // Returning from a child editor must keep the original comparison, not discard the parent draft.
+      if(returningDraft){
+        const form=document.querySelector('[data-device-form="true"]');
+        if(returningDraft.initialFormSnapshot!==undefined)modalFormSnapshots.set(form,returningDraft.initialFormSnapshot);
+        form.editReservationDirty=returningDraft.editReservationDirty===true;
+      }
       return;
     }
     const ownsOpening=captureModalOpening(),previous=pendingDeviceOpening;

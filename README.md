@@ -36,6 +36,9 @@ For the changes in this version, see the [v2.3.4 release notes](docs/historical/
 - **Flexible Networking:** save a Device without an address, record IPv4 or IPv6 addresses without using IPAM, or link an eligible saved IPv4 address to an existing subnet. Enabling IPAM does not silently convert an address.
 - **IPAM:** manage named LAN, Management and VPN subnets, optional VLANs and address blocks, gateways, allocations, notes and reservations. Preview guided subnet batches and bulk address changes before confirming them.
 - **Network Racks:** document measured enclosures, front/rear elevations, Device placement, horizontal and vertical 0U accessories, shelves and capacity. Check for clashes and equipment that depends on the rack. Choose **Download PDF** to save both faces. Open the file in a PDF reader to print it.
+- **Topology:** trace recorded network cables, power feeds, VLAN membership and dependencies. Download diagrams or a connection list for the records you have permission to see. Caffoot Lite shows your recorded connections; it does not discover or monitor equipment. See [Read And Share The Diagram](docs/how-tos/features-and-instructions/v2.3.4/Devices.md#read-and-share-the-diagram).
+
+Earlier workspace illustrations show the menu before Topology was added. Available sections depend on the enabled features and your permissions.
 
 ![Device Inventory with personal views, search and filters above the records.](docs/how-tos/features-and-instructions/v2.3.4/screenshots/device-inventory-workspace.png)
 

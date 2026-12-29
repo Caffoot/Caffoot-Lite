@@ -792,6 +792,28 @@ async function checkStock({page, context, address, python, tmp}) {
   await page.evaluate(() => {switchTab('devices'); openDeviceModal();});
   const editor = page.locator('#device-editor-form');
   await editor.waitFor();
+  // Loading the optional stock chooser must not turn a clean new Device into a changed draft.
+  for(const [width,theme] of [[1440,'light'],[320,'dark']]){
+    await page.setViewportSize({width,height:950});
+    await page.evaluate(theme=>caffootSetTheme(theme),theme);
+    await editor.locator('#device-get-from-stock').click();
+    await editor.locator('#device-stock-selection:not([hidden])').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('#modal-container').waitFor({state:'hidden'});
+    assert.equal(await page.locator('#discard-dialog').count(),0);
+    await page.evaluate(()=>openDeviceModal());
+    await editor.waitFor();
+    await editor.locator('#dev-name').fill('Fictional unsaved draft');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button',{name:'Keep Editing',exact:true}).click();
+    await editor.locator('#dev-name').fill('');
+    await page.keyboard.press('Escape');
+    await page.locator('#modal-container').waitFor({state:'hidden'});
+    await page.evaluate(()=>openDeviceModal());
+    await editor.waitFor();
+  }
+  await page.setViewportSize({width:1440,height:950});
+  await page.evaluate(()=>caffootSetTheme('light'));
   await page.route('**/api/it-assets/device-sources',route=>route.abort('failed'));
   await editor.locator('#device-get-from-stock').click();
   await editor.getByText('Get From Stock is unavailable. Try loading compatible stock again.',{exact:true}).waitFor();
@@ -803,6 +825,21 @@ async function checkStock({page, context, address, python, tmp}) {
   assert.equal(await editor.locator('#dev-mount-type').inputValue(), 'Unknown');
   assert.equal(await editor.locator('#dev-mount-type option:checked').innerText(), 'Unknown');
   assert.equal(await editor.locator('#dev-model').inputValue(), 'Fictional Workstation');
+  // A selected registration remains unsaved through a child editor and can be explicitly removed.
+  await page.evaluate(()=>createSubnetFromDevice());
+  await page.locator('form[data-form-action="subnet"]').waitFor();
+  await page.getByRole('button',{name:'Cancel',exact:true}).click();
+  await editor.waitFor();
+  assert.equal(await editor.evaluate(form=>form.stockRegistration.stockItemId),workstation.id);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:'Keep Editing',exact:true}).click();
+  await editor.locator('#device-clear-stock').click();
+  assert.equal(await editor.evaluate(form=>form.stockRegistration),null);
+  assert.equal(await editor.locator('#dev-model').inputValue(),'Fictional Workstation');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:'Keep Editing',exact:true}).click();
+  await editor.locator('#device-get-from-stock').click();
+  await editor.locator('#device-stock-source').selectOption({value:String(workstation.id)});
   assert.deepEqual(await stock(), beforeRegistration);
   assert.deepEqual((await state(page)).devices, inventoryBefore.devices);
   await editor.locator('#dev-name').fill('Fictional Stock DHCP Workstation');

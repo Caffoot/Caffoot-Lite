@@ -20,7 +20,7 @@ Use the [v2.3.3 guides](docs/how-tos/features-and-instructions/v2.3.3/README.md)
 
 ### v2.3.4 — Completion Of Milestone 02
 
-See [Development Status](docs/development-guide/Development-Status.md#current-boundary--v234) and the [provisional Milestone 02 plan (#638)](https://github.com/Caffoot/Caffoot-Lite/issues/638). The planned scope includes the Device catalogue, Device images and forms, port groups, connectivity, topology, power, dependencies, VLAN membership and [Server Health](https://github.com/Caffoot/Caffoot-Lite/issues/632), alongside the remaining agreed review items. Detailed designs and implementation order require Steve’s approval. [Guides](docs/how-tos/features-and-instructions/v2.3.4/README.md) and [release notes](docs/historical/release-notes/Release-Notes-v2.3.4.md) describe this version's maintained material; proposals are not delivered features.
+See [Development Status](docs/development-guide/Development-Status.md#current-boundary--v234) and the [Milestone 02 plan (#638)](https://github.com/Caffoot/Caffoot-Lite/issues/638). The twelve planned application issues are complete, including the Device catalogue, Device images and forms, numbered ports, connectivity, Topology, power, dependencies, VLAN membership and [Server Health](https://github.com/Caffoot/Caffoot-Lite/issues/632). The final audit identified an [approved corrective batch](https://github.com/Caffoot/Caffoot-Lite/issues/686). Technical review and separate application, documentation and release acceptance remain outstanding. [Guides](docs/how-tos/features-and-instructions/v2.3.4/README.md) and [release notes](docs/historical/release-notes/Release-Notes-v2.3.4.md) describe the maintained candidate, not a published release.
 
 <a id="what-comes-next"></a>
 
