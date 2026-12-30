@@ -104,7 +104,7 @@ In a different installation, imagine a 12U *Training Rack*, 600 mm wide and 600 
 
 Creating a Rack from a Device draft saves that enclosure independently. Cancelling the Device form leaves the saved Rack in place. The Rack’s **Location** uses the shared list. Saving the Rack also records a new name entered in its form. Cancelling the Rack form leaves the list unchanged.
 
-Equipment mounted directly in the rack shows its current **Location** as read-only. If the rack moves, edit its **Location** here and save. Check the mounted Devices in **Device Inventory** with access to both sections. A blank rack room appears as **Unknown**. Moving equipment between racks changes the room it shows. The earlier independent value and historical events are preserved. A shelf association still allows independent Location selection.
+Equipment mounted directly in the rack shows its current **Location** as read-only. If the rack moves, edit its **Location** here and save. With access to both sections, use the [Location filter in Device Inventory](Devices.md#shared-locations) to check the new room. In Devices, the room count includes virtual machines on eligible mounted hosts. A virtual machine takes no rack space. A blank rack room appears as **Unknown**. Moving equipment between racks changes the room it shows. The earlier independent value and historical events are preserved. A shelf association still allows independent Location selection.
 
 ![Add Network Rack with its configuration fields visible.](screenshots/add-network-rack.png)
 

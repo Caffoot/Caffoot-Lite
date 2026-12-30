@@ -19,6 +19,10 @@ The [pinned Function Index](Function-Index.md#scope-and-how-to-read-this-referen
 
 [Device saves](../../backend/device_saves.py) check the selected rack under the write lock. A new directly mounted Device takes its room from that rack. An edit preserves the stored independent value. [Rack placement](../../backend/device_rack_fields.py) keeps hidden relationships intact. Moving a rack does not rewrite its occupants. [Documentation gaps](../../backend/inventory_completeness.py), [saved views](../../backend/device_inventory_views.py) and [duplication previews](../../backend/device_duplication.py) use permitted current rack information, including the rack of an eligible physical host. Shelves keep separate location choices. The original Device and event records remain the sources for writes and history.
 
+In [Devices](../../interface/application.js), `devicesAtCurrentLocations` supplies the permitted room for directly mounted Devices and guests of eligible hosts. Inventory uses one set of these records for choices, rows, search and sort. `deviceCategoryCounts` groups them for Overview, Locations, Manage Locations and Network Reports. The chart and catalogue keep the `Unknown` filter key behind the **Not Recorded** caption. The separate Data Quality links still use the server’s documentation reasons.
+
+Without Racks Read or with Racks disabled, the helper returns the supplied records. A room can remain in the shared catalogue without current occupants. Rename and deletion checks still use stored references, including those that prevent deletion when the displayed count is zero. See the [shared locations example](../how-tos/features-and-instructions/v2.3.4/Devices.md#shared-locations).
+
 ## Connected Infrastructure
 
 ### Editing A Physical Port

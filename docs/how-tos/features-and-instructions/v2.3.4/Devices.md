@@ -95,7 +95,7 @@ A subnet can have a known static address, a fixed DHCP reservation or a DHCP ass
 
 1. Open **IT → Devices**. If the IT group is collapsed, expand it. Devices must be enabled and your account must have Devices Read.
 2. Choose **Device Inventory**. Use **Search Devices** for a name, IP address, model, serial number or location.
-3. Narrow the list by **Device Type**, **Device Status** or **Location**. **Device Type** starts with **All Types**, followed by names in alphabetical order.
+3. Narrow the list by **Device Type**, **Device Status** or **Location**. **Device Type** starts with **All Types**, followed by names in alphabetical order. For a rack move, see [Shared Locations](#shared-locations).
 4. Open **More Filters** for **Network Assignment** and **Placement**. The button counts active extra filters. You can remove one without reopening the panel.
 5. Use **Sort By**. Check Name, Type, Location Area, Primary IP, Status and Hardware before selecting **Details**.
 
@@ -1296,21 +1296,32 @@ Devices and Network Racks use the same Location list ([shared locations change h
 
 For direct mounting, select the Rack and check the read-only **Location**. If you use **+ Add Rack**, check the room on the Rack form. Saving the Rack is separate from saving the Device. Cancelling that form returns to the unsaved Device. If another person has changed the room or taken the position, check the latest Rack before retrying.
 
-For example, move a switch from a rack in Reception to a rack in the Studio. Check the new face, **Start U** and **U Height**, then select **Save Device**. With access to the Rack, search for Studio in **Device Inventory** and check the switch in **Details**. If you later change the rack’s room, the switch follows it. A VM on a mounted eligible host follows that host’s rack. Older independent values and past events stay intact. When releasing equipment from direct mounting, check the independent **Location** before saving.
+For example, move **Core-Switch-01** from a rack in Server Room to one in Studio. Check the face, **Start U** and **U Height**, then select **Save Device**. With access to both Devices and Network Racks, open **Device Inventory → Location** and select **Studio**. The room appears even if the switch is the only Device there.
 
-![Device Inventory filtered to Office after the rack moved](screenshots/devices-by-rack-room.png)
+![Device Inventory filtered to Studio showing only Core-Switch-01, one of six Devices.](screenshots/studio-switch-inventory.png)
 
-*Check the new room in the Location filter. The Devices report and its CSV use the same room when you have access to the rack.*
+*Open Details to check the room. Search Devices, Sort By, Network Reports and the Devices CSV use the same current location.*
 
-With Devices Edit, open **Locations → Manage Locations** to rename a location or delete an unused one. Renaming updates matching Devices and Racks together; Rack changes additionally require Racks Edit. Active Device edits or protected hidden placement may block the change.
+If the other rack moves to Workshop, change its **Location** in [Network Racks](Racks.md#shared-location-area) and save. Check **Overview → Devices By Location**. Select **Workshop** to see the Devices there. In **Locations**, **View Devices** opens the same list.
 
-A location in use cannot be deleted, even if the associated records are not visible to you. Unknown remains protected. Users with Devices or Racks read access can see location names, but not records outside their section permissions. Existing distinct historic names remain unchanged until deliberately renamed. Check the affected records after saving; if a change is blocked, review the latest records and permissions rather than creating duplicates.
+![Devices By Location showing three Devices in Workshop, one in Office, one in Studio and one without a recorded location.](screenshots/current-room-counts.png)
+
+*Workshop has a physical host, its virtual machine and a storage device. Locations Recorded counts five Devices with a known room across the three rooms.*
+
+- If a rack has no room, choose **Unknown** in Device Inventory. **Not Recorded** on the chart and in Locations opens this list, including retired Devices. [Data Quality](#review-documentation-gaps) checks documentation gaps separately and excludes retired Devices.
+- A saved view keeps the room you chose. If the last Device leaves Studio, a saved Studio view can be empty. Use **Clear All** to find the Device in its new room.
+- If Network Racks is disabled or you lack Racks Read, you see the saved independent locations. A shared room name does not give access to rack records.
+- Moving a rack preserves independent values and past events. When you release equipment from direct mounting, check **Location** before saving.
+
+With Devices Edit, open **Locations → Manage Locations** to rename a location or delete an unused one. The counts show current occupants. A room with zero Devices and zero racks can still have a saved reference. You cannot delete a location in use, even if the records are hidden from you. **Unknown** remains protected.
+
+Renaming updates matching saved Device and Rack references together. Rack changes also require Racks Edit. Active edits or protected placements may block the change. Review the latest records and permissions before retrying. Existing distinct names stay separate until deliberately renamed.
 
 ## Maintain Equipment Catalogue Choices
 
 The catalogue describes choices offered during Device recording. It does not install software, discover hardware or change equipment merely because a suggestion is selected in the catalogue.
 
-- **Device Types** and **Locations**: manage the available categories. Review the number of affected Devices before confirming changes to in-use categories. Protected Unknown entries and identity/relationship safeguards still apply.
+- **Device Types** and **Locations** let you manage the available categories. Check the [current room counts and saved references](#shared-locations) before changing a Location. **Unknown** remains protected.
 - **Manufacturers** and **Models**: use search and filters to locate built-in, custom or inventory-derived suggestions. Use **Add Manufacturer** or **Add Model** for genuine missing suggestions and review the applicable Device types. Do not alter recorded hardware merely to tidy a suggestion list.
 - **Software**: use **Add Custom Software** for an appropriate missing option. A hidden suggestion is not an uninstalled application. To record actual removal of archived software, open **Device Details → Software**, use **Mark As Uninstalled** beside the recorded software and review the confirmation. This changes the inventory record only, not the real computer.
 - **Server Services**: manage available service suggestions. The current **Archive Service** action refuses a service still assigned to a Device. Existing archived records remain readable; restoring makes a service available for new selections.
@@ -1323,11 +1334,11 @@ These lists provide reusable classifications and location names. A Location is d
 
 1. Open **IT → Devices → Device Types** or **Locations**, then **Manage Device Types** or **Manage Locations** respectively. Search for an existing value before adding one.
 2. Enter **Add Device Type** or **Add Location**, for example *Training Room*, and choose **Add Type** or **Add Location**. The individual operation saves immediately. **Done** closes the manager; its **Cancel** button does not undo an already completed operation.
-3. To correct a manually added Device Type or Location, use its rename action, edit the name and select **Save Changes**. This updates affected Device records together. Cancelling an unsaved rename returns to the list, with the discard prompt if needed.
+3. To correct a manually added Device Type or Location, use its rename action, edit the name and select **Save Changes**. For a Location, this updates matching saved Device and Rack references together. Cancelling an unsaved rename returns to the list, with the discard prompt if needed.
 4. To stop offering a Device Type for new selections, choose **Archive**. Existing Devices keep the type, and it remains selectable on their edits. **Unarchive** restores it for new selections. You cannot archive **Unknown** or **Virtual Machine**.
 5. Use **Delete** only to remove a manually added Device Type or an unused Location. Choose **Cancel** to keep it.
    - **Delete Device Type?** shows how many Devices use the type. Confirming a permitted deletion changes those Devices to **Unknown**. Use **Archive** instead if existing Devices should keep the type.
-   - **Delete Location?** is available only for an unused Location. Caffoot Lite blocks deletion if any Device or Rack uses the Location; it does not change their Location to **Unknown**.
+   - **Delete Location?** is available only for an unused Location. Caffoot Lite blocks deletion if any Device or Rack still refers to it. This leaves their locations unchanged.
 6. Reopen affected Devices after a successful rename/deletion and check the result. The server rejects a stale affected-device list, active affected Device edit or invalid resulting relationship instead of applying only some changes.
 
 ### Check Names Before Changing Shared Records
@@ -1410,7 +1421,7 @@ You need Devices Read to inspect documentation gaps. Devices Edit is required to
 ### Understand A Missing Detail
 
 - **Device Type Not Recorded** means blank or Unknown. A custom type counts.
-- **Location Not Established** means there is no usable location on the Device, rack, rack shelf or eligible physical VM host, including the host’s rack. Mobile Working counts. Blank, Unknown and historical Blank/Racked placeholders do not.
+- **Location Not Established** means there is no usable location. For directly mounted equipment and guests on an eligible directly mounted host, the current rack room determines this even if an older independent room was saved. Other checks can use the Device, its rack shelf or its eligible host. Mobile Working counts. Blank, Unknown and historical Blank/Racked placeholders do not.
 - **Network Address Not Recorded** means the equipment below has no effective address or DHCP assignment.
 
 If you cannot see where a location comes from, ask someone with access to check. Restricted access alone causes no warning and tells you nothing about completeness.
