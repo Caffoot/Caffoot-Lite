@@ -9228,6 +9228,26 @@ function openIpModal(ip) {
                 search.dispatchEvent(new Event('input',{bubbles:true}));
             }
         }
+        function prepareNewDeviceServices(device) {
+            // Only trim the outgoing copy. Changing back before saving restores the Server draft.
+            const sources = [device, device.typeDetails];
+            if (device.type !== 'Server - Physical' || device.isVirtual) {
+                for (const source of sources) {
+                    delete source.hypervisorProduct;
+                    delete source.hypervisorVersion;
+                }
+            }
+            if (deviceTypeDetailGroups[device.type.trim().toLowerCase()] === 'server') return;
+            const services = new Set([...legacyServerServiceFieldKeys, ...builtInServerServiceSuggestions.map(item => item.key),
+                ...getConfiguredServerServiceCatalogueEntries().map(item => item.key)]);
+            for (const source of sources) {
+                for (const key of Object.keys(source)) {
+                    if (typeof source[key] === 'boolean' && (services.has(key) || /^(serverService_|customServerFunction_)/.test(key))) {
+                        delete source[key];
+                    }
+                }
+            }
+        }
         function preserveLegacyDeviceSoftwareFlags(target,values) {
             // Retain the original storage location, including explicit removals.
             // Unknown metadata and simultaneous pre-existing typeDetails keys are untouched.
@@ -13914,6 +13934,7 @@ function openIpModal(ip) {
                 if(dhcpSubnetId)newDevice.dhcpSubnetId=dhcpSubnetId;
                 if(rackShelfAccessoryId)newDevice.rackShelfAccessoryId=rackShelfAccessoryId;
                 preserveLegacyDeviceSoftwareFlags(newDevice,typeDetails);
+                prepareNewDeviceServices(newDevice);
                 appState.devices.push(newDevice);
                 try { if (!advancedNetworking) { setDevicePrimaryIp(newDevice, primaryIp); syncDeviceIpamRecord(newDevice); } } catch (error) { appState = JSON.parse(beforeDeviceSave); return showToast('Device/IPAM creation cancelled: ' + error.message, 'error'); }
             }

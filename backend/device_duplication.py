@@ -6,7 +6,7 @@ import time
 import uuid
 
 from .advanced_inventory_storage import active_records
-from .device_types import POWER_INPUT_TYPES, POE_TYPES, PROFILES, PORT_GROUP_TYPES
+from .device_types import LEGACY_SERVICES, POWER_INPUT_TYPES, POE_TYPES, PROFILES, PORT_GROUP_TYPES, TYPE_GROUPS
 from .device_placement import placement_options
 from .device_hardware import (inactive_hardware_fields, power_inputs, hardware_count, PROFILE_COUNTS,
                               OTHER_COUNTS, validate_storage_ports)
@@ -443,29 +443,3 @@ DETAIL_PROFILES = {'network': ['networkCard', 'networkConnection'],
              'scannerAdf',
              'scannerDuplex'],
  'pdu': ['pduType', 'pduCurrentRating', 'pduOutletCount']}
-TYPE_GROUPS = {'switch': 'switch',
- 'router': 'router',
- 'firewall': 'network',
- 'print servers': 'network',
- 'printer': 'printer',
- 'scanner': 'scanner',
- 'desktop': 'computer',
- 'laptop': 'computer',
- 'tablet': 'computer',
- 'server': 'server',
- 'server - virtual': 'server',
- 'server - physical': 'server',
- 'physical server': 'server',
- 'virtual server': 'server',
- 'pdu': 'pdu',
- 'nas': 'nas',
- 'phone system': 'phone',
- 'ups': 'ups',
- 'tape drive': 'tape',
- 'access point': 'ap',
- 'ap': 'ap',
- 'print server': 'network',
- 'wireless access point': 'ap',
- 'wireless lan controller': 'network',
- 'layer 3 switch': 'network'}
-LEGACY_SERVICES = frozenset(['SwanServer', 'SQLServer', 'TMSServer', 'printserver', 'keriserver', 'ActiveDirectory', 'AntivirusSoftware', 'DNS', 'DHCP', 'ExchangeServer', 'BackupSoftware', 'PlanetDB', 'SystemsDatabaseBackEndTables', 'PDASystem'])

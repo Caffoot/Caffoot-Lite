@@ -2,6 +2,79 @@
 const assert=require('node:assert/strict');
 const {run,state,persisted}=require('../fixtures/browser-session.cjs');
 const {layoutSuite,checkControlAppearance}=require('../fixtures/ui-layout.cjs');
+async function checkNewDeviceServices({page,context,address}){
+  const session=await (await context.request.get(address+'/api/session')).json();
+  const custom='customServerFunction_local';
+  const response=await context.request.post(address+'/api/inventory/settings/save',{
+    headers:{Origin:address,'X-CSRF-Token':session.csrf_token},
+    data:{key:'serverFunctions',expected:(await state(page)).settings.serverFunctions??null,
+      value:[{key:custom,label:'Fictional Local Service'}]}
+  });
+  assert.equal(response.status(),200,await response.text());
+  await page.reload();
+  await page.locator('#app[aria-busy=false]').waitFor();
+  await page.evaluate(()=>{activeDeviceDetailsTab='inventory';switchTab('devices');});
+  const type=page.locator('#dev-type');
+  const stageServer=async source=>{
+    await page.evaluate(id=>id?duplicateDevice(id):openDeviceModal(null),source);
+    await type.selectOption('Server - Physical');
+    await page.locator('#device-hosting-enabled').check();
+    await page.locator('#host-platform-select').selectOption('Proxmox VE');
+    await page.locator('#device-form-tab-software').click();
+    for(const key of ['serverService_Mail',custom]){
+      const role=page.locator('#server-services-fields [data-device-detail-field="'+key+'"]');
+      await role.locator('xpath=ancestor::label').click();
+      assert.ok(await role.isChecked());
+    }
+    await page.locator('#device-form-tab-general').click();
+  };
+  const save=async name=>{
+    await page.locator('#dev-name').fill(name);
+    if(await page.locator('#dev-location').isVisible())await page.locator('#dev-location').selectOption('Office');
+    await page.locator('button[form="device-editor-form"][type=submit]').click();
+    const saved=await persisted(page,s=>s.devices.some(device=>device.name===name),name);
+    await page.locator('#device-editor-form').waitFor({state:'hidden'});
+    return saved.devices.find(device=>device.name===name);
+  };
+  const keys=['serverService_Hypervisor','serverService_Mail',custom];
+  let source;
+  for(const name of ['New Switch','Copied Switch','Virtual Firewall']){
+    await stageServer(name==='Copied Switch'?source:null);
+    if(name==='Virtual Firewall'){
+      await page.locator('#dev-deployment').selectOption('virtual');
+      await page.locator('#dev-vm-purpose').selectOption('Firewall');
+      await page.locator('#dev-status').selectOption('Powered On');
+      await page.locator('#dev-virtual-host').selectOption('visual-device-0');
+    }else{
+      await type.selectOption('Switch');
+    }
+    assert.ok(await page.locator('#device-hosting-enabled').isHidden());
+    const record=await save(name);
+    for(const key of [...keys,'hypervisorProduct','hypervisorVersion']){
+      assert.ok(!Object.hasOwn(record.typeDetails,key)&&!Object.hasOwn(record,key),name+' retained '+key);
+    }
+    if(name==='New Switch')source=record.id;
+    if(name==='Virtual Firewall')assert.equal(record.virtualHostId,'visual-device-0');
+  }
+  await stageServer(null);
+  await type.selectOption('Tablet');
+  await type.selectOption('Server - Physical');
+  const server=await save('Restored Server');
+  assert.equal(server.typeDetails.hypervisorProduct,'Proxmox VE');
+  for(const key of keys)assert.equal(server.typeDetails[key],true);
+  await page.reload();
+  await page.locator('#app[aria-busy=false]').waitFor();
+  await page.evaluate(()=>{activeDeviceDetailsTab='overview';deviceIntelligenceTab='software';switchTab('devices');});
+  const chart=page.locator('[data-kind="service"][data-value="serverService_Hypervisor"]');
+  assert.match(await chart.getAttribute('aria-label'),/View 2 devices for Hypervisor/);
+  await chart.click();
+  await page.locator('#inventory-view-selector').waitFor();
+  assert.deepEqual((await page.locator('button.device-name').allTextContents()).sort(),['Hypervisor-01','Restored Server']);
+  await page.evaluate(id=>openDeviceModal(id),source);
+  assert.ok(await type.isDisabled());
+  await page.evaluate(()=>closeModal(true));
+}
+
 async function checkDuplication({page,context,address}){
   const session=await(await context.request.get(address+'/api/session')).json();
   const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
@@ -100,8 +173,8 @@ async function checkDuplication({page,context,address}){
   layout.finish();
   console.log('Batch duplication chooser, single-copy preservation, number/rows/errors/review, drafts, confirmation, atomic persistence, CSRF/duplicate JSON and six layout combinations passed.');
 }
-if(require.main===module)run(checkDuplication).then(()=>run(checkVmAndRetry)).then(()=>run(checkUnavailableDuplicationSource)).then(()=>run(checkSharedInterfaces)).then(()=>run(checkStaleNetworkDrafts)).then(()=>run(checkIndependentDuplicationAddresses)).then(()=>run(checkPendingRackAndAddressChoices)).then(()=>run(checkSimpleDuplicationAddresses)).catch(error=>{console.error(error);process.exitCode=1});
-module.exports={checkDuplication};
+if(require.main===module)run(checkNewDeviceServices).then(()=>run(checkDuplication)).then(()=>run(checkVmAndRetry)).then(()=>run(checkUnavailableDuplicationSource)).then(()=>run(checkSharedInterfaces)).then(()=>run(checkStaleNetworkDrafts)).then(()=>run(checkIndependentDuplicationAddresses)).then(()=>run(checkPendingRackAndAddressChoices)).then(()=>run(checkSimpleDuplicationAddresses)).catch(error=>{console.error(error);process.exitCode=1});
+module.exports={checkDuplication,checkNewDeviceServices};
 
 async function checkVmAndRetry({page,context,address}){
   const session=await(await context.request.get(address+'/api/session')).json(),headers={Origin:address,'X-CSRF-Token':session.csrf_token};

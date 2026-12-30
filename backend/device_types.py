@@ -18,6 +18,35 @@ POE_TYPES = set(HARDWARE_POLICY['poeTypes']) | {
 PORT_GROUP_TYPES = POE_TYPES | {key for key, profile in PROFILES.items() if profile.get('portGroups')}
 
 
+# Creation and duplication use the same equipment groups and historical service names.
+TYPE_GROUPS = {'switch': 'switch',
+ 'router': 'router',
+ 'firewall': 'network',
+ 'print servers': 'network',
+ 'printer': 'printer',
+ 'scanner': 'scanner',
+ 'desktop': 'computer',
+ 'laptop': 'computer',
+ 'tablet': 'computer',
+ 'server': 'server',
+ 'server - virtual': 'server',
+ 'server - physical': 'server',
+ 'physical server': 'server',
+ 'virtual server': 'server',
+ 'pdu': 'pdu',
+ 'nas': 'nas',
+ 'phone system': 'phone',
+ 'ups': 'ups',
+ 'tape drive': 'tape',
+ 'access point': 'ap',
+ 'ap': 'ap',
+ 'print server': 'network',
+ 'wireless access point': 'ap',
+ 'wireless lan controller': 'network',
+ 'layer 3 switch': 'network'}
+LEGACY_SERVICES = frozenset(['SwanServer', 'SQLServer', 'TMSServer', 'printserver', 'keriserver', 'ActiveDirectory', 'AntivirusSoftware', 'DNS', 'DHCP', 'ExchangeServer', 'BackupSoftware', 'PlanetDB', 'SystemsDatabaseBackEndTables', 'PDASystem'])
+
+
 def display_type(name):
     if name in TYPE_LABELS:
         return TYPE_LABELS[name]

@@ -16,7 +16,8 @@ from .device_rack_fields import directly_mounted, prepare_device_rack_fields, ra
 from .device_placement import validate_new_device_placement
 from .dhcp_claims import require_address_review, pool_networks, expected_status, STATIC_CONFIRMATION, RESERVATION
 from .device_storage import validate_device_storage
-from .device_types import POE_TYPES
+from .device_types import LEGACY_SERVICES, POE_TYPES, TYPE_GROUPS
+from .ticket_software import SERVICES
 from .connection_points import check_equipment
 from .infrastructure import save_connections
 from .device_hardware import preserve_hardware_history, validate_device_hardware
@@ -255,6 +256,25 @@ def _persist_related_guests(connection, updates):
                         "label": str(record["name"])[:100], **audit_subject("Device", record["id"], record["name"]), "fields": sorted(changed)[:16],
                         **safe_device_differences(previous, record)})
     return changes
+
+
+def validate_new_device_services(record, state):
+    """Check a new Device against its final type without changing older inventory."""
+    kind = record.get('type') or ''
+    details = record.get('typeDetails')
+    sources = (record, details) if isinstance(details, dict) else (record,)
+    if kind != 'Server - Physical' or _is_vm(record):
+        if any(source.get(key) for source in sources for key in ('hypervisorProduct', 'hypervisorVersion')):
+            raise ValueError('Only a physical Server can record a hosting product or version.')
+    if TYPE_GROUPS.get(kind.strip().lower()) == 'server':
+        return
+    services = SERVICES.keys() | LEGACY_SERVICES
+    services.update(entry['key'] for entry in state.get('serverFunctions') or []
+                    if isinstance(entry, dict) and isinstance(entry.get('key'), str))
+    for source in sources:
+        if any(value is True and (key in services or key.startswith(('serverService_', 'customServerFunction_')))
+               for key, value in source.items()):
+            raise ValueError('Only a Server can record Server Services.')
 
 
 def validate_device_catalogue_selections(record, previous, state):
@@ -563,6 +583,7 @@ def create_device_in_transaction(connection, account_id, record, *, address_revi
             connection, account_id, "Racks", edit=True):
         raise PermissionError("Racks edit permission required")
     validate_device_catalogue_selections(record, {}, candidate)
+    validate_new_device_services(record, candidate)
     validate_device_location(record, {}, candidate)
     if any(device.get("id") == record["id"] for device in candidate["devices"]):
         raise ValueError("Device identifier already exists")

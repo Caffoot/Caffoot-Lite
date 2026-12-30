@@ -13,6 +13,12 @@
   // Display label only; stock category IDs and all stock transactions remain unchanged.
   const displayStockType=name=>window.caffootPublicDeviceTypeName?.(name) ?? (name==='Server - Physical'?'Server':name==='Server - Virtual'?'Virtual Machine':name);
   const stockForms = '#stock-receipt-form,#stock-readiness-form,#stock-issue-form,#stock-return-form,#stock-writeoff-form,#stock-preparation-form,#stock-reissue-form,#stock-correction-form';
+  function placeStockFeedback(message,control){
+    // Keep the message in the same grid cell. Grouped checks share one message after the last label.
+    const field=control.closest('.record-form-field');
+    if(field)field.append(message);
+    else (control.closest('label')||control).after(message);
+  }
   function showStockFormFeedback(form,failure,nativeField=null){
     if(!form.isConnected)return;
     form.clearLocalFieldFeedback?.();
@@ -68,10 +74,7 @@
       feedback.id='stock-field-error';
       feedback.className='stock-field-error';
       feedback.setAttribute('role','alert');
-      const tail=targets.at(-1);
-      const dateField=tail.classList.contains('caffoot-uk-date-text')&&tail.closest('.record-form-field');
-      if(dateField)dateField.append(feedback);
-      else (tail.closest('.record-form-field,label')||tail).after(feedback);
+      placeStockFeedback(feedback,targets.at(-1));
       existingFeedback.textContent='';
       releases=targets.map(control=>associateValidationError(control,feedback));
     }else feedback.tabIndex=-1;
@@ -649,7 +652,7 @@
   }
   function showStockLocalErrors(form,errors){
     showIndependentFieldErrors(form,errors,{id:'stock-field-error',className:'stock-field-error',
-      place:(hint,field,target)=>(target.closest('.record-form-field,label')||target).after(hint)});
+      place:(hint,field,target)=>placeStockFeedback(hint,target)});
   }
   document.addEventListener('invalid',event=>{
     const field=event.target,form=field.form;
