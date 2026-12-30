@@ -17,7 +17,11 @@ An individual entry always has quantity one. Optional serial numbers and tags ar
 
 Tracking mode becomes fixed when movements or linked custody exist. Non-Device individual units also prevent changing an unused item to quantity tracking. Category is protected once units or entries exist. Updating stock specifications does not rewrite Device identity or configuration.
 
-## Shared Computer Specifications
+<a id="shared-computer-specifications"></a>
+
+## Computer Specifications (Optional)
+
+The [receipt form](../../interface/stock-intake.js) uses this heading for values common to every computer in the stock item. The [receipt example](../how-tos/features-and-instructions/v2.3.4/IT-Assets-Stock-Intake.md#record-the-first-receipt) shows where to enter them.
 
 `stock_specifications` in [stock_intake.py](../../backend/stock_intake.py) accepts optional `processor`, paired positive `memory`/`memoryUnit` (MB, GB, TB), paired positive `storage`/`storageUnit` (GB, TB, PB), and stock-only `storageMedium`. These fields apply to Desktop, Laptop and physical Server stock. Other categories require an empty shared-specification object. Unknown/duplicate keys and incomplete pairs are rejected.
 

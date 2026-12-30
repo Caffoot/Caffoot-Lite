@@ -249,7 +249,7 @@ Check **Topology → Power → Outlet Detail**. Two supplies with blank referenc
 
 *Use a different input for each supply and match the outlet number on the UPS.*
 
-![Office UPS with outlet 2 selected and the name and input of the receiving switch below the drawing](screenshots/connected-ups-outlet.png)
+![Office UPS with outlet 2 selected and the name and input of the receiving switch below the drawing](screenshots/office-ups-second-outlet.png)
 
 *To check the other end, select an outlet on the UPS drawing. Outlet 2 supplies the first power input on Office Switch.*
 
@@ -459,7 +459,7 @@ For a switch, compare the [model specifications](#check-model-specifications-off
 
 With **Devices Edit**, choose **Edit Device → Hardware** and click a numbered socket to edit just that port. To select ports without opening the editor, choose **Select Multiple** or focus a socket and press Space. Use the arrow keys, Home or End to move. Hold Shift to extend a network selection, or use Ctrl or Command to pick separate ports. On a phone, scroll the drawing sideways and tap the ports. Selecting a socket does not connect a cable or change a power feed. Verify physical labels on the equipment before relying on the numbering.
 
-![Five numbered RJ45 sockets on a USW-Flex-Mini, the 1 Gb/s summary and the port selection controls on Hardware](screenshots/five-desk-ports.png)
+![Five numbered RJ45 sockets on a USW-Flex-Mini, the 1 Gb/s summary and the port selection controls on Hardware](screenshots/five-port-desk-switch.png)
 
 *This USW-Flex-Mini has **Placement** set to **On A Desk**. Check the five sockets against the port summary before selecting one.*
 
@@ -488,7 +488,7 @@ If you propose a different connector for a port with a documented type, **Review
 
 *In this example, someone has selected SFP for port 2 on the five-port switch. Choose **Cancel** if the label confirms RJ45.*
 
-![Port 2 selected in a generic schematic with one SFP and four RJ45 sockets and a warning that physical order is unverified](screenshots/switch-schematic-draft.png)
+![Port 2 selected in a generic schematic with one SFP and four RJ45 sockets and a warning that physical order is unverified](screenshots/schematic-port-two.png)
 
 *After **Use Schematic**, the draft shows SFP on port 2 and RJ45 on the other four ports. The USW-Flex-Mini has five RJ45 ports. Discard this example change before saving.*
 
@@ -516,13 +516,13 @@ You cannot assign an incompatible interface or change a linked connector directl
 
 #### Resolve Conflicting Specifications
 
-If a previously linked interface already disagrees with its port, open **Hardware** and select **Use Port Specification** beside that interface. Compare both sets of values. Choose **Cancel** to keep the existing details or **Use Port Specification** to take the port’s values. Select **Save Device** and reopen **Hardware** to check the previous interface values.
+If a linked interface disagrees with its port, open **Hardware → Named Interfaces (Optional)** and select **Use Port Specification** beside the interface. Compare both sets of values. Choose **Cancel** to keep the existing details or **Use Port Specification** to take the port’s values. Select **Save Device** and reopen **Hardware** to check the previous interface values.
 
-![Use Port Specification compares a recorded SFP interface at 100 Mb/s with port 9 at RJ45 and 1 Gb/s.](screenshots/review-linked-interface.png)
+![Use Port Specification compares a recorded SFP interface at 100 Mb/s with port 9 at RJ45 and 1 Gb/s.](screenshots/compare-linked-port.png)
 
 *This review is available for an existing link with conflicting values.*
 
-![Reopened Hardware shows Internet 9 at RJ45 and 1 Gb/s with the previous SFP and 100 Mb/s values underneath.](screenshots/linked-interface-history.png)
+![Reopened Hardware shows Internet 9 at RJ45 and 1 Gb/s with the previous SFP and 100 Mb/s values underneath.](screenshots/saved-interface-values.png)
 
 *The Internet interface stays linked to port 9.*
 
@@ -532,7 +532,7 @@ If a previously linked interface already disagrees with its port, open **Hardwar
 
 On a Switch, Layer 3 Switch, Router or Firewall, start with **Number Of Ports**. Hardware groups matching ports into short summaries. For example, changing the last four connectors on a 48-port RJ45 switch to SFP gives you 44 RJ45 and four SFP ports if the other settings match. You do not need to add a group for each port or VLAN. Opening the editor saves nothing.
 
-![Hardware with ports 45–48 selected and separate summaries for 44 RJ45 and four SFP ports](screenshots/switch-connector-counts.png)
+![Hardware with ports 45–48 selected and separate summaries for 44 RJ45 and four SFP ports](screenshots/switch-forty-eight-ports.png)
 
 *The connector counts follow the selected ports. Neither speed is known.*
 
@@ -784,9 +784,9 @@ Review the new record's placement, host and other copied details. Choose **Save 
 
 If any row fails, nothing in the batch is saved. Your entries stay in the form. Correct the error and review the rows again. If a historical specification cannot be used for a new Device, correct it in the original Device editor before copying.
 
-![The duplicate device editor with individual rows for the copies.](screenshots/duplicate-device-rows.png)
+![Duplicate Multiple Devices with Ethernet under Connection Method and separate entries for two switches.](screenshots/multiple-switch-drafts.png)
 
-*Check the shared specifications first. Enter each copy’s name, serial number if known and location. Expand its details to check placement.*
+*Check **Shared Specifications** first. Here, **Connection Method** is Ethernet for both copies. Enter each name, serial number if known and location where offered. Expand the details to check placement.*
 
 **Cancel**, the close icon and Escape use the existing changed-draft confirmation. They create nothing.
 
@@ -811,7 +811,7 @@ If the source changes or is deleted while you are reviewing **Multiple Devices**
 2. Choose **Reload Source** to retrieve the current source. If the source is no longer available, choose **Cancel**. Confirm discarding unsaved changes if prompted.
 3. When the rows return, check **Shared Specifications** and your retained entries. If **Network Inputs Need Review** appears, re-enter any applicable details in that row. Choose **Review Devices**, then **Create Devices** only when everything is correct.
 
-![The confirmation step for creating several copies of a device.](screenshots/review-device-copies.png)
+![The confirmation lists two new switches in Office with the recorded Ethernet connection method.](screenshots/confirm-switch-copies.png)
 
 *Check all proposed records before choosing Create Devices.*
 
@@ -920,9 +920,9 @@ A **Handheld** scanner keeps Location and hides Placement and document questions
 
 For any Scanner or Printer, open **Hardware**. Choose **Scanner Connection Method** or **Printer Connection Method** for a direct connection to a computer or cradle. Choose USB, Bluetooth, Wi-Fi (including Wi-Fi Direct) or Other, or leave **Not Recorded**. Record a separate LAN or wireless network connection only if one exists. Direct connection choices do not allocate an IP address.
 
-![Printer Connection Method set to Wi-Fi with the separate Connection Method blank.](screenshots/form-printer-direct.png)
+![Printer Connection Method set to Wi-Fi with Adapter Details (Optional) collapsed.](screenshots/printer-direct-wifi.png)
 
-*Use this combination for a printer used over Wi-Fi Direct only.*
+*For Wi-Fi Direct alone, choose **Wi-Fi** under **Printer Connection Method**. Leave **Adapter Details (Optional)** unchanged.*
 
 #### Choose A Power Input
 
@@ -935,9 +935,9 @@ Use positive whole numbers for known counts. An empty NAS or Drive Array can hav
 - For an **NVR**, record camera channels and hard drives separately. For example, a recorder with 16 channels might have eight Ethernet ports, four of which supply PoE. Use the [port and PoE fields](#record-physical-network-ports-and-poe) for those eight ports.
 - For a **Drive Array**, count the drive bays, installed drives and controllers separately. Installed drives cannot exceed known bays. Tick every applicable **Storage Connection Method** from Fibre Channel, iSCSI, SAS and Other. Use **Tab** to move between the checkboxes and **Space** to tick or clear each one. Leave them all clear if the connections are unknown. This records capabilities without creating connections.
 
-![NVR Hardware with 16 channels, two drives, 8 TB, eight ports and four PoE ports.](screenshots/form-nvr-hardware.png)
+![NVR Hardware with 16 channels, two drives, 8 TB, eight ports and four PoE ports.](screenshots/recorder-channels-and-ports.png)
 
-*Camera channels describe recording capacity. Count physical ports separately.*
+*Enter 16 under **Camera Channels** and 8 under **Number Of Ports**. Here, four of those ports supply PoE.*
 
 ![Drive Array with Fibre Channel and iSCSI selected under Storage Connection Method.](screenshots/form-drive-array.png)
 
@@ -949,11 +949,11 @@ On **Hardware**, enter **Drive Bays** for the enclosure and **Installed Drives**
 
 For **RAID Type**, choose **None**, **RAID 0**, **RAID 1**, **RAID 5**, **RAID 6**, **RAID 10**, **RAID 50**, **RAID 60**, **JBOD**, **Synology Hybrid RAID (SHR)** or **Other**. Leave **Not Recorded** selected if you do not know the layout. Only NAS offers JBOD and SHR. Record memory and storage separately. No usable capacity is calculated.
 
-![NAS Hardware with four drive bays, zero installed drives and RAID Type set to Not Recorded.](screenshots/form-nas-empty.png)
+![NAS Hardware with four drive bays, zero installed drives and RAID Type set to Not Recorded.](screenshots/nas-four-empty-bays.png)
 
 *Enter zero only when you have checked that the enclosure is empty. Leave the count blank if it is unknown.*
 
-![NAS Hardware showing RAID 60, twelve drive bays and ten installed drives.](screenshots/form-nas-raid.png)
+![NAS Hardware showing RAID 60, twelve drive bays and ten installed drives.](screenshots/nas-ten-installed.png)
 
 *Record the confirmed RAID type separately from the bay and drive counts.*
 
@@ -986,7 +986,7 @@ Both **Standalone Tape Drive** and **Tape Library** offer the same choices. For 
 
 Tick **iSCSI** if the equipment supports carrying storage traffic over IP. This leaves any existing network settings unchanged. It creates no interface, address, physical link or Ethernet port count. If the drive shares an Ethernet socket with another function, count the socket once.
 
-![Standalone Tape Drive with iSCSI selected, no storage groups and no network interface added.](screenshots/form-tape-iscsi.png)
+![Standalone Tape Drive with iSCSI selected, no storage groups and no network interface added.](screenshots/tape-iscsi-only.png)
 
 *If you only know the drive supports iSCSI, choose **Save Device** here. You can add the connector details later.*
 
@@ -1012,7 +1012,7 @@ Choose the **Location**, or **Unknown** if you need to check it. Under **Placeme
 
 On **Hardware**, record **Power Input** if you know how the device receives power.
 
-![IP Camera Hardware with PoE selected and no network connection method selected.](screenshots/form-camera-hardware.png)
+![IP Camera Hardware with PoE selected under Power Input and Adapter Details (Optional) collapsed.](screenshots/camera-poe-input.png)
 
 *This camera receives PoE. Choosing a power input does not create a power connection or allocate an address.*
 
@@ -1032,7 +1032,7 @@ For a phone, choose **General → Device Identity → IP Phone Type**. **Not Rec
 
 For either type, **Power Input** is optional. Choose **PoE**, **PoE+**, **PoE++**, **Passive PoE**, **DC Adapter**, **AC Mains** or **Other**. IP Phones also offer **Battery**. To find Battery with the keyboard, focus the Power Input selector, press Enter, type *Battery* and press Enter again.
 
-![IP Phone Hardware showing Battery in the Power Input selector.](screenshots/form-phone-power.png)
+![IP Phone Hardware showing Battery in the Power Input selector.](screenshots/mobile-ip-phone-battery.png)
 
 *Leave the selector blank if the power source is unknown. A new type has no assumed replacement lifespan.*
 
@@ -1110,7 +1110,7 @@ On **General**, choose a built-in manufacturer and the exact model. Under **Sugg
 
 Check the installed firmware if it affects the power supply. For example, on a US TP-Link EAP773 V1, compare the firmware version with the one shown in **Model Specifications** before choosing a Power over Ethernet (PoE) supply. Leave any optional value you cannot confirm blank.
 
-![Model Specifications for a rack-mounted USW-24-POE showing 24 RJ45 and two SFP ports, 16 PoE ports and a 95 W budget](screenshots/switch-rack-model-specifications.png)
+![Model Specifications for a rack-mounted USW-24-POE showing 24 RJ45 and two SFP ports, 16 PoE ports and a 95 W budget](screenshots/rack-switch-model-ports.png)
 
 *Check the model label first. On this 1U USW-24-POE, ports 1–24 take RJ45 connectors and ports 25 and 26 take SFP modules. Ports 1–16 support PoE+.*
 
@@ -1132,10 +1132,10 @@ On **Hardware**, record what you can confirm on the equipment. These are specifi
 ### Record UPS Ratings And Outlets
 
 1. Enter the VA and W ratings separately. Both can include decimals.
-2. Enter **UPS Power Outlets** as a positive whole number. Leave it blank if you have not counted them.
-3. Check **UPS Serial Port** and **UPS USB Port**. Each starts at **Not Recorded**. Choose **Yes** or **No** only if known. Existing answers stay as saved.
+2. Enter **Power Outlets** as a positive whole number. Leave it blank if you have not counted them.
+3. Check **Serial Port** and **USB Port**. Each starts at **Not Recorded**. Choose **Yes** or **No** only if known. Existing answers stay as saved.
 
-![UPS outlet error for 2.5 with Serial Port No and USB Port Not Recorded.](screenshots/form-ups-count.png)
+![UPS outlet error for 2.5 with Serial Port No and USB Port Not Recorded.](screenshots/ups-outlet-validation.png)
 
 *Correct the highlighted count or leave it blank. Choose **No** for a known absence or **Not Recorded** if you are unsure.*
 
@@ -1223,6 +1223,8 @@ On wide desktop windows, **Operating System / Platform**, **Installed Software**
 *The category narrows the choices. Review the software installed on this device before saving.*
 
 Choose the services this Server actually provides. For example, tick **Mail Server** if it handles mail. Recording Exchange does not tick that box. You can record several roles or leave them all blank. A VM with the Server purpose has 25 built-in service choices. A physical Server has 24 here and its Hypervisor setting on **General**. Your own catalogue can change the choices you see.
+
+When adding a Device or using **Single Device** to make a copy, check the final **Device Type** before saving. For example, if you change a Server to a Switch, the Switch gets none of the Server services or hosting details. If you change back to Server before saving, review the choices you made earlier. A virtual machine with the Server purpose can still have services. Only a physical Server can host virtual machines.
 
 On a Linux Server, tick **Docker Engine** if it is installed to see applicable container software. **Scrypted** can appear on physical and virtual Linux Servers. **Frigate** is suggested on physical Linux Servers only. Ticking **Container Host** alone leaves the software suggestions unchanged. Caffoot Lite does not scan the network or install packages.
 

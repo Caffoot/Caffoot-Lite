@@ -31,7 +31,7 @@ Sam needs **Devices Edit**, **IT Assets Edit** and **Suppliers Edit**, with conf
 
 ## 2. Receive The Physical Delivery
 
-1. On the fictional **03/11/2026**, Sam opens **IT → IT Assets → Receive Stock → New Stock Entry**. Choose **Laptop**, **Quantity-Based Stock**, a clear **Model / Description**, Manufacturer and known shared computer specifications. Use **Aster** as Manufacturer and **Travel 14** as Model / Description for both laptops.
+1. On the fictional **03/11/2026**, Sam opens **IT → IT Assets → Receive Stock → New Stock Entry**. Choose **Laptop**, **Quantity-Based Stock**, a clear **Model / Description**, Manufacturer and any details common to both laptops under **Computer Specifications (Optional)**. Use **Aster** as Manufacturer and **Travel 14** as Model / Description for both laptops.
 2. Enter **Quantity Received: 2**, **Date Received: 03/11/2026** and explicitly select Northlight in **Supplier (Optional)**. Typing a matching name alone does not link to the Supplier record. Add a factual Receipt Note if useful.
 3. After checking the actual delivery and condition, tick both receipt checks and set **Checked & Ready To Issue: 2**. Choose **Record Receipt**, then inspect the new Receipt History entry. If checks were incomplete, record zero or the genuinely checked part and finish checks later.
 4. Record the two mice (**Aster**, **Optical Mouse**) as a separate quantity-based **Mouse** item, using the same genuine delivery date and Supplier. After checking both, record two Ready. Do not mix their specifications with the laptops or receive the same delivery twice.
@@ -42,7 +42,7 @@ The laptop stock now has two Physically Held and two Ready units; the separate m
 
 *Choose the type and tracking method before entering receipt details.*
 
-![Receipt and condition checks above the optional shared computer specifications.](screenshots/new-stock-receipt.png)
+![Two laptops checked and ready to issue above Computer Specifications (Optional).](screenshots/laptop-receipt-checks.png)
 
 *Record only specifications that apply to all the computers in this stock item. Complete the checks before marking units ready.*
 

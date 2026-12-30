@@ -82,7 +82,7 @@ Sam can pick up the ticket even if [the email alert](#who-gets-an-email) never a
 3. Select **SD-0001** or **Open Details**. Check the problem and laptop on **Overview**.
 4. Select **Assign Ticket**. To take the ticket yourself, choose your own account in **Assign To** and confirm with **Assign Ticket**. **Cancel** leaves the assignment unchanged.
 
-![Assign Ticket with a technician selected for the laptop display fault.](screenshots/assign-service-desk-ticket.png)
+![Assign Ticket with a technician selected for the laptop display fault.](screenshots/assign-laptop-ticket.png)
 
 *Check the selected account before assigning the ticket.*
 
@@ -98,7 +98,7 @@ Sam checks the external display connection. Only Alex has seen the flicker so fa
 2. Tick **Make Update Visible To Employee** so Alex can read it. Any files you attach have the same visibility as the message.
 3. Select the orange **Save & Close Window** button. Find the ticket under **In Progress** and check the saved message in **Updates**.
 
-![An IT question about the external display cable with Make Update Visible To Employee selected.](screenshots/share-laptop-update.png)
+![An IT question about the external display cable with Make Update Visible To Employee selected.](screenshots/employee-visible-laptop-update.png)
 
 *Check the message and its visibility before choosing Save & Close Window.*
 
@@ -135,7 +135,7 @@ Sam finds a faulty display cable and replaces it. Alex wakes the laptop three ti
 3. Sam enters *Replaced the faulty display cable and checked three wake cycles with Alex. No flicker returned.* You can’t leave the note blank.
 4. Confirm with **Close Ticket**. To leave the ticket open, select **Cancel** instead.
 
-![Close Ticket with the cable replacement and three successful wake cycles in Resolution Note.](screenshots/close-service-desk-ticket.png)
+![Close Ticket with the cable replacement and three successful wake cycles in Resolution Note.](screenshots/laptop-ticket-resolution.png)
 
 *Alex can read the note after the technician confirms closure.*
 

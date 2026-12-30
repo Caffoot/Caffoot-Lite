@@ -216,7 +216,7 @@ For reporting periods, how work is credited and examples of the reports, see [Re
 
 Up to 10 MB is allowed per file and 100 MB retained per ticket. If two technicians upload at the same time and their combined files would exceed the limit, only the first update that fits is saved. The rejected technician can retry after reducing the selection or after an authorised removal. [Technician instructions](Service-Desk-Tickets.md#add-a-note-share-an-update-or-manage-files)
 
-![Ticket History for the display request.](screenshots/service-desk-ticket-history.png)
+![Ticket History for the display request.](screenshots/technician-history.png)
 
 *Check the event, author and date against the ticket number.*
 

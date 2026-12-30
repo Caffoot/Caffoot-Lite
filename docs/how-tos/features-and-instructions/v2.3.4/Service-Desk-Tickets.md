@@ -88,7 +88,7 @@ A physical return, reassignment, write-off or reissue ends the previous employee
 4. Use **Sort By** to choose the newest or oldest update first, or the highest ticket number first. Use **Previous** and **Next** when there are multiple pages. If the table is wider than your screen, scroll it sideways to reach **Actions**.
 5. Select a ticket number or **Open**. **Overview** shows the reported problem, equipment, status, category, priority and technician. It also shows the affected software if recorded, the reason for an On Hold ticket and the resolution note for a Closed ticket. **Updates** shows the conversation and permitted files. **History** shows the people and dates behind the employee-visible changes. Select **Close Window** to return to the list.
 
-![An employee’s ticket Overview with the linked equipment and original problem.](screenshots/my-ticket-overview.png)
+![An employee’s Overview showing morgan once under Created By, the linked Reception-PC and the display fault.](screenshots/personal-ticket-details.png)
 
 *Use Overview to check the request. Open Updates to read and reply to messages.*
 
@@ -217,7 +217,7 @@ Authorised technicians use **IT → Service Desk** with effective **Service Desk
 
 For example, two new requests from employees give an authorised technician two unread items. An attachment on either request adds no extra item. Open **Updates** on each ticket to read it.
 
-![The IT Updates tab with the ticket summary and the conversation controls.](screenshots/service-desk-ticket-updates.png)
+![IT Updates with the priority and status above the original request and the update form.](screenshots/technician-updates.png)
 
 *Check the context and the employee visibility option before saving an update.*
 
@@ -235,7 +235,7 @@ For an IT Asset ticket, the ticket heading combines its name and recorded catego
 
 In **Updates**, the original request shows its creator and each reply or note shows its own author. Current profile photographs appear only in ticket views you can already access. A former Staff Member is shown by name and initials. This does not make internal IT notes or attachments visible to employees.
 
-![Ticket Updates with the question and the employee’s reply about the display.](screenshots/ticket-conversation.png)
+![Ticket Updates with the question and the employee’s reply about the display.](screenshots/laptop-ticket-replies.png)
 
 *Use the displayed names and times to follow the conversation.*
 
@@ -298,7 +298,7 @@ If a colleague changes the ticket while a technician action is open, the applica
 
 *The owner account recorded this request on behalf of a colleague. Its audience remains restricted to the person receiving support and authorised Service Desk users.*
 
-![Ticket History for the display request.](screenshots/service-desk-ticket-history.png)
+![Ticket History for the display request.](screenshots/technician-history.png)
 
 *Check the event, author and date against the ticket number.*
 
@@ -323,7 +323,7 @@ Select **Cancel** to return to details before submitting. If you cannot assign t
 - **No other authorised technician is available.** The list loaded, but there is no eligible alternative. You cannot confirm a change. Ask an administrator to check the technician’s active account, MFA and equipment access.
 - **A missing reason or resolution note** means you need to complete the required field.
 
-![The IT confirmation for reopening a closed ticket.](screenshots/reopen-service-desk-ticket.png)
+![The IT confirmation for reopening a closed ticket.](screenshots/laptop-ticket-reopen.png)
 
 *Check the number and subject before confirming. Choose Cancel to leave the ticket closed.*
 
@@ -341,9 +341,9 @@ If a save is rejected, read the message beside the affected field and correct th
 
 Files must be genuine PNG, JPEG, PDF, TXT, DOCX or XLSX. Each file may be up to **10 MB**, with **100 MB retained across the ticket**. If a file is rejected, check its actual format and size. If the total is full, remove a file you are authorised to remove, or send the update without attachments. If a download fails, the file may have been removed or your access may have changed.
 
-![The Updates tab showing feedback for an empty update.](screenshots/ticket-update-feedback.png)
+![The empty Update field with a message asking for text and Make Update Visible To Employee selected.](screenshots/missing-ticket-update.png)
 
-*Enter the message before using Save & Close Window.*
+*Enter the update. Once the entry is valid, **Close Window** changes to **Save & Close Window**.*
 
 ## Find A Ticket From Equipment
 
