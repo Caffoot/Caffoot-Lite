@@ -91,6 +91,26 @@ def ordered_models():
                                if row['status'] == 'Verified' and row.get('g')}
 
 
+def original_model(record, settings):
+    """Match the recorded built-in identity before using any physical evidence."""
+    identity = (record.get('type'), record.get('manufacturer'), record.get('model'))
+    kind, maker, model = identity
+    if not all(isinstance(part, str) and part for part in identity):
+        raise ValueError('Choose the exact manufacturer and model.')
+    revision, models = ordered_models()
+    row = models.get((display_type(kind), maker, model))
+    prefs = settings.get('hardwareSeedPreferences', {})
+    key = json.dumps(identity, ensure_ascii=False, separators=(',', ':'))
+    for pref in (prefs.get('maker:' + maker.lower(), {}), prefs.get('model:' + key, {})):
+        if pref.get('hidden') or pref.get('label'):
+            raise ValueError('Check the original built-in model before adopting port details.')
+    if any(item.get('type') == kind and (item.get('manufacturer') or '').casefold() == maker.casefold()
+           and (item.get('model') or '').casefold() == model.casefold()
+           for item in settings.get('hardwareCatalogue', [])):
+        raise ValueError('A local model cannot establish a numbered port layout.')
+    return row, revision, identity
+
+
 def baseline(record, state, mode, total, groups):
     """Store only explicitly adopted, ordered evidence. Unknown values have no default."""
     result = {'mode': mode, 'mount': record.get('mountType'), 'runs': [], 'labels': {}}
@@ -106,21 +126,7 @@ def baseline(record, state, mode, total, groups):
         return result
     if mode != 'model':
         raise ValueError('Choose a supported port baseline.')
-    revision, models = ordered_models()
-    identity = (record.get('type'), record.get('manufacturer'), record.get('model'))
-    kind, maker, model = identity
-    if not all(isinstance(part, str) and part for part in identity):
-        raise ValueError('Choose the exact manufacturer and model.')
-    row = models.get((display_type(kind), maker, model))
-    settings = state
-    prefs = settings.get('hardwareSeedPreferences', {})
-    key = json.dumps(identity, ensure_ascii=False, separators=(',', ':'))
-    for pref in (prefs.get('maker:' + maker.lower(), {}), prefs.get('model:' + key, {})):
-        if pref.get('hidden') or pref.get('label'):
-            raise ValueError('Check the original built-in model before adopting port details.')
-    if any((item.get('type'), item.get('manufacturer'), item.get('model')) == identity
-           for item in settings.get('hardwareCatalogue', [])):
-        raise ValueError('A local model cannot establish a numbered port layout.')
+    row, revision, identity = original_model(record, state)
     if (not row or not (row.get('order') or row.get('slots'))
             or quantity(row['f'].get('portCount')) != total or sum(item[0] for item in row['g']) != total):
         raise ValueError('Check the confirmed model and its complete port count.')

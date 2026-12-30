@@ -19,7 +19,7 @@ const connections = (() => {
     const value = (root,key) => control(root,key)?.value.trim() || '';
     const error = (root,key,message) => ({field:control(root,key),message});
     const owner = point => Object.hasOwn(point,'device') ? 'd:'+point.device : Object.hasOwn(point,'accessory') ? 'r:'+point.accessory : 's:'+JSON.stringify([point.location,point.kind,point.label,point.feed]);
-    const same = (a,b) => owner(a)===owner(b) && a.kind===b.kind && a.number===b.number &&
+    const same = (a,b) => owner(a)===owner(b) && a.kind===b.kind && a.socket===b.socket && a.number===b.number &&
         a.interface===b.interface && (a.label||'').toLowerCase()===(b.label||'').toLowerCase();
     const lookup = point => point.device ? appState.devices.find(row=>row.id===point.device)
         : point.accessory ? appState.rackAccessories.find(row=>row.id===point.accessory) : null;
@@ -32,8 +32,29 @@ const connections = (() => {
         return vlan ? 'VLAN '+vlan.vlanId+' — '+vlan.name+(scope?' · '+block(vlan.parentId):'')
             : id===false?'Not A Member':'Not Recorded';
     }
+    // These are separate Ethernet connections. Never add one to a numbered range.
+    function managementInfo(row){
+        if(!row||isVirtual(row)||row.manualModel||!switches.includes(row.type))return;
+        const fact=exactDeviceModel(row.type,row.manufacturer,row.model);
+        const jack=fact?.managementSocket,total=Number(row.typeDetails?.portCount);
+        if(!jack||fact.status!=='Verified'||!total||total!==Number(fact.f.portCount)||
+            fact.g?.reduce((sum,bank)=>sum+bank[0],0)!==total)return;
+        const network=recordedNetwork(row.id);
+        const inventory=network.portInventory;
+        if(network.portGroups?.length||row.portEdits)return;
+        if(inventory){
+            const {baseline,groups,bindings,network:space}=inventory;
+            if(space.retired.length||Object.keys(space.overrides).length||Object.keys(groups).length||
+                Object.keys(bindings).length||space.allocated.reduce((sum,run)=>sum+run.length,0)!==total||
+                baseline.mode==='copper'||baseline.identity&&
+                JSON.stringify(baseline.identity)!==JSON.stringify([row.type,row.manufacturer,row.model]))return;
+        }
+        const caption=jack.face?(jack.mark||'Management')+' · '+jack.face:'Management Ethernet';
+        return {...jack,caption};
+    }
     function portName(point) {
         const row=lookup(point), type=row?.type;
+        if(point.socket==='management')return managementInfo(row)?.caption||'Management Ethernet';
         if(point.location)return point.label || 'Socket Not Recorded';
         if(point.interface)return recordedNetwork(point.device).networkInterfaces?.find(item=>item.id===point.interface)?.name || 'Not Recorded';
         if(point.label)return point.label;
@@ -43,7 +64,9 @@ const connections = (() => {
         const mapped=point.kind==='network' && inventory && Object.entries(inventory.bindings).find(([,ordinal])=>
             portPosition(inventory.network,ordinal)===point.number);
         const alias=mapped && recordedNetwork(point.device).networkInterfaces?.find(item=>item.id===mapped[0])?.name;
-        return title+(point.number?' '+point.number:' Not Recorded')+(alias?' · '+alias:'');
+        const physical=point.kind==='network'&&inventory&&point.number&&effectiveSocket(inventory,point.number,{}).label;
+        const position=title+(point.number?' '+point.number:' Not Recorded');
+        return [...new Set([position,physical,alias].filter(Boolean))].join(' · ');
     }
     function caption(point) {
         const row=lookup(point);
@@ -271,13 +294,18 @@ const connections = (() => {
     function available(point,data) {
         return occupied(point,data)<(point.accessory&&point.kind==='network'?2:1);
     }
-    function numbered(key,label,total,data,base,optional=false) {
+    function numbered(key,label,total,data,base,optional=false,jack=null) {
         const empty=option('',optional?'Not Recorded':'Select '+label);
-        if(total>256)return input(key,label+(optional?' (Optional)':''),'','type="number" min="1" max="'+total+'"');
+        const free=jack&&available({...base,socket:'management'},data);
+        const extra=jack?'<option value="management"'+(free?'':' disabled')+'>'+html(jack.caption)+(free?'':' · Connected')+'</option>':'';
+        if(total>256){
+            const field=input(key,label+(optional?' (Optional)':''),'','type="number" min="1" max="'+total+'"');
+            return jack?select('connector','Connector',option('','Numbered Port')+extra)+field:field;
+        }
         return select(key,label,empty+Array.from({length:total},(_,i)=>{
             const point={...base,number:i+1};
             return available(point,data)?option(i+1,portName(point)):'';
-        }).join(''));
+        }).join('')+extra);
     }
     const devicePoint = row => ({device:row.id});
     const rackPoint = row => ({accessory:row.id});
@@ -288,7 +316,7 @@ const connections = (() => {
             row.type===injector?details.poeChannelCount:details.portCount)||0;
         if(row.type===injector&&!power)return select('channel','Connector',option('network','Data In')+option('poeOut','PoE Out'))+
             '<div data-channel-port>'+numbered(key,'Port',total,data,{...base,kind})+'</div>';
-        if(power||switches.includes(row.type)||Object.hasOwn(base,'accessory'))return numbered(key,power?'Outlet':'Port',total,data,{...base,kind},power);
+        if(power||switches.includes(row.type)||Object.hasOwn(base,'accessory'))return numbered(key,power?'Outlet':'Port',total,data,{...base,kind},power,power||base.accessory?null:managementInfo(row));
         const interfaces=(recordedNetwork(row.id).networkInterfaces||[]).filter(item=>item.name&&!item.adapterNumber);
         return (interfaces.length?select('interface','Interface',option('','Record A Port')+interfaces.map(item=>
             available({...base,kind,interface:item.id},data)?option(item.id,item.name):'').join('')):'')+input('label','Port Reference');
@@ -304,9 +332,15 @@ const connections = (() => {
             corrected:()=>!!field.value&&available({...base,kind,number:Number(field.value)},data)}],
             {id:'connection-channel-error',className:'device-editor-field-error',focus:false});
     }
+    function toggleNumber(root){
+        const field=control(root,'number');
+        field.disabled=value(root,'connector')==='management';
+        field.closest('label').hidden=field.disabled;
+    }
     function readConnector(root,base,kind) {
         const point={...base,kind:value(root,'channel')||kind};
-        if(value(root,'interface'))point.interface=value(root,'interface');
+        if(value(root,'connector')==='management'||value(root,'number')==='management')point.socket='management';
+        else if(value(root,'interface'))point.interface=value(root,'interface');
         else if(value(root,'label'))point.label=value(root,'label');
         else if(value(root,'number'))point.number=Number(value(root,'number'));
         return point;
@@ -353,7 +387,9 @@ const connections = (() => {
                 const peer=peers[value(root,'peer')];
                 const box=root.querySelector('[data-poe]');
                 if(!box||power)return;
-                if(!peer){box.replaceChildren();return;}
+                if(!peer||local.socket||value(root,'number')==='management'||value(root,'connector')==='management'){
+                    box.replaceChildren();return;
+                }
                 const checked=keep&&control(box,'poe')?.checked;
                 const supplier=value(box,'supplier')||(box.dataset.reverse==='true'?'there':'here');
                 const suppliesPower=(type,kind)=>switches.includes(type)||type===recorder||kind==='poeOut';
@@ -393,6 +429,8 @@ const connections = (() => {
                 if(key==='mode')source();
                 if(key==='location')wall();
                 if(key==='peer')peerFields();
+                if(key==='connector')toggleNumber(root);
+                if(key==='number'||key==='connector')poe();
                 if(key==='interface')control(root,'label').parentElement.hidden=!!value(root,key);
                 if(key==='channel'){
                     const peer=peers[value(root,'peer')];
@@ -402,7 +440,7 @@ const connections = (() => {
             });
             source();
             return point=>{
-                const changed=local.kind!==point.kind;
+                const changed=local.kind!==point.kind||local.socket!==point.socket;
                 local=point;
                 if(changed)poe();
             };
@@ -422,10 +460,12 @@ const connections = (() => {
                 const peer=peers[value(root,'peer')];
                 if(!peer)return error(root,'peer','Choose equipment.');
                 remote=readConnector(root,peer,power?'powerOutput':'network');
-                if(!power&&!remote.number&&!remote.interface&&!remote.label)return error(root,control(root,'number')?'number':'label','Choose or enter a port.');
+                if(!power&&!remote.socket&&!remote.number&&!remote.interface&&!remote.label)return error(root,control(root,'number')?'number':'label','Choose or enter a port.');
                 if((remote.number||!power)&&!available(remote,data))return error(root,remote.interface?'interface':control(root,'number')?'number':'label','Choose an available connector.');
             }
             const poe=!!control(root,'poe')?.checked;
+            if((local.socket||remote.socket)&&(poe||local.kind==='poeOut'||remote.kind==='poeOut'))
+                return error(root,'peer','Choose a network port without PoE output.');
             const reverse=power||poe&&(value(root,'supplier')==='there'||root.querySelector('[data-poe]')?.dataset.reverse==='true');
             return {link:{kind:power?'power':'network',source:reverse?remote:local,target:reverse?local:remote,poe}};
         }
@@ -452,7 +492,7 @@ const connections = (() => {
                 item.category,item.notes].filter(Boolean).join(' · ')});
         }
         function section(title,inline=false){
-            const items=rows.map(({title:group,label,item},index)=>group!==title?'':'<div class="connection-line"><span>'+html(label)+'</span>'+
+            const items=rows.map(({title:group,label,item},index)=>group!==title?'':'<div class="connection-line" data-connection-row="'+index+'" tabindex="-1"><span>'+html(label)+'</span>'+
                 (edit&&(!item.source||[item.source,item.target].every(p=>p.accessory?edits.Racks:edits.Devices))?
                     button('disconnect:'+index,item.source?'Disconnect':'Remove Dependency'):'')+'</div>').join('');
             return items?(inline?'':'<h4>'+title+'</h4>')+items:'';
@@ -485,7 +525,10 @@ const connections = (() => {
         const powerCard=accessory?host:powerHost;
         powerHost.className='connection-card device-input-feeds';
         const readRow=()=>accessory?{...record,type:form.elements.type.value,portCount:form.elements.portCount?.value}:
-            {...record,id:current.device,type:form.querySelector('#dev-type').value,name:form.querySelector('#dev-name').value,
+            {...record,manufacturer:form.querySelector('#dev-manufacturer')?.value,model:form.querySelector('#dev-model')?.value,
+                manualModel:!!form.activeModelFacts&&!form.activeModelFacts(),
+                portEdits:form.hasPortEdits?.()||!!form.querySelector('#device-port-groups [data-field]'),
+                id:current.device,type:form.querySelector('#dev-type').value,name:form.querySelector('#dev-name').value,
                 isVirtual:isVirtualDeviceForm(),typeDetails:Object.fromEntries([...form.querySelectorAll('[data-device-detail-field]')].map(
                     node=>[node.dataset.deviceDetailField,node.value]))};
         function data(){
@@ -508,6 +551,8 @@ const connections = (() => {
         function changed(){
             form.editReservationDirty=true;
             render();
+            form.refreshHardwareVisibility?.();
+            form.presentModelFacts?.();
         }
         function ports(numbers) {
             const points=numbers.map(number=>({...current,kind:'network',number}));
@@ -530,7 +575,7 @@ const connections = (() => {
                 }
             };
         }
-        function openNetwork(trigger,row){
+        function openNetwork(trigger,row,management=false){
             const field=connectorFields(row,current,data());
             const root=modal(trigger,'Network Connection','<p>'+html(name(row))+'</p><div data-local>'+field+'</div><div data-remote></div>',dialog=>{
                 state.links.push(dialog.cable.read(dialog.querySelector('[data-remote]')).link);
@@ -539,19 +584,26 @@ const connections = (() => {
                 const point=readConnector(dialog.querySelector('[data-local]'),current,'network');
                 const local=dialog.querySelector('[data-local]');
                 const key=point.interface?'interface':control(local,'number')?'number':'label';
-                if(!point.number&&!point.label&&!point.interface)return error(local,key,'Select or enter a port.');
+                if(!point.socket&&!point.number&&!point.label&&!point.interface)return error(local,key,'Select or enter a port.');
                 if(!available(point,data()))return error(local,key,'Choose an available port.');
                 const remote=dialog.querySelector('[data-remote]');
                 const result=dialog.cable.read(remote);
                 if(result.message)return result;
-            });
+            },managementInfo(row)?'Apply To Draft':'Save');
             const remote=root.querySelector('[data-remote]'),localRoot=root.querySelector('[data-local]');
+            if(management){
+                (control(localRoot,'connector')||control(localRoot,'number')).value='management';
+                if(control(localRoot,'connector'))toggleNumber(localRoot);
+                root.addEventListener('close',()=>requestAnimationFrame(()=>
+                    form.closest('.device-editor-dialog')?.querySelector('[data-management-port]')?.focus()));
+            }
             const readLocal=()=>readConnector(localRoot,current,'network');
             root.cable=linkEditor(readLocal(),row,data());
             remote.innerHTML=root.cable.markup;
             // Keep the other end of the cable in place while the user corrects this end.
             const updateLocal=root.cable.bind(remote);
             localRoot.addEventListener('input',event=>{
+                if(event.target.dataset.input==='connector')toggleNumber(localRoot);
                 if(event.target.dataset.input==='channel')changeChannel(localRoot,row,current,data());
                 const point=readLocal();
                 if(control(localRoot,'interface'))control(localRoot,'label').parentElement.hidden=!!point.interface;
@@ -588,10 +640,56 @@ const connections = (() => {
                         return error(root,'provider','This dependency is already recorded.');
                 });
         }
+        function renderManagement(row,rows){
+            const slot={...current,kind:'network',socket:'management'};
+            const index=rows.findIndex(({item})=>item.source&&(same(item.source,slot)||same(item.target,slot)));
+            const link=rows[index]?.item;
+            const info=managementInfo(row);
+            const panel=form.querySelector('#device-detail-fields-panel');
+            const dialog=form.closest('.device-editor-dialog');
+            const old=dialog.querySelector('[data-management-port]');
+            let strip=form.querySelector('.management-socket');
+            form.managementPreview=null;
+            if((!info&&!link)||!panel){
+                old?.remove();strip?.remove();dialog.refreshEquipmentPreview?.();return;
+            }
+            if(!strip){
+                strip=document.createElement('div');
+                strip.className='management-socket';
+                panel.prepend(strip);
+            }
+            const peer=link?caption(same(slot,link.source)?link.target:link.source):'';
+            const name=info?.caption||'Management Ethernet';
+            const button=old||document.createElement('button');
+            button.type='button';
+            button.className='btn btn-outline management-jack';
+            button.dataset.managementPort='';
+            button.dataset.busy=String(!!link);
+            button.innerHTML=window.caffootEquipmentPreview.jack+html(name);
+            const description=document.createElement('p');
+            description.className='device-review-quiet';
+            description.textContent=(info?info.medium+' · '+info.rates+' Mb/s · ':'Review the recorded connection. ')+
+                (link?'Connected · '+peer:'Connect Management Port');
+            button.title=description.textContent;
+            button.setAttribute('aria-label',link?'View '+name+' connection to '+peer:'Connect '+name+' port');
+            button.onclick=()=>{
+                if(!link){openNetwork(button,readRow(),true);return;}
+                dialog.querySelector('#device-form-tab-networking').click();
+                const item=host.querySelector('[data-connect="disconnect:'+index+'"]')||
+                    host.querySelector('[data-connection-row="'+index+'"]');
+                item?.scrollIntoView({block:'center'});
+                item?.focus();
+            };
+            if(!old||!old.closest('.equipment-face'))strip.replaceChildren(button,description);
+            else strip.replaceChildren(description);
+            form.managementPreview={...info,caption:name,connected:!!link};
+            dialog.refreshEquipmentPreview?.();
+        }
         function render() {
             const row=readRow(),type=row.type;
             const groups=rowsFor(current,data(),true);
             const {rows}=groups;
+            if(!accessory)renderManagement(row,rows);
             const body=accessory?groups.body:groups.other;
             const inputsField=form.querySelector('[data-device-detail-field="powerInputCount"]');
             const grid=inputsField?.closest('.device-review-form-grid');
@@ -664,11 +762,13 @@ const connections = (() => {
             };
         }
         form.addEventListener('change',event=>{
-            if(event.target.matches('#dev-type,#dev-deployment,[name="type"],[data-device-detail-field]'))render();
+            if(event.target.matches('#dev-type,#dev-manufacturer-select,#dev-model-select,#dev-deployment,[name="type"],[data-device-detail-field]'))render();
         });
         form.refreshConnections=render;
         form.addEventListener('input',event=>{
             if(event.target.matches('[data-device-detail-field="powerInputCount"]'))render();
+            if(!accessory&&event.target.matches('#dev-model-custom,#dev-manufacturer-custom,[data-device-detail-field="portCount"]'))
+                renderManagement(readRow(),rowsFor(current,data(),true).rows);
         });
         form.addEventListener('click',event=>{if(event.target.closest('#device-form-tab-networking,#device-form-tab-hardware'))render();});
         form.connectionDraft=()=>structuredClone(state);
@@ -720,7 +820,7 @@ const connections = (() => {
             dialog.addEventListener('close',()=>resolve(false));
         });
     }
-    return {reload:()=>refresh(false),install,details,reviewMove,powerTypes,portName,caption,owner,vlanName,membershipText,readMembership,
+    return {reload:()=>refresh(false),install,managementInfo,details,reviewMove,powerTypes,portName,caption,owner,vlanName,membershipText,readMembership,
         vlanRows,subnetChoices,name,rack,lookup,same,networkKinds,button,
         get saved(){return saved;},get rights(){return rights;},get edits(){return edits;},
         update(data,read,edit,versions,send,reload){

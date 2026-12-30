@@ -6,7 +6,7 @@ on:
         description: Release version
         required: true
         type: choice
-        options: [v2.3.3]
+        options: [v2.3.4]
 permissions: {}
 concurrency:
   group: caffoot-recovery-rehearsal
@@ -21,7 +21,7 @@ jobs:
       github.workflow_ref == 'Caffoot/Caffoot-Lite/.github/workflows/recovery-rehearsal.yml@refs/heads/main' &&
       github.actor == 'sdelnevo' && github.actor_id == '23073374' &&
       github.triggering_actor == 'sdelnevo' && github.run_attempt == 1 &&
-      inputs.release == 'v2.3.3'
+      inputs.release == 'v2.3.4'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -44,7 +44,7 @@ jobs:
              "$TRIGGERING_ACTOR" == sdelnevo && "$GITHUB_RUN_ATTEMPT" == 1 &&
              "$GITHUB_WORKFLOW_SHA" =~ ^[a-f0-9]{40}$ &&
              "$GITHUB_WORKFLOW_SHA" == "$GITHUB_SHA" ]]
-          [[ "$RELEASE_VERSION" == v2.3.3 && "$PLATFORM" == amd64 ]]
+          [[ "$RELEASE_VERSION" == v2.3.4 && "$PLATFORM" == amd64 ]]
           python3 -I -c 'import json,os; e=json.load(open(os.environ["GITHUB_EVENT_PATH"])); assert e["repository"]["full_name"]=="Caffoot/Caffoot-Lite" and e["repository"]["private"] is False and e["inputs"]=={"release":os.environ["RELEASE_VERSION"]}'
           [[ -z "${RECOVERY_WORK:-}" &&
              -z "${RECOVERY_TRUST_RECEIPT:-}" &&
@@ -101,7 +101,7 @@ jobs:
                "$GITHUB_WORKFLOW_REF" == Caffoot/Caffoot-Lite/.github/workflows/recovery-rehearsal.yml@refs/heads/main &&
                "$GITHUB_ACTOR" == sdelnevo && "$GITHUB_ACTOR_ID" == 23073374 &&
                "$TRIGGERING_ACTOR" == sdelnevo && "$GITHUB_RUN_ATTEMPT" == 1 &&
-               "$RELEASE_VERSION" == v2.3.3 && "$PLATFORM" == amd64 ]] || return 1
+               "$RELEASE_VERSION" == v2.3.4 && "$PLATFORM" == amd64 ]] || return 1
             trusted="$work/trusted"
             launcher="$trusted/scripts/run_hosted_recovery.sh"
             [[ -d "$trusted" && ! -L "$trusted" &&

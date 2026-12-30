@@ -53,7 +53,7 @@ async function selectOverview(page, tab) {
 async function post(context, address, route, payload, expected = true) {
   const session = await (await context.request.get(`${address}/api/session`)).json();
   const response = await context.request.post(`${address}${route}`, {
-    headers: {Origin: address, 'X-CSRF-Token': session.csrf_token}, data: payload
+    headers: {Origin: address, 'X-CSRF-Token': session.csrf_token, 'X-Caffoot-Connections':'41'}, data: payload
   });
   const body = await response.text();
   assert.equal(response.ok(), expected, body);

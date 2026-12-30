@@ -225,6 +225,7 @@ if (require.main===module) run(async session => {
   await page.getByRole('tab',{name:'General',exact:true}).waitFor();
   const interfaces = page.locator('#device-interface-editor'), interfaceHardware=page.locator('#device-interface-hardware');
   await page.getByRole('tab',{name:'Hardware',exact:true}).click();
+  await page.locator('.named-interfaces summary').click();
   await interfaceHardware.getByRole('button',{name:'Add Network Interface'}).click();
   await interfaceHardware.getByLabel('Interface Name').fill('Management');
   await interfaceHardware.getByLabel('MAC Address').fill('00-11-22-AA-BB-CC');
@@ -622,6 +623,7 @@ async function checkRepeatedDeviceValidation({page,context,address}){
   await page.evaluate(()=>openDeviceModal('visual-device-2'));
   await page.locator('#device-form-tab-hardware').click();
   const hardware=page.locator('#device-port-groups'),interfaces=page.locator('#device-interface-hardware');
+  await page.locator('.named-interfaces summary').click();
   for(let i=0;i<2;i++){await hardware.getByRole('button',{name:'Add Port Group',exact:true}).click();await interfaces.getByRole('button',{name:'Add Network Interface',exact:true}).click();}
   const groups=hardware.locator('[data-network-port-group]'),macs=interfaces.locator('[data-field="mac"]');
   await groups.nth(0).locator('[data-field="count"]').fill('bad');
@@ -765,6 +767,7 @@ async function checkPrimaryAdapterAndReservedChoices({page,python,tmp}) {
   await page.evaluate(()=>openDeviceModal('visual-device-2'));
   await tab('hardware');
   const hardware=page.locator('#device-interface-hardware');
+  await page.locator('.named-interfaces summary').click();
   await hardware.getByRole('button',{name:'Add Network Interface',exact:true}).click();
   await hardware.getByLabel('Interface Name').fill('Fictional Management');
   await tab('networking');
@@ -866,7 +869,9 @@ async function checkNumberedPorts({page,python,tmp}) {
   assert.equal(await physical.locator('.device-numbered-ports').count(),1);
   assert.equal(await physical.locator('#device-interface-hardware').count(),0);
   const interfaces=page.locator('#device-interface-hardware');
-  assert.deepEqual(await page.getByRole('heading',{name:/Named Interfaces/}).allTextContents(),['Named Interfaces (Optional)']);
+  const disclosure=page.locator('.named-interfaces summary');
+  assert.equal(await disclosure.innerText(),'Named Interfaces (Optional)');
+  assert.ok(await interfaces.isHidden());
   const numbers=button('Select By Number');
   await numbers.click();
   const numberList=prompt.locator('input');
@@ -925,6 +930,7 @@ async function checkNumberedPorts({page,python,tmp}) {
     assert.ok(ratios.length>=11&&ratios.every(value=>value>=4.5),theme+' '+JSON.stringify(ratios));
   }
   await button('Apply To Draft').click();
+  await disclosure.click();
   await interfaces.locator('[data-network-edit="add-interface"]').click();
   await interfaces.locator('[data-field="name"]').fill('Office');
   const assign=interfaces.locator('[data-port-edit="map"]');

@@ -1332,7 +1332,7 @@ function hierarchyValidateTypes(subnets) {
             if(face){
                 const placeholder=face.querySelector('option[value=""]');
                 if(vertical&&!placeholder)face.prepend(new Option('Select Face...',''));
-                if(!vertical&&placeholder){placeholder.remove();if(!face.value)face.value='front';}
+                if(!vertical&&placeholder&&!face.dataset.unassignedFace){placeholder.remove();if(!face.value)face.value='front';}
                 face.required=vertical&&mounted;
             }
             const label=document.querySelector('label[for="dev-rack-height"]');if(label)label.textContent=vertical?'Vertical Span (U)':'U Height';
@@ -6800,7 +6800,7 @@ function openIpModal(ip) {
             const detail=key=>form.querySelector('[data-device-detail-field="'+key+'"]')?.value;
             const descriptor=equipmentDescriptor(readValue('type'),isVirtualDeviceForm(),readValue,detail,
                 !!recordedNetwork(form.dataset.deviceId).portGroups?.length);
-            return form.numberedFace?.(descriptor)??descriptor;
+            return {...(form.numberedFace?.(descriptor)??descriptor),management:form.managementPreview};
         }
 
         function openDeviceDetailView(deviceId) {
@@ -6895,10 +6895,10 @@ function openIpModal(ip) {
                 ?.insertAdjacentHTML('beforeend',networkInterfaceDetails(d)+connections.details({device:d.id}));
             document.querySelector('#device-details-panel-hardware')?.insertAdjacentHTML('beforeend',devicePortGroupDetails(d));
             window.caffootEquipmentPreview.install(document.querySelector('.device-details-dialog'),()=>
-                savedEquipmentDescriptor(d));
+                ({...savedEquipmentDescriptor(d),management:connections.managementInfo(d)}));
             const facts=!isRecordedVirtualMachine(d)&&exactDeviceModel(d.type,d.manufacturer,d.model);
             if(facts)document.querySelector('#device-details-panel-hardware')?.prepend(
-                modelEvidence(facts,d.type,key=>key==='height'?d.rackUHeight:deviceDetails[key]??d[key]));
+                modelEvidence(facts));
             const lifecycle=lifecycleDeviceDates.get(d.id);
             if(lifecycle){
                 document.querySelector('#device-details-panel-hardware .device-review-panel')
@@ -8553,7 +8553,10 @@ function openIpModal(ip) {
                         if(pref?.hidden)continue;
                         const name=(typeof pref?.label==='string'&&pref.label.trim())||model;
                         choices.push(name);
-                        origins?.set([name,label,type].map(value=>value.toLowerCase()).join('|'),key);
+                        if(origins){
+                            const identity=[name,label,type].map(value=>value.toLowerCase()).join('|');
+                            origins.set(identity,origins.has(identity)&&origins.get(identity)!==key?null:key);
+                        }
                     }
                 });
             });
@@ -8719,7 +8722,10 @@ function openIpModal(ip) {
             getVisibleBuiltInHardwareSuggestions(origins);
             const origin=origins.get([model,maker,type].map(text=>text.toLowerCase()).join('|'));
             if(origin!==JSON.stringify([type,maker,model]))return null;
-            if(getConfiguredHardwareCatalogueEntries().some(entry=>entry.type===type&&entry.manufacturer===maker&&entry.model===model))return null;
+            const prefs=getHardwareSeedPreferences();
+            if(prefs['maker:'+maker.toLowerCase()]?.label||prefs['model:'+origin]?.label)return null;
+            if(getConfiguredHardwareCatalogueEntries().some(entry=>entry.type===type&&
+                entry.manufacturer.toLowerCase()===maker.toLowerCase()&&entry.model?.toLowerCase()===model.toLowerCase()))return null;
             return facts;
         }
         function deviceCategory(type) {
@@ -8788,46 +8794,110 @@ function openIpModal(ip) {
             if(['serialPort','usbPort'].includes(key))return value.toLowerCase();
             return value;
         }
-        function modelFieldName(key,type){
-            return key==='height'?'U Height':getDeviceDetailFieldLabel(key,type);
-        }
-        function modelEvidence(row,type,readValue,automatic={}){
+        function modelEvidence(row) {
             const details=document.createElement('details');
-            details.className='device-model-specifications';
+            details.className='device-model-specifications manufacturer-evidence';
             const summary=document.createElement('summary');
-            summary.textContent='Model Specifications';
+            summary.textContent='Manufacturer Evidence · '+row.status;
             details.append(summary);
-            const line=text=>{const p=document.createElement('p');p.textContent=text;details.append(p);};
-            line([row.m,row.v,row.status,deviceModelFacts.revision].join(' · '));
-            if(row.note)line(row.note);
-            if(row.mount)line('Supported form · '+row.mount);
-            if(row.base)line('Fixed ports only. Check expansion modules separately.');
-            if(row.status==='Verified'){
-                for(const [key,value] of Object.entries(row.f)){
-                    const current=readValue(key);
-                    const state=automatic[key]!==undefined&&current===automatic[key]?'Suggested':
-                        current===undefined?'Not Applicable':String(current)===modelFieldValue(key,value)?'Recorded':'Check Recorded Value';
-                    line([modelFieldName(key,type),value+(deviceModelFacts.units[key]?' '+deviceModelFacts.units[key]:''),state].join(' · '));
-                }
-                for(const [count,connector,speed] of row.g||[]){
-                    line(count+' × '+connector+(speed?' · '+(speed<1?speed*1000+' Mb/s':speed+' Gb/s'):''));
-                }
-            }
             for(const ref of row.refs){
-                const [url,fingerprint]=deviceModelFacts.refs[ref];
+                const [url]=deviceModelFacts.refs[ref];
                 const link=document.createElement('a');
                 link.href=url;link.target='_blank';link.rel='noopener noreferrer';
-                link.textContent=new URL(url).hostname+' · '+ref;
-                details.append(link);
-                line('SHA-256 · '+fingerprint);
+                link.textContent=new URL(url).hostname+' ↗';
+                link.title=url;details.append(link);
             }
+            if(!row.refs.length)details.append('No manufacturer link on file.');
             return details;
         }
 
         // Draft suggestions are withdrawn only while untouched. Saved fields and relationships take priority.
+        // Reuse the existing controls. Moving them preserves unsaved addresses,
+        // validation messages and the same event handlers in every Device editor.
+        function installHardwareVisibility(form){
+            const panel=form.querySelector('#device-interface-hardware');
+            if(!panel)return;
+            const card=panel.closest('[data-physical-hardware]');
+            card.dataset.interfaceCard='';
+            const title=card.querySelector('h3'),hint=card.querySelector('p');
+            const optional=new Set(['Switch','Layer 3 Switch','Printer','Scanner','UPS','PDU','IP Camera',
+                'IP Phone','Access Point','Tablet','Wireless LAN Controller']);
+            const disclosure=document.createElement('details');
+            disclosure.className='spec-option named-interfaces';
+            disclosure.innerHTML='<summary>Named Interfaces (Optional)</summary>';
+            card.prepend(disclosure);
+            function refresh(){
+                const type=form.querySelector('#dev-type').value;
+                const virtual=isVirtualDeviceForm();
+                const management=form.querySelector('#device-detail-management')?.value;
+                const unmanaged=!virtual&&type==='Switch'&&management==='Unmanaged';
+                const rows=panel.querySelector('[data-network-interface]');
+                const adapter=form.querySelector('.device-network-pair');
+                const device=getDeviceById(form.dataset.deviceId||form.dataset.duplicateSourceId);
+                const network=recordedNetwork(device?.id);
+                const evidence=rows||network.networkInterfaces?.length||network.portInventory||network.portGroups?.length||
+                    network.wanConnections?.length||device?.primaryIp||device?.ip||device?.dhcpAssigned||
+                    device?.typeDetails?.networkCard||device?.typeDetails?.networkConnection||
+                    [...form.querySelectorAll('#dev-ip,#dev-ip-address,[data-device-detail-field="networkCard"],'+
+                        '[data-device-detail-field="networkConnection"],[data-field="address"]')].some(field=>field.value)||
+                    form.querySelector('[data-connect^="disconnect"],[aria-invalid="true"],.saved-adapter,#dev-dhcp-assigned:checked');
+                const direct=!virtual&&type==='Scanner'&&form.activeModelFacts()?.directOnly&&!evidence;
+                adapter?.classList.toggle('inapplicable-adapter',!!direct);
+                const add=panel.querySelector('[data-network-edit="add-interface"]');
+                if(add)add.hidden=!!(unmanaged||direct);
+                card.hidden=virtual||!!((unmanaged||direct)&&!rows);
+                const fold=!card.hidden&&!rows&&!panel.querySelector('[aria-invalid=true]')&&
+                    (optional.has(type)||Object.hasOwn(deviceTypeProfiles,type));
+                const container=fold?disclosure:card;
+                if(panel.parentElement!==container)container.append(hint,panel);
+                if(disclosure.dataset.profile!==type+management){
+                    disclosure.open=false;
+                    disclosure.dataset.profile=type+management;
+                }
+                disclosure.hidden=!fold;
+                title.hidden=fold;
+                const fields=form.querySelector('#device-detail-fields-panel > .device-review-form-grid:not(.device-network-pair)');
+                if(fold&&fields&&adapter?.querySelector('details.spec-option:not([open])')&&
+                    adapter.parentNode===fields.parentNode&&adapter.compareDocumentPosition(fields)&Node.DOCUMENT_POSITION_FOLLOWING)
+                    fields.after(adapter,card);
+                hint.textContent=unmanaged?'Recorded interfaces and their addresses are retained.':
+                    type==='Layer 3 Switch'?'Use only for a distinct routed, logical or management interface. Record its address in Networking.':
+                    type==='Switch'?'Record a management address once in Networking. Add an interface only if it needs its own record.':
+                    'For a distinct interface or its own addresses.';
+                const details=form.querySelector('#details-section');
+                if(details&&!virtual){
+                    const section=details.parentElement;
+                    section.classList.toggle('empty-hardware',details.classList.contains('hidden')&&
+                        !section.querySelector('.saved-adapter,.device-numbered-ports:not([hidden]),.device-power-section,[aria-invalid=true]')&&
+                        !section.contains(panel));
+                }
+            }
+            form.refreshHardwareVisibility=refresh;
+            for(const event of ['input','change'])form.addEventListener(event,()=>queueMicrotask(refresh));
+            refresh();
+        }
+
+        function refreshSoftwareVisibility(form){
+            const section=form.querySelector('#device-form-installed-software-section');
+            const list=section?.querySelector('[data-review-choice-list="software"]');
+            if(!list)return;
+            const empty=!list.querySelector('input')&&!section.querySelector('[aria-invalid="true"]')&&
+                !section.querySelector('[data-review-search]')?.value&&!section.querySelector('#device-software-category')?.value;
+            section.classList.toggle('empty-catalogue',empty);
+            const fields=section.querySelector('#device-form-installed-software-fields');
+            const note=fields.querySelector('.empty-software-note');
+            if(!empty)note?.remove();
+            else if(!note){
+                const message=document.createElement('p');
+                message.className='empty-software-note device-review-quiet';
+                message.textContent='Add software only if it is installed on this device.';
+                fields.prepend(message);
+            }
+        }
+
         function installModelFacts(form,draft) {
             const read=id=>form.querySelector('#dev-'+id)?.value;
-            const control=key=>form.querySelector(key==='height'?'#dev-rack-height':'[data-device-detail-field="'+key+'"]');
+            const control=key=>form.querySelector(key==='placement'?'#dev-mount-type':key==='orientation'?'#dev-pdu-orientation':key==='height'?'#dev-rack-height':'[data-device-detail-field="'+key+'"]');
             const current=key=>control(key)?.value;
             const touched=new Set(draft?.modelDraft?.touched);
             const saved=getDeviceById(form.dataset.deviceId||form.dataset.duplicateSourceId);
@@ -8835,60 +8905,104 @@ function openIpModal(ip) {
                 if(value===''||value===null)touched.add(key);
             }
             const automatic={...draft?.modelDraft?.automatic};
-            const strip=document.createElement('div');
-            strip.className='device-model-strip wide';
-            form.querySelector('.device-editor-hardware-fields').after(strip);
+            const fresh=!form.dataset.deviceId&&!form.dataset.duplicateSourceId&&!saved;
+            const mount=control('placement');
+            const fixed=()=>!fresh||form.dataset.racksReadOnly==='true'||!!form.dataset.rackShelfAccessoryId||
+                !!(read('rack-id')||read('rack-u')||read('shelf-rack')||read('rack-shelf')||read('rack-side'))||
+                !!draft?.rackId||!!draft?.rackUStart;
             const active=()=>isVirtualDeviceForm()||read('model-select')==='__custom__'||read('manufacturer-select')==='__custom__'?
                 null:exactDeviceModel(read('type'),read('manufacturer'),read('model'));
             const linked=()=>{
                 const saved=recordedNetwork(form.dataset.deviceId);
                 return !!(saved.portInventory||saved.portGroups?.length||saved.networkInterfaces?.length||
+                    form.hasPortEdits?.()||form.connectionDraft?.()?.links?.length||
+                    form.querySelector('#device-interface-hardware [data-network-interface]')||
                     form.querySelector('#device-port-groups [data-field],#device-interface-hardware [data-interface-id]'));
             };
             function present(){
-                const row=active(),open=strip.querySelector('details')?.open;
-                strip.hidden=!read('model')||isVirtualDeviceForm();
-                strip.replaceChildren();
-                if(strip.hidden)return;
-                const status=document.createElement('strong');
-                status.setAttribute('role','status');
-                status.textContent=!row?'Manual hardware · no verified selection':row.status!=='Verified'?'Manual hardware · '+row.status:
-                    Object.keys(automatic).length?'Suggested Model Specifications':'Hardware Kept As Recorded';
-                strip.append(status);
-                if(!row)return;
-                const evidence=modelEvidence(row,read('type'),current,automatic);
-                evidence.open=!!open;
-                strip.append(evidence);
-                if(row.v.startsWith('USW-Ultra')&&row.status==='Verified'&&!current('poeBudget')&&
-                    current('poeSupport')==='some'&&current('poePortCount')==='7'&&current('portCount')==='8'&&!linked()){
-                    const prompt=document.createElement('p');
-                    prompt.textContent='Confirm the installed input before setting the available PoE budget.';
-                    evidence.append(prompt);
-                    for(const [source,watts] of Object.entries(deviceModelFacts.supplies)){
-                        const button=document.createElement('button');
-                        button.type='button';button.className='device-review-smallbtn';button.textContent=source+' · '+watts+' W';
-                        button.addEventListener('click',()=>{
-                            const budget=control('poeBudget');
-                            if(!budget||budget.disabled||budget.value||linked())return;
-                            budget.value=String(watts);
-                            budget.dispatchEvent(new Event('input',{bubbles:true}));
-                            budget.focus();
-                        });
-                        evidence.append(button);
+                const row=active(),budget=control('poeBudget');
+                const input=form.querySelector('.device-supply-choice');
+                const ok=row?.m==='Ubiquiti'&&['USW-Ultra','USW-Ultra-60W','USW-Ultra-210W'].includes(row.v)&&row.status==='Verified'&&budget&&!budget.disabled&&
+                        !budget.value&&current('poeSupport')==='some'&&current('poePortCount')==='7'&&current('portCount')==='8'&&!linked();
+                if(!ok||input?.dataset.model!==row?.v)input?.remove();
+                if(ok&&!input?.isConnected){
+                    const box=document.createElement('div');
+                    box.className='device-review-field device-supply-choice';
+                    box.dataset.model=row.v;
+                    const select=document.createElement('select');
+                    select.id='device-installed-supply';select.add(new Option('Choose If Known…',''));
+                    for(const [source,w] of Object.entries(deviceModelFacts.supplies))select.add(new Option(source+' · '+w+' W',source));
+                    box.innerHTML='<label for="device-installed-supply">Installed Power Supply</label>';
+                    box.append(select);budget.closest('.device-review-field').after(box);
+                    select.addEventListener('change',()=>{
+                        if(!select.value||budget.disabled||budget.value||linked()||active()!==row)return;
+                        budget.value=String(deviceModelFacts.supplies[select.value]);
+                        budget.dispatchEvent(new Event('input',{bubbles:true}));budget.focus();
+                    });
+                }
+                const panel=form.querySelector('#device-detail-fields-panel'),bar=panel?.querySelector('.device-port-mapping');
+                let line=panel?.querySelector('.device-port-banks');
+                const matches=!row?.f?.portCount||current('portCount')===row.f.portCount;
+                const usable=row?.status==='Verified'&&row.g?.length&&matches&&!linked()&&
+                    (!bar||!row.order&&!row.slots)&&!form.querySelector('.device-numbered-ports:not([hidden]) [data-overridden]');
+                if(bar)bar.classList.toggle('has-bank-summary',!!usable);
+                if(!usable){line?.remove();return;}
+                if(!line){
+                    line=document.createElement('p');line.className='device-port-banks device-review-quiet';
+                    if(bar)bar.before(line);else panel?.append(line);
+                }
+                line.textContent=row.g.map(([n,c,s])=>n+' × '+c+(s?' · '+(s<1?1000*s+' Mb/s':s+' Gb/s'):'')).join('     /     ')+
+                    (bar?'  ·  Physical order unverified':'');
+            }
+            form.presentModelFacts=present;
+            function place(row,choose){
+                if(!fresh||isVirtualDeviceForm()||form.dataset.racksReadOnly==='true')return;
+                const verified=row?.status==='Verified',suggested=verified&&deviceModelFacts.placements[row.mount];
+                if(choose&&!fixed()&&!touched.has('placement')&&mount.dataset.automaticMounting==='true'&&
+                    current('placement')==='Unknown'&&suggested&&getSuggestedMountTypes(read('type'),deviceDetailFormValues).includes(suggested)&&
+                    [...mount.options].some(o=>!o.disabled&&o.value===suggested)){
+                    mount.value=suggested;mount.dataset.automaticMounting='false';automatic.placement=suggested;
+                    mount.dataset.selectedPlacement=suggested;
+                }
+                const rack=current('placement')==='Rack Mounted';
+                if(verified&&rack&&read('type')==='PDU'&&!current('orientation')&&!touched.has('orientation')&&!fixed()){
+                    const v=({'Rack · 0U':'Vertical (0U)','Vertical':'Vertical (0U)','Horizontal':'Horizontal'})[row.mount];
+                    if(v)control('orientation').value=automatic.orientation=v;
+                }
+                if(!fixed()&&!touched.has('height')&&!read('rack-u')&&!(draft?.rackUHeight&&!draft?.modelDraft?.automatic?.height)&&!(read('rack-side')||form.dataset.rackShelfAccessoryId)){
+                    const h=control('height');
+                    if(row&&!automatic.height&&h.value==='1'&&!draft?.rackId)h.value='';
+                    if(verified&&rack&&row.f.height&&current('orientation')!=='Vertical (0U)'&&(!h.value||h.value===automatic.height))
+                        h.value=automatic.height=row.f.height;
+                    else if(automatic.height&&(!rack||current('orientation')==='Vertical (0U)')){
+                        h.value='';delete automatic.height;
                     }
+                }
+                if(rack&&verified&&!fixed()&&!touched.has('face')){
+                    const face=form.querySelector('#dev-rack-face');
+                    if(!face.querySelector('option[value=""]'))face.prepend(new Option('Select Face…',''));
+                    face.value='';face.dataset.unassignedFace='true';
                 }
             }
             function revise(row){
                 const type=read('type'),guarded=linked();
-                const protectedKey=key=>guarded&&['portCount','poeSupport','poePortCount','poeBudget'].includes(key);
+                const protectedKey=key=>(['placement','orientation','height'].includes(key)&&fixed()&&fresh)||
+                    (guarded&&['portCount','poeSupport','poePortCount','poeBudget'].includes(key));
                 for(const [key,value] of Object.entries(automatic)){
-                    if(current(key)===value&&!touched.has(key)&&!protectedKey(key)&&!control(key).disabled)control(key).value='';
+                    // Changing category can remove the old input before this event.
+                    // Withdraw only its own untouched suggestion from the field cache.
+                    if(!control(key)&&deviceDetailFormValues[key]===value&&!touched.has(key)&&!protectedKey(key))
+                        delete deviceDetailFormValues[key];
+                    if(current(key)===value&&!touched.has(key)&&!protectedKey(key)&&(fresh||!control(key).disabled)){
+                        if(key==='placement'){mount.value=getDefaultMountType(type);mount.dataset.automaticMounting='true';}
+                        else {control(key).value='';if(key==='poeSupport')updateDevicePoeFields(control(key));}
+                    }
                     delete automatic[key];
                 }
                 if(row?.status==='Verified'){
                     for(const [key,raw] of Object.entries(row.f)){
                         const input=control(key),value=modelFieldValue(key,raw);
-                        if(!input||input.disabled||input.value||touched.has(key)||protectedKey(key))continue;
+                        if((key==='height'&&fresh)||!input||input.disabled||input.value||touched.has(key)||protectedKey(key))continue;
                         if(key==='height'&&(read('mount-type')!=='Rack Mounted'||read('pdu-orientation')==='Vertical (0U)'||read('rack-u')))continue;
                         if(key==='portCount'&&Number(current('poePortCount'))>Number(value))continue;
                         if(key.startsWith('poe')&&((row.f.portCount&&current('portCount')!==row.f.portCount)||
@@ -8904,14 +9018,19 @@ function openIpModal(ip) {
                         if(key==='poeSupport')updateDevicePoeFields(input);
                     }
                 }
+                place(row,true);
                 refreshDeviceDetailFields();
                 updateDeviceRackLimits();
+                form.refreshNumberedPorts?.();
                 present();
+                form.refreshConnections?.();
+                form.closest('.device-editor-dialog')?.refreshEquipmentPreview?.();
             }
             function remember(event){
-                const key=event.target.id==='dev-rack-height'?'height':event.target.dataset.deviceDetailField;
+                const key=({'dev-rack-height':'height','dev-mount-type':'placement','dev-pdu-orientation':'orientation','dev-rack-face':'face'})[event.target.id]||event.target.dataset.deviceDetailField;
+                if(['face','placement','orientation'].includes(key)){touched.add(key);delete automatic[key];return;}
                 if(!key)return;
-                if(!Object.hasOwn(automatic,key)&&!active()?.f?.[key]&&!optionalPhysicalHardwareFields.has(key)&&key!=='height'&&key!=='portCount')return;
+                if(!Object.hasOwn(automatic,key)&&!active()?.f?.[key]&&!optionalPhysicalHardwareFields.has(key)&&key!=='height'&&key!=='portCount'&&!deviceModelFacts.rows.some(r=>r.status==='Verified'&&Object.hasOwn(r.f,key)))return;
                 touched.add(key);
                 delete automatic[key];
                 present();
@@ -8920,16 +9039,63 @@ function openIpModal(ip) {
             form.addEventListener('change',remember,true);
             form.addEventListener('change',event=>{
                 if(['dev-manufacturer-select','dev-model-select'].includes(event.target.id))revise(active());
+                if(['dev-mount-type','dev-pdu-orientation'].includes(event.target.id))queueMicrotask(()=>{
+                    place(active(),false);refreshPduMountingControls();updateDeviceRackLimits();
+                    form.closest('.device-editor-dialog')?.refreshEquipmentPreview?.();
+                });
+                if(event.target.matches('[data-device-detail-field]'))queueMicrotask(present);
                 if(['dev-type','dev-deployment'].includes(event.target.id)){
-                    if(Object.keys(automatic).length)revise(null);else present();
+                    const next=active();
+                    if(Object.keys(automatic).length||next)revise(next);
+                    else present();
                 }
             });
             form.addEventListener('input',event=>{if(event.target.matches('#dev-model-custom,#dev-manufacturer-custom'))present();});
             form.modelDraft=()=>({touched:[...touched],automatic:{...automatic}});
             form.activeModelFacts=active;
+            if(fresh&&draft?.face===''&&current('placement')==='Rack Mounted')place(active(),false);
+            form.refreshNumberedPorts?.();
             present();
+            form.refreshConnections?.();
+            installHardwareVisibility(form);
         }
-        function refreshHardwareSuggestions(preserve=true) {
+        function rememberHardwareChoice(form,type,maker,model,makerSelect,modelSelect) {
+            const previous=form.dataset.hardwareType;
+            form.dataset.hardwareType=type;
+            if(form.dataset.deviceId||previous===type||previous===undefined)return;
+            const choices=form.hardwareChoices??=new Map();
+            const customMaker=makerSelect.value==='__custom__',customModel=modelSelect.value==='__custom__';
+            // Category filtering briefly clears Type. Keep the source while the user
+            // chooses a destination so a compatible manufacturer can carry across.
+            const catalogue=getVisibleBuiltInHardwareSuggestions(null,false);
+            const old=catalogue[previous]||{};
+            if(previous)choices.set(previous,{maker:maker.value,model:model.value,customMaker,customModel});
+            const restored=type&&choices.get(type);
+            if(restored){
+                choices.delete('');
+                maker.value=restored.maker;
+                model.value=restored.model;
+                return restored;
+            }
+            const next=catalogue[type]||{};
+            if(!type&&previous&&!customMaker&&!customModel&&old[maker.value]){
+                choices.set('',{maker:maker.value,model:model.value});
+            }else if(type&&!previous&&choices.has('')){
+                const prior=choices.get('');
+                choices.delete('');
+                if(!maker.value&&!model.value&&!customMaker&&!customModel&&next[prior.maker]){
+                    maker.value=prior.maker;
+                    if(next[prior.maker].includes(prior.model))model.value=prior.model;
+                }
+            }
+            const builtIn=old[maker.value];
+            if(!customModel&&builtIn?.includes(model.value)&&!next[maker.value]?.includes(model.value)){
+                model.value='';
+            }
+            if(!customMaker&&builtIn&&!next[maker.value]&&!customModel)maker.value='';
+            return {customMaker,customModel};
+        }
+        function refreshHardwareSuggestions() {
             const type=document.getElementById('dev-type')?.value||'';
             updateVirtualHardwareFieldVisibility();
             const maker=document.getElementById('dev-manufacturer');
@@ -8939,6 +9105,8 @@ function openIpModal(ip) {
             const makerCustom=document.getElementById('dev-manufacturer-custom');
             const modelCustom=document.getElementById('dev-model-custom');
             if(!maker||!model||!makerSelect||!modelSelect)return;
+            const form=maker.closest('form');
+            const choice=rememberHardwareChoice(form,type,maker,model,makerSelect,modelSelect);
             const seeds=getVisibleBuiltInHardwareSuggestions()[type]||{};
             const related=appState.devices.filter(d=>d.type===type);
             const catalog=getConfiguredHardwareCatalogueEntries().filter(x=>x.type===type);
@@ -8948,7 +9116,7 @@ function openIpModal(ip) {
             const makerValues=[...makers].sort((a,b)=>a.localeCompare(b));
             makerSelect.replaceChildren(new Option('Select Manufacturer...',''),...makerValues.map(v=>new Option(v,v)),new Option('Other / Custom Manufacturer','__custom__'));
             const matchingMaker=makerValues.find(v=>v.toLowerCase()===currentMaker.toLowerCase());
-            makerSelect.value=currentMaker?(matchingMaker||'__custom__'):(makerSelect.value==='__custom__'?'__custom__':'');
+            makerSelect.value=(choice?.customMaker||(!choice&&makerSelect.value==='__custom__'))?'__custom__':currentMaker?(matchingMaker||'__custom__'):(makerSelect.value==='__custom__'?'__custom__':'');
             makerCustom.classList.toggle('hidden',makerSelect.value!=='__custom__');
             makerCustom.value=makerSelect.value==='__custom__'?currentMaker:'';
             const models=new Set(catalog.filter(x=>x.manufacturer.toLowerCase()===currentMaker.toLowerCase()).map(x=>x.model).filter(Boolean));
@@ -8958,7 +9126,7 @@ function openIpModal(ip) {
             const modelValues=[...models].sort((a,b)=>a.localeCompare(b));
             modelSelect.replaceChildren(new Option('Select Model...',''),...modelValues.map(v=>new Option(v,v)),new Option('Other / Custom Model','__custom__'));
             const matchingModel=modelValues.find(v=>v.toLowerCase()===currentModel.toLowerCase());
-            modelSelect.value=currentModel?(matchingModel||'__custom__'):(modelSelect.value==='__custom__'?'__custom__':'');
+            modelSelect.value=(choice?.customModel||(!choice&&modelSelect.value==='__custom__'))?'__custom__':currentModel?(matchingModel||'__custom__'):(modelSelect.value==='__custom__'?'__custom__':'');
             modelCustom.classList.toggle('hidden',modelSelect.value!=='__custom__');
             modelCustom.value=modelSelect.value==='__custom__'?currentModel:'';
             refreshDeviceEditorDropdowns();
@@ -8974,6 +9142,7 @@ function openIpModal(ip) {
             else {custom.value='';field.value='';custom.focus();}
             if(kind==='manufacturer'){
                 document.getElementById('dev-model').value='';
+                document.getElementById('dev-model-select').value='';
                 refreshHardwareSuggestions();
                 if(isCustom){custom.classList.remove('hidden');custom.focus();}
             }
@@ -9221,12 +9390,12 @@ function openIpModal(ip) {
             const editor=fields.querySelector('[data-review-create]:not([hidden])');
             fields.innerHTML=renderInlineDevicePicker('software',document.getElementById('dev-type')?.value||'',deviceDetailFormValues);
             if(editor)fields.querySelector('[data-review-create]').replaceWith(editor);
-            syncDeviceSoftwareEditorLayout();
             if(query){
                 const search=fields.querySelector('[data-review-search]');
                 search.value=query;
                 search.dispatchEvent(new Event('input',{bubbles:true}));
             }
+            syncDeviceSoftwareEditorLayout();
         }
         function prepareNewDeviceServices(device) {
             // Only trim the outgoing copy. Changing back before saving restores the Server draft.
@@ -9695,6 +9864,7 @@ function openIpModal(ip) {
             if(!grid)return;
             const type=form.querySelector('#dev-type')?.value||'';
             const server=deviceTypeDetailGroups[String(type).toLowerCase().trim()]==='server';
+            refreshSoftwareVisibility(form);
             grid.classList.toggle('device-server-software-grid',server);
             grid.classList.toggle('device-server-software-hosting',server&&!!form.querySelector('#software-platform')?.hidden);
             let row=tab.querySelector(':scope > .device-software-quick-row');
@@ -10883,7 +11053,7 @@ function openIpModal(ip) {
 
         function layoutDeviceHardwareFields(form, numberedPanel) {
             const fields = form.querySelector('#device-detail-fields-panel > .device-review-form-grid');
-            const interfaceCard = form.querySelector('#device-interface-hardware')?.parentElement;
+            const interfaceCard = form.querySelector('#device-interface-hardware')?.closest('[data-physical-hardware]');
             const title = form.querySelector('#details-section')?.parentElement.querySelector(':scope > h3');
             if (title) title.innerHTML = hardwareSectionHeading(form);
             form.classList.toggle('network-unit',hasNumberedPorts(form));
@@ -10959,7 +11129,7 @@ function openIpModal(ip) {
             const type=document.getElementById('dev-type')?.value;
             if (panel) {
                 const form = panel.closest('form');
-                const interfaceCard = form?.querySelector('#device-interface-hardware')?.parentElement;
+                const interfaceCard = form?.querySelector('#device-interface-hardware')?.closest('[data-physical-hardware]');
                 if (interfaceCard && panel.contains(interfaceCard)) form.querySelector('#device-form-panel-hardware .device-review-grid').append(interfaceCard);
                 switchStoragePortDraft(form,type);
                 // Preserve recorded values on Edit. A new draft cannot carry Battery into another type.
@@ -10974,6 +11144,7 @@ function openIpModal(ip) {
                     placeDeviceClassificationField(form);
                     layoutDeviceHardwareFields(form,numberedPanel);
                     form.refreshConnections?.();
+                    queueMicrotask(()=>{form.refreshHardwareVisibility?.();form.presentModelFacts?.();});
                 }
             }
             const serviceFields = document.getElementById('server-services-fields');
@@ -11803,6 +11974,7 @@ function openIpModal(ip) {
             connections.install(tabbedDeviceForm,device,isDuplicate?null:draft?.connectionDraft);
             document.getElementById('dev-location')?.addEventListener('change',()=>{tabbedDeviceForm.dataset.locationManuallyOverridden='true';});
             syncRackRoom();
+            tabbedDeviceForm.hardwareChoices=new Map(draft?.hardwareChoices||[]);
             const deviceTypeSelectElement=document.getElementById('dev-type');
             const deploymentSelect=document.getElementById('dev-deployment');
             const purposeSelect=document.getElementById('dev-vm-purpose');
@@ -12289,11 +12461,12 @@ function openIpModal(ip) {
                 if(panel.hidden){signature='';return;}
                 const base=currentBaseline();
                 const groups=selectedGroups().map(group=>members(group.id));
-                const next=JSON.stringify([count(),base,copperAllowed(),patch,groups]);
+                const next=JSON.stringify([count(),base,copperAllowed(),patch,groups,form.activeModelFacts?.()?.v]);
                 if(signature===next){updateSelection();return;}
                 signature=next;
                 const notes=Object.entries(base?.labels||{}).map(([key,label])=>key+' = '+label);
                 const summaries=portSummaries(count(),inventory,patch,base,groups);
+                queueMicrotask(()=>form.presentModelFacts?.());
                 panel.innerHTML=(notes.length?'<p>Model labels · '+escapeHtml(notes.join(' · '))+'</p>':'')+
                     '<div class="device-port-mapping">'+summaries+'</div>'+
                     '<p>Choose a port to edit or connect. Shift selects a range. Arrows and Space select by keyboard.</p>'+
@@ -12503,6 +12676,9 @@ function openIpModal(ip) {
             }
             form.addEventListener('change',schedule);
             form.addEventListener('input',schedule);
+            form.hasPortEdits=()=>!!(Object.keys(patch.overrides?.network||{}).length||
+                Object.keys(patch.bindings||{}).length||Object.keys(patch.groups||{}).length);
+            form.refreshNumberedPorts=render;
             function removeInterface(id){
                 if(patch.bindings&&!inventory?.bindings[id])delete patch.bindings[id];
             }
@@ -12891,6 +13067,7 @@ function openIpModal(ip) {
                     (groupOptions.length>1?fieldMarkup('Port Group','portGroupId',row.portGroupId,groupOptions):''):'';
                 const specifications=row=>interfaceIdentity(row)+portSpecifications(row);
                 if (interfaceHardware) {
+                    queueMicrotask(()=>form.refreshHardwareVisibility?.());
                     interfaceHardware.innerHTML=separateHardware ? named.map(row=>
                         '<fieldset class="form-section-card" data-network-interface="'+escapeHtml(row.id)+'">'+
                         '<legend>Interface</legend><div class="device-review-form-grid">'+interfaceIdentity(row)+'</div>'+
@@ -13072,6 +13249,11 @@ function openIpModal(ip) {
                     ? direct.querySelector('[data-network-address="'+CSS.escape(addedAddressId)+'"]') : null;
                 const addressInput = addressRow?.querySelector('[data-field="address"]:not(:disabled,[readonly])');
                 const subnet = addressRow?.querySelector('[data-field="subnetId"]:not(:disabled)');
+                if(action==='add-interface'&&targetPanel.closest('.named-interfaces')){
+                    form.refreshHardwareVisibility?.();
+                    targetPanel.querySelector('[data-network-interface]:last-of-type [data-field="name"]')?.focus();
+                    return;
+                }
                 const fallback = addressInput || (action === 'add-wan-address'
                     ? [...targetPanel.querySelectorAll('[data-network-address] [data-field="address"]')].at(-1) : null)
                     || (action === 'open-wan' ? [...panel.querySelectorAll('[data-network-wan] [data-field="interfaceId"]')].at(-1) : null)
@@ -13470,6 +13652,7 @@ function openIpModal(ip) {
                 lifecycle: form.lifecycleDraft?.(),
                 activeDeviceTab: form.dataset.activeDeviceTab || 'general',
                 modelDraft:form.modelDraft?.(),
+                hardwareChoices:[...(form.hardwareChoices||[])],
                 networkingDraft: form.networkingDraft?.(),
                 connectionDraft: form.connectionDraft?.(),
                 wanChoices: form.wanChoices?.(),
@@ -13487,7 +13670,7 @@ function openIpModal(ip) {
                 locationRackId: form.dataset.locationRackId||'',
                 rackId: (form.querySelector('#device-recorded-rack-shelf')||document.getElementById('dev-mount-type')?.value==='Shelf Mounted') ? document.getElementById('dev-shelf-rack')?.value||'' : document.getElementById('dev-rack-id')?.value||'',
                 rackShelfAccessoryId: (form.querySelector('#device-recorded-rack-shelf')||document.getElementById('dev-mount-type')?.value==='Shelf Mounted') ? document.getElementById('dev-rack-shelf')?.value||'' : '',
-                face: document.getElementById('dev-rack-face')?.value || 'front',
+                face: document.getElementById('dev-rack-face')?.value ?? 'front',
                 positionReviewRequired:!!form.querySelector('#dev-rack-u')?.dataset.positionReviewRequired,
                 rackUStart: parseInt(document.getElementById('dev-rack-u')?.value || '', 10) || null,
                 rackUHeight: parseInt(document.getElementById('dev-rack-height')?.value || '', 10) || null,
@@ -13837,6 +14020,7 @@ function openIpModal(ip) {
             if (mountType === 'Rack Mounted' && !racksReadOnly && !fixedPlacement) {
                 if (!location || location === 'Racked') return showDeviceEditorFeedback('Choose a location or select Unknown.','dev-location');
                 rackId = document.getElementById('dev-rack-id').value; face = document.getElementById('dev-rack-face').value;
+                if(!face&&rackId&&pduMountingOrientation!=='Vertical (0U)')return showDeviceEditorFeedback('Select a rack face.','dev-rack-face');
                 if(!rackId)return showDeviceEditorFeedback('Select a rack for Rack Mounted equipment.','dev-rack-id');
                 if(!appState.racks.some(rack=>rack.id===rackId))return showDeviceEditorFeedback('Selected rack no longer exists. Choose an existing rack.','dev-rack-id');
                 rackUStart = parseInt(document.getElementById('dev-rack-u').value, 10); rackUHeight = parseInt(document.getElementById('dev-rack-height').value, 10);
@@ -15637,9 +15821,10 @@ void (async () => {
     });
   });
   const permissionReloadMessage='Unable to verify current permissions. Reload the page to try again.';
+  const connectionSchema=41;
   async function readCurrentPermissions(path, ownsRequest) {
     try {
-      return await readApplicationJson(await fetch(path,{cache:'no-store'}),permissionReloadMessage);
+      return await readApplicationJson(await fetch(path,{cache:'no-store',headers:{'X-Caffoot-Connections':String(connectionSchema)}}),permissionReloadMessage);
     } catch (_) {
       if (!ownsRequest()) return null;
       throw new Error(permissionReloadMessage);
@@ -15670,6 +15855,7 @@ void (async () => {
     const ownsRequest=()=>request===inventoryPermissionsRequest;
     const state=await readCurrentPermissions('/api/inventory/state',ownsRequest);
     if (!state||!ownsRequest()) return;
+    if(state.connectionSchema!==connectionSchema)throw new Error('Reload the application to use the current connection records.');
     permissions = state.sections || {};
     editPermissions = state.editPermissions || {};
     addDirectoryAccess();
@@ -15733,7 +15919,7 @@ void (async () => {
     const fallback=readOnlyFeedback||actionFeedback||'The request could not be completed.';
     const response=await fetchApplicationResponse(path, {
       method:'POST',
-      headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},
+      headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken,'X-Caffoot-Connections':String(connectionSchema)},
       body:JSON.stringify(data)
     },fallback,unknownOutcome);
     return readApplicationJson(response,fallback,unknownOutcome);
@@ -16508,7 +16694,7 @@ void (async () => {
         type.dispatchEvent(new Event('change',{bubbles:true}));
         document.getElementById('dev-manufacturer').value=source.prefill.manufacturer;
         document.getElementById('dev-model').value=source.prefill.model;
-        refreshHardwareSuggestions(true);
+        refreshHardwareSuggestions();
         captureDeviceDetailFieldValues();
         Object.assign(deviceDetailFormValues,source.prefill.typeDetails);
         const panel=document.getElementById('device-detail-fields-panel');

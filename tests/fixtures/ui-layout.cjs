@@ -453,10 +453,19 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
   }
   if (validRegions) {
     const originalTop=body.scrollTop, originalLeft=body.scrollLeft;
+    const checklistPositions=new Map();
     const fixedBefore=fixedControls.map(button=>bounds(rect(button)));
     const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     try {
       for (const field of scrollChecks) {
+        // A Device checklist scrolls independently. Exercise that scroll as well
+        // as the body, then apply the same full reachability and fixed-bar checks.
+        const list=field.closest('.device-review-checklist');
+        if(list&&body.contains(list)&&['auto','scroll'].includes(getComputedStyle(list).overflowY)){
+          if(!checklistPositions.has(list))checklistPositions.set(list,list.scrollTop);
+          const item=rect(field),view=clientBox(list);
+          list.scrollTop+=(item.top+item.bottom-view.top-view.bottom)/2;
+        }
         const r=rect(field),port=clientBox(body);
         body.scrollTo({top:body.scrollTop+(r.top+r.bottom-port.top-port.bottom)/2,
           left:originalLeft,behavior:'instant'});
@@ -470,6 +479,7 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
             'scrollable '+family+' field fully reachable with unchanged reachable '+(validHeader?'header and footer':'footer'));
       }
     } finally {
+      for(const [list,top] of checklistPositions)list.scrollTop=top;
       body.scrollTo({top:originalTop,left:originalLeft,behavior:'instant'});
       await settle();
     }

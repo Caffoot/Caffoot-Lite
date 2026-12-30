@@ -1078,12 +1078,11 @@ html.dark .equipment-face.compact {background:#ccd7e2}
     .equipment-face.compact {height:59px;width:84px;margin-top:6px}
     .equipment-preview:has(.compact)::after {left:125px;margin-top:-29px}
 }
-.device-model-strip,.device-model-specifications {min-width:0;overflow-wrap:anywhere;grid-column:1/-1}
+.device-model-specifications {min-width:0;overflow-wrap:anywhere;grid-column:1/-1}
 .device-model-specifications {padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
 .device-model-specifications summary {cursor:pointer;font-weight:700}
 .device-model-specifications :is(p,a,button) {margin:6px 6px 0 0;font-size:14px}
 .device-model-specifications a {display:inline-block;text-decoration:underline}
-.device-model-strip>strong {display:block;margin-bottom:6px}
 .device-review-inline-pick>.device-review-field:has(#device-software-category) {margin-bottom:12px}
 @media(min-width:1081px) {
     .device-editor-dialog .device-editor-identity-fields:has(#dev-category) {grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -1349,3 +1348,31 @@ html:root:not(.dark) #app #ipam-select-network:enabled:not(:hover,[aria-invalid=
 }
 /* The existing QR surface stays white in both themes. Use the sign-in fallback text colour. */
 html:root.dark #my-account-mfa-setup-qr{color:#38526b}
+
+/* Optional hardware stays in the editor so expanding it keeps the draft intact. */
+:root #device-editor-form .device-network-pair.inapplicable-adapter:has(.spec-option),
+#device-editor-form :is(.empty-hardware,.inapplicable-adapter,.has-bank-summary),
+#device-editor-form [data-interface-card] [hidden],
+#device-editor-form [data-interface-card][hidden],
+#device-editor-form .empty-catalogue > p,
+#device-editor-form .empty-catalogue #device-form-installed-software-fields > p:not(.empty-software-note),
+#device-editor-form .empty-catalogue [data-review-picker="software"] > :is(.device-review-field,.device-review-inline-count,.device-review-checklist,p),
+#device-editor-form .empty-catalogue .device-review-inline-tools .device-review-field {display:none!important}
+#device-editor-form .empty-catalogue .device-review-inline-tools {display:flex;justify-content:flex-start}
+#device-editor-form [data-interface-card]:has(.named-interfaces:not([open],[hidden])) {padding-block:5px}
+#device-editor-form .named-interfaces summary:focus-visible,.management-jack:focus-visible {outline:2px solid currentColor;outline-offset:2px}
+#device-editor-form .device-supply-choice select {width:100%;min-width:0}
+#device-editor-form p.device-port-banks {padding:10px 12px;margin:8px 0;font-size:14px;font-weight:600;line-height:1.5;color:var(--editor-ink);background:var(--editor-light);border-left:3px solid var(--editor-edge);border-radius:2px 6px 6px 2px;white-space:pre-wrap}
+#device-editor-form .device-numbered-ports > p.device-port-banks {flex:1 0 100%;margin:0}
+.manufacturer-evidence a {margin:4px 14px 2px 0}
+
+#device-editor-form .management-socket:not([hidden]) {display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:4px 0 14px}
+.management-socket p {margin:0;overflow-wrap:anywhere}
+.management-jack svg {flex:none}
+.equipment-face .management-front .management-jack {pointer-events:auto;display:flex;align-items:center;justify-content:center;font:600 14px/1.25 Inter,system-ui,sans-serif;color:#f5f8ff;background:#14202b;border:2px solid #88aabc;border-radius:7px;width:190px;height:55px;margin:9px 6px;padding:3px 6px;gap:6px;text-align:left;white-space:normal}
+.equipment-face .management-front .management-jack svg {width:26px;height:22px}
+.management-front .management-jack:is(:focus,:hover) {outline:3px solid #ffb155}
+.management-front .management-jack[data-busy=true] {border-color:#55dcc2}
+.management-front span.management-jack {pointer-events:none;cursor:default}
+
+#device-editor-form .empty-catalogue .empty-software-note {display:block;margin:8px 0 12px}

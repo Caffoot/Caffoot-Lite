@@ -17,7 +17,7 @@ function mfaCode(secret) {
 }
 async function state(page) {
   return page.evaluate(async () => {
-    const response = await fetch('/api/inventory/state', {cache: 'no-store'});
+    const response = await fetch('/api/inventory/state', {cache: 'no-store', headers: {'X-Caffoot-Connections':'41'}});
     if (!response.ok) throw Error('SQLite inventory unavailable: ' + response.status);
     return response.json();
   });

@@ -87,8 +87,12 @@ async function checkSoftwareAlignment(page) {
   const picker=page.locator('[data-review-picker="software"]');
   const search=picker.locator('[data-review-search="software"]');
   const add=picker.getByRole('button',{name:'+ Add Software',exact:true});
-  assert.ok(await search.isVisible());
   assert.ok(await add.isVisible());
+  if(!await picker.locator('[data-review-choice-list] input').count()){
+    assert.ok(await search.isHidden());
+    return;
+  }
+  assert.ok(await search.isVisible());
   const [input,button]=await Promise.all([search.boundingBox(),add.boundingBox()]);
   assert.ok(Math.abs(input.y-button.y)<=1,'Search and Add Software must align');
   assert.ok(Math.abs(input.height-button.height)<=1,'Search and Add Software must have equal heights');
@@ -246,7 +250,7 @@ async function checkNativeDevices({page}) {
   assert.equal(await ports.inputValue(),'26');
   const budget=page.locator('#device-detail-poe-budget');
   assert.equal(await budget.inputValue(),'95');
-  assert.ok(await page.locator('.device-model-specifications a').count()>=1);
+  assert.equal(await page.locator('#device-editor-form .device-model-specifications').count(),0);
   await page.locator('#device-form-tab-hardware').click();
   await budget.fill('');
   await general.click();
@@ -255,9 +259,12 @@ async function checkNativeDevices({page}) {
   assert.equal(await budget.inputValue(),'');
   await page.selectOption('#dev-model-select',{label:'USW-Ultra'},{force:true});
   assert.equal(await ports.inputValue(),'8');
-  assert.equal(await page.locator('.device-model-specifications button').count(),5);
-  await page.locator('.device-model-specifications summary').click();
-  await page.getByRole('button',{name:'60 W AC · 52 W',exact:true}).click();
+  await page.locator('#device-form-tab-hardware').click();
+  const supply=page.getByLabel('Installed Power Supply',{exact:true});
+  assert.equal(await supply.locator('option').count(),6);
+  await supply.selectOption({label:'60 W AC · 52 W'});
+  assert.equal(await supply.count(),0);
+  await general.click();
   assert.equal(await budget.inputValue(),'52');
   await page.selectOption('#dev-model-select',{label:'USW-24-POE'},{force:true});
   assert.equal(await budget.inputValue(),'52');

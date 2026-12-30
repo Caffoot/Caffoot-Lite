@@ -536,6 +536,10 @@ class DeviceTests(unittest.TestCase):
         initialise_database(db)
         row=db.execute('SELECT * FROM device_edit_reservations').fetchone()
         self.assertEqual(row[:4],(record['id'],owner,expiry,0))
+        # The upgrade ends the older session without releasing its reservation.
+        with self.assertRaises(PermissionError):
+            cancel_device_reservation(db,owner,token,record['id'],row[4])
+        token=login_session(db,'migration-owner','Fictional password',mfa_code=code_at(secret,time.time()))
         before=list(db.iterdump())
         # Even revealing the stored verifier would not make it an issued raw proof.
         self.assertEqual(cancel_device_reservation(db,owner,token,record['id'],row[4]),{'status':'not_current'})

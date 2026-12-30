@@ -32,6 +32,24 @@ class SchemaTests(unittest.TestCase):
         from backend.inventory import read_shared_location_names
         self.assertEqual(read_shared_location_names(self.connection), ['Unknown', 'Mobile Working'])
 
+    def test_management_marker_preserves_schema_40_and_refuses_older_readers(self):
+        db = self.connection
+        with patch.object(schema, 'SCHEMA_VERSION', 40):
+            initialise_database(db)
+        before = list(db.iterdump())
+        initialise_database(db)
+        upgraded = list(db.iterdump())
+        self.assertEqual([line for line in upgraded if not line.startswith(
+            'INSERT INTO "schema_migrations" VALUES(41,')], before)
+        with patch.object(schema, 'SCHEMA_VERSION', 40), self.assertRaisesRegex(RuntimeError, 'newer'):
+            initialise_database(db)
+        self.assertEqual(list(db.iterdump()), upgraded)
+        clone = sqlite3.connect(':memory:')
+        self.addCleanup(clone.close)
+        db.backup(clone)
+        initialise_database(clone)
+        self.assertEqual(list(clone.iterdump()), upgraded)
+
     def test_schema_40_adopts_only_scoped_unique_matches(self):
         db = self.connection
         with patch.object(schema, 'SCHEMA_VERSION', 39):
@@ -44,7 +62,7 @@ class SchemaTests(unittest.TestCase):
             db.execute('INSERT INTO inventory_vlans VALUES(?,?,?)', (record['id'], json.dumps(record), ordinal))
         db.commit()
         before = db.execute('SELECT * FROM inventory_subnets').fetchall()
-        self.assertEqual(SCHEMA_VERSION, 40)
+        self.assertEqual(SCHEMA_VERSION, 41)
         initialise_database(db)
         initialise_database(db)
         self.assertEqual(db.execute('SELECT * FROM subnet_vlans').fetchall(), [('0','a')])

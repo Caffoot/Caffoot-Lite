@@ -486,6 +486,22 @@
         announce();
     }
 
+    const jack='<svg viewBox="0 0 28 22" width="28" height="22" aria-hidden="true"><rect x="1" y="1" width="26" height="20" rx="2" fill="#162c41" stroke="currentColor"/><path d="M4 4h20v11h-5v3H9v-3H4z" fill="#07131d" stroke="#b5c9d8"/><path d="M7 5v4m2-4v4m2-4v4m2-4v4m2-4v4m2-4v4m2-4v4m2-4v4" stroke="#f5b768"/></svg>';
+
+    // Only the verified 28-port front panel locates its jack relative to the
+    // copper bank. Keep the original numbered controls and their listeners.
+    function mountFrontJack(svg,port){
+        const recesses=svg.querySelector('.recesses');
+        const group=document.createElementNS(svg.namespaceURI,'g');
+        group.setAttribute('transform','translate(-410 0)');
+        recesses.before(group);
+        group.append(recesses,...svg.querySelectorAll('[data-art-port]'));
+        const holder=document.createElementNS(svg.namespaceURI,'foreignObject');
+        holder.setAttribute('class','management-front');
+        for(const [key,value] of Object.entries({x:610,y:25,width:202,height:75}))holder.setAttribute(key,value);
+        holder.append(port);
+        svg.append(holder);
+    }
     function install(dialog, read, form) {
         const body = dialog.querySelector('.device-review-body');
         const holder = document.createElement('div');
@@ -505,6 +521,9 @@
             const next = JSON.stringify([s, hardware, desk, dialog.clientWidth, dialog.clientHeight]);
             if (next === signature) return;
             signature = next;
+            const button=face.querySelector('[data-management-port]');
+            const strip=form?.querySelector('.management-socket');
+            if(button&&strip){strip.prepend(button);strip.hidden=false;}
             holder.querySelector('.neutral-key')?.remove();holder.remove();
             body.style.removeProperty('margin-inline-start');
             if (!s || (!desk && !hardware)) return;
@@ -563,6 +582,20 @@
                     note.textContent =
                         'Dense preview · individual targets unresolved. The recorded quantity remains unchanged.';
             }
+            const info=s.management;
+            if(info?.position==='right'&&s.portCount===28&&art.rack&&svg.querySelector('.recesses')&&(!form||hardware)){
+                const port=form?strip?.querySelector('[data-management-port]'):document.createElement('span');
+                if(port){
+                    if(form)strip.hidden=true;
+                    else{
+                        port.className='management-jack';
+                        port.innerHTML=jack;
+                        port.append(info.caption);
+                    }
+                    mountFrontJack(svg,port);
+                    note.textContent='Front · Management Ethernet · '+(info.connected?'Connected · ':'')+'Forwarding order unverified';
+                }
+            }else if(!form&&info)note.textContent+=(note.textContent?' · ':'')+info.caption;
             resizeFace(face, dialog, art.net, art.rack, s.portCount);
             if (!desk) {
                 const target = face.querySelector('[tabindex="0"]');
@@ -584,5 +617,5 @@
         observer.observe(dialog);
         schedule();
     }
-    window.caffootEquipmentPreview = Object.freeze({ install, drawing });
+    window.caffootEquipmentPreview = Object.freeze({ install, drawing, jack });
 })();

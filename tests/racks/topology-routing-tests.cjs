@@ -1,0 +1,61 @@
+// Exercise the production projection's layout with a ring and multiple paths.
+// Keep all edges, including the two directions of a mutual dependency.
+const assert = require('node:assert/strict');
+const {run} = require('../fixtures/browser-session.cjs');
+
+async function checkRoutes({page}){
+  const groups=await page.evaluate(()=>{
+    function draw(view,links){
+      const nodes=[...new Set(links.flatMap(link=>link.slice(0,2)))].map(id=>({id,label:id,row:{type:'Server - Physical'}}));
+      const edges=links.map(([source,target,kind,label])=>({source,target,kind,label,directed:true}));
+      return topology.layout({view,nodes,edges,overall:false});
+    }
+    const supplies=[
+      ['West','Backup','power','Socket 1'],['East','Backup','power','Socket 2'],
+      ['Backup','Host','power','Outlet 1\n→ PSU 1'],['Backup','Rail','power','Outlet 2'],
+      ['Rail','Host','power','Outlet 3\n→ PSU 2'],['Rail','Switch','power','Outlet 4'],
+      ['Switch','Camera','power','PoE · Port 1\n→ CAM-IN']
+    ];
+    const providers=[
+      ['Host','Storage','dependency','Depends On · Storage'],
+      ['Host','Switch','dependency','Depends On · Network Infrastructure'],
+      ['Host','Guest','hosting','Hosts VM'],
+      ['Storage','Replica','dependency','Depends On · Application Service'],
+      ['Replica','Storage','dependency','Depends On · Storage']
+    ];
+    return [draw('Power',supplies),draw('Dependencies',providers),draw('Dependencies',providers.slice().reverse())];
+  });
+  for(const [index,{nodes,edges}] of groups.entries()){
+    const get=id=>nodes.find(n=>n.id===id);
+    const level=id=>get(id).level;
+    if(index){
+      assert.equal(edges.length,5);
+      assert.equal(level('Replica'),level('Storage'));
+      assert.ok(level('Storage')<level('Host')&&level('Switch')<level('Host')&&level('Host')<level('Guest'));
+      assert.ok(edges.some(e=>e.source==='Replica'&&e.target==='Storage'));
+      assert.ok(edges.some(e=>e.source==='Storage'&&e.target==='Replica'));
+    }else{
+      assert.equal(edges.length,7);
+      assert.equal(level('East'),level('West'));
+      assert.ok(edges.every(e=>level(e.source)<level(e.target)));
+      assert.equal(new Set(edges.filter(e=>e.target==='Host').map(e=>String(e.route.at(-1)))).size,2);
+    }
+    for(const edge of edges){
+      for(const [id,[x,y]] of [[edge.source,edge.route[0]],[edge.target,edge.route.at(-1)]]){
+        const tile=get(id);
+        assert.ok(x>=tile.x&&x<=tile.x+tile.width&&[tile.y,tile.y+tile.height].includes(y));
+      }
+      for(const other of edges.filter(e=>e!==edge)){
+        const {labelX:x,labelY:y,width:w,height:h}=other;
+        assert.ok(Math.abs(edge.labelX-x)>=(edge.width+w)/2||Math.abs(edge.labelY-y)>=(edge.height+h)/2);
+        for(let i=1;i<edge.route.length;i++){
+          const [a,b]=edge.route[i-1],[c,d]=edge.route[i];
+          assert.ok(Math.max(a,c)<=x-w/2-5||Math.min(a,c)>=x+w/2+5||
+            Math.max(b,d)<=y-h/2-5||Math.min(b,d)>=y+h/2+5,
+            edge.label+' needs clearance from '+other.label);
+        }
+      }
+    }
+  }
+}
+if(require.main===module)run(checkRoutes).catch(error=>{console.error(error);process.exitCode=1;});

@@ -105,9 +105,10 @@ async function checkNetworkActionSpacing({page}){
 
   await page.evaluate(()=>openDeviceModal('visual-device-2'));
   await tab('Hardware');
+  await page.locator('.named-interfaces summary').click();
   await hardwareActions(0);await layout.measure(page,'hardware-start');
   await action(identity,'Add Network Interface').click();
-  await focused(action(identity,'Add Network Interface'));
+  await focused(identity.getByLabel('Interface Name',{exact:true}));
   await hardwareActions(1);await layout.measure(page,'empty');
   await identity.getByLabel('Interface Name',{exact:true}).fill('Fictional First Interface');
   await action(identity,'Add Network Interface').click();

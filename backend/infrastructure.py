@@ -85,6 +85,10 @@ def save_link(connection, change, check_owner):
     check_owner(source, target)
     if owner(source) == owner(target):
         raise ValueError('Choose different equipment.')
+    if any('socket' in end for end in (source, target)) and (
+            kind != 'network' or poe or any(end.get('kind') == 'poeOut' for end in (source, target))
+            or set(change) - {'source', 'target', 'poe', 'kind'}):
+        raise ValueError('Connect the management socket using an ordinary network cable.')
     if kind == 'network':
         if any(item.get('kind') not in ('network','poeOut','wallNetwork') for item in (source,target)):
             raise ValueError('Choose two network connectors.')
@@ -191,7 +195,8 @@ def save_connections(connection, account_id, record, edits, *, accessory=False):
         if not permissions['IPAM'] or accessory or record['type'] not in NETWORK:
             raise PermissionError('Devices Edit and IPAM Read are required for VLAN membership.')
         port = item.get('port')
-        if not isinstance(port, dict) or port.get('kind') != 'network' or set(item) != {'port','native','tags'}:
+        if (not isinstance(port, dict) or port.get('kind') != 'network' or 'socket' in port
+                or set(item) != {'port','native','tags'}):
             raise ValueError(STALE)
         check_owner(port)
         assign_membership(connection, resolve_point(connection, port), item['native'], item['tags'])
