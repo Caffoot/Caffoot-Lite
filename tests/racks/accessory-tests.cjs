@@ -6,8 +6,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {run, state} = require('../fixtures/browser-session.cjs');
 const {layoutSuite} = require('../fixtures/ui-layout.cjs');
+const {checkRackStartSelection, checkRackPendingSave, checkShelfRemovalCompletion,
+  checkVerticalPduDrag, rackControls} = require('./rack-tests.cjs');
 const {accessoryById, savedRecords, submit, closeEditor, openRack, selectOverview,
-  post, openAccountContext, rackDialog} = require('./rack-tests.cjs').rackControls;
+  post, openAccountContext, rackDialog} = rackControls;
 
 async function prepareAccessoryReview({context, address, python, tmp}) {
   const rack = {id:'workshop', name:'Workshop', heightU:42, location:'Rack Room', type:'Floor Standing'};
@@ -187,5 +189,10 @@ async function checkAccessoryReview(session) {
   await checkRestrictedAvailability(session);
 }
 
+// Share the existing placement checks across the two timed Rack files.
 run(checkAccessoryReview, {profile:'placement', prepare:prepareAccessoryReview})
+  .then(() => run(checkRackStartSelection, {profile: 'placement'}))
+  .then(() => run(checkRackPendingSave, {profile: 'placement'}))
+  .then(async()=>{for(const mode of ['success','precommit','failure','unknown'])await run(session=>checkShelfRemovalCompletion(session,mode),{profile:'placement'});})
+  .then(() => run(checkVerticalPduDrag, {profile: 'placement'}))
   .catch(error => {console.error(error); process.exitCode = 1;});

@@ -2266,13 +2266,9 @@ if (require.main === module) {
     .then(()=>run(checkPortDrafts))
     .then(()=>run(checkConnectionPrompts))
     .then(() => run(checkShelfConnections, {profile:'placement'}))
-    .then(() => run(checkRackStartSelection, {profile: 'placement'}))
-    .then(() => run(checkRackPendingSave, {profile: 'placement'}))
     .then(() => run(checkRacks, {profile: 'placement'}))
-    .then(async()=>{for(const mode of ['success','precommit','failure','unknown'])await run(session=>checkShelfRemovalCompletion(session,mode),{profile:'placement'});})
     .then(() => run(checkRecordedPortableShelf, {profile: 'placement'}))
     .then(() => run(checkRackLayout))
-    .then(() => run(checkVerticalPduDrag, {profile: 'placement'}))
     .catch(error => {console.error(error); process.exitCode = 1;});
 }
 

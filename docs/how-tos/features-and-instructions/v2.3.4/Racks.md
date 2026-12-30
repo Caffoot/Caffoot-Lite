@@ -32,7 +32,7 @@ An administrator enables **Network Racks** through [Optional Features](Optional-
 
 Read-only users can inspect elevations without movement controls. Occupied items and empty units retain their display, while drag, placement and edit controls are unavailable.
 
-If Devices access is unavailable, Device-derived occupants, counts and names may be absent from the Rack view; an apparently empty position is not proof that it is free. Server validation still checks retained records. Do not create replacement Devices or accessories to explain hidden information.
+If you see **Without Devices access, availability is provisional**, the figures and suggested positions use only the records you can see. An apparently free position on either face or side rail may be occupied. The server checks all saved placements when you save. If it declines the change, check the position with someone who can see Devices before trying again.
 
 Network Racks can be used without IPAM, or independently for enclosure/accessory records without Devices. A Rack permission cannot override a disabled feature. See [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md).
 
@@ -176,11 +176,13 @@ If a submitted placement cannot be confirmed, check the saved Device or its hist
 
 1. Select a free U position on the intended face. In **Place Device / Horizontal Accessory at U…**, set **Placement Type → Horizontal Accessory**.
 2. Choose **Horizontal Accessory Type**: Blanking plate, Patch panel, Brush panel, Cable manager, Rack shelf, Horizontal rack PDU, Ventilation panel, Fan tray or Environmental sensor (rack-mounted).
-3. Enter an **Accessory Name** where useful, for example *Training Patch Panel*. Check **Rack Face**, **Start U** and **Height (U)**. Horizontal accessories support 1–12U, constrained by the actual rack height/free space.
-4. For a Patch panel choose **Patch Panel Ports**: 12, 24 or 48. This is a recorded port count; it does not create cable connections or live port monitoring.
+3. Enter an **Accessory Name** where useful, for example *Training Patch Panel*. Check **Rack Face**, **Start U** and **Height (U)**. For a new height, enter a whole number from 1 to 12 U that fits the available space.
+4. For a new patch panel, choose 12, 24 or 48 under **Patch Panel Ports**. Record its cable connections separately.
 5. Select **Place Equipment**, then reopen the elevation and equipment list. Cancel saves nothing. A rejection for a collision or invalid height or port count leaves the previous inventory unchanged. If the connection drops before you get a result, check the saved record or its history before trying again.
 6. Open an existing accessory to use **Edit Horizontal Accessory Placement**. Review its type, Name, Face, Start U, Height and any port count, then **Save Changes**. Use **Cancel**, the header close button or Escape to leave the editor. For changed fields, **Keep Editing** retains the draft; **Discard Changes** leaves the saved placement unchanged.
 7. Dragging a supported horizontal accessory to a valid new position saves immediately on drop, subject to the same collision checks. Devices resting on a shelf derive its current position; they do not acquire separate U slots when the shelf moves.
+
+An older accessory can have a different saved height or port count. To rename it, leave those values as shown. For example, a 16-port panel keeps all 16 ports. If you change the count, choose 12, 24 or 48. Check the [cable schedule](#prepare-a-cable-schedule) first. You cannot remove a port that still has a connection. After saving a new value, the previous exception is no longer available.
 
 ![Place Device / Horizontal Accessory with a horizontal accessory selected.](screenshots/place-horizontal-accessory.png)
 
@@ -296,7 +298,7 @@ Check any [documented connections](Devices.md#connect-a-device) first. Resolve l
 
 ## Download A Rack PDF
 
-You need Racks Read. The file reflects the saved data visible to your account. It can include equipment names, rooms and positions. Keep the file and any paper copies secure.
+You need Racks Read. The file reflects the saved data visible to your account. It can include equipment names, rooms and positions. If you cannot see Devices, both elevations mark availability as provisional. Keep the file and any paper copies secure.
 
 1. Open **IT → Network Racks → Rack Inventory**. Select the rack. Check its name and location.
 2. Choose **Download PDF** beside **Viewing Rack** or in **Rack Capacity & Details**. The browser downloads the file directly.
