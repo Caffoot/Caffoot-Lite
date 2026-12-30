@@ -2014,11 +2014,7 @@ function hierarchyValidateTypes(subnets) {
             const devices=Array.isArray(appState.devices)?devicesAtCurrentLocations(appState.devices):[];
             const racks=Array.isArray(appState.racks)?appState.racks:[];
             const subnets=Array.isArray(appState.subnets)?appState.subnets:[];
-            const locationCounts=new Map();
-            for (const d of devices) {
-                const location=String(d.location || 'Unknown');
-                locationCounts.set(location,(locationCounts.get(location)||0)+1);
-            }
+            const locationCounts=deviceCategoryCounts(devices,'location');
             const rackRows=racks.map(r=>{
                 const height=Number(r.heightU)||0;
                 const installed=devices.filter(d=>isRackMountedDevice(d)&&d.rackId===r.id);
@@ -2898,12 +2894,12 @@ function hierarchyValidateTypes(subnets) {
             if(focused)root.querySelector(focused.matches('[data-view-manage]')?'[data-view-manage]':'[data-view-reload]')?.focus({preventScroll:true});
         }
 
-        function getVisibleDevices() {
+        function getVisibleDevices(devices=devicesAtCurrentLocations(appState.devices)) {
             if(inventoryViews.unavailable.length)return [];
             const term = deviceSearchTerm.trim().toLowerCase();
             // Build the rack index once per filter operation, not once per device.
             const validRackIds = deviceMountFilter ? new Set(appState.racks.map(r => String(r.id))) : null;
-            const filtered = devicesAtCurrentLocations(appState.devices).filter(d =>
+            const filtered = devices.filter(d =>
                 (!deviceOsFilter || getEffectiveDevicePlatform(d) === deviceOsFilter) &&
                 (!deviceServiceFilter || deviceUsesCatalogueEntry(d,deviceServiceFilter)) &&
                 (!deviceMissingFilter || matchesDeviceDocumentationReason(d, deviceMissingFilter)) &&
@@ -3128,24 +3124,34 @@ function hierarchyValidateTypes(subnets) {
             const badge=source?`<span class="catalog-pill${tone}">${escapeHtml(source==='Built-in'?'Built-In':source)}</span>`:'';
             return renderInterfaceTemplate("device-management/source-record",[attributes,escapeHtml(name),badge,escapeHtml(description),controls]);
         }
+        // Keep the Location filter key separate from its 'Not Recorded' caption.
+        // Missing documentation is a different query and can exclude retired Devices.
+        function deviceCategoryCounts(devices,field) {
+            const counts=new Map();
+            for(const device of devices){
+                let key=String(device[field]||'Unknown');
+                if(field==='type'){
+                    key=key.trim();
+                    if(!key || key==='Unknown')key='Not Recorded';
+                }
+                counts.set(key,(counts.get(key)||0)+1);
+            }
+            return counts;
+        }
         function renderDeviceCategoryCatalogue(kind) {
             const isType=kind==='type',field=isType?'type':'location';
             const values=isType?getUniqueDeviceTypes():getUniqueDeviceLocations();
-            const counts=new Map();
-            appState.devices.forEach(device=>{
-                const value=String(device[field]||'').trim();
-                const key=!value||value==='Unknown'?'Not Recorded':value;
-                counts.set(key,(counts.get(key)||0)+1);
-            });
-            const rows=[...new Set([...values.filter(value=>value&&value!=='Unknown'),'Not Recorded'])]
-                .map(name=>({name,label:isType?publicDeviceTypeName(name):name,count:counts.get(name)||0}))
-                .filter(row=>row.count||row.name!=='Not Recorded').sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label));
+            const missing=isType?'Not Recorded':'Unknown';
+            const counts=deviceCategoryCounts(isType?appState.devices:devicesAtCurrentLocations(appState.devices),field);
+            const rows=[...new Set([...values.filter(value=>value&&value!=='Unknown'),missing])]
+                .map(name=>({name,label:isType?publicDeviceTypeName(name):name===missing?'Not Recorded':name,count:counts.get(name)||0}))
+                .filter(row=>row.count||row.name!==missing).sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label));
             const markup=rows.map(({name,label,count})=>renderCatalogueRecord(
                 `data-catalog-row="${field}" data-filter-text="${escapeHtml(label.toLowerCase())}"`,label,
-                name==='Not Recorded'?'Protected':'',`${count} device${count===1?'':'s'} in inventory`,
+                name===missing?'Protected':'',`${count} device${count===1?'':'s'} in inventory`,
                 renderCatalogueButton('View Devices','open-catalogue-details',`data-kind="${field}" data-name="${escapeHtml(name)}"`))).join('');
             return renderInterfaceTemplate(isType?"device-management/source-types":"device-management/source-locations",[
-                values.length,appState.devices.length,counts.get('Not Recorded')||0,markup||'<p class="catalog-aside-note">No devices recorded yet. Add a device to populate this overview.</p>','Showing ' + formatInventoryCount(rows.length, 'category', 'categories')]);
+                values.length,appState.devices.length,counts.get(missing)||0,markup||'<p class="catalog-aside-note">No devices recorded yet. Add a device to populate this overview.</p>','Showing ' + formatInventoryCount(rows.length, 'category', 'categories')]);
         }
         function renderHardwareManufacturersHtml() {
             const map=new Map();
@@ -3613,23 +3619,22 @@ function hierarchyValidateTypes(subnets) {
                 return renderInterfaceTemplate("device-management/render-archived-software-2",[affected.sort((a,b)=>String(a.device.name||'').localeCompare(String(b.device.name||''))).map(x=>renderInterfaceTemplate("device-management/render-archived-software-1",[escapeHtml(String(x.device.id)),escapeHtml(String(x.device.name||'Unnamed Device')),x.software.map(entry=>escapeHtml(String(entry.label||'Previously Recorded Software (Name Not Recorded)'))).join(', ')])).join('')]);
             };
             const assignSupplier = devicePersistenceBridge?.canAssignSupplier();
-            return renderInterfaceTemplate("devices/render-devices-html-9",[activeDeviceDetailsTab==='manufacturers'?renderHardwareManufacturersHtml():'',activeDeviceDetailsTab==='models'?renderHardwareModelsHtml():'',activeDeviceDetailsTab==='software'?renderSoftwareCatalogueHtml():'',activeDeviceDetailsTab==='overview'?'':'hidden',deviceIntelligenceTab==='overview',deviceIntelligenceTab==='overview'?'active':'',deviceIntelligenceTab==='hardware',deviceIntelligenceTab==='hardware'?'active':'',deviceIntelligenceTab==='os',deviceIntelligenceTab==='os'?'active':'',deviceIntelligenceTab==='software',deviceIntelligenceTab==='software'?'active':'',deviceIntelligenceTab==='quality',deviceIntelligenceTab==='quality'?'active':'',deviceIntelligenceTab==='overview'?'':'hidden',[['Total Devices',appState.devices.length,'i-box','orange','Recorded in inventory'],['With Primary IP',appState.devices.filter(d=>String(d.primaryIp||'').trim()).length,'i-network','green','Devices with a primary IP'],['Locations Recorded',appState.devices.filter(d=>String(d.location||'').trim() && d.location!=='Unknown').length,'i-rack','','Known location assigned'],['Device Types',new Set(appState.devices.map(d=>String(d.type||'').trim()).filter(Boolean)).size,'i-grid','','Different classifications']].map(([label,value,icon,tone,caption])=>renderInterfaceTemplate("devices/render-devices-html-1",[label,icon,value,tone,caption])).join(''),[['Devices By Type','type'],['Devices By Location','location']].map(([heading,field])=>{
-                                const counts=new Map();
-                                appState.devices.forEach(d=>{
-                                    const raw=String(d[field]||'').trim();
-                                    const name=raw && raw!=='Unknown' ? raw : 'Not Recorded';
-                                    counts.set(name,(counts.get(name)||0)+1);
-                                });
+            const devices=devicesAtCurrentLocations(appState.devices);
+            const visibleDevices=getVisibleDevices(devices);
+            const locations=deviceCategoryCounts(devices,'location');
+            const knownLocations=new Set(getUniqueDeviceLocations());
+            return renderInterfaceTemplate("devices/render-devices-html-9",[activeDeviceDetailsTab==='manufacturers'?renderHardwareManufacturersHtml():'',activeDeviceDetailsTab==='models'?renderHardwareModelsHtml():'',activeDeviceDetailsTab==='software'?renderSoftwareCatalogueHtml():'',activeDeviceDetailsTab==='overview'?'':'hidden',deviceIntelligenceTab==='overview',deviceIntelligenceTab==='overview'?'active':'',deviceIntelligenceTab==='hardware',deviceIntelligenceTab==='hardware'?'active':'',deviceIntelligenceTab==='os',deviceIntelligenceTab==='os'?'active':'',deviceIntelligenceTab==='software',deviceIntelligenceTab==='software'?'active':'',deviceIntelligenceTab==='quality',deviceIntelligenceTab==='quality'?'active':'',deviceIntelligenceTab==='overview'?'':'hidden',[['Total Devices',appState.devices.length,'i-box','orange','Recorded in inventory'],['With Primary IP',appState.devices.filter(d=>String(d.primaryIp||'').trim()).length,'i-network','green','Devices with a primary IP'],['Locations Recorded',devices.length-(locations.get('Unknown')||0),'i-rack','','Known location assigned'],['Device Types',new Set(appState.devices.map(d=>String(d.type||'').trim()).filter(Boolean)).size,'i-grid','','Different classifications']].map(([label,value,icon,tone,caption])=>renderInterfaceTemplate("devices/render-devices-html-1",[label,icon,value,tone,caption])).join(''),[['Devices By Type','type'],['Devices By Location','location']].map(([heading,field])=>{
+                                const counts=field==='location'?locations:deviceCategoryCounts(devices,field);
                                 const groups=[...counts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
                                 const max=Math.max(1,...groups.map(g=>g[1]));
-                                return renderInterfaceTemplate("devices/render-devices-html-3",[field==='type'?'orange':'',field==='type'?'#i-box':'#i-network',heading,field==='type'?'Equipment classification across your inventory.':'Physical areas associated with your devices.',groups.length?groups.map(([name,count])=>{const label=field==='type'?publicDeviceTypeName(name):name;return renderInterfaceTemplate("devices/render-devices-html-2",[field,escapeHtml(name),escapeHtml(label),formatInventoryCount(count,'device'),escapeHtml(label),count,field==='type'?'orange':'blue',(count/max)*100]);}).join(''):'<p class="intelligence-empty">No devices recorded yet.</p>']);
-                            }).join(''),deviceIntelligenceTab==='hardware'?'':'hidden',[['Manufacturers','manufacturer','i-box','orange'],['Models','model','i-grid',''],['Placement','mountType','i-rack','']].map(([label,field,icon,tone])=>renderHardwareMetric(label,field,icon,tone)).join(''),renderHardwareChart('manufacturer','orange'),renderHardwareChart('model'),renderHardwareChart('mountType','green'),deviceIntelligenceTab==='os'?'':'hidden',renderDeviceInsightChart('os'),deviceIntelligenceTab==='software'?'':'hidden',renderDeviceInsightChart('software'),renderArchivedSoftware(),deviceIntelligenceTab==='quality'?'':'hidden',renderDeviceQualityCards(),activeDeviceDetailsTab==='inventory'?'':'hidden',escapeHtml(deviceSearchTerm),deviceAssignmentFilter===''?'selected':'',deviceAssignmentFilter==='assigned'?'selected':'',deviceAssignmentFilter==='unassigned'?'selected':'',getUniqueDeviceTypes().sort((a,b)=>publicDeviceTypeName(a).localeCompare(publicDeviceTypeName(b),'en-GB',{sensitivity:'base'})).map(t=>`<option value="${escapeHtml(t)}" ${deviceTypeFilter === t ? 'selected' : ''}>${escapeHtml(publicDeviceTypeName(t))}</option>`).join(''),[...new Set(['Active','Maintenance','Retired','Powered On','Powered Off',...appState.devices.map(recordedDeviceStatus)])].map(v=>`<option value="${escapeHtml(v)}" ${deviceStatusFilter===v?'selected':''}>${escapeHtml(deviceStatusLabel(v))}</option>`).join(''),[...new Set(appState.devices.map(d=>d.location||'Unknown'))].sort((a,b)=>a.localeCompare(b)).map(v=>`<option value="${escapeHtml(v)}" ${deviceLocationFilter===v?'selected':''}>${escapeHtml(v)}</option>`).join(''),deviceMountFilter==='racked'?'selected':'',deviceMountFilter==='unracked'?'selected':'',(deviceOsFilter || deviceServiceFilter || deviceMissingFilter || deviceHardwareFilter)?'':'hidden',escapeHtml(deviceOsFilter?'Operating System: '+deviceOsFilter:deviceServiceFilter?'Software / Service: '+getDeviceDetailFieldLabel(deviceServiceFilter):deviceMissingFilter?({ip:'Network Address Not Recorded',type:'Device Type Not Recorded',location:'Location Not Established','needs-attention':'Needs Attention'}[deviceMissingFilter]||'Data Quality'):deviceHardwareFilter?({manufacturer:'Manufacturer',model:'Model',mountType:'Placement'}[deviceHardwareFilter.field]||'Hardware')+': '+deviceHardwareFilter.value:''),getVisibleDevices().length,appState.devices.length,[['name-asc','Name A–Z'],['name-desc','Name Z–A'],['type-asc','Type A–Z'],['type-desc','Type Z–A'],['location-asc','Location A–Z'],['location-desc','Location Z–A'],['ip-asc','IP Address ↑'],['ip-desc','IP Address ↓']].map(([value,label])=>`<option value="${value}" ${deviceSort === value ? 'selected' : ''}>${label}</option>`).join(''),getVisibleDevices().map(d => {
+                                return renderInterfaceTemplate("devices/render-devices-html-3",[field==='type'?'orange':'',field==='type'?'#i-box':'#i-network',heading,field==='type'?'Equipment classification across your inventory.':'Physical areas associated with your devices.',groups.length?groups.map(([name,count])=>{const label=field==='type'?publicDeviceTypeName(name):name==='Unknown'?'Not Recorded':name;return renderInterfaceTemplate("devices/render-devices-html-2",[field,escapeHtml(name),escapeHtml(label),formatInventoryCount(count,'device'),escapeHtml(label),count,field==='type'?'orange':'blue',(count/max)*100]);}).join(''):'<p class="intelligence-empty">No devices recorded yet.</p>']);
+                            }).join(''),deviceIntelligenceTab==='hardware'?'':'hidden',[['Manufacturers','manufacturer','i-box','orange'],['Models','model','i-grid',''],['Placement','mountType','i-rack','']].map(([label,field,icon,tone])=>renderHardwareMetric(label,field,icon,tone)).join(''),renderHardwareChart('manufacturer','orange'),renderHardwareChart('model'),renderHardwareChart('mountType','green'),deviceIntelligenceTab==='os'?'':'hidden',renderDeviceInsightChart('os'),deviceIntelligenceTab==='software'?'':'hidden',renderDeviceInsightChart('software'),renderArchivedSoftware(),deviceIntelligenceTab==='quality'?'':'hidden',renderDeviceQualityCards(),activeDeviceDetailsTab==='inventory'?'':'hidden',escapeHtml(deviceSearchTerm),deviceAssignmentFilter===''?'selected':'',deviceAssignmentFilter==='assigned'?'selected':'',deviceAssignmentFilter==='unassigned'?'selected':'',getUniqueDeviceTypes().sort((a,b)=>publicDeviceTypeName(a).localeCompare(publicDeviceTypeName(b),'en-GB',{sensitivity:'base'})).map(t=>`<option value="${escapeHtml(t)}" ${deviceTypeFilter === t ? 'selected' : ''}>${escapeHtml(publicDeviceTypeName(t))}</option>`).join(''),[...new Set(['Active','Maintenance','Retired','Powered On','Powered Off',...appState.devices.map(recordedDeviceStatus)])].map(v=>`<option value="${escapeHtml(v)}" ${deviceStatusFilter===v?'selected':''}>${escapeHtml(deviceStatusLabel(v))}</option>`).join(''),[...locations.keys()].sort((a,b)=>a.localeCompare(b)).map(v=>`<option value="${escapeHtml(v)}" ${deviceLocationFilter===v?'selected':''}>${escapeHtml(v)}</option>`).join(''),deviceMountFilter==='racked'?'selected':'',deviceMountFilter==='unracked'?'selected':'',(deviceOsFilter || deviceServiceFilter || deviceMissingFilter || deviceHardwareFilter)?'':'hidden',escapeHtml(deviceOsFilter?'Operating System: '+deviceOsFilter:deviceServiceFilter?'Software / Service: '+getDeviceDetailFieldLabel(deviceServiceFilter):deviceMissingFilter?({ip:'Network Address Not Recorded',type:'Device Type Not Recorded',location:'Location Not Established','needs-attention':'Needs Attention'}[deviceMissingFilter]||'Data Quality'):deviceHardwareFilter?({manufacturer:'Manufacturer',model:'Model',mountType:'Placement'}[deviceHardwareFilter.field]||'Hardware')+': '+deviceHardwareFilter.value:''),visibleDevices.length,appState.devices.length,[['name-asc','Name A–Z'],['name-desc','Name Z–A'],['type-asc','Type A–Z'],['type-desc','Type Z–A'],['location-asc','Location A–Z'],['location-desc','Location Z–A'],['ip-asc','IP Address ↑'],['ip-desc','IP Address ↓']].map(([value,label])=>`<option value="${value}" ${deviceSort === value ? 'selected' : ''}>${label}</option>`).join(''),visibleDevices.map(d => {
                                     const rack = appState.racks.find(r => String(r.id) === String(d.rackId));
-                                    const isUnknownLocation = !d.location || d.location === 'Unknown' || !getUniqueDeviceLocations().includes(d.location);
+                                    const isUnknownLocation = !d.location || d.location === 'Unknown' || !knownLocations.has(d.location);
                                     const locText = isUnknownLocation ? 'Unknown' : d.location;
                                     return renderInterfaceTemplate("devices/render-devices-html-4",[escapeHtml(d.id),escapeHtml(d.name),escapeHtml(d.serialNumber ? 'S/N '+d.serialNumber : rack ? rack.name+' · '+(d.face==='rear'?'Rear':'Front') : publicDeviceMountName(d.mountType,d.rackShelfAccessoryId) || 'Not in rack'),d.type==='Server - Virtual'?'vm':'',escapeHtml(publicDeviceTypeName(d.type)),escapeHtml(locText),'',escapeHtml(recordedPrimaryIp(d,'None')),d.status === 'Retired' ? 'retired' : ['Maintenance','Powered Off'].includes(d.status) ? 'maintenance' : '',escapeHtml(deviceStatusLabel(recordedDeviceStatus(d))),escapeHtml([d.manufacturer,d.model].filter(Boolean).join(' ') || '—'),escapeHtml(d.id),assignSupplier ?
                                         `<td class="equipment-supplier-select"><input type="checkbox" data-select-device-supplier="${escapeHtml(d.id)}" aria-label="Select ${escapeHtml(d.name)}"></td>` : '',renderDeviceDocumentationReasons(d)]);
-                                }).join(''),getVisibleDevices().length === 0 ? renderInterfaceTemplate("devices/render-devices-html-5",[appState.devices.length?'No matching devices':'Your inventory is empty',appState.devices.length?'Try another search or remove your filters.':'Add your first device to get started.',appState.devices.length?'clear-device-filters':'open-device-modal',appState.devices.length?'Clear Search And Filters':'Add Device',appState.devices.length?'':'btn btn-primary',assignSupplier?8:7]) : '','hidden','',
+                                }).join(''),visibleDevices.length === 0 ? renderInterfaceTemplate("devices/render-devices-html-5",[appState.devices.length?'No matching devices':'Your inventory is empty',appState.devices.length?'Try another search or remove your filters.':'Add your first device to get started.',appState.devices.length?'clear-device-filters':'open-device-modal',appState.devices.length?'Clear Search And Filters':'Add Device',appState.devices.length?'':'btn btn-primary',assignSupplier?8:7]) : '','hidden','',
                 assignSupplier ? '<button type="button" class="btn btn-outline" id="assign-device-supplier" disabled>Assign Supplier</button>' : '',
                 assignSupplier ? '<th scope="col" class="equipment-supplier-select">Select</th>' : '',deviceAssignmentFilter==='dhcp'?'selected':'',document.getElementById('device-more-filters')?.open?'open':'',
                 activeSpecialistFilters.length?' ('+activeSpecialistFilters.length+' Active)':'',
@@ -3653,14 +3658,16 @@ function hierarchyValidateTypes(subnets) {
         function isProtectedDeviceTypeOrLocation(kind,name) {
             return kind==='type' ? !deviceTypeAvailability.actions?.[name]?.canRenameOrDelete : name.toLowerCase()==='unknown';
         }
-                function openDeviceCatalogueManager(kind) {
+        function openDeviceCatalogueManager(kind) {
             const isType=kind==='type',label=isType?'Device Types':'Locations';
             const search=deviceTypeLocationSearchFilters[kind].trim().toLowerCase();
             const all=getManagedDeviceTypeOrLocationNames(kind);
+            // Display current occupants. Rename and delete still check stored references.
+            const locations=isType?null:deviceCategoryCounts(devicesAtCurrentLocations(appState.devices),'location');
             const entries=all.filter(n=>n.toLowerCase().includes(search) ||
                 (isType && publicDeviceTypeName(n).toLowerCase().includes(search)));
             const fields=renderInterfaceTemplate("device-management/fields-14",[isType?'Device Type':'Location',isType?'device type':'location',kind,isType?'Type':'Location',isType?'Device Types':'Locations',escapeHtml(deviceTypeLocationSearchFilters[kind]),kind,isType?'Device Types':'Locations',isType?'Device Types':'Locations',entries.length,all.length,entries.length?entries.map(name=>{
-                  const count=appState.devices.filter(d=>d[isType?'type':'location']===name).length;
+                  const count=isType?appState.devices.filter(d=>d.type===name).length:locations.get(name)||0;
                   const rackCount=isType?0:appState.racks.filter(r=>r.location===name).length;
                   const rackHint=!isType&&rackPersistenceBridge?.canRead()?' · '+rackCount+' rack'+(rackCount===1?'':'s'):'';
                   const locked=isProtectedDeviceTypeOrLocation(kind,name);
@@ -15135,10 +15142,10 @@ function openIpModal(ip) {
                 case 'device-intelligence-tab': if (['overview','hardware','os','software','quality'].includes(target.dataset.tab)) { deviceIntelligenceTab=target.dataset.tab; renderContent(); } break;
                 case 'device-hardware-drilldown': { inventoryViews.contextPending=true; const field=String(target.dataset.field||''); const value=String(target.dataset.value||''); if (!['manufacturer','model','mountType'].includes(field) || !value) break; deviceOsFilter=''; deviceServiceFilter=''; deviceMissingFilter=''; deviceSearchTerm=''; deviceTypeFilter=''; deviceStatusFilter=''; deviceLocationFilter=''; deviceMountFilter=''; deviceAssignmentFilter=''; deviceHardwareFilter={field,value}; activeDeviceDetailsTab='inventory'; switchTab('devices'); break; }
                 case 'device-os-drilldown': { inventoryViews.contextPending=true; const os=String(target.dataset.os||''); if (!os) break; deviceServiceFilter=''; deviceMissingFilter=''; deviceOsFilter=os; deviceHardwareFilter=null; deviceSearchTerm=''; deviceTypeFilter=''; deviceStatusFilter=''; deviceLocationFilter=''; deviceMountFilter=''; deviceAssignmentFilter=''; activeDeviceDetailsTab='inventory'; switchTab('devices'); break; }
-                case 'device-intelligence-drilldown': { inventoryViews.contextPending=true; const kind=String(target.dataset.kind||''); const value=String(target.dataset.value||''); if (!['type','location','service','missing'].includes(kind) || !value) break; deviceOsFilter=''; deviceServiceFilter=''; deviceMissingFilter=''; deviceSearchTerm=''; deviceTypeFilter=''; deviceStatusFilter=''; deviceLocationFilter=''; deviceMountFilter=''; deviceAssignmentFilter=''; deviceHardwareFilter=null; if (kind==='type' && value!=='Not Recorded') deviceTypeFilter=value; else if(kind==='location' && value!=='Not Recorded') deviceLocationFilter=value; else if(kind==='service') deviceServiceFilter=value; else if(kind==='missing' && ['ip','type','location','needs-attention'].includes(value)) deviceMissingFilter=value; else if(kind==='type' && value==='Not Recorded') deviceMissingFilter='type'; else if(kind==='location' && value==='Not Recorded') deviceMissingFilter='location'; activeDeviceDetailsTab='inventory'; switchTab('devices'); break; }
+                case 'device-intelligence-drilldown': { inventoryViews.contextPending=true; const kind=String(target.dataset.kind||''); const value=String(target.dataset.value||''); if (!['type','location','service','missing'].includes(kind) || !value) break; deviceOsFilter=''; deviceServiceFilter=''; deviceMissingFilter=''; deviceSearchTerm=''; deviceTypeFilter=''; deviceStatusFilter=''; deviceLocationFilter=''; deviceMountFilter=''; deviceAssignmentFilter=''; deviceHardwareFilter=null; if (kind==='type' && value!=='Not Recorded') deviceTypeFilter=value; else if(kind==='location') deviceLocationFilter=value; else if(kind==='service') deviceServiceFilter=value; else if(kind==='missing' && ['ip','type','location','needs-attention'].includes(value)) deviceMissingFilter=value; else if(kind==='type' && value==='Not Recorded') deviceMissingFilter='type'; activeDeviceDetailsTab='inventory'; switchTab('devices'); break; }
                 case 'open-catalogue-details': {
                     deviceSearchTerm=''; deviceTypeFilter=''; deviceLocationFilter=''; deviceOsFilter=''; deviceServiceFilter=''; deviceMissingFilter=''; deviceHardwareFilter=null; deviceStatusFilter=''; deviceMountFilter=''; deviceAssignmentFilter='';
-                    if(target.dataset.name==='Not Recorded')deviceMissingFilter=target.dataset.kind==='type'?'type':'location';
+                    if(target.dataset.kind==='type' && target.dataset.name==='Not Recorded')deviceMissingFilter='type';
                     else if(target.dataset.kind==='type')deviceTypeFilter=target.dataset.name;
                     else deviceLocationFilter=target.dataset.name;
                     inventoryViews.contextPending=true;activeDeviceDetailsTab='inventory';switchTab('devices');break;
