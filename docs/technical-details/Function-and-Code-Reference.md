@@ -19,6 +19,8 @@ The [pinned Function Index](Function-Index.md#scope-and-how-to-read-this-referen
 
 For Add and Single Device duplication, [the Device editor](../../interface/application.js) calls `prepareNewDeviceServices` on the outgoing copy. Returning to Server before saving keeps the draft choices. [Device Type groups and legacy service names](../../backend/device_types.py) are shared with [batch duplication](../../backend/device_duplication.py).
 
+On Edit, `captureDeviceDetailFieldValues` uses the saved Device Type and deployment. Only the Server group reads the service controls. Only a physical Server reads the hosting product and version. This leaves absent fields absent and retains historical values when another field changes. The same capture runs when refreshing the editor, resuming a draft and saving.
+
 Inside `create_device_in_transaction`, [Device saves](../../backend/device_saves.py) check catalogue availability first. `validate_new_device_services` then checks both the record and `typeDetails` for positive service flags and physical hosting details. Server-purpose guests retain their services. The host eligibility and guest checks still run separately. [Stock registration](Device-Stock-Registration-and-Reissue.md#registration) uses the same transaction. Existing edits and historical imports keep their own rules.
 
 [Stock forms](../../interface/stock-intake.js) use `placeStockFeedback` for both local errors and returned field errors. It keeps the message within the control’s field or after the last label for grouped checks. [Shared validation](../../interface/loader.js) still links independent messages, retains the date control’s own hint and focuses the first invalid entry. Readiness checks are revalidated on submission.
