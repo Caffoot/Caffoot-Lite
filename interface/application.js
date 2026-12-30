@@ -6893,10 +6893,10 @@ function openIpModal(ip) {
                     'Review these documentation gaps. Optional details remain optional.', true));
             document.querySelector('#device-details-panel-network')
                 ?.insertAdjacentHTML('beforeend',networkInterfaceDetails(d)+connections.details({device:d.id}));
-            document.querySelector('#device-details-panel-hardware')?.insertAdjacentHTML('beforeend',devicePortGroupDetails(d));
+            const facts=!isRecordedVirtualMachine(d)&&exactDeviceModel(d.type,d.manufacturer,d.model);
+            document.querySelector('#device-details-panel-hardware')?.insertAdjacentHTML('beforeend',devicePortGroupDetails(d,facts));
             window.caffootEquipmentPreview.install(document.querySelector('.device-details-dialog'),()=>
                 ({...savedEquipmentDescriptor(d),management:connections.managementInfo(d)}));
-            const facts=!isRecordedVirtualMachine(d)&&exactDeviceModel(d.type,d.manufacturer,d.model);
             if(facts)document.querySelector('#device-details-panel-hardware')?.prepend(
                 modelEvidence(facts));
             const lifecycle=lifecycleDeviceDates.get(d.id);
@@ -8811,7 +8811,6 @@ function openIpModal(ip) {
             return details;
         }
 
-        // Draft suggestions are withdrawn only while untouched. Saved fields and relationships take priority.
         // Reuse the existing controls. Moving them preserves unsaved addresses,
         // validation messages and the same event handlers in every Device editor.
         function installHardwareVisibility(form){
@@ -8895,6 +8894,24 @@ function openIpModal(ip) {
             }
         }
 
+        // A plain allocation reserves numbers on Save. It does not assign a type
+        // or speed to any socket. Keep compatible bank totals separate from order.
+        function modelBankSummary(row,total,numbered,network){
+            if(row?.status!=='Verified'||!row.g?.length||network.portGroups?.length)return '';
+            if(row.f.portCount&&Number(row.f.portCount)!==total)return '';
+            if(numbered&&(row.order||row.slots||row.g.reduce((sum,bank)=>sum+bank[0],0)!==total))return '';
+            const inventory=network.portInventory;
+            if(inventory){
+                const {baseline,network:space,groups,bindings}=inventory;
+                if(baseline.mode!=='manual'||space.retired.length||Object.keys(space.overrides).length||
+                    Object.keys(groups).length||Object.keys(bindings).length||
+                    space.allocated.reduce((sum,run)=>sum+run.length,0)!==total)return '';
+            }
+            return row.g.map(([n,c,s])=>n+' × '+c+(s?' · '+(s<1?1000*s+' Mb/s':s+' Gb/s'):'')).join('     /     ')+
+                (numbered?'  ·  Physical order unverified':'');
+        }
+
+        // Draft suggestions are withdrawn only while untouched. Saved fields and relationships take priority.
         function installModelFacts(form,draft) {
             const read=id=>form.querySelector('#dev-'+id)?.value;
             const control=key=>form.querySelector(key==='placement'?'#dev-mount-type':key==='orientation'?'#dev-pdu-orientation':key==='height'?'#dev-rack-height':'[data-device-detail-field="'+key+'"]');
@@ -8942,17 +8959,16 @@ function openIpModal(ip) {
                 }
                 const panel=form.querySelector('#device-detail-fields-panel'),bar=panel?.querySelector('.device-port-mapping');
                 let line=panel?.querySelector('.device-port-banks');
-                const matches=!row?.f?.portCount||current('portCount')===row.f.portCount;
-                const usable=row?.status==='Verified'&&row.g?.length&&matches&&!linked()&&
-                    (!bar||!row.order&&!row.slots)&&!form.querySelector('.device-numbered-ports:not([hidden]) [data-overridden]');
-                if(bar)bar.classList.toggle('has-bank-summary',!!usable);
-                if(!usable){line?.remove();return;}
+                const edits=form.hasPortEdits?.()||form.querySelector('#device-port-groups [data-field]');
+                const text=edits?'':modelBankSummary(row,Number(current('portCount')),hasNumberedPorts(form),
+                    recordedNetwork(form.dataset.deviceId||form.dataset.duplicateSourceId));
+                if(bar)bar.classList.toggle('has-bank-summary',!!text);
+                if(!text){line?.remove();return;}
                 if(!line){
                     line=document.createElement('p');line.className='device-port-banks device-review-quiet';
                     if(bar)bar.before(line);else panel?.append(line);
                 }
-                line.textContent=row.g.map(([n,c,s])=>n+' × '+c+(s?' · '+(s<1?1000*s+' Mb/s':s+' Gb/s'):'')).join('     /     ')+
-                    (bar?'  ·  Physical order unverified':'');
+                line.textContent=text;
             }
             form.presentModelFacts=present;
             function place(row,choose){
@@ -13538,16 +13554,18 @@ function openIpModal(ip) {
                 (wans.length ? '<h4>WAN Connections</h4><ul>' + wans.join('') + '</ul>' : '') + '</section>';
         }
 
-        function devicePortGroupDetails(device) {
-            const groups = recordedNetwork(device.id).portGroups || [];
+        function devicePortGroupDetails(device,facts) {
             if (isRecordedVirtualMachine(device)) return '';
-            const inventory=recordedNetwork(device.id).portInventory;
-            const total=Number(device.typeDetails?.portCount);
+            const network=recordedNetwork(device.id);
+            const groups=network.portGroups||[],inventory=network.portInventory;
+            const total=Number(device.typeDetails?.portCount||0);
             const physical=['Switch','Layer 3 Switch','Router','Firewall'].includes(device.type);
             const mapped=groups.map(group=>(inventory?.groups[group.id]||[]).map(id=>portPosition(inventory.network,id)));
-            const summary=physical&&Number.isSafeInteger(total)&&total>0?
+            const banks=modelBankSummary(facts,total,physical,network);
+            const summary=banks||physical&&Number.isSafeInteger(total)&&total>0?
                 '<section class="device-details-section device-review-panel full"><h3>Individual Network Cards &amp; Ports</h3>'+
-                portSummaries(total,inventory,null,inventory?.baseline,mapped)+'</section>':'';
+                (banks?'<p class="device-port-banks">'+escapeHtml(banks)+'</p>':
+                    portSummaries(total,inventory,null,inventory?.baseline,mapped))+'</section>':'';
             if(!groups.length)return summary;
             const list = groups.map((group,index) => '<li>' +
                 ([inventory?.groups[group.id]&&'Ports '+numberedList(inventory.groups[group.id].map(id=>portPosition(inventory.network,id))),

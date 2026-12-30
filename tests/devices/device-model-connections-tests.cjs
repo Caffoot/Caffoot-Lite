@@ -32,6 +32,29 @@ async function checkDeviceModels({page,context,address}){
     await select('manufacturer-select',maker);
     await select('model-select',sku);
   };
+  const banks=page.locator('.device-port-banks:visible');
+  const ubiquiti=/24 × RJ45 · 1 Gb\/s.*2 × SFP · 1 Gb\/s.*Physical order unverified/;
+  const front=/24 × RJ45 · 1 Gb\/s.*4 × SFP\+ · 10 Gb\/s.*Physical order unverified/;
+  const checkBanks=async expected=>{
+    assert.match(await banks.innerText(),expected);
+    assert.equal(await page.locator('.device-port-mapping:visible').count(),0);
+    assert.ok(await banks.evaluate(line=>{
+      const box=line.getBoundingClientRect();
+      const area=line.closest('.device-numbered-ports');
+      const actions=area.querySelector('.device-port-actions').getBoundingClientRect();
+      return Math.abs(box.width-area.clientWidth)<=1&&box.bottom<=actions.top&&
+        box.height<=parseFloat(getComputedStyle(line).lineHeight)+21;
+    }),'Bank totals occupy one full row above the actions at desktop width');
+  };
+  const reopen=async(row,expected)=>{
+    await page.evaluate(id=>openDeviceDetailView(id),row.id);
+    await page.locator('#device-details-tab-hardware').click();
+    assert.match(await banks.innerText(),expected);
+    assert.doesNotMatch(await page.locator('#device-details-panel-hardware').innerText(),/Type Not Recorded/);
+    await page.locator('[data-action=edit-device-from-details]:visible').first().click();
+    await tab('hardware');
+    await checkBanks(expected);
+  };
   const save=async name=>{
     await page.locator('#dev-name').fill(name);
     await page.locator('#dev-location').selectOption('Office');
@@ -60,13 +83,23 @@ async function checkDeviceModels({page,context,address}){
     }
     assert.equal(await page.locator('.equipment-face [data-endpoint]').count(),26);
     assert.equal(await page.locator('[data-management-port],#device-editor-form .device-model-specifications').count(),0);
-    assert.match(await page.locator('.device-port-banks').innerText(),/24 × RJ45.*2 × SFP.*unverified/);
+    await checkBanks(ubiquiti);
     await tab('general');
     await select('mount-type','On A Desk');
     const row=await save('Fictional '+sku);
     assert.equal(row.model,sku);
     assert.equal(row.typeDetails.poeSupport,poe?'some':'none');
     assert.equal(Number(row.typeDetails.portCount),26);
+    await reopen(row,ubiquiti);
+    await page.locator('.equipment-face [data-endpoint="1"]').click();
+    await page.locator('dialog[open] [data-choice="portType"]').filter({hasText:'QSFP'}).click();
+    await page.locator('dialog[open] [data-prompt-edit=apply]').click();
+    await page.locator('.device-port-mapping:visible').waitFor();
+    assert.equal(await banks.count(),0);
+    assert.match(await page.locator('.device-port-mapping:visible').innerText(),/QSFP/);
+    await page.evaluate(()=>closeModal(true,null,true));
+    await page.locator('#device-editor-form').waitFor({state:'hidden'});
+    assert.deepEqual((await state(page)).devices.find(d=>d.id===row.id),row);
   }
 
   await add();
@@ -117,6 +150,7 @@ async function checkDeviceModels({page,context,address}){
   const jack=page.locator('[data-management-port]');
   await page.locator('.equipment-face [data-management-port]').waitFor();
   assert.equal(await page.locator('.equipment-face [data-endpoint]').count(),28);
+  await checkBanks(front);
   await jack.press('Enter');
   await page.keyboard.press('Escape');
   await page.waitForFunction(()=>document.activeElement.matches('[data-management-port]'));
@@ -144,8 +178,7 @@ async function checkDeviceModels({page,context,address}){
       graph.list.rows.filter(row=>row[1]==='VLAN Membership'&&row[2].includes('Management · Front')).length];
   }));
   assert.deepEqual(views,[[1,0],[1,0],[0,0]]);
-  await page.evaluate(id=>openDeviceModal(id),saved.id);
-  await tab('hardware');
+  await reopen(saved,front);
   await jack.click();
   assert.equal(await page.evaluate(()=>document.activeElement.innerText),'Disconnect');
   console.log('Dashboard, model changes, peripherals, dedicated jack and saved projections passed.');

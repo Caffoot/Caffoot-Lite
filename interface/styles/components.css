@@ -1363,7 +1363,7 @@ html:root.dark #my-account-mfa-setup-qr{color:#38526b}
 #device-editor-form .named-interfaces summary:focus-visible,.management-jack:focus-visible {outline:2px solid currentColor;outline-offset:2px}
 #device-editor-form .device-supply-choice select {width:100%;min-width:0}
 #device-editor-form p.device-port-banks {padding:10px 12px;margin:8px 0;font-size:14px;font-weight:600;line-height:1.5;color:var(--editor-ink);background:var(--editor-light);border-left:3px solid var(--editor-edge);border-radius:2px 6px 6px 2px;white-space:pre-wrap}
-#device-editor-form .device-numbered-ports > p.device-port-banks {flex:1 0 100%;margin:0}
+:root #device-editor-form .device-numbered-ports > p.device-port-banks {flex:0 0 100%;min-width:0;margin:0;color:var(--editor-ink)}
 .manufacturer-evidence a {margin:4px 14px 2px 0}
 
 #device-editor-form .management-socket:not([hidden]) {display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:4px 0 14px}

@@ -23,12 +23,48 @@ async function checkRoutes({page}){
       ['Storage','Replica','dependency','Depends On · Application Service'],
       ['Replica','Storage','dependency','Depends On · Storage']
     ];
-    return [draw('Power',supplies),draw('Dependencies',providers),draw('Dependencies',providers.slice().reverse())];
+    function installation(reverse){
+      // A switch is fed through two power levels below its network neighbour.
+      // Keep both parallel cables, the third path via a relay and both host feeds.
+      const network=[
+        ['A','B'],['A','B'],['A','Relay'],['Relay','B'],['B','Panel'],['Panel','Host'],
+        ['B','Wall'],['B','Storage'],['A','Management']
+      ].map(([source,target],i)=>({source,target,kind:'network',label:'Cable '+i,directed:false,
+        item:{source:{number:i+1},target:{number:i+1}}}));
+      const edges=network.concat([
+        ...supplies.slice(0,5),['Rail','B','power','Outlet 4'],['Rail','Relay','power','Outlet 5'],
+        ['Host','Guest','hosting','Hosts VM'],['Host','Storage','dependency','Depends On · Storage'],
+        ['B','VLAN','logical','Tagged']
+      ].map(([source,target,kind,label])=>({source,target,kind,label,directed:kind!=='logical'})));
+      if(reverse)edges.reverse();
+      const nodes=[...new Set(edges.flatMap(e=>[e.source,e.target]))].map(id=>({
+        id,label:id,logical:id==='VLAN',row:{type:['A','B'].includes(id)?'Switch':'Server - Physical'}
+      }));
+      return topology.layout({view:'Overall',overall:true,nodes,edges});
+    }
+    return [draw('Power',supplies),draw('Dependencies',providers),draw('Dependencies',providers.slice().reverse()),
+      installation(false),installation(true)];
   });
   for(const [index,{nodes,edges}] of groups.entries()){
     const get=id=>nodes.find(n=>n.id===id);
     const level=id=>get(id).level;
-    if(index){
+    if(index>=3){
+      assert.equal(edges.length,19);
+      assert.equal(edges.filter(e=>e.kind==='network'&&!e.directed).length,9);
+      assert.ok(edges.some(e=>e.source==='B'&&e.target==='VLAN'&&e.kind==='logical'));
+      assert.ok(edges.some(e=>e.source==='Host'&&e.target==='Storage'&&e.kind==='dependency'));
+      for(const edge of edges.filter(e=>['hosting','power'].includes(e.kind))){
+        assert.ok(edge.directed&&level(edge.source)<level(edge.target));
+      }
+      assert.equal(new Set(edges.filter(e=>e.kind==='power'&&e.target==='Host').map(e=>String(e.route.at(-1)))).size,2);
+      for(const child of ['Panel','Wall','Storage'])assert.ok(level('B')<level(child));
+      assert.ok(level('Panel')<level('Host')&&level('Host')<level('Guest'));
+      const uplinks=edges.filter(e=>e.source==='A'&&e.target==='B');
+      assert.equal(uplinks.length,2);
+      for(const edge of uplinks)for(const [x] of edge.route){
+        assert.ok(x>=Math.min(get('A').x,get('B').x)&&x<=Math.max(get('A').x,get('B').x)+get('B').width);
+      }
+    }else if(index){
       assert.equal(edges.length,5);
       assert.equal(level('Replica'),level('Storage'));
       assert.ok(level('Storage')<level('Host')&&level('Switch')<level('Host')&&level('Host')<level('Guest'));
@@ -43,7 +79,9 @@ async function checkRoutes({page}){
     for(const edge of edges){
       for(const [id,[x,y]] of [[edge.source,edge.route[0]],[edge.target,edge.route.at(-1)]]){
         const tile=get(id);
-        assert.ok(x>=tile.x&&x<=tile.x+tile.width&&[tile.y,tile.y+tile.height].includes(y));
+        if(index>=3&&get(edge.source).level===get(edge.target).level&&edge.route.length===2){
+          assert.ok([tile.x,tile.x+tile.width].includes(x)&&y===tile.y+tile.height/2);
+        }else assert.ok(x>=tile.x&&x<=tile.x+tile.width&&[tile.y,tile.y+tile.height].includes(y));
       }
       for(const other of edges.filter(e=>e!==edge)){
         const {labelX:x,labelY:y,width:w,height:h}=other;

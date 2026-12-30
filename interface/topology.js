@@ -108,7 +108,9 @@ const topology = (() => {
             const {source:a,target:b,kind,poe}=item;
             const source=owner(a),target=owner(b);
             if(kind==='network'&&showNetwork){
-                const label=(detail||overall?portName(a)+' ↔ '+portName(b):'Network')+(poe?' · PoE':'');
+                const sameNumber=overall&&a.device&&b.device&&a.number&&a.number===b.number&&a.kind===b.kind;
+                const connector=point=>sameNumber?name(lookup(point))+' · '+portName(point):portName(point);
+                const label=(detail||overall?connector(a)+' ↔ '+connector(b):'Network')+(poe?' · PoE':'');
                 const ends=[a,b].filter(p=>p.device&&!p.socket&&['Switch','Router','Firewall','Layer 3 Switch'].includes(lookup(p)?.type));
                 const description=connections.rights.IPAM?ends.map(p=>caption(p)+' · '+membershipText(readMembership(p))).join('\n'):'';
                 link('network',source,target,label,poe,{item});
@@ -236,7 +238,7 @@ const topology = (() => {
 
     // Collapse cycles for placement only. Follow supply and hosting from source to load,
     // and dependencies from provider to consumer. Keep the original edges and arrows.
-    function supplyLevels(nodes,edges,includeDependencies){
+    function supplyLevels(nodes,edges,includeDependencies,branches){
         const next=new Map(nodes.map(node=>[node.id,[]]));
         const prior=new Map(nodes.map(node=>[node.id,[]]));
         for(const {kind,source,target,item} of edges){
@@ -246,6 +248,21 @@ const topology = (() => {
             const [from,to]=dependency?[target,source]:[source,target];
             next.get(from).push(to);
             prior.get(to).push(from);
+        }
+        // Preserve the physical walk when a supply moves a switch down. Never let
+        // a layout preference reverse a feed or put a guest above its host.
+        if(branches)for(const node of nodes){
+            for(const child of branches.get(node)){
+                if(next.get(node.id).includes(child.id))continue;
+                const below=new Set([child.id]);
+                for(const id of below){
+                    if(id===node.id)break;
+                    for(const target of next.get(id))below.add(target);
+                }
+                if(below.has(node.id))continue;
+                next.get(node.id).push(child.id);
+                prior.get(child.id).push(node.id);
+            }
         }
         // Iterative finishing order also handles long chains without a recursion limit.
         const order=[],seen=new Set();
@@ -357,7 +374,20 @@ const topology = (() => {
             (rows[level]??=[]).push(node);
         }
         const walk=roots.slice(),span=new Map();
-        for(const node of walk)walk.push(...children.get(node));
+        for(const node of walk){
+            const branch=children.get(node);
+            // Supply runs enter from the left, logical records from the right.
+            // Keep siblings with a physical supply and VLANs beside their VLANs.
+            if(supplies.length&&branch.length>1){
+                const powered=branch.filter(peer=>has(peer,'power'));
+                if(powered.length>1){
+                    powered.sort((a,b)=>Number(has(a,'logical'))-Number(has(b,'logical')));
+                    let i=0;
+                    for(const [j,peer] of branch.entries())if(has(peer,'power'))branch[j]=powered[i++];
+                }
+            }
+            walk.push(...branch);
+        }
         for(const node of walk.slice().reverse()){
             const width=children.get(node).reduce((sum,child)=>sum+span.get(child),0);
             span.set(node,Math.max(pitch,width));
@@ -386,7 +416,7 @@ const topology = (() => {
         }
         // Independent sources share a row. Keep the existing physical branch order.
         for(const node of supplies)node.level=first;
-        const levels=supplyLevels([...walk,...supplies],graph.edges,false);
+        const levels=supplyLevels([...walk,...supplies],graph.edges,false,children);
         const counts=new Map();
         for(const node of supplies){
             node.level=levels.get(node.id);
@@ -407,7 +437,15 @@ const topology = (() => {
                 }
             }
         }
-        logical.sort((a,b)=>compare(a.id[0],b.id[0])||order(a,b));
+        // Keep logical rows near their documented ports when the branch moves.
+        const logicalLevel=new Map();
+        for(const node of logical){
+            const attached=links.get(node).map(link=>levels.get(link.peer.id)).filter(Number.isFinite);
+            logicalLevel.set(node,supplies.length&&attached.length?Math.min(...attached):first);
+        }
+        const linked=node=>supplies.length&&links.get(node).some(link=>link.peer.logical);
+        logical.sort((a,b)=>logicalLevel.get(a)-logicalLevel.get(b)||compare(a.id[0],b.id[0])||
+            Number(linked(a))-Number(linked(b))||order(a,b));
         const supplyWidth=Math.max(0,...counts.values())*pitch;
         const middle=Math.max(branchWidth,serviceEnd,...rows.flat().map(node=>node.x+node.width+30));
         const networkWidth=supplyWidth+middle+(logical.length?pitch:0);
@@ -427,7 +465,12 @@ const topology = (() => {
             place(node,node.level,left+(column+0.5)*pitch);
             counts.set(node.level,column);
         }
-        logical.forEach((node,i)=>place(node,first+i,left+networkWidth-pitch/2));
+        let nextRow=Infinity;
+        for(let i=logical.length-1;i>=0;i--){
+            const node=logical[i];
+            nextRow=Math.max(first+i,Math.min(nextRow-1,logicalLevel.get(node)));
+            place(node,nextRow,left+networkWidth-pitch/2);
+        }
         const occupied=rows.filter(row=>row?.length);
         rows.length=0;
         for(const row of occupied){
@@ -489,11 +532,31 @@ const topology = (() => {
             }
             bands[level].push({wire,arrival:false});
         }
+        // Outer power runs leave and arrive on the outside of the terminal group.
+        // A longer feed passes outside shorter feeds to the same destination.
+        const track=port=>graph.overall&&port.wire.edge.kind==='power'&&port.wire.outside!==undefined?
+            port.wire.outside:centre(port.other);
+        if(graph.overall)for(const side of [-1,1]){
+            const runs=bands.flat().filter(({arrival,wire})=>arrival&&wire.edge.kind==='power'&&
+                (side===-1?wire.outside<0:wire.outside>graph.width)).map(part=>part.wire);
+            const tracks=runs.map(w=>w.outside).sort((a,b)=>side*(b-a));
+            runs.sort((a,b)=>a.a.level-b.a.level||b.b.level-a.b.level);
+            runs.forEach((wire,i)=>wire.outside=tracks[i]);
+        }
         for(const ports of ends.values()){
-            ports.sort((a,b)=>centre(a.other)-centre(b.other));
+            ports.sort((a,b)=>track(a)-track(b));
             ports.forEach(({node,wire,key},i)=>{
                 wire[key]=centre(node)+(i-(ports.length-1)/2)*Math.min(36,(node.width-30)/ports.length);
             });
+        }
+        // A gap in a physical branch need not send its cables around the entire
+        // installation. Continue down a free column when intervening tiles allow.
+        if(graph.overall)for(const {wire,arrival} of bands.flat()){
+            if(!arrival||wire.edge.kind!=='network')continue;
+            const between=rows.slice(wire.a.level+1,wire.b.level).flat();
+            const clear=x=>between.every(node=>x<=node.x-12||x>=node.x+node.width+12);
+            if(clear(wire.end))wire.outside=wire.end;
+            else if(clear(wire.start))wire.outside=wire.start;
         }
         let y=20;
         for(const [level,row] of rows.entries()){
@@ -517,7 +580,8 @@ const topology = (() => {
             const stops=band.flatMap(part=>[part.x1,part.x2]);
             // Fan out the longest runs first. On approach, leave the shortest label above the other inputs.
             const converging=new Set(band.map(part=>part.wire.b)).size<band.length;
-            for(const segment of band.sort((a,b)=>converging?length(a)-length(b):length(b)-length(a))){
+            const priority=part=>converging&&(!graph.overall||part.wire.edge.kind!=='power')?length(part):-length(part);
+            for(const segment of band.sort((a,b)=>priority(a)-priority(b))){
                 const {wire,x1,x2,label,arrival}=segment;
                 const {edge}=wire;
                 const low=Math.min(x1,x2),high=Math.max(x1,x2);
@@ -525,7 +589,8 @@ const topology = (() => {
                 let mid=(low+high)/2;
                 if(label){
                     const free=x=>stops.every(stop=>stop===x1||stop===x2||Math.abs(x-stop)>half);
-                    const candidates=arrival||wire.a.level===wire.b.level?[mid,x2,x1]:[x2,mid,x1];
+                    const centred=arrival||wire.a.level===wire.b.level||graph.overall&&wire.edge.kind==='power';
+                    const candidates=centred?[mid,x2,x1]:[x2,mid,x1];
                     mid=candidates.find(x=>x>=low&&x<=high&&x>=half&&x<=graph.width-half&&free(x))??mid;
                     mid=Math.max(half,Math.min(graph.width-half,mid));
                     edge.labelX=mid;

@@ -761,7 +761,7 @@ function contrastRatio(first,second){
 module.exports.contrastRatio=contrastRatio;
 
 // Measure representative affected controls through real hover and keyboard states.
-async function checkControlAppearance(page, controls, name) {
+async function checkControlAppearance(page, controls, name, nextControl) {
   const original=page.viewportSize(),preference=await page.evaluate(()=>caffootThemePreference());
   try {
     for(const width of [1440,390,320])for(const theme of ['light','dark']){
@@ -777,7 +777,16 @@ async function checkControlAppearance(page, controls, name) {
           await control.evaluate(element=>{if(element===document.activeElement)element.blur();});
           if(state==='hover')await control.hover();
           if(state==='keyboard'){
-            await control.focus();await page.keyboard.press('Shift+Tab');await page.keyboard.press('Tab');
+            await control.focus();
+            if(nextControl){
+              // At the first button in a native dialog, reverse Tab can leave the page.
+              // Exercise both keys between known neighbours and verify both focus rings.
+              await page.keyboard.press('Tab');
+              assert.ok(await nextControl.evaluate(element=>element===document.activeElement&&element.matches(':focus-visible')),context+' next keyboard focus');
+              await page.keyboard.press('Shift+Tab');
+            }else{
+              await page.keyboard.press('Shift+Tab');await page.keyboard.press('Tab');
+            }
             assert.ok(await control.evaluate(element=>element===document.activeElement&&element.matches(':focus-visible')),context+' actual keyboard focus');
           }
           await settleAppearance(page);
