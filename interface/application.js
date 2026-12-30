@@ -10797,8 +10797,15 @@ function openIpModal(ip) {
                     else delete deviceDetailFormValues.storageConnectionMethods;
                 }
             }
+            // Edits have a fixed type. Leave earlier values alone when their controls do not apply.
+            // New and single-copy drafts can still switch back to Server before saving.
+            const saved = document.getElementById('device-editor-form')?.dataset.deviceId ? deviceEditorSoftwareSource : null;
+            const server = deviceTypeDetailGroups[String(saved?.type || '').trim().toLowerCase()] === 'server';
+            const physicalServer = saved?.type === 'Server - Physical' && !isRecordedVirtualMachine(saved);
             document.querySelectorAll('[data-device-detail-field]').forEach(el=>{
                 const key=el.dataset.deviceDetailField;
+                if (saved && !server && el.closest('#server-services-fields')) return;
+                if (saved && !physicalServer && el.closest('#host-platform-fields')) return;
                 if(key==='vmDiskGb')return;
                 if(['vmVcpu','vmNicCount','poePortCount'].includes(key)&&String(deviceDetailFormValues[key]??'')===el.value)return;
                 if(key==='serialPort'||key==='usbPort'){

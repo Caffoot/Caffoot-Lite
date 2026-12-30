@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const {run,state,persisted}=require('../fixtures/browser-session.cjs');
 const {layoutSuite,checkControlAppearance}=require('../fixtures/ui-layout.cjs');
-async function checkNewDeviceServices({page,context,address}){
+async function checkNewDeviceServices({page,context,address,python,tmp}){
   const session=await (await context.request.get(address+'/api/session')).json();
   const custom='customServerFunction_local';
   const response=await context.request.post(address+'/api/inventory/settings/save',{
@@ -37,6 +37,22 @@ async function checkNewDeviceServices({page,context,address}){
     return saved.devices.find(device=>device.name===name);
   };
   const keys=['serverService_Hypervisor','serverService_Mail',custom];
+  const reviewNotes=async record=>{
+    const notes=(record.notes||'')+' Reviewed';
+    await page.evaluate(id=>openDeviceModal(id),record.id);
+    await page.locator('#device-form-tab-notes').click();
+    await page.locator('#dev-notes').fill(notes.trim());
+    await page.locator('button[form="device-editor-form"][type=submit]').click();
+    await page.locator('#device-editor-form').waitFor({state:'hidden'});
+    const edited=(await state(page)).devices.find(row=>row.id===record.id);
+    assert.equal(edited.notes,notes.trim());
+    assert.deepEqual(edited.typeDetails,record.typeDetails,record.name);
+    assert.equal(edited.virtualHostId,record.virtualHostId);
+    for(const key of [...keys,'DNS','hypervisorProduct','hypervisorVersion']){
+      assert.equal(Object.hasOwn(edited,key),Object.hasOwn(record,key),key);
+      assert.equal(edited[key],record[key],key);
+    }
+  };
   let source;
   for(const name of ['New Switch','Copied Switch','Virtual Firewall']){
     await stageServer(name==='Copied Switch'?source:null);
@@ -55,6 +71,7 @@ async function checkNewDeviceServices({page,context,address}){
     }
     if(name==='New Switch')source=record.id;
     if(name==='Virtual Firewall')assert.equal(record.virtualHostId,'visual-device-0');
+    await reviewNotes(record);
   }
   await stageServer(null);
   await type.selectOption('Tablet');
@@ -62,6 +79,7 @@ async function checkNewDeviceServices({page,context,address}){
   const server=await save('Restored Server');
   assert.equal(server.typeDetails.hypervisorProduct,'Proxmox VE');
   for(const key of keys)assert.equal(server.typeDetails[key],true);
+  await reviewNotes(server);
   await page.reload();
   await page.locator('#app[aria-busy=false]').waitFor();
   await page.evaluate(()=>{activeDeviceDetailsTab='overview';deviceIntelligenceTab='software';switchTab('devices');});
@@ -73,6 +91,36 @@ async function checkNewDeviceServices({page,context,address}){
   await page.evaluate(id=>openDeviceModal(id),source);
   assert.ok(await type.isDisabled());
   await page.evaluate(()=>closeModal(true));
+
+  // A Server-purpose guest can provide services without recording a physical hosting product.
+  await stageServer(null);
+  await page.locator('#dev-deployment').selectOption('virtual');
+  await page.locator('#dev-vm-purpose').selectOption('Server - Virtual');
+  await page.locator('#dev-status').selectOption('Powered On');
+  await page.locator('#dev-virtual-host').selectOption('visual-device-0');
+  const guest=await save('Guest Server');
+  assert.equal(guest.typeDetails.serverService_Mail,true);
+  assert.equal(guest.typeDetails[custom],true);
+  assert.ok(!Object.hasOwn(guest.typeDetails,'hypervisorProduct'));
+  assert.ok(!Object.hasOwn(guest.typeDetails,'hypervisorVersion'));
+  await reviewNotes(guest);
+
+  // Older installations can have explicit values in either location, even on a Switch.
+  python(`import json, sqlite3, sys
+with sqlite3.connect(sys.argv[1]) as db:
+    record = json.loads(db.execute('SELECT record_json FROM inventory_devices WHERE id=?', (sys.argv[2],)).fetchone()[0])
+    record.update(DNS=False, serverService_Hypervisor=True)
+    record['typeDetails'].update(serverService_Mail=False, hypervisorProduct='Historical', hypervisorVersion='')
+    record['typeDetails'][sys.argv[3]] = True
+    db.execute('UPDATE inventory_devices SET record_json=? WHERE id=?', (json.dumps(record), sys.argv[2]))`,
+    [tmp+'/inventory.sqlite3',source,custom]);
+  await page.reload();
+  await page.locator('#app[aria-busy=false]').waitFor();
+  await page.evaluate(()=>switchTab('devices'));
+  const historical=(await state(page)).devices.find(row=>row.id===source);
+  assert.equal(historical.typeDetails[custom],true);
+  assert.equal(historical.serverService_Hypervisor,true);
+  await reviewNotes(historical);
 }
 
 async function checkDuplication({page,context,address}){
