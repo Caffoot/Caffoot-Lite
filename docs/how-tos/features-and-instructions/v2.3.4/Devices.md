@@ -228,7 +228,7 @@ Some switches and firewalls have a separate Ethernet socket for managing the equ
 3. Choose **Apply To Draft** or **Save**, then **Save Device**. Press **Escape** to leave the connection dialogue without adding a cable.
 4. Check the connection in **Details → Network** at both ends. To change an occupied socket, open the existing connection and review **Disconnect** before saving.
 
-![A separate management socket on the front beside 28 numbered ports](screenshots/switch-management-front.png)
+![A separate management socket on the front beside 28 numbered ports](screenshots/switch-front-ports.png)
 
 *The management cable leaves all 28 numbered positions available for their own connections.*
 
@@ -1133,9 +1133,11 @@ A new Device can use a verified **Placement** when only one suitable form is kno
 
 Open **Hardware**. The US-24-500W has 24 RJ45 ports and two SFP ports. All 26 count towards **Number Of Ports**. Only the 24 RJ45 ports supply PoE. Leave **PoE Budget (W)** blank if you cannot confirm it. When the physical order is unknown, the drawing lets you select numbered positions without assigning a connector type to each one.
 
-![The switch drawing with 26 selectable ports, two connector groups and 24 PoE ports](screenshots/switch-model-hardware.png)
+![The switch drawing with 26 selectable ports, two connector groups and 24 PoE ports](screenshots/switch-port-summary.png)
 
-*The connector totals are known. Check the labels on the unit before connecting a cable.*
+*The totals above the port buttons tell you how many of each connector the switch has. Check the labels on the unit before connecting a cable.*
+
+After saving, open **Device Details → Hardware** to see the same totals. **Physical order unverified** means the model information cannot tell you which numbered port has which connector. If you record individual port details, check those assignments here instead.
 
 For a USW-Ultra with an empty budget, use **Installed Power Supply** beside **PoE Budget (W)** only if you know the fitted supply. Selecting **60 W AC** fills **52 W**. Check the budget before saving. The model suffix alone cannot tell you which supply is in use.
 
