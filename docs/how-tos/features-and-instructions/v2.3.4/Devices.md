@@ -56,10 +56,10 @@ When you edit a saved Device, check its name and type in the heading. You can co
 This example uses a fictional switch and a managed address. Check the real gateway and DHCP settings first, especially if the gateway is **Not Yet Known**. An available address in Caffoot Lite reflects recorded use only. Use your own approved network and a confirmed free address.
 
 1. Select **Add Device**. In **Add New Device**, open **General**.
-2. Set **Deployment** to **Physical Device** and **Device Type** to **Switch**. Enter *lab-switch-01* as **Device Name**.
+2. Set **Deployment** to **Physical Device**, **Category** to **Networking** and **Device Type** to **Switch**. Enter *lab-switch-01* as **Device Name**.
 3. Under **Equipment**, enter the manufacturer, model and **Serial Number** if known. **Manage Hardware Catalogue** holds reusable suggestions.
-4. Choose **Placement**. For **Rack Mounted**, choose the rack, **Face** and **U Height**, then a free **Start U**. Check the room supplied by the rack. For a switch on a desk, select the room yourself.
-5. In **Hardware**, enter the known port count. Use **Software & Firmware** for installed software.
+4. Check **Placement** or choose it if needed. For **Rack Mounted**, choose the rack, **Face** and **U Height**, then a free **Start U**. Check the room supplied by the rack. For a switch on a desk, select the room yourself.
+5. In **Hardware**, check the suggested values or enter the known port count. Use **Software & Firmware** for installed software.
 6. In **Networking → IP Addresses**, select **Lab Network — 192.0.2.0/24**. Choose an available address or enter `192.0.2.10` in **IP Address**.
 7. Add **Notes** if useful. Select **Save Device**.
 
@@ -183,7 +183,7 @@ You need Devices Edit for a Device or wall socket. You also need Racks Edit for 
 2. Choose the local port. For equipment without numbered ports, select a saved interface or enter the reference printed beside the socket. You can also click a numbered port on **Hardware** to open the port editor for that port.
 3. Set **Connect To** to **Equipment**. Under **Equipment**, select the other Device or patch panel, then choose its port. For a wall connection, choose **Wall Socket**, its **Location** and **Socket Reference**.
 4. Tick **Provides PoE Power** only if the cable carries power. Check which end supplies it. If you correct the local port, check the other end again. The form keeps compatible choices. If the new connector cannot supply power, check the power source before saving.
-5. In **Network Connection**, choose **Save**. If you started from a numbered socket on **Hardware**, choose **Apply To Draft** instead. In both cases select **Save Device**. Discarding the Device draft loses the proposed cable.
+5. In **Network Connection**, choose **Apply To Draft** or **Save**, whichever appears. In both cases select **Save Device**. Discarding the Device draft loses the proposed cable.
 
 For a numbered switch uplink, see [the example with Office Switch port 3 and Studio Switch port 7](#edit-numbered-ports).
 
@@ -218,6 +218,21 @@ For a PoE Injector, follow **Data In** to the matching **PoE Out** number. Recor
 ### Document Power And Dependencies
 
 Record a power cable against the input it feeds. Use a dependency for a service that one Device needs from another.
+
+### Connect A Dedicated Management Port
+
+Some switches and firewalls have a separate Ethernet socket for managing the equipment. Use it only when the exact model and the recorded ports agree. A serial console, a shared socket and a port already in the numbered range do not count as extra Ethernet sockets.
+
+1. On **Hardware**, find the management socket in **Physical Ports & PoE** or on the drawing. Look for **Front** or **Rear** when the side is known. **Management Ethernet** does not imply a side.
+2. Select the socket, choose the other end and check the port. You can also start from the other equipment and choose the management socket in its peer’s port list.
+3. Choose **Apply To Draft** or **Save**, then **Save Device**. Press **Escape** to leave the connection dialogue without adding a cable.
+4. Check the connection in **Details → Network** at both ends. To change an occupied socket, open the existing connection and review **Disconnect** before saving.
+
+![A separate management socket on the front beside 28 numbered ports](screenshots/switch-management-front.png)
+
+*The management cable leaves all 28 numbered positions available for their own connections.*
+
+If the socket is missing, check the exact model, port count and any existing mappings. Keep recorded connections until you have checked the physical equipment. A dedicated socket cannot supply PoE or join a numbered port group. Record a management address in **Networking**. Its subnet determines the displayed VLAN.
 
 ### Connect A Power Supply
 
@@ -293,7 +308,7 @@ The next three diagrams show a different installation. Check the labels in each 
 
 #### Trace A Network Cable
 
-Select **Network → Port Detail**. Choose a **Location** to focus on one room. Follow the physical cable and check each port. Dashed lines show recorded wireless or logical connections such as VLAN membership.
+Select **Network → Port Detail**. Read the port number, the physical label and any distinct mapped interface name in that order. For example, **Port 1 · UP-A · Transit** identifies one socket. Choose a **Location** to focus on one room. Follow the physical cable and check each port. Dashed lines show recorded wireless or logical connections such as VLAN membership.
 
 ![Office Switch ports 2, 3 and 5 connected to Backup NAS, Entrance Camera and Reception Phone, with a dashed line from port 3 to Staff](screenshots/topology-office-port-detail.png)
 
@@ -301,7 +316,7 @@ Select **Network → Port Detail**. Choose a **Location** to focus on one room. 
 
 #### Trace A Power Feed
 
-Choose **Power → Outlet Detail** and select **All Locations** to include supplies in other rooms. Start at the receiving input and follow the line back to the outlet. Check the number on the equipment.
+A PoE connection shows the supplying port and the receiving connector on one cable. Choose **Power → Outlet Detail** and select **All Locations** to include supplies in other rooms. Start at the receiving input and follow the line back to the outlet. Check the number on the equipment.
 
 ![Separate wall supplies for Office UPS and Backup NAS, and power from Office UPS through Office Switch to the camera and phone](screenshots/topology-office-outlet-detail.png)
 
@@ -309,7 +324,7 @@ Choose **Power → Outlet Detail** and select **All Locations** to include suppl
 
 #### Check What Depends On A Device
 
-Choose **Dependencies**. **Depends On** points to the provider. **Hosts VM** points from the host to the guest.
+Choose **Dependencies**. **Depends On** points to the provider. **Hosts VM** points from the host to the guest. Look above a consumer for its providers and below a host for its guests. Follow the arrows if mutual dependencies share a row.
 
 ![Backup NAS depends on Office Switch for network access and Hypervisor-01 hosts three guests](screenshots/topology-switch-and-host-dependencies.png)
 
@@ -373,7 +388,7 @@ Use **Networking → Add IP Address** to record more than one IP address on a De
 
 ### Record Named Network Interfaces
 
-On a physical Device, open **Hardware → Named Interfaces (Optional)** to describe individual network cards or ports. Select **Add Network Interface** and give it a name, such as **Management LAN**. Enter the MAC address, port type and maximum speed if known. No IP address is required. [Port Groups](#record-port-groups) are a separate way to describe groups of physical ports.
+On a physical Device, open **Hardware**. Expand **Named Interfaces (Optional)** if it is closed. Use it to describe individual network cards or ports. Select **Add Network Interface** and give it a name, such as **Management LAN**. Enter the MAC address, port type and maximum speed if known. No IP address is required. [Port Groups](#record-port-groups) are a separate way to describe groups of physical ports.
 
 1. To record addresses, go to **Networking**. Add an IP address and choose the recorded **Network Interface**, or leave it as **Device-Level Address**. The address stays in the same place in **IP Addresses** when you change its interface or adapter. An interface can have multiple addresses or none.
 2. **Network Configuration** appears below the address controls when there is an interface or WAN connection to configure. To document dynamic addressing, select **DHCP Assigned** on the relevant interface there. No static address is required. A managed address belongs to an IPAM subnet; a basic address is documentation without a managed allocation. IPv6 link-local addresses belong to their interface, not to a shared IPAM subnet.
@@ -594,7 +609,9 @@ Changing away from **Some Ports Support PoE** hides the optional count. Switchin
 
 ### Record Switch Management
 
-Only **Switch** asks for **Management**. Leave **Not Recorded** unless you know the switch is **Managed** or **Unmanaged**. Unmanaged removes the missing-address reminder. Existing facts and named interfaces remain recorded.
+Only **Switch** asks for **Management**. Leave **Not Recorded** unless you know the switch is **Managed** or **Unmanaged**. **Unmanaged** removes the missing-address reminder and the action for adding a named interface. Existing interfaces, addresses and mappings stay available. For a managed switch, record its management address once under **Networking**. Add a named interface only for a distinct interface or its own addresses. On a Layer 3 Switch, this can be a routed, logical or management interface.
+
+A printer with a USB connection may also have Ethernet. Expand **Adapter Details (Optional)** or **Named Interfaces (Optional)** only if you use them. For a verified direct-only scanner without network information, these sections stay out of the way. Recording a real network connection or using a different model can make them relevant again.
 
 ### Check Network And Power Summaries
 
@@ -856,7 +873,7 @@ In the physical Device Type picker in **Add Device** and **Edit Device**, select
 
 A user-created type with the same name appears as **Workstation PC (Manually Added)** so you can tell it apart from the built-in type. **(Manually Added)** is a display suffix, not part of the saved name. Existing Device records and custom type names are not automatically renamed or converted.
 
-With **Devices Edit**, open **Devices → Add Device** and choose the type. Review **General → Placement & Location** before saving. **Unknown** means the equipment could have a placement but you have not recorded it. **Not Applicable** means it needs none. Keep the physical Location separate. Starting from a rack slot or shelf uses the position you chose, subject to your access.
+The table gives starting values before you select a model. A [verified model](#check-model-specifications-offline) can supply a more specific suggestion. With **Devices Edit**, open **Devices → Add Device** and choose the type. Review **General → Placement & Location** before saving. **Unknown** means the equipment could have a placement but you have not recorded it. **Not Applicable** means it needs none. Keep the physical Location separate. Starting from a rack slot or shelf uses the position you chose, subject to your access.
 
 | Device Type | Default | Other Choices |
 | --- | --- | --- |
@@ -1106,15 +1123,29 @@ The rack and Device save separately. If you cancel the Device draft, the saved r
 
 ## Check Model Specifications Offline
 
-On **General**, choose a built-in manufacturer and the exact model. Under **Suggested Model Specifications**, open **Model Specifications** to check the evidence, supported form and suggested values. The reference is bundled with Caffoot Lite. Opening a source link requires internet access. Compare the manufacturer's revision, region and installed options with your unit before saving.
+From **Devices Dashboard**, choose **Add Device**. On **General**, use **Category** to narrow **Device Type**. Choose the type, **Manufacturer** and exact **Model**, including any suffix. The catalogue works offline. Check the suggested values and equipment drawing against the unit you have.
 
-Check the installed firmware if it affects the power supply. For example, on a US TP-Link EAP773 V1, compare the firmware version with the one shown in **Model Specifications** before choosing a Power over Ethernet (PoE) supply. Leave any optional value you cannot confirm blank.
+A new Device can use a verified **Placement** when only one suitable form is known. A Ubiquiti US-24-500W suggests **Rack Mounted** and **1U**. A US-24 can stand on a surface or fit a rack. Its placement stays **Unknown** until you choose. Selecting **Rack Mounted** then supplies **1U**. Choose the actual rack, **Face** and a free **Start U** yourself. You can correct or clear a suggestion. Check these fields again if you change model.
 
-![Model Specifications for a rack-mounted USW-24-POE showing 24 RJ45 and two SFP ports, 16 PoE ports and a 95 W budget](screenshots/rack-switch-model-ports.png)
+![New US-24-500W with Rack Mounted and 1U suggested and the rack position still open](screenshots/switch-model-placement.png)
 
-*Check the model label first. On this 1U USW-24-POE, ports 1–24 take RJ45 connectors and ports 25 and 26 take SFP modules. Ports 1–16 support PoE+.*
+*Check the model suffix. The suggested height describes the unit. It does not reserve space.*
 
-Only verified compatible values can fill untouched blanks. Previously recorded and manually changed values take priority. Clear a suggestion if the value is unknown. Review the result if you change model. For a USW-Ultra, check the installed input before selecting the corresponding power budget. For example, **60 W AC** suggests 52 W. A local model with a similar name does not establish the specification.
+Open **Hardware**. The US-24-500W has 24 RJ45 ports and two SFP ports. All 26 count towards **Number Of Ports**. Only the 24 RJ45 ports supply PoE. Leave **PoE Budget (W)** blank if you cannot confirm it. When the physical order is unknown, the drawing lets you select numbered positions without assigning a connector type to each one.
+
+![The switch drawing with 26 selectable ports, two connector groups and 24 PoE ports](screenshots/switch-model-hardware.png)
+
+*The connector totals are known. Check the labels on the unit before connecting a cable.*
+
+For a USW-Ultra with an empty budget, use **Installed Power Supply** beside **PoE Budget (W)** only if you know the fitted supply. Selecting **60 W AC** fills **52 W**. Check the budget before saving. The model suffix alone cannot tell you which supply is in use.
+
+![USW-Ultra with Installed Power Supply next to its empty PoE budget](screenshots/switch-power-supply.png)
+
+*Leave the supply unselected if you cannot identify it.*
+
+After saving, open **Details → Hardware** and expand **Manufacturer Evidence** to find the source links. Opening an external source requires internet access. Check firmware and regional qualifications, especially when choosing a supply for a TP-Link EAP773 V1.
+
+On a new draft, changing the type removes an incompatible built-in model from the selection. Returning to the original type restores its draft choice. Check any custom text you entered. Existing records keep their saved information.
 
 The simple **RAID Type** list offers **None**, **RAID 0**, **RAID 1**, **RAID 5**, **RAID 6**, **RAID 10**, **RAID 50**, **RAID 60** and **Other**. Leave it unrecorded when you cannot confirm the configuration. [NAS](#record-nas-bays-and-installed-drives) adds JBOD and SHR. Hardware RAID for **Boot Storage** offers RAID 0 and RAID 1 only.
 

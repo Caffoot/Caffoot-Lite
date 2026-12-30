@@ -77,7 +77,7 @@ Choose **Rear**. Check the rack name and face before reading the positions.
 
 ## Choose How The Device Is Installed
 
-- **Rack Mounted** gives a Device its own rack position. A new NAS starts at **Unknown** in **Add Device** unless you deliberately select a placement or start from a rack position. Choose **Rack Mounted** when it reflects the actual installation, then check the enclosure, face and free rack units before recording a position.
+- **Rack Mounted** gives a Device its own rack position. A new NAS starts at **Unknown** unless you start from a rack position, choose a placement or select a [model with one verified placement](Devices.md#check-model-specifications-offline). A known **U Height** describes the equipment. Check the actual rack, **Face** and **Start U** before saving. Choose **Rack Mounted** when it reflects the actual installation, then check the enclosure, face and free rack units before recording a position.
 - **Free Standing** is the current label for the old **Desktop** placement. **On A Desk** and **Under A Desk** are separate choices. None of these gives a Device a rack position or a shelf association.
 - **On A Shelf** works for equipment on a standalone shelf or an existing rack shelf. A Device linked to a rack shelf takes its displayed rack, face and U position from the shelf. It does not take up a separate position on the rack diagram.
 

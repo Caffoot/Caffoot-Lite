@@ -2,7 +2,7 @@
 
 [Find the files](#where-to-look) · [Follow a request to SQLite](#how-the-page-talks-to-sqlite) · [Look up an endpoint](#http-endpoints) · [Follow a Device edit](#example-editing-a-device)
 
-> **Current reference:** v2.3.4 uses [database schema 40](Database.md#connected-infrastructure--schema-40) for connected infrastructure. The preceding v2.3.3 release uses schema 38. Use the [Function Index](Function-Index.md#scope-and-how-to-read-this-reference) for current source locations. Older examples pinned to [v2.3.0 source](https://github.com/Caffoot/Caffoot-Lite/tree/31414de197d3e2282d120ce71ab775067ec58ebe) describe the schema 32 baseline. See [Development Status](../development-guide/Development-Status.md) for verification limits.
+> **Current reference:** v2.3.4 uses [database schema 41](Database.md#dedicated-management-connections--schema-41) for connected infrastructure. The preceding v2.3.3 release uses schema 38. Use the [Function Index](Function-Index.md#scope-and-how-to-read-this-reference) for current source locations. Older examples pinned to [v2.3.0 source](https://github.com/Caffoot/Caffoot-Lite/tree/31414de197d3e2282d120ce71ab775067ec58ebe) describe the schema 32 baseline. See [Development Status](../development-guide/Development-Status.md) for verification limits.
 
 ## Connected Infrastructure
 

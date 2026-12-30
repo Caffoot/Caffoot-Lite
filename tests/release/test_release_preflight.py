@@ -1088,7 +1088,7 @@ class RepositoryStandardsTests(unittest.TestCase):
                     if 'module.exports.runNative' in path.read_text(encoding='utf-8')]
         self.assertCountEqual(native_test_files(APPLICATION_GROUPS), exported)
         # Compare with the files on disk, independently of the job names.
-        self.assertEqual((len(APPLICATION_GROUPS), len(browser_files), len(exported)), (14, 37, 6))
+        self.assertEqual((len(APPLICATION_GROUPS), len(browser_files), len(exported)), (14, 39, 6))
         for groups in [list(APPLICATION_GROUPS), *([name] for name in APPLICATION_GROUPS),
                        select_test_groups('devices, authentication, import-and-recovery, devices')]:
             jobs = browser_matrix(groups)['include']
@@ -1100,7 +1100,7 @@ class RepositoryStandardsTests(unittest.TestCase):
                                    if file.parent.name in groups])
         main, others = browser_matrix(['devices'])['include']
         self.assertEqual(main, {'shard': 'devices', 'files': 'devices/devices-tests.cjs'})
-        self.assertEqual(len(others['files'].split()), 6)
+        self.assertEqual(len(others['files'].split()), 7)
         with tempfile.TemporaryDirectory() as directory:
             folder = Path(directory) / 'devices'
             folder.mkdir()

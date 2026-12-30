@@ -1,8 +1,8 @@
 # SQLite Database
 
-> **v2.3.4 uses schema 40 for connected infrastructure; v2.3.3 uses schema 38; v2.3.2 uses schema 37; v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+> **v2.3.4 uses schema 41 for dedicated management connections, v2.3.3 uses schema 38; v2.3.2 uses schema 37; v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
-[Find current tables and their responsibilities](#current-tables-and-responsibilities) · [Understand schema 40](#connected-infrastructure--schema-40) · [Understand schema 39](#numbered-device-ports--schema-39) · [See what a backup must include](#supporting-files-and-backup-boundary)
+[Find current tables and their responsibilities](#current-tables-and-responsibilities) · [Understand schema 41](#dedicated-management-connections--schema-41) · [Understand schema 40](#connected-infrastructure--schema-40) · [Understand schema 39](#numbered-device-ports--schema-39) · [See what a backup must include](#supporting-files-and-backup-boundary)
 
 ## In Simple Terms
 
@@ -25,6 +25,12 @@ Group mutations compare the expected group and complete member snapshots inside 
 
 Reconstruction and IPAM/state projections include the collection only for IPAM readers. Device-only accounts do not receive group records or IPAM audit events. Clean Start clears groups and records their removal while preserving existing history. The v1.3.3 importer keeps its original supported format: it rejects new-format group/state fields. Replacement preview discloses affected groups; server-held snapshots are rechecked under the write lock, and confirmed replacement removes the reviewed groups atomically with appended removal events. Matching-image stopped-volume backup/recovery remains the recovery route; schema 33 is not compatible with a schema-32 image.
 
+## Dedicated Management Connections — Schema 41
+
+[Migration 41](../../backend/schema.py) ends earlier sessions and records a compatibility marker inside the upgrade transaction. The schema 40 tables and existing connections remain intact. The previous reader expects numeric network slots. Stop older processes before upgrading. Sign in again and reload open browsers. Never share the database between versions or lower the marker. Roll back with the complete stopped pre-upgrade backup and its matching image.
+
+For an eligible Device, [the point resolver](../../backend/connection_points.py) accepts exactly `{"device":"d1","kind":"network","socket":"management"}`. The unique point uses the literal text slot `management` and an empty label. One network cable may use it. It has no numbered ordinal, interface binding, PoE feed or VLAN membership. Wall references remain independent. Startup checks the reserved slot and its link. Existing links stay readable if an administrator later hides the model. Resolve the connection before changing the chassis identity or network count.
+
 ## Connected Infrastructure — Schema 40
 
 [Migration 40](../../backend/infrastructure_schema.py) adds eight tables in the existing upgrade transaction. It preserves the Device port ordinals introduced at schema 39. It creates no cables, port memberships, feeds or dependencies from quantities, addresses or capabilities.
@@ -37,7 +43,7 @@ Reconstruction and IPAM/state projections include the collection only for IPAM r
 | `vlan_definitions`, `subnet_vlans` | Definition markers distinguish reviewed IPAM entries from unresolved legacy ownership. Each subnet can reference one IPAM identity. Migration requires one unambiguous match in the same scope. |
 | `port_memberships`, `port_tags` | A point has an optional native VLAN and unique additional tags. Explicit absence is distinct from an unknown value. Removing a main VLAN clears the whole membership in the same transaction. |
 
-Use a complete stopped-volume backup before upgrading. An older image refuses schema 40. Roll back by restoring the matching older image and its complete pre-upgrade backup together. A legacy JSON file cannot represent the new relationships.
+Use a complete stopped-volume backup before upgrading. An image predating this migration refuses schema 40. Roll back by restoring the matching older image and its complete pre-upgrade backup together. A legacy JSON file cannot represent the new relationships.
 
 ## Numbered Device Ports — Schema 39
 
@@ -146,7 +152,7 @@ roll back. Helpers whose names end in `_in_transaction` participate in their
 caller's operation; they must not commit an incomplete outer operation.
 
 `schema.initialise_database` delegates to `_initialise_database`. The latter
-starts a write transaction, rejects a migration version newer than the supported schema (40), applies
+starts a write transaction, rejects a migration version newer than the supported schema (41), applies
 missing numbered changes and validates retained domain safeguards. It commits
 only when all required work succeeds and rolls back on any `BaseException`.
 From v2.3.0, the server separately uses SQLite's application-owned

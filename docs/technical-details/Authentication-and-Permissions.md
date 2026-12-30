@@ -2,7 +2,7 @@
 
 [Trace a sign-in](#account-and-sign-in-path) · [Check roles and overrides](#roles-and-permissions) · [Check session behaviour after an upgrade](#application-release-changes--v230) · [Trace an email code](#email-proofs-and-optional-delivery)
 
-> v2.3.4 uses [schema 40 for connected infrastructure](Database.md#connected-infrastructure--schema-40). See the [database schema history](Database.md), [Batch 1 networking and virtual drives](Function-and-Code-Reference.md#batch-1-advanced-networking-and-virtual-drives) and [development status and remaining checks](../development-guide/Development-Status.md).
+> v2.3.4 uses [schema 41 for connected infrastructure](Database.md#dedicated-management-connections--schema-41). See the [database schema history](Database.md), [Batch 1 networking and virtual drives](Function-and-Code-Reference.md#batch-1-advanced-networking-and-virtual-drives) and [development status and remaining checks](../development-guide/Development-Status.md).
 
 The schema number identifies the structure of the database. The dated v2.2.1 records below describe earlier behaviour and verification, not the current release.
 

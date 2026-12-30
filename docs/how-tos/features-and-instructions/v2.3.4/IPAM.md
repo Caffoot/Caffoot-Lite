@@ -384,6 +384,8 @@ If the subnet or its VLAN changed while you were editing or reviewing deletion, 
 
 ### Define A VLAN And Assign Ports
 
+Use numbered ports for physical VLAN membership. A [dedicated management socket](Devices.md#connect-a-dedicated-management-port) records a cable only. To check a management address, open the Device’s **Networking** tab and check its subnet and VLAN. A connected cable alone tells you nothing about VLAN membership.
+
 A virtual LAN (VLAN) identifies a logical network. Define it once in IPAM. Assign its existing name and number to the relevant ports in Devices. Check the result in Topology. These records do not configure switches or allow overlapping address ranges.
 
 #### Create Or Edit A VLAN
