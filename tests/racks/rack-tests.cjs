@@ -2347,3 +2347,7 @@ module.exports.checkRackFieldFeedback=checkRackFieldFeedback;
 module.exports.checkAccessAndReservations=checkAccessAndReservations;
 
 module.exports.checkShelfRemovalCompletion=checkShelfRemovalCompletion;
+
+// The accessory journeys use the same signed-in contexts and Rack controls.
+module.exports.rackControls = {accessoryById, savedRecords, submit, closeEditor, openRack, selectOverview,
+  post, openAccountContext, rackDialog};

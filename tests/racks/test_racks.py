@@ -370,6 +370,46 @@ class RackTests(unittest.TestCase):
         self.reservations.save(self.database,1,'rail-device',revision,dict(plain,name='Renamed PDU'))
         self.assertEqual(self.record('devices','rail-device'),dict(moved,name='Renamed PDU'))
 
+    def test_live_accessory_limits_preserve_unchanged_saved_specifications(self):
+        self.save('racks', dict(self.rack, heightU=42))
+        panel = self.accessory('panel', 'patch', 1)
+        for existing in (False, True):
+            if existing:
+                self.save('rackAccessories', panel)
+            for value in (None, True, 0, 13, 1.5, '1'):
+                self.rejected(ValueError, 'height', self.save, 'rackAccessories', dict(panel, heightU=value))
+            for value in (None, True, 0, 16, 24.5, '24'):
+                self.rejected(ValueError, 'ports', self.save, 'rackAccessories', dict(panel, portCount=value))
+        self.rejected(ValueError, 'patch panel', self.save, 'rackAccessories', dict(panel, type='shelf'))
+        # Simulate a previously saved panel with text values. A live save must
+        # neither convert those values nor permit new ones outside the choices.
+        saved = dict(panel, portCount='16', heightU='13')
+        with self.database:
+            self.database.execute('UPDATE inventory_rack_accessories SET record_json=? WHERE id=?',
+                                  (json.dumps(saved), saved['id']))
+        self.mounted_device('switch', 14)
+        renamed = dict(saved, name='Old panel')
+        self.save('rackAccessories', renamed)
+        self.assertEqual(self.record('rackAccessories', 'panel'), renamed)
+        change = visible_change_history(self.database, 1)[-1]['changes'][0]
+        # History deliberately limits which fields can be projected.
+        placement = {key: saved[key] for key in ('name', 'type', 'rackId', 'face', 'startU', 'heightU', 'side')}
+        self.assertEqual(change['before'], placement)
+        self.assertEqual(change['after'], dict(placement, name=renamed['name']))
+        for fields, error in [({'portCount': 16}, 'ports'), ({'heightU': 14}, 'height'),
+                              ({'startU': 2}, 'overlaps'), ({'startU': 31}, 'invalid rack U')]:
+            self.rejected(ValueError, error, self.save, 'rackAccessories', dict(renamed, **fields))
+        for count in (12, 24, 48):
+            changed = dict(renamed, portCount=count)
+            self.save('rackAccessories', changed)
+            self.assertEqual(self.record('rackAccessories', 'panel'), changed)
+        for height in (12, 1):
+            resized = dict(changed, heightU=height)
+            self.save('rackAccessories', resized)
+            self.assertEqual(self.record('rackAccessories', 'panel'), resized)
+        self.rejected(ValueError, 'height', self.save, 'rackAccessories', renamed)
+        self.save('rackAccessories', self.accessory('rail', 'cable_vertical', 1, 42, side='right'))
+
     def test_accessory_positions(self):
         self.mounted_device('switch', 5, 2)
         self.save('rackAccessories', self.accessory('panel', 'patch', 3, 2))

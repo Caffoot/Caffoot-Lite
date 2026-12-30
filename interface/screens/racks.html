@@ -35,7 +35,7 @@
 <!-- interface-template:racks/panel-13 --><div class="text-sm text-slate-700 dark:text-slate-200 space-y-2"><p><strong>Racks by location:</strong> a 12U cabinet and a 42U rack each count as one rack.</p><p><strong>Mounted devices by location:</strong> devices inherit their location from the rack they are mounted in. This is not a count of all devices at that site.</p><p class="text-xs text-slate-500 dark:text-slate-400">Locations not recorded are grouped under “Not recorded”.</p></div><!-- /interface-template -->
 
 <!-- interface-template:racks/estate-overview-panel --><section class="racks-panel active" data-panel="overview" role="tabpanel" aria-label="Estate-wide rack overview">
-  <div class="racks-hub-bar"><div><h2>Rack Overview</h2><p>Capacity and equipment insights across all recorded racks.</p></div></div>
+  <div class="racks-hub-bar"><div><h2>Rack Overview</h2><p>{{slot:6}}</p></div></div>
   <div class="rack-subtabs" role="group" aria-label="Overview insights">{{slot:4}}</div>
   <div class="racks-grid" id="rack-overview-stats">{{slot:0}}{{slot:1}}{{slot:2}}{{slot:3}}</div>
   <div id="rack-overview-insights">{{slot:5}}</div>
@@ -51,7 +51,7 @@
 </button><!-- /interface-template -->
 
 <!-- interface-template:racks/inventory-panel --><section class="racks-panel active" data-panel="inventory" role="tabpanel" aria-label="Rack inventory">
- <div class="racks-hub-bar"><div><h2>Rack Inventory</h2><p>Select a rack card to view its equipment and settings.</p></div></div>
+ <div class="racks-hub-bar"><div><h2>Rack Inventory</h2><p>{{slot:1}}</p></div></div>
  <label class="racks-search-label" for="rack-inventory-search">Search Racks
   <input id="rack-inventory-search" class="rack-text-input" type="search" placeholder="Search by rack name or location" autocomplete="off">
  </label>
@@ -178,7 +178,7 @@
                                 {{slot:30}}
                                 <button type="button" class="btn btn-outline" style="width:100%" data-action="print-rack-capacity-details" data-id="{{slot:31}}">Download PDF</button>
                             </section>
-                            <section class="rack-card pad"><h3>Available U Positions</h3><p>Find uninterrupted positions for equipment on the {{slot:32}} face.</p>
+                            <section class="rack-card pad"><h3>Available U Positions</h3><p>{{slot:32}}</p>
                                 <div class="rack-height-picker">{{slot:33}}</div>
                                 {{slot:34}}
                             </section>
@@ -252,7 +252,7 @@
                             <label class="rack-field" id="place-accessory-name">Accessory Name<input type="text" id="place-accessory-name-input" name="accessoryName" maxlength="80" placeholder="Patch panel"></label>
                             <div class="rack-position-field"><label class="rack-field">Start U<select name="startU" id="assign-u-start" required aria-label="Available start U position"></select></label><small id="rack-assignment-position" aria-live="polite"></small></div>
                             <label class="rack-field">Height (U)<input name="heightU" id="place-height" type="number" min="1" max="{{slot:10}}" value="{{slot:11}}" required></label>
-                            <label class="rack-field" id="place-port-field">Patch Panel Ports<select name="portCount" id="place-port-count"><option value="12">12 Ports</option><option value="24" selected>24 Ports</option><option value="48">48 Ports</option></select></label>
+                            <label class="rack-field" id="place-port-field">Patch Panel Ports<select name="portCount" id="place-port-count">{{slot:12}}</select></label>
                         </div>
                         <div class="rack-modal-info">U positions cannot overlap other devices or horizontal accessories on the same face. The left and right vertical 0U rails are managed directly from the rails, not here.</div>
                         <div class="form-error" data-form-error role="alert" aria-live="polite"></div>
@@ -270,18 +270,18 @@
                 <form id="rack-accessory-form" class="rack-editor-form">
                   <div class="rack-form-grid">
                     <label class="rack-field">{{slot:2}}<select name="type" required class="rack-accessory-field">{{slot:3}}</select></label>
-                    <label id="rack-port-field" class="rack-field" style="{{slot:4}}">Patch Panel Ports<select name="portCount" class="rack-accessory-field" {{slot:5}}><option value="12" {{slot:6}}>12 Ports</option><option value="24" {{slot:7}}>24 Ports</option><option value="48" {{slot:8}}>48 Ports</option></select></label>
-                  <label class="rack-field">Name<input name="name" maxlength="80" class="rack-accessory-field" value="{{slot:9}}" placeholder="e.g. Rack PDU or fibre patch panel"></label>
+                    <label id="rack-port-field" class="rack-field" style="{{slot:4}}">Patch Panel Ports<select name="portCount" class="rack-accessory-field" {{slot:5}}>{{slot:6}}</select></label>
+                  <label class="rack-field">Name<input name="name" maxlength="80" class="rack-accessory-field" value="{{slot:7}}" placeholder="e.g. Rack PDU or fibre patch panel"></label>
                     <label id="rack-pdu-outlet-field" class="rack-field" style="display:none;">Number Of Power Outlets (Optional)<input name="pduOutletCount" type="number" min="1" step="1" class="rack-accessory-field" disabled></label>
                   
-                      <label class="rack-field">Face<select name="face" class="rack-accessory-field"><option value="front" {{slot:10}}>Front</option><option value="rear" {{slot:11}}>Rear</option></select></label>
-                      <label id="rack-side-field" class="rack-field" style="{{slot:12}}">Side<select name="side" class="rack-accessory-field"><option value="left" {{slot:13}}>Left (L)</option><option value="right" {{slot:14}}>Right (R)</option></select></label>
+                      <label class="rack-field">Face<select name="face" class="rack-accessory-field"><option value="front" {{slot:8}}>Front</option><option value="rear" {{slot:9}}>Rear</option></select></label>
+                      <label id="rack-side-field" class="rack-field" style="{{slot:10}}">Side<select name="side" class="rack-accessory-field"><option value="left" {{slot:11}}>Left (L)</option><option value="right" {{slot:12}}>Right (R)</option></select></label>
                       <div class="rack-position-field"><label class="rack-field">Start U<select name="startU" required class="rack-accessory-field" aria-describedby="rack-position-hint"></select></label></div>
-                      <label class="rack-field">{{slot:15}}<input name="heightU" type="number" min="1" max="{{slot:16}}" required class="rack-accessory-field" value="{{slot:17}}"></label>
+                      <label class="rack-field">{{slot:13}}<input name="heightU" type="number" min="1" max="{{slot:14}}" required class="rack-accessory-field" value="{{slot:15}}"></label>
                     </div>
                   <div class="rack-modal-info" id="rack-position-hint" aria-live="polite"></div>
                   <p id="rack-accessory-form-error" role="alert" aria-live="polite" class="text-sm text-rose-600 dark:text-rose-400 min-h-5"></p>
-                  <div class="rack-form-actions">{{slot:18}}<button type="button" data-action="close-modal" class="btn btn-outline">Cancel</button><button type="submit" class="btn btn-primary">{{slot:19}}</button></div>
+                  <div class="rack-form-actions">{{slot:16}}<button type="button" data-action="close-modal" class="btn btn-outline">Cancel</button><button type="submit" class="btn btn-primary">{{slot:17}}</button></div>
                 </form>
             </div><!-- /interface-template -->
 

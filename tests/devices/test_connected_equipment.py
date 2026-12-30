@@ -175,6 +175,30 @@ class ConnectedEquipmentTests(unittest.TestCase):
         self.vlan('v', None, updated)
         self.assertEqual(self.view()['memberships'], [dict(port=port('a',2),native='x',tags=None)])
 
+    def test_connected_panel_resize_keeps_used_ports(self):
+        rack = dict(id='r', name='Office', heightU=42, location='Office')
+        panel = dict(id='panel', type='patch', rackId='r', face='front', portCount=24, startU=2, heightU=1)
+        change_inventory_record(self.db, self.actor, 'racks', 'r', rack)
+        change_inventory_record(self.db, self.actor, 'rackAccessories', 'panel', panel)
+        # Reopen an older panel with an occupied last port outside the current choices.
+        with self.db:
+            self.db.execute("UPDATE inventory_rack_accessories SET record_json="
+                            "json_set(record_json, '$.portCount', 16, '$.heightU', 13) WHERE id='panel'")
+        panel = dict(panel, portCount=16, heightU=13)
+        peer = dict(accessory='panel', kind='network', number=16)
+        self.save('a', links=[dict(kind='network', source=port('a', 4), target=peer)])
+        links = self.view()['links']
+        panel = dict(panel, name='Reopened panel')
+        change_inventory_record(self.db, self.actor, 'rackAccessories', 'panel', panel)
+        self.assertEqual(reconstruct_inventory(self.db)['rackAccessories'], [panel])
+        self.assertEqual(self.view()['links'], links)
+        before = list(self.db.iterdump())
+        with self.assertRaises(ValueError):
+            change_inventory_record(self.db, self.actor, 'rackAccessories', 'panel', dict(panel, portCount=12))
+        self.assertEqual(list(self.db.iterdump()), before)
+        change_inventory_record(self.db, self.actor, 'rackAccessories', 'panel', dict(panel, portCount=48))
+        self.assertEqual(self.view()['links'], links)
+
     def test_patch_and_occupancy(self):
         rack = dict(id='r', name='Office', heightU=12, location='Office')
         panel = dict(id='panel', type='patch', rackId='r', face='front', portCount=12, startU=2, heightU=1)

@@ -17,7 +17,14 @@ OFFICE_DOCUMENTS = {
 }
 CONTENT_TYPES_NAMESPACE = 'http://schemas.openxmlformats.org/package/2006/content-types'
 RELATIONSHIPS_NAMESPACE = 'http://schemas.openxmlformats.org/package/2006/relationships'
-OFFICE_NAMESPACES = ('http://schemas.openxmlformats.org', 'http://purl.oclc.org/ooxml')
+# Match each Office relationship to its own document format. Only the
+# Transitional identifiers include the year, in two different places.
+OFFICE_NAMESPACES = {
+    'http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument':
+        'http://schemas.openxmlformats.org/{family}/2006/main',
+    'http://purl.oclc.org/ooxml/officeDocument/relationships/officeDocument':
+        'http://purl.oclc.org/ooxml/{family}/main',
+}
 
 
 def is_ticket_png(contents):
@@ -154,15 +161,17 @@ def is_ticket_office_document(contents, extension):
             if not any(element.get('PartName') == '/' + part and element.get('ContentType') == matching_type
                        for element in types.findall(f'{{{CONTENT_TYPES_NAMESPACE}}}Override')):
                 return False
-            relationship_types = {namespace + '/officeDocument/relationships/officeDocument'
-                                  for namespace in OFFICE_NAMESPACES}
-            if not any(element.get('Type') in relationship_types and element.get('Target', '').lstrip('/') == part
-                       and element.get('TargetMode', 'Internal') == 'Internal'
-                       for element in relationships.findall(f'{{{RELATIONSHIPS_NAMESPACE}}}Relationship')):
+            namespaces = [OFFICE_NAMESPACES[element.get('Type')]
+                          for element in relationships.findall(f'{{{RELATIONSHIPS_NAMESPACE}}}Relationship')
+                          if element.get('Type') in OFFICE_NAMESPACES
+                          and element.get('Target', '').lstrip('/') == part
+                          and element.get('TargetMode', 'Internal') == 'Internal']
+            if len(namespaces) != 1:
                 return False
             document = read_ticket_office_xml(package, part)
             family = 'wordprocessingml' if extension == '.docx' else 'spreadsheetml'
-            return (any(document.tag == f'{{{namespace}/{family}/main}}{root}' for namespace in OFFICE_NAMESPACES)
+            namespace = namespaces[0].format(family=family)
+            return (document.tag == f'{{{namespace}}}{root}'
                     and not any('vbaproject' in entry.filename.lower() for entry in entries)
                     and package.testzip() is None)
     except (KeyError, ET.ParseError, OSError, EOFError, RuntimeError, ValueError,

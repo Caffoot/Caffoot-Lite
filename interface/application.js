@@ -1603,6 +1603,10 @@ function hierarchyValidateTypes(subnets) {
                 'rack-width':'Enter a whole width from 1 to 10,000 mm.','rack-depth':'Enter a whole depth from 1 to 10,000 mm.',
                 'assign-u-start':'Choose an available Start U position.',
                 'rail-pdu-start':'Enter a positive whole Start U.','rail-pdu-span':'Enter a positive whole vertical span.'};
+            if(field.name==='heightU' && (field.id==='place-height' ||
+                (form.id==='rack-accessory-form'&&!rackAccessoryTypeDefinitions[form.elements.type.value]?.vertical))){
+                return 'Enter a whole height from 1 to '+accessoryHeightLimit(Number(field.max))+' U.';
+            }
             const messages={heightU:'Enter a whole height within the allowed range.',
                 pduOutletCount:'Enter a positive whole number of power outlets, or leave it blank.'};
             const position=form.id==='rack-accessory-form'&&field.name==='startU'?form.querySelector('#rack-position-hint')?.textContent:'';
@@ -2368,6 +2372,12 @@ function hierarchyValidateTypes(subnets) {
             }
             return result;
         }
+        // Use the permission alone. A warning must never identify a hidden occupant.
+        function rackAvailabilityGuidance(usual='') {
+            return inventoryIntegrityRepairBridge?.canViewSection('Devices')===false
+                ? 'Without Devices access, availability is provisional.' : usual;
+        }
+
         function printRackElevation(rackId) {
             const rack = appState.racks.find(r=>r.id===rackId);
             if (!rack) { showToast('Rack not found.', 'error'); return; }
@@ -2390,7 +2400,7 @@ function hierarchyValidateTypes(subnets) {
                 return {...usage,face:face==='front'?'Front':'Rear',rows,rails};
             });
             window.caffootTopologyExports.downloadRack({name:rack.name,location:rack.location,height:rack.heightU,
-                exportedAt:new Date().toLocaleString('en-GB'),faces},rack.name+' Elevations');
+                exportedAt:new Date().toLocaleString('en-GB'),faces,availabilityNote:rackAvailabilityGuidance()},rack.name+' Elevations');
         }
 
         // Render the selected Rack Overview, Inventory or Accessories view.
@@ -2451,7 +2461,7 @@ function hierarchyValidateTypes(subnets) {
                     panel=renderInterfaceTemplate("racks/panel-12",[chartBox('Racks By Location','Each bar counts racks assigned to that location, regardless of rack height.',renderInterfaceTemplate("racks/panel-10",[chartRows(ranked.map(([name,value])=>[name ?? 'Not Recorded',value.racks]),Math.max(1,...ranked.map(x=>x[1].racks)))])),chartBox('Mounted Devices By Location','Each bar counts devices mounted in racks at that location; unmounted devices are excluded.',renderInterfaceTemplate("racks/panel-11",[chartRows(ranked.map(([name,value])=>[name ?? 'Not Recorded',value.devices]),Math.max(1,...ranked.map(x=>x[1].devices)))]))]);
                     panel+=chartBox('How To Read Location Charts','Locations come from the rack records in your inventory.',renderInterfaceTemplate("racks/panel-13",[]));
                 }
-                body=renderInterfaceTemplate("racks/estate-overview-panel",[card('Total Racks',racks.length,'fa-server'),card('Physical Rack Capacity',totalU+'U','fa-ruler-vertical'),card('Mounted Devices',mounted.length,'fa-hard-drive'),card('Rack Accessories',linkedAccessories.length,'fa-layer-group'),tabNav,panel]);
+                body=renderInterfaceTemplate("racks/estate-overview-panel",[card('Total Racks',racks.length,'fa-server'),card('Physical Rack Capacity',totalU+'U','fa-ruler-vertical'),card('Mounted Devices',mounted.length,'fa-hard-drive'),card('Rack Accessories',linkedAccessories.length,'fa-layer-group'),tabNav,panel,rackAvailabilityGuidance('Capacity and equipment insights across all recorded racks.')]);
             } else if(activeRackSection==='inventory') {
                 if(isRackDetailOpen && racks.some(r=>r.id===selectedRackId)) {
                     const selected=racks.find(r=>r.id===selectedRackId);
@@ -2480,7 +2490,7 @@ function hierarchyValidateTypes(subnets) {
                         const search=escapeHtml((r.name||'')+' '+(r.location||''));
                         return renderInterfaceTemplate("racks/rack-cards-2",[search,escapeHtml(r.id),name,location,height,type,percent,percent,occupied.size,formatInventoryCount(rackDevices.length,'device'),formatInventoryCount(rackAccessories.length,'accessory','accessories')])
                     }).join('');
-                    body=renderInterfaceTemplate("racks/inventory-panel",[rackCards||'<p class="rack-note">No racks recorded yet. Add a rack to get started.</p>']);
+                    body=renderInterfaceTemplate("racks/inventory-panel",[rackCards||'<p class="rack-note">No racks recorded yet. Add a rack to get started.</p>',rackAvailabilityGuidance('Select a rack card to view its equipment and settings.')]);
                 }
             } else {
                 body=renderInterfaceTemplate("racks/accessories-panel",[racks.map(r=>{const items=linkedAccessories.filter(a=>a.rackId===r.id);return renderInterfaceTemplate("racks/accessory-directory-entry",[escapeHtml(r.id),escapeHtml(r.name),formatInventoryCount(items.length,'accessory','accessories'),formatInventoryCount(items.filter(a=>rackAccessoryTypeDefinitions[a.type]?.vertical).length,'vertical accessory','vertical accessories'),escapeHtml(r.location||'Not Recorded'),escapeHtml(String(r.heightU))]);}).join('')||'<p class="rack-note">No racks recorded yet.</p>']);
@@ -2522,7 +2532,10 @@ function hierarchyValidateTypes(subnets) {
                 }
             });
 
-            faceAccessories.forEach(a=>{for(let u=a.startU;u<a.startU+a.heightU;u++)uMap[u]={accessory:a,isTopSlot:u===a.startU+a.heightU-1};});
+            faceAccessories.forEach(a=>{
+                const end=Number(a.startU)+Number(a.heightU)-1;
+                for(let u=Number(a.startU);u<=end;u++)uMap[u]={accessory:a,isTopSlot:u===end};
+            });
             let rackSlotsHtml = '';
             const heightU = currentRack.heightU || 42;
 
@@ -2532,7 +2545,7 @@ function hierarchyValidateTypes(subnets) {
                     if (occupancy.accessory) {
                         if(occupancy.isTopSlot){
                             const a=occupancy.accessory, kind=rackAccessoryTypeDefinitions[a.type]||rackAccessoryTypeDefinitions.blank;
-                            rackSlotsHtml+=renderInterfaceTemplate("racks/rack-slots-html-1",[escapeHtml(a.id),a.face==='rear'?'rear':'front',u,escapeHtml(currentRack.id),a.heightU*40,escapeHtml(a.name||kind.label),kind.label,a.heightU,a.face==='rear'?'Rear':'Front',a.face==='rear'?'rear':'front',a.heightU===1?`U${a.startU}`:`U${a.startU}–${a.startU+a.heightU-1}`,escapeHtml(a.name||kind.label),escapeHtml(kind.label),escapeHtml(a.id),escapeHtml(a.name||kind.label),escapeHtml(a.id),escapeHtml(a.name||kind.label)]);
+                            rackSlotsHtml+=renderInterfaceTemplate("racks/rack-slots-html-1",[escapeHtml(a.id),a.face==='rear'?'rear':'front',u,escapeHtml(currentRack.id),a.heightU*40,escapeHtml(a.name||kind.label),kind.label,a.heightU,a.face==='rear'?'Rear':'Front',a.face==='rear'?'rear':'front',Number(a.heightU)===1?`U${a.startU}`:`U${a.startU}–${u}`,escapeHtml(a.name||kind.label),escapeHtml(kind.label),escapeHtml(a.id),escapeHtml(a.name||kind.label),escapeHtml(a.id),escapeHtml(a.name||kind.label)]);
                         }
                         continue;
                     }
@@ -2550,7 +2563,7 @@ function hierarchyValidateTypes(subnets) {
                 }
             }
 
-            return renderInterfaceTemplate("racks/render-racks-html-11",[escapeHtml(currentRack.name),escapeHtml(currentRack.location||'Not Recorded'),escapeHtml(currentRack.heightU),escapeHtml(currentRack.type||'Not Recorded'),escapeHtml(formatRackDimension(currentRack.widthMm ?? currentRack.width)),escapeHtml(formatRackDimension(currentRack.depthMm ?? currentRack.depth)),appState.racks.map(r=>`<option value="${escapeHtml(r.id)}" ${r.id===currentRack.id?'selected':''}>${escapeHtml(r.name)}</option>`).join(''),escapeHtml(currentRack.id),[['view','Rack View','i-rack'],['equipment','Equipment','i-box'],['settings','Rack Settings','i-settings']].map(([key,label,icon])=>`<button type="button" role="tab" data-action="select-rack-tab" data-tab="${key}" aria-selected="${activeRackTab===key}" tabindex="${activeRackTab===key?0:-1}" class="section-tab-control ${activeRackTab===key?'active':''}">${renderSectionTabIcon(icon)}${label}</button>`).join(''),activeRackTab==='view'?'':'hidden',activeRackFace==='rear'?'rear':'',escapeHtml(currentRack.name),activeRackFace==='front'?'Front':'Rear',formatInventoryCount(faceDevices.length,'device'),formatInventoryCount(faceAccessories.length,'horizontal accessory','horizontal accessories'),getOccupiedRackUnits(currentRack,activeRackFace).percent,activeRackFace==='front',activeRackFace==='front'?'active':'',activeRackFace==='rear',activeRackFace==='rear'?'active':'','false',activeRackFace.toUpperCase(),renderRackVerticalAccessoryRail(currentRack,verticalAccessories,"left"),rackSlotsHtml,renderRackVerticalAccessoryRail(currentRack,verticalAccessories,"right"),activeRackFace,activeRackFace,escapeHtml(currentRack.location || 'Not Recorded'),escapeHtml(currentRack.heightU),['front','rear'].map(face=>{const used=getOccupiedRackUnits(currentRack,face);return renderInterfaceTemplate("racks/render-racks-html-2",[face==='front'?'Front':'Rear',used.occupied,used.available,face==='rear'?'rear':'',used.percent]);}).join(''),[['Location',currentRack.location||'Not Recorded'],['Physical Rack Height',currentRack.heightU+'U'],['Front Mounted Devices',rackDevices.filter(d=>(d.face||'front')==='front').length],['Rear Mounted Devices',rackDevices.filter(d=>(d.face||'front')==='rear').length],['Selected Face Occupancy',getOccupiedRackUnits(currentRack,activeRackFace).occupied+'U / '+currentRack.heightU+'U']].map(([k,v])=>renderInterfaceTemplate("racks/render-racks-html-3",[escapeHtml(k),escapeHtml(String(v))])).join(''),escapeHtml(currentRack.id),activeRackFace,[1,2,3,4].map(n=>`<button type="button" class="${rackAccessoryPlacementHeightU===n?'active':''}" data-action="select-rack-accessory-height" data-height="${n}">${n}U</button>`).join(''),(()=>{const positions=findAvailableRackUnitRanges(currentRack,activeRackFace,rackAccessoryPlacementHeightU);return renderInterfaceTemplate("racks/render-racks-html-5",[positions.length?renderInterfaceTemplate("racks/render-racks-html-4",[formatInventoryCount(positions.length, 'possible position'),positions[0],rackAccessoryPlacementHeightU>1?'–U'+(positions[0]+rackAccessoryPlacementHeightU-1):'']):'No contiguous space for this height on the selected face.',positions[0]??'',positions.length?'':'disabled']);})(),activeRackFace==='front'?'Rear':'Front',rackDevices.filter(d=>(d.face||'front')!==activeRackFace).map(d=>renderInterfaceTemplate("racks/render-racks-html-6",[escapeHtml(d.name),escapeHtml(String(d.rackUStart)),escapeHtml(d.primaryIp||'No IP'),escapeHtml(d.face||'front'),escapeHtml(String(d.rackUStart))])).join('')||'<p class="rack-note">No devices mounted on the opposite face.</p>',activeRackTab==='equipment'?'':'hidden',(()=>{const ds=[...faceDevices].sort((a,b)=>Number(b.rackUStart)-Number(a.rackUStart));const acc=[...faceAccessories,...verticalAccessories];return renderInterfaceTemplate("racks/render-racks-html-9",[activeRackFace==='front'?'Front':'Rear',formatInventoryCount(ds.length, 'device'),rackDevices.length,activeRackFace==='front',activeRackFace==='front'?'active':'',activeRackFace==='rear',activeRackFace==='rear'?'active':'',acc.length,acc.map(a=>renderInterfaceTemplate("racks/render-racks-html-7",[escapeHtml(a.name||rackAccessoryTypeDefinitions[a.type]?.label||'Accessory'),rackAccessoryTypeDefinitions[a.type]?.vertical?(activeRackFace==='front'?'Front':'Rear')+' '+(a.side==='right'?'Right':'Left')+' 0U rail':(activeRackFace==='front'?'Front':'Rear')+' · U'+a.startU+'–'+(Number(a.startU)+Number(a.heightU)-1),escapeHtml(rackAccessoryTypeDefinitions[a.type]?.label||'Accessory'),escapeHtml(a.id)])).join('')||'<tr><td colspan="4">No accessories on this face.</td></tr>',ds.map(d=>renderInterfaceTemplate("racks/render-racks-html-8",[escapeHtml(d.name+(isVerticalPduDevice(d)?' · Vertical PDU Device (0U)':'')),activeRackFace==='front'?'Front':'Rear',escapeHtml(String(d.rackUStart)),Number(d.rackUEnd)>Number(d.rackUStart)?'–U'+escapeHtml(String(d.rackUEnd)):'',escapeHtml(d.primaryIp||'—'),activeRackFace,escapeHtml(String(d.rackUStart))])).join('')||'<tr><td colspan="5">No devices mounted on this face.</td></tr>']);})(),activeRackTab==='settings'?'':'hidden',[['Rack Name',currentRack.name],['Location',currentRack.location||'Not Recorded'],['Rack Type',currentRack.type||'Not Recorded'],['Height',currentRack.heightU+'U'],['Width',formatRackDimension(currentRack.widthMm ?? currentRack.width)],['Depth',formatRackDimension(currentRack.depthMm ?? currentRack.depth)],['Mounted Devices',rackDevices.length],['Accessories',rackAccessories.length]].map(([name,value])=>renderInterfaceTemplate("racks/render-racks-html-10",[escapeHtml(name),escapeHtml(String(value))])).join(''),escapeHtml(currentRack.id),escapeHtml(currentRack.id),escapeHtml(currentRack.id)]);
+            return renderInterfaceTemplate("racks/render-racks-html-11",[escapeHtml(currentRack.name),escapeHtml(currentRack.location||'Not Recorded'),escapeHtml(currentRack.heightU),escapeHtml(currentRack.type||'Not Recorded'),escapeHtml(formatRackDimension(currentRack.widthMm ?? currentRack.width)),escapeHtml(formatRackDimension(currentRack.depthMm ?? currentRack.depth)),appState.racks.map(r=>`<option value="${escapeHtml(r.id)}" ${r.id===currentRack.id?'selected':''}>${escapeHtml(r.name)}</option>`).join(''),escapeHtml(currentRack.id),[['view','Rack View','i-rack'],['equipment','Equipment','i-box'],['settings','Rack Settings','i-settings']].map(([key,label,icon])=>`<button type="button" role="tab" data-action="select-rack-tab" data-tab="${key}" aria-selected="${activeRackTab===key}" tabindex="${activeRackTab===key?0:-1}" class="section-tab-control ${activeRackTab===key?'active':''}">${renderSectionTabIcon(icon)}${label}</button>`).join(''),activeRackTab==='view'?'':'hidden',activeRackFace==='rear'?'rear':'',escapeHtml(currentRack.name),activeRackFace==='front'?'Front':'Rear',formatInventoryCount(faceDevices.length,'device'),formatInventoryCount(faceAccessories.length,'horizontal accessory','horizontal accessories'),getOccupiedRackUnits(currentRack,activeRackFace).percent,activeRackFace==='front',activeRackFace==='front'?'active':'',activeRackFace==='rear',activeRackFace==='rear'?'active':'','false',activeRackFace.toUpperCase(),renderRackVerticalAccessoryRail(currentRack,verticalAccessories,"left"),rackSlotsHtml,renderRackVerticalAccessoryRail(currentRack,verticalAccessories,"right"),activeRackFace,activeRackFace,escapeHtml(currentRack.location || 'Not Recorded'),escapeHtml(currentRack.heightU),['front','rear'].map(face=>{const used=getOccupiedRackUnits(currentRack,face);return renderInterfaceTemplate("racks/render-racks-html-2",[face==='front'?'Front':'Rear',used.occupied,used.available,face==='rear'?'rear':'',used.percent]);}).join(''),[['Location',currentRack.location||'Not Recorded'],['Physical Rack Height',currentRack.heightU+'U'],['Front Mounted Devices',rackDevices.filter(d=>(d.face||'front')==='front').length],['Rear Mounted Devices',rackDevices.filter(d=>(d.face||'front')==='rear').length],['Selected Face Occupancy',getOccupiedRackUnits(currentRack,activeRackFace).occupied+'U / '+currentRack.heightU+'U']].map(([k,v])=>renderInterfaceTemplate("racks/render-racks-html-3",[escapeHtml(k),escapeHtml(String(v))])).join(''),escapeHtml(currentRack.id),rackAvailabilityGuidance('Find uninterrupted positions for equipment on the '+activeRackFace+' face.'),[1,2,3,4].map(n=>`<button type="button" class="${rackAccessoryPlacementHeightU===n?'active':''}" data-action="select-rack-accessory-height" data-height="${n}">${n}U</button>`).join(''),(()=>{const positions=findAvailableRackUnitRanges(currentRack,activeRackFace,rackAccessoryPlacementHeightU);return renderInterfaceTemplate("racks/render-racks-html-5",[positions.length?renderInterfaceTemplate("racks/render-racks-html-4",[formatInventoryCount(positions.length, 'possible position'),positions[0],rackAccessoryPlacementHeightU>1?'–U'+(positions[0]+rackAccessoryPlacementHeightU-1):'']):'No contiguous space for this height on the selected face.',positions[0]??'',positions.length?'':'disabled']);})(),activeRackFace==='front'?'Rear':'Front',rackDevices.filter(d=>(d.face||'front')!==activeRackFace).map(d=>renderInterfaceTemplate("racks/render-racks-html-6",[escapeHtml(d.name),escapeHtml(String(d.rackUStart)),escapeHtml(d.primaryIp||'No IP'),escapeHtml(d.face||'front'),escapeHtml(String(d.rackUStart))])).join('')||'<p class="rack-note">No devices mounted on the opposite face.</p>',activeRackTab==='equipment'?'':'hidden',(()=>{const ds=[...faceDevices].sort((a,b)=>Number(b.rackUStart)-Number(a.rackUStart));const acc=[...faceAccessories,...verticalAccessories];return renderInterfaceTemplate("racks/render-racks-html-9",[activeRackFace==='front'?'Front':'Rear',formatInventoryCount(ds.length, 'device'),rackDevices.length,activeRackFace==='front',activeRackFace==='front'?'active':'',activeRackFace==='rear',activeRackFace==='rear'?'active':'',acc.length,acc.map(a=>renderInterfaceTemplate("racks/render-racks-html-7",[escapeHtml(a.name||rackAccessoryTypeDefinitions[a.type]?.label||'Accessory'),rackAccessoryTypeDefinitions[a.type]?.vertical?(activeRackFace==='front'?'Front':'Rear')+' '+(a.side==='right'?'Right':'Left')+' 0U rail':(activeRackFace==='front'?'Front':'Rear')+' · U'+a.startU+'–'+(Number(a.startU)+Number(a.heightU)-1),escapeHtml(rackAccessoryTypeDefinitions[a.type]?.label||'Accessory'),escapeHtml(a.id)])).join('')||'<tr><td colspan="4">No accessories on this face.</td></tr>',ds.map(d=>renderInterfaceTemplate("racks/render-racks-html-8",[escapeHtml(d.name+(isVerticalPduDevice(d)?' · Vertical PDU Device (0U)':'')),activeRackFace==='front'?'Front':'Rear',escapeHtml(String(d.rackUStart)),Number(d.rackUEnd)>Number(d.rackUStart)?'–U'+escapeHtml(String(d.rackUEnd)):'',escapeHtml(d.primaryIp||'—'),activeRackFace,escapeHtml(String(d.rackUStart))])).join('')||'<tr><td colspan="5">No devices mounted on this face.</td></tr>']);})(),activeRackTab==='settings'?'':'hidden',[['Rack Name',currentRack.name],['Location',currentRack.location||'Not Recorded'],['Rack Type',currentRack.type||'Not Recorded'],['Height',currentRack.heightU+'U'],['Width',formatRackDimension(currentRack.widthMm ?? currentRack.width)],['Depth',formatRackDimension(currentRack.depthMm ?? currentRack.depth)],['Mounted Devices',rackDevices.length],['Accessories',rackAccessories.length]].map(([name,value])=>renderInterfaceTemplate("racks/render-racks-html-10",[escapeHtml(name),escapeHtml(String(value))])).join(''),escapeHtml(currentRack.id),escapeHtml(currentRack.id),escapeHtml(currentRack.id)]);
         }
 
         // --- DEVICES VIEW (With Manage Type & Location Buttons) ---
@@ -6190,8 +6203,8 @@ function openIpModal(ip) {
                 getRecognisedDeviceMountTypes(d.type).includes('Rack Mounted') && canUseDirectRackPlacement(d) && (!d.rackId || d.rackId === rackId));
             const types = Object.entries(rackAccessoryTypeDefinitions).filter(([,definition]) => !definition.vertical);
             const isAccessory = mode === 'accessory';
-            const preferredHeight = Math.max(1, Math.min(12, Number(rackAccessoryPlacementHeightU) || 1));
-            openModal(renderInterfaceTemplate("racks/open-rack-slot-placement-dialog-1",[u,escapeHtml(rackId),u,isAccessory?'':'selected',isAccessory?'selected':'',activeRackFace==='front'?'selected':'',activeRackFace==='rear'?'selected':'',devices.length?'Select A Device...':'No Eligible Rack Mounted Devices Available',devices.map(d=>`<option value="${escapeHtml(d.id)}">${escapeHtml(d.name)} · ${escapeHtml(publicDeviceTypeName(d.type))}</option>`).join(''),types.map(([key,definition])=>`<option value="${escapeHtml(key)}" ${key==='patch'?'selected':''}>${escapeHtml(definition.label)}</option>`).join(''),Math.min(12,Number(rack.heightU)),preferredHeight]));
+            const preferredHeight = Math.max(1, Math.min(accessoryHeightLimit(Number(rack.heightU)), Number(rackAccessoryPlacementHeightU) || 1));
+            openModal(renderInterfaceTemplate("racks/open-rack-slot-placement-dialog-1",[u,escapeHtml(rackId),u,isAccessory?'':'selected',isAccessory?'selected':'',activeRackFace==='front'?'selected':'',activeRackFace==='rear'?'selected':'',devices.length?'Select A Device...':'No Eligible Rack Mounted Devices Available',devices.map(d=>`<option value="${escapeHtml(d.id)}">${escapeHtml(d.name)} · ${escapeHtml(publicDeviceTypeName(d.type))}</option>`).join(''),types.map(([key,definition])=>`<option value="${escapeHtml(key)}" ${key==='patch'?'selected':''}>${escapeHtml(definition.label)}</option>`).join(''),accessoryHeightLimit(Number(rack.heightU)),preferredHeight,patchPanelPortOptions()]));
             const form = document.getElementById('rack-placement-form');
             const kind = form.querySelector('#place-item-type');
             const deviceSelect = form.querySelector('#assign-device-id');
@@ -6203,6 +6216,8 @@ function openIpModal(ip) {
             const portSelect = form.querySelector('#place-port-count');
             const errorField = form.querySelector('[data-form-error]');
             const positionHint = form.querySelector('#rack-assignment-position');
+            const availabilityNote=rackAvailabilityGuidance();
+            if(availabilityNote)startSelect.setAttribute('aria-describedby',positionHint.id);
             let preferredU = u;
             function refresh() {
                 form.clearRackFeedback?.();
@@ -6221,12 +6236,10 @@ function openIpModal(ip) {
                     heightInput.value = String(device ? Math.max(1,Number(device.rackUHeight) || (Number(device.rackUEnd)-Number(device.rackUStart)+1) || 1) : 1);
                     heightInput.disabled = true;
                 } else {
-                    const maximumAccessoryHeight = Math.min(12,Number(rack.heightU));
+                    const maximumAccessoryHeight = accessoryHeightLimit(Number(rack.heightU));
                     heightInput.max = String(maximumAccessoryHeight);
-                    if (!Number.isInteger(Number(heightInput.value)) ||
-                        Number(heightInput.value) < 1 || Number(heightInput.value) > maximumAccessoryHeight) {
-                        heightInput.value = String(preferredHeight);
-                    }
+                    // Switching away from a Device may leave its fixed height in this field.
+                    if (heightInput.disabled && Number(heightInput.value)>maximumAccessoryHeight) heightInput.value = String(preferredHeight);
                     heightInput.disabled = false;
                 }
                 const height = Number(heightInput.value);
@@ -6249,11 +6262,12 @@ function openIpModal(ip) {
                 startSelect.dispatchEvent(new Event('device-dropdown-refresh'));
                 const needsDevice = deviceMode && !device;
                 errorField.textContent = needsDevice ? 'Select an eligible Rack Mounted device.' : '';
-                const positionMessage = needsDevice || positionAvailable ? ''
+                const positionMessage = needsDevice || !heightInput.validity.valid ? '' : positionAvailable ? availabilityNote
                     : !available.length ? (deviceMode ? 'No available positions for this device on the selected face. Choose another face or device.'
                         : 'No available positions for this type, height and face. Change the height or face.')
                     : 'The selected U position is unavailable. Choose another Start U before saving.';
-                updateRackPositionFeedback(startSelect,positionHint,positionMessage,!needsDevice&&!positionAvailable);
+                updateRackPositionFeedback(startSelect,positionHint,positionMessage,
+                    heightInput.validity.valid&&!needsDevice&&!positionAvailable);
             }
             kind.addEventListener('change',refresh);
             deviceSelect.addEventListener('change',refresh);
@@ -6284,10 +6298,10 @@ function openIpModal(ip) {
                 };
                 const invalid = !rackPersistenceBridge?.canEdit() ? 'Racks edit permission required.'
                     : !startSelect.value ? 'No free U position is available.'
-                    : (candidate.type==='patch' && ![12,24,48].includes(candidate.portCount)) ? 'Choose a valid patch-panel port count.'
+                    : (candidate.type==='patch' && !patchPanelPorts.includes(candidate.portCount)) ? 'Choose 12, 24 or 48 patch panel ports.'
                     : validateRackAccessoryPlacement(candidate);
                 if (invalid) return showRackFormFeedback(form,invalid,
-                    /permission/i.test(invalid)?null:/port count/i.test(invalid)?portSelect:startSelect,[faceSelect,heightInput,typeSelect]);
+                    /permission/i.test(invalid)?null:/patch panel ports/i.test(invalid)?portSelect:startSelect,[faceSelect,heightInput,typeSelect]);
                 const before = JSON.stringify(appState),ownsOpening=captureModalOpening();
                 const ownsAction=()=>ownsOpening()&&form.isConnected;
                 if (!Array.isArray(appState.rackAccessories)) appState.rackAccessories=[];
@@ -14763,13 +14777,33 @@ function openIpModal(ip) {
             pdu_vertical: {label:'Vertical PDU',icon:'fa-plug',vertical:true},
             cable_vertical: {label:'Vertical Cable Manager',icon:'fa-bars-staggered',vertical:true}
         };
-        // CSS-only rack fascia art; no external images or data changes.
+        const horizontalAccessoryLimit=12;
+        const patchPanelPorts=[12,24,48];
+        function patchPanelPortOptions(existing) {
+            const count=existing?.type==='patch'?Number(existing.portCount):24;
+            const options=patchPanelPorts.map(n=>`<option value="${n}" ${n===count?'selected':''}>${n} Ports</option>`);
+            if(!patchPanelPorts.includes(count)){
+                const known=Number.isSafeInteger(count)&&count>0;
+                options.unshift(`<option value="${known?count:'saved'}" selected>${known?count+' Ports':'Not Recorded'}</option>`);
+            }
+            return options.join('');
+        }
+
+        // Keep a saved height outside the ordinary range only while it is unchanged.
+        function accessoryHeightLimit(rackHeight,vertical,height,existing) {
+            if(vertical)return rackHeight;
+            if(existing && height>horizontalAccessoryLimit && height===Number(existing.heightU) && !rackAccessoryTypeDefinitions[existing.type]?.vertical)return height;
+            return Math.min(rackHeight,horizontalAccessoryLimit);
+        }
+
         function validateRackAccessoryPlacement(candidate, excludeId = null) {
             const rack = appState.racks.find(r=>r.id===candidate.rackId);
             if (!rack || !['front','rear'].includes(candidate.face)) return 'Choose a valid rack and face.';
             const start = Number(candidate.startU), height = Number(candidate.heightU);
             const vertical=(candidate.type==='pdu_vertical'||candidate.type==='cable_vertical');
-            if (!Number.isInteger(start) || !Number.isInteger(height) || height<1 || height>(vertical?Number(rack.heightU):12) || start<1 || start+height-1>Number(rack.heightU)) return `Accessory must fit within U1–U${rack.heightU}.`;
+            const existing=height>horizontalAccessoryLimit && excludeId && (appState.rackAccessories||[]).find(a=>a.id===excludeId);
+            const limit=accessoryHeightLimit(Number(rack.heightU),vertical,height,existing);
+            if (!Number.isInteger(start) || !Number.isInteger(height) || height<1 || height>limit || start<1 || start+height-1>Number(rack.heightU)) return `Accessory must fit within U1–U${rack.heightU}.`;
             if(vertical && !['left','right'].includes(candidate.side)) return 'Choose left or right as viewed from this face.';
             const end = start+height-1;
             if(vertical){
@@ -14778,7 +14812,7 @@ function openIpModal(ip) {
                 return null;
             }
             if (appState.devices.some(d=>isCentralRackDevice(d)&&d.rackId===candidate.rackId && (d.face||'front')===candidate.face && start<=Math.max(Number(d.rackUEnd||d.rackUStart),Number(d.rackUStart)+Number(d.rackUHeight||1)-1) && end>=Number(d.rackUStart))) return 'This position overlaps a mounted device.';
-            if ((appState.rackAccessories||[]).some(a=>a.id!==excludeId && a.rackId===candidate.rackId && a.type!=='pdu_vertical' && a.type!=='cable_vertical' && a.face===candidate.face && start<=a.startU+a.heightU-1 && end>=a.startU)) return 'This position overlaps another accessory.';
+            if ((appState.rackAccessories||[]).some(a=>a.id!==excludeId && a.rackId===candidate.rackId && a.type!=='pdu_vertical' && a.type!=='cable_vertical' && a.face===candidate.face && start<=Number(a.startU)+Number(a.heightU)-1 && end>=Number(a.startU))) return 'This position overlaps another accessory.';
             return null;
         }
         function renderRackVerticalAccessoryRail(rack, accessories, side){
@@ -14854,11 +14888,11 @@ function openIpModal(ip) {
             const safeStart = Number(existing?.startU ?? startU);
             const safeHeight = Number(existing?.heightU ?? 1);
             const start = Number.isInteger(safeStart) && safeStart >= 1 && safeStart <= rackLimit ? safeStart : 1;
-            const height = Number.isInteger(safeHeight) && safeHeight >= 1 && safeHeight <= (rackAccessoryTypeDefinitions[type]?.vertical?rackLimit:12) ? safeHeight : 1;
+            const height = Number.isInteger(safeHeight) && safeHeight >= 1 ? safeHeight : '';
             const modal=document.getElementById('modal-container');
             const modalContent = document.getElementById('modal-content');
             modalContent.classList.remove('rack-balanced-modal', 'modal-scroll-shell');
-            modalContent.innerHTML=renderInterfaceTemplate("racks/open-rack-accessory-editor-2",[existing?(verticalWorkflow?'Edit Vertical Accessory':'Edit Horizontal Accessory Placement'):verticalWorkflow?'Add Vertical Accessory':'Place Horizontal Accessory',verticalWorkflow?'Manage a vertical accessory on the left or right side of the rack. Vertical accessories do not occupy central rack space.':'Place a horizontal rack accessory into free U positions on the selected face.',verticalWorkflow?'Vertical Accessory Type':'Horizontal Accessory Type',Object.entries(rackAccessoryTypeDefinitions).filter(([key,item])=>!!item.vertical===verticalWorkflow).map(([key,item])=>`<option value="${key}" ${type===key?'selected':''}>${item.label}</option>`).join(''),type==='patch'?'':'display:none;',type==='patch'?'required':'disabled',Number(existing?.portCount)===12?'selected':'',![12,48].includes(Number(existing?.portCount))?'selected':'',Number(existing?.portCount)===48?'selected':'',escapeHtml(existing?.name||''),face==='front'?'selected':'',face==='rear'?'selected':'',rackAccessoryTypeDefinitions[type]?.vertical?'':'display:none;',existing?.side==='left'?'selected':'',existing?.side==='right'?'selected':'',verticalWorkflow?'Vertical Span (U)':'Height (U)',rackAccessoryTypeDefinitions[type]?.vertical?rackLimit:12,height,existing?renderInterfaceTemplate("racks/open-rack-accessory-editor-1",[]):'',existing?'Save Changes':'Place Accessory']);
+            modalContent.innerHTML=renderInterfaceTemplate("racks/open-rack-accessory-editor-2",[existing?(verticalWorkflow?'Edit Vertical Accessory':'Edit Horizontal Accessory Placement'):verticalWorkflow?'Add Vertical Accessory':'Place Horizontal Accessory',verticalWorkflow?'Manage a vertical accessory on the left or right side of the rack. Vertical accessories do not occupy central rack space.':'Place a horizontal rack accessory into free U positions on the selected face.',verticalWorkflow?'Vertical Accessory Type':'Horizontal Accessory Type',Object.entries(rackAccessoryTypeDefinitions).filter(([key,item])=>!!item.vertical===verticalWorkflow).map(([key,item])=>`<option value="${key}" ${type===key?'selected':''}>${item.label}</option>`).join(''),type==='patch'?'':'display:none;',type==='patch'?'required':'disabled',patchPanelPortOptions(existing),escapeHtml(existing?.name||''),face==='front'?'selected':'',face==='rear'?'selected':'',rackAccessoryTypeDefinitions[type]?.vertical?'':'display:none;',existing?.side==='left'?'selected':'',existing?.side==='right'?'selected':'',verticalWorkflow?'Vertical Span (U)':'Height (U)',accessoryHeightLimit(rackLimit,verticalWorkflow,height,existing),height,existing?renderInterfaceTemplate("racks/open-rack-accessory-editor-1",[]):'',existing?'Save Changes':'Place Accessory']);
             containModalScrolling(modalContent.firstElementChild);
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -14886,7 +14920,7 @@ function openIpModal(ip) {
                 const isPatch=typeSelect.value==='patch';
                 const isVertical=!!rackAccessoryTypeDefinitions[typeSelect.value]?.vertical;
                 sideField.style.display=isVertical?'':'none';
-                heightInput.max=String(isVertical?rackLimit:12);
+                heightInput.max=String(accessoryHeightLimit(rackLimit,isVertical,Number(heightInput.value),reviewedAccessory));
                 portField.style.display=isPatch?'':'none';
                 portSelect.disabled=!isPatch;
                 portSelect.required=isPatch;
@@ -14895,7 +14929,7 @@ function openIpModal(ip) {
                 outletInput.disabled=!isVerticalPdu;
                 const h=Number(heightInput.value);
                 const options=[];
-                if(Number.isInteger(h)&&h>=1&&h<=(isVertical?rackLimit:12)) {
+                if(heightInput.validity.valid) {
                     for(let u=1;u+h-1<=rackLimit;u++) {
                         const candidate={rackId,type:typeSelect.value,side:sideSelect.value,face:faceSelect.value,startU:u,heightU:h};
                         if(!validateRackAccessoryPlacement(candidate,existing?.id)) options.push(u);
@@ -14912,16 +14946,18 @@ function openIpModal(ip) {
                 startSelect.value = positionAvailable ? String(preferredStart) : '';
                 startSelect.disabled=options.length===0;
                 startSelect.dispatchEvent(new Event('device-dropdown-refresh'));
-                const message = !options.length
+                const message = !heightInput.validity.valid ? '' : !options.length
                     ? 'No available positions for this height and face. Change the height or face'+(isVertical?' or choose another side.':'.')
                     : !positionAvailable
                         ? 'The selected U position is unavailable. Choose another Start U before saving.'
-                        : options.length+' available starting position'+(options.length===1?'':'s')+' on the '+faceSelect.value+(isVertical?' '+sideSelect.value+' side.':' face.');
-                updateRackPositionFeedback(startSelect,positionHint,message,!positionAvailable);
+                        : rackAvailabilityGuidance(options.length+' available starting position'+(options.length===1?'':'s')+' on the '+faceSelect.value+(isVertical?' '+sideSelect.value+' side.':' face.'));
+                positionHint.hidden=!message;
+                updateRackPositionFeedback(startSelect,positionHint,message,heightInput.validity.valid&&!positionAvailable);
             }
             typeSelect.addEventListener('change',refreshAccessoryOptions);
             sideSelect.addEventListener('change',refreshAccessoryOptions);
             faceSelect.addEventListener('change',refreshAccessoryOptions);
+            heightInput.addEventListener('input',refreshAccessoryOptions);
             heightInput.addEventListener('change',refreshAccessoryOptions);
             heightInput.addEventListener('blur',refreshAccessoryOptions);
             startSelect.addEventListener('change', () => {
@@ -14937,16 +14973,38 @@ function openIpModal(ip) {
                 if(startSelect.disabled || !startSelect.value)return showRackFormFeedback(form,
                     'Choose an available Start U before saving this accessory.',startSelect,[faceSelect,heightInput,sideSelect,typeSelect]);
                 const data=new FormData(event.currentTarget);
-                const candidate={id:existing?.id||('acc-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)),rackId,type:rackShelfReturnContext?'shelf':String(data.get('type')),name:String(data.get('name')).trim(),face:String(data.get('face')),startU:Number(data.get('startU')),heightU:Number(data.get('heightU')),side:rackAccessoryTypeDefinitions[String(data.get('type'))]?.vertical?String(data.get('side')):null,portCount:String(data.get('type'))==='patch'?Number(data.get('portCount')):null};
+                const kind=rackShelfReturnContext?'shelf':String(data.get('type'));
+                const candidate={
+                    ...reviewedAccessory,
+                    id:reviewedAccessory?.id||('acc-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)),
+                    rackId,type:kind,name:String(data.get('name')).trim(),face:String(data.get('face')),
+                    startU:Number(data.get('startU')),heightU:Number(data.get('heightU')),
+                    side:rackAccessoryTypeDefinitions[kind]?.vertical?String(data.get('side')):null
+                };
+                // An unrelated edit must keep the original values, even when imported as text.
+                for(const key of ['startU','heightU']){
+                    if(reviewedAccessory && candidate[key]===Number(reviewedAccessory[key]))candidate[key]=reviewedAccessory[key];
+                }
+                if(kind==='patch'){
+                    const ports=Number(portSelect.value);
+                    const keep=reviewedAccessory?.type==='patch' &&
+                        (portSelect.value==='saved'||ports===Number(reviewedAccessory.portCount));
+                    if(!keep){
+                        if(!patchPanelPorts.includes(ports))return showRackFormFeedback(form,
+                            'Choose 12, 24 or 48 patch panel ports.',portSelect);
+                        candidate.portCount=ports;
+                    }
+                }else if(kind!==reviewedAccessory?.type)candidate.portCount=null;
                 if(['pdu_vertical','pdu_horizontal'].includes(candidate.type)&&outletInput.value!==''){
                     const count=Number(outletInput.value);
                     if(!Number.isSafeInteger(count)||count<1)return showRackFormFeedback(form,
                         'Enter a positive whole number of power outlets, or leave it blank.',outletInput);
                     candidate.pduOutletCount=count;
                 }else if(existing&&Object.hasOwn(existing,'pduOutletCount'))candidate.pduOutletCount=null;
-                const error=(!!rackAccessoryTypeDefinitions[candidate.type]?.vertical!==verticalWorkflow)?'Choose an accessory type for this placement.':(candidate.type==='patch' && ![12,24,48].includes(candidate.portCount))?'Choose a valid patch panel port count.':validateRackAccessoryPlacement(candidate,existing?.id);
+                const error=!!rackAccessoryTypeDefinitions[kind]?.vertical!==verticalWorkflow
+                    ? 'Choose an accessory type for this placement.' : validateRackAccessoryPlacement(candidate,reviewedAccessory?.id);
                 if(error) return showRackFormFeedback(form,error,
-                    /accessory type/i.test(error)?typeSelect:/port count/i.test(error)?portSelect:
+                    /accessory type/i.test(error)?typeSelect:
                     /choose.*face/i.test(error)?faceSelect:/choose left or right/i.test(error)?sideSelect:startSelect,
                     [typeSelect,faceSelect,sideSelect,heightInput]);
                 const before=JSON.stringify(appState),ownsOpening=captureModalOpening(),returnContext=rackShelfReturnContext;
@@ -15264,7 +15322,7 @@ function openIpModal(ip) {
             const device = appState.devices.find(d => d.id === draggedRackDeviceId);
             const accessory=(appState.rackAccessories||[]).find(a=>a.id===draggedRackAccessoryId);
             if (!device&&!accessory) return;
-            const height = accessory?accessory.heightU:Math.max(1, Number(device.rackUHeight) || (Number(device.rackUEnd) - Number(device.rackUStart) + 1) || 1);
+            const height = accessory?Number(accessory.heightU):Math.max(1, Number(device.rackUHeight) || (Number(device.rackUEnd) - Number(device.rackUStart) + 1) || 1);
             const startU = getRackDropPosition(event,target);
             if (startU === null) { clearRackDropPreview(); return; }
             const rackId = target.dataset.rackDropId;

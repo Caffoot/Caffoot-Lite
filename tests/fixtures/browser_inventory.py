@@ -50,7 +50,7 @@ with sqlite3.connect(p) as db:
   owner=user
   token=login_session(db,'owner','Visual-Acceptance-Password-2026!',mfa_code=code_at(secret,time.time()))
   result=dict(cookie=COOKIE_NAME,owner=token,csrf=csrf_for_session(token))
-  for name,grants in [('editor',{'Devices':'edit'}),('ipam',{'IPAM':'read'}),('both',{'Devices':'read','IPAM':'read'}),('racks',{'Racks':'read'})]:
+  for name,grants in [('editor',{'Devices':'edit'}),('ipam',{'IPAM':'read'}),('both',{'Devices':'read','IPAM':'read'}),('racks',{'Racks':'read'}),('rackEditor',{'Racks':'edit'})]:
    user=create_user(db,owner,name,'Fictional-Test-Password')
    db.execute('UPDATE accounts SET mfa_secret=?,mfa_confirmed=1 WHERE id=?',(secret,user))
    db.executemany('INSERT INTO account_permission_overrides VALUES(?,?,?)',[(user,key,value) for key,value in grants.items()]);db.commit()

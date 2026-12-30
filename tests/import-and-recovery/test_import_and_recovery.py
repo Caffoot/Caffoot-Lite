@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa, verify_password
 from backend.device_assignments import assign_devices
-from backend.collection_saves import change_ipam_subnet_and_vlan_records
+from backend.collection_saves import change_inventory_record, change_ipam_subnet_and_vlan_records
 from backend.device_saves import create_device
 from backend.advanced_inventory_storage import active_records
 from backend.http_security import session_cookie
@@ -364,6 +364,20 @@ class ImportAndRecoveryTests(unittest.TestCase):
         self.assertTrue(saved['ipAllocations']['192.0.2.20']['honeypot'])
         for collection in ('devices','subnets','ipAllocations'):
             self.assertEqual(active_records(saved,collection), {})
+
+    def test_original_accessory_specifications_survive_import_and_rename(self):
+        self.backup['racks'] = [dict(id='r', name='Rack', location='Office', heightU=42)]
+        panel = dict(id='panel', name='Original', type='patch', rackId='r', face='front',
+                     portCount=16, startU=2, heightU=13)
+        self.backup['rackAccessories'] = [panel]
+        drafts = ImportDrafts()
+        identity, _ = drafts.begin(self.database, self.raw(), **self.proofs)
+        drafts.confirm(self.database, identity, replacement_confirmed=True, **self.proofs)
+        imported, = reconstruct_inventory(self.database)['rackAccessories']
+        self.assertEqual((imported['portCount'], imported['heightU']), (16, 13))
+        renamed = dict(imported, name='Renamed')
+        change_inventory_record(self.database, self.owner, 'rackAccessories', 'panel', renamed)
+        self.assertEqual(reconstruct_inventory(self.database)['rackAccessories'], [renamed])
 
     def test_historical_placement_and_tablet_hardware_import_and_sqlite_restore(self):
         rack = dict(id='historical-rack', name='Historical Rack', location='Office', heightU=12)

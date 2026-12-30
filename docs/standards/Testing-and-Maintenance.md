@@ -82,7 +82,7 @@ The first Chromium job runs the layout checker self-tests once. Each file has fi
 
 If a test fails, inspect its job summary and log. The other selected jobs can finish. The `browser-compat` check requires successful selection, Chromium and both native jobs. It compares the files completed by each Chromium job with the original selection. Missing, failed, timed out, skipped or cancelled work cannot count as a pass. A push without a browser request still skips the suite.
 
-For release verification the caller requests all 14 groups, currently 39 Chromium files in 15 jobs and six native entry points per engine. When changing coverage, keep the selector, the named job outputs and the [coverage and result checks](../../tests/release/test_release_preflight.py) aligned. To compare timings, use the same application, tests, groups and runner setup. Record elapsed time, summed job durations and any waits for runners. Extra setup can increase total runner time.
+For release verification the caller requests all 14 groups, currently 40 Chromium files in 15 jobs and six native entry points per engine. When changing coverage, keep the selector, the named job outputs and the [coverage and result checks](../../tests/release/test_release_preflight.py) aligned. To compare timings, use the same application, tests, groups and runner setup. Record elapsed time, summed job durations and any waits for runners. Extra setup can increase total runner time.
 
 ### Credit-Efficient Hosted Verification
 
