@@ -1257,7 +1257,7 @@ For an unused entry, **Remove Software** or **Archive Service** keeps its name f
 3. Choose **Add & Select**. The catalogue entry saves immediately and becomes selected in the unsaved Device draft. Your search filters and other Device fields and selections are retained. Focus moves to the selected item if visible, or back to the Add button if a filter hides it. Clear or change the filter to see the selected item.
 4. If the save is rejected, read the reason and correct it before trying again. The name and software type choices remain available. If the result cannot be confirmed, check the catalogue before trying again. If the item was saved but Caffoot Lite could not confirm the selection, check the Device form and select the saved item if needed. Do not add it again.
 5. **Cancel** closes the quick-add row without adding the item, clears its name and returns focus to the originating Add button. It does not discard the Device draft.
-6. Review and choose **Save Device** to persist the Device's selections. Reopen the Device to verify them. If you discard the Device draft, any successfully created global catalogue entry remains available; the unsaved selection and other Device edits are discarded.
+6. Choose **Save Device** to save the Device's selections, then reopen the Device to check them. If you discard the Device draft, any catalogue entry you successfully added remains available to other applicable Devices. Your unsaved selection and other Device edits are discarded.
 
 For example, on a training Server, add **Fictional Baseline Monitor** with **Server** selected, then use **+ Add Server Service** to enter **Fictional Baseline Service**. Confirm each catalogue addition with **Add & Select** and choose **Save Device** when the Device is ready. This records inventory information; it neither installs software nor starts a service.
 
@@ -1341,7 +1341,7 @@ These lists provide reusable classifications and location names. A Location is d
 5. Use **Delete** only to remove a manually added Device Type or an unused Location. Choose **Cancel** to keep it.
    - **Delete Device Type?** shows how many Devices use the type. Confirming a permitted deletion changes those Devices to **Unknown**. Use **Archive** instead if existing Devices should keep the type.
    - **Delete Location?** is available only for an unused Location. Caffoot Lite blocks deletion if any Device or Rack still refers to it. This leaves their locations unchanged.
-6. Reopen affected Devices after a successful rename/deletion and check the result. The server rejects a stale affected-device list, active affected Device edit or invalid resulting relationship instead of applying only some changes.
+6. Reopen affected Devices after a successful rename or deletion and check the result. If the affected Device list has changed since you reviewed it, a Device is being edited, or the change would leave an invalid relationship, Caffoot Lite rejects the entire change. Review the current details before trying again.
 
 ### Check Names Before Changing Shared Records
 

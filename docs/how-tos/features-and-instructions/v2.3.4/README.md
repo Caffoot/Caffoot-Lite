@@ -71,7 +71,7 @@ Type a date with slashes or use eight digits. For example, `15032023` becomes `1
 | Year | Shift with Page Up or Page Down |
 | Select or close | Enter or Escape |
 
-Only real calendar dates are accepted: **29/02/2024** is valid, but **29/02/2023** is not. Fields with existing restrictions, such as no future Purchase Date or qualifying first-service Date Issued, keep those restrictions. An invalid date is shown with a validation message and is not submitted as a replacement for the previous recorded value. Clearing an optional date remains possible. The calendar preserves existing permissions, read-only fields, Cancel and the existing handling of unsaved changes.
+Only real calendar dates are accepted: **29/02/2024** is valid, but **29/02/2023** is not. Each field also applies its own date restrictions. For example, Purchase Date cannot be in the future, and neither can Date Issued when it records first service. An invalid date shows a validation message and cannot replace the previous recorded value. You can still clear an optional date. Permissions and read-only fields remain in force; Cancel and protection for unsaved changes work as before.
 
 This is a change to how dates are **entered and shown**, not to the dates already saved, the actual event times, the configured time zone, lifecycle calculations, or stock movement history.
 

@@ -1,6 +1,6 @@
 # IT Assets Overview And Low Stock Warnings
 
-You need a laptop for a new starter. One is in stock. Is it ready to issue? Open **IT Assets → Overview** to check how many you hold, how many are ready and how many still need checks.
+Use **IT Assets → Overview** to check how much equipment you hold, how much is ready to issue and how much still needs checks or preparation.
 
 [Choose a category and period](#choose-a-category-and-reporting-period) · [Check the movements behind a chart](#use-charts-and-open-the-underlying-records) · [Set a Low Stock warning for quantity-based items](#configure-an-optional-minimum-stock-level)
 
@@ -8,7 +8,7 @@ Opening the dashboard leaves stock unchanged. Follow its links to receive, issue
 
 ![IT Assets Overview with the stock totals and movement tabs.](../../../development-handovers/evidence/v2.3.4-forms/it-assets-1440.png)
 
-*Check how many units are ready to issue before committing stock to a request.*
+*If a new starter needs a laptop, check the Ready To Issue total before promising equipment from stock.*
 
 ## Before You Start
 
@@ -121,13 +121,15 @@ Read-only access offers no stock-changing controls. Changing a feature switch or
 
 ## Recover From A Failed Load
 
-If stock or its report cannot be read when you first open IT Assets, **Stock Could Not Be Loaded** appears beneath the Stock tabs instead of the figures or forms. It does not mean you have no equipment. The application waits for you to retry; changing tabs or returning to IT Assets does not start another read while this initial error remains.
+If you see **Stock Could Not Be Loaded** beneath the Stock tabs when you first open IT Assets, the figures or forms have not loaded. This does not mean you have no stock. Caffoot Lite waits for you to choose **Reload Stock**; changing tabs or returning to IT Assets will not retry the failed load.
 
 1. Read the message. Check your connection and, if access is mentioned, your sign-in and IT Assets permissions.
 2. Choose **Reload Stock**, immediately below the message.
 3. Wait for the selected tab's figures or form to appear. If the read fails again, the message and **Reload Stock** remain available. Retry when the problem has been resolved.
 
-A successfully loaded empty selection has ordinary zero figures or an empty-record message. A failed initial read has neither. If an already loaded view cannot refresh, the previous figures may remain visible. Choose **Reload Stock** beneath the error and wait for the current selected tab to refresh before relying on those figures. If the read fails again, you can retry from the same control. If you have just attempted to save a receipt or movement, check its history before submitting it again. Reloading reads data; it does not record or repeat a stock movement.
+If the figures load and there is no matching stock, you will see zero figures or an empty-record message. A failed first load shows neither. If a refresh fails after the figures have loaded, earlier figures may still be visible. Select **Reload Stock** beneath the error and wait for the selected tab to refresh before relying on them. You can retry using the same button if it fails again.
+
+If you have just tried to save a receipt or movement, check its history before submitting it again. Reloading only reads the records; it does not record or repeat a stock movement.
 
 ## Troubleshooting
 

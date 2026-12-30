@@ -49,7 +49,7 @@ Display Name is optional. A new or changed value must follow the [reserved accou
 
 ## Correct A Problem
 
-Invalid fields become visible on **Personal Details** for correction, with a single message next to the relevant field. Record-wide conflicts and other failures appear once for the form. A rejected or failed save keeps the dialogue open and retains your draft. A field message names the affected detail and explains its limit. If a save rejects a detail that the browser cannot check, the message remains until the save checks the corrected value. Correct the details and select **Save Personal Details & Close Window** again when appropriate.
+If a field is invalid, **Personal Details** opens with a message next to that field explaining what to correct. Conflicts or other failures affecting the whole record appear once for the form. If saving fails, the dialogue stays open and keeps the details you entered. If only the server can check a value, its error message remains until saving checks the corrected value. Correct the details and select **Save Personal Details & Close Window** again when appropriate.
 
 If someone else saved changes while you were editing, Caffoot Lite does not overwrite their work. Note the changes you still need, close and discard your draft, then reopen the account and review the saved details before editing them again. Resolve existing Staff/account differences through **Edit Staff Member** as described in the [Staff guide](Staff-Members.md#edit-staff-and-shared-personal-details).
 

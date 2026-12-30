@@ -98,7 +98,7 @@ Caffoot Lite checks every later movement in the order it was saved, not by the d
 - A correction cannot reopen unresolved associated equipment after the Device assignment has ended.
 - An individually tracked unit or permanent Device record retains its one permanent identity; this action cannot change its quantity to create, remove or replace it.
 
-A blocked preview is not an instruction to invent compensating movements. Check whether you selected the wrong original entry or entered the difference instead of the correct total. If the supported correction is still irreconcilable with recorded history, stop and give the administrator the movement and entry references, factual evidence and exact explanation. Do not delete records, alter the database or use fictitious receipts/returns to bypass the safeguard.
+If the preview is blocked, check whether you selected the wrong original entry or entered the difference instead of the correct total. If the correction still conflicts with the recorded movement history, stop. Give the administrator the movement and entry references, evidence of what happened and the exact error. Do not delete records, alter the database or use fictitious receipts/returns to bypass the safeguard.
 
 ![A blocked correction in Movement History.](screenshots/stock-correction-blocked.png)
 

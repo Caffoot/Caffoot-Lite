@@ -1,6 +1,6 @@
 # Associated Equipment And Direct Device Handover
 
-Alex has two monitors. Which one should come back with the workstation? Open [the Device’s accessories](#view-a-devices-accessories) to check which monitor, keyboard and mouse the technician linked to that assignment.
+Associated Equipment records which accessories belong with an assigned Device. Open [the Device’s accessories](#view-a-devices-accessories) to see what was linked to its assignment.
 
 Issuing items to the same person or Department does not link them automatically. [Link equipment that’s already issued](#associate-already-issued-equipment) or [issue and link a Ready item](#issue-and-associate-ready-equipment). Before handing over the workstation, [account for each accessory](#resolve-returned-damaged-or-missing-accessories).
 
@@ -16,6 +16,8 @@ The link records the original equipment issue and the Device’s assignment. The
 See [Roles And Permissions](Roles-Section-Permissions-and-MFA.md), [Optional Features](Optional-Features-and-Link-To-IPAM.md) and [Initial Device Assignments](Device-Assignments-and-My-Equipment.md) if the required Device, holder or controls are unavailable.
 
 ## View A Device's Accessories
+
+For example, if Alex has two monitors, use this procedure to check which one should come back with the workstation, along with its keyboard and mouse.
 
 1. Go to **IT → Devices** and open the Device's details. Check its name and identifying information before changing its equipment.
 2. Choose **Associated Equipment**. The first table shows current associations, their **Outstanding** quantities, **Issued To** holder and **Issue Date**.
@@ -149,7 +151,7 @@ If the handover is rejected in step 5, Alex stays the workstation's recorded hol
 | An issue is not in **Already Issued Equipment** | It must belong to the exact holder, still be outstanding and not already associated. Another Device's association cannot be silently moved. |
 | **Reassign Device** is unavailable | Check permissions, a current physical assignment, required stock access and unresolved accessories from every assignment. The action deliberately blocks ineligible work. |
 | The workstation is prepared but reissue is blocked | Preparation does not resolve its accessories. Inspect **Association History** for former outstanding quantities. |
-| The holder or equipment changed while editing | Reload before retrying. A stale save cannot transfer equipment using an old assignment or consume unavailable stock. |
+| The holder or equipment changed while editing | Reload before retrying. Caffoot Lite rejects changes based on an earlier assignment or stock that is no longer available. |
 | The Device is being edited elsewhere | Finish/cancel that edit or wait for the technician, then reload. Preserve the original Device rather than duplicating it. |
 
 ## Related Guides

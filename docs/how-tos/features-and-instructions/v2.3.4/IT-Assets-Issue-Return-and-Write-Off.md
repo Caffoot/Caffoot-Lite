@@ -25,7 +25,7 @@ Always enter the actual date of a completed event. The date control rejects impo
 | Issue which first captures Original In Service Date | Date Issued cannot be later than today's UTC date, including while Lifecycle is off. |
 | Write-off of outstanding issued equipment | Date Written Off cannot precede the original issue. |
 
-Ordinary receipts, ordinary stock issues, preparation and other write-offs do not acquire all of those extra restrictions. Later reissues which do not capture first service retain their existing date validation. An accepted field is not proof that equipment physically moved or that checks were completed. See [first-service eligibility](Equipment-Lifecycle.md#record-first-service-from-stock).
+These extra date restrictions apply only to the operations listed in the table. Ordinary receipts, ordinary stock issues, preparation, other write-offs and later reissues that do not record a first-service date keep their normal date checks. Entering a valid date does not prove that equipment moved or that checks were completed. See [first-service eligibility](Equipment-Lifecycle.md#record-first-service-from-stock).
 
 ## Before You Start
 
@@ -232,7 +232,7 @@ With independent access, Staff/Department equipment shows actual outstanding Ass
 
 **No Outstanding Equipment**, **No Ready Registered Devices** or **No Eligible Equipment** can mean no current selection satisfies the particular workflow. A Device being unassigned does not make it Ready. After a successful load, reopen the original issue or Device and check the saved holder and stock state. If the Stock load failed instead, use [Reload Stock](IT-Assets-Dashboard.md#recover-from-a-failed-load) below the error, then review the current selection. Never choose a similar item simply to make a form submit.
 
-All issue/return/preparation/write-off quantities are whole units: positive for an actual movement, zero allowed for optional Ready/damaged dispositions, and no more than the relevant current balance. Ready plus damaged cannot exceed returned. Notes and mandatory reasons allow up to 2,000 characters. Blank mandatory reasons, insufficient checks, excessive quantities, duplicate units, stale versions, ended sessions and revoked permissions reject the operation. For partial returns, check the outstanding remainder before closing the form. Returning or writing off a Device leaves its accessory issues outstanding until resolved separately.
+All issue/return/preparation/write-off quantities are whole units: positive for an actual movement, zero allowed for optional Ready/damaged dispositions, and no more than the relevant current balance. Ready plus damaged cannot exceed returned. Notes and mandatory reasons allow up to 2,000 characters. Blank mandatory reasons, insufficient checks, excessive quantities, duplicate units, records changed since you reviewed them, ended sessions and withdrawn permissions cause Caffoot Lite to reject the operation. For partial returns, check the outstanding remainder before closing the form. Returning or writing off a Device leaves its accessory issues outstanding until resolved separately.
 
 ![Movement History in IT Assets.](screenshots/stock-movement-history.png)
 

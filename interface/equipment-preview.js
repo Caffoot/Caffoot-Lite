@@ -1,4 +1,4 @@
-// Approved Review 04 panels and generic studies. Only recorded compatible shapes qualify.
+// Approved Review 04 panels and generic studies. Use them only for matching recorded equipment.
 (() => {
     const graphics = window.CaffootEquipmentGraphics;
     function studyPanel(s) {

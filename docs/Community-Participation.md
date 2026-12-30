@@ -27,9 +27,11 @@ Labels help you find and follow different types of requests on GitHub. A label d
 | `help wanted` | An agreed task where help from the community is welcome | Maintainers after review |
 | `duplicate` | A request already being tracked elsewhere | Maintainers after review |
 
-**Optional later label:** `UI / UX` could highlight interface and accessibility suggestions if that additional label is created and maintained. It is not required for the initial issue forms; interface suggestions can use the existing feature-request form and its `future request` label.
+For suggestions about the interface or accessibility, use the feature-request form and its `future request` label.
 
 ## Simple Review Process
+
+This section is for maintainers reviewing contributions. An optional future `UI / UX` label could highlight interface and accessibility suggestions if created and maintained; the initial issue forms do not require it.
 
 1. Thank the contributor and check whether the report is clear.
 2. Use the appropriate label and ask for details politely when needed.

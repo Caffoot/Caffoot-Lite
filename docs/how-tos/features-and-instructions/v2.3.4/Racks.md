@@ -47,7 +47,7 @@ Network Racks can be used without IPAM, or independently for enclosure/accessory
 
 If the entire rack fits on your screen, you can see it without scrolling inside the drawing. For taller racks or smaller screens, scroll within the drawing to reach all rack positions, then scroll the page to reach the other controls. All positions keep the same scale.
 
-Focus the elevation and use the keyboard to reach lower units, including **U1**. Scroll cues reflect the actual rendered overflow and update after resizing.
+Focus the elevation and use the keyboard to reach lower units, including **U1**. Scroll indicators show when more of the rack is outside the visible area and update when you resize the window.
 
 During a drag, keep the pointer near the visible top or bottom edge to scroll the elevation. If the page is partly scrolled, use the part of the elevation visible on screen. Re-rendering keeps the elevation's scroll position within its current limits. Existing placement validation still rejects collisions and out-of-range positions; an expanded view does not create more rack capacity or change saved placements.
 
@@ -322,7 +322,7 @@ Edit the patch panel to record up to two cables per numbered port. Edit a horizo
 | Many free U but no valid start | Need consecutive space on the chosen face, for the entire height; check hidden occupants and horizontal accessories |
 | Cannot drag or place | Racks Read allows inspection; Racks Edit permits placement. Device actions also require the enabled Devices feature |
 | Device editor cannot move equipment | Devices Edit alone is insufficient; Racks Edit and enabled Network Racks are also required |
-| Move rejected while a colleague edits | Finish/cancel or wait for expiry of the Device reservation, then refresh and reopen; do not force a stale move |
+| Move rejected while a colleague edits | Finish/cancel or wait for expiry of the Device reservation, then refresh and reopen; do not force a move based on earlier equipment details |
 | Shelf missing or removal blocked | Real shelf in the selected rack, both Edit grants, explicit choice for every Device, current preview/revisions and no active affected Device edit, including your other window |
 | Rack cannot shrink or delete | Check Devices, shelves and accessories on both faces and 0U rails, including hidden relationships |
 | Mounted Device shows the wrong room | Check the rack assignment first. With Racks Edit, correct the room on the rack. If the Device is on a shelf, check its independent Location instead. |

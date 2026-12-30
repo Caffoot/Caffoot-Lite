@@ -16,9 +16,9 @@ For an illustrated example, [follow one laptop ticket from the first report to t
 
 For example, Morgan asks how to set up workshop email without choosing a laptop. Morgan and authorised Service Desk staff can see the request. Department membership does not give colleagues access. IT-only notes stay private.
 
-IT staff with **Service Desk Edit** can also open **IT Service Desk → Create Ticket**, choose **General IT Request** and select an active Staff member as **Requester**. The ticket records the requester separately from the IT user who created it. If the Staff member has no active linked login at creation, the request stays IT-only; adding a login later does not expose it.
+IT staff with **Service Desk Edit** can also open **IT Service Desk → Create Ticket**, choose **General IT Request** and select an active Staff member as **Requester**. The ticket records the requester separately from the IT user who created it. Ticket Overview shows **Created By**, the account that opened the ticket, rather than a separate requester field. If the Staff member has no active linked login at creation, the request stays IT-only; adding a login later does not expose it.
 
-These fictional installations number their tickets independently. Several examples start at SD-0001. Check the requester, equipment and subject with the number. For one continuous case, follow [Alex’s laptop ticket SD-0001](Connected-Service-Desk-Journey.md#tell-it-what-happened).
+These fictional installations number their tickets independently. Several examples start at SD-0001. Check the subject, equipment and **Created By** with the number. You can also search by the recorded requester. For one continuous case, follow [Alex’s laptop ticket SD-0001](Connected-Service-Desk-Journey.md#tell-it-what-happened).
 
 ![General IT Request in Create Ticket with no equipment selector.](screenshots/general-it-request.png)
 
@@ -201,7 +201,7 @@ If a temporary refresh failure occurs, the last successful results remain visibl
 
 ![Ticket Queue in the IT workspace with the display fault request.](screenshots/service-desk-ticket-queue.png)
 
-*Find the open request by its reference, subject and requester before taking action.*
+*Find the open request by its reference and subject. The list shows Created By; you can also search by the recorded requester.*
 
 <a id="read-unread-replies-in-the-it-queue"></a>
 

@@ -6,7 +6,7 @@
 
 An assignment tells you who holds a Device during one period of physical custody. The holder can be one Staff Member or one or more Departments. Staff Details, Department Details and Device Details all show the same saved assignment.
 
-The Device remains the authoritative inventory record throughout issue, return and reassignment. Do not create a second Device to change its holder or make it visible to a person.
+Keep the same Device record when issuing, returning or reassigning the equipment. Do not create a second Device to change its holder or make it visible to a person.
 
 ## Choose The Correct Workflow
 

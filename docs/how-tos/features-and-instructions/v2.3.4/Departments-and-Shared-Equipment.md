@@ -1,8 +1,6 @@
 # Departments And Shared Equipment
 
-If everyone in Accounts uses the same printer, [assign it to the Department](#assign-shared-equipment). If Sales starts using it too, [change which Departments share it](#change-which-departments-share-a-device). Keep one Device record for the printer.
-
-A Department groups Staff Members and can hold shared equipment. You can [add a Department](#add-a-department) and [change who belongs to it](#add-change-or-remove-staff-membership). Membership is optional and grants no application permissions. Departments have no subdivisions or management hierarchy.
+A Department groups Staff Members and can hold shared equipment. You can [add a Department](#add-a-department), [change who belongs to it](#add-change-or-remove-staff-membership) and [assign shared equipment](#assign-shared-equipment). Membership is optional and grants no application permissions. Departments have no subdivisions or management hierarchy.
 
 An eligible Workstation PC, Laptop or Printer can be shared by several Departments in one physical custody period. Every assigned Department has equal access through its existing membership. Personally assigned equipment and standalone IT Asset issues keep their existing recipient rules.
 
@@ -104,7 +102,7 @@ Moving someone from Accounts to Sales changes which shared Department equipment 
 
 The IT Assets summary counts outstanding issued quantities; it is not stock physically held by IT. **History** shows the date from the original stock movement. For example, an issue dated **05/06/2024** stays on 5 June 2024 even if you open the Department in another time zone.
 
-After a successful equipment assignment, change of shared Departments, reassignment, issue or return in this browser, an open Department view reloads its authorised equipment and history data automatically. Reopening Department Details also requests current data. An older response cannot overwrite a newer reload. No browser refresh or background polling is needed. Changes made in another browser become visible when you reopen Details.
+After you successfully assign, reassign, issue or return equipment, or change the Departments sharing a Device, an open Department Details view automatically updates the equipment and history you have permission to see. Earlier results cannot replace a more recent update. You do not need to refresh your browser; reopen Department Details to see changes made in another browser.
 
 If a panel could not load, reopen Details to retry. Check your access before interpreting a missing count or panel. Devices and IT Assets follow their own switches: disabling one hides its information without removing relationships or preventing authorised use of the other.
 
@@ -127,6 +125,8 @@ A saved addition gives eligible Finance members access to employee-visible Devic
 *Check the departments that will retain access before saving.*
 
 ## Assign Shared Equipment
+
+For example, assign a printer used by Accounts to that Department. If Sales starts using it too, [change which Departments share it](#change-which-departments-share-a-device). Keep one Device record for the printer.
 
 ### An Existing Device With No Equipment History
 

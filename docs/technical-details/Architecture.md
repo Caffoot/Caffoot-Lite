@@ -6,7 +6,7 @@
 
 ## Connected Infrastructure
 
-The existing inventory read projects permitted relationships once. The browser builds Overall, focused views and the installation list from those records. The layout and downloaded files are derived locally. No graph database, remote diagram service or extra runtime dependency is involved.
+The existing inventory read returns the relationships the signed-in account is allowed to see. The browser uses those records to build the Overall and focused views and the installation list. The layout and downloaded files are derived locally. No graph database, remote diagram service or extra runtime dependency is involved.
 
 ## In Simple Terms
 

@@ -91,7 +91,7 @@ An existing valid gateway is shown as **Gateway Configured**. An older permitted
 
 To change a gateway, open **Edit Subnet**, choose the state and actual address if configured, and select **Save Subnet**. Removing or changing an existing configured gateway requires confirmation before its implicit protection is released. Real Device records, saved allocations and address notes are retained. A conflicting new gateway is rejected.
 
-If the change alters effective DHCP eligibility, **Review Affected Addresses** is required even when the pool settings are unchanged. Review every affected address and confirm its type before saving; a stale review saves nothing. Cancelling either review leaves the saved subnet unchanged.
+If the change alters effective DHCP eligibility, **Review Affected Addresses** is required even when the pool settings are unchanged. Review every affected address and confirm its type before saving; if the details have changed since you reviewed them, nothing is saved. Cancelling either review leaves the saved subnet unchanged.
 
 ## Worked Example: Record A Management Network
 
@@ -191,7 +191,7 @@ For a small fictional example, generate two consecutive /26 networks starting at
 
 ### Check Block Membership
 
-An Address Block can strictly contain an independent subnet without adopting it. The independent subnet keeps its saved parent absence, name, VLAN, allocations and devices, and appears under **Unassigned Networks** rather than under that block. New children must avoid every existing network. Equal/partial overlaps, unrelated block overlaps and conflicting ownership remain rejected. Deleting or editing a block never adopts or deletes independent networks; explicitly linked children still protect a block from deletion.
+An Address Block can contain the entire range of an independent subnet without making it a member of that block. The subnet stays independent, with its name, VLAN, allocations and devices unchanged. It remains under **Unassigned Networks**. Any new subnet linked to the block must avoid every existing network. Caffoot Lite rejects equal or partially overlapping ranges, overlaps with unrelated blocks and conflicting ownership. Editing or deleting a block never adds or deletes independent networks. A block with explicitly linked subnets cannot be deleted.
 
 The preview scrolls independently with Back/Cancel/Save visible, and rows stack on mobile. Fifty is the limit for **one operation**, not your installation: further batches into the same block are permitted when ranges and other rules are valid. Audit Trail reports the actual count while retaining the existing bounded detailed history.
 
