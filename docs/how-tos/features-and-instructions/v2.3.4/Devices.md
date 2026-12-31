@@ -77,6 +77,10 @@ If the save fails, start at the first highlighted field. Check each marked drive
 
 Choose **Show All Networks** or set **Filter By IP Address Block (Optional)** to **All Address Blocks / Standalone Subnets**. This also helps if a block contains no addressable networks. A standalone subnet works without a block. Network Groups do not restrict these choices.
 
+![Show All Networks beside the block filter and read-only VLAN on the Networking tab](screenshots/show-all-device-networks.png)
+
+*Show All Networks clears the block filter. On a narrow screen, look below the fields.*
+
 Check the name and range. If the correct subnet is missing, ask an IPAM editor to check it. Avoid choosing an unrelated subnet.
 
 If you have permission to create a missing subnet, you can do it without leaving your Device draft behind.
@@ -184,6 +188,12 @@ You need Devices Edit for a Device or wall socket. You also need Racks Edit for 
 3. Set **Connect To** to **Equipment**. Under **Equipment**, select the other Device or patch panel, then choose its port. For a wall connection, choose **Wall Socket**, its **Location** and **Socket Reference**.
 4. Tick **Provides PoE Power** only if the cable carries power. Check which end supplies it. If you correct the local port, check the other end again. The form keeps compatible choices. If the new connector cannot supply power, check the power source before saving.
 5. In **Network Connection**, choose **Apply To Draft** or **Save**, whichever appears. In both cases select **Save Device**. Discarding the Device draft loses the proposed cable.
+
+When a long list opens with a search box, type part of the location, port or outlet name. Click a result or press **Down Arrow** and then **Enter**. Press **Escape** to close the list without changing your selection.
+
+![Location search showing Bay 2 in Network Connection for Workshop Switch port 11](screenshots/find-wall-socket-location.png)
+
+*Choose Bay 2 from the results, then check the socket reference at that location.*
 
 For a numbered switch uplink, see [the example with Office Switch port 3 and Studio Switch port 7](#edit-numbered-ports).
 
@@ -1266,6 +1276,10 @@ On a Linux Server, tick **Docker Engine** if it is installed to see applicable c
 To record an existing title or service, search its list and tick the item. Choose **Manage Installed Software** or **Manage Server Services** to change the shared choices. Enter a **Software Name** or **Server Service Name** and select **Add**, or use the rename control beside an entry. Use a unique name of up to 100 characters. Changing capital letters or adding spaces at either end does not make a name unique. Check built-in and archived entries too.
 
 Choose **Done** to return to your draft. Use **Save Device** to keep your selections. Adding or renaming a shared choice saves it separately. Discarding the Device draft leaves that catalogue change in place.
+
+![Manage Installed Software with Software Name, Add and Done above the Devices page](screenshots/manage-installed-software.png)
+
+*Here the shared list is empty. Choose Done to return to Software & Firmware.*
 
 ### Recover A Missing Choice
 

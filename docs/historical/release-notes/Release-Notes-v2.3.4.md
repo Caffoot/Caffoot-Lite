@@ -6,6 +6,8 @@
 
 ### Document Your Infrastructure
 
+- Search long [lists of locations and ports](../../how-tos/features-and-instructions/v2.3.4/Devices.md#connect-a-device) and [rack supply outlets](../../how-tos/features-and-instructions/v2.3.4/Racks.md#prepare-a-cable-schedule) inside the connection window. **Manage Installed Software** keeps a solid background and **Show All Networks** lines up with the desktop filter.
+
 - [Topology and the Connection List](../../how-tos/features-and-instructions/v2.3.4/Devices.md#document-connections-and-prepare-an-installation-list) bring together cabling, power, dependencies, VM hosting and rack positions. Each unrecorded wall supply appears separately. Download a complete selection as PDF or an editable Draw.io or Excalidraw diagram. Save the list as PDF, CSV or TXT, or download [rack elevations directly as PDF](../../how-tos/features-and-instructions/v2.3.4/Racks.md#download-a-rack-pdf).
 - [Define VLANs in IPAM](../../how-tos/features-and-instructions/v2.3.4/IPAM.md#define-a-vlan-and-assign-ports) and assign them to individual or grouped ports. [Schema 41](../../technical-details/Database.md#dedicated-management-connections--schema-41) supports a separate management Ethernet connection on eligible equipment. Sign in again after upgrading. Keep a complete stopped backup and its matching image before upgrading.
 - Choose physical sockets to document uplinks and groups, select [tagged VLANs](../../how-tos/features-and-instructions/v2.3.4/IPAM.md#choose-the-ports) directly and record power sources beside their inputs. Named interfaces, WAN connections and recorded adapter details remain available where applicable.
