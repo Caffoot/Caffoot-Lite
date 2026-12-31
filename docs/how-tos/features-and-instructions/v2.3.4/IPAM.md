@@ -423,6 +423,10 @@ You need **Devices Edit** and **IPAM Read**. If no VLANs are listed, check your 
 4. Close the dropdown by clicking the field again or pressing **Escape**. The field shows the selected VLANs or, if space is short, the number selected. Reopen it to see every name. Clearing the last tick records **No Tagged VLANs**. Leave **Not Recorded** untouched if the assignments are unknown.
 5. Choose **Save**. This records the selected ports, their VLANs and any connector or cable changes together. Other Device edits stay open. Check the individual ports in **Topology → Network → Port Detail**.
 
+![Tagged VLANs list open with Phones and Lab ticked and Engineering selected as the native VLAN](screenshots/tagged-vlan-choices.png)
+
+*In this separate four-port example, Engineering is the native VLAN and is absent from the tagged choices. Phones and Lab are selected.*
+
 #### Change One Port In A Group
 
 1. Reopen Office Switch and click port 23 on the drawing. Check the number in **Edit Port 23**.
@@ -432,6 +436,10 @@ You need **Devices Edit** and **IPAM Read**. If no VLANs are listed, check your 
 The former native VLAN becomes available as a tag. It is not ticked automatically.
 
 When ports have different tags, **Keep Existing VLANs** lets you change the speed without changing each port’s tags. Open **Tagged VLANs** to see which assignments differ. A tick means all selected ports carry the tag. A dash means only some do.
+
+![Tagged VLANs showing Phones ticked, Lab partly selected and Keep Existing VLANs ticked](screenshots/tagged-vlan-mixed.png)
+
+*Keep Existing VLANs retains each port’s individual tags.*
 
 Changing a tick gives every selected port the same set of tags. To undo that choice before saving, tick **Keep Existing VLANs** again. Changing the native VLAN still removes it from the tags on each affected port. Adding a port to the group later leaves its existing assignments alone.
 
