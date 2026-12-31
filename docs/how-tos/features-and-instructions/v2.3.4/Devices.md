@@ -503,7 +503,7 @@ With **Devices Edit**, open **Hardware → Physical Ports & PoE** on a physical 
 3. Check the selection beside **Edit Selected Ports**.
 4. Choose **Edit Selected Ports** if the port editor is closed. Check the numbers and group. A tick identifies a selected type or speed. Moving the pointer over an option leaves the value alone. To enter another value, use **Custom Type** or **Custom Speed**.
 5. For one available socket on a saved Device, use **Connect Port → Connect To**. Leave **No New Connection** selected for a specification change alone. For an uplink choose **Equipment**, the destination switch and its free port. If there is a saved cable, review its endpoints first.
-6. To [set VLAN membership](IPAM.md#choose-the-ports), use the native and tagged choices in the same window. Check each selection before saving.
+6. To [set VLAN membership](IPAM.md#choose-the-ports), choose one **Untagged VLAN (Native)** and open **Tagged VLANs** to tick any additional VLANs. If the ports have different tags, leave **Keep Existing VLANs** ticked to keep each port’s own assignments.
 7. Choose **Save**. The connector type, speed, VLAN settings and any new cable or socket are saved together. A rejected change leaves the whole selection unchanged. Correct the problem and try again.
 
 Choose **Cancel** or press **Escape** before saving to leave the ports unchanged. Discarding other edits in the Device form keeps the ports you have already saved.
