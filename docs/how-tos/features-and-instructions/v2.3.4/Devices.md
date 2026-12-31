@@ -177,6 +177,10 @@ For an example of the saved switch and its read-only room, see [Placement and Lo
 
 Open **IT → Topology** to plan the work. Check both ends on site before disconnecting anything. A missing line can mean an unrecorded cable or a record you cannot read. The diagram, list and downloads show the records you have permission to see.
 
+Save new equipment and any new connectors before adding a connection. Reopen the equipment to use its saved inputs and ports.
+
+**Save** in the port editor, **Power Connection**, **Network Connection** or **Add Dependency** records that change straight away. Other edits to the equipment stay open. Discarding those edits keeps the connection. Choose **Cancel** in the dialogue to leave without adding anything. If you cannot confirm a save, reopen the equipment and check both ends before trying again.
+
 ### Connect A Device
 
 You need Devices Edit for a Device or wall socket. You also need Racks Edit for a rack accessory. You can start at either end without an IP address or Port Group.
@@ -185,7 +189,7 @@ You need Devices Edit for a Device or wall socket. You also need Racks Edit for 
 2. Choose the local port. For equipment without numbered ports, select a saved interface or enter the reference printed beside the socket. You can also click a numbered port on **Hardware** to open the port editor for that port.
 3. Set **Connect To** to **Equipment**. Under **Equipment**, select the other Device or patch panel, then choose its port. For a wall connection, choose **Wall Socket**, its **Location** and **Socket Reference**.
 4. Tick **Provides PoE Power** only if the cable carries power. Check which end supplies it. If you correct the local port, check the other end again. The form keeps compatible choices. If the new connector cannot supply power, check the power source before saving.
-5. In **Network Connection**, choose **Apply To Draft** or **Save**, whichever appears. In both cases select **Save Device**. Discarding the Device draft loses the proposed cable.
+5. Choose **Save** in **Network Connection**. Check the cable at both ends.
 
 <a id="choose-from-a-searchable-list"></a>
 
@@ -213,7 +217,7 @@ To correct one cable, choose **Disconnect** for that cable. Check the confirmati
 
 #### If The Socket Is Missing
 
-Choose **Add Socket**, enter the new **Socket Reference** and select **Save**. Select **Save Device** to store the socket and cable together. You can also prepare one reference or a numbered range under **Locations → Manage Sockets**.
+Choose **Add Socket**, enter the new **Socket Reference** and select **Save**. This records the socket and cable together. You can also prepare one reference or a numbered range under **Locations → Manage Sockets**.
 
 ![Earlier Network Connection layout with Add Socket beside the new Desk-02 reference in the Office](screenshots/connected-add-socket.png)
 
@@ -235,7 +239,7 @@ Some switches and firewalls have a separate Ethernet socket for managing the equ
 
 1. On **Hardware**, find the management socket in **Physical Ports & PoE** or on the drawing. Look for **Front** or **Rear** when the side is known. **Management Ethernet** does not imply a side.
 2. Select the socket, choose the other end and check the port. You can also start from the other equipment and choose the management socket in its peer’s port list.
-3. Choose **Apply To Draft** or **Save**, then **Save Device**. Press **Escape** to leave the connection dialogue without adding a cable.
+3. Choose **Save** to record the cable. Press **Escape** to leave the connection dialogue without adding a cable.
 4. Check the connection in **Details → Network** at both ends. To change an occupied socket, open the existing connection and review **Disconnect** before saving.
 
 ![A separate management socket on the front beside 28 numbered ports](screenshots/switch-front-ports.png)
@@ -246,13 +250,13 @@ If the socket is missing, check the exact model, port count and any existing map
 
 ### Connect A Power Supply
 
-1. In **Hardware**, enter **Power Inputs** if you know it. Leave an unknown count blank.
-2. Stay on **Hardware**. Under **Power Connections**, choose the matching **Connect Input** or **Connect PSU** number. PSU means power supply unit. For an unknown count, choose **Power Connection**.
+1. On **Hardware**, check **Power Inputs**. Leave an unknown count blank. If you change the count, choose **Save Device** and reopen the Device.
+2. On **Hardware**, under **Power Connections**, choose the matching **Connect Input** or **Connect PSU** number. PSU means power supply unit. For an unknown count, choose **Power Connection**.
    - For more than 32 inputs, enter the number in **Power Input** first, then select **Power Connection**.
    - Use a whole number from 1 to the number of inputs recorded in Hardware. If that input is already connected, check the existing cable before choosing another input.
-3. Under **Power Source**, choose the UPS, PDU or wall socket. For a UPS or PDU, choose the actual outlet. If it is occupied, check the saved connection first.
+3. Under **Power Source**, choose the UPS, PDU or wall socket. For a UPS or PDU, choose the actual outlet or leave **Not Recorded** if you do not know it. If it is occupied, check the saved connection first.
 4. For **Wall Socket**, select the **Location**. Choose an existing reference or use **Add Socket** to enter a new one. If you cannot identify the socket, leave **Socket Reference (Optional)** blank without selecting **Add Socket**.
-5. Select **Apply To Draft**, then **Save Device**. Record a second supply against its own input. Trace each cable back to its source. Use **Network Racks** to edit a rack PDU.
+5. Choose **Save**. Check the supply beside the input. Record a second supply against its own input. Trace each cable back to its source. Use **Network Racks** to edit a rack PDU.
 
 To remove a feed, find its **Power Connections** entry on **Hardware**. Choose **Disconnect**, check the confirmation and save the Device.
 
@@ -261,10 +265,6 @@ Check **Topology → Power → Outlet Detail**. Two supplies with blank referenc
 ![Two power inputs on Office Switch, with input 1 connected to a wall socket and input 2 free](screenshots/power-inputs-and-connections.png)
 
 *Check the source beside each input. Disconnect affects the recorded connection for that input.*
-
-![Power Connection with Office chosen for input 1](screenshots/power-source-wall.png)
-
-*Choose the room even if you cannot identify the socket. Leave an unknown reference blank.*
 
 ![Two wall supplies in the Server Room with separate arrows to power inputs 1 and 2 on Lab UPS](screenshots/connected-dual-feeds.png)
 
@@ -284,7 +284,7 @@ A dependency records a service one Device needs from another. For example, a ser
 
 1. Edit the Device that needs the service. Open **Networking** and select **Add Dependency**.
 2. Under **Depends On**, choose the provider. Enter **Dependency Type (Optional)** or **Notes (Optional)** if useful.
-3. Choose **Save**, then **Save Device**. Check **Used By** on the provider.
+3. Choose **Save**. Check **Used By** on the provider.
 
 For VM hosting, use the existing [Physical Hypervisor Host selection](#update-a-vms-power-status-or-host).
 
@@ -498,32 +498,23 @@ With **Devices Edit**, choose **Edit Device → Hardware** and click a numbered 
 
 With **Devices Edit**, open **Hardware → Physical Ports & PoE** on a physical Switch, Layer 3 Switch, Router or Firewall.
 
-1. Record the port count. Click one port to go straight to step 4. For several ports, use **Select Multiple** or **Select By Number**.
+1. Save the Device with its port count and reopen **Hardware**. Click one port to go straight to step 4. For several ports, use **Select Multiple** or **Select By Number**.
 2. If using numbers, enter a list or range such as **1, 3–5**. Choose **Select Ports**. If **Port Numbers** is highlighted, check each number against the total and put ranges in ascending order.
 3. Check the selection beside **Edit Selected Ports**.
 4. Choose **Edit Selected Ports** if the port editor is closed. Check the numbers and group. A tick identifies a selected type or speed. Moving the pointer over an option leaves the value alone. To enter another value, use **Custom Type** or **Custom Speed**.
-5. For one available socket, use **Connect Port → Connect To**. Leave **No New Connection** selected for a specification change alone. For an uplink choose **Equipment**, the destination switch and its free port. If there is a saved cable, review its endpoints first.
-6. To [set VLAN membership](IPAM.md#choose-the-ports), use the native and tagged choices in the same window. Choose **Apply To Draft**, then **Save Device**. To discard the proposal before applying it, choose **Cancel**, close the window or press **Escape**.
+5. For one available socket on a saved Device, use **Connect Port → Connect To**. Leave **No New Connection** selected for a specification change alone. For an uplink choose **Equipment**, the destination switch and its free port. If there is a saved cable, review its endpoints first.
+6. To [set VLAN membership](IPAM.md#choose-the-ports), use the native and tagged choices in the same window. Check each selection before saving.
+7. Choose **Save**. The connector type, speed, VLAN settings and any new cable or socket are saved together. A rejected change leaves the whole selection unchanged. Correct the problem and try again.
 
-![Edit Port 3 with no tick on a speed and Not Recorded in Custom Speed](screenshots/speed-unrecorded.png)
+Choose **Cancel** or press **Escape** before saving to leave the ports unchanged. Discarding other edits in the Device form keeps the ports you have already saved.
 
-*An unknown speed stays blank until you choose or enter one.*
-
-![Office Switch port 3 at 100 Mb/s linked in the draft to Studio Switch port 7](screenshots/switch-uplink.png)
-
-*Compare both port labels with the physical cable. Review the speed and power direction before applying the draft.*
-
-If you propose a different connector for a port with a documented type, **Review Connector Change** appears before the draft changes. **Cancel** keeps the selection and discards the proposal. Choose **Use Schematic** only after checking the equipment. The drawing becomes a generic schematic. The port numbers and references stay in place. Check which ports support PoE separately.
-
-![Review Connector Change offers Cancel and Use Schematic for the proposed change to port 2](screenshots/review-switch-connector.png)
-
-*In this example, someone has selected SFP for port 2 on the five-port switch. Choose **Cancel** if the label confirms RJ45.*
+If you propose a different connector for a port with a documented type, **Review Connector Change** asks you to confirm before saving. **Cancel** keeps the selection and discards the proposal. Check the equipment before choosing **Use Schematic** to save the selection. The drawing becomes a generic schematic. The port numbers and references stay in place. Check which ports support PoE separately.
 
 ![Port 2 selected in a generic schematic with one SFP and four RJ45 sockets and a warning that physical order is unverified](screenshots/schematic-port-two.png)
 
-*After **Use Schematic**, the draft shows SFP on port 2 and RJ45 on the other four ports. The USW-Flex-Mini has five RJ45 ports. Discard this example change before saving.*
+*The generic drawing shows SFP on port 2. A standard USW-Flex-Mini has five RJ45 ports. If the drawing would misrepresent your switch, choose **Cancel** during the review.*
 
-To change a shared speed on ports with different connectors, select them together and choose **Edit Selected Ports**. Leave a field showing **Keep Existing Values** to keep the differences. Clearing a common value records it as unknown. Entering the original value removes the exception for that field. **Reset Selected Ports** restores both the connector and speed for the selection to their original defaults.
+To change a shared speed on ports with different connectors, select them together and choose **Edit Selected Ports**. Leave a field showing **Keep Existing Values** to keep the differences. Clearing a common value records it as unknown. Entering the original value removes the exception for that field. To restore the original connector and speed, choose **Reset Selected Ports**. Check the values and choose **Save**.
 
 ![Eight numbered sockets on a new switch with Remove RJ45 Default available](screenshots/new-switch-ports.png)
 

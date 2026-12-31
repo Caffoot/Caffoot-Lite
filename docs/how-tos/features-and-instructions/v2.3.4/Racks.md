@@ -311,13 +311,19 @@ You need Racks Read. The file reflects the saved data visible to your account. I
 
 ### Prepare A Cable Schedule
 
-Edit the patch panel to record up to two cables per numbered port. Edit a horizontal or vertical PDU to record its outlets and supply. For a Device connection you also need Devices Edit. Save the accessory, then check the [Topology Connection List](Devices.md#prepare-the-installation-list).
+Edit the patch panel to record up to two cables per numbered port. Edit a horizontal or vertical PDU to record its outlets and supply. Save a new accessory or a new port before connecting it. You need Racks Edit and, for a Device or wall socket, Devices Edit.
 
 In **Power Connection**, choose the **Power Source** and the supplying equipment. Open **Outlet**. If a search box appears, type the number and [choose the matching outlet](Devices.md#choose-from-a-searchable-list). An outlet already in use may not appear. Check the existing cable rather than selecting a different outlet. Leave an unknown number as **Not Recorded**.
 
 ![Outlet 12 in the search results for Workshop PDU above the vertical accessory editor](screenshots/find-rack-supply-outlet.png)
 
-*Select Outlet 12, choose Apply To Draft and then Save Changes in the accessory editor. Cancel in Power Connection leaves the previous connection in place.*
+*Choose Outlet 12 and check that it appears beside the PDU when the list closes.*
+
+For a wall supply, select **Wall Socket** and choose the **Location**. Select an existing reference, leave an unknown reference blank or choose **Add Socket** and enter a new reference.
+
+Choose **Save** in **Power Connection** or **Network Connection** to record the cable and any new socket together. Choose **Cancel** to leave both unchanged. **Save Changes** is for separate edits to the accessory. Discarding those edits keeps the saved connection.
+
+Check the supplying outlet and the [Topology Connection List](Devices.md#prepare-the-installation-list). If a save fails, check the connection at both ends before trying again.
 
 <a id="if-something-looks-wrong"></a>
 
