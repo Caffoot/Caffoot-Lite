@@ -85,7 +85,7 @@ Choose **Rear**. Check the rack name and face before reading the positions.
 
 ## Shared Location
 
-When adding or editing a Rack with Racks Edit, choose **Location (Optional)** from the shared list. To create a new name, choose **Add Location**, enter **New Location** and save the Rack. The new name is saved with the Rack; cancelling before saving does not create it.
+When adding or editing a Rack with Racks Edit, choose **Location (Optional)** from the shared list. If a long name is shortened, open the list to check the full Location. In a searchable list, enter part of the name to find it. To create a new name, choose **Add Location**, enter **New Location** and save the Rack. The new name is saved with the Rack. Cancelling before saving leaves the list unchanged.
 
 If the new name is blank or already exists, correct the message beside New Location or select an existing location. **Location** is optional. A previously unrecorded Rack location is not filled in automatically. Existing Rack-only location names are included without rewriting them.
 
