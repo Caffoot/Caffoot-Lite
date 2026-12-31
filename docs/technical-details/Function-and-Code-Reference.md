@@ -262,7 +262,7 @@ The [Device editor](../../interface/application.js) keeps the shared `device-rev
 
 ### IP Cameras And IP Phones
 
-[Device catalogue startup](../../backend/device_catalogue.py) adds missing names to the existing managed list inside the server startup transaction. It checks recorded types and lifecycle names, including previous names, before inserting. The authenticated legacy import runs the same check in its replacement transaction. [Clean Start](../../backend/reset_inventory.py) adds both names to a copy of the published defaults. Lifespans start blank. Schema 38 and the v1.3.3 normalisation contract are unchanged.
+[Device catalogue startup](../../backend/device_catalogue.py) adds missing names to the existing managed list inside the server startup transaction. It checks recorded types and lifecycle names, including previous names, before inserting. The authenticated legacy import runs the same check in its replacement transaction. [Clean Start](../../backend/reset_inventory.py) adds both names to a copy of the published defaults. Lifespans start blank. The original catalogue addition did not change schema 38 or the v1.3.3 normalisation contract. The office phone simplification does not change the current schema 41.
 
 The [shared editor](../../interface/application.js) stores Placement in `mountType`. [Placement checks](../../backend/device_placement.py) run for creation, editing and shelf reassignment. [Hardware validation](../../backend/device_hardware.py) checks optional `typeDetails.cameraType` and `typeDetails.powerInput`. Camera Type appears in Device Identity on General and on Overview. Power Input stays on Hardware. Environmental Sensor and Cellular Modem retain their Battery option.
 
