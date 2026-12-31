@@ -192,6 +192,12 @@ html{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sa
    appearance:base-select;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0
   }
   :is(#app #main-content,#modal-container #modal-content) select:enabled:not([multiple],[size],.caffoot-search-native)::picker-icon {display:none}
+  :is(#app #main-content,#modal-container #modal-content) select > button:has(> selectedcontent) {
+   display:contents;color:inherit;font:inherit;text-align:start
+  }
+  :is(#app #main-content,#modal-container #modal-content) select > button > selectedcontent {
+   display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+  }
   :is(#app,#modal-container) select:enabled:not([multiple],[size],.caffoot-search-native)::picker(select) {
    appearance:base-select;background:var(--theme-control);color:var(--heading);border:1px solid var(--theme-control-border);
    border-radius:9px;padding:4px;margin-block:4px;max-height:min(315px,50dvh);overflow:auto;overscroll-behavior:contain;

@@ -2,6 +2,8 @@
 const assert = require('node:assert/strict');
 const {run, state, persisted} = require('../fixtures/browser-session.cjs');
 
+const {checkNativeSelectCaption} = require('../fixtures/ui-layout.cjs');
+
 async function checkOrganisation({page, context, address}) {
   await page.evaluate(()=>switchTab('ipam'));
   const original=await state(page);
@@ -366,6 +368,10 @@ async function checkSearchableNetworkChoices({page,context,address}){
   await checkError('sub-parent');
   await page.fill('#sub-name','Fictional Office');
   assert.match(await page.textContent('#sub-parent-error'),/strictly inside/);
+  await choose('sub-parent',blocks[1].name);
+  assert.equal(await page.locator('#sub-parent-error').count(),1);
+  await checkError('sub-parent');
+  assert.match(await page.textContent('#sub-parent-error'),/10\.101\.0\.0\/16/);
   await choose('sub-parent','No IP Address Block');
   assert.equal(await button('sub-parent').getAttribute('aria-invalid'),null);
   assert.equal(await page.locator('#sub-parent-error').count(),0);
@@ -380,6 +386,23 @@ async function checkSearchableNetworkChoices({page,context,address}){
   await page.click('#subnet-batch-generator [type="submit"]');
   await checkError('subnet-batch-existing');
   assert.equal(await page.locator('#subnet-batch-preview').count(),0);
+  await choose('subnet-batch-existing',blocks[1].name);
+  assert.equal(await page.locator('#subnet-batch-existing-error').count(),1);
+  await checkError('subnet-batch-existing');
+  assert.match(await page.textContent('#subnet-batch-existing-error'),/10\.101\.0\.0\/16/);
+  await checkNativeSelectCaption(page.locator('#subnet-batch-organisation'),'Use An Existing IP Address Block');
+  // The first child fits. The second crosses the boundary with this spacing.
+  await page.fill('#subnet-batch-start','10.100.250.0');
+  await page.selectOption('#subnet-batch-spacing','tenth');
+  await choose('subnet-batch-existing',blocks[0].name);
+  assert.equal(await page.locator('#subnet-batch-existing-error').count(),1);
+  await checkError('subnet-batch-existing');
+  await page.selectOption('#subnet-batch-spacing','consecutive');
+  assert.equal(await page.locator('#subnet-batch-existing-error').count(),0);
+  assert.equal(await button('subnet-batch-existing').getAttribute('aria-invalid'),null);
+  await page.click('#subnet-batch-generator [type="submit"]');
+  await page.locator('#subnet-batch-preview').waitFor();
+  assert.equal(await page.locator('[data-subnet-row]').count(),2);
 }
 if(require.main===module)run(checkGroupCorrections).then(()=>run(checkOrganisation)).then(()=>run(checkSearchableNetworkChoices))
   .catch(error=>{console.error(error);process.exitCode=1;});

@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const {observePendingValidation, run} = require('../fixtures/browser-session.cjs');
 
-const {layoutSuite, checkValidationAppearance, checkControlAppearance} = require('../fixtures/ui-layout.cjs');
+const {layoutSuite, checkValidationAppearance, checkControlAppearance, checkNativeSelectCaption} = require('../fixtures/ui-layout.cjs');
 
 function departmentLayout(title, archive, deletion, error = false) {
   return {
@@ -490,6 +490,7 @@ async function checkDepartmentStaleConfirmations({page,context,address,python,tm
     assert.equal(await target.getAttribute('aria-invalid'),'true');
     assert.match(await target.getAttribute('aria-describedby'),/\bstaff-field-error\b/);
     assert.equal(await department.inputValue(),choices[0].id);
+    if(count===2)await checkNativeSelectCaption(department,choices[0].name+' · Archived');
     if(count===12){
       assert.match(await target.textContent(),/Archived/);
       assert.ok(await target.evaluate(button=>{
