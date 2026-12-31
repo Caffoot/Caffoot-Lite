@@ -1913,6 +1913,10 @@ async function checkConnectionPrompts({page,context,address}) {
 
 async function checkShelfConnections(session) {
   const {page,context,address}=session;
+  const shelfPrinter=deviceById(await state(page),'shelf');
+  const {revision,reservationId}=await post(context,address,'/api/devices/edit/start',{deviceId:'shelf',reservationVersion:1});
+  await post(context,address,'/api/devices/edit/save',{deviceId:'shelf',revision,reservationId,
+    record:{...shelfPrinter,typeDetails:{...shelfPrinter.typeDetails,networkConnection:'Ethernet'}}});
   const revisions=(await state(page)).deviceRevisions;
   await post(context,address,'/api/devices/create',{record:{id:'backup',name:'Backup NAS',type:'NAS',
     status:'Active',location:'Office',primaryIp:'',mountType:'Tabletop / Shelf Mounted',rackId:'rack',

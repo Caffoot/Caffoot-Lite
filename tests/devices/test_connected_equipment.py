@@ -252,6 +252,116 @@ class ConnectedEquipmentTests(unittest.TestCase):
             self.save('ap', fields={'typeDetails':dict(portCount=1)})
         self.assertEqual(self.view()['links'], before)
 
+    def test_phone_ports_follow_saved_hardware(self):
+        from backend.connection_points import ordinary_ports, physical_interfaces
+        for variant in ({}, {'ipPhoneType': 'Mobile'}, {'ipPhoneType': 'Desktop'}):
+            phone = dict(type='IP Phone', typeDetails=variant)
+            with self.subTest(variant=variant):
+                self.assertEqual(ordinary_ports(phone, {}), int(variant.get('ipPhoneType') == 'Desktop'))
+                for method in ('Wi-Fi', 'Other'):
+                    self.assertEqual(ordinary_ports(dict(phone, typeDetails=dict(variant, networkConnection=method)), {}), 0)
+                for details, count in [(dict(networkConnection='Ethernet'), 1), (dict(networkConnection='Fibre'), 1),
+                                       (dict(powerInput='PoE+'), 1), (dict(portCount=2), 2)]:
+                    self.assertEqual(ordinary_ports(dict(phone, typeDetails=dict(variant, **details)), {}), count)
+                self.assertEqual(ordinary_ports(phone, dict(portGroups=[dict(portType='RJ45', count=3)])), 3)
+                active = dict(networkInterfaces=[dict(id='dock', name='Dock', portType='RJ45'),
+                                                 dict(id='usb', name='USB', portType='USB')])
+                self.assertEqual(physical_interfaces(phone, active), ['dock'])
+                self.assertEqual(physical_interfaces(dict(phone, isVirtual=True), active), [])
+
+    def test_both_writers_require_hardware_before_creating_a_cable_or_socket(self):
+        for key, kind, details in [('mobile', 'IP Phone', dict(ipPhoneType='Mobile', powerInput='Battery')),
+                                   ('unknown', 'IP Phone', {}), ('tablet', 'Tablet', {}), ('printer', 'Printer', {})]:
+            create_device(self.db, self.actor, dict(id=key, name=key.upper(), type=kind,
+                          mountType='Not Applicable' if key in ('mobile', 'tablet') else 'Unknown',
+                          typeDetails=details, location='Office', primaryIp='', status='Active'))
+        wall = dict(location='Office', kind='wallNetwork', label='Bench', create=True)
+        session = self.grants.session(self.actor)
+        for key in ('mobile', 'unknown', 'tablet', 'printer', 'u'):
+            self.assertNotIn(key, self.view()['ordinaryPorts'])
+            revision = self.grants.reserve(key, self.actor)
+            record = next(d for d in reconstruct_inventory(self.db)['devices'] if d['id'] == key)
+            before = list(self.db.iterdump())
+            for point in (port(key, 1), dict(device=key, kind='network', label='Desk LAN')):
+                for source, target in ((wall, point), (point, wall)):
+                    edits = dict(links=[dict(kind='network', source=source, target=target)], revisions={})
+                    request = dict(deviceId=key, revision=revision, reservationId=self.grants.identities[self.actor, key],
+                                   connections=edits)
+                    with self.subTest(source=source, target=target):
+                        with self.assertRaises(ValueError):
+                            save_relationship(self.db, self.actor, request, session)
+                        self.assertEqual(list(self.db.iterdump()), before)
+                        with self.assertRaises(ValueError):
+                            self.grants.save(self.db, self.actor, key, revision, record, connections=edits)
+                        self.assertEqual(list(self.db.iterdump()), before)
+
+    def test_selected_switch_port_rejects_an_unwired_peer_atomically(self):
+        revision = self.grants.reserve('a', self.actor)
+        revisions = dict(self.db.execute('SELECT id,revision FROM inventory_devices'))
+        peer = dict(device='u', kind='network', label='Management LAN')
+        link = dict(kind='network', source=port('a', 1), target=peer)
+        request = dict(deviceId='a', revision=revision, reservationId=self.grants.identities[self.actor, 'a'],
+                       ports=dict(numbers=[1], updates=dict(maxSpeed='1 Gb/s')),
+                       connections=dict(links=[link], memberships=[], revisions=revisions))
+        before = list(self.db.iterdump())
+        with self.assertRaisesRegex(ValueError, 'documented connections'):
+            save_relationship(self.db, self.actor, request, self.grants.session(self.actor))
+        self.assertEqual(list(self.db.iterdump()), before)
+        self.save('u', fields={'typeDetails':dict(powerOutlets=5, powerInputCount=2, networkConnection='Ethernet')})
+        revisions['u'] += 1
+        saved = save_relationship(self.db, self.actor, request, self.grants.session(self.actor))
+        self.assertEqual(saved['item']['target'], peer)
+        self.assertEqual(self.view()['links'], [saved['item']])
+        with self.assertRaisesRegex(ValueError, 'documented connections'):
+            self.save('u', fields={'typeDetails':dict(powerOutlets=5, powerInputCount=2)})
+        self.assertEqual(self.view()['links'], [saved['item']])
+
+    def test_saved_wired_interface_allows_a_custom_reference_without_a_number(self):
+        from uuid import uuid4
+        interface = dict(id='new-' + uuid4().hex, name='Dock', portType='RJ45', addresses=[])
+        create_device(self.db, self.actor, dict(id='mobile', name='Mobile', type='IP Phone',
+                      typeDetails=dict(ipPhoneType='Mobile', powerInput='Battery'), mountType='Not Applicable',
+                      location='Office', primaryIp='', status='Active'),
+                      networking=dict(details=dict(networkInterfaces=[interface]), reviews={}))
+        self.assertNotIn('mobile', self.view()['ordinaryPorts'])
+        saved_id, = self.view()['physicalInterfaces']['mobile']
+        custom = dict(device='mobile', kind='network', label='Desk LAN')
+        self.save('mobile', links=[dict(kind='network', source=custom, target=port('a', 1))])
+        self.assertEqual(self.view()['links'][0]['source'], custom)
+        named = dict(device='mobile', kind='network', interface=saved_id)
+        self.save('mobile', remove=[dict(table='links', id=self.view()['links'][0]['id'])],
+                  links=[dict(kind='network', source=port('a', 1), target=named)])
+        self.assertEqual(self.view()['links'][0]['target'], named)
+
+    def test_earlier_phone_ports_and_custom_labels_survive_unrelated_edits(self):
+        for key, details in [('mobile', dict(ipPhoneType='Mobile', powerInput='Battery')), ('unknown', {})]:
+            create_device(self.db, self.actor, dict(id=key, name=key.upper(), type='IP Phone',
+                          mountType='Not Applicable' if key == 'mobile' else 'Unknown',
+                          typeDetails=dict(details, networkConnection='Ethernet'), location='Office',
+                          primaryIp='', status='Active'))
+            custom = dict(device=key, kind='network', label='Desk LAN')
+            self.save(key, links=[dict(kind='network', source=port(key, 1), target=port('a', 1)),
+                                  dict(kind='network', source=port('a', 2), target=custom)])
+            with self.assertRaises(ValueError):
+                self.save(key, fields={'typeDetails':details})
+            # Recreate a phone saved when the general type alone provided Port 1.
+            with self.db:
+                self.db.execute("UPDATE inventory_devices SET record_json=json_remove(record_json,"
+                                "'$.typeDetails.networkConnection') WHERE id=?", (key,))
+            earlier = self.view()['links']
+            self.assertEqual(len(earlier), 2)
+            self.assertNotIn(key, self.view()['ordinaryPorts'])
+            self.save(key, fields={'name':'Renamed ' + key})
+            self.assertEqual(self.view()['links'], earlier)
+            with self.assertRaisesRegex(ValueError, 'connector number'):
+                self.save(key, fields={'typeDetails':dict(details, networkConnection='Wi-Fi')})
+            self.assertEqual(self.view()['links'], earlier)
+            self.save(key, remove=[dict(table='links', id=item['id']) for item in earlier])
+            self.assertEqual(self.view()['links'], [])
+            for point in (port(key, 1), custom):
+                with self.assertRaises(ValueError):
+                    self.save(key, links=[dict(kind='network', source=point, target=port('a', 1))])
+
     def test_counted_custom_ports_share_capacity_at_both_ends(self):
         create_device(self.db, self.actor, dict(id='ap', name='Access Point', type='Access Point',
                       typeDetails=dict(portCount=2), location='Office', primaryIp='', status='Active'))

@@ -686,7 +686,8 @@ async function checkDependency({page},capture=async()=>{}){
 
 async function preparePortLimits({context,address}){
   const make=(id,name,type,typeDetails,ports=[])=>post(context,address,'/api/devices/create',{
-    record:{id,name,type,typeDetails,location:'Office',status:'Active',primaryIp:'',mountType:'Unknown'},
+    record:{id,name,type,typeDetails,location:'Office',status:'Active',primaryIp:'',
+      mountType:typeDetails.ipPhoneType==='Mobile'||type==='Tablet'?'Not Applicable':'Unknown'},
     ...(ports.length?{networking:{details:{networkInterfaces:ports.map(([name,portType])=>({
       id:'new-'+require('node:crypto').randomUUID().replaceAll('-',''),name,portType,addresses:[]
     }))},reviews:{}}}:{})
@@ -694,6 +695,11 @@ async function preparePortLimits({context,address}){
   await make('limit-source','Office Switch','Switch',{portCount:12});
   await make('limit-ap','Two Ports','Access Point',{portCount:2},[['LAN','RJ45'],['Dock','USB'],['Screen','HDMI']]);
   await make('limit-radio','Radio Only','Scanner',{networkConnection:'Wi-Fi'},[['Printer','USB'],['Wireless','Wi-Fi']]);
+  await make('mobile','Mobile Handset','IP Phone',{ipPhoneType:'Mobile',powerInput:'Battery'});
+  await make('unspecified','Unclassified Handset','IP Phone',{});
+  await make('tablet','Office Tablet','Tablet',{});
+  await make('desk','Desk Phone','IP Phone',{ipPhoneType:'Desktop'});
+  await make('wired','Wired Handset','IP Phone',{ipPhoneType:'Mobile',networkConnection:'Ethernet'});
 }
 async function checkPortLimits({page},capture=async()=>{}){
   const dialog=page.locator('dialog[open]');
@@ -713,6 +719,12 @@ async function checkPortLimits({page},capture=async()=>{}){
   await open('limit-radio');
   assert.equal(await connect.count(),0);
   await closeEditor(page);
+  for(const id of ['mobile','unspecified','tablet']){
+    await open(id);
+    assert.equal(await connect.count(),0,id);
+    if(id!=='tablet')await capture(page,id+'-networking');
+    await closeEditor(page);
+  }
   await open('limit-ap');
   await connect.click();
   const port=field('interface',local);
@@ -772,6 +784,26 @@ async function checkPortLimits({page},capture=async()=>{}){
   await capture(page,'both-used');
   await closeEditor(page);
   assert.deepEqual((await state(page)).connections.links,saved.connections.links);
+  await open('desk');
+  await connect.click();
+  await port.selectOption({label:'Port 1'});
+  assert.doesNotMatch(await field('peer').innerText(),/Mobile Handset|Unclassified Handset|Office Tablet/);
+  await peer('Wired Handset');
+  await other.selectOption({label:'Port 1'});
+  await capture(page,'desk-to-wired');
+  await save();
+  await dialog.waitFor({state:'hidden'});
+  await closeEditor(page);
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  const links=(await state(page)).connections.links;
+  assert.equal(links.length,3);
+  assert.ok(links.some(link=>link.source.device==='desk'&&link.source.number===1&&
+    link.target.device==='wired'&&link.target.number===1));
+  await open('wired');
+  assert.match(await card.innerText(),/Port 1 ↔ Desk Phone · Port 1/);
+  await capture(page,'wired-reopened');
+  await closeEditor(page);
   console.log('Ordinary port limits, media, named and custom identities, both ends and reload passed.');
 }
 
