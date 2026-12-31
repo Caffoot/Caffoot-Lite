@@ -1,4 +1,5 @@
 """Exercise real equipment reservations, sparse ports and cross-section edits."""
+import json
 import sqlite3
 import time
 import unittest
@@ -252,8 +253,20 @@ class ConnectedEquipmentTests(unittest.TestCase):
             self.save('ap', fields={'typeDetails':dict(portCount=1)})
         self.assertEqual(self.view()['links'], before)
 
+    def earlier_phone(self, key, details, networking=None):
+        """Restore the saved values from before the office-only creation rule."""
+        create_device(self.db, self.actor, dict(id=key, name=key.upper(), type='IP Phone',
+                      mountType='Unknown', location='Office', primaryIp='', status='Active'), networking=networking)
+        mount = 'Not Applicable' if details.get('ipPhoneType') == 'Mobile' else 'Unknown'
+        with self.db:
+            self.db.execute("UPDATE inventory_devices SET record_json=json_set(record_json,"
+                            "'$.typeDetails',json(?),'$.mountType',?) WHERE id=?", (json.dumps(details), mount, key))
+
     def test_phone_ports_follow_saved_hardware(self):
         from backend.connection_points import ordinary_ports, physical_interfaces
+        desktop = dict(type='IP Phone', typeDetails=dict(ipPhoneType='Desktop', powerInput='Battery'))
+        self.assertEqual(ordinary_ports(desktop, {}), 0)
+        self.assertEqual(ordinary_ports(dict(desktop, typeDetails=dict(ipPhoneType='Desktop'), mountType='Mobile'), {}), 0)
         for variant in ({}, {'ipPhoneType': 'Mobile'}, {'ipPhoneType': 'Desktop'}):
             phone = dict(type='IP Phone', typeDetails=variant)
             with self.subTest(variant=variant):
@@ -275,17 +288,16 @@ class ConnectedEquipmentTests(unittest.TestCase):
     def test_both_writers_require_hardware_before_creating_a_cable_or_socket(self):
         from uuid import uuid4
         from backend.connection_points import equipment
-        create_device(self.db, self.actor, dict(id='untyped', name='Dock', type='IP Phone',
-                      typeDetails=dict(ipPhoneType='Mobile', powerInput='Battery'), mountType='Not Applicable',
-                      location='Office', primaryIp='', status='Active'),
-                      networking=dict(details=dict(networkInterfaces=[dict(id='new-' + uuid4().hex,
-                                      name='Dock', addresses=[])]), reviews={}))
+        mobile = dict(ipPhoneType='Mobile', powerInput='Battery')
+        dock = dict(id='new-' + uuid4().hex, name='Dock', addresses=[])
+        self.earlier_phone('untyped', mobile, dict(details=dict(networkInterfaces=[dock]), reviews={}))
         interface = equipment(self.db, 'untyped')[1]['networkInterfaces'][0]['id']
-        for key, kind, details in [('mobile', 'IP Phone', dict(ipPhoneType='Mobile', powerInput='Battery')),
-                                   ('unknown', 'IP Phone', {}), ('tablet', 'Tablet', {}), ('printer', 'Printer', {})]:
+        self.earlier_phone('mobile', mobile)
+        self.earlier_phone('unknown', {})
+        for key, kind in [('tablet', 'Tablet'), ('printer', 'Printer')]:
             create_device(self.db, self.actor, dict(id=key, name=key.upper(), type=kind,
-                          mountType='Not Applicable' if key in ('mobile', 'tablet') else 'Unknown',
-                          typeDetails=details, location='Office', primaryIp='', status='Active'))
+                          mountType='Not Applicable' if key == 'tablet' else 'Unknown',
+                          typeDetails={}, location='Office', primaryIp='', status='Active'))
         wall = dict(location='Office', kind='wallNetwork', label='Bench', create=True)
         session = self.grants.session(self.actor)
         for key in ('mobile', 'unknown', 'untyped', 'tablet', 'printer', 'u'):
@@ -337,10 +349,8 @@ class ConnectedEquipmentTests(unittest.TestCase):
     def test_saved_wired_interface_allows_a_custom_reference_without_a_number(self):
         from uuid import uuid4
         interface = dict(id='new-' + uuid4().hex, name='Dock', portType='RJ45', addresses=[])
-        create_device(self.db, self.actor, dict(id='mobile', name='Mobile', type='IP Phone',
-                      typeDetails=dict(ipPhoneType='Mobile', powerInput='Battery'), mountType='Not Applicable',
-                      location='Office', primaryIp='', status='Active'),
-                      networking=dict(details=dict(networkInterfaces=[interface]), reviews={}))
+        self.earlier_phone('mobile', dict(ipPhoneType='Mobile', powerInput='Battery'),
+                           dict(details=dict(networkInterfaces=[interface]), reviews={}))
         self.assertNotIn('mobile', self.view()['ordinaryPorts'])
         saved_id, = self.view()['physicalInterfaces']['mobile']
         custom = dict(device='mobile', kind='network', label='Desk LAN')
@@ -353,10 +363,7 @@ class ConnectedEquipmentTests(unittest.TestCase):
 
     def test_earlier_phone_ports_and_custom_labels_survive_unrelated_edits(self):
         for key, details in [('mobile', dict(ipPhoneType='Mobile', powerInput='Battery')), ('unknown', {})]:
-            create_device(self.db, self.actor, dict(id=key, name=key.upper(), type='IP Phone',
-                          mountType='Not Applicable' if key == 'mobile' else 'Unknown',
-                          typeDetails=dict(details, networkConnection='Ethernet'), location='Office',
-                          primaryIp='', status='Active'))
+            self.earlier_phone(key, dict(details, networkConnection='Ethernet'))
             custom = dict(device=key, kind='network', label='Desk LAN')
             self.save(key, links=[dict(kind='network', source=port(key, 1), target=port('a', 1)),
                                   dict(kind='network', source=port('a', 2), target=custom)])

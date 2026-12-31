@@ -90,7 +90,8 @@ def ordinary_ports(record, active, *, recorded_only=False):
     if recorded_only:
         return 0
     method = details.get('networkConnection')
-    desktop_phone = model == 'IP Phone' and details.get('ipPhoneType') == 'Desktop'
+    desktop_phone = (model == 'IP Phone' and details.get('ipPhoneType') == 'Desktop'
+                     and details.get('powerInput') != 'Battery' and record.get('mountType') != 'Mobile')
     if not method and (model in BUILT_IN_NETWORK or desktop_phone):
         return 1
     if method in ('Ethernet', 'Fibre') or details.get('powerInput') in ('PoE', 'PoE+', 'PoE++', 'Passive PoE'):

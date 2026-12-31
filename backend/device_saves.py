@@ -567,6 +567,13 @@ def create_device_in_transaction(connection, account_id, record, *, address_revi
         raise PermissionError("Section edit permission was revoked")
     require_selectable_device_type(connection, record)
     record = preserve_device_collisions(record, {})
+    # Only a new office phone gets the existing Desktop marker. An older blank
+    # classification must remain distinguishable on edit, import and recovery.
+    if record.get('type') == 'IP Phone':
+        details = record.get('typeDetails', {})
+        if not isinstance(details, dict):
+            raise ValueError('Check the Device details.')
+        record = dict(record, typeDetails={'ipPhoneType': 'Desktop', **details})
     record = prepare_device_rack_fields(connection, record)
     validate_new_device_placement(record)
     candidate = reconstruct_inventory(connection)

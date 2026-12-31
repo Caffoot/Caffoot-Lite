@@ -12,10 +12,10 @@ POWER_INPUTS_BY_TYPE = {
     'Access Point': POWER_INPUTS,
     'Wireless LAN Controller': (*POWER_INPUTS, 'USB'),
     'IP Camera': POWER_INPUTS,
-    'IP Phone': (*POWER_INPUTS, 'Battery'),
+    'IP Phone': POWER_INPUTS,
 }
 HARDWARE_CHOICES = {
-    'ipPhoneType': ('IP Phone', ('Desktop', 'Mobile')),
+    'ipPhoneType': ('IP Phone', ('Desktop',)),
     'management': ('Switch', ('Managed', 'Unmanaged')),
     'printerConnectionMethod': ('Printer', ('USB', 'Bluetooth', 'Wi-Fi', 'Other')),
     'wifiGeneration': ('Access Point', ('802.11a/b/g', 'Wi-Fi 4', 'Wi-Fi 5', 'Wi-Fi 6', 'Wi-Fi 6E', 'Wi-Fi 7', 'Other')),
@@ -203,6 +203,11 @@ def preserve_hardware_history(record, previous):
 
 def validate_device_hardware(record, previous=None):
     details = record.get('typeDetails')
+    if previous and previous.get('type') == record.get('type') == 'IP Phone':
+        if details is not None and not isinstance(details, dict):
+            raise ValueError('Check the Device details.')
+        if not unchanged(details or {}, previous.get('typeDetails') or {}, 'ipPhoneType'):
+            raise ValueError('Keep the recorded IP Phone classification.')
     if not isinstance(details, dict):
         return
     older = (previous or {}).get('typeDetails')

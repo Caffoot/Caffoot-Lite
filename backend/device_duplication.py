@@ -75,7 +75,7 @@ def copied_detail_fields(source, state):
         allowed.update(DETAIL_PROFILES['network'], PROFILES[kind]['fields'])
     if not virtual:
         allowed.update({'Switch': ('management',), 'Printer': ('printerConnectionMethod',),
-                        'IP Phone': ('ipPhoneType',), 'Wireless LAN Controller': ('powerInput',),
+                        'Wireless LAN Controller': ('powerInput',),
                         'NAS': ('driveBayCount', 'installedDriveCount')}.get(kind, ()))
         if kind == 'NAS':
             allowed.discard('driveCount')
@@ -172,6 +172,8 @@ def shared_specifications(source, state):
         record['mountType'] = 'Not Applicable'
         record.pop('rackUHeight', None)
     record['typeDetails'] = copied_detail_fields(source, state)
+    if source['type'] == 'IP Phone' and not _is_vm(source):
+        record['typeDetails']['ipPhoneType'] = 'Desktop'
     options = placement_options(record)
     if record.get('mountType') not in options:
         record['mountType'] = 'Unknown' if 'Unknown' in options else options[0]

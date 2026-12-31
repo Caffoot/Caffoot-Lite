@@ -186,8 +186,20 @@ class DeviceDuplicationTests(unittest.TestCase):
         for kind, placement, details in (
                 ('IP Phone', 'Not Applicable', dict(ipPhoneType='Mobile', powerInput='Battery')),
                 ('IP Camera', 'Pole Mounted', dict(cameraType='PTZ Camera', powerInput='PoE'))):
-            self.device(kind, type=kind, mountType=placement, typeDetails=details)
-            payload = self.request(self.preview(kind), count=2, mountType=placement)
+            if kind == 'IP Phone':
+                self.device(kind, type=kind, mountType='Unknown')
+                with self.database:
+                    self.database.execute("UPDATE inventory_devices SET record_json=json_set(record_json,"
+                                          "'$.mountType',?,'$.typeDetails',json(?)) WHERE id=?",
+                                          (placement, json.dumps(details), kind))
+            else:
+                self.device(kind, type=kind, mountType=placement, typeDetails=details)
+            preview = self.preview(kind)
+            target = 'Unknown' if kind == 'IP Phone' else placement
+            expected = dict(ipPhoneType='Desktop') if kind == 'IP Phone' else details
+            self.assertEqual(preview['specifications']['typeDetails'], expected)
+            self.assertEqual(preview['specifications']['mountType'], target)
+            payload = self.request(preview, count=2, mountType=target)
             for index, row in enumerate(payload['rows']):
                 row['name'] = f'{kind} copy {index}'
             invalid = copy.deepcopy(payload)
@@ -200,9 +212,12 @@ class DeviceDuplicationTests(unittest.TestCase):
             self.assertEqual(len(set(copies)), 2)
             for record in reconstruct_inventory(self.database)['devices']:
                 if record['id'] in copies:
+                    self.assertEqual(record['mountType'], target)
+                    self.assertEqual(record['typeDetails'], expected)
+                    self.assertFalse(record.get('primaryIp'))
+                if record['id'] == kind:
                     self.assertEqual(record['mountType'], placement)
                     self.assertEqual(record['typeDetails'], details)
-                    self.assertFalse(record.get('primaryIp'))
 
     def test_one_fifty_identity_and_source_preservation(self):
         original=self.device('source',serialNumber='Original serial',notes='Do not copy',status='Maintenance',

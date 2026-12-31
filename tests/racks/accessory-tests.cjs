@@ -684,7 +684,7 @@ async function checkDependency({page},capture=async()=>{}){
   console.log('Pointer and keyboard dependency selection, optional fields, rejection, cancellation, persistence, reciprocal cycle and Topology passed.');
 }
 
-async function preparePortLimits({context,address}){
+async function preparePortLimits({context,address,python,tmp}){
   const make=(id,name,type,typeDetails,ports=[])=>post(context,address,'/api/devices/create',{
     record:{id,name,type,typeDetails,location:'Office',status:'Active',primaryIp:'',
       mountType:typeDetails.ipPhoneType==='Mobile'||type==='Tablet'?'Not Applicable':'Unknown'},
@@ -695,12 +695,22 @@ async function preparePortLimits({context,address}){
   await make('limit-source','Office Switch','Switch',{portCount:12});
   await make('limit-ap','Two Ports','Access Point',{portCount:2},[['LAN','RJ45'],['Dock','USB'],['Screen','HDMI']]);
   await make('limit-radio','Radio Only','Scanner',{networkConnection:'Wi-Fi'},[['Printer','USB'],['Wireless','Wi-Fi']]);
-  await make('mobile','Mobile Handset','IP Phone',{ipPhoneType:'Mobile',powerInput:'Battery'});
+  await make('mobile','Mobile Handset','IP Phone',{});
   await make('unspecified','Unclassified Handset','IP Phone',{});
-  await make('untyped','Unconfirmed Dock','IP Phone',{ipPhoneType:'Mobile',powerInput:'Battery'},[['Dock']]);
+  await make('untyped','Unconfirmed Dock','IP Phone',{},[['Dock']]);
   await make('tablet','Office Tablet','Tablet',{});
-  await make('desk','Desk Phone','IP Phone',{ipPhoneType:'Desktop'});
-  await make('wired','Wired Handset','IP Phone',{ipPhoneType:'Mobile',networkConnection:'Ethernet'});
+  await make('desk','Desk Phone','IP Phone',{});
+  await make('wired','Wired Handset','IP Phone',{networkConnection:'Ethernet'});
+  // Restore historical classifications only in the disposable inventory.
+  python(`
+import sqlite3, sys
+with sqlite3.connect(sys.argv[1]) as db:
+    db.execute("UPDATE inventory_devices SET record_json=json_remove(record_json,'$.typeDetails.ipPhoneType') WHERE id='unspecified'")
+    db.execute("UPDATE inventory_devices SET record_json=json_set(record_json,'$.typeDetails.ipPhoneType','Mobile',"
+               "'$.mountType','Not Applicable') WHERE id IN ('mobile','untyped','wired')")
+    db.execute("UPDATE inventory_devices SET record_json=json_set(record_json,'$.typeDetails.powerInput','Battery') "
+               "WHERE id IN ('mobile','untyped')")
+`,[path.join(tmp,'inventory.sqlite3')]);
 }
 async function checkPortLimits({page},capture=async()=>{}){
   const dialog=page.locator('dialog[open]');
