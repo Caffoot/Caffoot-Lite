@@ -186,7 +186,7 @@ Save new equipment and any new connectors before adding a connection. Reopen the
 You need Devices Edit for a Device or wall socket. You also need Racks Edit for a rack accessory. You can start at either end without an IP address or Port Group.
 
 1. Open **Details → Edit Device → Networking**. In **Connections**, select **Network Connection**.
-2. Choose the local **Port**. Recorded counts give numbered choices. Equipment with built-in Ethernet or a saved Ethernet method offers **Port 1** when there is no count. You can also choose a saved interface or use **Record A Port** for a custom reference. You can also click a numbered port on **Hardware** to open the port editor for that port.
+2. Choose the local **Port**. Recorded counts give numbered choices. Equipment with built-in Ethernet or a saved Ethernet method offers **Port 1** when there is no count. You can choose a saved interface or use **Record A Port** for a custom reference. On a switch, you can click a numbered port in **Hardware** to open its editor.
 3. Set **Connect To** to **Equipment**. Under **Equipment**, select the other Device or patch panel, then choose its port. For a wall connection, choose **Wall Socket**, check the saved **Location** and choose the **Socket Reference**. Choose another Location if the socket is elsewhere.
 4. Tick **Provides PoE Power** only if the cable carries power. Check which end supplies it. If you correct the local port, check the other end again. The form keeps compatible choices. If the new connector cannot supply power, check the power source before saving.
 5. Choose **Save** in the connection or port editor. Check the cable at both ends. Other Device edits stay on the form. Cancelling those edits leaves the cable in place.
@@ -285,8 +285,10 @@ Check **Topology → Power → Outlet Detail**. Two supplies with blank referenc
 A dependency records a service one Device needs from another. For example, a server may depend on a NAS for storage.
 
 1. Edit the Device that needs the service. Open **Networking** and select **Add Dependency**.
-2. Under **Depends On**, choose the provider. Enter **Dependency Type (Optional)** or **Notes (Optional)** if useful.
-3. Choose **Save**. Check **Used By** on the provider.
+2. Open **Depends On**. For a long list, type part of the provider’s name and select the matching result. Check that the provider’s name appears in the field. You can add a **Dependency Type** and **Notes**.
+3. Choose **Save**. The relationship appears under **Depends On** and under **Used By** on the provider. Cancelling other Device edits leaves it in place. To leave without recording the relationship, choose **Cancel** in **Add Dependency** before saving.
+
+Two Devices can depend on each other. A Device cannot depend on itself. You cannot enter an identical dependency twice.
 
 For VM hosting, use the existing [Physical Hypervisor Host selection](#update-a-vms-power-status-or-host).
 
@@ -400,11 +402,9 @@ Use **Networking → Add IP Address** to record more than one IP address on a De
 
 ### Record Named Network Interfaces
 
-On a physical Device, open **Hardware**. Expand **Named Interfaces (Optional)** if it is closed. On an Access Point with no named interfaces, select **Add Network Interface** directly. Leave it alone if you only need the usual device address.
+On a physical Server or Workstation PC that accepts internal expansion cards, open **Hardware → Named Interfaces (Optional)**. Select **Add Network Interface** to record a distinct interface such as Management LAN. Known models without an expansion slot omit these controls.
 
-![An Access Point with Add Network Interface below Port Groups.](screenshots/access-point-add-interface.png)
-
-*Select Add Network Interface for a distinct connection such as Management LAN. Once you add a row, its fields stay in view for editing.*
+Use **Networking** for an ordinary address or cable. Built-in ports need no extra card or interface entry. On other physical equipment, **Recorded Interfaces** retains existing entries, addresses and mappings. Virtual equipment uses its virtual adapters.
 
 Give the interface a name. Enter the MAC address, port type and maximum speed if known. No IP address is required. [Port Groups](#record-port-groups) describe groups of physical ports.
 
@@ -423,7 +423,7 @@ Give the interface a name. Enter the MAC address, port type and maximum speed if
 ### Record A WAN Connection
 
 1. On a **Router** or **Firewall**, select **Add WAN Connection** from **Networking**. Caffoot Lite opens the WAN entry under **Network Configuration** in the same tab.
-2. Select a named **Interface** or choose **Add Named Interface** and enter its name.
+2. Select the recorded **Interface**. If the router has no suitable interface or numbered port, use **Add Named Interface** in the WAN entry and enter its name.
    - For a physical device with numbered ports, select **Choose Port**. Check the number against the label on the equipment.
    - Pick a compatible interface or confirm **Create Interface**. Other entries can use the suggested socket until you confirm.
    - For a shared socket, choose the connector in use if known. Both connectors share one port.
@@ -528,7 +528,7 @@ If a connector looks wrong, check the equipment before assigning it. If the appl
 
 #### Assign An Interface To A Port
 
-To map a named physical interface, find it under **Named Interfaces (Optional)**. Select **Assign Port** and enter an available port number. Leave **Connector In Use (Optional)** blank for a single connector. For a shared socket, enter the connector you use if known. Confirm with **Assign Port**.
+To map a named physical interface, find it under **Recorded Interfaces**. Select **Assign Port** and enter an available port number. Leave **Connector In Use (Optional)** blank for a single connector. For a shared socket, enter the connector you use if known. Confirm with **Assign Port**.
 
 **Edit Port** changes the same details in Hardware and Networking. An unbound interface can still have its own specification. Keep logical interfaces separate. A quantity or matching label alone makes no association. A duplicate receives the eligible specifications with new identities and no physical bindings, WANs, addresses or MACs.
 
@@ -540,7 +540,7 @@ You cannot assign an incompatible interface or change a linked connector directl
 
 #### Resolve Conflicting Specifications
 
-If a linked interface disagrees with its port, open **Hardware → Named Interfaces (Optional)** and select **Use Port Specification** beside the interface. Compare both sets of values. Choose **Cancel** to keep the existing details or **Use Port Specification** to take the port’s values. Select **Save Device** and reopen **Hardware** to check the previous interface values.
+If a linked interface disagrees with its port, open **Hardware → Recorded Interfaces** and select **Use Port Specification** beside the interface. Compare both sets of values. Choose **Cancel** to keep the existing details or **Use Port Specification** to take the port’s values. Select **Save Device** and reopen **Hardware** to check the previous interface values.
 
 ![Use Port Specification compares a recorded SFP interface at 100 Mb/s with port 9 at RJ45 and 1 Gb/s.](screenshots/compare-linked-port.png)
 
@@ -618,9 +618,9 @@ Changing away from **Some Ports Support PoE** hides the optional count. Switchin
 
 ### Record Switch Management
 
-Only **Switch** asks for **Management**. Leave **Not Recorded** unless you know the switch is **Managed** or **Unmanaged**. **Unmanaged** removes the missing-address reminder and the action for adding a named interface. Existing interfaces, addresses and mappings stay available. For a managed switch, record its management address once under **Networking**. Add a named interface only for a distinct interface or its own addresses. On a Layer 3 Switch, this can be a routed, logical or management interface.
+Only **Switch** asks for **Management**. Leave **Not Recorded** unless you know the switch is **Managed** or **Unmanaged**. **Unmanaged** removes the missing-address reminder. Existing interfaces, addresses and mappings stay available. For a managed switch, record its management address once under **Networking**.
 
-For a Printer or Scanner, [record the connection methods](#record-a-direct-printer-or-scanner-connection) together on **Hardware**. Use **Named Interfaces (Optional)** only if you need to describe a distinct interface.
+For a Printer or Scanner, [record the connection methods](#record-a-direct-printer-or-scanner-connection) together on **Hardware**. Choose **Network Connection** in **Networking** to record a cable for a saved Ethernet port.
 
 ### Check Network And Power Summaries
 
@@ -628,11 +628,11 @@ A normal switch does not need separate adapter details for its built-in ports. U
 
 ![Firewall with its saved Ethernet connection method and adapter model expanded](screenshots/recorded-adapter.png)
 
-*Older entries with recorded adapter details retain their values. Named interfaces remain separate.*
+*Earlier layout. The saved adapter model is now read-only on a Firewall. The recorded Ethernet connection method remains available.*
 
-**Network Card** identifies an adapter model. Expand the optional detail where offered. Use **Connection Method** only for a real network endpoint. Ethernet, Wi-Fi, Fibre and Other remain available. Physical Laptops and Tablets also offer **Cellular**. Select it only when confirmed. Selecting a connection method does not assign an address. Use named interfaces for actual connections. The Router has **WAN Medium** as an optional summary. Prefer the WAN entry for a named interface when you have the details. You need not enter the same fact twice.
+On an eligible physical Server or Workstation PC, **Network Card** identifies the adapter model. **Connection Method** describes how equipment connects. Choose Ethernet, Wi-Fi, Fibre or Other as appropriate. Physical Laptops and Tablets also offer **Cellular**. A method does not assign an address. Record cables in **Network Connection**. For a Router, **WAN Medium** provides an optional summary. Record a specific service in its WAN entry.
 
-A **PoE Injector** and a **Media Converter** omit the two general network summaries. If the equipment has a separate management interface, record it by name. An injector’s channels and power inputs do not imply a switch total or budget. A receiving Access Point can also supply downstream ports. Only record output when you know it exists. Power Input never determines a budget or creates a cable or address.
+A **PoE Injector** and a **Media Converter** omit the two general network summaries. Use **Networking** for a management address. An injector’s channels and power inputs do not imply a switch total or budget. A receiving Access Point can also supply downstream ports. Only record output when you know it exists. Power Input never determines a budget or creates a cable or address.
 
 Virtual Routers, virtual Firewalls and other Device types do not gain these physical PoE controls. Virtual Firewalls do not gain the physical port field; existing virtual Router port behaviour and unrelated virtual detail fields are unchanged. For missing controls, check deployment, Device type, feature availability and permissions.
 
@@ -1035,7 +1035,7 @@ Tick **iSCSI** if the equipment supports carrying storage traffic over IP. This 
 
 *The two RJ45 ports run at 10 Gb/s each. The SFP+ speed is unknown, so its **Rated Speed (Gb/s)** is blank.*
 
-If the unit has a separate management interface, open **Hardware → Named Interfaces (Optional)** and choose **Add Network Interface**. Give it a name, such as **Management LAN**. You can then record its IP address under **Networking**. Both the interface and address are optional.
+Use **Networking** for a management IP address. If a management interface is already recorded, you can assign the address to it. Both are optional.
 
 ### Record An IP Camera Or IP Phone
 
@@ -1115,7 +1115,7 @@ This optional shared location is offered on new installations, after upgrading a
 
 For tablets, Hardware includes optional processor, memory, storage capacity and network connection details. Graphics Card and Network Card are not part of ordinary tablet entry.
 
-If those details were previously recorded, you can review them in the History tab or correct them in **Previously Recorded Hardware** when editing the tablet. Operating system and version remain in Software & Firmware; Windows Licence is shown when relevant to Windows.
+Review older entries in **History** or **Previously Recorded Hardware**. You can correct the graphics details. The saved network card is read-only. Operating system and version remain in Software & Firmware. Windows Licence appears when relevant to Windows.
 
 If an existing laptop or tablet is associated with a rack shelf, **Recorded Rack Shelf** appears in its Device editor when you have Devices Edit and Racks Edit. Keep the recorded shelf, select another existing shelf, or select **Remove From Shelf** and save the Device. Removing the association does not retire the equipment or remove the shelf.
 
