@@ -48,9 +48,9 @@ See the [full stock-intake guide](IT-Assets-Stock-Intake.md) for partial checks,
 
 1. Open **IT → Devices → Add Device**. On the **General** tab, choose the **Brand New** button marked **Get From Stock**.
 2. Under **Ready Unregistered Computer Stock**, select the correct batch. The list shows its actual unregistered Ready quantity. It excludes already registered Devices, awaiting equipment, issued stock and written-off stock.
-3. On **General**, check **Physical Device Type** under **Device Identity**, then the prefilled **Manufacturer** and **Model** under **Equipment**. In **Hardware**, check the prefilled processor, memory and recorded storage capacity, unit and drive type. The stock receipt calls the drive information Storage Type; the Device editor uses its storage controls.
+3. On **General**, check **Device Type** under **Device Identity**, then the prefilled **Manufacturer** and **Model** under **Equipment**. In **Hardware**, check the prefilled processor, memory and recorded storage capacity, unit and drive type. The stock receipt calls the drive information Storage Type; the Device editor uses its storage controls.
 4. Enter an individual, unique **Device Name**. Enter the genuine **Serial Number** under **Equipment** if known. Otherwise leave it blank. Distinct Devices can have blank serials. Do not use a dummy serial or another machine's serial.
-5. Select the real **Location** on **General** and complete applicable ordinary Device fields. Shared stock does not supply an individual hostname, serial, networking, location, rack placement or recipient. An IP address remains optional. Check the [placement choices](Devices.md#device-types-and-placement-defaults). For a physical Laptop, choose **Cellular** on **Hardware** only if you have confirmed that connection method. This does not assign an address.
+5. On **General**, check **Placement**. Select **Location** for independent equipment or check the room supplied by the selected rack and complete applicable ordinary Device fields. Shared stock does not supply an individual hostname, serial, networking, location, rack placement or recipient. An IP address remains optional. Check the [placement choices](Devices.md#device-types-and-placement-defaults). For a physical Laptop, choose **Cellular** on **Hardware** only if you have confirmed that connection method. This does not assign an address.
 6. Review all relevant Device tabs and select **Save Device**.
 7. After success, check the Device record and **IT Assets → Stock Inventory**. One unregistered Ready unit has become one registered Ready Device; overall Physically Held is unchanged. The Device is still unassigned.
 
@@ -66,7 +66,7 @@ A successful registration saves the Device, its link to stock, the stock history
 
 If the stock batch changed or became unavailable, read the inline message beside the stock control, reload **Get From Stock**, select an available batch and review the individual fields again. If access was removed, restore the relevant feature/permission through an administrator and reopen the workflow. A selected registration never silently becomes direct Device creation.
 
-If a connection interruption leaves the outcome uncertain, look for the Device and its movement before opening a new registration. Do not create another permanent Device to bypass a stale selection or unknown save result.
+If a connection interruption leaves the outcome uncertain, look for the Device and its movement before opening a new registration. Do not create another permanent Device to work around stock that has changed or a save whose result you cannot confirm.
 
 In the two-laptop example, select one Ready laptop for registration. Saving keeps one permanent AST-LAP-014 identity without assigning it. Check the remaining stock before continuing.
 
@@ -101,7 +101,7 @@ The stock-item total includes its registered unit. Do not count both the item to
 7. Check the selected machine and recipient, then choose **Reissue Existing Device** when the equipment is actually issued.
 8. Check the current holder in the Device, Staff or Department equipment view. A linked employee can see permitted personal or Department-shared equipment through [My Equipment](Device-Assignments-and-My-Equipment.md).
 
-A successful operation records a new permanent dated assignment and its matching stock issue. Ready To Issue and Physically Held each reduce by one. The original Device and all earlier assignments remain. **Cancel** abandons the unsaved form and makes no assignment or physical movement. Changed eligibility, revoked access, a stale record or an edit reservation can reject the save without applying either half.
+A successful operation records a new permanent dated assignment and its matching stock issue. Ready To Issue and Physically Held each reduce by one. The original Device and all earlier assignments remain. **Cancel** abandons the unsaved form and makes no assignment or physical movement. If the equipment is no longer eligible, access has been withdrawn, the record has changed since you opened it, or another edit is reserved, Caffoot Lite can reject the entire save.
 
 For an eligible Workstation PC, Laptop or Printer, select **Department** to search and tick the new Department list. If several Departments receive the Device, the stock issue records its custody as the recipient. Before reissuing the Device, follow [Associated Equipment](Associated-Equipment.md) to record the return or write-off of any outstanding accessories. A missing accessory must follow its approved return/write-off handling; recording it as physically returned when it is missing would make stock inaccurate.
 

@@ -16,9 +16,9 @@ For an illustrated example, [follow one laptop ticket from the first report to t
 
 For example, Morgan asks how to set up workshop email without choosing a laptop. Morgan and authorised Service Desk staff can see the request. Department membership does not give colleagues access. IT-only notes stay private.
 
-IT staff with **Service Desk Edit** can also open **IT Service Desk → Create Ticket**, choose **General IT Request** and select an active Staff member as **Requester**. The ticket records the requester separately from the IT user who created it. If the Staff member has no active linked login at creation, the request stays IT-only; adding a login later does not expose it.
+IT staff with **Service Desk Edit** can also open **IT Service Desk → Create Ticket**, choose **General IT Request** and select an active Staff member as **Requester**. The ticket records the requester separately from the IT user who created it. Ticket Overview shows **Created By**, the account that opened the ticket, rather than a separate requester field. If the Staff member has no active linked login at creation, the request stays IT-only; adding a login later does not expose it.
 
-These fictional installations number their tickets independently. Several examples start at SD-0001. Check the requester, equipment and subject with the number. For one continuous case, follow [Alex’s laptop ticket SD-0001](Connected-Service-Desk-Journey.md#tell-it-what-happened).
+These fictional installations number their tickets independently. Several examples start at SD-0001. Check the subject, equipment and **Created By** with the number. You can also search by the recorded requester. For one continuous case, follow [Alex’s laptop ticket SD-0001](Connected-Service-Desk-Journey.md#tell-it-what-happened).
 
 ![General IT Request in Create Ticket with no equipment selector.](screenshots/general-it-request.png)
 
@@ -47,7 +47,7 @@ If you open **Report A Problem** for equipment that is no longer available, the 
 2. Select one **Ticket Category**. It starts empty. Choose **Other / Not Listed** if the list has no suitable category. The active categories appear alphabetically, with **Other / Not Listed** always last.
 3. If you choose **Software / Applications** for a Laptop or Workstation PC, **Affected Software (Optional)** appears. Select an application recorded on that Device, choose **Other / Not Listed** for an unlisted application, or leave it blank. If you see **Previously Recorded Software (Name Not Recorded)**, the original software name is unavailable. Choose it only if it applies, or choose **Other / Not Listed**, and describe the application if you know its name. Only recorded applications appear alongside the fallback option. An archived title can still appear if recorded, and you may see its current local name. Later catalogue changes leave the original ticket history intact.
 4. If a **Confidentiality Warning** headed **Department Ticket** appears, read it before entering details or selecting files. Enter a **Subject** of up to 120 characters, such as *Teams calls drop after waking*. In **Description**, use up to 3,000 characters to explain what you expected, what actually happened and which steps bring the problem back.
-5. Use **Attachment (Optional)** if a file will help IT. The form accepts PNG, JPG/JPEG, PDF, TXT, DOCX or XLSX. Each file can be up to **10 MB**, with **100 MB retained across the ticket**. Eligible current Department members can read the original report and download permitted attachments for the Device’s current custody period.
+5. Use **Attachment (Optional)** if a file will help IT. The form accepts PNG, JPG/JPEG, PDF, TXT, DOCX or XLSX. For [Word and Excel files](#add-a-note-share-an-update-or-manage-files), use the original document or workbook without macros. Each file can be up to **10 MB**, with **100 MB retained across the ticket**. Eligible current Department members can read the original report and download permitted attachments for the Device’s current custody period.
 6. Select **Create Ticket**. The confirmation gives you a ticket number such as `SD-0006`. The ticket starts **Open**, **Medium** priority and **Unassigned**. Look in **My Tickets** for personal equipment or **Department Tickets** for shared equipment. **Cancel**, the header close button or Escape leaves the form without creating a ticket. If you have changed the form, choose **Keep Editing** to retain it or **Discard Changes** to leave without saving.
 
 If the form reports problems, correct each highlighted or named field and submit again. If the file is rejected, use the correct file format or remove it. If a Device, assignment or software choice changed while you had the form open, reopen the form to load its current choices. A definitive rejection leaves the ticket and its attachment unsaved. If the connection drops before you get a result, check the ticket list or history before trying again.
@@ -86,13 +86,13 @@ A physical return, reassignment, write-off or reissue ends the previous employee
 2. Each tab starts with **Open** selected. Choose **Open**, **In Progress** or **On Hold** in **Current Tickets** to change the status filter. The cards show totals for the selected tab even when a search or equipment filter narrows the list. Choose **Closed** or **All Tickets** from **Ticket Status** for other views.
 3. In **Search Tickets**, enter a ticket number, subject, requester or equipment name. Choose an item under **Device / Asset** to narrow the list. **Clear Filters** clears both fields, shows **All Tickets** and resets **Sort By** to **Updated · Newest**.
 4. Use **Sort By** to choose the newest or oldest update first, or the highest ticket number first. Use **Previous** and **Next** when there are multiple pages. If the table is wider than your screen, scroll it sideways to reach **Actions**.
-5. Select a ticket number or **Open**. **Overview** shows the reported problem, equipment, requester, status, category, priority and technician. It also shows the affected software if recorded, the reason for an On Hold ticket and the resolution note for a Closed ticket. **Updates** shows the conversation and permitted files. **History** shows the people and dates behind the employee-visible changes. Select **Close Window** to return to the list.
+5. Select a ticket number or **Open**. **Overview** shows the reported problem, equipment, status, category, priority and technician. It also shows the affected software if recorded, the reason for an On Hold ticket and the resolution note for a Closed ticket. **Updates** shows the conversation and permitted files. **History** shows the people and dates behind the employee-visible changes. Select **Close Window** to return to the list.
 
-![An employee’s ticket Overview with the linked equipment and original problem.](screenshots/my-ticket-overview.png)
+![An employee’s Overview showing morgan once under Created By, the linked Reception-PC and the display fault.](screenshots/personal-ticket-details.png)
 
 *Use Overview to check the request. Open Updates to read and reply to messages.*
 
-In the second column of a ticket list and on **Overview**, **Created By** is the person who opened the ticket. **Requester** can be someone else. **Unnamed Staff Member** means a person was selected but had no saved name. If the equipment had no individual requester, the ticket shows the creator as the requester.
+**Created By** identifies the account that opened the ticket. It appears in the ticket list and once on **Overview**. For a request made on someone else’s behalf, check the recipient when creating the ticket. The recipient’s access still follows the saved Staff link. Do not assume the person who submitted the ticket is the person receiving support.
 
 A photograph, when available, belongs to the person beside it. Names remain visible; initials are used when no eligible photograph is available.
 
@@ -201,7 +201,7 @@ If a temporary refresh failure occurs, the last successful results remain visibl
 
 ![Ticket Queue in the IT workspace with the display fault request.](screenshots/service-desk-ticket-queue.png)
 
-*Find the open request by its reference, subject and requester before taking action.*
+*Find the open request by its reference and subject. The list shows Created By; you can also search by the recorded requester.*
 
 <a id="read-unread-replies-in-the-it-queue"></a>
 
@@ -217,7 +217,7 @@ Authorised technicians use **IT → Service Desk** with effective **Service Desk
 
 For example, two new requests from employees give an authorised technician two unread items. An attachment on either request adds no extra item. Open **Updates** on each ticket to read it.
 
-![The IT Updates tab with the ticket summary and the conversation controls.](screenshots/service-desk-ticket-updates.png)
+![IT Updates with the priority and status above the original request and the update form.](screenshots/technician-updates.png)
 
 *Check the context and the employee visibility option before saving an update.*
 
@@ -231,11 +231,11 @@ Badges update when you return, move between screens, complete relevant ticket ac
 
 IT access follows current Service Desk permissions. For equipment tickets, the equipment feature and Read access also matter. IT can review earlier tickets even after a handover. Employees see equipment tickets only for their current assignment or outstanding issue. Ask an administrator to check access if needed. Do not widen access just to clear a badge.
 
-For an IT Asset ticket, the ticket heading combines its name and recorded category when both are available. **Equipment & Requester** in the IT view and **Linked Equipment** in the employee view show **Equipment Type** separately. If the category is missing, the heading uses the name alone and the separate field shows **Not Recorded**. If the linked equipment name is unavailable, **Device / Asset** shows **Not Recorded**. Use the ticket reference when asking the Service Desk to check the link.
+For an IT Asset ticket, the ticket heading combines its name and recorded category when both are available. **Equipment** in the IT view and **Linked Equipment** in the employee view show **Equipment Type** separately. If the category is missing, the heading uses the name alone and the separate field shows **Not Recorded**. If the linked equipment name is unavailable, **Device / Asset** shows **Not Recorded**. Use the ticket reference when asking the Service Desk to check the link.
 
 In **Updates**, the original request shows its creator and each reply or note shows its own author. Current profile photographs appear only in ticket views you can already access. A former Staff Member is shown by name and initials. This does not make internal IT notes or attachments visible to employees.
 
-![Ticket Updates with the question and the employee’s reply about the display.](screenshots/ticket-conversation.png)
+![Ticket Updates with the question and the employee’s reply about the display.](screenshots/laptop-ticket-replies.png)
 
 *Use the displayed names and times to follow the conversation.*
 
@@ -285,24 +285,20 @@ If no authorised equipment is available, **Create Ticket** defaults to **General
 
 ## Review And Correct Ticket Details
 
-The ticket number and subject stay at the top. On **Updates** and **History**, look below them for the equipment name or **General IT Request**, followed by the requester, status and priority. On **Overview**, the panels show these details without repeating the summary at the top.
+The ticket number and subject stay at the top. On **Updates** and **History**, look below them for the equipment name or **General IT Request**, followed by status and priority. On **Overview**, the panels show these details without repeating the summary at the top.
 
-1. Open a ticket. On **Overview**, check **Created By** in **Ticket Information**. Compare it with **Requester** under **Equipment & Requester** or **General IT Request**. Read the original problem or request before changing anything.
+1. On **Overview**, check **Created By** in **Ticket Information**. Read the original problem or request and check any linked equipment before changing anything.
 2. With **Service Desk Edit**, choose the pencil **Edit** button to the right of **Ticket Category** or **Priority** in **Ticket Information**. The saved value appears below its heading. Select an available category or **Low**, **Medium** or **High**.
 3. Choose **Save** to record the correction in **History**. **Cancel** leaves the saved classification in place. Changing a software ticket to a category where its software selection does not apply clears the current **Affected Software** field. The original category and software label remain in the attributed history.
 4. Open **Updates** for the conversation and **History** for attributed changes. If you have a valid ordinary IT update in progress, **Save & Close Window** saves it before closing. With no pending update, **Close Window** closes the window. The header close button or Escape asks whether to keep or discard changed entries. None of these actions changes the ticket status.
 
 If a colleague changes the ticket while a technician action is open, the application reloads the current details and shows a conflict message. Review the latest status or classification before trying again.
 
-![IT ticket Overview with requester, creator and linked equipment.](screenshots/service-desk-ticket-overview.png)
+![IT Overview of a General IT Request showing owner under Created By](screenshots/general-requests-form.png)
 
-*The number and subject stay at the top. Check the requester separately from the account that created the ticket.*
+*The owner account recorded this request on behalf of a colleague. Its audience remains restricted to the person receiving support and authorised Service Desk users.*
 
-![Overview of a General IT Request created by the owner account for Morgan Reed.](screenshots/requester-and-creator.png)
-
-*Compare Created By with Requester. The person who needs help can differ from the account that recorded the request.*
-
-![Ticket History for the display request.](screenshots/service-desk-ticket-history.png)
+![Ticket History for the display request.](screenshots/technician-history.png)
 
 *Check the event, author and date against the ticket number.*
 
@@ -327,7 +323,7 @@ Select **Cancel** to return to details before submitting. If you cannot assign t
 - **No other authorised technician is available.** The list loaded, but there is no eligible alternative. You cannot confirm a change. Ask an administrator to check the technician’s active account, MFA and equipment access.
 - **A missing reason or resolution note** means you need to complete the required field.
 
-![The IT confirmation for reopening a closed ticket.](screenshots/reopen-service-desk-ticket.png)
+![The IT confirmation for reopening a closed ticket.](screenshots/laptop-ticket-reopen.png)
 
 *Check the number and subject before confirming. Choose Cancel to leave the ticket closed.*
 
@@ -343,11 +339,11 @@ Changing ticket tabs keeps the update, visibility choice and selected files whil
 
 If a save is rejected, read the message beside the affected field and correct that entry. When a problem affects the whole ticket or the connection, one message appears for the window. Your draft is retained while you still have access. A permission change can remove the edit controls. If the connection drops or the latest view fails to load, reopen the ticket and check whether the update was already saved before submitting it again.
 
-Files must be genuine PNG, JPEG, PDF, TXT, DOCX or XLSX. Each file may be up to **10 MB**, with **100 MB retained across the ticket**. If a file is rejected, check its actual format and size. If the total is full, remove a file you are authorised to remove, or send the update without attachments. If a download fails, the file may have been removed or your access may have changed.
+Files must be genuine PNG, JPEG, PDF, TXT, DOCX or XLSX. Each file may be up to **10 MB**, with **100 MB retained across the ticket**. If a Word or Excel file is rejected, check its size and save a copy as a macro-free Word document (.docx) or Excel workbook (.xlsx). Changing the filename alone does not convert a file. One rejected file prevents the whole ticket or update from being saved. Correct or remove that file and try again. If the total is full, remove a file you are authorised to remove, or send the update without attachments. If a download fails, the file may have been removed or your access may have changed.
 
-![The Updates tab showing feedback for an empty update.](screenshots/ticket-update-feedback.png)
+![The empty Update field with a message asking for text and Make Update Visible To Employee selected.](screenshots/missing-ticket-update.png)
 
-*Enter the message before using Save & Close Window.*
+*Enter the update. Once the entry is valid, **Close Window** changes to **Save & Close Window**.*
 
 ## Find A Ticket From Equipment
 

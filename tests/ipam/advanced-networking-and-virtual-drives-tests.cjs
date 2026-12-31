@@ -225,6 +225,7 @@ if (require.main===module) run(async session => {
   await page.getByRole('tab',{name:'General',exact:true}).waitFor();
   const interfaces = page.locator('#device-interface-editor'), interfaceHardware=page.locator('#device-interface-hardware');
   await page.getByRole('tab',{name:'Hardware',exact:true}).click();
+  await page.locator('.named-interfaces summary').click();
   await interfaceHardware.getByRole('button',{name:'Add Network Interface'}).click();
   await interfaceHardware.getByLabel('Interface Name').fill('Management');
   await interfaceHardware.getByLabel('MAC Address').fill('00-11-22-AA-BB-CC');
@@ -622,6 +623,7 @@ async function checkRepeatedDeviceValidation({page,context,address}){
   await page.evaluate(()=>openDeviceModal('visual-device-2'));
   await page.locator('#device-form-tab-hardware').click();
   const hardware=page.locator('#device-port-groups'),interfaces=page.locator('#device-interface-hardware');
+  await page.locator('.named-interfaces summary').click();
   for(let i=0;i<2;i++){await hardware.getByRole('button',{name:'Add Port Group',exact:true}).click();await interfaces.getByRole('button',{name:'Add Network Interface',exact:true}).click();}
   const groups=hardware.locator('[data-network-port-group]'),macs=interfaces.locator('[data-field="mac"]');
   await groups.nth(0).locator('[data-field="count"]').fill('bad');
@@ -765,6 +767,7 @@ async function checkPrimaryAdapterAndReservedChoices({page,python,tmp}) {
   await page.evaluate(()=>openDeviceModal('visual-device-2'));
   await tab('hardware');
   const hardware=page.locator('#device-interface-hardware');
+  await page.locator('.named-interfaces summary').click();
   await hardware.getByRole('button',{name:'Add Network Interface',exact:true}).click();
   await hardware.getByLabel('Interface Name').fill('Fictional Management');
   await tab('networking');
@@ -866,7 +869,9 @@ async function checkNumberedPorts({page,python,tmp}) {
   assert.equal(await physical.locator('.device-numbered-ports').count(),1);
   assert.equal(await physical.locator('#device-interface-hardware').count(),0);
   const interfaces=page.locator('#device-interface-hardware');
-  assert.deepEqual(await page.getByRole('heading',{name:/Individual Network Cards/}).allTextContents(),['Individual Network Cards & Ports (Optional)']);
+  const disclosure=page.locator('.named-interfaces summary');
+  assert.equal(await disclosure.innerText(),'Named Interfaces (Optional)');
+  assert.ok(await interfaces.isHidden());
   const numbers=button('Select By Number');
   await numbers.click();
   const numberList=prompt.locator('input');
@@ -897,7 +902,7 @@ async function checkNumberedPorts({page,python,tmp}) {
         const rect=selector=>dialog.querySelector(selector).getBoundingClientRect();
         const header=rect('header'),body=rect('.device-port-body'),footer=rect('footer');
         const close=rect('header button'),cancel=rect('footer button'),action=rect('footer button:last-child');
-        return dialog.matches(':modal')&&dialog.offsetWidth===Math.min(580,innerWidth-24)&&
+        return dialog.matches(':modal')&&dialog.offsetWidth===(innerWidth>=640?Math.round(Math.min(810,innerWidth*.96,innerWidth-24)):Math.min(580,innerWidth-24))&&
           header.top>=0&&footer.bottom<=innerHeight&&header.bottom<=body.top&&body.bottom<=footer.top&&
           getComputedStyle(dialog.querySelector('header')).backgroundColor==='rgb(20, 43, 67)'&&
           close.right<=header.right&&close.left>rect('h3').right&&cancel.right<action.left&&
@@ -925,6 +930,7 @@ async function checkNumberedPorts({page,python,tmp}) {
     assert.ok(ratios.length>=11&&ratios.every(value=>value>=4.5),theme+' '+JSON.stringify(ratios));
   }
   await button('Apply To Draft').click();
+  await disclosure.click();
   await interfaces.locator('[data-network-edit="add-interface"]').click();
   await interfaces.locator('[data-field="name"]').fill('Office');
   const assign=interfaces.locator('[data-port-edit="map"]');
@@ -958,7 +964,41 @@ async function checkNumberedPorts({page,python,tmp}) {
   assert.deepEqual(details.portInventory.groups[details.portGroups[0].id],[10]);
   await page.evaluate(id=>openDeviceModal(id),record.id);
   await tab('hardware');
-  assert.match(await page.locator('.device-port-mapping').innerText(),/25–26 · SFP/);
+  assert.match(await page.locator('.device-port-mapping').innerText(),/2 × SFP Ports 25–26 · 1 Gb\/s/);
+  // Opening either the mapped group or an individual socket must not write to the parent.
+  const draft=()=>page.locator('#device-editor-form').evaluate(form=>({
+    dirty:formHasChanges(form),reservation:form.editReservationDirty,connections:form.connectionDraft()
+  }));
+  const clean=await draft();
+  assert.equal(clean.dirty,false);
+  const endpoint=n=>page.locator('[data-endpoint="'+n+'"]');
+  await endpoint(10).click();
+  assert.match(await prompt.innerText(),/Port Group 1/);
+  assert.equal(await prompt.locator('[data-pick="maxSpeed"]').inputValue(),'100 Mb/s');
+  assert.ok(await prompt.locator('[data-input="native"]').isVisible());
+  await apply();
+  assert.deepEqual(await draft(),clean);
+  await button('Use Selected Ports').click();
+  assert.deepEqual(await draft(),clean);
+  await endpoint(11).click();
+  assert.doesNotMatch(await prompt.innerText(),/Port Group 1/);
+  await cancel();
+  await endpoint(12).click({modifiers:['Control']});
+  assert.equal(await prompt.count(),0);
+  await button('Edit Selected Ports').click();
+  assert.match(await prompt.innerText(),/Edit 2 Ports\s+Ports 11–12/);
+  await apply();
+  assert.deepEqual(await draft(),clean);
+  await button('Clear Selection').click();
+  await button('Edit Ports & VLAN Membership').click();
+  assert.ok(await prompt.getByRole('group',{name:'Tagged VLANs'}).isVisible());
+  assert.equal(await prompt.locator('[data-input="tags"]').count(),0);
+  await apply();
+  assert.deepEqual(await draft(),clean);
+  await page.keyboard.press('Escape');
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  await page.evaluate(id=>openDeviceModal(id),record.id);
+  await tab('hardware');
   await page.locator('[data-endpoint="10"]').press('Space');
   await button('Edit Selected Ports').click();
   await button('Reset Selected Ports').click();

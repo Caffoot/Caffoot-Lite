@@ -513,6 +513,7 @@
       activeOption = -1;
       input.removeAttribute('aria-activedescendant');
       listbox.hidden = !matches.length;
+      if (!listbox.hidden) positionSupplierChoices();
       input.setAttribute('aria-expanded', String(!listbox.hidden));
     }
     async function loadChoices() {
@@ -847,7 +848,7 @@
   function noteForm(note, contactId, restore) {
     const contact = findContact(contactId);
     dialog(`${note ? 'Edit' : 'Add'} ${contact ? 'Contact' : 'Supplier'} Note`, contact?.name || supplier.name,
-      field('Note *', 'note', note?.text, {type:'textarea', attrs:'rows="5" required maxlength="12000" placeholder="Record useful information or a conversation."'}), {
+      field('Note *', 'note', note?.text, {type:'textarea', attrs:'rows="5" required maxlength="12000" placeholder="Note or conversation"'}), {
         submit: note ? 'Save Changes' : 'Save Note', restore,
         build: form => command('note.save', {contactId, text: valueOf(new FormData(form), 'note')}, supplier, note),
         success: data => { updateSupplier(data); restore?.(); }
@@ -1324,3 +1325,19 @@
     render
   };
 })();
+
+// Keep the open supplier list within the available window.
+function positionSupplierChoices(){
+ for(const list of document.querySelectorAll('ul[role=listbox][aria-label="Available Suppliers"]:not([hidden])')){
+  const field=document.querySelector('input[aria-controls="'+CSS.escape(list.id)+'"]');
+  if(!field||!list.offsetHeight)continue;
+  const box=field.getBoundingClientRect(),top=box.top-12,bottom=innerHeight-box.bottom-12;
+  const above=bottom<Math.min(245,list.scrollHeight+3)&&top>bottom;
+  const ref=list.offsetParent?.getBoundingClientRect();if(!ref)continue;
+  list.style.setProperty('max-height',Math.max(48,Math.min(242,above?top:bottom))+'px','important');
+  list.style.setProperty('top',above?'auto':(box.bottom-ref.top+2)+'px','important');
+  list.style.setProperty('bottom',above?(ref.bottom-box.top+2)+'px':'auto','important');
+ }
+}
+window.addEventListener('resize',positionSupplierChoices);
+document.addEventListener('scroll',positionSupplierChoices,true);

@@ -110,7 +110,8 @@ class DeviceTests(unittest.TestCase):
                 reviewed = [entry]
                 save_inventory_setting(self.database, self.owner, field, reviewed)
                 # Another editor assigns both choices without changing the reviewed list.
-                self.device(field, typeDetails={custom: True}, **{built_in: True})
+                self.device(field, type='Server - Physical' if field == 'serverFunctions' else 'Desktop',
+                            typeDetails={custom: True}, **{built_in: True})
                 for proposed in ([], [dict(entry, archived=True)], [entry, dict(suggestion, archived=True)]):
                     self.reject_unchanged(ReviewedInventoryConflict, save_inventory_setting,
                                           self.database, self.owner, field, proposed, reviewed=True, expected=reviewed)
@@ -184,7 +185,15 @@ class DeviceTests(unittest.TestCase):
                                           field, [active, other])
                 self.reject_unchanged(ReviewedInventoryConflict, save_inventory_setting, self.database,
                                       self.owner, field, [entry], reviewed=True, expected=[entry])
-                record = self.device(local, type='Laptop', typeDetails={local: False}, **{local: True})
+                if field == 'serverFunctions':
+                    # This laptop predates the rule that limits new service assignments to Servers.
+                    record = self.device(local, type='Laptop', typeDetails={local: False})
+                    record[local] = True
+                    with self.database:
+                        self.database.execute('UPDATE inventory_devices SET record_json=? WHERE id=?',
+                                              (json.dumps(record), local))
+                else:
+                    record = self.device(local, type='Laptop', typeDetails={local: False}, **{local: True})
                 self.assertEqual(employee_installed_software(self.database, record), [])
                 self.reject_unchanged(ReviewedInventoryConflict, save_inventory_setting, self.database,
                                       self.owner, field, [entry], reviewed=True, expected=[active])
@@ -206,7 +215,43 @@ class DeviceTests(unittest.TestCase):
         self.reservations.save(self.database, self.owner, record['id'], revision, dict(record, notes='Draft note'))
         self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['notes'], 'Draft note')
         save_inventory_setting(self.database, self.owner, 'serverFunctions', [dict(key='DNS', label='DNS Server')])
-        self.assertTrue(self.device('restored', typeDetails={'DNS': True})['typeDetails']['DNS'])
+        self.reject_unchanged(ValueError, self.device, 'desktop-with-service', typeDetails={'DNS': True})
+        self.assertTrue(self.device('restored', type='Server - Physical', typeDetails={'DNS': True})['typeDetails']['DNS'])
+
+    def test_new_service_assignments_follow_the_final_type_in_both_storage_locations(self):
+        save_inventory_setting(self.database, self.owner, 'serverFunctions',
+                               [dict(key='localRole', label='Fictional Server Role')])
+        for key, value in (('serverService_Hypervisor', True), ('serverService_Mail', True),
+                           ('DNS', True), ('customServerFunction_example', True), ('localRole', True),
+                           ('hypervisorProduct', 'KVM'), ('hypervisorVersion', '1')):
+            for fields in ({key: value}, {'typeDetails': {key: value}}):
+                with self.subTest(key=key, fields=fields):
+                    self.reject_unchanged(ValueError, self.device, 'wrong', type='Switch', **fields)
+        self.device('host', type='Server - Physical',
+                    typeDetails=dict(serverService_Hypervisor=True, hypervisorProduct='KVM', localRole=True))
+        guest = dict(isVirtual=True, virtualHostId='host', virtualPlatform='KVM', status='Powered On')
+        roles = dict(serverService_Hypervisor=True, serverService_Mail=True, localRole=True)
+        for purpose in ('Desktop', 'NAS', 'Firewall', 'Router', 'Wireless LAN Controller'):
+            self.reject_unchanged(ValueError, self.device, 'wrong', type=purpose, typeDetails=roles, **guest)
+        for key in ('hypervisorProduct', 'hypervisorVersion'):
+            self.reject_unchanged(ValueError, self.device, 'wrong', type='Server - Virtual',
+                                  typeDetails={key: 'physical only'}, **guest)
+        saved = self.device('guest', type='Server - Virtual', typeDetails=roles, **guest)
+        self.assertEqual(saved['typeDetails'], roles)
+        self.assertEqual(saved['virtualPlatform'], 'KVM')
+        self.assertEqual(saved['virtualHostId'], 'host')
+
+    def test_inapplicable_service_cannot_consume_ready_stock(self):
+        receipt = self.receipt('Laptop', 'Fictional Laptop')
+        source = device_stock_sources(self.database, self.owner)['sources'][0]
+        details = dict(serverService_Mail=True, processor='Fictional CPU')
+        record = dict(id='new', name='Stock Laptop', type='Laptop', status='Active', mountType='Not Applicable',
+                      primaryIp='', location='Office', typeDetails=details)
+        payload = dict(operationId=uuid4().hex, stockItemId=receipt['stockItemId'], version=source['version'], record=record)
+        self.reject_unchanged(ValueError, register_stock_device, self.database, self.owner, self.token, payload)
+        del details['serverService_Mail']
+        self.assertEqual(register_stock_device(self.database, self.owner, self.token, payload)['deviceId'], 'new')
+        self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['typeDetails']['processor'], 'Fictional CPU')
 
     def test_archived_selection_cannot_consume_stock(self):
         receipt = self.receipt('Laptop', 'Fictional Laptop')
@@ -491,6 +536,10 @@ class DeviceTests(unittest.TestCase):
         initialise_database(db)
         row=db.execute('SELECT * FROM device_edit_reservations').fetchone()
         self.assertEqual(row[:4],(record['id'],owner,expiry,0))
+        # The upgrade ends the older session without releasing its reservation.
+        with self.assertRaises(PermissionError):
+            cancel_device_reservation(db,owner,token,record['id'],row[4])
+        token=login_session(db,'migration-owner','Fictional password',mfa_code=code_at(secret,time.time()))
         before=list(db.iterdump())
         # Even revealing the stored verifier would not make it an issued raw proof.
         self.assertEqual(cancel_device_reservation(db,owner,token,record['id'],row[4]),{'status':'not_current'})

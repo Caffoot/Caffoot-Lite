@@ -2,11 +2,13 @@
 
 [Find the files](#where-to-look) · [Follow a request to SQLite](#how-the-page-talks-to-sqlite) · [Look up an endpoint](#http-endpoints) · [Follow a Device edit](#example-editing-a-device)
 
-> **Current reference:** v2.3.4 uses [database schema 40](Database.md#connected-infrastructure--schema-40) for connected infrastructure. The preceding v2.3.3 release uses schema 38. Use the [Function Index](Function-Index.md#scope-and-how-to-read-this-reference) for current source locations. Older examples pinned to [v2.3.0 source](https://github.com/Caffoot/Caffoot-Lite/tree/31414de197d3e2282d120ce71ab775067ec58ebe) describe the schema 32 baseline. See [Development Status](../development-guide/Development-Status.md) for verification limits.
+> **Current reference:** v2.3.4 uses [database schema 41](Database.md#dedicated-management-connections--schema-41) for connected infrastructure. The preceding v2.3.3 release uses schema 38. Use the [Function Index](Function-Index.md#scope-and-how-to-read-this-reference) for current source locations. Older examples pinned to [v2.3.0 source](https://github.com/Caffoot/Caffoot-Lite/tree/31414de197d3e2282d120ce71ab775067ec58ebe) describe the schema 32 baseline. See [Development Status](../development-guide/Development-Status.md) for verification limits.
 
 ## Connected Infrastructure
 
 GET `/api/inventory/state` includes `connections` with filtered links, dependencies, sockets, memberships, definition IDs and subnet references. Device create and reserved edit saves and rack accessory saves accept an optional `connections` change set. Omission preserves relationships. The server checks endpoint ownership, permission, current revisions, occupancy and connector identities before commit. POST `/api/inventory/sockets` accepts a Location, socket kind and list of references or a saved socket ID to remove. It requires the existing session, origin and CSRF checks and Devices Edit.
+
+On Hardware, a plain network socket click opens the existing selected-port editor. The range controls use the same editor. Summaries split physical ranges at saved and draft exceptions, model runs and explicit group membership. Quantity-only records never allocate endpoints. An unchanged application of the draft does not raise the reservation flag. Tagged membership compares sets while keeping unknown and empty distinct. The Hardware power controls and Networking cable and dependency controls share one connection draft. Only the parent save writes it. Unknown network mounting uses the approved neutral cube outside connector selection. No schema changes are needed.
 
 ## In Simple Terms
 

@@ -1,8 +1,21 @@
-"""Preserve hidden Device placement values while organisation Racks is disabled."""
+"""Keep current rack rooms separate from stored Device and shelf locations."""
 from .permissions import feature_enabled
 
 RACK_FIELDS = ('mountType','rackId','rackUStart','rackUEnd','rackUHeight',
                'face','rackFace','rackShelfAccessoryId','pduMountingOrientation','rackSide')
+
+
+def directly_mounted(device):
+    """A shelf has its own association and keeps independent Location selection."""
+    return bool(device.get('rackId') and not device.get('rackShelfAccessoryId'))
+
+
+def rack_room(rack):
+    """Use the existing fallback when an older rack has no recorded room."""
+    room = rack.get('location')
+    if isinstance(room, str) and room.strip().casefold() not in ('', 'blank', 'unknown', 'racked'):
+        return room
+    return 'Unknown'
 
 
 def prepare_device_rack_fields(connection, record, previous=None):

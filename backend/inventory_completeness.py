@@ -2,6 +2,7 @@
 from types import SimpleNamespace
 
 from .advanced_inventory_storage import active_records
+from .device_rack_fields import directly_mounted, rack_room
 from .device_saves import _eligible_hypervisor, _is_vm
 from .network_interfaces import canonical_ip, effective_addresses
 
@@ -24,8 +25,23 @@ def meaningful_location(value):
         'unknown', 'blank', 'racked')
 
 
+def mounted_location(device, devices, racks):
+    """Resolve the current room only from racks the reader may see."""
+    if _is_vm(device):
+        host = devices.get(device.get('virtualHostId'))
+        if not host or not _eligible_hypervisor(host):
+            return None
+        device = host
+    if directly_mounted(device):
+        return rack_room(racks.get(device['rackId'], {}))
+    return None
+
+
 def location_established(device, devices, racks, shelves, *, racks_visible, seen=None):
     """Return None for withheld inheritance; it is not evidence of a gap."""
+    room = mounted_location(device, devices, racks)
+    if room is not None:
+        return meaningful_location(room) if racks_visible else None
     if meaningful_location(device.get('location')):
         return True
     seen = set() if seen is None else seen

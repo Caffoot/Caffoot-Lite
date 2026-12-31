@@ -84,7 +84,7 @@ db.commit()
   assert.equal(await page.locator('#dev-status option:checked').textContent(),'Not Recorded');
   console.log('Personal save/update/save-as-new/rename/delete, temporary/restored/context/Clear All semantics, independent-context restoration and Compact Light/Dark 1440/390/320 checks passed.');
 }
-if(require.main===module)run(checkInventoryViews).then(()=>run(checkUnavailableAndConflicts)).then(()=>run(checkSelectionAndDeletionReconciliation)).then(()=>run(checkSelectedDeletionReconciliation)).then(()=>run(checkReadOnlyViews)).then(()=>run(checkAttentionView)).then(()=>run(checkRestorationRace)).then(()=>run(checkPendingOwnershipAndRedraw)).catch(error=>{console.error(error);process.exitCode=1});
+if(require.main===module)run(checkInventoryViews).then(()=>run(checkUnavailableAndConflicts)).then(()=>run(checkSelectionAndDeletionReconciliation)).then(()=>run(checkSelectedDeletionReconciliation)).then(()=>run(checkReadOnlyViews)).then(()=>run(checkRackLocations)).then(()=>run(checkAttentionView)).then(()=>run(checkRestorationRace)).then(()=>run(checkPendingOwnershipAndRedraw)).catch(error=>{console.error(error);process.exitCode=1});
 module.exports={checkInventoryViews};
 
 async function checkUnavailableAndConflicts({page,context,address}){
@@ -127,6 +127,154 @@ async function checkUnavailableAndConflicts({page,context,address}){
 }
 module.exports.checkUnavailableAndConflicts=checkUnavailableAndConflicts;
 
+async function setRackRoom(page,id,name){
+  await page.evaluate(id=>openRackModal(id),id);
+  await page.locator('#rack-location').selectOption(name?'__caffoot_create_location__':'');
+  if(name)await page.locator('#rack-new-location').fill(name);
+  await page.getByRole('button',{name:'Save Rack',exact:true}).click();
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+}
+
+function roomOptions(page){
+  return page.locator('#device-location-filter option').evaluateAll(rows=>rows.map(row=>row.value).filter(Boolean).sort());
+}
+
+async function checkRackLocations({page,context,address}){
+  const enter=async tab=>{
+    await page.evaluate(tab=>{activeDeviceDetailsTab=tab;deviceIntelligenceTab='overview';switchTab('devices');},tab);
+    if(tab==='inventory')await page.locator('#inventory-view-selector').waitFor();
+  };
+  const closed=()=>page.locator('#modal-container').waitFor({state:'hidden'});
+  const rows=async()=>{
+    await page.locator('#inventory-view-selector').waitFor();
+    return page.locator('button.device-name').evaluateAll(items=>items.map(item=>item.dataset.id).sort());
+  };
+
+  // No independent Device supplies the new filter choice and no saved view selects it.
+  await enter('inventory');
+  await setRackRoom(page,'rack-1','Studio');
+  await page.evaluate(()=>openDeviceModal('visual-device-2'));
+  await page.locator('#dev-rack-id').selectOption('rack-1');
+  await page.locator('#dev-rack-u').selectOption('17');
+  await page.locator('button[form="device-editor-form"][type="submit"]').click();
+  await closed();
+  const stored=(await state(page)).devices;
+  assert.equal(stored.find(d=>d.id==='visual-device-2').rackId,'rack-1');
+  assert.equal(stored.find(d=>d.id==='visual-device-2').location,'Server Room');
+  assert.ok(!stored.some(d=>['Studio','Workshop'].includes(d.location)));
+  await enter('inventory');
+  assert.equal(await page.locator('#device-location-filter').inputValue(),'');
+  assert.deepEqual(await roomOptions(page),['Office','Server Room','Studio','Unknown']);
+  await page.locator('#device-location-filter').selectOption('Studio');
+  assert.deepEqual(await rows(),['visual-device-2']);
+
+  const checkLinks=async(room,ids)=>{
+    const label=room==='Unknown'?'Not Recorded':room;
+    const count=ids.length+' device'+(ids.length===1?'':'s');
+    await enter('overview');
+    const bar=page.locator('[data-action="device-intelligence-drilldown"][data-kind="location"][data-value="'+room+'"]');
+    assert.equal(await bar.getAttribute('aria-label'),label+': '+count);
+    await bar.click();
+    assert.deepEqual(await rows(),ids);
+    await enter('locations');
+    const entry=page.locator('[data-catalog-row="location"]').filter({has:page.locator('[data-name="'+room+'"]')});
+    assert.equal(await entry.getByText(count+' in inventory',{exact:true}).count(),1);
+    await entry.getByRole('button',{name:'View Devices'}).click();
+    assert.deepEqual(await rows(),ids);
+  };
+  await checkLinks('Studio',['visual-device-2']);
+  await page.getByRole('button',{name:'Save View',exact:true}).click();
+  await page.locator('#inventory-view-name').fill('Studio Equipment');
+  await page.locator('#inventory-view-form button[type="submit"]').click();
+  await closed();
+
+  // Move an occupied rack without editing its Devices. The VM follows the host.
+  await setRackRoom(page,'rack-0','Workshop');
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await enter('inventory');
+  assert.equal(await page.locator('#inventory-view-selector option:checked').innerText(),'Studio Equipment');
+  assert.equal(await page.locator('#device-location-filter').inputValue(),'Studio');
+  assert.deepEqual(await rows(),['visual-device-2']);
+  assert.deepEqual(await roomOptions(page),['Office','Studio','Unknown','Workshop']);
+  const occupants=['visual-device-0','visual-device-1','visual-device-3'];
+  await checkLinks('Workshop',occupants);
+  await page.getByRole('button',{name:'Clear All',exact:true}).click();
+  await page.waitForFunction(()=>!deviceLocationFilter && !inventoryViews.document.selectedViewId);
+  await page.locator('#device-sort').selectOption('location-asc');
+  assert.deepEqual(await page.locator('button.device-name').evaluateAll(items=>items.map(item=>item.dataset.id)),
+    ['visual-device-4','visual-device-2','visual-device-5',...occupants]);
+  await page.locator('#device-search').fill('Workshop');
+  await page.waitForFunction(()=>deviceSearchTerm==='Workshop');
+  assert.deepEqual(await rows(),occupants);
+  await page.locator('button.device-name[data-id="visual-device-1"]').click();
+  assert.match(await page.locator('#device-details-panel-overview').innerText(),/Workshop/);
+  await page.evaluate(()=>closeModal());
+  await page.evaluate(()=>switchTab('dashboard'));
+  await page.getByRole('tab',{name:'Activity & Alerts'}).click();
+  await page.getByRole('button',{name:'Network Reports',exact:true}).click();
+  const report=page.locator('#modal-container [data-dashboard-sections="Devices"]');
+  for(const [name,count] of Object.entries({Office:1,Studio:1,Workshop:3,Unknown:1})){
+    assert.equal(await report.getByText(name,{exact:true}).locator('+ strong').innerText(),String(count));
+  }
+  await page.evaluate(()=>closeModal());
+  const download=page.waitForEvent('download');
+  await page.locator('[data-action="export-selected-inventory-csv"][data-report="devices"]').click();
+  const csv=require('node:fs').readFileSync(await (await download).path(),'utf8');
+  for(const name of ['App-VM-01','Hypervisor-01','Storage-01']){
+    assert.match(csv.split('\n').find(line=>line.includes(name)),/Workshop/);
+  }
+  assert.match(csv.split('\n').find(line=>line.includes('Core-Switch-01')),/Studio/);
+
+  // The last rack leaves Server Room. Stored references still prevent deletion.
+  await enter('locations');
+  await setRackRoom(page,'rack-2','');
+  await page.evaluate(()=>openManageLocationsModal());
+  const managed=name=>page.locator('.catalog-manager-row').filter({has:page.getByText(name,{exact:true})});
+  assert.match(await managed('Workshop').innerText(),/3 devices · 1 rack/);
+  assert.match(await managed('Studio').innerText(),/1 device · 1 rack/);
+  assert.match(await managed('Server Room').innerText(),/0 devices · 0 racks/);
+  await managed('Server Room').getByRole('button',{name:'Delete Server Room'}).click();
+  assert.match(await page.locator('#toast-message').innerText(),/in use and cannot be deleted/);
+  await page.evaluate(()=>closeModal());
+
+  await setRackRoom(page,'rack-0','');
+  await page.evaluate(()=>openManageLocationsModal());
+  assert.match(await managed('Unknown').innerText(),/4 devices/);
+  await page.evaluate(()=>closeModal());
+  await enter('overview');
+  assert.match(await page.locator('.intelligence-metric').filter({hasText:'Locations Recorded'}).innerText(),/\b2\b/);
+  // The retired Device belongs in Unknown, but has no documentation gap.
+  await checkLinks('Unknown',[...occupants,'visual-device-5']);
+  await page.evaluate(()=>{activeDeviceDetailsTab='overview';deviceIntelligenceTab='quality';renderContent();});
+  await page.locator('[data-kind="missing"][data-value="location"]').click();
+  assert.deepEqual(await rows(),occupants);
+
+  // A saved room remains selectable after its last occupant leaves.
+  await setRackRoom(page,'rack-1','Gallery');
+  await page.locator('#inventory-view-selector').selectOption({label:'Studio Equipment'});
+  await page.waitForFunction(()=>deviceLocationFilter==='Studio');
+  assert.deepEqual(await rows(),[]);
+  assert.equal(await page.locator('.inventory-view-warning:visible').count(),0);
+  await page.getByRole('button',{name:'Clear All',exact:true}).click();
+  await page.waitForFunction(()=>!deviceLocationFilter);
+  assert.deepEqual(await roomOptions(page),['Gallery','Office','Unknown']);
+  assert.deepEqual((await state(page)).devices,stored);
+
+  const session=await(await context.request.get(address+'/api/session')).json();
+  const response=await context.request.post(address+'/api/settings/features',{
+    headers:{Origin:address,'X-CSRF-Token':session.csrf_token},data:{feature:'racks',enabled:false,confirmDisable:true}
+  });
+  assert.equal(response.status(),200,await response.text());
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await enter('inventory');
+  assert.deepEqual(await roomOptions(page),['Office','Server Room','Unknown']);
+  await checkLinks('Server Room',['visual-device-0','visual-device-1','visual-device-2','visual-device-3']);
+  console.log('Rack-only rooms, saved Location, current counts and links, guest, CSV, protected references, unknown and disabled access passed.');
+}
+module.exports.checkRackLocations=checkRackLocations;
+
 async function checkReadOnlyViews({page,context,browser,address,credentials,mfaCode,python,tmp}){
   python(`import sqlite3,sys
 from backend.permissions import create_user
@@ -146,8 +294,21 @@ c.execute("INSERT INTO account_permission_overrides VALUES(?,'Devices','read')",
     const session=await(await other.request.get(address+'/api/session')).json();
     const denied=await other.request.post(address+'/api/devices/views',{headers:{Origin:address},data:{operation:'select',expectedRevision:1,viewId:null}});assert.equal(denied.status(),403);
     const duplicate=await other.request.post(address+'/api/devices/views',{headers:{Origin:address,'X-CSRF-Token':session.csrf_token,'Content-Type':'application/json'},data:'{"operation":"select","expectedRevision":1,"expectedRevision":1,"viewId":null}'});assert.equal(duplicate.status(),400);
+
+    // Shared catalogue names do not grant access to rack placements.
+    await setRackRoom(page,'rack-0','Workshop');
+    await p.reload();
+    await p.locator('#app[aria-busy="false"]').waitFor();
+    await p.evaluate(()=>{activeDeviceDetailsTab='inventory';switchTab('devices');});
+    await p.locator('#inventory-view-selector').waitFor();
+    assert.deepEqual(await roomOptions(p),['Office','Server Room','Unknown']);
+    await p.evaluate(()=>{activeDeviceDetailsTab='overview';deviceIntelligenceTab='overview';renderContent();});
+    assert.equal(await p.locator('[data-kind="location"][data-value="Workshop"]').count(),0);
+    await p.getByRole('button',{name:'Server Room: 4 devices',exact:true}).click();
+    await p.locator('#inventory-view-selector').waitFor();
+    assert.equal(await p.locator('button.device-name').count(),4);
   }finally{await other.close();}
-  console.log('Read-only personal saves, separate-account isolation, escaped names, CSRF and duplicate-JSON rejection passed.');
+  console.log('Read-only personal saves, restricted rack access, separate-account isolation, escaped names, CSRF and duplicate-JSON rejection passed.');
 }
 module.exports.checkReadOnlyViews=checkReadOnlyViews;
 

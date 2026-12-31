@@ -16,7 +16,7 @@ Start with the people who need help and the technicians who reply. [Check employ
 
 Employees do not need general access to inventory, the staff directory or the Service Desk to use these personal views. An active linked Staff record lets the employee open **My Tickets**, even with Devices and IT Assets off. Current assignment determines equipment ticket access; General IT Requests follow the requester rules below. If the equipment picker is empty, correct a genuine assignment through the existing workflow where appropriate. [Employee instructions](Service-Desk-Tickets.md#raise-a-support-request)
 
-The examples use separate installations. Match the ticket number to its requester and equipment when comparing personal and Department tickets.
+The examples use separate installations. Match the ticket number, subject and equipment when comparing personal and Department tickets. **Created By** identifies the account that opened the ticket.
 
 ![Department Tickets in the personal workspace.](screenshots/department-ticket-list.png)
 
@@ -24,7 +24,7 @@ The examples use separate installations. Match the ticket number to its requeste
 
 ### General IT Requests And Requester Privacy
 
-Test with two fictional Staff accounts. One raises a [General IT Request](Service-Desk-Tickets.md#raise-a-general-it-request), and an authorised Service Desk editor raises another on that person's behalf. The same requester should see both in **My Tickets**, never in **Department Tickets**. The colleague should not see either request. Check requester and creator separately in the IT view.
+Test with two fictional Staff accounts. One raises a [General IT Request](Service-Desk-Tickets.md#raise-a-general-it-request), and an authorised Service Desk editor raises another on that person's behalf. The same requester should see both in **My Tickets**, never in **Department Tickets**. The colleague should not see either request. In the IT view, check **Created By** on each ticket. Search can still use the recorded requester. Confirm the selected requester when creating the on-behalf ticket and check the results using the requester’s sign-in.
 
 A personal request stays with the original Staff record and the account linked when it was raised. Unlinking or deactivating either removes personal access. Restoring the same active pair restores access; a replacement login does not inherit it. A request created for Staff without an active linked login remains IT-only. Only that requester can read employee-visible updates and their attachments outside IT. Notes, history and attachments marked for IT stay private to authorised IT staff.
 
@@ -34,7 +34,7 @@ Employee access follows the current assignment or outstanding issue. A new holde
 
 ![IT Create Ticket with General IT Request and a Staff requester selected.](screenshots/ticket-on-behalf.png)
 
-*Check the requester before saving. The application records the signed-in IT account as the creator.*
+*Check the requester before saving. On Overview, Created By identifies the signed-in IT account. The person receiving support keeps access through the saved Staff link.*
 
 ## Give A Technician Access
 
@@ -216,7 +216,7 @@ For reporting periods, how work is credited and examples of the reports, see [Re
 
 Up to 10 MB is allowed per file and 100 MB retained per ticket. If two technicians upload at the same time and their combined files would exceed the limit, only the first update that fits is saved. The rejected technician can retry after reducing the selection or after an authorised removal. [Technician instructions](Service-Desk-Tickets.md#add-a-note-share-an-update-or-manage-files)
 
-![Ticket History for the display request.](screenshots/service-desk-ticket-history.png)
+![Ticket History for the display request.](screenshots/technician-history.png)
 
 *Check the event, author and date against the ticket number.*
 

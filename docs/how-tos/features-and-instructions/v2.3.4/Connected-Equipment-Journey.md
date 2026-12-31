@@ -8,7 +8,7 @@ Two identical laptops arrive at Aster Services. Sam needs to know which one went
 
 This is a fictional example. The screenshots show the same controls using separate stock and assignment records. Match the item, batch and holder to your own records. Join it at the step you need. Follow the linked guides for what to enter, what to check before saving and how to recover if you cannot continue. In your own installation, record only movements and checks that actually happened.
 
-Aster Services buys two matching laptops and two mice from **Northlight Technology Ltd**. **Sam Taylor**, the IT technician, records laptop **AST-LAP-014** for **Alex Morgan** in **Accounts**. Later the laptop is prepared for **Sarah Lewis** in **Sales**. Serial `DEMO-AST-014`, usernames and all names/dates below are fictional. The stock movements take place in November 2026. The replacement date is a calculation. The support example shows what happens if Alex keeps the laptop into December.
+Aster Services buys two matching laptops and two mice from **Northlight Technology Ltd**. **Sam Taylor**, the IT technician, records laptop **AST-LAP-014** for **Alex Morgan** in **Accounts**. Later the laptop is prepared for **Sarah Lewis** in **Sales**. Serial `DEMO-AST-014`, usernames and all names/dates below are fictional. The stock movements take place in November 2026. The replacement date is a calculation. The [support ticket example](Connected-Service-Desk-Journey.md) follows a different outcome: Alex keeps the laptop into December instead of returning it in November.
 
 ## Access And Records To Prepare
 
@@ -31,7 +31,7 @@ Sam needs **Devices Edit**, **IT Assets Edit** and **Suppliers Edit**, with conf
 
 ## 2. Receive The Physical Delivery
 
-1. On the fictional **03/11/2026**, Sam opens **IT → IT Assets → Receive Stock → New Stock Entry**. Choose **Laptop**, **Quantity-Based Stock**, a clear **Model / Description**, Manufacturer and known shared computer specifications. Use **Aster** as Manufacturer and **Travel 14** as Model / Description for both laptops.
+1. On the fictional **03/11/2026**, Sam opens **IT → IT Assets → Receive Stock → New Stock Entry**. Choose **Laptop**, **Quantity-Based Stock**, a clear **Model / Description**, Manufacturer and any details common to both laptops under **Computer Specifications (Optional)**. Use **Aster** as Manufacturer and **Travel 14** as Model / Description for both laptops.
 2. Enter **Quantity Received: 2**, **Date Received: 03/11/2026** and explicitly select Northlight in **Supplier (Optional)**. Typing a matching name alone does not link to the Supplier record. Add a factual Receipt Note if useful.
 3. After checking the actual delivery and condition, tick both receipt checks and set **Checked & Ready To Issue: 2**. Choose **Record Receipt**, then inspect the new Receipt History entry. If checks were incomplete, record zero or the genuinely checked part and finish checks later.
 4. Record the two mice (**Aster**, **Optical Mouse**) as a separate quantity-based **Mouse** item, using the same genuine delivery date and Supplier. After checking both, record two Ready. Do not mix their specifications with the laptops or receive the same delivery twice.
@@ -42,7 +42,7 @@ The laptop stock now has two Physically Held and two Ready units; the separate m
 
 *Choose the type and tracking method before entering receipt details.*
 
-![Receipt and condition checks above the optional shared computer specifications.](screenshots/new-stock-receipt.png)
+![Two laptops checked and ready to issue above Computer Specifications (Optional).](screenshots/laptop-receipt-checks.png)
 
 *Record only specifications that apply to all the computers in this stock item. Complete the checks before marking units ready.*
 
@@ -72,7 +72,7 @@ Registration has not issued anything, declared a first-service date, returned eq
 
 1. When the laptop physically leaves stock on **05/11/2026**, open **IT Assets → Reissue Existing Device**, choose AST-LAP-014, set **Assign To: Staff Member**, select Alex and enter the real **Date Issued** and optional note.
 2. Select **Reissue Existing Device** and verify the same original Device now shows Alex in **Assigned To**. Laptop stock becomes one Physically Held, one Ready and one Currently Issued. The Device assignment and stock issue save together.
-3. Because this example has a recorded registration, no earlier issue/return/assignment and no saved service date, that first issue also records **Original In Service Date: 05/11/2026**. Caffoot Lite records the date on this first issue even when Equipment Lifecycle is off. A future issue date is rejected when it would capture first service.
+3. This laptop has a stock registration, no earlier issue, return or assignment, and no recorded service date. Its first issue records **Original In Service Date: 05/11/2026**, even if Equipment Lifecycle is off. For an issue that records first service, **Date Issued** cannot be later than today in UTC.
 4. To give Alex a mouse with the laptop, open its **Associated Equipment → Add Equipment → Issue And Associate**, choose the Ready Mouse item, enter one and the actual issue date, then **Add Equipment**. Mouse held/Ready reduces from two to one. The new original mouse issue is explicitly linked to this Device custody.
 
 **Alternative, not an extra issue:** if this laptop is genuinely shared Department equipment, select **Department** instead of Alex. An eligible Laptop can have one or more current active Departments sharing one physical custody period. All selected Departments have equal shared visibility; no copy is issued to each member. Standalone mouse stock can be issued to a single Department, or Issue And Associate can follow the shared Device custody. Use **Manage Departments** only for Department selection changes during that continuing custody, rather than a physical handover.

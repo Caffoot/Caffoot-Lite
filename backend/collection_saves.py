@@ -22,7 +22,7 @@ from .dhcp_claims import apply_pool_review, persist_pool_claims, RESERVATION
 from .normalisation_validation import (_number, validate_normalisation_devices,
                                         validate_normalisation_vlans)
 from .permissions import can_access, feature_enabled
-from .rack_validation import find_rack_import_conflicts
+from .rack_validation import find_rack_import_conflicts, validate_accessory_edit
 
 SECTIONS = {"subnets": "IPAM", "vlans": "IPAM",
             "racks": "Racks", "rackAccessories": "Racks"}
@@ -145,6 +145,8 @@ def change_inventory_record(connection, account_id, collection, record_id, recor
         if collection == 'rackAccessories':
             if connections is not None and (not reviewed or not record):
                 raise ValueError('Review the Rack accessory first.')
+            if record is not None:
+                validate_accessory_edit(record, existing)
             check_equipment(connection, existing, record, accessory=True)
         validate_normalisation_vlans(state)
         validate_normalisation_devices(state)

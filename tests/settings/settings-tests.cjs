@@ -794,7 +794,8 @@ async function checkSupportReviewedConfirmations({page,context,address,python,tm
    await feedback.filter({hasText:'Fictional refresh unavailable'}).waitFor();
    assert.ok(await dialog.isVisible());assert.ok(await confirm.isDisabled());assert.ok(await refresh.evaluate(el=>el===document.activeElement));
    await assertDrafts();await page.unroute('**/api/settings/service-desk');
-   await checkControlAppearance(page,{'Refresh Current Details':refresh},'service-desk-date-conflict');
+   await checkControlAppearance(page,{'Refresh Current Details':refresh},'service-desk-date-conflict',
+     dialog.getByRole('button',{name:'Cancel',exact:true}));
   }
   await reviewCurrent(remove);await assertDrafts();
   await remove.press('Enter');await dialog.waitFor();

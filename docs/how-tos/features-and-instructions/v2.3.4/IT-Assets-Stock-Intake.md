@@ -43,7 +43,7 @@ Choose the tracking method before recording the first receipt. Category alone do
 | **Individually Tracked** | Keep a distinct identity for each physical unit. Receive one unit at a time, with its own optional Serial Number and Asset Tag |
 | **Manufacturer (Optional)** | The maker of the equipment. Leave it blank if unknown |
 | **Model / Description** | Identify the model or describe the equipment clearly enough for another technician to select the right item |
-| **Shared Computer Specifications** | For Workstation PC, Laptop and Physical Server stock, record common Processor, Memory Size and Unit, Storage Capacity and Unit, and Storage Type where known |
+| **Computer Specifications (Optional)** | For Workstation PC, Laptop and Server stock, record common Processor, Memory Size and Unit, Storage Capacity and Unit, and Storage Type where known |
 | **Supplier (Optional)** | The purchasing or delivery source for this particular receipt. It is separate from Manufacturer and can remain free text without the Suppliers directory. With Suppliers enabled, explicitly select an available company to link to the Supplier record; exact typed text alone does not link it |
 
 Use separate stock items for materially different recorded specifications. Five fictional Aster desktop computers with 8 GB memory and five with 16 GB memory need separate entries. Different delivery dates or Suppliers alone do not require duplicate items: record another receipt against the matching existing item.
@@ -83,25 +83,25 @@ Have the actual equipment, delivery information and any completed checks availab
 5. Check **Date Received** and enter the optional Supplier and **Receipt Notes (Optional)**. Use the actual delivery date; do not replace it with the date of a later readiness check.
 6. Under **Receipt & Condition Checks**, confirm **Received Quantity And Items Checked** and **Condition Checked And Working** only for checks actually completed.
 7. With both checks confirmed, enter the number genuinely **Checked & Ready To Issue**. This can be zero, part of the delivery or the full delivery, but cannot exceed Quantity Received. If checks are outstanding, leave the ready quantity at zero. Genuinely brand-new computers do not require a data wipe as a receipt check.
-8. For computer stock, scroll to **Shared Computer Specifications (Optional)** and enter any known common specifications. Pair **Memory Size** with **Memory Unit** and **Storage Capacity** with **Storage Unit**. On narrow screens, each unit is directly below its own value.
+8. For computer stock, scroll to **Computer Specifications (Optional)** and enter any known common specifications. Pair **Memory Size** with **Memory Unit** and **Storage Capacity** with **Storage Unit**. On narrow screens, each unit is directly below its own value.
 9. Review **Receipt Summary**: **New Physical Stock**, **Ready To Issue** and **Awaiting Checks** must describe the actual delivery. These are proposed figures until saved.
 10. Choose **Record Receipt**. On success, the application reports that the stock receipt was recorded and opens **Receipt History**. Check the new entry before recording another delivery.
 
-If a submitted date is rejected, **Date Received** is outlined in red and the message appears immediately below it. Focus moves to the date; the other receipt details stay in your draft. Correct the date, check the receipt summary and choose **Record Receipt** again. The rejected receipt has not changed stock or its history. Other field errors identify the first control needing correction; a failure affecting the whole receipt appears as a form message.
+If a submitted date is rejected, **Date Received** is outlined in red and the message appears immediately below it. Focus moves to the date. The other receipt details stay in your draft. Correct the date, check the receipt summary and choose **Record Receipt** again. The rejected receipt has not changed stock or its history. If several entries need attention, start with the first highlighted field. Each field has its own message below the control. A message about both receipt checks stays visible until you submit the receipt again. A failure affecting the whole receipt appears as a form message.
 
-![A receipt with a highlighted field and validation feedback.](screenshots/stock-receipt-validation.png)
+![Separate messages below Model / Description and Quantity Received on a Mouse receipt.](screenshots/receipt-field-errors.png)
 
-*Correct the highlighted entry and review the remaining receipt before saving.*
+*Enter the model or description and the quantity received. Correcting one field leaves the other message visible.*
 
 A successful receipt adds every received unit to Physically Held. Only explicitly confirmed units become Ready To Issue; the remainder stays Awaiting Checks. Saving retains the original delivery information and responsible account. It does not create a Device, allocate networking, assign a recipient or change another Device's operational Status.
 
 **Cancel** abandons the unsaved form and returns to Stock Inventory after any unsaved-change confirmation. The same protection applies when leaving a changed receipt for another stock view or section. It cannot reverse a saved receipt. A receipt is saved as one complete operation or not at all. If the outcome is uncertain after a connection interruption, inspect Receipt History before starting a new receipt for the same delivery.
 
-![New Stock Entry with Equipment Type and Tracking Method.](screenshots/new-stock-entry.png)
+![Receive Stock with a new Workstation PC entry and its receipt summary](screenshots/stock-form.png)
 
-*Choose the type and tracking method before entering receipt details.*
+*Choose the tracking method before entering receipt details. Check the summary before saving.*
 
-![Receipt and condition checks above the optional shared computer specifications.](screenshots/new-stock-receipt.png)
+![Two laptops checked and ready to issue above Computer Specifications (Optional).](screenshots/laptop-receipt-checks.png)
 
 *Record only specifications that apply to all the computers in this stock item. Complete the checks before marking units ready.*
 

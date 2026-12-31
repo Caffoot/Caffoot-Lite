@@ -27,7 +27,7 @@ from backend.staff_employment import reconcile_employment_logins
 
 from backend.shared_device_schema import migrate_shared_devices, validate_relationships
 
-SCHEMA_VERSION = 40
+SCHEMA_VERSION = 41
 
 DDL = """
 CREATE TABLE IF NOT EXISTS inventory_devices (
@@ -408,6 +408,11 @@ def _initialise_database(connection):
                 migrate_infrastructure(connection)
                 connection.execute('INSERT INTO schema_migrations(version) VALUES(40)')
             validate_infrastructure_storage(connection)
+        if SCHEMA_VERSION >= 41 and 41 not in versions:
+            # A separate management socket uses the existing text slot. Earlier
+            # readers expect a number. End their sessions before accepting links.
+            connection.execute('DELETE FROM account_sessions')
+            connection.execute('INSERT INTO schema_migrations(version) VALUES(41)')
         connection.commit()
     except BaseException:
         connection.rollback()

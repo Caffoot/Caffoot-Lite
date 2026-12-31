@@ -2,11 +2,11 @@
 
 [Follow a browser request](#a-request-through-the-application) · [Find the components](#the-implemented-pieces) · [Check where data lives](#persistence-and-deployment)
 
-> v2.3.4 uses [schema 40 for connected infrastructure](Database.md#connected-infrastructure--schema-40). See the [database schema history](Database.md), [Batch 1 networking and virtual drives](Function-and-Code-Reference.md#batch-1-advanced-networking-and-virtual-drives) and [development status and remaining checks](../development-guide/Development-Status.md).
+> v2.3.4 uses [schema 41 for connected infrastructure](Database.md#dedicated-management-connections--schema-41). See the [database schema history](Database.md), [Batch 1 networking and virtual drives](Function-and-Code-Reference.md#batch-1-advanced-networking-and-virtual-drives) and [development status and remaining checks](../development-guide/Development-Status.md).
 
 ## Connected Infrastructure
 
-The existing inventory read projects permitted relationships once. The browser builds Overall, focused views and the installation list from those records. The layout and downloaded files are derived locally. No graph database, remote diagram service or extra runtime dependency is involved.
+The existing inventory read returns the relationships the signed-in account is allowed to see. The browser uses those records to build the Overall and focused views and the installation list. The layout and downloaded files are derived locally. No graph database, remote diagram service or extra runtime dependency is involved.
 
 ## In Simple Terms
 

@@ -48,6 +48,109 @@ class ConnectedEquipmentTests(unittest.TestCase):
         change_inventory_record(self.db, self.actor, 'vlans', key, record, expected_record=expected)
         return record
 
+    def test_management_socket_is_distinct_and_survives_catalogue_changes(self):
+        import json
+        from backend.schema import initialise_database
+        model = 'FlexNetwork 5140 HI R9L61A'
+        create_device(self.db, self.actor, dict(id='core', name='Core', type='Layer 3 Switch',
+                      manufacturer='HPE', model=model, typeDetails=dict(portCount=28),
+                      location='Office', primaryIp='', status='Active'))
+        jack = dict(device='core', kind='network', socket='management')
+        link = dict(kind='network', source=jack, target=port('a', 1))
+        self.save('core', links=[link, dict(kind='network', source=port('core', 28), target=port('b', 1))])
+        links = self.view()['links']
+        self.assertEqual(len(links), 2)
+        self.assertFalse(self.view(Devices=False)['links'])
+        self.assertEqual(self.db.execute("SELECT slot,label FROM connection_points WHERE device='core' "
+                                         "ORDER BY slot").fetchall(), [('28', ''), ('management', '')])
+        initialise_database(self.db)
+        self.assertEqual(self.view()['links'], links)
+        with self.assertRaises(ValueError):
+            self.save('core', fields={'model': 'FlexNetwork 5140 HI R9L63A'})
+        with self.assertRaises(ValueError):
+            self.save('b', links=[dict(link, target=jack, source=port('b', 2))])
+        with self.assertRaises(ValueError):
+            self.save('core', memberships=[dict(port=jack, native=False, tags=[])])
+        self.assertFalse(self.view()['memberships'])
+        self.assertEqual(self.view()['links'], links)
+        self.db.execute("INSERT OR REPLACE INTO inventory_settings VALUES('hardwareSeedPreferences',?)",
+                        (json.dumps({'maker:hpe': {'hidden': True}}),))
+        self.db.commit()
+        self.save('core', fields={'name': 'Renamed'})
+        self.assertEqual(self.view()['links'], links)
+        key = next(item['id'] for item in links if item['source'] == jack)
+        self.save('a', remove=[dict(table='links', id=key)])
+        self.assertEqual(len(self.view()['links']), 1)
+        self.assertFalse(self.db.execute("SELECT 1 FROM connection_points WHERE slot='management'").fetchone())
+        with self.assertRaises(ValueError):
+            self.save('a', links=[link])
+
+    def test_management_proof_and_exclusive_connector_shape(self):
+        from backend.connection_points import resolve_point
+        from backend.port_inventory import ordered_models
+        rows = [row for row in ordered_models()[1].values() if row.get('managementSocket')]
+        self.assertEqual(len(rows), 31)
+        for index, row in enumerate(rows):
+            key = 'managed' + str(index)
+            create_device(self.db, self.actor, dict(id=key, name=key, type=row['t'], manufacturer=row['m'],
+                          model=row['v'], typeDetails=dict(portCount=int(row['f']['portCount'])),
+                          location='Office', primaryIp='', status='Active'))
+            jack = dict(kind='network', device=key, socket='management')
+            self.db.execute('BEGIN')
+            self.assertTrue(resolve_point(self.db, jack), row['v'])
+            self.db.rollback()
+        for extra in (dict(number=1), dict(interface='x'), dict(label='x'), dict(accessory='a'),
+                      dict(location='x'), dict(kind='powerInput'), dict(socket='other'), dict(id='new'),
+                      dict(device='b'), dict(poe=True), dict(vlan=5)):
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                self.save('a', links=[dict(kind='network', source=port('a', 1), target={**jack, **extra})])
+        for left, right in [(jack, port('a', 1)), (port('a', 1), jack)]:
+            with self.assertRaises(ValueError):
+                self.save('a', links=[dict(kind='network', source=left, target=right, poe=True)])
+        self.assertFalse(self.view()['links'])
+        self.assertFalse(self.db.execute('SELECT 1 FROM connection_points').fetchone())
+
+    def test_management_rejects_uncertain_inventory_and_numeric_mappings(self):
+        from backend.connection_points import management_socket
+        from backend.port_inventory import map_members, map_interfaces
+        record = dict(type='Layer 3 Switch', manufacturer='HPE', model='FlexNetwork 5140 HI R9L61A',
+                      typeDetails=dict(portCount=28))
+        space = dict(allocated=[dict(first=1, ordinal=1, length=28)], retired=[], overrides={})
+        inventory = dict(network=space, baseline=dict(mode='manual'), groups={}, bindings={})
+        self.assertEqual(management_socket(self.db, record, {'portInventory': inventory}), ('management', ''))
+        for bad in [dict(isVirtual=True), dict(typeDetails={}), dict(typeDetails=dict(portCount=29)),
+                    dict(model='FlexNetwork'), dict(manufacturer='Other')]:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                management_socket(self.db, {**record, **bad}, {})
+        for conflict in [dict(groups={'g': [1]}), dict(bindings={'i': 1}),
+                         dict(network=dict(space, overrides={'1': {'label': 'MGMT'}})),
+                         dict(network=dict(space, retired=[1])), dict(baseline=dict(mode='copper'))]:
+            with self.subTest(conflict=conflict), self.assertRaises(ValueError):
+                management_socket(self.db, record, {'portInventory': {**inventory, **conflict}})
+        for item in ['management', {'socket': 'management'}, {'socket': 'management', 'number': 1}]:
+            with self.assertRaises(ValueError):
+                map_members(inventory, {'g': [item]}, {'g': 'g'}, [{'id': 'g'}])
+            with self.assertRaises(ValueError):
+                map_interfaces(inventory, {'bindings': {'i': item}}, {'i': 'i'}, [], [], self.actor, {})
+        self.assertFalse(inventory['bindings'] or inventory['groups'])
+
+    def test_connected_management_backup_and_invalid_downgrade_marker(self):
+        create_device(self.db, self.actor, dict(id='core', name='Core', type='Layer 3 Switch',
+                      manufacturer='Cisco', model='C9200L-24T-4G-E', typeDetails=dict(portCount=28),
+                      location='Office', primaryIp='', status='Active'))
+        jack = dict(device='core', kind='network', socket='management')
+        self.save('a', links=[dict(kind='network', source=port('a', 2), target=jack)])
+        copy = sqlite3.connect(':memory:')
+        self.addCleanup(copy.close)
+        self.db.backup(copy)
+        initialise_database(copy)
+        self.assertEqual(project_connections(copy, dict(Devices=True, Racks=True, IPAM=True)), self.view())
+        with copy:
+            copy.execute('DELETE FROM schema_migrations WHERE version=41')
+        with self.assertRaisesRegex(RuntimeError, 'management'):
+            initialise_database(copy)
+        self.assertEqual(copy.execute('SELECT max(version) FROM schema_migrations').fetchone(), (40,))
+
     def test_shared_vlan_renumber_and_delete(self):
         main = self.vlan('v', 24)
         extra = self.vlan('t', 30)
@@ -71,6 +174,30 @@ class ConnectedEquipmentTests(unittest.TestCase):
                                     expected_record=new,expected_vlans=[updated])
         self.vlan('v', None, updated)
         self.assertEqual(self.view()['memberships'], [dict(port=port('a',2),native='x',tags=None)])
+
+    def test_connected_panel_resize_keeps_used_ports(self):
+        rack = dict(id='r', name='Office', heightU=42, location='Office')
+        panel = dict(id='panel', type='patch', rackId='r', face='front', portCount=24, startU=2, heightU=1)
+        change_inventory_record(self.db, self.actor, 'racks', 'r', rack)
+        change_inventory_record(self.db, self.actor, 'rackAccessories', 'panel', panel)
+        # Reopen an older panel with an occupied last port outside the current choices.
+        with self.db:
+            self.db.execute("UPDATE inventory_rack_accessories SET record_json="
+                            "json_set(record_json, '$.portCount', 16, '$.heightU', 13) WHERE id='panel'")
+        panel = dict(panel, portCount=16, heightU=13)
+        peer = dict(accessory='panel', kind='network', number=16)
+        self.save('a', links=[dict(kind='network', source=port('a', 4), target=peer)])
+        links = self.view()['links']
+        panel = dict(panel, name='Reopened panel')
+        change_inventory_record(self.db, self.actor, 'rackAccessories', 'panel', panel)
+        self.assertEqual(reconstruct_inventory(self.db)['rackAccessories'], [panel])
+        self.assertEqual(self.view()['links'], links)
+        before = list(self.db.iterdump())
+        with self.assertRaises(ValueError):
+            change_inventory_record(self.db, self.actor, 'rackAccessories', 'panel', dict(panel, portCount=12))
+        self.assertEqual(list(self.db.iterdump()), before)
+        change_inventory_record(self.db, self.actor, 'rackAccessories', 'panel', dict(panel, portCount=48))
+        self.assertEqual(self.view()['links'], links)
 
     def test_patch_and_occupancy(self):
         rack = dict(id='r', name='Office', heightU=12, location='Office')

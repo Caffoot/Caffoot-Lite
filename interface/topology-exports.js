@@ -680,7 +680,7 @@
     }
 
     // Keep the same descending U rows, face capacity and side-rail list as the former print document.
-    function downloadRack({name, location, height, exportedAt, faces}, fileStem) {
+    function downloadRack({name, location, height, exportedAt, faces, availabilityNote}, fileStem) {
         const [width, pageHeight] = portrait, margin = 38, maxY = pageHeight - margin;
         const canvas = document.createElement('canvas');
         const pages = [];
@@ -694,6 +694,7 @@
                 writeLines([location, exportText(height) + 'U', 'Exported ' + exportedAt].filter(Boolean).join(' · '), 10, 15);
                 writeLines(face + ' Elevation', 14, 19);
                 writeLines(occupied + 'U occupied · ' + available + 'U available · ' + percent + '% utilised', 10, 14);
+                if (availabilityNote) writeLines(availabilityNote, 10, 14);
                 y += 8;
             }
             function writeLines(text, size, lineHeight) {

@@ -100,6 +100,18 @@ def adopt_subnet_vlans(connection):
 
 
 def validate_infrastructure_storage(connection):
+    # Wall socket names can also be "management". Only equipment uses this
+    # reserved identity, and it cannot carry a VLAN assignment or supply power.
+    if connection.execute("""SELECT 1 FROM connection_points p
+            WHERE p.location IS NULL AND p.slot='management' AND (
+                p.device IS NULL OR p.kind<>'network' OR p.label<>''
+                OR NOT EXISTS (SELECT 1 FROM schema_migrations WHERE version=41)
+                OR EXISTS (SELECT 1 FROM port_memberships WHERE point=p.id)
+                OR EXISTS (SELECT 1 FROM physical_links WHERE (source=p.id OR target=p.id)
+                           AND (poe OR kind<>'network'))
+                OR (SELECT count(*) FROM physical_links WHERE source=p.id OR target=p.id)<>1)
+            LIMIT 1""").fetchone():
+        raise RuntimeError('Review the saved management connection.')
     for table in TABLES:
         if connection.execute(f'PRAGMA foreign_key_check({table})').fetchone():
             raise RuntimeError('A connection refers to a missing inventory record.')

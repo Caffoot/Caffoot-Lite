@@ -5,7 +5,8 @@ import uuid
 
 from .ticket_software import CATALOGUE, available_defaults
 from .inventory import SETTINGS, reconstruct_inventory
-from .inventory_completeness import is_retired_device, meaningful_location
+from .device_rack_fields import directly_mounted
+from .inventory_completeness import is_retired_device, meaningful_location, mounted_location
 from .inventory_projection import project_inventory_response
 from .normalisation_pipeline import PUBLISHED_DEFAULTS
 from .permissions import can_access
@@ -99,9 +100,13 @@ def current_view_options(connection,actor):
     renamed=set(projected.get('deviceTypeAvailability',{}).get('renamed',[]))
     options['type'].update(kind for kind in PUBLISHED_DEFAULTS['deviceTypes'] if kind not in renamed)
     options['status'].update(('Active','Maintenance','Retired','Powered On','Powered Off'))
+    by_id = {row['id']: row for row in devices}
+    racks = {row['id']: row for row in projected.get('racks', [])}
     for device in devices:
         details=device.get('typeDetails') or {};virtual=device.get('isVirtual') is True or device.get('type') in ('Server - Virtual','Virtual Machine')
-        options['type'].add(device.get('type') or 'Unknown');options['location'].add(device.get('location') or 'Unknown')
+        options['type'].add(device.get('type') or 'Unknown')
+        room = mounted_location(device, by_id, racks) if 'racks' in projected else None
+        options['location'].add(room or device.get('location') or 'Unknown')
         status=device.get('status') or ('Not recorded' if virtual else 'Active')
         options['status'].add(status if not virtual or status in ('Powered On','Powered Off') else status+' (historical VM status)')
         hypervisor=device.get('type')=='Server - Physical' and (details.get('serverService_Hypervisor') is True or device.get('serverService_Hypervisor') is True)
@@ -127,8 +132,8 @@ def unavailable_filters(filters,options,state,connection,actor):
     if filters['assignment'] in ('assigned','unassigned') and not can_access(connection,actor,'IPAM'):unavailable.append('assignment')
     if filters['mounting'] and not can_access(connection,actor,'Racks'):unavailable.append('mounting')
     if filters['missing'] in ('location','needs-attention') and not can_access(connection,actor,'Racks') and any(
-            not is_retired_device(device) and not meaningful_location(device.get('location')) and
-            (device.get('rackId') or device.get('rackShelfAccessoryId')) for device in state.get('devices', [])):
+            not is_retired_device(device) and (directly_mounted(device) or
+            (device.get('rackShelfAccessoryId') and not meaningful_location(device.get('location')))) for device in state.get('devices', [])):
         unavailable.append('missing')
     return unavailable
 

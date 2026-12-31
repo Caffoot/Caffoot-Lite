@@ -379,6 +379,28 @@ async function checkUnmarkedUnits(page,stock,recipient) {
   console.log('Receipt references distinguished two unmarked units through confirmation, return, preparation and selective write-off.');
 }
 
+async function checkStockErrorPosition(page,form,names){
+  const original=page.viewportSize();
+  for(const [width,theme] of [[1440,'light'],[1024,'dark'],[390,'light']]){
+    await page.setViewportSize({width,height:768});
+    await page.evaluate(mode=>caffootSetTheme(mode),theme);
+    for(const name of names){
+      const field=form.locator('[name="'+name+'"]');
+      const position=await field.evaluate(input=>{
+        const messages=input.getAttribute('aria-describedby').split(/\s+/)
+          .map(id=>document.getElementById(id)).filter(el=>el?.classList.contains('stock-field-error'));
+        const control=input.getBoundingClientRect(),error=messages[0].getBoundingClientRect();
+        const column=input.closest('.record-form-field').getBoundingClientRect();
+        return [messages.length,input.closest('.record-form-field').contains(messages[0]),
+          error.top>=control.bottom,Math.abs(control.left-error.left)<=1,error.right<=column.right+1,error.height>0];
+      });
+      assert.deepEqual(position,[1,true,true,true,true,true],name+' feedback at '+width+' in '+theme);
+    }
+  }
+  await page.setViewportSize(original);
+  await page.evaluate(()=>caffootSetTheme('light'));
+}
+
 async function checkStock({page, context, address, python, tmp}) {
   async function checkStockEdges(id){
     const edges=await page.evaluate(id=>{
@@ -423,12 +445,12 @@ async function checkStock({page, context, address, python, tmp}) {
     // Only the measured Receive Stock reference receives precise field metrics.
     'stock-receive-new':stockFixture('receipt','Record Receipt',{
       ...receiptFields,
-      '.staff-fields':{count:2,css:{rowGap:'17px',columnGap:'16px'}},
+      '.staff-fields':{count:2,css:{rowGap:'10px',columnGap:'14px'}},
       '#stock-computer-fields .stock-capacity-fields':{count:2},
       [select('#stock-memory-unit')]:{count:1,size:{height:42}},
       [select('#stock-storage-unit')]:{count:1,size:{height:42}},
       '.record-form-field':{css:{rowGap:'7px'}},
-      '.record-form-field > label':{css:{fontSize:'11px',fontWeight:'750',lineHeight:'16px'}},
+      '.record-form-field > label':{css:{fontSize:'13px',fontWeight:'750',lineHeight:'16px'}},
       ...Object.fromEntries([select('#stock-category'),select('#stock-tracking-mode'),
         '#stock-manufacturer','#stock-model','#stock-quantity','#stock-ready-quantity',
         '#stock-processor','#stock-memory','#stock-storage'].map(selector=>[selector,{count:1,size:{height:42}}])),
@@ -504,6 +526,10 @@ async function checkStock({page, context, address, python, tmp}) {
   assert.equal(await page.evaluate(()=>document.activeElement.id),'stock-model');
   assert.equal(await page.locator('#toast-message').textContent(),toast);
   await layout.measure(page,'stock-receive-error');
+  await checkStockErrorPosition(page,form,['model','quantity']);
+  await form.locator('#stock-manufacturer').fill('Fictional');
+  assert.equal(await form.locator('.stock-field-error').count(),2);
+  await form.locator('#stock-manufacturer').fill('');
   await page.locator('#stock-quantity').fill('5');
   assert.ok(await feedback.isVisible());
   await page.locator('#stock-model').fill('Fictional Mouse');
@@ -524,6 +550,24 @@ async function checkStock({page, context, address, python, tmp}) {
   await page.locator('#stock-ready-quantity').fill('3');
   const receiptRoute='**/api/it-assets/receive';
   const dump=()=>python('import sqlite3,sys; print(chr(10).join(sqlite3.connect(sys.argv[1]).iterdump()))',[tmp+'/inventory.sqlite3']);
+  // Keep the draft valid so that the feedback comes from the real receipt handler.
+  const beforeModelError=dump();
+  await page.route(receiptRoute,route=>{
+    const request=route.request().postDataJSON();
+    request.item.model='';
+    return route.continue({postData:JSON.stringify(request)});
+  },{times:1});
+  const modelResponse=page.waitForResponse(response=>response.url()===address+'/api/it-assets/receive');
+  await form.locator('[type="submit"]').click();
+  assert.equal((await modelResponse).status(),400);
+  await feedback.waitFor();
+  assert.equal(await feedback.innerText(),'Model / Description is required');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'stock-model');
+  await checkStockErrorPosition(page,form,['model']);
+  assert.equal(await form.locator('#stock-model').inputValue(),'Fictional Mouse');
+  assert.equal(dump(),beforeModelError);
+  await form.locator('#stock-model').fill('Fictional Mouse');
+  assert.equal(await feedback.count(),0);
   // Keep the visible date valid so the real server, not the browser adapter, rejects the altered request.
   for(const invalidDate of ['2027-02-30','not-a-date']){
     const before=dump();

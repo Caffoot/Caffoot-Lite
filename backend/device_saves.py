@@ -12,11 +12,12 @@ from .honeypots import require_honeypot_release, stage_device_designations
 from .network_interfaces import SUMMARY_FIELDS, canonical_ip, effective_addresses, validate_port_groups
 from .application_integrity import validate_live_application_state as validate_detached_application_state
 from .device_addresses import prepare_device_address, prepare_device_dhcp, is_basic_address
-from .device_rack_fields import prepare_device_rack_fields
+from .device_rack_fields import directly_mounted, prepare_device_rack_fields, rack_room
 from .device_placement import validate_new_device_placement
 from .dhcp_claims import require_address_review, pool_networks, expected_status, STATIC_CONFIRMATION, RESERVATION
 from .device_storage import validate_device_storage
-from .device_types import POE_TYPES
+from .device_types import LEGACY_SERVICES, POE_TYPES, TYPE_GROUPS
+from .ticket_software import SERVICES
 from .connection_points import check_equipment
 from .infrastructure import save_connections
 from .device_hardware import preserve_hardware_history, validate_device_hardware
@@ -257,6 +258,25 @@ def _persist_related_guests(connection, updates):
     return changes
 
 
+def validate_new_device_services(record, state):
+    """Check a new Device against its final type without changing older inventory."""
+    kind = record.get('type') or ''
+    details = record.get('typeDetails')
+    sources = (record, details) if isinstance(details, dict) else (record,)
+    if kind != 'Server - Physical' or _is_vm(record):
+        if any(source.get(key) for source in sources for key in ('hypervisorProduct', 'hypervisorVersion')):
+            raise ValueError('Only a physical Server can record a hosting product or version.')
+    if TYPE_GROUPS.get(kind.strip().lower()) == 'server':
+        return
+    services = SERVICES.keys() | LEGACY_SERVICES
+    services.update(entry['key'] for entry in state.get('serverFunctions') or []
+                    if isinstance(entry, dict) and isinstance(entry.get('key'), str))
+    for source in sources:
+        if any(value is True and (key in services or key.startswith(('serverService_', 'customServerFunction_')))
+               for key, value in source.items()):
+            raise ValueError('Only a Server can record Server Services.')
+
+
 def validate_device_catalogue_selections(record, previous, state):
     """Under the write lock, allow archived choices only on Devices that already recorded them."""
     details = record.get("typeDetails") if isinstance(record.get("typeDetails"), dict) else {}
@@ -280,6 +300,19 @@ def validate_device_catalogue_selections(record, previous, state):
 def validate_device_location(record, previous, state):
     """Keep an unchanged location and check new choices against the saved catalogue."""
     location = record.get("location")
+    if directly_mounted(record):
+        # A placement change cannot overwrite the independent value kept for release.
+        # Read the current rack under the same write lock as the new Device.
+        if previous:
+            if location != previous.get('location'):
+                raise ValueError('Location comes from the Rack. Reopen the Device to check its placement.')
+            return
+        rack = next((row for row in state['racks'] if row['id'] == record['rackId']), None)
+        if rack is not None:
+            if location not in (None, '', 'Unknown', rack_room(rack)):
+                raise ValueError('The Rack Location has changed. Check the Rack and try again.')
+            record['location'] = rack_room(rack)
+            return
     if location != previous.get("location") and location not in (None, ""):
         if not isinstance(location, str) or location not in shared_location_names(state):
             raise ValueError("The selected Location Area has changed. Reopen the Device editor and select an available location.")
@@ -550,6 +583,7 @@ def create_device_in_transaction(connection, account_id, record, *, address_revi
             connection, account_id, "Racks", edit=True):
         raise PermissionError("Racks edit permission required")
     validate_device_catalogue_selections(record, {}, candidate)
+    validate_new_device_services(record, candidate)
     validate_device_location(record, {}, candidate)
     if any(device.get("id") == record["id"] for device in candidate["devices"]):
         raise ValueError("Device identifier already exists")

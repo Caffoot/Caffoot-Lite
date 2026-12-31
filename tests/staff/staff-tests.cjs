@@ -30,7 +30,7 @@ async function checkStaff({page, context, address, python, tmp, browser, credent
     // Staff Add was measured in the approved reference register. Do not freeze
     // its flexible workspace width or impose a 44px action target on Staff.
     'staff-add':staffFixture('.staff-fields',{
-      '.staff-fields':{count:1,css:{rowGap:'17px',columnGap:'16px'}},
+      '.staff-fields':{count:1,css:{rowGap:'10px',columnGap:'14px'}},
       '.staff-fields .record-form-field':{count:8,css:{rowGap:'7px'}},
       '.staff-fields .record-form-field > label':{count:8,css:{fontSize:'11px',fontWeight:'750',lineHeight:'16px'}},
       ...Object.fromEntries(['#staff-form-first-name','#staff-form-surname','#staff-form-email',

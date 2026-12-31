@@ -24,7 +24,7 @@ Choose the procedure for your installation. For a Docker recovery, you need the 
 
 ## Version And Recovery Limits
 
-**Before changing a live installation**, check the [release record](../../../historical/release-notes/Release-Notes-v2.3.4.md), public image and upgrade evidence for your starting version. The stopped-volume upgrade and rollback rehearsal from v2.3.3 (schema 38) to v2.3.4 (schema 40) is still outstanding. Earlier results apply only to the versions tested.
+**Before changing a live installation**, check the [release record](../../../historical/release-notes/Release-Notes-v2.3.4.md), public image and upgrade evidence for your starting version. The stopped-volume upgrade and rollback rehearsal from v2.3.3 (schema 38) to v2.3.4 (schema 41) is still outstanding. Earlier results apply only to the versions tested.
 
 1. Record your exact image, settings and actual `/data` mapping. Keep them with the [complete stopped backup](#back-up-a-complete-installation).
 2. [Restore the complete backup](#restore-a-complete-installation) to separate empty storage with the original image. Check the restored installation before changing anything.
@@ -154,7 +154,7 @@ Restarting the same release does not itself sign you out. If you restore a backu
 1. Record the v2.3.3 image digest, actual `/data` mapping, stack settings, trusted HTTPS identity and organisation time zone. Retain the matching image and follow [Back Up A Complete Installation](#back-up-a-complete-installation).
 2. [Restore the complete stopped backup](#restore-a-complete-installation) into separate test storage. Confirm that the review stack cannot reach live storage or send live email. Check that the copy runs with the original image before changing it.
 3. Change only the image in the isolated stack to the verified v2.3.4 image. Retain the test mount, environment and HTTPS settings. Do not replace the stack with an empty-storage example.
-4. Check for schema 40 on v2.3.4 and schema 38 on v2.3.3. Use the matching image and complete stopped backup for rollback. Check database integrity, trusted HTTPS, sign-in and MFA. Your optional features should keep their settings and first-run onboarding should stay closed.
+4. After upgrading, sign in again. Keep all readers and writers on the same version. Never change the schema number to roll back. Check for schema 41 on v2.3.4 and schema 38 on v2.3.3. Use the matching image and complete stopped backup for rollback. Check database integrity, trusted HTTPS, sign-in and MFA. Your optional features should keep their settings and first-run onboarding should stay closed.
 5. Compare the test copy with your restored v2.3.3 records. Check representative active and historical inventory, Device interfaces, rack placements, permissions, tickets, conversations, attachments and [Audit Trail](Audit-Trail.md) entries. Include the [saved-view and duplication recovery checks](#check-the-restored-copy).
 6. Restart or recreate the test container with the same data mount. Check that your restored records are still there and note what you checked.
 7. If anything differs unexpectedly, stop and retain the test copy and logs privately. For rollback, restore the complete pre-upgrade snapshot into a clean target using the exact v2.3.3 image that wrote the snapshot and its saved settings. Do not run the earlier image against data written by v2.3.4.

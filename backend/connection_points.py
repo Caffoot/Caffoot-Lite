@@ -4,7 +4,7 @@ from uuid import uuid4
 
 from .inventory import read_shared_location_names
 from .device_types import POWER_INPUT_TYPES
-from .port_inventory import quantities, quantity, endpoint, display_number, effective_port
+from .port_inventory import quantities, quantity, endpoint, display_number, effective_port, original_model, size
 
 NETWORK = {'Switch', 'Layer 3 Switch', 'Router', 'Firewall'}
 INFRASTRUCTURE = NETWORK | {'Server - Physical', 'NAS', 'Access Point', 'Wireless LAN Controller'}
@@ -112,6 +112,40 @@ def connector(record, active, accessory, kind, number, interface, label):
     return str(ordinal), ''
 
 
+def management_socket(connection, record, active):
+    """A dedicated Ethernet jack must be additional to the known forwarding ports."""
+    if connection.execute('SELECT max(version) FROM schema_migrations').fetchone()[0] != 41:
+        raise ValueError('Upgrade the database before recording a management connection.')
+    settings = {key: json.loads(value) for key, value in connection.execute(
+        "SELECT key,value_json FROM inventory_settings WHERE key IN ('hardwareCatalogue','hardwareSeedPreferences')")}
+    row, _, identity_key = original_model(record, settings)
+    total = quantities(record)['network']
+    if (record.get('isVirtual') or not row or not row.get('managementSocket') or not total
+            or quantity(row['f'].get('portCount')) != total or sum(bank[0] for bank in row['g']) != total
+            or active.get('portGroups')):
+        raise ValueError(REVIEW)
+    # A plain allocation created on Save does not assign a physical role.
+    # Never split an existing mapping, retire a connector or adopt a local alias.
+    inventory = active.get('portInventory')
+    if inventory:
+        space, baseline = inventory['network'], inventory['baseline']
+        if (size(space) != total or space['retired'] or space['overrides']
+                or inventory['groups'] or inventory['bindings'] or baseline['mode'] == 'copper'
+                or baseline.get('identity', list(identity_key)) != list(identity_key)):
+            raise ValueError(REVIEW)
+    for key, pref in settings.get('hardwareSeedPreferences', {}).items():
+        label = str(pref.get('label', '')).strip().casefold()
+        if not label or pref.get('hidden'):
+            continue
+        if key.startswith('maker:') and label == row['m'].casefold():
+            raise ValueError(REVIEW)
+        if key.startswith('model:') and label == row['v'].casefold():
+            origin = json.loads(key[6:])
+            if origin[:2] == list(identity_key[:2]):
+                raise ValueError(REVIEW)
+    return 'management', ''
+
+
 def resolve_point(connection, spec):
     if sum(key in spec for key in ('device','accessory','location')) != 1:
         raise ValueError('Choose one connection endpoint.')
@@ -119,6 +153,9 @@ def resolve_point(connection, spec):
         if key in spec:
             text(spec[key])
     kind = text(spec.get('kind'))
+    if 'socket' in spec and (set(spec) != {'kind', 'device', 'socket'}
+                             or spec['socket'] != 'management' or spec['kind'] != 'network'):
+        raise ValueError(REVIEW)
     if 'number' in spec and type(spec['number']) is not int:
         raise ValueError('Choose a numbered connector.')
     if spec.get('location'):
@@ -127,7 +164,11 @@ def resolve_point(connection, spec):
     if bool(device) == bool(accessory):
         raise ValueError('Choose one piece of equipment.')
     record, active = equipment(connection, device, accessory)
-    slot, label = connector(record, active, accessory, kind, spec.get('number'), spec.get('interface'), spec.get('label'))
+    if 'socket' in spec:
+        slot, label = management_socket(connection, record, active)
+    else:
+        slot, label = connector(record, active, accessory, kind, spec.get('number'),
+                                spec.get('interface'), spec.get('label'))
     row = connection.execute("""SELECT id FROM connection_points WHERE device IS ? AND accessory IS ?
                                 AND kind=? AND slot=?""", (device, accessory, kind, slot)).fetchone()
     if row:
@@ -144,7 +185,9 @@ def point_details(row, active):
     if location:
         return dict(spec, location=location, label=label)
     spec.update({'device': device} if device else {'accessory': accessory})
-    if slot.startswith('interface:'):
+    if slot == 'management' and device and kind == 'network':
+        spec['socket'] = slot
+    elif slot.startswith('interface:'):
         spec['interface'] = slot[10:]
     elif slot.startswith('label:'):
         spec['label'] = label
@@ -174,6 +217,13 @@ def check_equipment(connection, previous, record, *, accessory=False, original=N
     active = equipment(connection, None if accessory else key, key)[1]
     for row in points:
         spec = point_details(row, active)
+        if spec.get('socket') == 'management':
+            # An existing cable remains reviewable if a catalogue entry is later
+            # hidden. A different chassis or count needs an explicit disconnect.
+            if (any(record.get(field) != previous.get(field) for field in ('manufacturer', 'model'))
+                    or quantities(record)['network'] != quantities(previous)['network']):
+                raise ValueError(REVIEW)
+            continue
         if row[5] == 'unknown':
             if row[4] == 'powerInput' and quantities(record).get('powerInput'):
                 raise ValueError('Disconnect the unnumbered feed before assigning numbered inputs.')

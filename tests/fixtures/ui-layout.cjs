@@ -453,10 +453,19 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
   }
   if (validRegions) {
     const originalTop=body.scrollTop, originalLeft=body.scrollLeft;
+    const checklistPositions=new Map();
     const fixedBefore=fixedControls.map(button=>bounds(rect(button)));
     const settle=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
     try {
       for (const field of scrollChecks) {
+        // A Device checklist scrolls independently. Exercise that scroll as well
+        // as the body, then apply the same full reachability and fixed-bar checks.
+        const list=field.closest('.device-review-checklist');
+        if(list&&body.contains(list)&&['auto','scroll'].includes(getComputedStyle(list).overflowY)){
+          if(!checklistPositions.has(list))checklistPositions.set(list,list.scrollTop);
+          const item=rect(field),view=clientBox(list);
+          list.scrollTop+=(item.top+item.bottom-view.top-view.bottom)/2;
+        }
         const r=rect(field),port=clientBox(body);
         body.scrollTo({top:body.scrollTop+(r.top+r.bottom-port.top-port.bottom)/2,
           left:originalLeft,behavior:'instant'});
@@ -470,6 +479,7 @@ async function inspect({root, rules, cap, gutter, required, source, id, role, wi
             'scrollable '+family+' field fully reachable with unchanged reachable '+(validHeader?'header and footer':'footer'));
       }
     } finally {
+      for(const [list,top] of checklistPositions)list.scrollTop=top;
       body.scrollTo({top:originalTop,left:originalLeft,behavior:'instant'});
       await settle();
     }
@@ -751,7 +761,7 @@ function contrastRatio(first,second){
 module.exports.contrastRatio=contrastRatio;
 
 // Measure representative affected controls through real hover and keyboard states.
-async function checkControlAppearance(page, controls, name) {
+async function checkControlAppearance(page, controls, name, nextControl) {
   const original=page.viewportSize(),preference=await page.evaluate(()=>caffootThemePreference());
   try {
     for(const width of [1440,390,320])for(const theme of ['light','dark']){
@@ -767,7 +777,16 @@ async function checkControlAppearance(page, controls, name) {
           await control.evaluate(element=>{if(element===document.activeElement)element.blur();});
           if(state==='hover')await control.hover();
           if(state==='keyboard'){
-            await control.focus();await page.keyboard.press('Shift+Tab');await page.keyboard.press('Tab');
+            await control.focus();
+            if(nextControl){
+              // At the first button in a native dialog, reverse Tab can leave the page.
+              // Exercise both keys between known neighbours and verify both focus rings.
+              await page.keyboard.press('Tab');
+              assert.ok(await nextControl.evaluate(element=>element===document.activeElement&&element.matches(':focus-visible')),context+' next keyboard focus');
+              await page.keyboard.press('Shift+Tab');
+            }else{
+              await page.keyboard.press('Shift+Tab');await page.keyboard.press('Tab');
+            }
             assert.ok(await control.evaluate(element=>element===document.activeElement&&element.matches(':focus-visible')),context+' actual keyboard focus');
           }
           await settleAppearance(page);

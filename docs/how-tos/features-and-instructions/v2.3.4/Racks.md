@@ -32,7 +32,7 @@ An administrator enables **Network Racks** through [Optional Features](Optional-
 
 Read-only users can inspect elevations without movement controls. Occupied items and empty units retain their display, while drag, placement and edit controls are unavailable.
 
-If Devices access is unavailable, Device-derived occupants, counts and names may be absent from the Rack view; an apparently empty position is not proof that it is free. Server validation still checks retained records. Do not create replacement Devices or accessories to explain hidden information.
+If you see **Without Devices access, availability is provisional**, the figures and suggested positions use only the records you can see. An apparently free position on either face or side rail may be occupied. The server checks all saved placements when you save. If it declines the change, check the position with someone who can see Devices before trying again.
 
 Network Racks can be used without IPAM, or independently for enclosure/accessory records without Devices. A Rack permission cannot override a disabled feature. See [Roles, Section Permissions And MFA](Roles-Section-Permissions-and-MFA.md).
 
@@ -47,7 +47,7 @@ Network Racks can be used without IPAM, or independently for enclosure/accessory
 
 If the entire rack fits on your screen, you can see it without scrolling inside the drawing. For taller racks or smaller screens, scroll within the drawing to reach all rack positions, then scroll the page to reach the other controls. All positions keep the same scale.
 
-Focus the elevation and use the keyboard to reach lower units, including **U1**. Scroll cues reflect the actual rendered overflow and update after resizing.
+Focus the elevation and use the keyboard to reach lower units, including **U1**. Scroll indicators show when more of the rack is outside the visible area and update when you resize the window.
 
 During a drag, keep the pointer near the visible top or bottom edge to scroll the elevation. If the page is partly scrolled, use the part of the elevation visible on screen. Re-rendering keeps the elevation's scroll position within its current limits. Existing placement validation still rejects collisions and out-of-range positions; an expanded view does not create more rack capacity or change saved placements.
 
@@ -77,7 +77,7 @@ Choose **Rear**. Check the rack name and face before reading the positions.
 
 ## Choose How The Device Is Installed
 
-- **Rack Mounted** gives a Device its own rack position. A new NAS starts at **Unknown** in **Add Device** unless you deliberately select a placement or start from a rack position. Choose **Rack Mounted** when it reflects the actual installation, then check the enclosure, face and free rack units before recording a position.
+- **Rack Mounted** gives a Device its own rack position. A new NAS starts at **Unknown** unless you start from a rack position, choose a placement or select a [model with one verified placement](Devices.md#check-model-specifications-offline). A known **U Height** describes the equipment. Check the actual rack, **Face** and **Start U** before saving. Choose **Rack Mounted** when it reflects the actual installation, then check the enclosure, face and free rack units before recording a position.
 - **Free Standing** is the current label for the old **Desktop** placement. **On A Desk** and **Under A Desk** are separate choices. None of these gives a Device a rack position or a shelf association.
 - **On A Shelf** works for equipment on a standalone shelf or an existing rack shelf. A Device linked to a rack shelf takes its displayed rack, face and U position from the shelf. It does not take up a separate position on the rack diagram.
 
@@ -102,7 +102,9 @@ In a different installation, imagine a 12U *Training Rack*, 600 mm wide and 600 
 5. Enter **Width (mm)** and **Depth (mm)** as positive whole millimetres from 1 to 10,000. Do not enter decimal dimensions or a description in these fields.
 6. Select **Save Rack**, reopen the rack and check the empty elevation and specifications. **Cancel** abandons the unsaved form. When entries prevent saving, the form keeps your draft, identifies each affected field or related placement group and focuses the first invalid visible control.
 
-Creating a Rack from within a Device draft saves that enclosure independently. Returning to or cancelling the Device form does not undo the saved Rack. The Rack’s **Location** uses the shared list. Saving the Rack also records a new name entered in its form; cancelling the Rack form does not. A Rack can suggest a Location Area for a new Device, but moving an existing Device between racks does not overwrite its saved Location Area automatically.
+Creating a Rack from a Device draft saves that enclosure independently. Cancelling the Device form leaves the saved Rack in place. The Rack’s **Location** uses the shared list. Saving the Rack also records a new name entered in its form. Cancelling the Rack form leaves the list unchanged.
+
+Equipment mounted directly in the rack shows its current **Location** as read-only. If the rack moves, edit its **Location** here and save. With access to both sections, use the [Location filter in Device Inventory](Devices.md#shared-locations) to check the new room. In Devices, the room count includes virtual machines on eligible mounted hosts. A virtual machine takes no rack space. A blank rack room appears as **Unknown**. Moving equipment between racks changes the room it shows. The earlier independent value and historical events are preserved. A shelf association still allows independent Location selection.
 
 ![Add Network Rack with its configuration fields visible.](screenshots/add-network-rack.png)
 
@@ -115,7 +117,7 @@ Creating a Rack from within a Device draft saves that enclosure independently. R
 3. Set **Placement Type → Device** and choose the existing **Device**. New placement lists eligible unmounted Devices or Devices already in this rack; a Device mounted in another rack is not offered as a second copy.
 4. Check **Rack Face**, **Start U** and **Height (U)**. For a Device, height is taken from the saved record and is read-only in this placement form. Change an incorrect recorded height using its authorised Device workflow first.
 5. Choose a free start span. Options are recalculated for the Device height and face. If none fits, the form reports **No available positions for this device on the selected face. Choose another face or device.** Do not reduce the recorded height merely to force a fit.
-6. Select **Place Equipment**. Reopen Rack View and Device Details → Location to check the recorded face/U span. The Rack operation preserves the Device's existing Location Area.
+6. Select **Place Equipment**. Reopen Rack View and Device Details → Location to check the recorded face/U span. Check that **Location** follows the rack. An independent room recorded before mounting stays on file.
 
 For example, a 1U *training-switch-01* at Front U10 occupies U10 alone. A 2U *training-host-01* at Front U7 occupies U7–U8. A horizontal patch panel cannot overlap those units on Front; Rear positions are recorded independently. **Cancel** leaves the saved Device and rack unchanged.
 
@@ -153,7 +155,7 @@ When **Review Connections** appears, compare **Current Rack** and **Destination 
 
 ### Remove A Device From Its Position
 
-Check the Device name first. The ordinary **Remove from rack** action clears the placement immediately when permitted. The Device keeps its Location Area, address and custody. You still need to move the physical equipment separately.
+Check the Device name first. The ordinary **Remove from rack** action clears the placement immediately when permitted. The independent Location becomes available again. Check it after removal. Address and custody stay unchanged. You still need to move the physical equipment separately.
 
 After removal, the recorded placement depends on the Device:
 
@@ -174,11 +176,13 @@ If a submitted placement cannot be confirmed, check the saved Device or its hist
 
 1. Select a free U position on the intended face. In **Place Device / Horizontal Accessory at U…**, set **Placement Type → Horizontal Accessory**.
 2. Choose **Horizontal Accessory Type**: Blanking plate, Patch panel, Brush panel, Cable manager, Rack shelf, Horizontal rack PDU, Ventilation panel, Fan tray or Environmental sensor (rack-mounted).
-3. Enter an **Accessory Name** where useful, for example *Training Patch Panel*. Check **Rack Face**, **Start U** and **Height (U)**. Horizontal accessories support 1–12U, constrained by the actual rack height/free space.
-4. For a Patch panel choose **Patch Panel Ports**: 12, 24 or 48. This is a recorded port count; it does not create cable connections or live port monitoring.
+3. Enter an **Accessory Name** where useful, for example *Training Patch Panel*. Check **Rack Face**, **Start U** and **Height (U)**. For a new height, enter a whole number from 1 to 12 U that fits the available space.
+4. For a new patch panel, choose 12, 24 or 48 under **Patch Panel Ports**. Record its cable connections separately.
 5. Select **Place Equipment**, then reopen the elevation and equipment list. Cancel saves nothing. A rejection for a collision or invalid height or port count leaves the previous inventory unchanged. If the connection drops before you get a result, check the saved record or its history before trying again.
 6. Open an existing accessory to use **Edit Horizontal Accessory Placement**. Review its type, Name, Face, Start U, Height and any port count, then **Save Changes**. Use **Cancel**, the header close button or Escape to leave the editor. For changed fields, **Keep Editing** retains the draft; **Discard Changes** leaves the saved placement unchanged.
 7. Dragging a supported horizontal accessory to a valid new position saves immediately on drop, subject to the same collision checks. Devices resting on a shelf derive its current position; they do not acquire separate U slots when the shelf moves.
+
+An older accessory can have a different saved height or port count. To rename it, leave those values as shown. For example, a 16-port panel keeps all 16 ports. If you change the count, choose 12, 24 or 48. Check the [cable schedule](#prepare-a-cable-schedule) first. You cannot remove a port that still has a connection. After saving a new value, the previous exception is no longer available.
 
 ![Place Device / Horizontal Accessory with a horizontal accessory selected.](screenshots/place-horizontal-accessory.png)
 
@@ -223,7 +227,7 @@ If the PDU already has a Device record, use that record. Choose **Add Vertical A
 
 If the position is rejected, check the current rack and Device records before trying again. If the Device is no longer eligible, reopen the placement review.
 
-To remove the placement, choose **Unmount Device** and review the confirmation. Confirming sets the placement to **Unknown** and clears the rail position. You keep the Device, its orientation and its Location Area.
+To remove the placement, choose **Unmount Device** and review the confirmation. Confirming sets the placement to **Unknown** and clears the rail position. You keep the Device, its orientation and its independent Location.
 
 ## Record A Device On A Rack Shelf
 
@@ -294,7 +298,7 @@ Check any [documented connections](Devices.md#connect-a-device) first. Resolve l
 
 ## Download A Rack PDF
 
-You need Racks Read. The file reflects the saved data visible to your account. It can include equipment names, rooms and positions. Keep the file and any paper copies secure.
+You need Racks Read. The file reflects the saved data visible to your account. It can include equipment names, rooms and positions. If you cannot see Devices, both elevations mark availability as provisional. Keep the file and any paper copies secure.
 
 1. Open **IT → Network Racks → Rack Inventory**. Select the rack. Check its name and location.
 2. Choose **Download PDF** beside **Viewing Rack** or in **Rack Capacity & Details**. The browser downloads the file directly.
@@ -320,10 +324,10 @@ Edit the patch panel to record up to two cables per numbered port. Edit a horizo
 | Many free U but no valid start | Need consecutive space on the chosen face, for the entire height; check hidden occupants and horizontal accessories |
 | Cannot drag or place | Racks Read allows inspection; Racks Edit permits placement. Device actions also require the enabled Devices feature |
 | Device editor cannot move equipment | Devices Edit alone is insufficient; Racks Edit and enabled Network Racks are also required |
-| Move rejected while a colleague edits | Finish/cancel or wait for expiry of the Device reservation, then refresh and reopen; do not force a stale move |
+| Move rejected while a colleague edits | Finish/cancel or wait for expiry of the Device reservation, then refresh and reopen; do not force a move based on earlier equipment details |
 | Shelf missing or removal blocked | Real shelf in the selected rack, both Edit grants, explicit choice for every Device, current preview/revisions and no active affected Device edit, including your other window |
 | Rack cannot shrink or delete | Check Devices, shelves and accessories on both faces and 0U rails, including hidden relationships |
-| Device Location Area differs from rack room | Existing moves preserve descriptive Device location. Correct it separately with authorised Device editing |
+| Mounted Device shows the wrong room | Check the rack assignment first. With Racks Edit, correct the room on the rack. If the Device is on a shelf, check its independent Location instead. |
 | Feature switched off | Saved racks, accessories, Device placement and Location Area are retained. Re-enable deliberately; do not recreate hidden inventory |
 | Save succeeded but view did not refresh | Reload and inspect the saved record before repeating the action |
 

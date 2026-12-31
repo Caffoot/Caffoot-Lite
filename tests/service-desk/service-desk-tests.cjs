@@ -469,8 +469,10 @@ async function checkAssetIdentification({page,context,address,browser,errors}){
     await page.evaluate(()=>switchTab('service-desk'));
     await page.locator('[data-ticket-rows] [data-ticket-open="'+ticket.id+'"]').first().click();
     const equipment=page.locator('[data-ticket-equipment]');
-    const panel=page.locator('.device-review-panel').filter({has:page.getByRole('heading',{name:'Equipment & Requester'})});
+    const panel=page.locator('.device-review-panel').filter({has:page.getByRole('heading',{name:'Equipment',exact:true})});
     await panel.waitFor();
+    assert.equal(await page.locator('.service-desk-dialog dt:text-is("Created By")').count(),1);
+    assert.equal(await page.locator('.service-desk-dialog dt:text-is("Requester")').count(),0);
     assert.ok(await equipment.isHidden());
     assert.match(await panel.innerText(),/Equipment Type\s+Keyboard/);
     await page.locator('[data-ticket-tab="Updates"]').click();
@@ -486,6 +488,8 @@ async function checkAssetIdentification({page,context,address,browser,errors}){
     });
     await page.locator('[data-ticket-rows] [data-ticket-open="'+ticket.id+'"]').first().click();
     await panel.waitFor();
+    assert.equal(await page.locator('.service-desk-dialog dt:text-is("Created By")').count(),1);
+    assert.equal(await page.locator('.service-desk-dialog dt:text-is("Requester")').count(),0);
     assert.ok(await equipment.isHidden());
     assert.match(await panel.innerText(),/Equipment Type\s+Not Recorded/);
     await page.locator('[data-ticket-tab="Updates"]').click();

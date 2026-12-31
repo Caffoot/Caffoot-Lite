@@ -727,7 +727,7 @@ html.dark #account-mfa-removal-form .btn-primary{background:var(--orange,#ed8532
 #virtual-drive-editor {margin-top:20px}
 #virtual-drive-editor .device-review-field > span {font-size:12px;font-weight:750;color:#34526c}
 html.dark #virtual-drive-editor .device-review-field > span {color:var(--muted)}
-fieldset.form-section-card {
+fieldset.form-section-card, .device-quantity-group[open] {
     min-width:0;
     margin:14px 0;
     padding:14px;
@@ -958,6 +958,42 @@ form.aligned-record-form .record-form-field > label {
     .device-editor-dialog .device-physical-port-fields {grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 
+/* The title icon stays separate from the equipment, including on narrow screens. */
+#modal-container #modal-content .device-editor-dialog > .device-review-head > .device-review-headline {
+    padding:8px 20px;align-items:center;min-height:58px
+}
+.device-editor-dialog > .device-review-head h2 {display:flex;align-items:center;gap:12px;margin:0}
+.device-editor-dialog > .device-review-head h2 .device-line-icon {
+    background:#223b53;color:#ffb77d;padding:8px;border-radius:9px;width:38px;height:38px
+}
+.device-editor-dialog .device-network-pair {align-items:start;row-gap:8px}
+.device-editor-dialog .device-network-pair:not(:first-child) {margin-top:16px}
+@media(max-width:700px) {
+    .device-editor-dialog .device-network-pair:not(:first-child) {margin-top:12px}
+}
+.device-network-pair h3 {grid-column:1/-1;display:flex;align-items:center;gap:9px;font-weight:700}
+.device-card-option summary,.device-quantity-group summary {cursor:pointer;font-weight:700;overflow-wrap:anywhere}
+.device-network-pair details.device-card-option {display:block}
+.device-network-pair .device-review-field > :is(summary,label) {font-size:12px;line-height:18px;margin:0}
+.device-port-guidance {margin-top:8px}
+.device-port-guidance .device-review-quiet:not([hidden]) {display:inline;margin-right:5px}
+.equipment-preview:has([data-art-port]) [role=status] {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.device-editor-dialog .device-input-feeds .connection-actions {justify-content:flex-end}
+.device-card-option[open] > .device-review-field {margin-top:6px}
+.device-quantity-group:not([open]),.device-mapped-group {margin-block:10px;padding-block:8px;border-top:1px solid var(--line)}
+.device-quantity-group[open] summary {margin-bottom:12px}
+.device-editor-dialog .device-input-feeds {margin-top:8px;padding:0;border:0}
+.device-editor-dialog .device-review-form-grid > .device-input-feeds {grid-column:1/-1;margin-top:0}
+.device-editor-dialog .device-input-feeds .connection-actions {margin:0}
+@media(min-width:1310px) {
+    .device-editor-dialog .device-physical-port-fields:has(#device-detail-management) {
+        grid-template-columns:1fr .85fr 1.3fr 1.1fr .8fr 1fr;gap:10px
+    }
+    .device-editor-dialog .device-physical-port-fields:not(:has(#device-detail-management)):has(#device-detail-poe-support) {
+        grid-template-columns:repeat(5,minmax(0,1fr));gap:10px
+    }
+}
+
 /* Leave room between software controls and their guidance. */
 #software-platform > .device-review-form-grid + p,
 :is(#manage-installed-software-button,#manage-server-services-button):not(.hidden) + div .device-review-quiet{margin-top:8px}
@@ -1042,12 +1078,11 @@ html.dark .equipment-face.compact {background:#ccd7e2}
     .equipment-face.compact {height:59px;width:84px;margin-top:6px}
     .equipment-preview:has(.compact)::after {left:125px;margin-top:-29px}
 }
-.device-model-strip,.device-model-specifications {min-width:0;overflow-wrap:anywhere;grid-column:1/-1}
+.device-model-specifications {min-width:0;overflow-wrap:anywhere;grid-column:1/-1}
 .device-model-specifications {padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
 .device-model-specifications summary {cursor:pointer;font-weight:700}
 .device-model-specifications :is(p,a,button) {margin:6px 6px 0 0;font-size:14px}
 .device-model-specifications a {display:inline-block;text-decoration:underline}
-.device-model-strip>strong {display:block;margin-bottom:6px}
 .device-review-inline-pick>.device-review-field:has(#device-software-category) {margin-bottom:12px}
 @media(min-width:1081px) {
     .device-editor-dialog .device-editor-identity-fields:has(#dev-category) {grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -1247,3 +1282,97 @@ html.dark .overall>svg>polyline {stroke:var(--night-route)}
 .topology-table td,.topology-table th {text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:10px}
 .topology-table th {background:var(--canvas)}
 .topology :focus-visible {outline:3px solid var(--theme-text);outline-offset:2px}
+
+:root :is(#stock-panel,#staff-record-form) form .card-padded,:root #staff-record-form .card-padded{padding:16px;box-shadow:none}
+:root :is(#stock-panel form,#staff-record-form,.supplier-form-section) .card-head{padding-bottom:8px;margin-bottom:10px}
+:root :is(#stock-panel form,#staff-record-form) .divider{margin:10px 0}
+:root :is(#stock-panel form,#staff-record-form) .formhint{font-size:12px;line-height:1.45;margin-block:6px}
+:root #stock-panel .stock-card-stack{gap:12px}
+:root :is(#stock-panel,#staff-record-form) .staff-fields{gap:10px 14px}
+:root #stock-panel form input[type=number]{max-width:158px}
+:root #stock-panel .stock-form-actions,:root #staff-record-form .staff-actions{padding-top:10px;margin-top:10px}
+:root #stock-panel .stock-check{margin:0;min-height:42px}
+:root #stock-panel .stock-check input,:root [data-supplier-form] input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:#1d4ed8}
+:is(#stock-panel, #staff-record-form, [data-supplier-form]) button.btn{min-height:42px}
+:root #staff-record-form .staff-role-note,:root #staff-record-form .staff-mfa-hint{padding:10px 12px;margin-block:8px}
+:root #staff-record-form .staff-role-note p,:root #staff-record-form .staff-mfa-hint p{margin:4px 0;font-size:13px;line-height:1.45}
+:root [data-supplier-form] .staff-fields{gap:12px 16px}
+:root [data-supplier-form] textarea{min-height:68px}
+:root [data-supplier-form] fieldset label:has(input[type=checkbox]){min-height:42px}
+:root #lifecycle-settings-form .settings-grid {grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),260px));gap:14px}
+:root #lifecycle-settings-form .lifecycle-lifespans {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(296px,100%),1fr));gap:6px 24px}
+:root #lifecycle-settings-form .lifecycle-lifespan-row{display:flex;align-items:center;justify-content:space-between;flex-direction:row;gap:10px;padding:5px 0;border-bottom:1px solid var(--editor-line)}
+:root #lifecycle-settings-form .lifecycle-lifespan-row input{max-width:108px;min-width:0}
+:root #smtp-settings-form input[name=port]{max-width:145px}
+:root #smtp-settings-form .setting-field:has(input[name=port]){align-items:start}
+:root #smtp-settings-form .settings-grid:has(input[name=port]){grid-template-columns:minmax(125px,.5fr) 1fr}
+@media(min-width:1100px){
+:root #stock-panel #stock-receipt-form .staff-fields:has(#stock-quantity){grid-template-columns:minmax(115px,.64fr) minmax(154px,.86fr) minmax(180px,1.3fr)}
+:root #stock-panel #stock-receipt-form .record-form-field:has(#stock-notes){grid-column:1/-1}
+:root #stock-panel #stock-notes{min-height:42px;height:47px}
+:root #stock-panel #stock-association-new .staff-fields{grid-template-columns:minmax(0,1.5fr) minmax(120px,.65fr) minmax(0,1fr)}
+:root #stock-panel #stock-receipt-form .stock-check{display:inline-flex;margin-right:16px}
+}
+@media(max-width:700px){
+:root #smtp-settings-form .settings-grid:has(input[name=port]){grid-template-columns:1fr}
+}
+:root #stock-panel #stock-receipt-form .staff-side-stack{position:static;gap:12px}
+:root #stock-panel #stock-receipt-form .card .stock-check{display:flex;font-size:13px;line-height:1.35;margin:0}
+:root #stock-panel #stock-receipt-form .info-row{padding:8px 0;min-height:36px}
+:root #stock-panel #stock-receipt-form .info-row b {font-size:16px}
+:root #stock-panel #stock-receipt-form .staff-side-stack .card-head{margin-bottom:6px}
+:root #stock-panel #stock-receipt-form .staff-side-stack .card-head p{margin-bottom:0}
+:root #stock-panel #stock-receipt-form .card-head h3{font-size:15px}
+:root #stock-panel #stock-receipt-form :is(label,.btn){font-size:13px}
+:root #stock-panel #stock-receipt-form .staff-side-stack .record-form-field{display:flex;align-items:center;flex-direction:row;justify-content:space-between;gap:12px;flex-wrap:wrap}
+:root #stock-panel #stock-receipt-form #stock-ready-quantity{width:100px}
+:root #stock-panel #stock-receipt-form .staff-main-grid{margin-bottom:0}
+:root #stock-panel #stock-receipt-form .stock-card-stack{align-content:start}
+:root #stock-panel #stock-receipt-form .stock-card-stack > p:empty{display:none}
+:root #stock-panel #stock-receipt-form .stock-form-actions{margin-top:0}
+/* Match the existing password label spacing. Keep the shared keyboard outlines. */
+:root #main-content .security-actions label.field>span:first-child{
+ display:block;margin-bottom:7px;font-size:12.5px;font-weight:700;color:var(--muted)
+}
+:root #main-content .personal-field,
+:root #main-content .rack-detail-controls label,
+:root #main-content .lifecycle-filters label:not(.lifecycle-retired){gap:7px}
+:root #device-editor-form .device-network-pair .spec-option[open]>.device-review-field{
+ display:inline-grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:7px
+}
+:root #modal-content #equipment-assignment-form .assignment-field .input{
+ min-height:42px;font:500 14px/20px Inter,sans-serif;border-color:var(--theme-control-border);border-radius:9px
+}
+html:root:not(.dark) #app #ipam-select-network:enabled:not(:hover,[aria-invalid=true]){
+ border-color:var(--theme-control-border)
+}
+/* The existing QR surface stays white in both themes. Use the sign-in fallback text colour. */
+html:root.dark #my-account-mfa-setup-qr{color:#38526b}
+
+/* Optional hardware stays in the editor so expanding it keeps the draft intact. */
+:root #device-editor-form .device-network-pair.inapplicable-adapter:has(.spec-option),
+#device-editor-form :is(.empty-hardware,.inapplicable-adapter,.has-bank-summary),
+#device-editor-form [data-interface-card] [hidden],
+#device-editor-form [data-interface-card][hidden],
+#device-editor-form .empty-catalogue > p,
+#device-editor-form .empty-catalogue #device-form-installed-software-fields > p:not(.empty-software-note),
+#device-editor-form .empty-catalogue [data-review-picker="software"] > :is(.device-review-field,.device-review-inline-count,.device-review-checklist,p),
+#device-editor-form .empty-catalogue .device-review-inline-tools .device-review-field {display:none!important}
+#device-editor-form .empty-catalogue .device-review-inline-tools {display:flex;justify-content:flex-start}
+#device-editor-form [data-interface-card]:has(.named-interfaces:not([open],[hidden])) {padding-block:5px}
+#device-editor-form .named-interfaces summary:focus-visible,.management-jack:focus-visible {outline:2px solid currentColor;outline-offset:2px}
+#device-editor-form .device-supply-choice select {width:100%;min-width:0}
+#device-editor-form p.device-port-banks {padding:10px 12px;margin:8px 0;font-size:14px;font-weight:600;line-height:1.5;color:var(--editor-ink);background:var(--editor-light);border-left:3px solid var(--editor-edge);border-radius:2px 6px 6px 2px;white-space:pre-wrap}
+:root #device-editor-form .device-numbered-ports > p.device-port-banks {flex:0 0 100%;min-width:0;margin:0;color:var(--editor-ink)}
+.manufacturer-evidence a {margin:4px 14px 2px 0}
+
+#device-editor-form .management-socket:not([hidden]) {display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:4px 0 14px}
+.management-socket p {margin:0;overflow-wrap:anywhere}
+.management-jack svg {flex:none}
+.equipment-face .management-front .management-jack {pointer-events:auto;display:flex;align-items:center;justify-content:center;font:600 14px/1.25 Inter,system-ui,sans-serif;color:#f5f8ff;background:#14202b;border:2px solid #88aabc;border-radius:7px;width:190px;height:55px;margin:9px 6px;padding:3px 6px;gap:6px;text-align:left;white-space:normal}
+.equipment-face .management-front .management-jack svg {width:26px;height:22px}
+.management-front .management-jack:is(:focus,:hover) {outline:3px solid #ffb155}
+.management-front .management-jack[data-busy=true] {border-color:#55dcc2}
+.management-front span.management-jack {pointer-events:none;cursor:default}
+
+#device-editor-form .empty-catalogue .empty-software-note {display:block;margin:8px 0 12px}

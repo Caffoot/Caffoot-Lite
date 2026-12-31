@@ -1,6 +1,8 @@
 """Check ticket conversations, audience changes and the retained service history."""
 import base64
 import http.client
+from io import BytesIO
+import zipfile
 import json
 import sqlite3
 import tempfile
@@ -39,6 +41,52 @@ from backend.sessions import _digest, login_session
 from backend.staff_directory import save_department, save_staff_member, read_staff_member
 from uuid import uuid4
 from enabled_inventory import enable_inventory_features
+
+
+def office_example(extension, strict=False, *, relationship=None, namespace=None,
+                   mode='Internal', declaration='', extra=None):
+    """Build small independent Word and Excel examples without an Office dependency."""
+    base = 'http://purl.oclc.org/ooxml' if strict else 'http://schemas.openxmlformats.org'
+    year = '' if strict else '/2006'
+    relations = f'{base}/officeDocument{year}/relationships'
+    package = 'http://schemas.openxmlformats.org/package/2006'
+    mime = 'application/vnd.openxmlformats-officedocument'
+    parts = {}
+    if extension == 'docx':
+        part, kind = 'word/document.xml', 'wordprocessingml.document'
+        namespace = namespace or f'{base}/wordprocessingml{year}/main'
+        document = (f'<w:document xmlns:w="{namespace}"><w:body><w:p><w:r><w:t>Training</w:t>'
+                    '</w:r></w:p></w:body></w:document>')
+        sheet = ''
+    else:
+        part, kind = 'xl/workbook.xml', 'spreadsheetml.sheet'
+        namespace = namespace or f'{base}/spreadsheetml{year}/main'
+        document = (f'<workbook xmlns="{namespace}" xmlns:r="{relations}"><sheets>'
+                    '<sheet name="Training" sheetId="1" r:id="rId1"/></sheets></workbook>')
+        sheet = (f'<Override PartName="/xl/worksheets/sheet1.xml" '
+                 f'ContentType="{mime}.spreadsheetml.worksheet+xml"/>')
+        parts['xl/worksheets/sheet1.xml'] = f'<worksheet xmlns="{namespace}"><sheetData/></worksheet>'
+        parts['xl/_rels/workbook.xml.rels'] = (
+            f'<Relationships xmlns="{package}/relationships"><Relationship Id="rId1" '
+            f'Type="{relations}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>')
+    parts[part] = declaration + document
+    parts['[Content_Types].xml'] = (
+        f'<Types xmlns="{package}/content-types"><Default Extension="xml" ContentType="application/xml"/>'
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        f'<Override PartName="/{part}" ContentType="{mime}.{kind}.main+xml"/>{sheet}</Types>')
+    relationship = relationship or relations + '/officeDocument'
+    parts['_rels/.rels'] = (
+        f'<Relationships xmlns="{package}/relationships"><Relationship Id="rId1" '
+        f'Type="{relationship}" TargetMode="{mode}" Target="{part}"/></Relationships>')
+    buffer = BytesIO()
+    with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as archive:
+        for name, data in {**parts, **(extra or {})}.items():
+            archive.writestr(name, data)
+    return buffer.getvalue()
+
+
+def upload(filename, contents):
+    return dict(filename=filename, contents=base64.b64encode(contents).decode())
 
 
 class ServiceDeskTests(unittest.TestCase):
@@ -207,6 +255,95 @@ class ServiceDeskTests(unittest.TestCase):
         with self.assertRaises(LookupError):
             read_ticket_attachment(self.database, self.employee, 'personal', ticket, identity)
         self.assertIn('diagnostic.txt', str(read_ticket(self.database, self.owner, 'it', ticket, 'history')))
+
+    def test_office_package_boundaries(self):
+        for ext, family in [('docx', 'wordprocessingml'), ('xlsx', 'spreadsheetml')]:
+            filename = 'Training.' + ext
+            for strict in (False, True):
+                valid = office_example(ext, strict)
+                self.assertEqual(validate_ticket_attachments([upload(filename, valid)]), [(filename, valid)])
+            wrong = 'xlsx' if ext == 'docx' else 'docx'
+            for example in [
+                office_example(wrong), b'Plain text', valid[:-30],
+                office_example(ext, relationship='http://schemas.openxmlformats.org/officeDocument/relationships/officeDocument'),
+                office_example(ext, namespace=f'http://schemas.openxmlformats.org/{family}/main'),
+                office_example(ext, namespace=f'http://purl.oclc.org/ooxml/{family}/main'),
+                office_example(ext, mode='External'), office_example(ext, declaration='<!DOCTYPE example>'),
+                office_example(ext, extra={'_RELS/.RELS': ''}),
+                office_example(ext, extra={'word/vbaProject.bin': b'placeholder'}),
+                office_example(ext, extra={'[Content_Types].xml': '<Types/>'}),
+            ]:
+                with self.assertRaises(ValueError):
+                    validate_ticket_attachments([upload(filename, example)])
+            with patch('backend.service_desk_attachments.MAX_TICKET_ATTACHMENT_BYTES', len(valid) - 1):
+                with self.assertRaises(ValueError):
+                    validate_ticket_attachments([upload(filename, valid)])
+
+    def test_office_uploads_and_downloads_follow_the_current_ticket_audience(self):
+        employee = login_session(self.database, 'morgan', 'Fictional staff password')
+        staff = self.database.execute('SELECT id FROM staff_members WHERE account_id=?', (self.employee,)).fetchone()[0]
+        general = dict(ticketKind='general', subject='Training', description='Files', categoryId=self.category)
+        path = self.start_http()
+        db = self.enterContext(closing(sqlite3.connect(path)))
+        db.execute('PRAGMA foreign_keys=ON')
+        examples = {f'Training.{ext}': office_example(ext) for ext in ('docx', 'xlsx')}
+        files = [upload(name, data) for name, data in examples.items()]
+
+        def submit(route, token, payload, expected):
+            before = list(db.iterdump())
+            bad = files + [upload('Renamed.docx', b'Only text')]
+            self.assertEqual(self.request(route, token, payload=dict(payload, attachments=bad))[0], 400)
+            self.assertEqual(list(db.iterdump()), before)
+            status, body, _ = self.request(route, token, payload=dict(payload, attachments=files))
+            self.assertEqual(status, expected, body)
+            return json.loads(body)
+
+        def exercise(scope, payload, audience):
+            base = '/api/service-desk/' + scope + '/tickets'
+            result = submit(base, self.token if scope == 'it' else employee, payload, 201)
+            personal = f"/api/service-desk/{audience}/tickets/{result['id']}"
+            it = f"/api/service-desk/it/tickets/{result['id']}"
+            submit(personal + '/messages', employee, dict(body='Training reply'), 200)
+            submit(it + '/messages', self.token, dict(body='Shared update', employeeVisible=True), 200)
+            submit(it + '/messages', self.token, dict(body='Internal note'), 200)
+            self.assertEqual(self.request(it + '/assign', self.token, payload=dict(technicianId=self.owner))[0], 200)
+            self.assertEqual(self.request(it + '/close', self.token, payload=dict(resolutionNote='Resolved'))[0], 200)
+            closed = list(db.iterdump())
+            for url, token, fields in [(personal, employee, {}), (it, self.token, {'employeeVisible': True})]:
+                reply = dict(body='Visible reply', attachments=files, **fields)
+                self.assertEqual(self.request(url + '/messages', token, payload=reply)[0], 409)
+                self.assertEqual(list(db.iterdump()), closed)
+            submit(it + '/messages', self.token, dict(body='Internal note after closure'), 200)
+            public_files = json.loads(self.request(personal + '/messages', employee)[1])['attachments']
+            all_files = json.loads(self.request(it + '/messages', self.token)[1])['attachments']
+            self.assertEqual((len(public_files), len(all_files)), (6, 10))
+            self.assertEqual(public_files, all_files[:6])
+            for index, attachment in enumerate(all_files):
+                suffix = f"/attachments/{attachment['id']}"
+                expected = examples[attachment['filename']]
+                self.assertEqual(self.request(it + suffix, self.token)[:2], (200, expected))
+                status, data, headers = self.request(personal + suffix, employee)
+                if index < 6:
+                    self.assertEqual((status, data), (200, expected))
+                    self.assertEqual(headers['X-Content-Type-Options'], 'nosniff')
+                else:
+                    self.assertEqual(status, 404)
+            return personal + f"/attachments/{public_files[0]['id']}"
+
+        original = exercise('personal', self.payload, 'personal')
+        exercise('it', self.payload, 'personal')
+        private = exercise('personal', general, 'personal')
+        exercise('it', dict(general, requesterStaffId=staff), 'personal')
+        self.transfer_laptop(db)
+        self.assertEqual(self.request(original, employee)[0], 404)
+        self.assertEqual(self.request(private, employee)[0], 200)
+        with db:
+            db.execute("UPDATE staff_members SET department_id=(SELECT id FROM departments WHERE name='New holder') "
+                       "WHERE account_id=?", (self.employee,))
+        department = exercise('department', self.payload, 'department')
+        with db:
+            db.execute('UPDATE staff_members SET department_id=NULL WHERE account_id=?', (self.employee,))
+        self.assertEqual(self.request(department, employee)[0], 404)
 
     def test_calendar_working_time_and_reporting(self):
         zone = ZoneInfo('Europe/London')

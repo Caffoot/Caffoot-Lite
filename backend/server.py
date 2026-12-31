@@ -71,7 +71,7 @@ from .account_email import (MAIL_REQUESTS, REQUEST_MESSAGE, issue_email_proof,
 from .profiles import (read_profile, save_profile, read_profile_photo,
                        save_profile_photo, remove_profile_photo, reconcile_saved_staff_profiles,
                        StaleProfileEdit, MAX_PHOTO_BYTES)
-from .schema import initialise_database as migrate_database
+from .schema import SCHEMA_VERSION, initialise_database as migrate_database
 from .accounts import ReservedAccountName, bootstrap_first_admin, confirm_admin_mfa, verify_password, hash_password
 from .authentication import MFACodeRequired, MFAEnrolmentRequired
 from .account_security import (begin_mfa_enrolment, complete_mfa_enrolment,
@@ -531,6 +531,12 @@ class Handler(BaseHTTPRequestHandler):
                 )}
                 result["changeHistory"] = visible_change_history(connection, account_id)
                 result["connections"] = project_connections(connection, sections)
+                result["connectionSchema"] = SCHEMA_VERSION
+                if self.headers.get('X-Caffoot-Connections') != str(SCHEMA_VERSION) and any(
+                        'socket' in end for link in result['connections']['links']
+                        for end in (link['source'], link['target'])):
+                    self.respond(409, {"error": "Reload the application to read management connections."})
+                    return
                 self.respond(200, project_inventory_response(connection, account_id, result))
         elif self.path == "/api/inventory/settings":
             with connect() as connection:
@@ -1596,6 +1602,10 @@ class Handler(BaseHTTPRequestHandler):
                 )
                 if actor is None:
                     self.respond(403, {"error": "forbidden"})
+                    return
+                if (inventory_path and 'connections' in payload
+                        and self.headers.get('X-Caffoot-Connections') != str(SCHEMA_VERSION)):
+                    self.respond(409, {"error": "Reload the application before editing connections."})
                     return
                 if security_change:
                     target = payload.get("userId", actor)

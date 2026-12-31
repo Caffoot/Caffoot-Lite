@@ -1,8 +1,4 @@
-"""Detached rack-import conflict diagnostics from published Caffoot Lite v1.3.3.
-
-Mirrors findRackImportConflicts. Does not approve or persist imports.
-Run only after published normalisation and integrity validation are complete.
-"""
+"""Check live accessory edits separately from placement rules shared with imports."""
 import math
 from .normalisation import published_number as _number
 from .device_placement import placement_kind, validate_device_placement
@@ -23,6 +19,28 @@ def _integer(value):
 
 def _label(record, prefix):
     return prefix + " " + str(record.get("name") or record.get("id") or "(unnamed)")
+
+
+def validate_accessory_edit(record, previous):
+    """Apply today's choices only to new or changed specifications."""
+    def unchanged(field):
+        return (previous is not None and type(record.get(field)) is type(previous.get(field))
+                and record.get(field) == previous.get(field))
+
+    kind = record.get('type')
+    if kind not in VERTICAL_TYPES:
+        height = record.get('heightU')
+        if not unchanged('heightU') or previous.get('type') in VERTICAL_TYPES:
+            if type(height) is not int or not 1 <= height <= 12:
+                raise ValueError('Enter a whole horizontal accessory height from 1 to 12 U.')
+    ports = record.get('portCount')
+    if unchanged('portCount') and kind == previous.get('type'):
+        return
+    if kind == 'patch':
+        if type(ports) is not int or ports not in (12, 24, 48):
+            raise ValueError('Choose 12, 24 or 48 patch panel ports.')
+    elif ports is not None:
+        raise ValueError('Only a patch panel can have a patch panel port count.')
 
 
 def find_rack_import_conflicts(candidate):

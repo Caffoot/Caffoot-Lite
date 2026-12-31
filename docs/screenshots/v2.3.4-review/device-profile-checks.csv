@@ -1,0 +1,621 @@
+Application,Device type,Mode,Panel,Width in pixels,Theme,Horizontal overflow in pixels,First field gap in pixels,Card minus Method top in pixels,Hardware power actions,Networking power actions,Status visible in Identity,Status minus Name top in pixels
+29dff57e,Access Control Controller,Add,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Access Control Controller,Add,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Access Control Controller,Add,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Access Control Controller,Add,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Access Point,Add,Hardware,1440,Light,0,16,,1,0,,
+29dff57e,Access Point,Add,Hardware,1440,Dark,0,16,,1,0,,
+29dff57e,Access Point,Add,Hardware,390,Dark,0,12,,1,0,,
+29dff57e,Access Point,Add,Hardware,320,Light,0,12,,1,0,,
+29dff57e,Drive Array,Add,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Drive Array,Add,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Drive Array,Add,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Drive Array,Add,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Environmental Sensor,Add,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Environmental Sensor,Add,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Environmental Sensor,Add,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Environmental Sensor,Add,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Firewall,Add,Hardware,1440,Light,0,16,0,1,0,,
+29dff57e,Firewall,Add,Hardware,1440,Dark,0,16,0,1,0,,
+29dff57e,Firewall,Add,Hardware,390,Dark,0,12,74,1,0,,
+29dff57e,Firewall,Add,Hardware,320,Light,0,12,74,1,0,,
+29dff57e,IP Camera,Add,Hardware,1440,Light,0,16,0,1,0,,
+29dff57e,IP Camera,Add,Hardware,1440,Dark,0,16,0,1,0,,
+29dff57e,IP Camera,Add,Hardware,390,Dark,0,12,74,1,0,,
+29dff57e,IP Camera,Add,Hardware,320,Light,0,12,74,1,0,,
+29dff57e,IP Intercom,Add,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,IP Intercom,Add,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,IP Intercom,Add,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,IP Intercom,Add,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,IP Phone,Add,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,IP Phone,Add,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,IP Phone,Add,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,IP Phone,Add,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Laptop,Add,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Laptop,Add,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Laptop,Add,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Laptop,Add,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Layer 3 Switch,Add,Hardware,1440,Light,0,16,0,1,0,,
+29dff57e,Layer 3 Switch,Add,Hardware,1440,Dark,0,16,0,1,0,,
+29dff57e,Layer 3 Switch,Add,Hardware,390,Dark,0,12,74,1,0,,
+29dff57e,Layer 3 Switch,Add,Hardware,320,Light,0,12,74,1,0,,
+29dff57e,Media Converter,Add,Hardware,1440,Light,0,16,,0,0,,
+29dff57e,Media Converter,Add,Hardware,1440,Dark,0,16,,0,0,,
+29dff57e,Media Converter,Add,Hardware,390,Dark,0,12,,0,0,,
+29dff57e,Media Converter,Add,Hardware,320,Light,0,12,,0,0,,
+29dff57e,Modem,Add,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Modem,Add,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Modem,Add,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Modem,Add,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,NAS,Add,Hardware,1440,Light,0,16,0,1,0,,
+29dff57e,NAS,Add,Hardware,1440,Dark,0,16,0,1,0,,
+29dff57e,NAS,Add,Hardware,390,Dark,0,12,74,1,0,,
+29dff57e,NAS,Add,Hardware,320,Light,0,12,74,1,0,,
+29dff57e,NVR,Add,Hardware,1440,Light,0,16,0,1,0,,
+29dff57e,NVR,Add,Hardware,1440,Dark,0,16,0,1,0,,
+29dff57e,NVR,Add,Hardware,390,Dark,0,12,74,1,0,,
+29dff57e,NVR,Add,Hardware,320,Light,0,12,74,1,0,,
+29dff57e,PDU,Add,Hardware,1440,Light,0,16,,1,0,,
+29dff57e,PDU,Add,Hardware,1440,Dark,0,16,,1,0,,
+29dff57e,PDU,Add,Hardware,390,Dark,0,12,,1,0,,
+29dff57e,PDU,Add,Hardware,320,Light,0,12,,1,0,,
+29dff57e,PoE Injector,Add,Hardware,1440,Light,0,16,,1,0,,
+29dff57e,PoE Injector,Add,Hardware,1440,Dark,0,16,,1,0,,
+29dff57e,PoE Injector,Add,Hardware,390,Dark,0,12,,1,0,,
+29dff57e,PoE Injector,Add,Hardware,320,Light,0,12,,1,0,,
+29dff57e,Print Server,Add,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Print Server,Add,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Print Server,Add,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Print Server,Add,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Printer,Add,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Printer,Add,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Printer,Add,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Printer,Add,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Router,Add,Hardware,1440,Light,0,16,,1,0,,
+29dff57e,Router,Add,Hardware,1440,Dark,0,16,,1,0,,
+29dff57e,Router,Add,Hardware,390,Dark,0,12,,1,0,,
+29dff57e,Router,Add,Hardware,320,Light,0,12,,1,0,,
+29dff57e,Scanner,Add,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Scanner,Add,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Scanner,Add,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Scanner,Add,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Physical server,Add,Hardware,1440,Light,0,16,0,1,0,,
+29dff57e,Physical server,Add,Hardware,1440,Dark,0,16,0,1,0,,
+29dff57e,Physical server,Add,Hardware,390,Dark,0,12,74,1,0,,
+29dff57e,Physical server,Add,Hardware,320,Light,0,12,74,1,0,,
+29dff57e,Switch,Add,Hardware,1440,Light,0,16,0,1,0,,
+29dff57e,Switch,Add,Hardware,1440,Dark,0,16,0,1,0,,
+29dff57e,Switch,Add,Hardware,390,Dark,0,12,74,1,0,,
+29dff57e,Switch,Add,Hardware,320,Light,0,12,74,1,0,,
+29dff57e,Tablet,Add,Hardware,1440,Light,0,16,,0,0,,
+29dff57e,Tablet,Add,Hardware,1440,Dark,0,16,,0,0,,
+29dff57e,Tablet,Add,Hardware,390,Dark,0,12,,0,0,,
+29dff57e,Tablet,Add,Hardware,320,Light,0,12,,0,0,,
+29dff57e,Tape Drive,Add,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Tape Drive,Add,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Tape Drive,Add,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Tape Drive,Add,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Unknown,Add,Hardware,1440,Light,0,,,0,0,,
+29dff57e,Unknown,Add,Hardware,1440,Dark,0,,,0,0,,
+29dff57e,Unknown,Add,Hardware,390,Dark,0,,,0,0,,
+29dff57e,Unknown,Add,Hardware,320,Light,0,,,0,0,,
+29dff57e,UPS,Add,Hardware,1440,Light,0,16,,1,0,,
+29dff57e,UPS,Add,Hardware,1440,Dark,0,16,,1,0,,
+29dff57e,UPS,Add,Hardware,390,Dark,0,12,,1,0,,
+29dff57e,UPS,Add,Hardware,320,Light,0,12,,1,0,,
+29dff57e,VoIP Gateway,Add,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,VoIP Gateway,Add,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,VoIP Gateway,Add,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,VoIP Gateway,Add,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Wireless Bridge,Add,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Wireless Bridge,Add,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Wireless Bridge,Add,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Wireless Bridge,Add,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Wireless LAN Controller,Add,Hardware,1440,Light,0,16,0,1,0,,
+29dff57e,Wireless LAN Controller,Add,Hardware,1440,Dark,0,16,0,1,0,,
+29dff57e,Wireless LAN Controller,Add,Hardware,390,Dark,0,12,74,1,0,,
+29dff57e,Wireless LAN Controller,Add,Hardware,320,Light,0,12,74,1,0,,
+29dff57e,Workstation PC,Add,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Workstation PC,Add,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Workstation PC,Add,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Workstation PC,Add,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Virtual server,Add,Hardware,1440,Light,0,,,0,0,,
+29dff57e,Virtual server,Add,Hardware,1440,Dark,0,,,0,0,,
+29dff57e,Virtual server,Add,Hardware,390,Dark,0,,,0,0,,
+29dff57e,Virtual server,Add,Hardware,320,Light,0,,,0,0,,
+29dff57e,Access Control Controller,Edit,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Access Control Controller,Edit,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Access Control Controller,Edit,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Access Control Controller,Edit,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Access Point,Edit,Hardware,1440,Light,0,16,,1,0,,
+29dff57e,Access Point,Edit,Hardware,1440,Dark,0,16,,1,0,,
+29dff57e,Access Point,Edit,Hardware,390,Dark,0,12,,1,0,,
+29dff57e,Access Point,Edit,Hardware,320,Light,0,12,,1,0,,
+29dff57e,Drive Array,Edit,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Drive Array,Edit,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Drive Array,Edit,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Drive Array,Edit,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Environmental Sensor,Edit,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Environmental Sensor,Edit,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Environmental Sensor,Edit,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Environmental Sensor,Edit,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Firewall,Edit,Hardware,1440,Light,0,16,0,1,0,,
+29dff57e,Firewall,Edit,Hardware,1440,Dark,0,16,0,1,0,,
+29dff57e,Firewall,Edit,Hardware,390,Dark,0,12,74,1,0,,
+29dff57e,Firewall,Edit,Hardware,320,Light,0,12,74,1,0,,
+29dff57e,IP Camera,Edit,Hardware,1440,Light,0,16,0,1,0,,
+29dff57e,IP Camera,Edit,Hardware,1440,Dark,0,16,0,1,0,,
+29dff57e,IP Camera,Edit,Hardware,390,Dark,0,12,74,1,0,,
+29dff57e,IP Camera,Edit,Hardware,320,Light,0,12,74,1,0,,
+29dff57e,IP Intercom,Edit,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,IP Intercom,Edit,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,IP Intercom,Edit,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,IP Intercom,Edit,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,IP Phone,Edit,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,IP Phone,Edit,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,IP Phone,Edit,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,IP Phone,Edit,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Laptop,Edit,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Laptop,Edit,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Laptop,Edit,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Laptop,Edit,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Layer 3 Switch,Edit,Hardware,1440,Light,0,16,0,1,0,,
+29dff57e,Layer 3 Switch,Edit,Hardware,1440,Dark,0,16,0,1,0,,
+29dff57e,Layer 3 Switch,Edit,Hardware,390,Dark,0,12,74,1,0,,
+29dff57e,Layer 3 Switch,Edit,Hardware,320,Light,0,12,74,1,0,,
+29dff57e,Media Converter,Edit,Hardware,1440,Light,0,16,,0,0,,
+29dff57e,Media Converter,Edit,Hardware,1440,Dark,0,16,,0,0,,
+29dff57e,Media Converter,Edit,Hardware,390,Dark,0,12,,0,0,,
+29dff57e,Media Converter,Edit,Hardware,320,Light,0,12,,0,0,,
+29dff57e,Modem,Edit,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Modem,Edit,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Modem,Edit,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Modem,Edit,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,NAS,Edit,Hardware,1440,Light,0,16,0,1,0,,
+29dff57e,NAS,Edit,Hardware,1440,Dark,0,16,0,1,0,,
+29dff57e,NAS,Edit,Hardware,390,Dark,0,12,74,1,0,,
+29dff57e,NAS,Edit,Hardware,320,Light,0,12,74,1,0,,
+29dff57e,NVR,Edit,Hardware,1440,Light,0,16,0,1,0,,
+29dff57e,NVR,Edit,Hardware,1440,Dark,0,16,0,1,0,,
+29dff57e,NVR,Edit,Hardware,390,Dark,0,12,74,1,0,,
+29dff57e,NVR,Edit,Hardware,320,Light,0,12,74,1,0,,
+29dff57e,PDU,Edit,Hardware,1440,Light,0,16,,1,0,,
+29dff57e,PDU,Edit,Hardware,1440,Dark,0,16,,1,0,,
+29dff57e,PDU,Edit,Hardware,390,Dark,0,12,,1,0,,
+29dff57e,PDU,Edit,Hardware,320,Light,0,12,,1,0,,
+29dff57e,PoE Injector,Edit,Hardware,1440,Light,0,16,,1,0,,
+29dff57e,PoE Injector,Edit,Hardware,1440,Dark,0,16,,1,0,,
+29dff57e,PoE Injector,Edit,Hardware,390,Dark,0,12,,1,0,,
+29dff57e,PoE Injector,Edit,Hardware,320,Light,0,12,,1,0,,
+29dff57e,Print Server,Edit,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Print Server,Edit,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Print Server,Edit,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Print Server,Edit,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Printer,Edit,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Printer,Edit,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Printer,Edit,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Printer,Edit,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Router,Edit,Hardware,1440,Light,0,16,,1,0,,
+29dff57e,Router,Edit,Hardware,1440,Dark,0,16,,1,0,,
+29dff57e,Router,Edit,Hardware,390,Dark,0,12,,1,0,,
+29dff57e,Router,Edit,Hardware,320,Light,0,12,,1,0,,
+29dff57e,Scanner,Edit,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Scanner,Edit,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Scanner,Edit,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Scanner,Edit,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Physical server,Edit,Hardware,1440,Light,0,16,0,1,0,,
+29dff57e,Physical server,Edit,Hardware,1440,Dark,0,16,0,1,0,,
+29dff57e,Physical server,Edit,Hardware,390,Dark,0,12,74,1,0,,
+29dff57e,Physical server,Edit,Hardware,320,Light,0,12,74,1,0,,
+29dff57e,Switch,Edit,Hardware,1440,Light,0,16,0,1,0,,
+29dff57e,Switch,Edit,Hardware,1440,Dark,0,16,0,1,0,,
+29dff57e,Switch,Edit,Hardware,390,Dark,0,12,74,1,0,,
+29dff57e,Switch,Edit,Hardware,320,Light,0,12,74,1,0,,
+29dff57e,Tablet,Edit,Hardware,1440,Light,0,16,,0,0,,
+29dff57e,Tablet,Edit,Hardware,1440,Dark,0,16,,0,0,,
+29dff57e,Tablet,Edit,Hardware,390,Dark,0,12,,0,0,,
+29dff57e,Tablet,Edit,Hardware,320,Light,0,12,,0,0,,
+29dff57e,Tape Drive,Edit,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Tape Drive,Edit,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Tape Drive,Edit,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Tape Drive,Edit,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Unknown,Edit,Hardware,1440,Light,0,,,0,0,,
+29dff57e,Unknown,Edit,Hardware,1440,Dark,0,,,0,0,,
+29dff57e,Unknown,Edit,Hardware,390,Dark,0,,,0,0,,
+29dff57e,Unknown,Edit,Hardware,320,Light,0,,,0,0,,
+29dff57e,UPS,Edit,Hardware,1440,Light,0,16,,1,0,,
+29dff57e,UPS,Edit,Hardware,1440,Dark,0,16,,1,0,,
+29dff57e,UPS,Edit,Hardware,390,Dark,0,12,,1,0,,
+29dff57e,UPS,Edit,Hardware,320,Light,0,12,,1,0,,
+29dff57e,VoIP Gateway,Edit,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,VoIP Gateway,Edit,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,VoIP Gateway,Edit,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,VoIP Gateway,Edit,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Wireless Bridge,Edit,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Wireless Bridge,Edit,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Wireless Bridge,Edit,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Wireless Bridge,Edit,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Wireless LAN Controller,Edit,Hardware,1440,Light,0,16,0,1,0,,
+29dff57e,Wireless LAN Controller,Edit,Hardware,1440,Dark,0,16,0,1,0,,
+29dff57e,Wireless LAN Controller,Edit,Hardware,390,Dark,0,12,74,1,0,,
+29dff57e,Wireless LAN Controller,Edit,Hardware,320,Light,0,12,74,1,0,,
+29dff57e,Workstation PC,Edit,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Workstation PC,Edit,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Workstation PC,Edit,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Workstation PC,Edit,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Virtual server,Edit,Hardware,1440,Light,0,,,0,0,,
+29dff57e,Virtual server,Edit,Hardware,1440,Dark,0,,,0,0,,
+29dff57e,Virtual server,Edit,Hardware,390,Dark,0,,,0,0,,
+29dff57e,Virtual server,Edit,Hardware,320,Light,0,,,0,0,,
+29dff57e,Access Control Controller,Duplicate,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Access Control Controller,Duplicate,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Access Control Controller,Duplicate,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Access Control Controller,Duplicate,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Access Point,Duplicate,Hardware,1440,Light,0,16,,1,0,,
+29dff57e,Access Point,Duplicate,Hardware,1440,Dark,0,16,,1,0,,
+29dff57e,Access Point,Duplicate,Hardware,390,Dark,0,12,,1,0,,
+29dff57e,Access Point,Duplicate,Hardware,320,Light,0,12,,1,0,,
+29dff57e,Drive Array,Duplicate,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Drive Array,Duplicate,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Drive Array,Duplicate,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Drive Array,Duplicate,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Environmental Sensor,Duplicate,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Environmental Sensor,Duplicate,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Environmental Sensor,Duplicate,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Environmental Sensor,Duplicate,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Firewall,Duplicate,Hardware,1440,Light,0,16,0,1,0,,
+29dff57e,Firewall,Duplicate,Hardware,1440,Dark,0,16,0,1,0,,
+29dff57e,Firewall,Duplicate,Hardware,390,Dark,0,12,74,1,0,,
+29dff57e,Firewall,Duplicate,Hardware,320,Light,0,12,74,1,0,,
+29dff57e,IP Camera,Duplicate,Hardware,1440,Light,0,16,0,1,0,,
+29dff57e,IP Camera,Duplicate,Hardware,1440,Dark,0,16,0,1,0,,
+29dff57e,IP Camera,Duplicate,Hardware,390,Dark,0,12,74,1,0,,
+29dff57e,IP Camera,Duplicate,Hardware,320,Light,0,12,74,1,0,,
+29dff57e,IP Intercom,Duplicate,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,IP Intercom,Duplicate,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,IP Intercom,Duplicate,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,IP Intercom,Duplicate,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,IP Phone,Duplicate,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,IP Phone,Duplicate,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,IP Phone,Duplicate,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,IP Phone,Duplicate,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Laptop,Duplicate,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Laptop,Duplicate,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Laptop,Duplicate,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Laptop,Duplicate,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Layer 3 Switch,Duplicate,Hardware,1440,Light,0,16,0,1,0,,
+29dff57e,Layer 3 Switch,Duplicate,Hardware,1440,Dark,0,16,0,1,0,,
+29dff57e,Layer 3 Switch,Duplicate,Hardware,390,Dark,0,12,74,1,0,,
+29dff57e,Layer 3 Switch,Duplicate,Hardware,320,Light,0,12,74,1,0,,
+29dff57e,Media Converter,Duplicate,Hardware,1440,Light,0,16,,0,0,,
+29dff57e,Media Converter,Duplicate,Hardware,1440,Dark,0,16,,0,0,,
+29dff57e,Media Converter,Duplicate,Hardware,390,Dark,0,12,,0,0,,
+29dff57e,Media Converter,Duplicate,Hardware,320,Light,0,12,,0,0,,
+29dff57e,Modem,Duplicate,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Modem,Duplicate,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Modem,Duplicate,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Modem,Duplicate,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,NAS,Duplicate,Hardware,1440,Light,0,16,0,1,0,,
+29dff57e,NAS,Duplicate,Hardware,1440,Dark,0,16,0,1,0,,
+29dff57e,NAS,Duplicate,Hardware,390,Dark,0,12,74,1,0,,
+29dff57e,NAS,Duplicate,Hardware,320,Light,0,12,74,1,0,,
+29dff57e,NVR,Duplicate,Hardware,1440,Light,0,16,0,1,0,,
+29dff57e,NVR,Duplicate,Hardware,1440,Dark,0,16,0,1,0,,
+29dff57e,NVR,Duplicate,Hardware,390,Dark,0,12,74,1,0,,
+29dff57e,NVR,Duplicate,Hardware,320,Light,0,12,74,1,0,,
+29dff57e,PDU,Duplicate,Hardware,1440,Light,0,16,,1,0,,
+29dff57e,PDU,Duplicate,Hardware,1440,Dark,0,16,,1,0,,
+29dff57e,PDU,Duplicate,Hardware,390,Dark,0,12,,1,0,,
+29dff57e,PDU,Duplicate,Hardware,320,Light,0,12,,1,0,,
+29dff57e,PoE Injector,Duplicate,Hardware,1440,Light,0,16,,1,0,,
+29dff57e,PoE Injector,Duplicate,Hardware,1440,Dark,0,16,,1,0,,
+29dff57e,PoE Injector,Duplicate,Hardware,390,Dark,0,12,,1,0,,
+29dff57e,PoE Injector,Duplicate,Hardware,320,Light,0,12,,1,0,,
+29dff57e,Print Server,Duplicate,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Print Server,Duplicate,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Print Server,Duplicate,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Print Server,Duplicate,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Printer,Duplicate,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Printer,Duplicate,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Printer,Duplicate,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Printer,Duplicate,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Router,Duplicate,Hardware,1440,Light,0,16,,1,0,,
+29dff57e,Router,Duplicate,Hardware,1440,Dark,0,16,,1,0,,
+29dff57e,Router,Duplicate,Hardware,390,Dark,0,12,,1,0,,
+29dff57e,Router,Duplicate,Hardware,320,Light,0,12,,1,0,,
+29dff57e,Scanner,Duplicate,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Scanner,Duplicate,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Scanner,Duplicate,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Scanner,Duplicate,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Physical server,Duplicate,Hardware,1440,Light,0,16,0,1,0,,
+29dff57e,Physical server,Duplicate,Hardware,1440,Dark,0,16,0,1,0,,
+29dff57e,Physical server,Duplicate,Hardware,390,Dark,0,12,74,1,0,,
+29dff57e,Physical server,Duplicate,Hardware,320,Light,0,12,74,1,0,,
+29dff57e,Switch,Duplicate,Hardware,1440,Light,0,16,0,1,0,,
+29dff57e,Switch,Duplicate,Hardware,1440,Dark,0,16,0,1,0,,
+29dff57e,Switch,Duplicate,Hardware,390,Dark,0,12,74,1,0,,
+29dff57e,Switch,Duplicate,Hardware,320,Light,0,12,74,1,0,,
+29dff57e,Tablet,Duplicate,Hardware,1440,Light,0,16,,0,0,,
+29dff57e,Tablet,Duplicate,Hardware,1440,Dark,0,16,,0,0,,
+29dff57e,Tablet,Duplicate,Hardware,390,Dark,0,12,,0,0,,
+29dff57e,Tablet,Duplicate,Hardware,320,Light,0,12,,0,0,,
+29dff57e,Tape Drive,Duplicate,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Tape Drive,Duplicate,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Tape Drive,Duplicate,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Tape Drive,Duplicate,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Unknown,Duplicate,Hardware,1440,Light,0,,,0,0,,
+29dff57e,Unknown,Duplicate,Hardware,1440,Dark,0,,,0,0,,
+29dff57e,Unknown,Duplicate,Hardware,390,Dark,0,,,0,0,,
+29dff57e,Unknown,Duplicate,Hardware,320,Light,0,,,0,0,,
+29dff57e,UPS,Duplicate,Hardware,1440,Light,0,16,,1,0,,
+29dff57e,UPS,Duplicate,Hardware,1440,Dark,0,16,,1,0,,
+29dff57e,UPS,Duplicate,Hardware,390,Dark,0,12,,1,0,,
+29dff57e,UPS,Duplicate,Hardware,320,Light,0,12,,1,0,,
+29dff57e,VoIP Gateway,Duplicate,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,VoIP Gateway,Duplicate,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,VoIP Gateway,Duplicate,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,VoIP Gateway,Duplicate,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Wireless Bridge,Duplicate,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Wireless Bridge,Duplicate,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Wireless Bridge,Duplicate,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Wireless Bridge,Duplicate,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Wireless LAN Controller,Duplicate,Hardware,1440,Light,0,16,0,1,0,,
+29dff57e,Wireless LAN Controller,Duplicate,Hardware,1440,Dark,0,16,0,1,0,,
+29dff57e,Wireless LAN Controller,Duplicate,Hardware,390,Dark,0,12,74,1,0,,
+29dff57e,Wireless LAN Controller,Duplicate,Hardware,320,Light,0,12,74,1,0,,
+29dff57e,Workstation PC,Duplicate,Hardware,1440,Light,0,16,0,0,0,,
+29dff57e,Workstation PC,Duplicate,Hardware,1440,Dark,0,16,0,0,0,,
+29dff57e,Workstation PC,Duplicate,Hardware,390,Dark,0,12,74,0,0,,
+29dff57e,Workstation PC,Duplicate,Hardware,320,Light,0,12,74,0,0,,
+29dff57e,Virtual server,Duplicate,Hardware,1440,Light,0,,,0,0,,
+29dff57e,Virtual server,Duplicate,Hardware,1440,Dark,0,,,0,0,,
+29dff57e,Virtual server,Duplicate,Hardware,390,Dark,0,,,0,0,,
+29dff57e,Virtual server,Duplicate,Hardware,320,Light,0,,,0,0,,
+29dff57e,Access Control Controller,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,Access Control Controller,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,Access Control Controller,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,Access Control Controller,Details,Hardware,320,Light,0,,,,,,
+29dff57e,Access Point,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,Access Point,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,Access Point,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,Access Point,Details,Hardware,320,Light,0,,,,,,
+29dff57e,Drive Array,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,Drive Array,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,Drive Array,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,Drive Array,Details,Hardware,320,Light,0,,,,,,
+29dff57e,Environmental Sensor,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,Environmental Sensor,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,Environmental Sensor,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,Environmental Sensor,Details,Hardware,320,Light,0,,,,,,
+29dff57e,Firewall,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,Firewall,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,Firewall,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,Firewall,Details,Hardware,320,Light,0,,,,,,
+29dff57e,IP Camera,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,IP Camera,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,IP Camera,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,IP Camera,Details,Hardware,320,Light,0,,,,,,
+29dff57e,IP Intercom,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,IP Intercom,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,IP Intercom,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,IP Intercom,Details,Hardware,320,Light,0,,,,,,
+29dff57e,IP Phone,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,IP Phone,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,IP Phone,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,IP Phone,Details,Hardware,320,Light,0,,,,,,
+29dff57e,Laptop,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,Laptop,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,Laptop,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,Laptop,Details,Hardware,320,Light,0,,,,,,
+29dff57e,Layer 3 Switch,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,Layer 3 Switch,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,Layer 3 Switch,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,Layer 3 Switch,Details,Hardware,320,Light,0,,,,,,
+29dff57e,Media Converter,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,Media Converter,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,Media Converter,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,Media Converter,Details,Hardware,320,Light,0,,,,,,
+29dff57e,Modem,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,Modem,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,Modem,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,Modem,Details,Hardware,320,Light,0,,,,,,
+29dff57e,NAS,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,NAS,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,NAS,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,NAS,Details,Hardware,320,Light,0,,,,,,
+29dff57e,NVR,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,NVR,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,NVR,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,NVR,Details,Hardware,320,Light,0,,,,,,
+29dff57e,PDU,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,PDU,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,PDU,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,PDU,Details,Hardware,320,Light,0,,,,,,
+29dff57e,PoE Injector,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,PoE Injector,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,PoE Injector,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,PoE Injector,Details,Hardware,320,Light,0,,,,,,
+29dff57e,Print Server,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,Print Server,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,Print Server,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,Print Server,Details,Hardware,320,Light,0,,,,,,
+29dff57e,Printer,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,Printer,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,Printer,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,Printer,Details,Hardware,320,Light,0,,,,,,
+29dff57e,Router,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,Router,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,Router,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,Router,Details,Hardware,320,Light,0,,,,,,
+29dff57e,Scanner,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,Scanner,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,Scanner,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,Scanner,Details,Hardware,320,Light,0,,,,,,
+29dff57e,Physical server,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,Physical server,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,Physical server,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,Physical server,Details,Hardware,320,Light,0,,,,,,
+29dff57e,Switch,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,Switch,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,Switch,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,Switch,Details,Hardware,320,Light,0,,,,,,
+29dff57e,Tablet,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,Tablet,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,Tablet,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,Tablet,Details,Hardware,320,Light,0,,,,,,
+29dff57e,Tape Drive,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,Tape Drive,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,Tape Drive,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,Tape Drive,Details,Hardware,320,Light,0,,,,,,
+29dff57e,Unknown,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,Unknown,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,Unknown,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,Unknown,Details,Hardware,320,Light,0,,,,,,
+29dff57e,UPS,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,UPS,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,UPS,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,UPS,Details,Hardware,320,Light,0,,,,,,
+29dff57e,VoIP Gateway,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,VoIP Gateway,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,VoIP Gateway,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,VoIP Gateway,Details,Hardware,320,Light,0,,,,,,
+29dff57e,Wireless Bridge,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,Wireless Bridge,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,Wireless Bridge,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,Wireless Bridge,Details,Hardware,320,Light,0,,,,,,
+29dff57e,Wireless LAN Controller,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,Wireless LAN Controller,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,Wireless LAN Controller,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,Wireless LAN Controller,Details,Hardware,320,Light,0,,,,,,
+29dff57e,Workstation PC,Details,Hardware,1440,Light,0,,,,,,
+29dff57e,Workstation PC,Details,Hardware,1440,Dark,0,,,,,,
+29dff57e,Workstation PC,Details,Hardware,390,Dark,0,,,,,,
+29dff57e,Workstation PC,Details,Hardware,320,Light,0,,,,,,
+29dff57e,Virtual server,Details,Overview,1440,Light,0,,,,,,
+29dff57e,Virtual server,Details,Overview,1440,Dark,0,,,,,,
+29dff57e,Virtual server,Details,Overview,390,Dark,0,,,,,,
+29dff57e,Virtual server,Details,Overview,320,Light,0,,,,,,
+bfd37cbf,Access Control Controller,Edit,General,1440,Light,0,,,,,True,0
+bfd37cbf,Access Control Controller,Edit,General,1440,Dark,0,,,,,True,0
+bfd37cbf,Access Control Controller,Edit,General,390,Dark,0,,,,,True,329.9375
+bfd37cbf,Access Control Controller,Edit,General,320,Light,0,,,,,True,329.9375
+bfd37cbf,Access Point,Edit,General,1440,Light,0,,,,,True,0
+bfd37cbf,Access Point,Edit,General,1440,Dark,0,,,,,True,0
+bfd37cbf,Access Point,Edit,General,390,Dark,0,,,,,True,329.9375
+bfd37cbf,Access Point,Edit,General,320,Light,0,,,,,True,329.9375
+bfd37cbf,Drive Array,Edit,General,1440,Light,0,,,,,True,0
+bfd37cbf,Drive Array,Edit,General,1440,Dark,0,,,,,True,0
+bfd37cbf,Drive Array,Edit,General,390,Dark,0,,,,,True,329.9375
+bfd37cbf,Drive Array,Edit,General,320,Light,0,,,,,True,329.9375
+bfd37cbf,Environmental Sensor,Edit,General,1440,Light,0,,,,,True,102.9375
+bfd37cbf,Environmental Sensor,Edit,General,1440,Dark,0,,,,,True,102.9375
+bfd37cbf,Environmental Sensor,Edit,General,390,Dark,0,,,,,True,406.9375
+bfd37cbf,Environmental Sensor,Edit,General,320,Light,0,,,,,True,406.9375
+bfd37cbf,Firewall,Edit,General,1440,Light,0,,,,,True,0
+bfd37cbf,Firewall,Edit,General,1440,Dark,0,,,,,True,0
+bfd37cbf,Firewall,Edit,General,390,Dark,0,,,,,True,329.9375
+bfd37cbf,Firewall,Edit,General,320,Light,0,,,,,True,329.9375
+bfd37cbf,IP Camera,Edit,General,1440,Light,0,,,,,True,102.9375
+bfd37cbf,IP Camera,Edit,General,1440,Dark,0,,,,,True,102.9375
+bfd37cbf,IP Camera,Edit,General,390,Dark,0,,,,,True,406.9375
+bfd37cbf,IP Camera,Edit,General,320,Light,0,,,,,True,406.9375
+bfd37cbf,IP Intercom,Edit,General,1440,Light,0,,,,,True,0
+bfd37cbf,IP Intercom,Edit,General,1440,Dark,0,,,,,True,0
+bfd37cbf,IP Intercom,Edit,General,390,Dark,0,,,,,True,329.9375
+bfd37cbf,IP Intercom,Edit,General,320,Light,0,,,,,True,329.9375
+bfd37cbf,IP Phone,Edit,General,1440,Light,0,,,,,True,102.9375
+bfd37cbf,IP Phone,Edit,General,1440,Dark,0,,,,,True,102.9375
+bfd37cbf,IP Phone,Edit,General,390,Dark,0,,,,,True,406.9375
+bfd37cbf,IP Phone,Edit,General,320,Light,0,,,,,True,406.9375
+bfd37cbf,Laptop,Edit,General,1440,Light,0,,,,,True,0
+bfd37cbf,Laptop,Edit,General,1440,Dark,0,,,,,True,0
+bfd37cbf,Laptop,Edit,General,390,Dark,0,,,,,True,329.9375
+bfd37cbf,Laptop,Edit,General,320,Light,0,,,,,True,329.9375
+bfd37cbf,Layer 3 Switch,Edit,General,1440,Light,0,,,,,True,0
+bfd37cbf,Layer 3 Switch,Edit,General,1440,Dark,0,,,,,True,0
+bfd37cbf,Layer 3 Switch,Edit,General,390,Dark,0,,,,,True,329.9375
+bfd37cbf,Layer 3 Switch,Edit,General,320,Light,0,,,,,True,329.9375
+bfd37cbf,Media Converter,Edit,General,1440,Light,0,,,,,True,0
+bfd37cbf,Media Converter,Edit,General,1440,Dark,0,,,,,True,0
+bfd37cbf,Media Converter,Edit,General,390,Dark,0,,,,,True,329.9375
+bfd37cbf,Media Converter,Edit,General,320,Light,0,,,,,True,329.9375
+bfd37cbf,Modem,Edit,General,1440,Light,0,,,,,True,102.9375
+bfd37cbf,Modem,Edit,General,1440,Dark,0,,,,,True,102.9375
+bfd37cbf,Modem,Edit,General,390,Dark,0,,,,,True,406.9375
+bfd37cbf,Modem,Edit,General,320,Light,0,,,,,True,406.9375
+bfd37cbf,NAS,Edit,General,1440,Light,0,,,,,True,0
+bfd37cbf,NAS,Edit,General,1440,Dark,0,,,,,True,0
+bfd37cbf,NAS,Edit,General,390,Dark,0,,,,,True,329.9375
+bfd37cbf,NAS,Edit,General,320,Light,0,,,,,True,329.9375
+bfd37cbf,NVR,Edit,General,1440,Light,0,,,,,True,0
+bfd37cbf,NVR,Edit,General,1440,Dark,0,,,,,True,0
+bfd37cbf,NVR,Edit,General,390,Dark,0,,,,,True,329.9375
+bfd37cbf,NVR,Edit,General,320,Light,0,,,,,True,329.9375
+bfd37cbf,PDU,Edit,General,1440,Light,0,,,,,True,0
+bfd37cbf,PDU,Edit,General,1440,Dark,0,,,,,True,0
+bfd37cbf,PDU,Edit,General,390,Dark,0,,,,,True,329.9375
+bfd37cbf,PDU,Edit,General,320,Light,0,,,,,True,329.9375
+bfd37cbf,PoE Injector,Edit,General,1440,Light,0,,,,,True,0
+bfd37cbf,PoE Injector,Edit,General,1440,Dark,0,,,,,True,0
+bfd37cbf,PoE Injector,Edit,General,390,Dark,0,,,,,True,329.9375
+bfd37cbf,PoE Injector,Edit,General,320,Light,0,,,,,True,329.9375
+bfd37cbf,Print Server,Edit,General,1440,Light,0,,,,,True,0
+bfd37cbf,Print Server,Edit,General,1440,Dark,0,,,,,True,0
+bfd37cbf,Print Server,Edit,General,390,Dark,0,,,,,True,329.9375
+bfd37cbf,Print Server,Edit,General,320,Light,0,,,,,True,329.9375
+bfd37cbf,Printer,Edit,General,1440,Light,0,,,,,True,102.9375
+bfd37cbf,Printer,Edit,General,1440,Dark,0,,,,,True,102.9375
+bfd37cbf,Printer,Edit,General,390,Dark,0,,,,,True,406.9375
+bfd37cbf,Printer,Edit,General,320,Light,0,,,,,True,406.9375
+bfd37cbf,Router,Edit,General,1440,Light,0,,,,,True,0
+bfd37cbf,Router,Edit,General,1440,Dark,0,,,,,True,0
+bfd37cbf,Router,Edit,General,390,Dark,0,,,,,True,329.9375
+bfd37cbf,Router,Edit,General,320,Light,0,,,,,True,329.9375
+bfd37cbf,Scanner,Edit,General,1440,Light,0,,,,,True,102.9375
+bfd37cbf,Scanner,Edit,General,1440,Dark,0,,,,,True,102.9375
+bfd37cbf,Scanner,Edit,General,390,Dark,0,,,,,True,406.9375
+bfd37cbf,Scanner,Edit,General,320,Light,0,,,,,True,406.9375
+bfd37cbf,Physical server,Edit,General,1440,Light,0,,,,,True,174.875
+bfd37cbf,Physical server,Edit,General,1440,Dark,0,,,,,True,174.875
+bfd37cbf,Physical server,Edit,General,390,Dark,0,,,,,True,381.9375
+bfd37cbf,Physical server,Edit,General,320,Light,0,,,,,True,417.9375
+bfd37cbf,Switch,Edit,General,1440,Light,0,,,,,True,0
+bfd37cbf,Switch,Edit,General,1440,Dark,0,,,,,True,0
+bfd37cbf,Switch,Edit,General,390,Dark,0,,,,,True,329.9375
+bfd37cbf,Switch,Edit,General,320,Light,0,,,,,True,329.9375
+bfd37cbf,Tablet,Edit,General,1440,Light,0,,,,,True,0
+bfd37cbf,Tablet,Edit,General,1440,Dark,0,,,,,True,0
+bfd37cbf,Tablet,Edit,General,390,Dark,0,,,,,True,329.9375
+bfd37cbf,Tablet,Edit,General,320,Light,0,,,,,True,329.9375
+bfd37cbf,Tape Drive,Edit,General,1440,Light,0,,,,,True,102.9375
+bfd37cbf,Tape Drive,Edit,General,1440,Dark,0,,,,,True,102.9375
+bfd37cbf,Tape Drive,Edit,General,390,Dark,0,,,,,True,406.9375
+bfd37cbf,Tape Drive,Edit,General,320,Light,0,,,,,True,406.9375
+bfd37cbf,Unknown,Edit,General,1440,Light,0,,,,,True,0
+bfd37cbf,Unknown,Edit,General,1440,Dark,0,,,,,True,0
+bfd37cbf,Unknown,Edit,General,390,Dark,0,,,,,True,329.9375
+bfd37cbf,Unknown,Edit,General,320,Light,0,,,,,True,329.9375
+bfd37cbf,UPS,Edit,General,1440,Light,0,,,,,True,0
+bfd37cbf,UPS,Edit,General,1440,Dark,0,,,,,True,0
+bfd37cbf,UPS,Edit,General,390,Dark,0,,,,,True,329.9375
+bfd37cbf,UPS,Edit,General,320,Light,0,,,,,True,329.9375
+bfd37cbf,VoIP Gateway,Edit,General,1440,Light,0,,,,,True,0
+bfd37cbf,VoIP Gateway,Edit,General,1440,Dark,0,,,,,True,0
+bfd37cbf,VoIP Gateway,Edit,General,390,Dark,0,,,,,True,329.9375
+bfd37cbf,VoIP Gateway,Edit,General,320,Light,0,,,,,True,329.9375
+bfd37cbf,Wireless Bridge,Edit,General,1440,Light,0,,,,,True,0
+bfd37cbf,Wireless Bridge,Edit,General,1440,Dark,0,,,,,True,0
+bfd37cbf,Wireless Bridge,Edit,General,390,Dark,0,,,,,True,329.9375
+bfd37cbf,Wireless Bridge,Edit,General,320,Light,0,,,,,True,329.9375
+bfd37cbf,Wireless LAN Controller,Edit,General,1440,Light,0,,,,,True,0
+bfd37cbf,Wireless LAN Controller,Edit,General,1440,Dark,0,,,,,True,0
+bfd37cbf,Wireless LAN Controller,Edit,General,390,Dark,0,,,,,True,329.9375
+bfd37cbf,Wireless LAN Controller,Edit,General,320,Light,0,,,,,True,329.9375
+bfd37cbf,Workstation PC,Edit,General,1440,Light,0,,,,,True,0
+bfd37cbf,Workstation PC,Edit,General,1440,Dark,0,,,,,True,0
+bfd37cbf,Workstation PC,Edit,General,390,Dark,0,,,,,True,329.9375
+bfd37cbf,Workstation PC,Edit,General,320,Light,0,,,,,True,329.9375
+bfd37cbf,Virtual server,Edit,General,1440,Light,0,,,,,True,0
+bfd37cbf,Virtual server,Edit,General,1440,Dark,0,,,,,True,0
+bfd37cbf,Virtual server,Edit,General,390,Dark,0,,,,,True,252.9375
+bfd37cbf,Virtual server,Edit,General,320,Light,0,,,,,True,252.9375

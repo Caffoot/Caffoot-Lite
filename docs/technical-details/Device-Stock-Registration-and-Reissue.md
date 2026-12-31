@@ -10,7 +10,7 @@ When a computer comes back, look up its Device record before tracing a stock cha
 
 `POST /api/it-assets/register-device` calls `register_stock_device`. Its exact fields are `operationId`, `stockItemId`, `version` and `record`. Inside `BEGIN IMMEDIATE`, it rechecks live session and both editing rights, replay digest, current stock version, compatible physical Device type, nonblank unique Device name and optional unique serial number. It then calls `create_device_in_transaction` from [device_saves.py](../../backend/device_saves.py).
 
-That shared helper requires an existing transaction and does not commit. Normal Device validation, ID, rack/address preparation, inventory constraints, revision, IPAM allocation and attribution remain in force. Direct Add Device uses the transaction-owning `create_device` wrapper and retains independent IPAM/Racks write checks when relevant.
+That shared helper requires an existing transaction and does not commit. It checks new Server services and hosting details against the final type and deployment before registration consumes any stock. A rejected assignment leaves the Ready unit available. Normal Device validation, ID, rack/address preparation, inventory constraints, revision, IPAM allocation and attribution remain in force. Direct Add Device uses the transaction-owning `create_device` wrapper and retains independent IPAM/Racks write checks when relevant.
 
 Registration links one permanent stock unit to the new Device and publishes the two-entry `registered` transfer: one unregistered Ready quantity out and one linked Ready Device unit in. Device, address allocation, stock and audit commit or roll back together. Identical actor-scoped retries return the stored result; a changed payload cannot reuse the reference.
 

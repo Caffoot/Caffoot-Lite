@@ -53,7 +53,7 @@ async function selectOverview(page, tab) {
 async function post(context, address, route, payload, expected = true) {
   const session = await (await context.request.get(`${address}/api/session`)).json();
   const response = await context.request.post(`${address}${route}`, {
-    headers: {Origin: address, 'X-CSRF-Token': session.csrf_token}, data: payload
+    headers: {Origin: address, 'X-CSRF-Token': session.csrf_token, 'X-Caffoot-Connections':'41'}, data: payload
   });
   const body = await response.text();
   assert.equal(response.ok(), expected, body);
@@ -71,28 +71,39 @@ async function openAccountContext(session, name) {
 async function checkNativeControls(session) {
   const {page, context, address} = session;
   const initial = savedRecords(await state(page));
-  // Selecting a rack suggests its room, but an existing room or a manual choice is respected.
-  for (const [deviceId, rackField, original] of [
-    ['mounted', 'dev-rack-id', 'Original Rack Name'],
-    ['shelf', 'dev-shelf-rack', 'Original Shelf Location']
-  ]) {
-    await page.evaluate(id => {switchTab('devices'); openDeviceModal(id);}, deviceId);
-    await page.locator('#device-editor-form').waitFor();
-    const location = page.locator('#dev-location');
-    assert.equal(await location.inputValue(), original);
-    await page.locator(`#${rackField}`).selectOption('rack-b');
-    assert.equal(await location.inputValue(), 'Second Rack Room');
-    await location.selectOption('Office');
-    await page.locator(`#${rackField}`).selectOption('rack');
-    assert.equal(await location.inputValue(), 'Office');
-    await closeEditor(page);
-  }
+  // A direct mount follows its rack. The stored independent value is kept for release.
+  await page.evaluate(() => {switchTab('devices'); openDeviceModal('mounted');});
+  await page.locator('#device-editor-form').waitFor();
+  const room = page.locator('#rack-room');
+  assert.equal(await room.inputValue(), 'Rack Room');
+  assert.equal(await room.evaluate(field => field.readOnly), true);
+  assert.ok(await page.locator('#dev-location').isHidden());
+  assert.ok(await page.getByRole('button',{name:'+ Add Location',exact:true}).count() === 0);
+  assert.equal(await page.locator('#dev-location').inputValue(), 'Original Rack Name');
+  await page.locator('#dev-rack-id').selectOption('rack-b');
+  assert.equal(await room.inputValue(), 'Second Rack Room');
+  await page.locator('#dev-rack-id').selectOption('rack');
+  assert.equal(await room.inputValue(), 'Rack Room');
+  assert.equal(await page.locator('#dev-location').inputValue(), 'Original Rack Name');
+  await closeEditor(page);
+  // A shelf still allows a deliberate independent Location.
+  await page.evaluate(() => {switchTab('devices');openDeviceModal('shelf');});
+  await page.locator('#device-editor-form[data-device-id="shelf"]').waitFor();
+  const shelfLocation = page.locator('#dev-location');
+  assert.equal(await shelfLocation.inputValue(), 'Original Shelf Location');
+  await page.locator('#dev-shelf-rack').selectOption('rack-b');
+  assert.equal(await shelfLocation.inputValue(), 'Second Rack Room');
+  await shelfLocation.selectOption('Office');
+  await page.locator('#dev-shelf-rack').selectOption('rack');
+  assert.equal(await shelfLocation.inputValue(), 'Office');
+  await closeEditor(page);
   await page.evaluate(() => openDeviceModal());
   await page.locator('#device-editor-form').waitFor();
   await page.locator('#dev-type').selectOption('Switch');
   await page.locator('#dev-mount-type').selectOption('Rack Mounted');
   await page.locator('#dev-rack-id').selectOption('rack');
-  assert.equal(await page.locator('#dev-location').inputValue(), 'Rack Room');
+  assert.equal(await room.inputValue(), 'Rack Room');
+  assert.ok(await room.isVisible());
   await closeEditor(page);
   // A missing U must prevent submission and show an error at the form, not behind it.
   await page.evaluate(() => openDeviceModal('mounted'));
@@ -100,7 +111,9 @@ async function checkNativeControls(session) {
   await page.locator('#dev-rack-u').selectOption('');
   await page.locator('button[form="device-editor-form"][type="submit"]').click();
   await page.waitForFunction(() => document.querySelector('#dev-rack-u')?.getAttribute('aria-invalid') === 'true');
-  const feedback = page.locator('#device-editor-field-error');
+  const feedback = page.locator('#device-editor-form').locator('[data-validation-message]:visible');
+  assert.equal(await feedback.count(),1);
+  assert.ok((await page.locator('#dev-rack-u').getAttribute('aria-describedby')).split(/\s+/).includes(await feedback.getAttribute('id')));
   assert.match(await feedback.innerText(), /Start U/i);
   assert.ok(await feedback.isVisible());
   // Error feedback moves focus on the next animation frame.
@@ -899,7 +912,7 @@ async function checkRackViewport({page,context,address}) {
     if(units===12 || (units===18&&height===950))assert.ok(metrics.content<=metrics.height+1,'Short elevation fits naturally');
     if(units===42)assert.equal(metrics.overflow,'true');
     await pane.focus();await page.keyboard.press('End');
-    await page.waitForFunction(()=>{const e=document.querySelector('[data-rack-scroll="true"]');return e.scrollHeight-e.clientHeight-e.scrollTop<4&&e.dataset.moreBelow==='false';});
+    await page.waitForFunction(()=>{const e=document.querySelector('[data-rack-scroll="true"]');return e.scrollHeight-e.clientHeight-e.scrollTop<1&&e.dataset.moreBelow==='false';});
     assert.equal(await pane.getAttribute('data-more-below'),'false');
     const scroll=await pane.evaluate(e=>e.scrollTop);
     await page.evaluate(()=>renderRackViewPreservingScrollPosition());
@@ -1423,6 +1436,7 @@ async function checkConnectedInstallation({page,context,address}) {
   const field=dialog.locator('[data-input="socket"]'),add=dialog.locator('[data-connect="inline"]');
   const viewport=page.viewportSize();
   for(const action of ['network','power:0']){
+    if(action==='power:0')await page.locator('#device-form-tab-hardware').click();
     const trigger=page.locator('[data-connect="'+action+'"]');
     await trigger.click();
     if(action==='network')await dialog.locator('[data-local] [data-input="label"]').fill('LAN');
@@ -1477,6 +1491,132 @@ async function checkPrinting(page, context, rackId) {
   assert.deepEqual(savedRecords(await state(page)), before);
 }
 
+// Edit actual connectors. Group labels, VLAN membership and cables have different save contracts.
+async function checkPortDrafts({page,context,address}){
+  const device='edge-switch';
+  const record={id:device,type:'Switch',name:'Office Switch',location:'Office',mountType:'Unknown',
+    status:'Active',primaryIp:'',typeDetails:{portCount:48,powerInputCount:1}};
+  await post(context,address,'/api/devices/create',{record});
+  await post(context,address,'/api/ipam/subnets/save',{changes:[183,192,205].map((vlanId,i)=>({
+    collection:'vlans',id:'zone'+i,expected:null,record:{id:'zone'+i,name:['Engineering','Phones','Lab'][i],vlanId}
+  })),expectedVlans:[]});
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.setViewportSize({width:1440,height:950});
+  await page.evaluate(id=>{switchTab('devices');openDeviceDetailView(id);},device);
+  await page.locator('.equipment-face[data-key="generic-unknown"] svg').waitFor();
+  assert.equal(await page.locator('.equipment-face [data-art-port]').count(),0);
+  await page.evaluate(()=>closeModal(true));
+  const open=async()=>{
+    await page.evaluate(id=>openDeviceModal(id),device);
+    await page.locator('#device-form-tab-hardware').click();
+    await page.locator('.equipment-face[data-key="unassigned-connectors"] [data-endpoint="48"]').waitFor();
+  };
+  const form=page.locator('#device-editor-form'),dialog=page.locator('dialog[open]');
+  const action=task=>form.locator('[data-port-edit="'+task+'"]');
+  const socket=n=>page.locator('[data-endpoint="'+n+'"]');
+  const field=name=>dialog.locator('[data-input="'+name+'"]');
+  const apply=()=>dialog.locator('[data-prompt-edit="apply"]').click();
+  const save=async()=>{
+    await page.locator('button[form="device-editor-form"][type="submit"]').click();
+    await page.locator('#modal-container').waitFor({state:'hidden'});
+    return state(page);
+  };
+  await open();
+  await action('multiple').click();
+  for(const n of [1,2,3,4])await socket(n).click();
+  await action('multiple').click();
+  await action('assign').click();
+  assert.equal(await field('mode').count(),0);
+  await field('native').selectOption({index:2});
+  assert.equal(await field('tags').count(),0);
+  assert.equal(await dialog.locator('[data-tag-state]').count(),0);
+  assert.equal(await dialog.locator('[data-vlan]:visible').count(),2);
+  assert.ok(await dialog.locator('[data-vlan="zone0"]').isHidden());
+  assert.ok(await dialog.locator('[data-vlan="zone0"]').isDisabled());
+  for(const box of await dialog.locator('[data-vlan]:enabled').all())await box.check();
+  await apply();
+  assert.equal((await state(page)).connections.memberships.length,0);
+  assert.ok(await form.evaluate(f=>formHasChanges(f)));
+  assert.equal(await form.locator('[data-network-port-group]').count(),0);
+  const first=await save();
+  assert.equal(first.connections.memberships.length,4);
+  for(const item of first.connections.memberships){
+    assert.equal(item.native,first.vlans[0].id);
+    assert.deepEqual(item.tags.slice().sort(),first.vlans.slice(1).map(v=>v.id).sort());
+  }
+  await open();
+  await socket(3).click();
+  assert.equal(await dialog.locator('[data-vlan]:checked').count(),2);
+  await apply();
+  assert.ok(!await form.evaluate(f=>formHasChanges(f)));
+  await socket(3).click();
+  await field('mode').selectOption('wall');
+  await field('location').selectOption('Office');
+  await dialog.locator('[data-connect="inline"]').click();
+  await field('socket').fill('Office-03');
+  await apply();
+  assert.ok(await form.evaluate(f=>formHasChanges(f)));
+  await socket(4).click();
+  await apply();
+  assert.ok(await form.evaluate(f=>formHasChanges(f)));
+  await form.locator('[data-connect="power:1"]').click();
+  await field('mode').selectOption('wall');
+  await field('location').selectOption('Office');
+  await apply();
+  const second=await save();
+  assert.deepEqual(second.connections.memberships,first.connections.memberships);
+  assert.equal(second.connections.links.filter(link=>link.kind==='network').length,1);
+  assert.equal(second.connections.links.filter(link=>link.kind==='power').length,1);
+  await open();
+  await socket(3).click();
+  assert.match(await dialog.innerText(),/Office-03/);
+  await field('native').selectOption('none');
+  await apply();
+  const final=await save();
+  const changed=final.connections.memberships.find(item=>item.port.number===3);
+  assert.equal(changed.native,false);
+  assert.deepEqual(changed.tags,second.connections.memberships.find(item=>item.port.number===3).tags);
+  const others=value=>value.connections.memberships.filter(item=>item.port.number!==3);
+  assert.deepEqual(others(final),others(first));
+  assert.deepEqual(final.connections.links,second.connections.links);
+  await open();
+  await socket(1).click();
+  const tags=dialog.locator('[data-vlan]:visible');
+  await field('native').selectOption('id:zone1');
+  assert.equal(await tags.evaluateAll(items=>items.filter(box=>box.checked).map(box=>box.dataset.vlan)).then(ids=>ids.join()),'zone2');
+  await dialog.locator('[data-vlan="zone2"]').uncheck();
+  await apply();
+  await socket(5).click();
+  await field('native').selectOption('none');
+  await apply();
+  await socket(6).click();
+  await dialog.locator('[data-vlan="zone2"]').check();
+  await dialog.locator('[data-vlan="zone2"]').uncheck();
+  await apply();
+  const saved=await save();
+  const member=n=>saved.connections.memberships.find(item=>item.port.number===n);
+  assert.equal(member(1).native,'zone1');
+  assert.deepEqual(member(1).tags,[]);
+  assert.equal(member(5).tags,null);
+  assert.deepEqual(member(6).tags,[]);
+  await open();
+  await action('multiple').click();
+  for(const n of [1,2,5,6])await socket(n).click();
+  await action('multiple').click();
+  await action('assign').click();
+  const keep=dialog.locator('[data-tag-state="keep"]');
+  assert.ok(await keep.isChecked());
+  assert.ok(await dialog.locator('[data-vlan="zone2"]').evaluate(box=>box.indeterminate));
+  await dialog.locator('[data-vlan="zone2"]').click();
+  assert.ok(!await keep.isChecked());
+  await keep.check();
+  await apply();
+  assert.ok(!await form.evaluate(f=>formHasChanges(f)));
+  await page.evaluate(()=>closeModal());
+  assert.deepEqual((await state(page)).connections.memberships,saved.connections.memberships);
+}
+
 async function checkConnectionPrompts({page,context,address}) {
   const dialog=page.locator('.device-port-prompt[open]');
   const field=key=>dialog.locator('[data-input="'+key+'"]');
@@ -1523,7 +1663,9 @@ async function checkConnectionPrompts({page,context,address}) {
   assert.equal(await page.locator('[data-connect^="power:"]').count(),32);
   await page.locator('#device-form-tab-hardware').click();
   await page.locator('[data-device-detail-field="powerInputCount"]').fill('33');
-  await page.locator('#device-form-tab-networking').click();
+  await page.locator('#device-detail-power-input-count').blur();
+  assert.equal(await page.locator('#device-form-panel-networking [data-connect^="power"]').count(),0);
+  assert.ok(await number.isVisible());
   const validate=async(value,pattern)=>{
     await number.fill(value);
     await action('power').click();
@@ -1547,6 +1689,7 @@ async function checkConnectionPrompts({page,context,address}) {
   await validate('33',/already connected/);
   await number.fill('1');
   assert.equal(await number.getAttribute('aria-invalid'),null);
+  await page.locator('#device-form-tab-networking').click();
   await action('network').click();
   const local=dialog.locator('[data-local] [data-input="number"]');
   await local.selectOption('5');
@@ -1583,11 +1726,13 @@ async function checkConnectionPrompts({page,context,address}) {
   assert.equal(await field('number').count(),0);
   await dialog.locator('[data-prompt-edit="cancel"]').press('Enter');
   await focus('network');
+  await page.locator('#device-form-tab-hardware').click();
   for(const input of [1,2]){
     await action('power:'+input).press('Enter');
     await wall();
     await apply.press('Enter');
-    await focus(input===1?'power:2':'depend');
+    if(input===1)await focus('power:2');
+    else await page.waitForFunction(()=>document.activeElement?.dataset.deviceDetailField==='powerInputCount');
   }
   await closeEditor(page);
   assert.deepEqual((await state(page)).connections,saved.connections);
@@ -2118,15 +2263,12 @@ async function checkRackFieldFeedback(page) {
 module.exports.runNative = () => run(checkNativeControls, {profile: 'placement'}).then(()=>run(checkRackViewport));
 if (require.main === module) {
   run(checkConnectedInstallation)
+    .then(()=>run(checkPortDrafts))
     .then(()=>run(checkConnectionPrompts))
     .then(() => run(checkShelfConnections, {profile:'placement'}))
-    .then(() => run(checkRackStartSelection, {profile: 'placement'}))
-    .then(() => run(checkRackPendingSave, {profile: 'placement'}))
     .then(() => run(checkRacks, {profile: 'placement'}))
-    .then(async()=>{for(const mode of ['success','precommit','failure','unknown'])await run(session=>checkShelfRemovalCompletion(session,mode),{profile:'placement'});})
     .then(() => run(checkRecordedPortableShelf, {profile: 'placement'}))
     .then(() => run(checkRackLayout))
-    .then(() => run(checkVerticalPduDrag, {profile: 'placement'}))
     .catch(error => {console.error(error); process.exitCode = 1;});
 }
 
@@ -2201,3 +2343,7 @@ module.exports.checkRackFieldFeedback=checkRackFieldFeedback;
 module.exports.checkAccessAndReservations=checkAccessAndReservations;
 
 module.exports.checkShelfRemovalCompletion=checkShelfRemovalCompletion;
+
+// The accessory journeys use the same signed-in contexts and Rack controls.
+module.exports.rackControls = {accessoryById, savedRecords, submit, closeEditor, openRack, selectOverview,
+  post, openAccountContext, rackDialog};

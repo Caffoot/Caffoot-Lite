@@ -13,6 +13,12 @@
   // Display label only; stock category IDs and all stock transactions remain unchanged.
   const displayStockType=name=>window.caffootPublicDeviceTypeName?.(name) ?? (name==='Server - Physical'?'Server':name==='Server - Virtual'?'Virtual Machine':name);
   const stockForms = '#stock-receipt-form,#stock-readiness-form,#stock-issue-form,#stock-return-form,#stock-writeoff-form,#stock-preparation-form,#stock-reissue-form,#stock-correction-form';
+  function placeStockFeedback(message,control){
+    // Keep the message in the same grid cell. Grouped checks share one message after the last label.
+    const field=control.closest('.record-form-field');
+    if(field)field.append(message);
+    else (control.closest('label')||control).after(message);
+  }
   function showStockFormFeedback(form,failure,nativeField=null){
     if(!form.isConnected)return;
     form.clearLocalFieldFeedback?.();
@@ -68,10 +74,7 @@
       feedback.id='stock-field-error';
       feedback.className='stock-field-error';
       feedback.setAttribute('role','alert');
-      const tail=targets.at(-1);
-      const dateField=tail.classList.contains('caffoot-uk-date-text')&&tail.closest('.record-form-field');
-      if(dateField)dateField.append(feedback);
-      else (tail.closest('.record-form-field,label')||tail).after(feedback);
+      placeStockFeedback(feedback,targets.at(-1));
       existingFeedback.textContent='';
       releases=targets.map(control=>associateValidationError(control,feedback));
     }else feedback.tabIndex=-1;
@@ -152,7 +155,7 @@
       <fieldset id="stock-individual-fields" hidden disabled><h3>Individual Equipment</h3><p class="formhint">Receive one individually tracked unit at a time. Each unit keeps its own identity, even without a serial number.</p><div class="staff-fields">
       ${stockField('Serial Number (Optional)','serialNumber','text','','maxlength="200"')}
       ${stockField('Asset Tag (Optional)','assetTag','text','','maxlength="200"')}</div></fieldset>`;
-    const specifications=`<fieldset id="stock-computer-fields"><h3>Shared Computer Specifications (Optional)</h3><p class="formhint">Only common fields for this equipment. Individual Device identities are entered separately in a later workflow.</p><div class="stock-card-stack">
+    const specifications=`<fieldset id="stock-computer-fields"><h3>Computer Specifications (Optional)</h3><p class="formhint">Only common fields for this equipment. Individual Device identities are entered separately in a later workflow.</p><div class="stock-card-stack">
       ${stockField('Processor (Optional)','processor','text','','maxlength="200"')}
       <div class="aligned-field-row stock-capacity-fields">
       ${stockField('Memory Size (Optional)','memory','number','','min="0" step="any"')}
@@ -172,7 +175,7 @@
       ${specifications}`;
     return `<form id="stock-receipt-form" class="aligned-record-form" data-stock-cancellable="true" data-receipt-mode="${receiptMode}"><div class="staff-main-grid"><div class="stock-card-stack">${stockCard('Record Equipment Received','Create a stock item or retain the identity of an existing compatible item.',fields)}${stockCard('Receipt Details','Keep this delivery’s date and optional purchasing Supplier separately from Manufacturer.',receipt)}
       <p class="formhint" data-stock-feedback role="alert"></p></div>
-      <aside class="staff-side-stack">${stockCard('Receipt Summary','Calculated from this form before anything is saved.',`<div class="info-row"><label>New Physical Stock</label><b data-stock-summary="held">1</b></div><div class="info-row"><label>Ready To Issue</label><b data-stock-summary="ready">0</b></div><div class="info-row"><label>Awaiting Checks</label><b data-stock-summary="awaiting">1</b></div><p class="formhint">Receiving stock does not create managed Devices. Each delivery keeps its original date, Supplier, checks and actor.</p>`)}</aside></div><div class="stock-form-actions">${stockButton('Cancel','cancel-stock')}<button class="btn btn-primary" type="submit">Record Receipt</button></div></form>`;
+      <aside class="staff-side-stack">${stockCard('Receipt Summary','Calculated from this form before anything is saved.',`<div class="info-row"><label>New Physical Stock</label><b data-stock-summary="held">1</b></div><div class="info-row"><label>Ready To Issue</label><b data-stock-summary="ready">0</b></div><div class="info-row"><label>Awaiting Checks</label><b data-stock-summary="awaiting">1</b></div><p class="formhint">Each receipt keeps its date, supplier, checks and author. Register devices separately.</p>`)}</aside></div><div class="stock-form-actions">${stockButton('Cancel','cancel-stock')}<button class="btn btn-primary" type="submit">Record Receipt</button></div></form>`;
   }
   function renderStockDetails(){
     if(!detail)return '';
@@ -649,7 +652,7 @@
   }
   function showStockLocalErrors(form,errors){
     showIndependentFieldErrors(form,errors,{id:'stock-field-error',className:'stock-field-error',
-      place:(hint,field,target)=>(target.closest('.record-form-field,label')||target).after(hint)});
+      place:(hint,field,target)=>placeStockFeedback(hint,target)});
   }
   document.addEventListener('invalid',event=>{
     const field=event.target,form=field.form;

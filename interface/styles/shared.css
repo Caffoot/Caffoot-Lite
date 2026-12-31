@@ -284,3 +284,10 @@ body{font-size:14px}
 :is(#app,#modal-container) .users-management-modal :is(.optional,.danger-zone>p,.switch-row small) {color:var(--muted)}
 #modal-container .ipam-hint {font-size:12px}
 html:not(.dark) #app .main .rack-directory-item>.iconwrap.orange {color:var(--selection-edge)}
+
+/* Keep editor colours local to these controls in both themes. */
+:root {--editor-quiet:#45617c;--editor-ink:#183855;--editor-edge:#647f9b;--editor-line:#d5e0e9;--editor-surface:#fff;--editor-light:#eff4f8;--editor-focus:#1d4ed8}
+:root.dark {--editor-quiet:#bccedf;--editor-ink:#edf5fe;--editor-edge:#829db8;--editor-line:#435d76;--editor-surface:#152a41;--editor-light:#203b55;--editor-focus:#81bbff}
+/* Contain option scrolling without locking the document or the surrounding editor. */
+:root :is(.caffoot-search-popup,.caffoot-search-options,[role=listbox],.caffoot-uk-date-picker,select[multiple],select[size]:not([size="1"]),[role=menu],dialog[open] .device-port-body){overscroll-behavior:contain}
+:root .caffoot-search-options{scrollbar-gutter:stable}

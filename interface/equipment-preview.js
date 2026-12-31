@@ -1,4 +1,4 @@
-// Approved Review 04 panels and generic studies. Only recorded compatible shapes qualify.
+// Approved Review 04 panels and generic studies. Use them only for matching recorded equipment.
 (() => {
     const graphics = window.CaffootEquipmentGraphics;
     function studyPanel(s) {
@@ -341,7 +341,8 @@
         const rack = s.mountType === 'Rack Mounted';
         const net = ['Switch', 'Layer 3 Switch', 'Router', 'Firewall'].includes(s.type);
         const power = ['UPS', 'PDU', 'PoE Injector'].includes(s.type);
-        const loose = net && !rack && s.mountType !== 'On A Desk';
+        const loose = net && !rack && !['On A Desk','Shelf Mounted','Tabletop / Shelf Mounted','Desktop'].includes(s.mountType);
+        const connectors = loose && interactive && !!s.portCount;
         const special = rack && studyPanel(s);
         const study = studyName(s);
         const layout = net && approvedLayout(s, rack);
@@ -352,7 +353,7 @@
             (s.type === 'IP Phone' && s.ipPhoneType !== 'Desktop') ||
             (s.type === 'Printer' && s.printerType === 'Label Printer') ||
             (s.type === 'Scanner' && s.scannerType === 'Handheld') ||
-            (loose && !interactive) || (s.type === 'Print Server' && rack) ||
+            (loose && !connectors) || (s.type === 'Print Server' && rack) ||
             (s.type === 'Wireless LAN Controller' && !rack && s.mountType !== 'On A Desk') ||
             (s.type === 'PDU' && (!s.pduMountingOrientation || s.model === 'USP-PDU-HD')) ||
             (s.type === 'PoE Injector' && (s.powerInputCount !== 1 || !s.poeChannelCount || s.poeChannelCount > 48)) ||
@@ -362,7 +363,7 @@
         )
             type = 'Custom';
         let label = special?.label || '';
-        if (loose) label = 'Chassis unresolved · connectors only';
+        if (loose) label = ((s.mountType && s.mountType !== 'Unknown') ? s.mountType + ' · No Matching Chassis' : 'Mounting Unknown') + (connectors ? ' · Recorded Ports' : '');
         else if (net && s.portCount && !layout) label = 'Generic schematic · physical order unverified';
         const descriptor = {
             ...s, type, deviceForm: true, generalPreview: true,
@@ -383,7 +384,7 @@
         }
         if (power && !label && !key.startsWith('generic') && s.type !== 'PoE Injector')
             label = 'Schematic · recorded outlets · physical order unverified';
-        return { key, svg, net, rack, power, loose, layout, socket, label, controls: interactive && (net || power) };
+        return { key, svg, net, rack, power, loose, connectors, layout, socket, label, controls: interactive && (net || power) };
     }
 
     // Selection belongs to the open draft. No connection or assignment is made by the drawing.
@@ -456,7 +457,13 @@
             }))
                 rect.setAttribute(key, value);
             node.prepend(rect);
-            node.addEventListener('click', (event) => select(n, event));
+            node.addEventListener('click', (event) => {
+                select(n, event);
+                // Touch, range selection and explicit multiple selection keep the drawing available.
+                if (!art.net && s.type==='PoE Injector' && n===nodes.length)form?.querySelector('[data-connect="power:1"]')?.click();
+                if (art.net && !selection.multi && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
+                    event.pointerType !== 'touch') form?.editNumberedPorts?.([n], node);
+            });
             node.addEventListener('keydown', (event) => {
                 const target = {
                     ArrowRight: n + 1,
@@ -479,6 +486,22 @@
         announce();
     }
 
+    const jack='<svg viewBox="0 0 28 22" width="28" height="22" aria-hidden="true"><rect x="1" y="1" width="26" height="20" rx="2" fill="#162c41" stroke="currentColor"/><path d="M4 4h20v11h-5v3H9v-3H4z" fill="#07131d" stroke="#b5c9d8"/><path d="M7 5v4m2-4v4m2-4v4m2-4v4m2-4v4m2-4v4m2-4v4m2-4v4" stroke="#f5b768"/></svg>';
+
+    // Only the verified 28-port front panel locates its jack relative to the
+    // copper bank. Keep the original numbered controls and their listeners.
+    function mountFrontJack(svg,port){
+        const recesses=svg.querySelector('.recesses');
+        const group=document.createElementNS(svg.namespaceURI,'g');
+        group.setAttribute('transform','translate(-410 0)');
+        recesses.before(group);
+        group.append(recesses,...svg.querySelectorAll('[data-art-port]'));
+        const holder=document.createElementNS(svg.namespaceURI,'foreignObject');
+        holder.setAttribute('class','management-front');
+        for(const [key,value] of Object.entries({x:610,y:25,width:202,height:75}))holder.setAttribute(key,value);
+        holder.append(port);
+        svg.append(holder);
+    }
     function install(dialog, read, form) {
         const body = dialog.querySelector('.device-review-body');
         const holder = document.createElement('div');
@@ -498,7 +521,10 @@
             const next = JSON.stringify([s, hardware, desk, dialog.clientWidth, dialog.clientHeight]);
             if (next === signature) return;
             signature = next;
-            holder.remove();
+            const button=face.querySelector('[data-management-port]');
+            const strip=form?.querySelector('.management-socket');
+            if(button&&strip){strip.prepend(button);strip.hidden=false;}
+            holder.querySelector('.neutral-key')?.remove();holder.remove();
             body.style.removeProperty('margin-inline-start');
             if (!s || (!desk && !hardware)) return;
             const art = drawing(s, hardware);
@@ -517,16 +543,18 @@
             note.textContent = art.label;
             summary.textContent = '';
             // Build the drawing only from local templates, fixed connector shapes and checked numbers.
-            face.innerHTML = art.loose && !art.controls ? '' : art.svg;
+            face.innerHTML = art.svg;
             if (desk) body.before(holder);
             else body.prepend(holder);
             const svg = face.firstElementChild;
             if (!svg) return;
             // Only Hardware shows individual connectors when the chassis is unresolved.
-            if (art.loose) {
+            if (art.connectors) {
                 svg.replaceChildren(...svg.querySelectorAll('[data-art-port]'));
                 svg.setAttribute('viewBox', '217 14 390 96');
                 face.dataset.key = 'unassigned-connectors';
+                const neutral=document.createElement('span');neutral.className='neutral-key';
+                neutral.innerHTML=drawing(s,false).svg;neutral.setAttribute('aria-hidden','true');holder.prepend(neutral);
             }
             const bounds = svg.getBBox();
             if (!bounds.height) {
@@ -554,6 +582,20 @@
                     note.textContent =
                         'Dense preview · individual targets unresolved. The recorded quantity remains unchanged.';
             }
+            const info=s.management;
+            if(info?.position==='right'&&s.portCount===28&&art.rack&&svg.querySelector('.recesses')&&(!form||hardware)){
+                const port=form?strip?.querySelector('[data-management-port]'):document.createElement('span');
+                if(port){
+                    if(form)strip.hidden=true;
+                    else{
+                        port.className='management-jack';
+                        port.innerHTML=jack;
+                        port.append(info.caption);
+                    }
+                    mountFrontJack(svg,port);
+                    note.textContent='Front · Management Ethernet · '+(info.connected?'Connected · ':'')+'Forwarding order unverified';
+                }
+            }else if(!form&&info)note.textContent+=(note.textContent?' · ':'')+info.caption;
             resizeFace(face, dialog, art.net, art.rack, s.portCount);
             if (!desk) {
                 const target = face.querySelector('[tabindex="0"]');
@@ -575,5 +617,5 @@
         observer.observe(dialog);
         schedule();
     }
-    window.caffootEquipmentPreview = Object.freeze({ install, drawing });
+    window.caffootEquipmentPreview = Object.freeze({ install, drawing, jack });
 })();
