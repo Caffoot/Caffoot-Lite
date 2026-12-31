@@ -377,26 +377,47 @@ const connections = (() => {
     const devicePoint = row => ({device:row.id});
     const rackPoint = row => ({accessory:row.id});
     function physicalInterfaces(row){
-        return (recordedNetwork(row.id).networkInterfaces||[]).filter(item=>item.name&&!item.adapterNumber&&
-            !/^(wi-?fi|wireless|cellular|bluetooth)$/i.test(item.portType?.trim()));
+        const ids=saved.physicalInterfaces?.[row.id]||[];
+        return (recordedNetwork(row.id).networkInterfaces||[]).filter(item=>ids.includes(item.id));
     }
     function hasNetworkPort(row){
         if(isVirtual(row))return false;
         if(switches.includes(row.type))return Number(row.typeDetails?.portCount)>0;
         if(row.type===injector)return Number(row.typeDetails?.poeChannelCount)>0;
-        return !!(saved.ordinaryPorts?.[row.id]||physicalInterfaces(row).length);
+        return !!(saved.ordinaryPorts?.[row.id]||saved.physicalInterfaces?.[row.id]?.length);
+    }
+    function portsFull(id,data){
+        const limit=saved.portLimits?.[id];
+        return !!limit&&data.links.filter(link=>link.kind==='network'&&
+            (link.source.device===id||link.target.device===id)).length>=limit;
+    }
+    function portReference(name){
+        return name.trim().toLowerCase().replace(/^port\s*0*([0-9]+)$/,'port $1');
+    }
+    function portError(point,data){
+        if(!point.device||point.kind!=='network'||point.socket)return;
+        const id=point.device,limit=saved.portLimits?.[id];
+        if(!saved.ordinaryPorts?.[id]&&!saved.physicalInterfaces?.[id])return;
+        const reference=portReference(portName(point));
+        if(limit&&/^port [0-9]+$/.test(reference)){
+            const number=Number(reference.slice(5));
+            if(number<1||number>limit)return 'Choose a port from 1 to '+limit+'.';
+        }
+        if(!point.interface&&(recordedNetwork(id).networkInterfaces||[]).some(item=>
+                item.name&&portReference(item.name)===reference))return 'Select the saved interface.';
+        if(data.links.some(link=>[link.source,link.target].some(end=>end.device===id&&
+                end.kind==='network'&&portReference(portName(end))===reference)))return 'Choose an available port.';
     }
     function ordinaryFields(row,base,data){
         const total=saved.ordinaryPorts?.[row.id]||0;
         const interfaces=physicalInterfaces(row);
-        const named=new Set(interfaces.map(item=>item.name.toLowerCase()));
         const point={...base,kind:'network'};
-        const choices=interfaces.map(item=>available({...point,interface:item.id},data)?option('saved:'+item.id,item.name):'');
+        const choices=interfaces.map(item=>!portError({...point,interface:item.id},data)?option('saved:'+item.id,item.name):'');
         // Keep very large quantities sparse, just as for a numbered Switch.
         if(total>256)choices.unshift(option('number','Numbered Port'));
         else for(let number=total;number>0;number--){
             const label='Port '+number;
-            if(!named.has(label.toLowerCase())&&available({...point,number},data)&&available({...point,label},data))
+            if(!portError({...point,number},data))
                 choices.unshift(option('port:'+number,label));
         }
         return select('interface','Port',option('','Select Port')+choices.join('')+option('custom','Record A Port'))+
@@ -454,7 +475,7 @@ const connections = (() => {
     }
     function linkEditor(local,row,data,power=false,optional=false) {
         const kind=power?'wallPower':'wallNetwork';
-        const possible=[...(edits.Devices?appState.devices.filter(d=>power?!isVirtual(d):hasNetworkPort(d)).map(devicePoint):[]),
+        const possible=[...(edits.Devices?appState.devices.filter(d=>power?!isVirtual(d):hasNetworkPort(d)&&!portsFull(d.id,data)).map(devicePoint):[]),
             ...(edits.Racks?appState.rackAccessories.filter(a=>power?supplies.includes(a.type):a.type==='patch').map(rackPoint):[])];
         const modes=(optional?option('','No New Connection'):'')+(power?option('PDU','PDU')+option('UPS','UPS'):option('equipment','Equipment',optional))+
             (edits.Devices?option('wall','Wall Socket'):'');
@@ -568,6 +589,8 @@ const connections = (() => {
                 if(!peer)return error(root,'peer','Choose equipment.');
                 remote=readConnector(root,peer,power?'powerOutput':'network');
                 if(!power&&!remote.socket&&!remote.number&&!remote.interface&&!remote.label)return error(root,portField(root),'Choose or enter a port.');
+                const issue=portError(remote,data);
+                if(issue)return error(root,portField(root),issue);
                 if((remote.number||!power)&&!available(remote,data))return error(root,portField(root),'Choose an available connector.');
             }
             const poe=!!control(root,'poe')?.checked;
@@ -753,6 +776,8 @@ const connections = (() => {
                 const local=dialog.querySelector('[data-local]');
                 const key=portField(local);
                 if(!point.socket&&!point.number&&!point.label&&!point.interface)return error(local,key,'Select or enter a port.');
+                const issue=portError(point,data());
+                if(issue)return error(local,key,issue);
                 if(!available(point,data()))return error(local,key,'Choose an available port.');
                 const remote=dialog.querySelector('[data-remote]');
                 const result=dialog.cable.read(remote);
@@ -874,7 +899,7 @@ const connections = (() => {
             const network=physical&&(accessory?type==='patch':hasNetworkPort(savedType(row)?record:row));
             const deps=!accessory&&logical.includes(type);
             const recorded=savedType(row);
-            const connect=network&&recorded?button('network','Network Connection'):'';
+            const connect=network&&recorded&&(accessory||!portsFull(current.device,data()))?button('network','Network Connection'):'';
             const pending=!accessory&&!network&&['Ethernet','Fibre'].includes(row.typeDetails.networkConnection);
             const guidance=pending||!recorded&&(network||deps)?saveFirst:'';
             const ports=Array.from({length:inputs>32?0:inputs||1},(_,i)=>inputs?i+1:0);

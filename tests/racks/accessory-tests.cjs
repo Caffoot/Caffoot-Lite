@@ -684,6 +684,97 @@ async function checkDependency({page},capture=async()=>{}){
   console.log('Pointer and keyboard dependency selection, optional fields, rejection, cancellation, persistence, reciprocal cycle and Topology passed.');
 }
 
+async function preparePortLimits({context,address}){
+  const make=(id,name,type,typeDetails,ports=[])=>post(context,address,'/api/devices/create',{
+    record:{id,name,type,typeDetails,location:'Office',status:'Active',primaryIp:'',mountType:'Unknown'},
+    ...(ports.length?{networking:{details:{networkInterfaces:ports.map(([name,portType])=>({
+      id:'new-'+require('node:crypto').randomUUID().replaceAll('-',''),name,portType,addresses:[]
+    }))},reviews:{}}}:{})
+  });
+  await make('limit-source','Office Switch','Switch',{portCount:12});
+  await make('limit-ap','Two Ports','Access Point',{portCount:2},[['LAN','RJ45'],['Dock','USB'],['Screen','HDMI']]);
+  await make('limit-radio','Radio Only','Scanner',{networkConnection:'Wi-Fi'},[['Printer','USB'],['Wireless','Wi-Fi']]);
+}
+async function checkPortLimits({page},capture=async()=>{}){
+  const dialog=page.locator('dialog[open]');
+  const field=(key,scope=dialog)=>scope.locator('[data-input="'+key+'"]');
+  const local=dialog.locator('[data-local]'),remote=dialog.locator('[data-peer-fields]');
+  const connect=page.locator('[data-connect="network"]');
+  const open=async id=>{
+    await page.evaluate(id=>{switchTab('devices');openDeviceModal(id);},id);
+    await page.locator('#device-form-tab-networking').click();
+  };
+  const peer=async name=>{
+    const list=field('peer');
+    await list.selectOption(await list.locator('option').filter({hasText:name}).getAttribute('value'),{force:true});
+  };
+  const save=async()=>dialog.getByRole('button',{name:'Save',exact:true}).click();
+  await page.setViewportSize({width:1440,height:950});
+  await open('limit-radio');
+  assert.equal(await connect.count(),0);
+  await closeEditor(page);
+  await open('limit-ap');
+  await connect.click();
+  const port=field('interface',local);
+  assert.deepEqual(await port.locator('option').allTextContents(),['Select Port','Port 1','Port 2','LAN','Record A Port']);
+  assert.doesNotMatch(await field('peer').innerText(),/Radio Only/);
+  await port.selectOption('custom');
+  const label=field('label',local);
+  await label.fill('Port 3');
+  await peer('Office Switch');
+  await field('number',remote).selectOption('1');
+  await save();
+  assert.equal(await label.getAttribute('aria-invalid'),'true');
+  assert.match(await dialog.innerText(),/Choose a port from 1 to 2/);
+  assert.equal((await state(page)).connections.links.length,0);
+  await capture(page,'outside-count');
+  await label.fill('Studio LAN');
+  await save();
+  await dialog.waitFor({state:'hidden'});
+  const first=(await state(page)).connections.links;
+  assert.equal(first.length,1);
+  assert.equal(first[0].source.label,'Studio LAN');
+  await closeEditor(page);
+  await open('limit-source');
+  await connect.click();
+  await field('number',local).selectOption('2');
+  await peer('Two Ports');
+  const other=field('interface',remote);
+  assert.deepEqual(await other.locator('option').allTextContents(),['Select Port','Port 1','Port 2','LAN','Record A Port']);
+  await other.selectOption('custom');
+  const reference=field('label',remote);
+  await reference.fill('port 003');
+  await save();
+  assert.equal(await reference.getAttribute('aria-invalid'),'true');
+  await reference.fill('studio lan');
+  await save();
+  assert.match(await dialog.innerText(),/Choose an available port/);
+  assert.deepEqual((await state(page)).connections.links,first);
+  await other.selectOption({label:'LAN'});
+  await capture(page,'wired-interface');
+  await save();
+  await dialog.waitFor({state:'hidden'});
+  const saved=await state(page);
+  const lan=saved.batch1.devices['limit-ap'].networkInterfaces.find(item=>item.name==='LAN');
+  assert.equal(saved.connections.links.length,2);
+  assert.ok(saved.connections.links.some(link=>link.target.interface===lan.id));
+  await connect.click();
+  assert.doesNotMatch(await field('peer').innerText(),/Two Ports|Radio Only/);
+  await dialog.getByRole('button',{name:'Cancel'}).click();
+  await closeEditor(page);
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await open('limit-ap');
+  assert.equal(await connect.count(),0);
+  const card=page.locator('.connection-card').filter({hasText:'Network Connections'});
+  assert.match(await card.innerText(),/Studio LAN ↔ Office Switch · Port 1/);
+  assert.match(await card.innerText(),/LAN ↔ Office Switch · Port 2/);
+  await capture(page,'both-used');
+  await closeEditor(page);
+  assert.deepEqual((await state(page)).connections.links,saved.connections.links);
+  console.log('Ordinary port limits, media, named and custom identities, both ends and reload passed.');
+}
+
 async function checkAccessoryReview(session) {
   await checkSavedAccessories(session);
   await checkRestrictedAvailability(session);
@@ -693,6 +784,7 @@ async function checkAccessoryReview(session) {
 run(checkAccessoryReview, {profile:'placement', prepare:prepareAccessoryReview})
   .then(() => run(checkConnectionChoices, {prepare:prepareConnectionChoices}))
   .then(() => run(async session=>{await checkPatchPath(session);await checkDependency(session);}, {prepare:preparePatchPath}))
+  .then(() => run(checkPortLimits, {prepare:preparePortLimits}))
   .then(() => run(checkRackStartSelection, {profile: 'placement'}))
   .then(() => run(checkRackPendingSave, {profile: 'placement'}))
   .then(async()=>{for(const mode of ['success','precommit','failure','unknown'])await run(session=>checkShelfRemovalCompletion(session,mode),{profile:'placement'});})

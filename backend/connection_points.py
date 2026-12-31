@@ -1,5 +1,6 @@
 """Resolve only documented connectors, including sparse Device port identities."""
 import json
+import re
 from uuid import uuid4
 
 from .inventory import read_shared_location_names
@@ -70,7 +71,7 @@ def wall_point(connection, name, kind, reference, *, create=False):
     return key
 
 
-def ordinary_ports(record, active):
+def ordinary_ports(record, active, *, recorded_only=False):
     """Count physical ports separately from IP addresses and virtual adapters."""
     model = record.get('type')
     if record.get('isVirtual') or model in NETWORK | {INJECTOR, 'Server - Virtual', 'Virtual Machine'}:
@@ -80,19 +81,96 @@ def ordinary_ports(record, active):
     if total:
         return total
     groups = active.get('portGroups') or []
-    total = sum(quantity(row.get('count')) for row in groups
-                if str(row.get('portType', '')).strip().lower() in HARDWARE_POLICY['ethernetLabels'])
+    total = sum(quantity(row.get('count')) for row in groups if wired_medium(row.get('portType', '')))
     for row in (details.get('storagePortGroups') or {}).get('iSCSI', []):
         controllers = quantity(details.get('controllerCount')) if row.get('countAppliesTo') == 'Each Controller' else 1
         total += quantity(row.get('count')) * controllers
     if total:
         return total if total <= MAX_NUMBER else 0
+    if recorded_only:
+        return 0
     method = details.get('networkConnection')
     if not method and model in BUILT_IN_NETWORK:
         return 1
     if method in ('Ethernet', 'Fibre') or details.get('powerInput') in ('PoE', 'PoE+', 'PoE++', 'Passive PoE'):
         return 1
     return 0
+
+
+def port_reference(name):
+    """Compare a printed Port N with its numbered socket without rewriting the label."""
+    name = name.strip().casefold()
+    match = re.fullmatch(r'port\s*([0-9]+)', name)
+    if match:
+        return 'port ' + (match[1].lstrip('0') or '0')
+    return name
+
+
+def outside_port_count(reference, limit):
+    return bool(limit and re.fullmatch('port [0-9]+', reference) and not 1 <= quantity(reference[5:]) <= limit)
+
+
+def wired_medium(value):
+    """Port Type is free text. Accept recorded Ethernet media, including optical connectors."""
+    value = str(value or '').strip().lower()
+    return value in HARDWARE_POLICY['ethernetLabels'] or bool(re.fullmatch(
+        r'(?:[0-9]+(?:[.][0-9]+)?\s*[gm](?:bit/s|bps|be)?\s*)?'
+        r'(?:ethernet|rj-?45|[oq]?sfp(?:\+{1,2}|[0-9]+)?|gbic|fibre|fiber|copper|dac|aoc)'
+        r'|[0-9]+g?base-?[a-z0-9]+|[0-9]+(?:[.][0-9]+)?gbe', value))
+
+
+def physical_interfaces(record, active):
+    """Share eligible interface identities between the picker and both cable ends."""
+    if record.get('isVirtual') or record.get('type') in NETWORK | {INJECTOR, 'Virtual Machine', 'Server - Virtual'}:
+        return []
+    groups = {group['id']: group.get('portType') for group in active.get('portGroups', []) if group.get('id')}
+    details = record.get('typeDetails') or {}
+    wireless_or_direct = (details.get('networkConnection') in ('Wi-Fi', 'Cellular') or
+                          details.get('printerConnectionMethod') or details.get('scannerConnectionMethod'))
+    result = []
+    for item in active.get('networkInterfaces', []):
+        if not item.get('name') or 'adapterNumber' in item:
+            continue
+        media = [v for v in (item.get('portType'), groups.get(item.get('portGroupId'))) if v]
+        if not media and wireless_or_direct and not ordinary_ports(record, active):
+            continue
+        if all(wired_medium(value) for value in media):
+            result.append(item['id'])
+    return result
+
+
+def connected_ports(connection, device):
+    """Count cables, including those on restricted peers. VLAN-only points use no socket."""
+    return connection.execute("""
+        SELECT slot,label FROM connection_points p WHERE p.device=? AND p.kind='network'
+        AND EXISTS (SELECT 1 FROM physical_links WHERE source=p.id OR target=p.id)""", (device,)).fetchall()
+
+
+def check_ordinary_port(connection, record, active, slot, label):
+    limit = ordinary_ports(record, active, recorded_only=True)
+    interfaces = physical_interfaces(record, active)
+    if slot.startswith('interface:') and slot[10:] not in interfaces:
+        raise ValueError('Choose a physical network interface.')
+    if label and not ordinary_ports(record, active) and not interfaces:
+        details = record.get('typeDetails') or {}
+        if (details.get('networkConnection') in ('Wi-Fi', 'Cellular') or active.get('networkInterfaces')
+                or details.get('printerConnectionMethod') or details.get('scannerConnectionMethod')):
+            raise ValueError(REVIEW)
+    used = connected_ports(connection, record['id'])
+    if limit and len(used) >= limit:
+        raise ValueError('Choose an available connector.')
+    names = {'interface:' + item['id']: item['name'] for item in active.get('networkInterfaces', []) if item.get('name')}
+
+    def reference(key, printed):
+        return port_reference(printed or names.get(key) or 'Port ' + key)
+
+    requested = reference(slot, label)
+    if not slot.startswith('interface:') and any(port_reference(name) == requested for name in names.values()):
+        raise ValueError('Select the saved interface.')
+    if outside_port_count(requested, limit):
+        raise ValueError('Choose a recorded connector number.')
+    if any(requested == reference(*point) for point in used):
+        raise ValueError('Choose an available connector.')
 
 
 def connector(record, active, accessory, kind, number, interface, label):
@@ -120,7 +198,7 @@ def connector(record, active, accessory, kind, number, interface, label):
                     raise ValueError('Select the saved interface.')
                 return str(number), ''
             if interface:
-                if not any(item.get('id') == interface and 'adapterNumber' not in item and item.get('name')
+                if label or not any(item.get('id') == interface and 'adapterNumber' not in item and item.get('name')
                            for item in active.get('networkInterfaces', [])):
                     raise ValueError(REVIEW)
                 return 'interface:' + text(interface), ''
@@ -207,21 +285,7 @@ def resolve_point(connection, spec):
         slot, label = connector(record, active, accessory, kind, spec.get('number'),
                                 spec.get('interface'), spec.get('label'))
     if device and kind == 'network' and record['type'] not in NETWORK | {INJECTOR}:
-        if label and not ordinary_ports(record, active) and not active.get('networkInterfaces'):
-            details = record.get('typeDetails') or {}
-            if (details.get('networkConnection') in ('Wi-Fi', 'Cellular') or
-                    details.get('printerConnectionMethod') or details.get('scannerConnectionMethod')):
-                raise ValueError(REVIEW)
-        # A pre-existing manual Port N and a generated Port N refer to one socket.
-        if slot.isdigit():
-            alias = 'label:port ' + slot
-        elif slot.startswith('label:port ') and slot.removeprefix('label:port ').isdigit():
-            alias = slot.removeprefix('label:port ')
-        else:
-            alias = None
-        if alias and connection.execute("SELECT 1 FROM connection_points WHERE device=? AND kind=? AND slot=?",
-                                        (device, kind, alias)).fetchone():
-            raise ValueError('Choose an available connector.')
+        check_ordinary_port(connection, record, active, slot, label)
     row = connection.execute("""SELECT id FROM connection_points WHERE device IS ? AND accessory IS ?
                                 AND kind=? AND slot=?""", (device, accessory, kind, slot)).fetchone()
     if row:
@@ -251,7 +315,7 @@ def point_details(row, active):
     return spec
 
 
-def check_equipment(connection, previous, record, *, accessory=False, original=None):
+def check_equipment(connection, previous, record, *, accessory=False, original=None, previous_network=None):
     if not previous:
         return
     owner = 'accessory' if accessory else 'device'
@@ -268,6 +332,18 @@ def check_equipment(connection, previous, record, *, accessory=False, original=N
             (key, record['virtualHostId'])).fetchone():
         raise ValueError('Resolve the existing dependency before selecting this host.')
     active = equipment(connection, None if accessory else key, key)[1]
+    if previous_network is not None and record['type'] not in NETWORK | {INJECTOR}:
+        # Keep historical links readable and editable. A new hardware change must not strand a cable.
+        limit = ordinary_ports(record, active, recorded_only=True)
+        before = ordinary_ports(previous, previous_network, recorded_only=True)
+        lost = set(physical_interfaces(previous, previous_network)) - set(physical_interfaces(record, active))
+        if lost or limit and limit != before:
+            used = connected_ports(connection, key)
+            if any(slot.startswith('interface:') and slot[10:] in lost for slot, _ in used):
+                raise ValueError(REVIEW)
+            if limit and limit != before and (len(used) > limit or any(
+                    outside_port_count(port_reference(label), limit) for _, label in used)):
+                raise ValueError(REVIEW)
     for row in points:
         spec = point_details(row, active)
         if spec.get('socket') == 'management':

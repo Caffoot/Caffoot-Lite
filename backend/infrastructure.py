@@ -8,7 +8,8 @@ from graphlib import CycleError, TopologicalSorter
 from .advanced_inventory_storage import read_advanced_inventory, write_advanced_inventory
 from .audit_events import record_actor_event
 from .connection_points import (DEPENDENCIES, NVR, POINTS, NETWORK, equipment,
-                                check_equipment, identity, ordinary_ports, point_details, resolve_point, text, wall_point)
+                                check_equipment, identity, ordinary_ports, physical_interfaces, point_details,
+                                resolve_point, text, wall_point)
 from .device_edit_reservations import (active_device_reservation, require_device_reservation,
                                        require_reservation_access)
 from .infrastructure_schema import has_infrastructure
@@ -34,10 +35,18 @@ def project_connections(connection, sections):
     active = read_advanced_inventory(connection, 'devices') if sections['Devices'] else {}
     if sections['Devices']:
         result['ordinaryPorts'] = {}
+        result['portLimits'] = {}
+        result['physicalInterfaces'] = {}
         for key, raw in connection.execute('SELECT id,record_json FROM inventory_devices'):
-            count = ordinary_ports(json.loads(raw), active.get(key, {}))
+            record, network = json.loads(raw), active.get(key, {})
+            limit = ordinary_ports(record, network, recorded_only=True)
+            if limit:
+                result['portLimits'][key] = limit
+            count = limit or ordinary_ports(record, network)
             if count:
                 result['ordinaryPorts'][key] = count
+            if network.get('networkInterfaces'):
+                result['physicalInterfaces'][key] = physical_interfaces(record, network)
     points = {}
     for row in connection.execute(POINTS):
         key, device, accessory, location, kind, slot, label = row

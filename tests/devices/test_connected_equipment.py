@@ -200,7 +200,7 @@ class ConnectedEquipmentTests(unittest.TestCase):
         self.assertEqual(self.view()['links'], links)
 
     def test_ordinary_hardware_ports(self):
-        from backend.connection_points import ordinary_ports
+        from backend.connection_points import ordinary_ports, physical_interfaces
         from backend.device_types import PROFILES
         for kind in [*PROFILES, 'Server - Physical', 'Desktop', 'NAS', 'IP Camera', 'IP Phone',
                      'Wireless LAN Controller', 'Laptop', 'Tablet', 'Access Point', 'Printer', 'Scanner',
@@ -221,6 +221,11 @@ class ConnectedEquipmentTests(unittest.TestCase):
         active = dict(portGroups=[group, dict(portType='USB', count=5)])
         self.assertEqual(ordinary_ports(dict(type='Access Point'), active), 6)
         self.assertEqual(ordinary_ports(dict(type='Access Point', typeDetails=dict(portCount=8)), active), 8)
+        groups = dict(portGroups=[dict(id='optical',portType='SFP+',count=2),dict(id='dock',portType='USB',count=4)],
+                      networkInterfaces=[dict(id='wired',name='Uplink',portGroupId='optical'),
+                                         dict(id='direct',name='Dock',portGroupId='dock')])
+        self.assertEqual(ordinary_ports(dict(type='Access Point'), groups, recorded_only=True), 2)
+        self.assertEqual(physical_interfaces(dict(type='Access Point'), groups), ['wired'])
         storage = dict(type='__caffoot_builtin_drive_array__', typeDetails=dict(controllerCount=2,
                        storagePortGroups={'iSCSI':[dict(count=3, countAppliesTo='Each Controller')]}))
         self.assertEqual(ordinary_ports(storage, {}), 6)
@@ -246,6 +251,85 @@ class ConnectedEquipmentTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.save('ap', fields={'typeDetails':dict(portCount=1)})
         self.assertEqual(self.view()['links'], before)
+
+    def test_counted_custom_ports_share_capacity_at_both_ends(self):
+        create_device(self.db, self.actor, dict(id='ap', name='Access Point', type='Access Point',
+                      typeDetails=dict(portCount=2), location='Office', primaryIp='', status='Active'))
+        custom = dict(device='ap', kind='network', label='Studio LAN')
+        link = dict(kind='network', source=port('a', 1), target=custom)
+        first = dict(link, source=port('a', 2), target=port('ap', 1))
+        for label in ['Port 3', 'port 0003', 'Port 0', 'PORT  01']:
+            with self.subTest(label=label), self.assertRaisesRegex(ValueError, 'connector'):
+                self.save('a', links=[first, dict(link, target=dict(custom, label=label))])
+            self.assertFalse(self.view()['links'])
+            self.assertFalse(self.db.execute('SELECT 1 FROM connection_points').fetchone())
+        self.save('a', links=[first, link])
+        saved = self.view()['links']
+        self.assertEqual(len(saved), 2)
+        self.assertIn(custom, [item['target'] for item in saved])
+        for extra in [port('ap', 2), dict(custom, label='New LAN'), dict(custom, label='Port 3')]:
+            with self.subTest(extra=extra), self.assertRaisesRegex(ValueError, 'available connector'):
+                self.save('b', links=[dict(link, source=extra, target=port('b', 1))])
+        with self.assertRaisesRegex(ValueError, 'documented connections'):
+            self.save('ap', fields={'typeDetails':dict(portCount=1)})
+        self.assertEqual(self.view()['links'], saved)
+        self.save('ap', remove=[dict(table='links', id=saved[0]['id'])],
+                  links=[dict(link, target=dict(custom, label='Uplink'), source=port('a', 3))])
+        self.assertEqual(len(self.view()['links']), 2)
+        # A historical label beyond the total remains available for review and disconnect.
+        with self.db:
+            self.db.execute("UPDATE connection_points SET slot='label:port 3',label='Port 3' WHERE device='ap' AND label='Uplink'")
+        prior = self.view()['links']
+        self.save('ap', fields={'name':'Reception AP'})
+        self.assertEqual(self.view()['links'], prior)
+        self.assertTrue(any(link['target'].get('label')=='Port 3' for link in prior))
+
+    def test_wired_interfaces_and_earlier_connections(self):
+        from uuid import uuid4
+        from backend.connection_points import equipment
+        entries = [dict(id='new-' + uuid4().hex, name=name, portType=name, addresses=[])
+                   for name in ('USB','Wi-Fi','Bluetooth','HDMI','Cellular','RJ45','SFP+')]
+        create_device(self.db, self.actor, dict(id='ap', name='Office AP', type='Access Point',
+                      typeDetails=dict(portCount=2), location='Office', primaryIp='', status='Active'),
+                      networking=dict(details=dict(networkInterfaces=entries), reviews={}))
+        active = equipment(self.db, 'ap')[1]
+        ids = {item['name']:item['id'] for item in active['networkInterfaces']}
+        self.assertEqual(set(self.view()['physicalInterfaces']['ap']), {ids['RJ45'],ids['SFP+']})
+        self.assertNotIn('physicalInterfaces', self.view(Devices=False))
+        self.assertNotIn('portLimits', self.view(Devices=False))
+        def cable(name, number):
+            return dict(kind='network', source=port('a', number),
+                        target=dict(device='ap', kind='network', interface=ids[name]))
+        for name in ('USB','Wi-Fi','Bluetooth','HDMI','Cellular'):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'physical network interface'):
+                self.save('a', links=[cable(name, 1)])
+        self.save('a', links=[cable('RJ45', 1),dict(kind='network',source=port('a', 2),target=port('ap', 2))])
+        with self.assertRaisesRegex(ValueError, 'available connector'):
+            self.save('a', links=[cable('SFP+', 3)])
+        saved = self.view()['links']
+        record = equipment(self.db, 'ap')[0]
+        for item in active['networkInterfaces']:
+            if item['name']=='RJ45':
+                item['portType']='USB'
+        revision = self.grants.reserve('ap', self.actor)
+        with self.assertRaisesRegex(ValueError, 'documented connections'):
+            self.grants.save(self.db, self.actor, 'ap', revision, record,
+                             networking=dict(details=active, reviews={}))
+        self.assertEqual(self.view()['links'], saved)
+        self.assertIn(ids['RJ45'], self.view()['physicalInterfaces']['ap'])
+        # Simulate a pre-correction link to a now ineligible interface. Keep its original ID and endpoints.
+        with self.db:
+            self.db.execute('UPDATE connection_points SET slot=? WHERE device=? AND slot=?',
+                            ('interface:' + ids['USB'], 'ap', 'interface:' + ids['RJ45']))
+        prior = self.view()['links']
+        self.save('ap', fields={'name':'Renamed AP'})
+        self.assertEqual(self.view()['links'], prior)
+        old = next(row for row in prior if row['target'].get('interface') == ids['USB'])
+        self.save('a', remove=[dict(table='links', id=old['id'])])
+        with self.assertRaises(ValueError):
+            self.save('a', links=[cable('USB', 1)])
+        self.save('a', links=[cable('SFP+', 1)])
+        self.assertEqual(len(self.view()['links']), 2)
 
     def test_patch_and_occupancy(self):
         rack = dict(id='r', name='Office', heightU=12, location='Office')
