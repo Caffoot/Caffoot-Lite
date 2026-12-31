@@ -141,8 +141,8 @@ const connections = (() => {
         root.addEventListener('change',update);
         update();
     }
-    function membershipChanges(root,ports,draft,apply=false) {
-        if(!control(root,'native'))return;
+    function membershipChanges(root,ports,draft) {
+        if(!control(root,'native'))return [];
         const selected=[...root.querySelectorAll('[data-vlan]:checked')].map(box=>box.dataset.vlan);
         const state=root.querySelector('[data-tag-state]:checked')?.dataset.tagState;
         const first=root.querySelector('[data-tag-options] label:not([hidden]) input, [data-tag-state]');
@@ -163,11 +163,7 @@ const connections = (() => {
             if(tags?.includes(native))return error(root,'native','Choose different tagged and untagged VLANs on each port.');
             if(previous.native!==native||!sameMembership(previous.tags,tags))changes.push({port,native,tags});
         }
-        if(apply)for(const item of changes){
-            draft.memberships=draft.memberships.filter(row=>!same(row.port,item.port));
-            draft.memberships.push(item);
-        }
-        if(apply)return changes.length>0;
+        return changes;
     }
 
     function vlanRows(vlans) {
@@ -554,47 +550,56 @@ const connections = (() => {
             form.refreshHardwareVisibility?.();
             form.presentModelFacts?.();
         }
-        // Only the selected addition crosses the wire. Never replay it on a later equipment save.
-        async function saveRelationship(table,addition){
+        // Keep the saved result out of the equipment form's pending changes.
+        async function saveRelationship(table,addition,ports,memberships){
             const peers={};
-            const devices=table==='links'?[addition.source.device,addition.target.device]:[addition.provider];
+            const devices=table==='links'?[addition?.source.device,addition?.target.device]:[addition.provider];
             for(const id of devices)if(id&&id!==current.device)peers[id]=expected[id];
-            const connections={[table]:[addition],revisions:peers};
+            const connections={[table]:addition?[addition]:[],revisions:peers};
+            if(ports)connections.memberships=memberships;
             const result=accessory?await post('/api/inventory/connections/save',{
                 accessoryId:current.accessory,expectedRecord:record,connections
-            }):await form.saveRelationship(connections);
+            }):await form.saveRelationship(connections,ports);
             for(const id of Object.keys(peers))revisions[id]=++expected[id];
-            original[table].push(result.item);
-            saved[table].push(result.item);
+            if(result.item){
+                original[table].push(result.item);
+                saved[table].push(result.item);
+            }
+            for(const item of memberships||[]){
+                saved.memberships=saved.memberships.filter(row=>!same(row.port,item.port));
+                if(item.native!==null||item.tags!==null)saved.memberships.push(item);
+            }
             for(const socket of result.sockets)if(!saved.sockets.some(item=>item.id===socket.id))saved.sockets.push(socket);
             if(!form.isConnected)return;
             const field=control(powerCard,'input');
-            if(addition.kind==='power'&&field)field.value='';
+            if(addition?.kind==='power'&&field)field.value='';
             render();
             form.refreshHardwareVisibility?.();
             form.presentModelFacts?.();
+            return result.portInventory;
         }
         const saveFirst='<p>Save the '+(accessory?'accessory':'Device')+' before adding connections.</p>';
         const savedType=row=>record?.id&&record.type===row.type&&isVirtual(record)===isVirtual(row);
         function ports(numbers) {
             const points=numbers.map(number=>({...current,kind:'network',number}));
             const local=points[0],row=readRow(),model=data();
-            const recorded=savedType(row)&&numbers[0]<=Number(record.typeDetails?.portCount);
-            const cable=recorded&&points.length===1&&available(local,model)?linkEditor(local,row,model,false,true):null;
+            const cable=points.length===1&&available(local,model)?linkEditor(local,row,model,false,true):null;
             const existing=points.length===1?model.links.filter(l=>same(local,l.source)||same(local,l.target)):[];
             return {
                 body:existing.map(link=>'<h4>Network Connection</h4><p>'+html(caption(same(local,link.source)?link.target:link.source))+'</p>').join('')+
-                    (cable?.markup||(!recorded&&points.length===1?saveFirst:''))+membershipControls(points,state),
+                    (cable?.markup||'')+membershipControls(points,state),
                 bind(root){cable?.bind(root);bindMembership(root,points,state);},
                 validate(root){
                     const result=cable?.read(root);
-                    return result?.message?result:membershipChanges(root,points,state);
+                    if(result?.message)return result;
+                    const rows=membershipChanges(root,points,state);
+                    if(rows.message)return rows;
                 },
-                apply(root){
+                save(root,updates,adopt){
                     const link=cable?.read(root).link;
-                    if(link)state.links.push(link);
-                    const assigned=membershipChanges(root,points,state,true);
-                    if(link||assigned)changed();
+                    const memberships=membershipChanges(root,points,state);
+                    if(!link&&!memberships.length&&!Object.keys(updates).length)return;
+                    return saveRelationship('links',link,{numbers,updates,adopt},memberships);
                 }
             };
         }

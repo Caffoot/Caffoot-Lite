@@ -817,7 +817,11 @@ async function checkNumberedPorts({page,python,tmp}) {
   const pick=(field,label)=>page.selectOption('#dev-'+field,{label},{force:true});
   const tab=name=>page.locator('#device-form-tab-'+name).click();
   const prompt=page.locator('.device-port-prompt[open]');
-  const apply=()=>prompt.locator('[data-prompt-edit="apply"]').click();
+  const apply=async()=>{
+    const action=prompt.locator('[data-prompt-edit="apply"]');
+    await action.click();
+    await page.locator('.device-port-prompt[aria-busy="true"]').waitFor({state:'hidden'});
+  };
   const cancel=()=>prompt.locator('[data-prompt-edit="cancel"]').click();
   const close=prompt.getByRole('button',{name:'Close dialog'});
   const focused=async field=>{
@@ -863,6 +867,8 @@ async function checkNumberedPorts({page,python,tmp}) {
   };
   await device('Switch','Stores 01');
   await pick('model-select','USW-24-POE');
+  const created=await save('Stores 01');
+  await page.evaluate(id=>openDeviceModal(id),created.record.id);
   await tab('hardware');
   const physical=page.locator('[data-physical-hardware]').filter({has:page.locator('#device-detail-port-count')});
   assert.equal(await physical.locator('h3').first().innerText(),'Physical Ports & PoE');
@@ -929,7 +935,10 @@ async function checkNumberedPorts({page,python,tmp}) {
     });
     assert.ok(ratios.length>=11&&ratios.every(value=>value>=4.5),theme+' '+JSON.stringify(ratios));
   }
-  await button('Apply To Draft').click();
+  assert.equal(await prompt.locator('[data-prompt-edit="apply"]').innerText(),'Save');
+  await apply();
+  const immediate=(await state(page)).batch1.devices[created.record.id].portInventory;
+  assert.deepEqual(immediate.network.overrides,{'10':{maxSpeed:'100 Mb/s'}});
   await disclosure.click();
   await interfaces.locator('[data-network-edit="add-interface"]').click();
   await interfaces.locator('[data-field="name"]').fill('Office');
@@ -1002,6 +1011,7 @@ async function checkNumberedPorts({page,python,tmp}) {
   await page.locator('[data-endpoint="10"]').press('Space');
   await button('Edit Selected Ports').click();
   await button('Reset Selected Ports').click();
+  await apply();
   const reset=await save('Stores 01');
   assert.deepEqual(reset.details.portInventory.network.overrides,{});
   await page.evaluate(id=>duplicateDevice(id),record.id);
@@ -1021,7 +1031,8 @@ async function checkNumberedPorts({page,python,tmp}) {
   };
   await device('Switch','Desk Mini');
   await pick('model-select','USW-Flex-Mini');
-  await tab('hardware');
+  const savedMini=await save('Desk Mini');
+  await reopen(savedMini.record.id);
   const preview=page.locator('.device-editor-dialog .equipment-preview');
   const fallback=/Generic schematic · physical order unverified/;
   assert.doesNotMatch(await preview.innerText(),fallback);
@@ -1074,6 +1085,7 @@ async function checkNumberedPorts({page,python,tmp}) {
   await apply();
   await editPort(1);
   await button('Reset Selected Ports').click();
+  await apply();
   const inherited=await save('Desk Mini');
   assert.deepEqual(inherited.details.portInventory,{...baseline,network:{...baseline.network,overrides:{}}});
   await reopen(mini.record.id);

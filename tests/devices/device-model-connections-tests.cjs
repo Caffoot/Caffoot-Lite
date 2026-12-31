@@ -101,7 +101,9 @@ async function checkDeviceModels({page,context,address}){
     assert.match(await page.locator('.device-port-mapping:visible').innerText(),/QSFP/);
     await page.evaluate(()=>closeModal(true,null,true));
     await page.locator('#device-editor-form').waitFor({state:'hidden'});
-    assert.deepEqual((await state(page)).devices.find(d=>d.id===row.id),row);
+    const closed=await state(page);
+    assert.deepEqual(closed.devices.find(d=>d.id===row.id),row);
+    assert.equal(closed.batch1.devices[row.id].portInventory.network.overrides['1'].portType,'QSFP');
   }
 
   await add();

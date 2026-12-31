@@ -218,6 +218,71 @@ class ConnectedEquipmentTests(unittest.TestCase):
         self.save('a', remove=[dict(table='links', id=self.view()['links'][0]['id'])])
         self.assertEqual(len(self.view()['links']), 1)
 
+    def test_port_save_requires_ipam_read_for_membership_but_not_speed(self):
+        from backend.permissions import create_user
+        self.vlan('red', 101)
+        editor = create_user(self.db, self.actor, 'hardware-editor', 'Fictional password')
+        with self.db:
+            self.db.execute('UPDATE accounts SET mfa_confirmed=1,mfa_secret=(SELECT mfa_secret FROM accounts WHERE id=?) WHERE id=?',
+                            (self.actor, editor))
+            self.db.execute("INSERT INTO account_permission_overrides VALUES(?,'Devices','edit')", (editor,))
+        revision = self.grants.reserve('a', editor)
+        session = self.grants.session(editor)
+        settings = dict(maxSpeed='100 Mb/s')
+        changes = dict(revisions={}, links=[], memberships=[dict(port=port('a', 2), native='red', tags=[])])
+        request = dict(deviceId='a', revision=revision, reservationId=self.grants.identities[editor, 'a'],
+                       ports=dict(numbers=[2], updates=settings), connections=changes)
+        before = list(self.db.iterdump())
+        with self.assertRaises(PermissionError):
+            save_relationship(self.db, editor, request, session)
+        self.assertEqual(list(self.db.iterdump()), before)
+        changes['memberships'] = []
+        result = save_relationship(self.db, editor, request, session)
+        self.assertEqual(result['portInventory']['network']['overrides'], {'2':settings})
+        self.assertEqual(self.view()['memberships'], [])
+
+    def test_selected_port_save_is_atomic_and_limited_to_selected_numbers(self):
+        self.vlan('red', 101)
+        self.vlan('blue', 102)
+        session = self.grants.session(self.actor)
+        revision = self.grants.reserve('a', self.actor)
+        local = port('a', 1)
+        settings = dict(portType='RJ45', maxSpeed='1 Gb/s')
+        membership = dict(port=local, native='red', tags=['blue'])
+        wall = dict(location='Office', kind='wallNetwork', label='LAN 1', create=True)
+        cable = dict(kind='network', source=local, target=wall)
+        request = dict(deviceId='a', revision=revision, reservationId=self.grants.identities[self.actor, 'a'],
+                       ports=dict(numbers=[1], updates=settings),
+                       connections=dict(revisions={}, links=[cable], memberships=[membership]))
+        before = list(self.db.iterdump())
+        for selection in ([True], [2], [1, 2], [1, 1], [5]):
+            with self.assertRaises(ValueError):
+                save_relationship(self.db, self.actor, dict(request, ports=dict(numbers=selection, updates=settings)), session)
+        # Reject the VLAN after the port settings, socket and link have been written in the transaction.
+        membership['tags'] = ['missing']
+        with self.assertRaisesRegex(ValueError, 'current VLAN'):
+            save_relationship(self.db, self.actor, request, session)
+        self.assertEqual(list(self.db.iterdump()), before)
+        membership['tags'] = ['blue']
+        saved = save_relationship(self.db, self.actor, request, session)
+        self.assertEqual(saved['portInventory']['network']['overrides'], {'1':settings})
+        self.assertEqual(self.view()['links'], [saved['item']])
+        self.assertEqual(self.view()['memberships'], [membership])
+        self.assertEqual(self.view()['sockets'][0]['label'], 'LAN 1')
+        request['revision'] += 1
+        snapshot = list(self.db.iterdump())
+        settings['maxSpeed'] = '10 Gb/s'
+        wall['label'] = 'LAN 2'
+        membership['tags'] = []
+        with self.assertRaises(ValueError):
+            save_relationship(self.db, self.actor, request, session)
+        self.assertEqual(list(self.db.iterdump()), snapshot)
+        request['connections']['links'] = []
+        settings['portType'] = 'SFP'
+        with self.assertRaises(ValueError):
+            save_relationship(self.db, self.actor, request, session)
+        self.assertEqual(list(self.db.iterdump()), snapshot)
+
     def test_independent_connection_save_holds_reservation_and_rolls_back_conflicts(self):
         session = self.grants.session(self.actor)
         revision = self.grants.reserve('u', self.actor)

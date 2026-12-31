@@ -12454,7 +12454,7 @@ function openIpModal(ip) {
                 if(dialog.getAttribute('aria-busy')==='true')return;
                 const task=event.target.closest('[data-prompt-edit]')?.dataset.promptEdit;
                 if(task==='cancel'||task==='close')dialog.close();
-                if(task!=='apply'&&task!=='reset')return;
+                if(task!=='apply')return;
                 const problem=validate?.(dialog,task);
                 if(problem){
                     const {field,message}=problem;
@@ -12478,9 +12478,11 @@ function openIpModal(ip) {
                 if(!result?.then){dialog.close();return;}
                 const apply=dialog.querySelector('[data-prompt-edit="apply"]');
                 dialog.setAttribute('aria-busy','true');
+                dialog.querySelector('.device-port-body').inert=true;
                 apply.disabled=true;
                 result.then(()=>dialog.close()).catch(exception=>{
                     dialog.removeAttribute('aria-busy');
+                    dialog.querySelector('.device-port-body').inert=false;
                     apply.disabled=false;
                     const message=dialog.querySelector('[data-port-feedback]');
                     message.hidden=false;
@@ -12499,7 +12501,7 @@ function openIpModal(ip) {
 
         function installNumberedPorts(form,device,copyId,saved,groupTranslations,read,refresh){
             const original=recordedNetwork(device?.id||copyId);
-            const inventory=original.portInventory;
+            let inventory=original.portInventory;
             const patch=structuredClone(saved?.portInventory||{version:1});
             if(copyId&&inventory&&!patch.copyFrom){
                 patch.copyFrom=copyId;
@@ -12619,6 +12621,11 @@ function openIpModal(ip) {
             }
             function edit(numbers,trigger){
                 if(!numbers.length)return;
+                if(!device?.id||device.type!==type()||isVirtualDeviceForm()||
+                   numbers.some(n=>n>Number(device.typeDetails?.portCount||0))){
+                    showDeviceEditorFeedback('Save the Device before editing new ports.','device-detail-port-count');
+                    return;
+                }
                 const fields=[['portType','Port Type',['RJ45','SFP','SFP+','QSFP']],['maxSpeed','Maximum Port Speed',['100 Mb/s','1 Gb/s','2.5 Gb/s','10 Gb/s']]];
                 const values={};
                 const base=currentBaseline();
@@ -12632,21 +12639,22 @@ function openIpModal(ip) {
                         '</div></div><label>Custom '+(key==='portType'?'Type':'Speed')+'<input maxlength="100" data-pick="'+key+'" placeholder="'+
                         (mixed?'Keep Existing Values':'Not Recorded')+'" value="'+escapeHtml(initial)+'"></label></div>';
                 }).join('');
-                function changes(root,action){
+                const resets=new Set();
+                function changes(root){
                     const updates={};
                     for(const [key] of fields){
                         const input=root.querySelector('[data-pick="'+key+'"]');
                         const {mixed,initial}=values[key],value=input.value.trim();
-                        if(action==='reset')updates[key]={reset:true};
+                        if(resets.has(key))updates[key]={reset:true};
                         else if(value!==initial&&(!mixed||value))updates[key]=value||null;
                     }
                     return updates;
                 }
                 const connectionsEditor=form.connectionPorts?.(numbers);
-                function checkPorts(root,action){
-                    const problem=action!=='reset'&&connectionsEditor?.validate(root);
+                function checkPorts(root){
+                    const problem=connectionsEditor.validate(root);
                     if(problem)return problem;
-                    const updates=changes(root,action);
+                    const updates=changes(root);
                     const field=root.querySelector('[data-pick="portType"]');
                     if('portType' in updates&&numbers.some(n=>linked(n)&&
                         (updates.portType?.reset?effectiveSocket(inventory,n,{overrides:{network:{[n]:updates}}},base).type:
@@ -12661,31 +12669,42 @@ function openIpModal(ip) {
                 }).join('');
                 const prompt=portPrompt(form,trigger,(numbers.length===1?'Edit Port '+numbers[0]:'Edit '+numbers.length+' Ports'),(numbers.length>1?'<p class="device-port-notice">Ports '+numberedList(numbers)+'</p>':'')+
                     scope+content+(connectionsEditor?.body||'')+'<p>Blank type or speed keeps mixed values. Reset removes exceptions.</p>'+
-                    editorButton('Reset Selected Ports','reset','prompt'),'Apply To Draft',(root,action)=>{
-                    const updates=changes(root,action);
-                    function applyChanges(){
-                        if(action!=='reset')connectionsEditor?.apply(root);
-                        if(!Object.keys(updates).length)return;
-                        const overrides=(patch.overrides||={}).network||={};
-                        for(const n of numbers)Object.assign(overrides[n]||={},updates);
+                    '<button type="button" class="btn btn-outline" data-reset-ports>Reset Selected Ports</button>','Save',root=>{
+                    const updates=changes(root);
+                    async function savePorts(){
+                        const updated=await connectionsEditor.save(root,updates,inventory?undefined:base?.mode);
+                        if(!updated)return;
+                        form.networkingDraft?.();
+                        inventory=updated;
+                        (advancedInventory.devices??={})[device.id]=original;
+                        original.portInventory=inventory;
+                        signature='';
                         render();
-                        refresh();
+                        refresh(false);
                         dialog.refreshEquipmentPreview?.();
                     }
-                    // Leave the entire draft untouched until the documented layout change is confirmed.
                     const chosen=updates.portType||'';
-                    if(action!=='reset'&&'portType' in updates&&base?.mode==='model'&&numbers.some(n=>
+                    if(!resets.has('portType')&&'portType' in updates&&base?.mode==='model'&&numbers.some(n=>
                         chosen!==socket(n).type&&chosen!==effectiveSocket(null,n,null,base).type)){
                         root.addEventListener('close',()=>portPrompt(form,trigger,'Review Connector Change',
-                            '<p>The chosen media differs from the documented ports. Use a generic schematic for this draft? '+
+                            '<p>The chosen media differs from the documented ports. Save the selection and use a generic schematic? '+
                             'Port numbers and references stay in place. Check PoE membership separately.</p>',
-                            'Use Schematic',applyChanges),{once:true});
+                            'Use Schematic',savePorts),{once:true});
                         return;
                     }
-                    applyChanges();
+                    return savePorts();
                 },checkPorts);
-                connectionsEditor?.bind(prompt);
+                connectionsEditor.bind(prompt);
                 prompt.addEventListener('click',event=>{
+                    if(event.target.matches('[data-reset-ports]')){
+                        for(const [key] of fields){
+                            const field=prompt.querySelector('[data-pick="'+key+'"]');
+                            const defaults=new Set(numbers.map(n=>effectiveSocket(null,n,null,base)[key==='portType'?'type':'speed']));
+                            field.value=defaults.size===1?[...defaults][0]:'';
+                            field.dispatchEvent(new Event('input',{bubbles:true}));
+                            resets.add(key);
+                        }
+                    }
                     const key=event.target.dataset.choice;
                     if(!key)return;
                     const field=prompt.querySelector('[data-pick="'+key+'"]');
@@ -12695,6 +12714,7 @@ function openIpModal(ip) {
                 prompt.addEventListener('input',event=>{
                     const key=event.target.dataset.pick;
                     if(!key)return;
+                    resets.delete(key);
                     for(const button of prompt.querySelectorAll('[data-choice="'+key+'"]'))
                         button.setAttribute('aria-pressed',String(button.textContent===event.target.value.trim()));
                 });
@@ -12893,7 +12913,7 @@ function openIpModal(ip) {
             }
             const numbered=unified&&hardware?installNumberedPorts(form,device,duplicateSource,draft?.networkingDraft,
                 groupTranslations,()=>({groups:portGroups,interfaces:model?.networkInterfaces||[],wans:model?.wanConnections||[]}),
-                ()=>{form.editReservationDirty=true;render();dialogRefresh();}):null;
+                (dirty=true)=>{if(dirty)form.editReservationDirty=true;render();dialogRefresh();}):null;
             function dialogRefresh(){
                 form.closest('.device-editor-dialog')?.refreshEquipmentPreview?.();
             }
@@ -17034,13 +17054,13 @@ void (async () => {
         originalOpenDeviceModal(deviceId);
         const form=document.querySelector('[data-device-form="true"]');
         form.editReservation=grant;
-        form.saveRelationship=async connections=>{
+        form.saveRelationship=async (connections,ports)=>{
           const current=form.editReservation;
           if(activeEdit!==current||form.editReservationBlocked||!form.isConnected)
             throw Error('Reopen the Device and check its saved details.');
           try{
             const result=await postInventory('/api/inventory/connections/save',{
-              deviceId,reservationId:current.reservationId,revision:current.revision,connections
+              deviceId,reservationId:current.reservationId,revision:current.revision,connections,ports
             });
             if(activeEdit===current){
               activeEdit=Object.freeze({...current,revision:current.revision+1});
