@@ -25,13 +25,13 @@ Choose the features you need. Accounts are managed by your administrator, with H
 - **Network Racks:** record equipment placement, accessories, shelves and available rack space. Download rack elevations as PDF.
 - **Topology:** follow recorded network cables, power connections, VLAN membership and dependencies. View and download diagrams or connection lists. Caffoot Lite documents your infrastructure; it does not discover, configure or monitor it.
 
-![Device Inventory filtered to the Studio location, showing one switch.](docs/how-tos/features-and-instructions/v2.3.4/screenshots/studio-switch-inventory.png)
+![Device Inventory with Studio selected shows one of six devices, Core-Switch-01, at 10.0.10.2.](docs/how-tos/features-and-instructions/v2.3.4/screenshots/studio-switch-inventory.png)
 
-*Find equipment and filter the list without changing the records. This fictional example shows equipment in one room. Available sections depend on enabled features and your permissions.*
+*Filter Device Inventory by location to find the Studio switch and check its IP address and serial number at a glance.*
 
-![Overall Topology showing documented network, power, VLAN and virtual machine links.](docs/how-tos/features-and-instructions/v2.3.4/screenshots/topology-office-overall.png)
+![Overall Topology shows the office network and power connections. Hypervisor-01 relies on Storage-01 and hosts App-VM-01 and Mail-VM.](docs/how-tos/features-and-instructions/v2.3.4/screenshots/topology-office-overall.png)
 
-*Topology draws the connections you record, alongside equipment with no documented connection. It does not show live status.*
+*Overall Topology maps the connections you record. Before restarting Hypervisor-01, you can see which virtual machines depend on it.*
 
 [Devices](docs/how-tos/features-and-instructions/v2.3.4/Devices.md) · [IPAM](docs/how-tos/features-and-instructions/v2.3.4/IPAM.md) · [Network Racks](docs/how-tos/features-and-instructions/v2.3.4/Racks.md) · [Topology](docs/how-tos/features-and-instructions/v2.3.4/Devices.md#read-and-share-the-diagram)
 
