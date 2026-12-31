@@ -502,6 +502,7 @@ async function checkDepartmentStaleConfirmations({page,context,address,python,tm
     await page.fill('#staff-form-job-title','Engineer');
     assert.match(await page.locator('#staff-field-error').textContent(),/archived.*No Department/);
     await choose(choices[1]);
+    if(count===2)await checkNativeSelectCaption(department,choices[1].name);
     assert.equal(await page.locator('#staff-field-error').count(),0);
     assert.equal(await target.getAttribute('aria-invalid'),null);
     const success=page.waitForResponse(result=>result.url()===address+'/api/staff-members'&&result.request().method()==='POST');

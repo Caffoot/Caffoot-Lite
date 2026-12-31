@@ -508,7 +508,9 @@ function renderDepartments() {
             const available=choices?.departments||departments;
             departments=available.filter(item=>item.id!==payload.departmentId);
             departments.push({id:payload.departmentId,name:rejected?.name||field.selectedOptions[0].textContent,archived:true});
-            field.innerHTML=staffDepartmentOptions(payload.departmentId,existing?.departmentId);
+            // Replace only the options so the browser keeps its live selected caption.
+            field.options.length=0;
+            field.insertAdjacentHTML('beforeend',staffDepartmentOptions(payload.departmentId,existing?.departmentId));
             field.dispatchEvent(new Event('device-dropdown-refresh'));
             if(!choices)error.message+=' The list could not be refreshed.';
           }
