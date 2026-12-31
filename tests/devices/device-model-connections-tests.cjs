@@ -1,6 +1,6 @@
 // Use the real Dashboard pickers, the application renderer and the disposable HTTPS inventory.
 const assert = require('node:assert/strict');
-const {run,state} = require('../fixtures/browser-session.cjs');
+const {run,state,resumeInterfaces} = require('../fixtures/browser-session.cjs');
 
 async function choose(page,id,label,expected=label) {
   const field=page.locator('#dev-'+id);
@@ -146,9 +146,8 @@ async function checkDeviceModels({page,context,address}){
   assert.equal(await page.locator('.device-network-pair').count(),0);
   assert.ok(await page.locator('.peripheral-methods [data-network-method]').isVisible());
   assert.ok(await page.locator('.peripheral-methods').getByRole('button',{name:'Ethernet'}).isVisible());
-  await page.locator('.named-interfaces summary').click();
-  await page.locator('[data-network-edit=add-interface]:visible').click();
-  assert.ok(await page.locator('#device-interface-hardware [data-field=name]').evaluate(e=>e===document.activeElement));
+  assert.equal(await page.locator('.named-interfaces,[data-network-edit=add-interface]').count(),0);
+  assert.ok(await page.locator('#device-interface-hardware').isHidden());
   await page.evaluate(()=>closeModal(true,null,true));
   await page.locator('#device-editor-form').waitFor({state:'hidden'});
 
@@ -325,10 +324,13 @@ async function checkPeripheralMethods({page},capture=async()=>{}){
   assert.equal(await form.locator('.named-interfaces:visible').count(),0);
   const interfaces=form.locator('#device-interface-hardware');
   const add=interfaces.getByRole('button',{name:'Add Network Interface',exact:true});
-  await add.waitFor();
+  assert.equal(await add.count(),0);
+  assert.ok(await interfaces.isHidden());
   await capture(page,'access-point');
-  await add.press('Enter');
+  await resumeInterfaces(page,['Existing']);
+  await tab('hardware');
   const input=interfaces.locator('[data-field=name]');
+  await input.focus();
   assert.ok(await input.evaluate(e=>e===document.activeElement));
   await input.fill('Management');
   const mac=interfaces.locator('[data-field=mac]');
@@ -343,6 +345,18 @@ async function checkPeripheralMethods({page},capture=async()=>{}){
   await tab('hardware');
   assert.equal(await input.inputValue(),'Management');
   await capture(page,'saved-interface');
+  await close();
+  await open(null);
+  await form.locator('#dev-type').selectOption('Desktop');
+  await choose(page,'manufacturer-select','Dell');
+  for(const [model,expandable] of [['OptiPlex Micro 7010',false],['OptiPlex Tower 7010',true]]){
+    await choose(page,'model-select',model);
+    await tab('hardware');
+    assert.equal(await form.locator('#device-detail-network-card').isVisible(),expandable);
+    assert.equal(await form.locator('[data-network-edit="add-interface"]').count(),Number(expandable));
+    assert.ok(await form.locator('#device-detail-network-connection').isVisible());
+    await tab('general');
+  }
   await close();
   console.log('Printer, Scanner, historical methods, duplicate isolation and Access Point passed.');
 }

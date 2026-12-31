@@ -8878,20 +8878,23 @@ function openIpModal(ip) {
             return details;
         }
 
-        // Reuse the existing controls. Moving them preserves unsaved addresses,
-        // validation messages and the same event handlers in every Device editor.
+        // The catalogue has no expansion flag. Only exclude known chassis without an internal card slot.
+        function acceptsNetworkCards(form){
+            const type=form.querySelector('#dev-type').value;
+            if(isVirtualDeviceForm()||!['Server - Physical','Desktop'].includes(type))return false;
+            const source=form.dataset.duplicateNetworkRow!==undefined?deviceDuplicationDraft.preview.specifications:null;
+            const maker=source?.manufacturer||form.querySelector('#dev-manufacturer')?.value||'';
+            const model=(source?.model||form.querySelector('#dev-model')?.value||'').trim();
+            if(/^Raspberry Pi$/i.test(maker.trim()))return false;
+            return !/^(?:iMac|Mac mini|Mac Studio|Surface Studio|OptiPlex (?:Micro|\d+ (?:AIO|Ultra))|ProDesk 400 G\d+ Desktop Mini|(?:Elite|Pro) Mini|ThinkCentre M7[05]q|Pro Q[BC]M125[05])\b/i.test(model);
+        }
+
         function installHardwareVisibility(form){
             const panel=form.querySelector('#device-interface-hardware');
             if(!panel)return;
             const card=panel.closest('[data-physical-hardware]');
             card.dataset.interfaceCard='';
             const title=card.querySelector('h3'),hint=card.querySelector('p');
-            const optional=new Set(['Switch','Layer 3 Switch','Printer','Scanner','UPS','PDU','IP Camera',
-                'IP Phone','Access Point','Tablet','Wireless LAN Controller']);
-            const disclosure=document.createElement('details');
-            disclosure.className='spec-option named-interfaces';
-            disclosure.innerHTML='<summary>Named Interfaces (Optional)</summary>';
-            card.prepend(disclosure);
             form.addEventListener('click',event=>{
                 const button=event.target.closest('[data-peripheral-method]');
                 if(!button)return;
@@ -8910,8 +8913,7 @@ function openIpModal(ip) {
             function refresh(){
                 const type=form.querySelector('#dev-type').value;
                 const virtual=isVirtualDeviceForm();
-                const management=form.querySelector('#device-detail-management')?.value;
-                const unmanaged=!virtual&&type==='Switch'&&management==='Unmanaged';
+                const expandable=acceptsNetworkCards(form);
                 const rows=panel.querySelector('[data-network-interface]');
                 const adapter=form.querySelector('.device-network-pair');
                 const device=getDeviceById(form.dataset.deviceId||form.dataset.duplicateSourceId);
@@ -8933,28 +8935,18 @@ function openIpModal(ip) {
                     methods.querySelector('p').textContent=(known?'':'Not Recorded · ')+instruction;
                 }
                 const add=panel.querySelector('[data-network-edit="add-interface"]');
-                if(add)add.hidden=!!(unmanaged||direct);
-                card.hidden=virtual||!!((unmanaged||direct)&&!rows);
-                const fold=!card.hidden&&!rows&&!panel.querySelector('[aria-invalid=true]')&&
-                    (optional.has(type)||Object.hasOwn(deviceTypeProfiles,type));
-                const quickAdd=fold&&type==='Access Point';
-                const container=fold&&!quickAdd?disclosure:card;
-                if(panel.parentElement!==container)container.append(hint,panel);
-                if(disclosure.dataset.profile!==type+management){
-                    disclosure.open=false;
-                    disclosure.dataset.profile=type+management;
+                if(expandable&&!add)panel.insertAdjacentHTML('beforeend',editorButton('Add Network Interface','add-interface'));
+                if(!expandable)add?.remove();
+                // Existing and pending rows still own their addresses, validation and port mappings.
+                card.hidden=virtual||(!expandable&&!rows);
+                title.textContent=expandable?'Named Interfaces (Optional)':'Recorded Interfaces';
+                hint.textContent=expandable?'For a distinct interface or its own addresses.':'';
+                hint.hidden=!expandable;
+                const model=adapter?.querySelector('[data-device-detail-field="networkCard"]');
+                if(model){
+                    model.closest('.device-review-field').hidden=!expandable;
+                    model.disabled=!expandable;
                 }
-                disclosure.hidden=!fold||quickAdd;
-                title.hidden=fold;
-                hint.hidden=quickAdd;
-                const fields=form.querySelector('#device-detail-fields-panel > .device-review-form-grid:not(.device-network-pair)');
-                if(fold&&fields&&adapter?.querySelector('details.spec-option:not([open])')&&
-                    adapter.parentNode===fields.parentNode&&adapter.compareDocumentPosition(fields)&Node.DOCUMENT_POSITION_FOLLOWING)
-                    fields.after(adapter,card);
-                hint.textContent=unmanaged?'Recorded interfaces and their addresses are retained.':
-                    type==='Layer 3 Switch'?'Use only for a distinct routed, logical or management interface. Record its address in Networking.':
-                    type==='Switch'?'Record a management address once in Networking. Add an interface only if it needs its own record.':
-                    'For a distinct interface or its own addresses.';
                 const details=form.querySelector('#details-section');
                 if(details&&!virtual){
                     const section=details.parentElement;
@@ -10662,13 +10654,14 @@ function openIpModal(ip) {
                 '__caffoot_builtin_wireless_bridge__','__caffoot_builtin_voip_gateway__'].includes(type)&&
                 ![values.networkCard,values.networkConnection].some(v=>String(v||'').trim());
             const keys=getDetailFieldsForDeviceType(type,virtual,values).filter(key =>
+                !(key==='networkCard'&&(virtual||!['Desktop','Server - Physical'].includes(type))) &&
                 !(peripheral&&['networkCard','networkConnection','printerConnectionMethod','scannerConnectionMethod'].includes(key)) &&
                 !(ordinaryNetwork&&['networkCard','networkConnection'].includes(key)) &&
                 !(sharedStorage&&storageSummaryKeys.includes(key)) &&
                 key !== 'os' && key !== 'windowsLicence' && !(type === 'Server - Physical' && key === 'serverService_Hypervisor' && section === 'services') && (section === 'all' || (section === 'hardware' && !isSoftwareDetailField(key)) || (section === 'services' && getAvailableServerServiceFieldKeys().includes(key)) || (section === 'installed' && getAvailableSoftwareCatalogueEntries().some(x=>x.key===key)) || (section === 'software' && isSoftwareDetailField(key))));
             const recordedTabletFields=type==='Tablet'&&!virtual&&(section==='all'||section==='hardware')&&deviceEditorSoftwareSource?.type==='Tablet'
                 ? historicalTabletHardwareFields.filter(key=>{const value=deviceEditorSoftwareSource.typeDetails?.[key];return value!==undefined&&value!==null&&value!=='';}) : [];
-            const historicalTabletEditor=recordedTabletFields.length?'<details class="rounded-xl border border-slate-300 dark:border-slate-600 p-3" id="device-tablet-recorded-hardware"><summary class="cursor-pointer font-semibold">Previously Recorded Hardware</summary><div class="device-review-form-grid mt-3">'+recordedTabletFields.map(key=>renderInterfaceTemplate("devices/render-device-detail-fields-4",[escapeHtml(deviceFieldDomKey(key)),escapeHtml(getDeviceDetailFieldLabel(key,'Tablet')),escapeHtml(deviceFieldDomKey(key)),escapeHtml(key),'text','',escapeHtml(String(values[key]??''))])).join('')+'</div></details>':'';
+            const historicalTabletEditor=recordedTabletFields.length?'<details class="rounded-xl border border-slate-300 dark:border-slate-600 p-3" id="device-tablet-recorded-hardware"><summary class="cursor-pointer font-semibold">Previously Recorded Hardware</summary><div class="device-review-form-grid mt-3">'+recordedTabletFields.map(key=>renderInterfaceTemplate("devices/render-device-detail-fields-4",[escapeHtml(deviceFieldDomKey(key)),escapeHtml(getDeviceDetailFieldLabel(key,'Tablet')),escapeHtml(deviceFieldDomKey(key)),escapeHtml(key),'text',key==='networkCard'?'readonly':'',escapeHtml(String(values[key]??''))])).join('')+'</div></details>':'';
             if(section==='installed'||section==='services'||section==='software')keys.sort((a,b)=>getDeviceDetailFieldLabel(a,type).localeCompare(getDeviceDetailFieldLabel(b,type),undefined,{sensitivity:'base'}));
             if (!keys.length) return '<p class="text-sm text-slate-600 dark:text-slate-300">'+(type ? 'No additional fields for this device type.' : 'Select a device type above to display its additional fields.')+'</p>';
             return (peripheral?renderPeripheralMethods(type,values):'')+'<div class="device-review-form-grid">'+keys.map(key=>{
@@ -11232,27 +11225,25 @@ function openIpModal(ip) {
             heading.innerHTML=deviceSectionHeading('link','Adapter Details');
             row.classList.add('device-network-pair');
             row.append(heading,...connection);
-            const card=row.querySelector('[data-device-detail-field="networkCard"]')?.closest('.device-review-field');
             const type=form.querySelector('#dev-type').value;
-            if(card&&!['computer','server'].includes(deviceTypeDetailGroups[type.toLowerCase()])){
+            if(!['computer','server','router'].includes(deviceTypeDetailGroups[type.toLowerCase()])){
                 const disclosure=document.createElement('details');
                 const method=row.querySelector('[data-device-detail-field="networkConnection"]')?.closest('.device-review-field');
-                const recorded=!!(card.querySelector('input').value || method?.querySelector('select')?.value);
+                const saved=deviceEditorSoftwareSource?.type===type&&deviceEditorSoftwareSource.typeDetails?.networkCard;
+                const recorded=!!(saved||method?.querySelector('select')?.value);
                 disclosure.className='device-review-field device-card-option spec-option';
                 const summary=document.createElement('summary');
                 summary.textContent=recorded?'Recorded Adapter Details':'Adapter Details (Optional)';
                 disclosure.append(summary);
-                if (method) {
-                    heading.remove();
-                    disclosure.append(method);
+                if(method)disclosure.append(method);
+                if(saved){
+                    const note=document.createElement('p');
+                    note.className='saved-adapter';
+                    note.textContent='Recorded Adapter · '+saved+' (Read Only)';
+                    disclosure.append(note);
                 }
-                const hint=document.createElement('p');
-                hint.className='device-review-quiet';
-                hint.textContent='Adapter model only.';
-                card.append(hint);
                 disclosure.open=recorded;
-                card.replaceWith(disclosure);
-                disclosure.append(card);
+                row.replaceChildren(disclosure);
             }
         }
 
@@ -13235,11 +13226,10 @@ function openIpModal(ip) {
                         '<legend>Interface</legend><div class="device-review-form-grid">'+interfaceIdentity(row)+'</div>'+
                         '<div class="device-review-form-grid device-interface-port-fields">'+portSpecifications(row)+
                         (numbered?.binding(row.id)?'':editorButton('Remove Interface','remove-interface'))+'</div>'+
-                        (numbered?.mapping(row,false)||'')+'</fieldset>').join('')+
-                        editorButton('Add Network Interface','add-interface') : '';
+                        (numbered?.mapping(row,false)||'')+'</fieldset>').join('') : '';
                 }
                 if (!model) {
-                    panel.innerHTML = separateHardware || virtual ? '' : editorButton(device?.primaryIp || device?.dhcpAssigned
+                    panel.innerHTML = separateHardware || !acceptsNetworkCards(form) ? '' : editorButton(device?.primaryIp || device?.dhcpAssigned
                         ? 'Move Networking To Interfaces' : 'Add Network Interface','enable');
                     updateConfigurationVisibility();
                     form.restoreDeviceLocalErrors?.(validationKeys);
@@ -13270,7 +13260,7 @@ function openIpModal(ip) {
                     editorButton('Remove WAN Connection','remove-wan') + '</fieldset>';
                 }).join('');
                 panel.innerHTML = interfaceRows + '<div class="device-network-actions device-network-add-actions">'+
-                    (separateHardware||virtual?'':editorButton('Add Interface','add-interface')) + '</div>' +
+                    (separateHardware||!acceptsNetworkCards(form)?'':editorButton('Add Interface','add-interface')) + '</div>' +
                     (router || wanRows ? wanRows + (router ? editorButton('Add WAN Connection','add-wan') : '') : '');
                 updateConfigurationVisibility();
                 refreshRepeatableAddressOptions();
@@ -13374,6 +13364,7 @@ function openIpModal(ip) {
                         break;
                     }
                     case 'add-interface':
+                        if(!acceptsNetworkCards(form))return;
                         if (!model) model=currentSimpleNetwork(null);
                         if (model.networkInterfaces.length<100) model.networkInterfaces.push({id:newInventoryChildId(),name:'',addresses:[]});
                         break;
@@ -13411,8 +13402,7 @@ function openIpModal(ip) {
                     ? direct.querySelector('[data-network-address="'+CSS.escape(addedAddressId)+'"]') : null;
                 const addressInput = addressRow?.querySelector('[data-field="address"]:not(:disabled,[readonly])');
                 const subnet = addressRow?.querySelector('[data-field="subnetId"]:not(:disabled)');
-                if(action==='add-interface'&&(targetPanel.closest('.named-interfaces')||
-                        (targetPanel===interfaceHardware&&form.querySelector('#dev-type').value==='Access Point'))){
+                if(action==='add-interface'&&targetPanel===interfaceHardware){
                     form.refreshHardwareVisibility?.();
                     targetPanel.querySelector('[data-network-interface]:last-of-type [data-field="name"]')?.focus();
                     return;

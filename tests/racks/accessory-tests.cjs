@@ -600,6 +600,90 @@ async function checkPatchPath({page,context,address},capture=async()=>{}){
   console.log('Switch, Server, patch, reverse, third-cable refusal, reopening and Topology passed.');
 }
 
+async function checkDependency({page},capture=async()=>{}){
+  const dialog=page.locator('dialog[open]');
+  const field=key=>dialog.locator('[data-input="'+key+'"]');
+  const trigger=dialog.locator('[data-input="provider"] + .caffoot-select-host .caffoot-search-trigger');
+  const open=async id=>{
+    await page.evaluate(id=>{switchTab('devices');openDeviceModal(id);},id);
+    await page.locator('#device-form-tab-networking').click();
+  };
+  const add=page.locator('[data-connect="depend"]');
+  const card=page.locator('.connection-card').filter({has:add});
+  const apply=dialog.getByRole('button',{name:'Save',exact:true});
+  const pick=async(name,id,keyboard)=>{
+    if(keyboard)await trigger.press('Enter');
+    else await trigger.click();
+    const popup=dialog.locator('.caffoot-search-popup:visible');
+    const search=popup.getByRole('searchbox');
+    await search.pressSequentially(name);
+    const option=popup.getByRole('option',{name,exact:true});
+    if(keyboard){
+      await search.press('ArrowDown');
+      assert.ok(await option.evaluate(e=>e===document.activeElement));
+      await page.keyboard.press('Enter');
+    }else await option.click();
+    await popup.waitFor({state:'hidden'});
+    assert.equal(await field('provider').inputValue(),id);
+    assert.equal(await trigger.innerText(),name);
+  };
+  const reload=async()=>{
+    await page.reload();
+    await page.locator('#app[aria-busy="false"]').waitFor();
+    return (await state(page)).connections.dependencies;
+  };
+  const before=(await state(page)).connections.dependencies;
+  await open('path-server');
+  await add.click();
+  assert.equal(await field('provider').locator('option[value="path-server"],option[value="path-pc"],option[value="path-printer"]').count(),0);
+  await field('category').selectOption('Network Infrastructure');
+  await apply.click();
+  assert.equal(await field('provider').getAttribute('aria-invalid'),'true');
+  await pick('Switch 1','path-switch',false);
+  await field('notes').fill('Office uplink');
+  assert.equal(await trigger.innerText(),'Switch 1');
+  await capture(page,'dependency-pointer');
+  await apply.click();
+  await dialog.waitFor({state:'hidden'});
+  const saved=(await state(page)).connections.dependencies;
+  assert.equal(saved.length,before.length+1);
+  assert.ok(saved.some(d=>d.device==='path-server'&&d.provider==='path-switch'&&d.category==='Network Infrastructure'&&d.notes==='Office uplink'));
+  await add.click();
+  await pick('Switch 1','path-switch',true);
+  await field('category').selectOption('Network Infrastructure');
+  await apply.click();
+  assert.match(await dialog.innerText(),/already recorded/);
+  await dialog.getByRole('button',{name:'Cancel'}).click();
+  await add.click();
+  await pick('Test Router','path-router',true);
+  await dialog.getByRole('button',{name:'Cancel'}).click();
+  await closeEditor(page);
+  assert.deepEqual(await reload(),saved);
+  await open('path-switch');
+  assert.match(await card.innerText(),/Used By[\s\S]*Server · Network Infrastructure · Office uplink/);
+  await capture(page,'dependency-used-by');
+  await add.click();
+  await pick('Server','path-server',true);
+  assert.equal(await field('category').inputValue(),'');
+  assert.equal(await field('notes').inputValue(),'');
+  await capture(page,'dependency-keyboard');
+  await apply.press('Enter');
+  await dialog.waitFor({state:'hidden'});
+  await closeEditor(page);
+  const restored=await reload();
+  assert.equal(restored.length,saved.length+1);
+  assert.ok(restored.some(d=>d.device==='path-switch'&&d.provider==='path-server'&&!d.category&&!d.notes));
+  await open('path-server');
+  assert.match(await card.innerText(),/Depends On[\s\S]*Switch 1 · Network Infrastructure · Office uplink/);
+  await capture(page,'dependency-reopened');
+  await closeEditor(page);
+  await page.evaluate(()=>switchTab('topology'));
+  await page.locator('.topology [data-view="Dependencies"]').click();
+  assert.equal(await page.locator('.topology-label.route-dependency').count(),2);
+  await capture(page,'dependency-topology');
+  console.log('Pointer and keyboard dependency selection, optional fields, rejection, cancellation, persistence, reciprocal cycle and Topology passed.');
+}
+
 async function checkAccessoryReview(session) {
   await checkSavedAccessories(session);
   await checkRestrictedAvailability(session);
@@ -608,7 +692,7 @@ async function checkAccessoryReview(session) {
 // Share the existing placement checks across the two timed Rack files.
 run(checkAccessoryReview, {profile:'placement', prepare:prepareAccessoryReview})
   .then(() => run(checkConnectionChoices, {prepare:prepareConnectionChoices}))
-  .then(() => run(checkPatchPath, {prepare:preparePatchPath}))
+  .then(() => run(async session=>{await checkPatchPath(session);await checkDependency(session);}, {prepare:preparePatchPath}))
   .then(() => run(checkRackStartSelection, {profile: 'placement'}))
   .then(() => run(checkRackPendingSave, {profile: 'placement'}))
   .then(async()=>{for(const mode of ['success','precommit','failure','unknown'])await run(session=>checkShelfRemovalCompletion(session,mode),{profile:'placement'});})
