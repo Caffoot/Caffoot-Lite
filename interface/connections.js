@@ -305,8 +305,8 @@ const connections = (() => {
         if(key==='sockets'&&edits.Devices)manageSockets(trigger);
     });
 
-    function locationOptions() {
-        return option('','Select Location')+getUniqueDeviceLocations().map(item=>option(item,item)).join('');
+    function locationOptions(selected) {
+        return option('','Select Location')+getUniqueDeviceLocations().map(item=>option(item,item,item===selected)).join('');
     }
     function manageSockets(trigger) {
         const root=modal(trigger,'Add Sockets', '<div class="connection-grid">'+
@@ -423,11 +423,14 @@ const connections = (() => {
         let peers=[];
         function bind(root){
             const panel=root.querySelector('[data-peer]');
+            const equipment=lookup(local);
+            const savedLocation=local.accessory?rack(equipment)?.location:equipment?.location;
+            let location=savedLocation==='Unknown'?'':savedLocation;
             function source(){
                 const mode=value(root,'mode');
                 if(!mode){panel.innerHTML='';return;}
                 if(mode==='wall'){
-                    panel.innerHTML=select('location','Location',locationOptions())+'<div data-wall></div>';
+                    panel.innerHTML=select('location','Location',locationOptions(location))+'<div data-wall></div>';
                     wall();
                     return;
                 }
@@ -494,7 +497,10 @@ const connections = (() => {
                 const key=event.target.dataset.input;
                 if(key==='poe')root.querySelector('[data-poe] [role="status"]')?.remove();
                 if(key==='mode')source();
-                if(key==='location')wall();
+                if(key==='location'){
+                    location=value(root,'location');
+                    wall();
+                }
                 if(key==='peer')peerFields();
                 if(key==='connector')toggleNumber(root);
                 if(key==='number'||key==='connector')poe();

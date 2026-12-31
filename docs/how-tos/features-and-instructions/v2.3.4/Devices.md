@@ -187,7 +187,7 @@ You need Devices Edit for a Device or wall socket. You also need Racks Edit for 
 
 1. Open **Details → Edit Device → Networking**. In **Connections**, select **Network Connection**.
 2. Choose the local port. For equipment without numbered ports, select a saved interface or enter the reference printed beside the socket. You can also click a numbered port on **Hardware** to open the port editor for that port.
-3. Set **Connect To** to **Equipment**. Under **Equipment**, select the other Device or patch panel, then choose its port. For a wall connection, choose **Wall Socket**, its **Location** and **Socket Reference**.
+3. Set **Connect To** to **Equipment**. Under **Equipment**, select the other Device or patch panel, then choose its port. For a wall connection, choose **Wall Socket**, check the saved **Location** and choose the **Socket Reference**. Choose another Location if the socket is elsewhere.
 4. Tick **Provides PoE Power** only if the cable carries power. Check which end supplies it. If you correct the local port, check the other end again. The form keeps compatible choices. If the new connector cannot supply power, check the power source before saving.
 5. Choose **Save** in **Network Connection**. Check the cable at both ends.
 
@@ -255,7 +255,7 @@ If the socket is missing, check the exact model, port count and any existing map
    - For more than 32 inputs, enter the number in **Power Input** first, then select **Power Connection**.
    - Use a whole number from 1 to the number of inputs recorded in Hardware. If that input is already connected, check the existing cable before choosing another input.
 3. Under **Power Source**, choose the UPS, PDU or wall socket. For a UPS or PDU, choose the actual outlet or leave **Not Recorded** if you do not know it. If it is occupied, check the saved connection first.
-4. For **Wall Socket**, select the **Location**. Choose an existing reference or use **Add Socket** to enter a new one. If you cannot identify the socket, leave **Socket Reference (Optional)** blank without selecting **Add Socket**.
+4. For **Wall Socket**, check the Device’s saved **Location**. Choose a different one if needed. If you see **Select Location**, choose where the socket is. Your choice stays in place if you switch sources and return to **Wall Socket**. Choose an existing reference or use **Add Socket** to enter a new one. If you cannot identify the socket, leave **Socket Reference (Optional)** blank without selecting **Add Socket**.
 5. Choose **Save**. Check the supply beside the input. Record a second supply against its own input. Trace each cable back to its source. Use **Network Racks** to edit a rack PDU.
 
 To remove a feed, find its **Power Connections** entry on **Hardware**. Choose **Disconnect**, check the confirmation and save the Device.
@@ -942,22 +942,22 @@ A **Handheld** scanner keeps Location and hides Placement and document questions
 
 #### Record A Direct Printer Or Scanner Connection
 
-With permission to add or edit Devices, open **Hardware** and find **Printer Connection Method** or **Scanner Connection Method**. Leave both rows blank for **Not Recorded** if you are unsure.
+With permission to add or edit Devices, open **Hardware** and find **Printer** or **Scanner**. Leave both rows blank for **Not Recorded** if you are unsure.
 
-- Under **Direct or cradle**, choose **USB**, **Bluetooth**, **Wi-Fi / Wi-Fi Direct** or **Other**. For Wi-Fi Direct alone, select the wireless option here and leave **Network** blank.
+- Under **Connection Method**, choose **USB**, **Bluetooth**, **Wi-Fi / Wi-Fi Direct** or **Other**. For Wi-Fi Direct alone, select the wireless option here and leave **Network** blank.
 - Under **Network**, choose **Ethernet**, **Wi-Fi (Network)**, **Fibre** or **Other** if the equipment also connects to a network. You can select a wireless method in both rows.
 
 Choose up to one method in each row. Selecting another method changes just that row. Select the active choice again to clear it. These choices do not assign an IP address or add a network card.
 
 ![Printer with USB selected under Direct or cradle and Ethernet selected under Network.](screenshots/printer-combined-methods.png)
 
-*This printer connects to one computer by USB and to the office network by Ethernet.*
+*The earlier layout calls Connection Method “Direct or cradle”. This printer connects to one computer by USB and to the office network by Ethernet.*
 
 A verified direct-only Scanner shows just the direct choices when it has no network information. If a method, adapter, address or interface is already recorded or being entered, check it before making any changes.
 
 ![Scanner Connection Method with USB selected on a Zebra DS2208.](screenshots/scanner-direct-only.png)
 
-*For this corded scanner, USB is the only recorded method.*
+*In the earlier layout, this corded scanner has only USB recorded. The same choice now appears under Connection Method.*
 
 An earlier method may appear by its recorded name. Leave it selected to keep it. To correct it, select that entry to clear it, then choose a listed method if appropriate. Look under **Hardware** in Device Details for an earlier network card.
 

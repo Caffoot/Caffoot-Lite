@@ -306,10 +306,17 @@ async function checkConnectionChoices({page},capture=async()=>{}) {
   assert.deepEqual((await state(page)).connections.links,saved.links);
   await connect('power:1').click();
   await field('mode').press('w');
+  assert.equal(await field('location').inputValue(),'Office');
+  await capture(page,'device-default');
+  await choose('location','Select Location',true);
   await apply.click();
   assert.equal(await field('location').getAttribute('aria-invalid'),'true');
   await pointer('location','Bay 2');
   assert.notEqual(await field('location').getAttribute('aria-invalid'),'true');
+  await field('mode').selectOption('UPS');
+  await field('mode').selectOption('wall');
+  assert.equal(await field('location').inputValue(),'Bay 2');
+  assert.equal(await trigger('location').innerText(),'Bay 2');
   await capture(page,'location');
   await field('socket').pressSequentially('Bench A');
   assert.equal(await dialog.locator('[data-socket-state]').innerText(),'Available');
@@ -331,6 +338,7 @@ async function checkConnectionChoices({page},capture=async()=>{}) {
   await connect('network').click();
   await choose('number','Port 11',false);
   await field('mode').press('w');
+  assert.equal(await field('location').inputValue(),'Office');
   await choose('location','Bay 2',false);
   await connect('inline').click();
   await field('socket').fill('Network C');
@@ -380,6 +388,8 @@ async function checkConnectionChoices({page},capture=async()=>{}) {
   await closeEditor(page);
   await rail('wall',11);
   await field('mode').press('w');
+  assert.equal(await field('location').inputValue(),'Server Room');
+  await capture(page,'rack-default');
   await pointer('location','Bay 2');
   await connect('inline').click();
   await field('socket').fill('Shelf A');

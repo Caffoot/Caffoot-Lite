@@ -247,7 +247,8 @@ async function checkPeripheralMethods({page},capture=async()=>{}){
     await form.locator('#dev-type').selectOption(type);
     await form.locator('#dev-location').selectOption('Office');
     await tab('hardware');
-    assert.equal(await methods.locator('legend').innerText(),type+' Connection Method');
+    assert.equal(await methods.locator('legend').innerText(),type);
+    assert.deepEqual(await methods.locator('[role="group"] > span').allTextContents(),['Connection Method','Network']);
     assert.equal(await form.locator('.device-network-pair,[data-device-detail-field=networkCard]').count(),0);
     assert.match(await methods.innerText(),/Not Recorded/);
     assert.equal(await methods.getByRole('group').count(),2);

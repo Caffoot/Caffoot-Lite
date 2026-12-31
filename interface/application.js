@@ -10649,8 +10649,8 @@ function openIpModal(ip) {
                     history+'<div role="group" aria-labelledby="'+id+'-label" '+(recorded?'hidden':'')+'>'+
                     '<span id="'+id+'-label">'+caption+'</span><div>'+buttons+'</div></div></div>';
             };
-            return '<fieldset class="peripheral-methods"><legend>'+escapeHtml(getDeviceDetailFieldLabel(direct,type))+'</legend>'+
-                row(direct,'Direct or cradle')+row('networkConnection','Network')+
+            return '<fieldset class="peripheral-methods"><legend>'+escapeHtml(type)+'</legend>'+
+                row(direct,'Connection Method')+row('networkConnection','Network')+
                 '<p class="device-review-quiet" aria-live="polite"></p></fieldset>';
         }
 
