@@ -8839,6 +8839,21 @@ function openIpModal(ip) {
             disclosure.className='spec-option named-interfaces';
             disclosure.innerHTML='<summary>Named Interfaces (Optional)</summary>';
             card.prepend(disclosure);
+            form.addEventListener('click',event=>{
+                const button=event.target.closest('[data-peripheral-method]');
+                if(!button)return;
+                const row=button.closest('.peripheral-method-row');
+                const select=row.querySelector('select');
+                select.value=select.value===button.value?'':button.value;
+                for(const choice of row.querySelectorAll('button'))choice.setAttribute('aria-pressed',String(choice.value===select.value));
+                if(button.hasAttribute('data-recorded-method')){
+                    button.remove();
+                    row.querySelector('[role="group"]').hidden=false;
+                    row.querySelector('button').focus();
+                }
+                select.dispatchEvent(new Event('input',{bubbles:true}));
+                select.dispatchEvent(new Event('change',{bubbles:true}));
+            });
             function refresh(){
                 const type=form.querySelector('#dev-type').value;
                 const virtual=isVirtualDeviceForm();
@@ -8854,21 +8869,31 @@ function openIpModal(ip) {
                     [...form.querySelectorAll('#dev-ip,#dev-ip-address,[data-device-detail-field="networkCard"],'+
                         '[data-device-detail-field="networkConnection"],[data-field="address"]')].some(field=>field.value)||
                     form.querySelector('[data-connect^="disconnect"],[aria-invalid="true"],.saved-adapter,#dev-dhcp-assigned:checked');
-                const direct=!virtual&&type==='Scanner'&&form.activeModelFacts()?.directOnly&&!evidence;
+                const direct=!virtual&&type==='Scanner'&&form.activeModelFacts()?.directOnly&&!evidence&&!deviceDetailFormValues.networkCard;
                 adapter?.classList.toggle('inapplicable-adapter',!!direct);
+                const methods=form.querySelector('.peripheral-methods');
+                if(methods){
+                    methods.querySelector('[data-network-method]').hidden=!!direct;
+                    const known=[...methods.querySelectorAll('select')].some(field=>field.value);
+                    const instruction=methods.querySelector('[data-recorded-method]')?'Historical entries retained.':
+                        direct?'Choose a method only if known.':'Choose up to one in each row. Select it again to clear it.';
+                    methods.querySelector('p').textContent=(known?'':'Not Recorded · ')+instruction;
+                }
                 const add=panel.querySelector('[data-network-edit="add-interface"]');
                 if(add)add.hidden=!!(unmanaged||direct);
                 card.hidden=virtual||!!((unmanaged||direct)&&!rows);
                 const fold=!card.hidden&&!rows&&!panel.querySelector('[aria-invalid=true]')&&
                     (optional.has(type)||Object.hasOwn(deviceTypeProfiles,type));
-                const container=fold?disclosure:card;
+                const quickAdd=fold&&type==='Access Point';
+                const container=fold&&!quickAdd?disclosure:card;
                 if(panel.parentElement!==container)container.append(hint,panel);
                 if(disclosure.dataset.profile!==type+management){
                     disclosure.open=false;
                     disclosure.dataset.profile=type+management;
                 }
-                disclosure.hidden=!fold;
+                disclosure.hidden=!fold||quickAdd;
                 title.hidden=fold;
+                hint.hidden=quickAdd;
                 const fields=form.querySelector('#device-detail-fields-panel > .device-review-form-grid:not(.device-network-pair)');
                 if(fold&&fields&&adapter?.querySelector('details.spec-option:not([open])')&&
                     adapter.parentNode===fields.parentNode&&adapter.compareDocumentPosition(fields)&Node.DOCUMENT_POSITION_FOLLOWING)
@@ -10548,13 +10573,43 @@ function openIpModal(ip) {
             add.disabled=family.querySelectorAll('[data-storage-port]').length>=100;
         });
 
+        // Each row keeps one existing scalar value, including any earlier unlisted value.
+        function renderPeripheralMethods(type,values){
+            const direct=type==='Printer'?'printerConnectionMethod':'scannerConnectionMethod';
+            const row=(key,caption)=>{
+                const network=key==='networkConnection';
+                const id='device-detail-'+deviceFieldDomKey(key);
+                const value=String(values[key]??'');
+                const choices=deviceDetailFieldChoices[key];
+                const recorded=value&&!choices.includes(value);
+                const options=(recorded?[...choices,value]:choices).map(item=>
+                    '<option '+(item===value?'selected':'')+' value="'+escapeHtml(item)+'">'+escapeHtml(item)+'</option>').join('');
+                const buttons=choices.map(item=>{
+                    const label=item!=='Wi-Fi'?item:network?'Wi-Fi (Network)':'Wi-Fi / Wi-Fi Direct';
+                    return '<button type="button" class="btn btn-outline" data-peripheral-method value="'+escapeHtml(item)+
+                        '" aria-pressed="'+(value===item)+'">'+escapeHtml(label)+'</button>';
+                }).join('');
+                const history=recorded?'<button type="button" data-peripheral-method data-recorded-method aria-pressed="true" value="'+
+                    escapeHtml(value)+'">Recorded '+(network?'network':'direct')+' method · '+escapeHtml(value)+'</button>':'';
+                return '<div class="peripheral-method-row" '+(network?'data-network-method':'')+'>'+
+                    '<select id="'+id+'" data-device-detail-field="'+key+'" hidden><option value="">Not Recorded</option>'+options+'</select>'+
+                    history+'<div role="group" aria-labelledby="'+id+'-label" '+(recorded?'hidden':'')+'>'+
+                    '<span id="'+id+'-label">'+caption+'</span><div>'+buttons+'</div></div></div>';
+            };
+            return '<fieldset class="peripheral-methods"><legend>'+escapeHtml(getDeviceDetailFieldLabel(direct,type))+'</legend>'+
+                row(direct,'Direct or cradle')+row('networkConnection','Network')+
+                '<p class="device-review-quiet" aria-live="polite"></p></fieldset>';
+        }
+
         function renderDeviceDetailFields(type, values={}, section='all', virtual=isVirtualDeviceForm()) {
             const sharedStorage=usesSharedStorage(type,virtual);
+            const peripheral=!virtual&&['Printer','Scanner'].includes(type)&&(section==='hardware'||section==='all');
             // Existing endpoint records stay editable. Routed interfaces and Router WAN Medium have separate meanings.
             const ordinaryNetwork=!virtual&&['Switch','Layer 3 Switch','Firewall','Wireless LAN Controller',
                 '__caffoot_builtin_wireless_bridge__','__caffoot_builtin_voip_gateway__'].includes(type)&&
                 ![values.networkCard,values.networkConnection].some(v=>String(v||'').trim());
             const keys=getDetailFieldsForDeviceType(type,virtual,values).filter(key =>
+                !(peripheral&&['networkCard','networkConnection','printerConnectionMethod','scannerConnectionMethod'].includes(key)) &&
                 !(ordinaryNetwork&&['networkCard','networkConnection'].includes(key)) &&
                 !(sharedStorage&&storageSummaryKeys.includes(key)) &&
                 key !== 'os' && key !== 'windowsLicence' && !(type === 'Server - Physical' && key === 'serverService_Hypervisor' && section === 'services') && (section === 'all' || (section === 'hardware' && !isSoftwareDetailField(key)) || (section === 'services' && getAvailableServerServiceFieldKeys().includes(key)) || (section === 'installed' && getAvailableSoftwareCatalogueEntries().some(x=>x.key===key)) || (section === 'software' && isSoftwareDetailField(key))));
@@ -10563,7 +10618,7 @@ function openIpModal(ip) {
             const historicalTabletEditor=recordedTabletFields.length?'<details class="rounded-xl border border-slate-300 dark:border-slate-600 p-3" id="device-tablet-recorded-hardware"><summary class="cursor-pointer font-semibold">Previously Recorded Hardware</summary><div class="device-review-form-grid mt-3">'+recordedTabletFields.map(key=>renderInterfaceTemplate("devices/render-device-detail-fields-4",[escapeHtml(deviceFieldDomKey(key)),escapeHtml(getDeviceDetailFieldLabel(key,'Tablet')),escapeHtml(deviceFieldDomKey(key)),escapeHtml(key),'text','',escapeHtml(String(values[key]??''))])).join('')+'</div></details>':'';
             if(section==='installed'||section==='services'||section==='software')keys.sort((a,b)=>getDeviceDetailFieldLabel(a,type).localeCompare(getDeviceDetailFieldLabel(b,type),undefined,{sensitivity:'base'}));
             if (!keys.length) return '<p class="text-sm text-slate-600 dark:text-slate-300">'+(type ? 'No additional fields for this device type.' : 'Select a device type above to display its additional fields.')+'</p>';
-            return '<div class="device-review-form-grid">'+keys.map(key=>{
+            return (peripheral?renderPeripheralMethods(type,values):'')+'<div class="device-review-form-grid">'+keys.map(key=>{
                 const label=getDeviceDetailFieldLabel(key,type);
                 const upsPort=key==='serialPort'||key==='usbPort';
                 const value=upsPort?(typeof values[key]==='boolean'?(values[key]?'yes':'no'):''):
@@ -10592,9 +10647,7 @@ function openIpModal(ip) {
                 if(choices){
                     const control=renderInterfaceTemplate("devices/render-device-detail-fields-3",[escapeHtml(deviceFieldDomKey(key)),escapeHtml(label),escapeHtml(deviceFieldDomKey(key)),escapeHtml(key),choices.map(opt=>`<option value="${escapeHtml(opt)}" ${(optionalPhysicalHardwareFields.has(key)?String(value)===opt:value===opt)?'selected':''}>${escapeHtml(key==='storageType'?storageMediumLabel(opt):upsPort||['scannerAdf','scannerDuplex'].includes(key)?(opt==='yes'?'Yes':'No'):opt)}</option>`).join('')]);
                     const optional=optionalPhysicalHardwareFields.has(key)||key==='raid';
-                    const hint=['printerConnectionMethod','scannerConnectionMethod'].includes(key)
-                        ?'<p class="device-review-quiet">Direct or cradle connection, including Wi-Fi Direct. Record a separate network connection only if used.</p>':'';
-                    return (optional?control.replace('>Select...</option>','>Not Recorded</option>'):control).replace('</div>',hint+'</div>');
+                    return optional?control.replace('>Select...</option>','>Not Recorded</option>'):control;
                 }
                 return renderInterfaceTemplate("devices/render-device-detail-fields-4",[escapeHtml(deviceFieldDomKey(key)),escapeHtml(label),escapeHtml(deviceFieldDomKey(key)),escapeHtml(key),numericDeviceDetailFields.has(key)?'number':'text',numericDeviceDetailFields.has(key)?'min="0" step="any"':'',escapeHtml(String(value))]);
             }).join('')+'</div>'+historicalTabletEditor+((section==='all'||section==='hardware')&&sharedStorage?renderDeviceStorageFields(type,values):'');
@@ -11014,7 +11067,7 @@ function openIpModal(ip) {
                     return;
                 }
                 if(key==='powerInput'&&!el.value&&inactiveDeviceFields(document.getElementById('dev-type')?.value,deviceDetailFormValues).includes(key))return;
-                if((optionalPhysicalHardwareFields.has(el.dataset.deviceDetailField)||el.dataset.deviceDetailField==='portCount'||el.closest('#device-tablet-recorded-hardware'))&&
+                if((optionalPhysicalHardwareFields.has(el.dataset.deviceDetailField)||el.dataset.deviceDetailField==='portCount'||el.closest('#device-tablet-recorded-hardware,.peripheral-methods'))&&
                     ((el.value===''&&deviceDetailFormValues[el.dataset.deviceDetailField]==null)||String(deviceDetailFormValues[el.dataset.deviceDetailField])===el.value))return;
                 deviceDetailFormValues[el.dataset.deviceDetailField]=el.type==='checkbox'?el.checked:el.value;
             });
@@ -11087,7 +11140,7 @@ function openIpModal(ip) {
             const title = form.querySelector('#details-section')?.parentElement.querySelector(':scope > h3');
             if (title) title.innerHTML = hardwareSectionHeading(form);
             form.classList.toggle('network-unit',hasNumberedPorts(form));
-            if (!fields || !interfaceCard || isVirtualDeviceForm()) return;
+            if (!fields || !interfaceCard || isVirtualDeviceForm() || form.querySelector('.peripheral-methods')) return;
             if (numberedPanel && hasNumberedPorts(form)) fields.after(numberedPanel);
             const connection = ['networkConnection','networkCard'].map(key =>
                 fields.querySelector('[data-device-detail-field="'+key+'"]')?.closest('.device-review-field')).filter(Boolean);
@@ -13279,7 +13332,8 @@ function openIpModal(ip) {
                     ? direct.querySelector('[data-network-address="'+CSS.escape(addedAddressId)+'"]') : null;
                 const addressInput = addressRow?.querySelector('[data-field="address"]:not(:disabled,[readonly])');
                 const subnet = addressRow?.querySelector('[data-field="subnetId"]:not(:disabled)');
-                if(action==='add-interface'&&targetPanel.closest('.named-interfaces')){
+                if(action==='add-interface'&&(targetPanel.closest('.named-interfaces')||
+                        (targetPanel===interfaceHardware&&form.querySelector('#dev-type').value==='Access Point'))){
                     form.refreshHardwareVisibility?.();
                     targetPanel.querySelector('[data-network-interface]:last-of-type [data-field="name"]')?.focus();
                     return;
@@ -14357,10 +14411,30 @@ function openIpModal(ip) {
                 ? cpuLimit + (cpuLimit === 1 ? ' CPU equivalent' : ' CPU equivalents') : 'Unavailable';
             const basis = capacity > 0 && capacity !== cpuLimit ? ' · Based on ' + capacity + (capacity === 1 ? ' CPU' : ' CPUs') : '';
             show('cpu-limit', 'CPU Limit: ' + quota + basis);
-            metric('memory', memoryUsed, memoryLimit);
-            const limit = memoryLimit === 'max' ? 'No Limit Set' : Number.isFinite(memoryLimit)
+            const bytes = value => Number.isSafeInteger(value) && value >= 0;
+            const {systemMemoryTotal: total, systemMemoryAvailable: available} = resources;
+            const system = bytes(total) && total > 0 && bytes(available) && available <= total;
+            const memoryMetric = (key, used, capacity, visible) => {
+                metric(key, used, capacity);
+                const percent = field(key);
+                percent.hidden = !visible;
+                percent.closest('.health-metric').querySelector('.health-track').hidden = !visible;
+            };
+            memoryMetric('system-memory', system ? total - available : null, total, system);
+            panel.querySelector('[data-system-figures]').hidden = !system;
+            panel.querySelector('[data-system-missing]').hidden = system;
+            if (system) {
+                show('system-used', formatHealthBytes(total - available));
+                show('system-available', formatHealthBytes(available));
+                show('system-total', formatHealthBytes(total));
+            }
+            const usageKnown = bytes(memoryUsed);
+            const limitKnown = bytes(memoryLimit) && memoryLimit > 0;
+            field('memory').closest('.health-metric').hidden = !usageKnown && !limitKnown && memoryLimit !== 'max';
+            memoryMetric('memory', memoryUsed, memoryLimit, usageKnown && limitKnown);
+            const limit = memoryLimit === 'max' ? 'No Limit Set' : limitKnown
                 ? formatHealthBytes(memoryLimit) + ' Limit' : 'Limit Unavailable';
-            show('memory-limit', (Number.isFinite(memoryUsed) ? formatHealthBytes(memoryUsed) + ' Used' : 'Usage Unavailable') + ' · ' + limit);
+            show('memory-limit', (usageKnown ? formatHealthBytes(memoryUsed) + ' Used' : 'Usage Unavailable') + ' · ' + limit);
 
             metric('filesystem', storage.used, storage.total);
             for (const key of ['used', 'available', 'total']) show(key, formatHealthBytes(storage[key]));
@@ -16230,7 +16304,9 @@ void (async () => {
       results.className='caffoot-search-options';
       results.setAttribute('role','listbox');
       popup.append(search,results);
-      document.body.append(popup);
+      // A modal dialog makes the rest of the document inert, including popups on the body.
+      const dialog=select.closest('dialog');
+      (dialog || document.body).append(popup);
       popupSources.set(popup,select);
       select.insertAdjacentElement('afterend',host);
       host.append(trigger);
@@ -16240,7 +16316,9 @@ void (async () => {
         if(caption.textContent!==value)caption.textContent=value;
         trigger.disabled=select.disabled;
       }
-      function close(restoreFocus=false){
+      function close(restoreFocus=false,scrollTarget=null){
+        // Focusing the opener can queue a scroll in the catalogue behind the fixed dialog.
+        if(scrollTarget&&dialog?.open&&!dialog.contains(scrollTarget))return;
         const hadPopupFocus=restoreFocus&&popup.contains(document.activeElement);
         popup.hidden=true;trigger.setAttribute('aria-expanded','false');
         if(openSearchPopup===close)openSearchPopup=null;
@@ -16248,6 +16326,8 @@ void (async () => {
       }
       function choose(option){
         select.value=option.value;
+        // Connector previews and socket availability listen for native input before change.
+        if(dialog)select.dispatchEvent(new Event('input',{bubbles:true}));
         select.dispatchEvent(new Event('change',{bubbles:true}));
         sync();close();if(trigger.isConnected)trigger.focus();
       }
@@ -16336,7 +16416,7 @@ void (async () => {
   });
   // A fixed popup must not stay detached from its field when the form scrolls or resizes.
   document.addEventListener('scroll',event=>{
-    if(openSearchPopup&&!event.target.closest?.('.caffoot-search-popup'))openSearchPopup(true);
+    if(openSearchPopup&&!event.target.closest?.('.caffoot-search-popup'))openSearchPopup(true,event.target);
   },true);
   window.addEventListener('resize',()=>openSearchPopup?.(true));
   const enhanceSelects=()=>enhanceLongSelects();
@@ -16775,6 +16855,7 @@ void (async () => {
         Object.assign(deviceDetailFormValues,source.prefill.typeDetails);
         const panel=document.getElementById('device-detail-fields-panel');
         panel.innerHTML=renderDeviceDetailFields(source.prefill.type,deviceDetailFormValues,'hardware');
+        if(panel.querySelector('.peripheral-methods'))form.refreshHardwareVisibility?.();
         form.stockRegistration={stockItemId:source.id,version:source.version,name:source.name,operationId:crypto.randomUUID(),deviceId:crypto.randomUUID()};
         form.querySelector('.equipment-supplier-field')?.setAttribute('hidden', '');
         document.getElementById('device-clear-stock').hidden=false;

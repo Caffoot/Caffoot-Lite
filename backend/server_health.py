@@ -9,6 +9,7 @@ from .sessions import APPLICATION_RELEASE
 
 STARTED = time.monotonic()
 CGROUP = Path('/sys/fs/cgroup')
+MAX_SAFE_BYTES = (1 << 53) - 1  # Largest integer the browser can represent exactly.
 
 
 def read_text(path):
@@ -16,6 +17,26 @@ def read_text(path):
         return path.read_text(encoding='ascii').strip()
     except (OSError, UnicodeError):
         return None
+
+
+def read_system_memory():
+    """Use the single pair of Linux memory counters visible to this installation."""
+    counters = {}
+    for line in (read_text(Path('/proc/meminfo')) or '').splitlines():
+        name, _, value = line.partition(':')
+        if name not in ('MemTotal', 'MemAvailable'):
+            continue
+        parts = value.split()
+        # Linux reports KiB using the label kB. Never substitute MemFree.
+        if (name in counters or len(parts) != 2 or parts[1] != 'kB' or
+                not parts[0].isdecimal() or len(parts[0]) > 13):
+            return {}
+        counters[name] = int(parts[0]) * 1024
+    total = counters.get('MemTotal', 0)
+    available = counters.get('MemAvailable', -1)
+    if not (0 < total <= MAX_SAFE_BYTES and 0 <= available <= total):
+        return {}
+    return {'systemMemoryTotal': total, 'systemMemoryAvailable': available}
 
 
 def read_resources():
@@ -35,7 +56,7 @@ def read_resources():
     resources = {}
     for filename, key in (('memory.current', 'memoryUsed'), ('memory.max', 'memoryLimit')):
         value = read_text(CGROUP / filename)
-        if value and value.isdecimal():
+        if value and value.isdecimal() and len(value) <= 16 and int(value) <= MAX_SAFE_BYTES:
             resources[key] = int(value)
         elif value == 'max' and key == 'memoryLimit':
             resources[key] = 'max'
@@ -100,5 +121,5 @@ def read_server_health(directory):
     architecture = {'x86_64': 'AMD64', 'aarch64': 'ARM64'}.get(machine, machine)
     return {'version': APPLICATION_RELEASE, 'system': system, 'architecture': architecture,
             'kernel': platform.release() if platform.system() == 'Linux' else None,
-            'resources': read_resources(), 'uptime': time.monotonic() - STARTED,
+            'resources': {**read_resources(), **read_system_memory()}, 'uptime': time.monotonic() - STARTED,
             'storage': read_storage(directory), 'interfaces': read_interfaces()}

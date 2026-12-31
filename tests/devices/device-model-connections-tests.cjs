@@ -136,10 +136,14 @@ async function checkDeviceModels({page,context,address}){
   await select('model-select','DS2208');
   await tab('hardware');
   assert.equal(await page.locator('.device-network-pair:visible,.named-interfaces:visible').count(),0);
+  assert.ok(await page.locator('.peripheral-methods [data-network-method]').isHidden());
+  assert.ok(await page.locator('.peripheral-methods').getByRole('button',{name:'USB'}).isVisible());
   await tab('general');
   await select('type','Printer');
   await tab('hardware');
-  assert.ok(await page.locator('.device-network-pair summary').isVisible());
+  assert.equal(await page.locator('.device-network-pair').count(),0);
+  assert.ok(await page.locator('.peripheral-methods [data-network-method]').isVisible());
+  assert.ok(await page.locator('.peripheral-methods').getByRole('button',{name:'Ethernet'}).isVisible());
   await page.locator('.named-interfaces summary').click();
   await page.locator('[data-network-edit=add-interface]:visible').click();
   assert.ok(await page.locator('#device-interface-hardware [data-field=name]').evaluate(e=>e===document.activeElement));
@@ -162,7 +166,12 @@ async function checkDeviceModels({page,context,address}){
   const peer=(await state(page)).devices.find(d=>d.name==='Fictional US-24');
   const peerField=prompt.locator('[data-input=peer]');
   await peerField.selectOption(await peerField.locator('option').filter({hasText:'Fictional US-24 ·'}).first().getAttribute('value'));
-  await prompt.locator('[data-peer] [data-input=number]').selectOption('26');
+  const remotePort=prompt.locator('[data-peer] [data-input=number]');
+  const portLabel=await remotePort.locator('option[value="26"]').innerText();
+  await prompt.locator('[data-peer] [data-input=number] + .caffoot-select-host .caffoot-search-trigger').click();
+  await prompt.getByRole('searchbox').fill(portLabel);
+  await prompt.getByRole('listbox').getByRole('option',{name:portLabel,exact:true}).click();
+  assert.equal(await remotePort.inputValue(),'26');
   assert.equal(await prompt.locator('[data-input=poe],[data-tag-options]').count(),0);
   await prompt.locator('[data-prompt-edit=apply]').click();
   assert.ok(!(await state(page)).connections.links.some(l=>l.source.socket));
@@ -185,4 +194,141 @@ async function checkDeviceModels({page,context,address}){
   assert.equal(await page.evaluate(()=>document.activeElement.innerText),'Disconnect');
   console.log('Dashboard, model changes, peripherals, dedicated jack and saved projections passed.');
 }
-if(require.main===module)run(checkDeviceModels).catch(error=>{console.error(error);process.exitCode=1;});
+function preparePeripheralHistory({python,tmp}){
+  // Only the disposable inventory contains these older, unlisted methods.
+  python(`import sqlite3,sys,json
+with sqlite3.connect(sys.argv[1]) as db:
+    for i,kind in enumerate(('Printer','Scanner')):
+        key=kind.lower()
+        details=dict(networkCard='Recorded module',networkConnection='Local bridge')
+        details[key+'ConnectionMethod']='Parallel'
+        record=dict(id=key,name='Earlier '+kind,type=kind,status='Active',location='Office',
+                    mountType='Unknown',primaryIp='',typeDetails=details)
+        db.execute('INSERT INTO inventory_devices(id,name,record_json,ordinal) VALUES(?,?,?,?)',
+                   (key,record['name'],json.dumps(record),2000+i))`,[tmp+'/inventory.sqlite3']);
+}
+
+async function checkPeripheralMethods({page},capture=async()=>{}){
+  const form=page.locator('#device-editor-form');
+  const methods=form.locator('.peripheral-methods');
+  const tab=name=>page.locator('#device-form-tab-'+name).click();
+  const choice=name=>methods.getByRole('button',{name,exact:true});
+  const open=async id=>{
+    await page.evaluate(id=>{switchTab('devices');openDeviceModal(id);},id);
+    await form.waitFor();
+  };
+  const save=async name=>{
+    await page.locator('button[form="device-editor-form"][type="submit"]').click();
+    await form.waitFor({state:'hidden'});
+    return (await state(page)).devices.find(row=>row.name===name);
+  };
+  const close=()=>page.evaluate(()=>closeModal(true,null,true));
+  for(const type of ['Printer','Scanner']){
+    const name='Workshop '+type,key=type.toLowerCase()+'ConnectionMethod';
+    await open(null);
+    await form.locator('#dev-name').fill(name);
+    await form.locator('#dev-type').selectOption(type);
+    await form.locator('#dev-location').selectOption('Office');
+    await tab('hardware');
+    assert.equal(await methods.locator('legend').innerText(),type+' Connection Method');
+    assert.equal(await form.locator('.device-network-pair,[data-device-detail-field=networkCard]').count(),0);
+    assert.match(await methods.innerText(),/Not Recorded/);
+    assert.equal(await methods.getByRole('group').count(),2);
+    await choice('USB').press('Space');
+    await choice('Ethernet').click();
+    assert.equal(await methods.locator('[aria-pressed=true]').count(),2);
+    await capture(page,type+'-combined');
+    await choice('Bluetooth').click();
+    assert.equal(await choice('USB').getAttribute('aria-pressed'),'false');
+    assert.equal(await choice('Ethernet').getAttribute('aria-pressed'),'true');
+    await choice('Bluetooth').click();
+    await choice('Ethernet').click();
+    assert.match(await methods.innerText(),/Not Recorded/);
+    await choice('USB').click();
+    await choice('Ethernet').click();
+    const record=await save(name);
+    assert.equal(record.typeDetails[key],'USB');
+    assert.equal(record.typeDetails.networkConnection,'Ethernet');
+    assert.ok(!record.primaryIp&&!record.typeDetails.networkCard);
+    await page.reload();
+    await page.locator('#app[aria-busy=false]').waitFor();
+    await open(record.id);
+    await tab('hardware');
+    assert.equal(await choice('USB').getAttribute('aria-pressed'),'true');
+    assert.equal(await choice('Ethernet').getAttribute('aria-pressed'),'true');
+    await choice('Wi-Fi / Wi-Fi Direct').click();
+    await choice('Wi-Fi (Network)').click();
+    await capture(page,type+'-edited');
+    const edited=await save(name);
+    assert.equal(edited.typeDetails[key],'Wi-Fi');
+    assert.equal(edited.typeDetails.networkConnection,'Wi-Fi');
+    await page.evaluate(id=>duplicateDevice(id),record.id);
+    assert.equal(await form.locator('#dev-name').inputValue(),'');
+    assert.equal(await form.locator('#dev-ip').inputValue(),'');
+    await form.locator('#dev-name').fill(name+' copy');
+    await tab('hardware');
+    assert.equal(await methods.locator('[aria-pressed=true]').count(),2);
+    await capture(page,type+'-duplicate');
+    await choice('Wi-Fi / Wi-Fi Direct').click();
+    await choice('Fibre').click();
+    const copy=await save(name+' copy');
+    assert.ok(!copy.typeDetails[key]);
+    assert.equal(copy.typeDetails.networkConnection,'Fibre');
+    assert.equal((await state(page)).devices.find(d=>d.id===record.id).typeDetails[key],'Wi-Fi');
+    await open(type.toLowerCase());
+    await tab('hardware');
+    assert.match(await methods.innerText(),/Parallel/);
+    assert.match(await methods.innerText(),/Local bridge/);
+    await capture(page,type+'-history');
+    await tab('general');
+    await form.locator('#dev-name').fill('Updated '+type);
+    const older=await save('Updated '+type);
+    assert.equal(older.typeDetails.networkCard,'Recorded module');
+    assert.equal(older.typeDetails[key],'Parallel');
+    assert.equal(older.typeDetails.networkConnection,'Local bridge');
+    await page.evaluate(id=>openDeviceDetailView(id),older.id);
+    await page.locator('#device-details-tab-hardware').click();
+    assert.match(await page.locator('#device-details-panel-hardware').innerText(),/Recorded module/);
+    await close();
+    await open(older.id);
+    await tab('hardware');
+    await methods.locator('[data-recorded-method]').first().click();
+    await choice('USB').click();
+    const corrected=await save('Updated '+type);
+    assert.equal(corrected.typeDetails[key],'USB');
+    assert.equal(corrected.typeDetails.networkConnection,'Local bridge');
+    assert.equal(corrected.typeDetails.networkCard,'Recorded module');
+  }
+  await open(null);
+  await form.locator('#dev-name').fill('Studio Access Point');
+  await form.locator('#dev-type').selectOption('Access Point');
+  await form.locator('#dev-location').selectOption('Office');
+  await tab('hardware');
+  assert.equal(await form.locator('.named-interfaces:visible').count(),0);
+  const interfaces=form.locator('#device-interface-hardware');
+  const add=interfaces.getByRole('button',{name:'Add Network Interface',exact:true});
+  await add.waitFor();
+  await capture(page,'access-point');
+  await add.press('Enter');
+  const input=interfaces.locator('[data-field=name]');
+  assert.ok(await input.evaluate(e=>e===document.activeElement));
+  await input.fill('Management');
+  const mac=interfaces.locator('[data-field=mac]');
+  await mac.fill('incorrect');
+  await form.evaluate(f=>f.requestSubmit());
+  await interfaces.locator('[aria-invalid=true]').waitFor();
+  assert.equal(await input.inputValue(),'Management');
+  await mac.fill('00:11:22:33:44:55');
+  await capture(page,'pending-interface');
+  const ap=await save('Studio Access Point');
+  await open(ap.id);
+  await tab('hardware');
+  assert.equal(await input.inputValue(),'Management');
+  await capture(page,'saved-interface');
+  await close();
+  console.log('Printer, Scanner, historical methods, duplicate isolation and Access Point passed.');
+}
+
+if(require.main===module)run(checkDeviceModels)
+  .then(()=>run(checkPeripheralMethods,{prepare:preparePeripheralHistory}))
+  .catch(error=>{console.error(error);process.exitCode=1;});

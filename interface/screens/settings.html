@@ -135,14 +135,25 @@ sudo docker inspect --format '{{.Config.Image}} {{.Image}}' caffoot-lite</code><
   <div class="settings-grid">
     <div class="settings-stack">
       <section class="card card-padded">
-        <div class="card-head"><span class="iconwrap" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/></svg></span><div><h3>Processor &amp; Memory</h3><p class="sub">Container resource usage and configured limits.</p></div></div>
+        <div class="card-head"><span class="iconwrap" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/></svg></span><div><h3>Processor &amp; Memory</h3><p class="sub">CPU capacity and memory visible to this installation.</p></div></div>
         <div class="health-metric">
           <div class="health-values"><span>CPU Usage</span><strong data-health="cpu">Unavailable</strong></div>
           <div class="health-track" aria-hidden="true"><span></span></div>
           <p class="sub" data-health="cpu-limit">CPU Limit: Unavailable</p>
         </div>
         <div class="health-metric">
-          <div class="health-values"><span>Memory Usage</span><strong data-health="memory">Unavailable</strong></div>
+          <div class="health-values"><span>System Memory Usage</span><strong data-health="system-memory" hidden></strong></div>
+          <div class="health-track" aria-hidden="true" hidden><span></span></div>
+          <div class="health-values" data-system-figures hidden>
+            <div><span class="sub">Used</span><strong data-health="system-used"></strong></div>
+            <div><span class="sub">Available</span><strong data-health="system-available"></strong></div>
+            <div><span class="sub">Total</span><strong data-health="system-total"></strong></div>
+          </div>
+          <p data-system-missing>This installation could not read a reliable total and available memory figure.</p>
+          <p class="sub health-note">Memory visible to this installation may include other containers and system services. It may differ from the server’s physical RAM.</p>
+        </div>
+        <div class="health-metric" hidden>
+          <div class="health-values"><span>Container Memory Usage</span><strong data-health="memory">Unavailable</strong></div>
           <div class="health-track" aria-hidden="true"><span></span></div>
           <p class="sub" data-health="memory-limit">Unavailable</p>
         </div>

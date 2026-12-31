@@ -418,7 +418,10 @@ async function checkPhysicalCatalogue({page}, capture=async()=>{}) {
     }
     if(name==='Drive Array')await placement.selectOption('On A Desk');
     await page.locator('#device-form-tab-hardware').click();
-    if(name==='Scanner')await control('scanner-connection-method').selectOption('USB');
+    if(name==='Scanner'){
+      await form.locator('.peripheral-methods').getByRole('button',{name:'USB',exact:true}).click();
+      assert.equal(await control('scanner-connection-method').inputValue(),'USB');
+    }
     if(name==='Environmental Sensor')await control('power-input').selectOption('Battery');
     if(name==='Tape Drive')await control('tape-slot-count').fill('16');
     if(name==='PoE Injector')await control('poe-channel-count').fill('4');
@@ -2143,6 +2146,8 @@ async function checkServerSoftwareQuickAdd(session) {
       await page.evaluate(theme=>caffootSetTheme(theme),theme);
       await page.mouse.move(0,0);
       const add=manager.locator('[data-action="add-'+kind+'"]');
+      assert.equal(await manager.evaluate(el=>getComputedStyle(el).backgroundColor),
+        theme==='light'?'rgb(255, 255, 255)':'rgb(34, 52, 72)');
       assert.ok(await add.evaluate(el=>el.classList.contains('btn-primary')));
       const done=manager.getByRole('button',{name:'Done',exact:true});
       assert.ok(await done.evaluate(el=>el.classList.contains('btn-outline')));

@@ -1,6 +1,6 @@
 # Check Server Health
 
-Use **Server Health** to check whether your installation has space to save data, see how much processor time and memory it uses, or confirm the running application version. The page is read-only. You can leave it without saving or cancelling anything.
+Use **Server Health** to check the space available for data, processor use, system memory visible to the installation and the running application version. The page is read-only. You can leave it without saving or cancelling anything.
 
 ## Before You Start
 
@@ -13,9 +13,9 @@ Sign in as an active administrator with [multi-factor authentication (MFA)](Role
 3. Leave the page visible for the next automatic update, every five seconds. Select **Refresh** for an earlier reading. If a request is already running, wait for it to finish.
 4. Switch to another section, hide the browser tab or sign out to stop updates. Returning to the page starts a fresh reading. Caffoot Lite keeps no monitoring history.
 
-![Server Health in Settings & Data with CPU and memory usage, filesystem space, the running version and two network interfaces.](screenshots/server-health.png)
+![Server Health showing 3 GiB of 8 GiB system memory used and a separate 256 MiB of 1 GiB used by the container.](screenshots/server-health-memory.png)
 
-*Check Available under Data Storage when you need to know how much space the application can use. Your limits, network addresses and operating system may differ.*
+*The system and container figures cover different workloads. Use Available under Data Storage to check how much space the application can use for files.*
 
 ## Read The Four Cards
 
@@ -25,7 +25,9 @@ Sign in as an active administrator with [multi-factor authentication (MFA)](Role
 
 **No Quota** means the container has no explicit CPU quota at this level. The page then uses the number of CPUs the application may run on. It also uses that number if it is lower than the quota. Other workloads can share those CPUs. A higher-level CPU limit may still restrict the container. Server Health cannot detect that limit, so the percentage may not reflect the full allowance imposed by Docker or its host.
 
-**Memory Usage** compares memory in use, including cached data, with the configured limit. **No Limit Set** means there is no limit at this level. You can still see the amount used when available. A percentage needs a known limit. A higher-level limit may still apply.
+**System Memory Usage** covers memory visible to this installation. It can include other containers and system services and may differ from the server’s physical RAM. Caffoot Lite subtracts **Available** from **Total** to find **Used**. For example, 8 GiB in total with 5 GiB available means 3 GiB in use, or 37.5%.
+
+**Container Memory Usage** appears only when the installation can read the container’s use or limit safely. Usage includes cached data. A percentage needs both a reading and a positive limit. You may see just the usage, just the limit or **No Limit Set**. The last of these means there is no limit at this level. A higher-level limit may still apply.
 
 ### Data Storage
 
@@ -49,5 +51,6 @@ Each visible network interface has a name, an **Interface State** and a **Contai
 | --- | --- |
 | **Stale** | The last update failed or the page has just resumed. Treat the figures as old until Last Updated changes and Stale clears. Check your connection and select **Refresh**. |
 | **Unavailable** | The installation cannot supply that reading safely, or no response has succeeded yet. Continue with the other cards. A missing reading does not mean zero usage. |
-| Processor and memory figures stay unavailable | Docker may share resource counters with other workloads or hide them. Check the limits in your usual administration tools. Keep the container’s existing permissions. |
+| The system cannot read a reliable total and available memory figure | Use the other readings. Linux needs to supply both figures before the page can show system usage. |
+| The container row is missing, or only part of it appears | Docker may share counters or hide them. Use the figures shown. A displayed zero is a measured value. Check limits in your usual administration tools and keep the container’s existing permissions. |
 | No Server Health tab or the sign-in page returns | Check that you are signed in as an administrator, complete MFA and reopen **Settings & Data**. |

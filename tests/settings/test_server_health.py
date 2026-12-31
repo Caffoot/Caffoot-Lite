@@ -10,6 +10,28 @@ from backend import server_health
 
 
 class ServerHealthTests(unittest.TestCase):
+    def test_system_memory_is_independent_of_container_accounting(self):
+        for available in (0, 3, 8):
+            with patch.object(server_health, 'read_text', return_value=(
+                    f'MemTotal: 8 kB\nMemFree: 1 kB\nMemAvailable: {available} kB')) as read:
+                self.assertEqual(server_health.read_system_memory(), {
+                    'systemMemoryTotal': 8192, 'systemMemoryAvailable': available * 1024})
+                read.assert_called_once_with(Path('/proc/meminfo'))
+        with patch.object(server_health, 'read_text', side_effect=lambda path:
+                          'MemTotal: 8 kB\nMemAvailable: 3 kB' if path.name == 'meminfo' else None):
+            self.assertEqual(server_health.read_server_health('/data')['resources'],
+                             {'systemMemoryTotal': 8192, 'systemMemoryAvailable': 3072})
+
+    def test_unreliable_memory_is_omitted(self):
+        valid = 'MemTotal: 8 kB\nMemAvailable: 3 kB'
+        for raw in (None, '', 'MemTotal: 1 kB\nMemFree: 0 kB', 'MemAvailable: 1 kB',
+                    valid + '\nMemTotal: 8 kB', valid + '\nMemAvailable: 3 kB',
+                    valid.replace('8', '0'), valid.replace('3', '9'), valid.replace('3', '-1'),
+                    valid.replace('3', '3.1'), valid.replace('kB', 'GB'), valid.replace(' kB', ''),
+                    valid.replace('8', '8796093022208'), valid.replace('8', '9' * 5000)):
+            with self.subTest(raw=raw), patch.object(server_health, 'read_text', return_value=raw):
+                self.assertEqual(server_health.read_system_memory(), {})
+
     def test_private_group_limits_and_incomplete_counters(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(server_health, 'CGROUP', Path(folder)), \
                 patch('pathlib.Path.read_text', autospec=True) as read, patch('os.sched_getaffinity', return_value={1, 3}):
@@ -24,6 +46,10 @@ class ServerHealthTests(unittest.TestCase):
             values.update({'cpu.max': 'max 100000', 'memory.max': 'max', 'cpu.stat': 'usage_usec invalid'})
             self.assertEqual(server_health.read_resources(), {
                 'cpuLimit': 'max', 'allowedCpus': 2, 'memoryUsed': 1024, 'memoryLimit': 'max'})
+            with patch.dict(values, {'memory.current': '0', 'memory.max': '9' * 5000}):
+                self.assertEqual(server_health.read_resources(), {'cpuLimit': 'max', 'allowedCpus': 2, 'memoryUsed': 0})
+            with patch.dict(values, {'memory.current': '-1', 'memory.max': '512'}):
+                self.assertEqual(server_health.read_resources(), {'cpuLimit': 'max', 'allowedCpus': 2, 'memoryLimit': 512})
             for file, unsafe in [('cgroup.procs', '0\n' + str(os.getpid())), ('cgroup', '0::/other'),
                                  ('cgroup.stat', 'nr_descendants 1')]:
                 with patch.dict(values, {file: unsafe}):
