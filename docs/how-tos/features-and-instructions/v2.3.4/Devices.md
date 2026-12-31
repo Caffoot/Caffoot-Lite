@@ -398,7 +398,13 @@ Use **Networking → Add IP Address** to record more than one IP address on a De
 
 ### Record Named Network Interfaces
 
-On a physical Device, open **Hardware**. Expand **Named Interfaces (Optional)** if it is closed. Use it to describe individual network cards or ports. Select **Add Network Interface** and give it a name, such as **Management LAN**. Enter the MAC address, port type and maximum speed if known. No IP address is required. [Port Groups](#record-port-groups) are a separate way to describe groups of physical ports.
+On a physical Device, open **Hardware**. Expand **Named Interfaces (Optional)** if it is closed. On an Access Point with no named interfaces, select **Add Network Interface** directly. Leave it alone if you only need the usual device address.
+
+![An Access Point with Add Network Interface below Port Groups.](screenshots/access-point-add-interface.png)
+
+*Select Add Network Interface for a distinct connection such as Management LAN. Once you add a row, its fields stay in view for editing.*
+
+Give the interface a name. Enter the MAC address, port type and maximum speed if known. No IP address is required. [Port Groups](#record-port-groups) describe groups of physical ports.
 
 1. To record addresses, go to **Networking**. Add an IP address and choose the recorded **Network Interface**, or leave it as **Device-Level Address**. The address stays in the same place in **IP Addresses** when you change its interface or adapter. An interface can have multiple addresses or none.
 2. **Network Configuration** appears below the address controls when there is an interface or WAN connection to configure. To document dynamic addressing, select **DHCP Assigned** on the relevant interface there. No static address is required. A managed address belongs to an IPAM subnet; a basic address is documentation without a managed allocation. IPv6 link-local addresses belong to their interface, not to a shared IPAM subnet.
@@ -621,7 +627,7 @@ Changing away from **Some Ports Support PoE** hides the optional count. Switchin
 
 Only **Switch** asks for **Management**. Leave **Not Recorded** unless you know the switch is **Managed** or **Unmanaged**. **Unmanaged** removes the missing-address reminder and the action for adding a named interface. Existing interfaces, addresses and mappings stay available. For a managed switch, record its management address once under **Networking**. Add a named interface only for a distinct interface or its own addresses. On a Layer 3 Switch, this can be a routed, logical or management interface.
 
-A printer with a USB connection may also have Ethernet. Expand **Adapter Details (Optional)** or **Named Interfaces (Optional)** only if you use them. For a verified direct-only scanner without network information, these sections stay out of the way. Recording a real network connection or using a different model can make them relevant again.
+For a Printer or Scanner, [record the connection methods](#record-a-direct-printer-or-scanner-connection) together on **Hardware**. Use **Named Interfaces (Optional)** only if you need to describe a distinct interface.
 
 ### Check Network And Power Summaries
 
@@ -945,11 +951,26 @@ A **Handheld** scanner keeps Location and hides Placement and document questions
 
 #### Record A Direct Printer Or Scanner Connection
 
-For any Scanner or Printer, open **Hardware**. Choose **Scanner Connection Method** or **Printer Connection Method** for a direct connection to a computer or cradle. Choose USB, Bluetooth, Wi-Fi (including Wi-Fi Direct) or Other, or leave **Not Recorded**. Record a separate LAN or wireless network connection only if one exists. Direct connection choices do not allocate an IP address.
+With permission to add or edit Devices, open **Hardware** and find **Printer Connection Method** or **Scanner Connection Method**. Leave both rows blank for **Not Recorded** if you are unsure.
 
-![Printer Connection Method set to Wi-Fi with Adapter Details (Optional) collapsed.](screenshots/printer-direct-wifi.png)
+- Under **Direct or cradle**, choose **USB**, **Bluetooth**, **Wi-Fi / Wi-Fi Direct** or **Other**. For Wi-Fi Direct alone, select the wireless option here and leave **Network** blank.
+- Under **Network**, choose **Ethernet**, **Wi-Fi (Network)**, **Fibre** or **Other** if the equipment also connects to a network. You can select a wireless method in both rows.
 
-*For Wi-Fi Direct alone, choose **Wi-Fi** under **Printer Connection Method**. Leave **Adapter Details (Optional)** unchanged.*
+Choose up to one method in each row. Selecting another method changes just that row. Select the active choice again to clear it. These choices do not assign an IP address or add a network card.
+
+![Printer with USB selected under Direct or cradle and Ethernet selected under Network.](screenshots/printer-combined-methods.png)
+
+*This printer connects to one computer by USB and to the office network by Ethernet.*
+
+A verified direct-only Scanner shows just the direct choices when it has no network information. If a method, adapter, address or interface is already recorded or being entered, check it before making any changes.
+
+![Scanner Connection Method with USB selected on a Zebra DS2208.](screenshots/scanner-direct-only.png)
+
+*For this corded scanner, USB is the only recorded method.*
+
+An earlier method may appear by its recorded name. Leave it selected to keep it. To correct it, select that entry to clear it, then choose a listed method if appropriate. Look under **Hardware** in Device Details for an earlier network card.
+
+Select **Save Device** and reopen the record to check both methods. To abandon the changes, select **Cancel** and confirm if asked. When duplicating a Device, check the copied methods against the new equipment before saving.
 
 #### Choose A Power Input
 
@@ -1167,7 +1188,7 @@ On **Hardware**, record what you can confirm on the equipment. These are specifi
 
 | Device | What To Check |
 | --- | --- |
-| Access Point | Enter **Wi-Fi Generation**, **Maximum Uplink Speed** and **Power Input** if known. The rated uplink can differ from the radio rate or current speed. Skip the summary if the named uplink already has these details. |
+| Access Point | Enter **Wi-Fi Generation**, **Maximum Uplink Speed** and **Power Input** if known. The rated uplink can differ from the radio rate or current speed. Skip the summary if the [named uplink](#record-named-network-interfaces) already has these details. |
 | Document Scanner | Choose [Scanner Type](#record-physical-equipment) on General. Check maximum document size, automatic document feeder and duplex capability. Earlier printer fields stay in **History** as read-only information. They do not become scanner specifications. |
 | PDU | Check the type, current rating and number of outlets. |
 | NAS and other storage | Check the installed drive type where offered, for example SAS, SATA or NVMe. |
