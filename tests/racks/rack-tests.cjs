@@ -1429,7 +1429,7 @@ async function checkConnectedInstallation({page,context,address}) {
   await page.keyboard.press('Escape');
   await page.locator('#modal-container').waitFor({state:'hidden'});
 
-  // The label can wrap. Keep Add Socket level with the input and the feedback below both.
+  // Save resolves the socket. Keep feedback below the field even when its label wraps.
   await page.evaluate(()=>openDeviceModal('visual-device-3'));
   await page.locator('#device-form-tab-networking').click();
   const dialog=page.locator('.device-port-prompt[open]');
@@ -1439,28 +1439,35 @@ async function checkConnectedInstallation({page,context,address}) {
     if(action==='power:0')await page.locator('#device-form-tab-hardware').click();
     const trigger=page.locator('[data-connect="'+action+'"]');
     await trigger.click();
-    if(action==='network')await dialog.locator('[data-local] [data-input="label"]').fill('LAN');
+    if(action==='network'){
+      await dialog.locator('[data-local] [data-input="interface"]').selectOption('custom');
+      await dialog.locator('[data-local] [data-input="label"]').fill('LAN');
+    }
     await dialog.locator('[data-input="mode"]').selectOption('wall');
     await dialog.locator('[data-input="location"]').selectOption('Office');
     await field.focus();
-    await page.keyboard.press('Tab');
-    assert.ok(await add.evaluate(el=>el===document.activeElement));
-    await add.press('Enter');
+    assert.equal(await add.count(),0);
     assert.ok(await field.evaluate(el=>el===document.activeElement));
+    const guidance=dialog.locator('[data-socket-state]');
+    assert.ok(await guidance.isVisible());
+    assert.equal(await guidance.innerText(),'Choose an existing reference or type a new one.',action);
     for(const width of [viewport.width,320]){
       await page.setViewportSize({width,height:viewport.height});
-      if(width===320)await dialog.locator('[data-prompt-edit="apply"]').click();
-      const input=await field.boundingBox(),button=await add.boundingBox();
-      const below=button.y>=input.y+input.height;
-      if(width===viewport.width)assert.ok(!below);
-      if(!below)assert.ok(Math.abs(button.y+button.height-input.y-input.height)<1,action);
+      const input=await field.boundingBox();
+      assert.ok((await guidance.boundingBox()).y>=input.y+input.height);
       assert.ok(await dialog.locator('.device-port-body').evaluate(el=>el.scrollWidth<=el.clientWidth));
-      if(width===320){
+      if(width===320&&action==='network'){
+        await dialog.locator('[data-prompt-edit="apply"]').click();
         const message=dialog.locator('[role="alert"]');
-        assert.match(await message.innerText(),/Choose a saved socket/);
-        assert.ok((await message.boundingBox()).y>=button.y+button.height);
+        assert.match(await message.innerText(),/Choose or enter a socket reference/);
+        const current=await field.boundingBox();
+        assert.ok((await message.boundingBox()).y>=current.y+current.height);
       }
     }
+    await field.fill('Cancelled reference');
+    assert.equal(await guidance.innerText(),'Save adds this socket to the selected Location.');
+    await field.press('Tab');
+    assert.ok(await dialog.evaluate(el=>el.contains(document.activeElement)));
     await page.setViewportSize(viewport);
     await page.keyboard.press('Escape');
     await dialog.waitFor({state:'hidden'});
@@ -1492,7 +1499,7 @@ async function checkPrinting(page, context, rackId) {
 }
 
 // Edit actual connectors. Group labels, VLAN membership and cables have different save contracts.
-async function checkPortDrafts({page,context,address}){
+async function checkPortDrafts({page,context,address},capture=async()=>{}){
   const device='edge-switch';
   const record={id:device,type:'Switch',name:'Office Switch',location:'Office',mountType:'Unknown',
     status:'Active',primaryIp:'',typeDetails:{portCount:48,powerInputCount:1}};
@@ -1516,7 +1523,19 @@ async function checkPortDrafts({page,context,address}){
   const action=task=>form.locator('[data-port-edit="'+task+'"]');
   const socket=n=>page.locator('[data-endpoint="'+n+'"]');
   const field=name=>dialog.locator('[data-input="'+name+'"]');
-  const apply=()=>dialog.locator('[data-prompt-edit="apply"]').click();
+  const tagged=dialog.getByRole('button',{name:/^Tagged VLANs /});
+  const choices=dialog.locator('#tagged-choices');
+  const openTags=async()=>{
+    assert.equal(await tagged.getAttribute('aria-expanded'),'false');
+    assert.ok(await choices.isHidden());
+    await tagged.click();
+    assert.equal(await tagged.getAttribute('aria-expanded'),'true');
+    assert.ok(await choices.isVisible());
+  };
+  const apply=async()=>{
+    await dialog.getByRole('button',{name:'Save',exact:true}).click();
+    await dialog.waitFor({state:'hidden'});
+  };
   const save=async()=>{
     await page.locator('button[form="device-editor-form"][type="submit"]').click();
     await page.locator('#modal-container').waitFor({state:'hidden'});
@@ -1531,13 +1550,36 @@ async function checkPortDrafts({page,context,address}){
   await field('native').selectOption({index:2});
   assert.equal(await field('tags').count(),0);
   assert.equal(await dialog.locator('[data-tag-state]').count(),0);
+  assert.equal(await tagged.innerText(),'Not Recorded');
+  assert.equal(await dialog.locator('[data-vlan]:visible').count(),0);
+  await tagged.press('ArrowDown');
+  assert.ok(await dialog.locator('[data-vlan="zone1"]').evaluate(el=>el===document.activeElement));
+  await page.keyboard.press('Space');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Escape');
+  assert.ok(await tagged.evaluate(el=>el===document.activeElement));
+  assert.equal(await tagged.innerText(),'VLAN 192 — Phones, VLAN 205 — Lab');
+  await openTags();
   assert.equal(await dialog.locator('[data-vlan]:visible').count(),2);
   assert.ok(await dialog.locator('[data-vlan="zone0"]').isHidden());
   assert.ok(await dialog.locator('[data-vlan="zone0"]').isDisabled());
+  await page.keyboard.press('Escape');
+  assert.ok(await choices.isHidden());
+  assert.ok(await dialog.isVisible());
+  await openTags();
   for(const box of await dialog.locator('[data-vlan]:enabled').all())await box.check();
-  await apply();
+  await tagged.click();
+  assert.ok(await choices.isHidden());
   assert.equal((await state(page)).connections.memberships.length,0);
-  assert.ok(await form.evaluate(f=>formHasChanges(f)));
+  await dialog.locator('[data-choice="maxSpeed"]').filter({hasText:'100 Mb/s'}).click();
+  await capture(page,'selected-ports');
+  await apply();
+  const group=await state(page);
+  assert.equal(group.connections.memberships.length,4);
+  const specs=group.batch1.devices[device].portInventory.network.overrides;
+  for(const n of [1,2,3,4])assert.equal(specs[n].maxSpeed,'100 Mb/s');
+  assert.ok(!await form.evaluate(f=>formHasChanges(f)));
   assert.equal(await form.locator('[data-network-port-group]').count(),0);
   const first=await save();
   assert.equal(first.connections.memberships.length,4);
@@ -1548,18 +1590,25 @@ async function checkPortDrafts({page,context,address}){
   await open();
   await socket(3).click();
   assert.equal(await dialog.locator('[data-vlan]:checked').count(),2);
+  assert.equal(await tagged.innerText(),'VLAN 192 — Phones, VLAN 205 — Lab');
   await apply();
   assert.ok(!await form.evaluate(f=>formHasChanges(f)));
   await socket(3).click();
   await field('mode').selectOption('wall');
   await field('location').selectOption('Office');
-  await dialog.locator('[data-connect="inline"]').click();
+  assert.equal(await dialog.locator('[data-connect="inline"]').count(),0);
   await field('socket').fill('Office-03');
+  await dialog.locator('[data-choice="portType"]').filter({hasText:'RJ45'}).click();
+  await dialog.locator('[data-choice="maxSpeed"]').filter({hasText:'1 Gb/s'}).click();
+  await capture(page,'port-with-cable');
   await apply();
-  assert.ok(await form.evaluate(f=>formHasChanges(f)));
+  const portSave=await state(page);
+  assert.equal(portSave.connections.links[0].target.label,'Office-03');
+  assert.deepEqual(portSave.batch1.devices[device].portInventory.network.overrides['3'],{portType:'RJ45',maxSpeed:'1 Gb/s'});
+  assert.ok(!await form.evaluate(f=>formHasChanges(f)));
   await socket(4).click();
   await apply();
-  assert.ok(await form.evaluate(f=>formHasChanges(f)));
+  assert.ok(!await form.evaluate(f=>formHasChanges(f)));
   await form.locator('[data-connect="power:1"]').click();
   await field('mode').selectOption('wall');
   await field('location').selectOption('Office');
@@ -1584,37 +1633,103 @@ async function checkPortDrafts({page,context,address}){
   await socket(1).click();
   const tags=dialog.locator('[data-vlan]:visible');
   await field('native').selectOption('id:zone1');
+  assert.equal(await tagged.innerText(),'VLAN 205 — Lab');
+  await openTags();
   assert.equal(await tags.evaluateAll(items=>items.filter(box=>box.checked).map(box=>box.dataset.vlan)).then(ids=>ids.join()),'zone2');
   await dialog.locator('[data-vlan="zone2"]').uncheck();
+  assert.equal(await tagged.innerText(),'No Tagged VLANs');
   await apply();
   await socket(5).click();
   await field('native').selectOption('none');
   await apply();
   await socket(6).click();
+  await openTags();
   await dialog.locator('[data-vlan="zone2"]').check();
+  assert.ok(await choices.isVisible());
   await dialog.locator('[data-vlan="zone2"]').uncheck();
   await apply();
-  const saved=await save();
+  const stored=await state(page);
+  await closeEditor(page);
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  const saved=await state(page);
+  assert.deepEqual(saved.connections,stored.connections);
+  assert.deepEqual(saved.batch1.devices[device],stored.batch1.devices[device]);
   const member=n=>saved.connections.memberships.find(item=>item.port.number===n);
   assert.equal(member(1).native,'zone1');
   assert.deepEqual(member(1).tags,[]);
   assert.equal(member(5).tags,null);
   assert.deepEqual(member(6).tags,[]);
   await open();
+  for(const [number,label] of [[5,'Not Recorded'],[6,'No Tagged VLANs']]){
+    await socket(number).click();
+    assert.equal(await tagged.innerText(),label);
+    await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
+  }
   await action('multiple').click();
   for(const n of [1,2,5,6])await socket(n).click();
   await action('multiple').click();
   await action('assign').click();
   const keep=dialog.locator('[data-tag-state="keep"]');
+  assert.equal(await tagged.innerText(),'Keep Existing VLANs');
+  await openTags();
+  assert.ok(await dialog.getByRole('checkbox',{name:'Keep Existing VLANs'}).isVisible());
   assert.ok(await keep.isChecked());
   assert.ok(await dialog.locator('[data-vlan="zone2"]').evaluate(box=>box.indeterminate));
   await dialog.locator('[data-vlan="zone2"]').click();
   assert.ok(!await keep.isChecked());
   await keep.check();
+  assert.equal(await tagged.innerText(),'Keep Existing VLANs');
   await apply();
   assert.ok(!await form.evaluate(f=>formHasChanges(f)));
   await page.evaluate(()=>closeModal());
   assert.deepEqual((await state(page)).connections.memberships,saved.connections.memberships);
+
+  // Save settings, VLANs, a new socket and a cable together. Discard only the unrelated name.
+  await open();
+  await page.locator('#device-form-tab-general').click();
+  await page.locator('#dev-name').fill('Unrelated name');
+  await page.locator('#device-form-tab-hardware').click();
+  await socket(7).click();
+  await dialog.getByRole('button',{name:'SFP',exact:true}).click();
+  await dialog.getByRole('button',{name:'10 Gb/s',exact:true}).click();
+  await field('native').selectOption('id:zone0');
+  await openTags();
+  await dialog.locator('[data-vlan="zone2"]').check();
+  await field('mode').selectOption('wall');
+  await field('location').selectOption('Office');
+  assert.equal(await dialog.locator('[data-connect="inline"]').count(),0);
+  await field('socket').fill('Office-07');
+  await capture(page,'combined-settings');
+  await dialog.getByRole('button',{name:'Save',exact:true}).press('Enter');
+  await dialog.waitFor({state:'hidden'});
+  const combined=await state(page);
+  assert.equal(deviceById(combined,device).name,record.name);
+  assert.equal(await page.locator('#dev-name').inputValue(),'Unrelated name');
+  assert.ok(await form.evaluate(f=>formHasChanges(f)));
+  assert.deepEqual(combined.batch1.devices[device].portInventory.network.overrides['7'],{portType:'SFP',maxSpeed:'10 Gb/s'});
+  assert.deepEqual(combined.connections.memberships.find(m=>m.port.number===7),
+    {port:{device,number:7,kind:'network'},native:'zone0',tags:['zone2']});
+  assert.ok(combined.connections.links.some(l=>l.source.number===7&&l.target.label==='Office-07'));
+  assert.ok(combined.connections.sockets.some(s=>s.label==='Office-07'));
+  await page.evaluate(()=>closeModal(true,null,true));
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  const reopened=await state(page);
+  assert.deepEqual(deviceById(reopened,device),deviceById(combined,device));
+  assert.deepEqual(reopened.connections,combined.connections);
+  assert.deepEqual(reopened.batch1.devices[device],combined.batch1.devices[device]);
+  await open();
+  await socket(7).click();
+  assert.match(await dialog.innerText(),/Office-07/);
+  assert.equal(await field('native').inputValue(),'id:zone0');
+  assert.equal(await tagged.innerText(),'VLAN 205 — Lab');
+  assert.ok(await dialog.locator('[data-vlan="zone2"]').isChecked());
+  await capture(page,'combined-reopened');
+  await dialog.getByRole('button',{name:'Reset Selected Ports'}).click();
+  await dialog.getByRole('button',{name:'Cancel'}).click();
+  assert.deepEqual((await state(page)).batch1.devices[device],combined.batch1.devices[device]);
 }
 
 async function checkConnectionPrompts({page,context,address}) {
@@ -1632,7 +1747,7 @@ async function checkConnectionPrompts({page,context,address}) {
     await field('mode').selectOption('wall');
     await field('location').selectOption('Office');
     if(reference){
-      await action('inline').click();
+      assert.equal(await action('inline').count(),0);
       await field('socket').fill(reference);
     }
   };
@@ -1664,6 +1779,11 @@ async function checkConnectionPrompts({page,context,address}) {
   await page.locator('#device-form-tab-hardware').click();
   await page.locator('[data-device-detail-field="powerInputCount"]').fill('33');
   await page.locator('#device-detail-power-input-count').blur();
+  assert.equal(await page.locator('[data-connect^="power"]').count(),0);
+  assert.match(await page.locator('.device-input-feeds').innerText(),/Save the Device/);
+  await save();
+  await edit('office');
+  await page.locator('#device-form-tab-hardware').click();
   assert.equal(await page.locator('#device-form-panel-networking [data-connect^="power"]').count(),0);
   assert.ok(await number.isVisible());
   const validate=async(value,pattern)=>{
@@ -1715,6 +1835,7 @@ async function checkConnectionPrompts({page,context,address}) {
   await edit('studio');
   await action('network').press('Enter');
   const label=dialog.locator('[data-local] [data-input="label"]');
+  await dialog.locator('[data-local] [data-input="interface"]').selectOption('custom');
   await label.fill('LAN A');
   await peer('Office Switch');
   await field('number').selectOption('7');
@@ -1727,6 +1848,10 @@ async function checkConnectionPrompts({page,context,address}) {
   await dialog.locator('[data-prompt-edit="cancel"]').press('Enter');
   await focus('network');
   await page.locator('#device-form-tab-hardware').click();
+  await action('power:1').click();
+  await wall('Unconfirmed');
+  await dialog.locator('[data-prompt-edit="cancel"]').click();
+  assert.deepEqual((await state(page)).connections,saved.connections);
   for(const input of [1,2]){
     await action('power:'+input).press('Enter');
     await wall();
@@ -1734,8 +1859,10 @@ async function checkConnectionPrompts({page,context,address}) {
     if(input===1)await focus('power:2');
     else await page.waitForFunction(()=>document.activeElement?.dataset.deviceDetailField==='powerInputCount');
   }
+  const committed=(await state(page)).connections;
+  assert.equal(committed.links.filter(l=>l.target.device==='studio'&&l.source.kind==='wallPower').length,2);
   await closeEditor(page);
-  assert.deepEqual((await state(page)).connections,saved.connections);
+  assert.deepEqual((await state(page)).connections,committed);
   await edit('injector');
   await action('network').click();
   const channel=dialog.locator('[data-local] [data-input="channel"]');
@@ -1763,7 +1890,7 @@ async function checkConnectionPrompts({page,context,address}) {
   await page.keyboard.press('Escape');
   await focus('network');
   await closeEditor(page);
-  assert.deepEqual((await state(page)).connections,saved.connections);
+  assert.deepEqual((await state(page)).connections,committed);
   await page.evaluate(()=>switchTab('ipam'));
   await page.locator('[data-action="select-ipam-section"][data-view="manage"]:visible').first().click();
   await action('vlan:').press('Enter');

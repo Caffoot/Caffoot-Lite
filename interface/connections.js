@@ -1,4 +1,4 @@
-// One draft belongs to the existing equipment form. Only Save Device or Save Changes persists it.
+// Connection dialogues save independently. Keep unrelated equipment edits in the open form.
 const connections = (() => {
     const switches = ['Switch','Layer 3 Switch','Router','Firewall'];
     const infrastructure = [...switches,'Server - Physical','Access Point','Wireless LAN Controller','NAS'];
@@ -64,7 +64,7 @@ const connections = (() => {
         const mapped=point.kind==='network' && inventory && Object.entries(inventory.bindings).find(([,ordinal])=>
             portPosition(inventory.network,ordinal)===point.number);
         const alias=mapped && recordedNetwork(point.device).networkInterfaces?.find(item=>item.id===mapped[0])?.name;
-        const physical=point.kind==='network'&&inventory&&point.number&&effectiveSocket(inventory,point.number,{}).label;
+        const physical=point.kind==='network'&&inventory&&point.number&&switches.includes(type)&&effectiveSocket(inventory,point.number,{}).label;
         const position=title+(point.number?' '+point.number:' Not Recorded');
         return [...new Set([position,physical,alias].filter(Boolean))].join(' · ');
     }
@@ -85,7 +85,7 @@ const connections = (() => {
         return left===right || (Array.isArray(left)&&Array.isArray(right)&&left.length===right.length&&
             left.every(id=>right.includes(id)));
     }
-    // One native choice, direct IPAM checkboxes and the existing explicit states.
+    // Keep the native choice separate from the set of IPAM tags.
     function membershipControls(ports,draft) {
         if(!rights.IPAM)return '';
         const rows=ports.map(port=>readMembership(port,draft)), first=rows[0];
@@ -94,17 +94,74 @@ const connections = (() => {
         const labels=new Set(vlans.map(v=>vlanName(v.id)));
         const describe=id=>vlanName(id,labels.size!==vlans.length);
         const native=mixed('native')?null:first.native;
-        const keep=mixed('tags') ? '<div class="tag-states"><label class="connection-check">'+
-            '<input type="checkbox" data-tag-state="keep" checked>Keep Mixed Values</label></div>' : '';
+        const different=mixed('tags');
+        const keep=different ? '<div class="tag-states"><label class="connection-check">'+
+            '<input type="checkbox" data-tag-state="keep" checked>Keep Existing VLANs</label></div>' : '';
         return '<h4>VLAN Membership</h4><div class="port-membership">'+
             select('native','Untagged VLAN (Native)',(mixed('native')?option('keep','Keep Mixed Values',true):'')+
                 option('unknown','Not Recorded',!mixed('native')&&native===null)+option('none','Not A Member',native===false)+
                 vlans.map(v=>option('id:'+v.id,describe(v.id),native===v.id)).join(''))+
-            '<fieldset class="tagged-members"><legend>Tagged VLANs</legend><div data-tag-options>'+
+            '<fieldset class="tagged-members"><legend id="tagged-label">Tagged VLANs</legend>'+
+            '<button type="button" class="caffoot-search-trigger" data-tag-trigger aria-expanded="false" '+
+            'aria-controls="tagged-choices" aria-labelledby="tagged-label tagged-caption"><span id="tagged-caption"></span></button>'+
+            '<div id="tagged-choices" class="caffoot-search-popup" hidden><div data-tag-options>'+
             vlans.map(v=>'<label class="connection-check"><input type="checkbox" data-vlan="'+html(v.id)+'" '+
-                (!mixed('tags')&&first.tags?.includes(v.id)?'checked':'')+'>'+html(describe(v.id))+'</label>').join('')+'</div>'+
+                (!different&&first.tags?.includes(v.id)?'checked':'')+'>'+html(describe(v.id))+'</label>').join('')+'</div>'+keep+'</div>'+
             (!vlans.length?'<p>Define VLANs in IPAM first.</p>':'')+
-            keep+'</fieldset></div>';
+            '</fieldset></div>';
+    }
+    function bindTaggedDropdown(root,refreshCaption) {
+        const field=root.querySelector('.tagged-members');
+        const trigger=field.querySelector('[data-tag-trigger]');
+        const popup=field.querySelector('#tagged-choices');
+        function close(restore=false) {
+            if(popup.hidden)return;
+            popup.hidden=true;
+            trigger.setAttribute('aria-expanded','false');
+            if(restore)trigger.focus({preventScroll:true});
+        }
+        function open() {
+            const rect=trigger.getBoundingClientRect();
+            const below=root.querySelector('[data-prompt-edit="cancel"]').getBoundingClientRect().top-rect.bottom-5;
+            const above=rect.top-8;
+            popup.style.width=rect.width+'px';
+            popup.style.left=rect.left+'px';
+            popup.style.maxHeight=Math.min(270,Math.max(above,below))+'px';
+            popup.hidden=false;
+            const height=popup.offsetHeight;
+            popup.style.top=(height<=below?rect.bottom+4:rect.top-height-4)+'px';
+            trigger.setAttribute('aria-expanded','true');
+        }
+        trigger.addEventListener('click',()=>{
+            // WebKit can leave focus on the dialogue after a pointer click.
+            trigger.focus({preventScroll:true});
+            if(popup.hidden)open();
+            else close();
+        });
+        field.addEventListener('keydown',event=>{
+            if(event.key==='Escape'&&!popup.hidden){
+                event.preventDefault();
+                close(true);
+            }
+            if(event.key!=='ArrowDown'&&event.key!=='ArrowUp')return;
+            event.preventDefault();
+            if(popup.hidden)open();
+            const choices=[...popup.querySelectorAll('input:enabled')];
+            const index=choices.indexOf(event.target);
+            const next=event.key==='ArrowDown'?index+1:index<0?choices.length-1:index-1;
+            choices[next]?.focus();
+        });
+        root.addEventListener('click',event=>{if(!field.contains(event.target))close();},true);
+        root.addEventListener('focusin',event=>{
+            if(event.target!==root&&!field.contains(event.target))close();
+        });
+        root.querySelector('.device-port-body').addEventListener('scroll',()=>close(popup.contains(document.activeElement)));
+        const observer=new ResizeObserver(()=>{
+            refreshCaption();
+            if(!popup.hidden)open();
+        });
+        observer.observe(trigger);
+        root.addEventListener('close',()=>observer.disconnect(),{once:true});
     }
     function bindMembership(root,ports,draft) {
         const native=control(root,'native');
@@ -112,6 +169,18 @@ const connections = (() => {
         const boxes=[...root.querySelectorAll('[data-vlan]')];
         const mixed=root.querySelector('[data-tag-state="keep"]');
         const rows=ports.map(port=>readMembership(port,draft));
+        const trigger=root.querySelector('[data-tag-trigger]');
+        const caption=trigger.querySelector('span');
+        const options=root.querySelector('[data-tag-options]');
+        function refreshCaption() {
+            const names=boxes.filter(box=>box.checked).map(box=>box.parentElement.textContent);
+            const unknown=rows[0].tags===null&&!options.dataset.edited;
+            caption.textContent=mixed?.checked?'Keep Existing VLANs':names.length?names.join(', '):
+                unknown?'Not Recorded':'No Tagged VLANs';
+            trigger.disabled=!mixed&&!boxes.some(box=>!box.disabled);
+            if(!mixed?.checked&&names.length&&caption.scrollWidth>caption.clientWidth)
+                caption.textContent=names.length+(names.length===1?' VLAN Selected':' VLANs Selected');
+        }
         function update(event) {
             const src=event?.target;
             if(mixed && src===mixed)mixed.checked=true;
@@ -136,16 +205,18 @@ const connections = (() => {
                 }
             }
             if(src?.hasAttribute('data-vlan') || (src===native && removed && !keep))
-                root.querySelector('[data-tag-options]').dataset.edited='true';
+                options.dataset.edited='true';
+            refreshCaption();
         }
+        bindTaggedDropdown(root,refreshCaption);
         root.addEventListener('change',update);
         update();
     }
-    function membershipChanges(root,ports,draft,apply=false) {
-        if(!control(root,'native'))return;
+    function membershipChanges(root,ports,draft) {
+        if(!control(root,'native'))return [];
         const selected=[...root.querySelectorAll('[data-vlan]:checked')].map(box=>box.dataset.vlan);
         const state=root.querySelector('[data-tag-state]:checked')?.dataset.tagState;
-        const first=root.querySelector('[data-tag-options] label:not([hidden]) input, [data-tag-state]');
+        const first=root.querySelector('[data-tag-trigger]');
         const nativeMode=value(root,'native');
         const edited=root.querySelector('[data-tag-options]').dataset.edited==='true';
         const known=id=>appState.vlans.some(v=>v.id===id);
@@ -163,11 +234,7 @@ const connections = (() => {
             if(tags?.includes(native))return error(root,'native','Choose different tagged and untagged VLANs on each port.');
             if(previous.native!==native||!sameMembership(previous.tags,tags))changes.push({port,native,tags});
         }
-        if(apply)for(const item of changes){
-            draft.memberships=draft.memberships.filter(row=>!same(row.port,item.port));
-            draft.memberships.push(item);
-        }
-        if(apply)return changes.length>0;
+        return changes;
     }
 
     function vlanRows(vlans) {
@@ -238,8 +305,8 @@ const connections = (() => {
         if(key==='sockets'&&edits.Devices)manageSockets(trigger);
     });
 
-    function locationOptions() {
-        return option('','Select Location')+getUniqueDeviceLocations().map(item=>option(item,item)).join('');
+    function locationOptions(selected) {
+        return option('','Select Location')+getUniqueDeviceLocations().map(item=>option(item,item,item===selected)).join('');
     }
     function manageSockets(trigger) {
         const root=modal(trigger,'Add Sockets', '<div class="connection-grid">'+
@@ -309,6 +376,60 @@ const connections = (() => {
     }
     const devicePoint = row => ({device:row.id});
     const rackPoint = row => ({accessory:row.id});
+    function physicalInterfaces(row){
+        const ids=saved.physicalInterfaces?.[row.id]||[];
+        return (recordedNetwork(row.id).networkInterfaces||[]).filter(item=>ids.includes(item.id));
+    }
+    function hasNetworkPort(row){
+        if(isVirtual(row))return false;
+        if(switches.includes(row.type))return Number(row.typeDetails?.portCount)>0;
+        if(row.type===injector)return Number(row.typeDetails?.poeChannelCount)>0;
+        return !!(saved.ordinaryPorts?.[row.id]||saved.physicalInterfaces?.[row.id]?.length);
+    }
+    function portsFull(id,data){
+        const limit=saved.portLimits?.[id];
+        return !!limit&&data.links.filter(link=>link.kind==='network'&&
+            (link.source.device===id||link.target.device===id)).length>=limit;
+    }
+    function portReference(name){
+        return name.trim().toLowerCase().replace(/^port\s*0*([0-9]+)$/,'port $1');
+    }
+    function portError(point,data){
+        if(!point.device||point.kind!=='network'||point.socket)return;
+        const id=point.device,limit=saved.portLimits?.[id];
+        if(!saved.ordinaryPorts?.[id]&&!saved.physicalInterfaces?.[id])return;
+        const reference=portReference(portName(point));
+        if(limit&&/^port [0-9]+$/.test(reference)){
+            const number=Number(reference.slice(5));
+            if(number<1||number>limit)return 'Choose a port from 1 to '+limit+'.';
+        }
+        if(!point.interface&&(recordedNetwork(id).networkInterfaces||[]).some(item=>
+                item.name&&portReference(item.name)===reference))return 'Select the saved interface.';
+        if(data.links.some(link=>[link.source,link.target].some(end=>end.device===id&&
+                end.kind==='network'&&portReference(portName(end))===reference)))return 'Choose an available port.';
+    }
+    function ordinaryFields(row,base,data){
+        const total=saved.ordinaryPorts?.[row.id]||0;
+        const interfaces=physicalInterfaces(row);
+        const point={...base,kind:'network'};
+        const choices=interfaces.map(item=>!portError({...point,interface:item.id},data)?option('saved:'+item.id,item.name):'');
+        // Keep very large quantities sparse, just as for a numbered Switch.
+        if(total>256)choices.unshift(option('number','Numbered Port'));
+        else for(let number=total;number>0;number--){
+            const label='Port '+number;
+            if(!portError({...point,number},data))
+                choices.unshift(option('port:'+number,label));
+        }
+        return select('interface','Port',option('','Select Port')+choices.join('')+option('custom','Record A Port'))+
+            '<div hidden>'+input('label','Port Reference')+'</div>'+
+            (total>256?'<div hidden>'+numbered('number','Port',total,data,point)+'</div>':'');
+    }
+    function displayPortFields(root){
+        const selected=value(root,'interface');
+        control(root,'label').parentElement.parentElement.hidden=selected!=='custom';
+        const number=control(root,'number');
+        if(number)number.parentElement.parentElement.hidden=selected!=='number';
+    }
     function connectorFields(row,base,data,power=false,key='number') {
         const details=Object.hasOwn(base,'accessory')?row:row.typeDetails||{};
         const kind=power?'powerOutput':'network';
@@ -317,9 +438,7 @@ const connections = (() => {
         if(row.type===injector&&!power)return select('channel','Connector',option('network','Data In')+option('poeOut','PoE Out'))+
             '<div data-channel-port>'+numbered(key,'Port',total,data,{...base,kind})+'</div>';
         if(power||switches.includes(row.type)||Object.hasOwn(base,'accessory'))return numbered(key,power?'Outlet':'Port',total,data,{...base,kind},power,power||base.accessory?null:managementInfo(row));
-        const interfaces=(recordedNetwork(row.id).networkInterfaces||[]).filter(item=>item.name&&!item.adapterNumber);
-        return (interfaces.length?select('interface','Interface',option('','Record A Port')+interfaces.map(item=>
-            available({...base,kind,interface:item.id},data)?option(item.id,item.name):'').join('')):'')+input('label','Port Reference');
+        return ordinaryFields(row,base,data);
     }
     function changeChannel(root,row,base,data) {
         const kind=value(root,'channel'),previous=value(root,'number');
@@ -340,27 +459,39 @@ const connections = (() => {
     function readConnector(root,base,kind) {
         const point={...base,kind:value(root,'channel')||kind};
         if(value(root,'connector')==='management'||value(root,'number')==='management')point.socket='management';
-        else if(value(root,'interface'))point.interface=value(root,'interface');
-        else if(value(root,'label'))point.label=value(root,'label');
+        else if(control(root,'interface')){
+            const selected=value(root,'interface');
+            if(selected.startsWith('saved:'))point.interface=selected.slice(6);
+            if(selected.startsWith('port:'))point.number=Number(selected.slice(5));
+            if(selected==='custom')point.label=value(root,'label');
+            if(selected==='number')point.number=Number(value(root,'number'));
+        }
         else if(value(root,'number'))point.number=Number(value(root,'number'));
         return point;
     }
+    function portField(root){
+        if(value(root,'interface')==='custom')return 'label';
+        return control(root,'interface')&&value(root,'interface')!=='number'?'interface':'number';
+    }
     function linkEditor(local,row,data,power=false,optional=false) {
         const kind=power?'wallPower':'wallNetwork';
-        const possible=[...(edits.Devices?appState.devices.filter(d=>!isVirtual(d)).map(devicePoint):[]),
+        const possible=[...(edits.Devices?appState.devices.filter(d=>power?!isVirtual(d):hasNetworkPort(d)&&!portsFull(d.id,data)).map(devicePoint):[]),
             ...(edits.Racks?appState.rackAccessories.filter(a=>power?supplies.includes(a.type):a.type==='patch').map(rackPoint):[])];
-        const modes=(optional?option('','No New Connection'):'')+(power?option('PDU','PDU')+option('UPS','UPS'):option('equipment','Equipment'))+
+        const modes=(optional?option('','No New Connection'):'')+(power?option('PDU','PDU')+option('UPS','UPS'):option('equipment','Equipment',optional))+
             (edits.Devices?option('wall','Wall Socket'):'');
         const markup='<div data-endpoint-editor>'+(optional?'<h4>Connect Port</h4>':'')+
             select('mode',power?'Power Source':'Connect To',modes)+'<div data-peer></div></div>';
         let peers=[];
         function bind(root){
             const panel=root.querySelector('[data-peer]');
+            const equipment=lookup(local);
+            const savedLocation=local.accessory?rack(equipment)?.location:equipment?.location;
+            let location=savedLocation==='Unknown'?'':savedLocation;
             function source(){
                 const mode=value(root,'mode');
                 if(!mode){panel.innerHTML='';return;}
                 if(mode==='wall'){
-                    panel.innerHTML=select('location','Location',locationOptions())+'<div data-wall></div>';
+                    panel.innerHTML=select('location','Location',locationOptions(location))+'<div data-wall></div>';
                     wall();
                     return;
                 }
@@ -375,8 +506,8 @@ const connections = (() => {
                 const sockets=saved.sockets.filter(p=>p.location===location&&p.kind===kind);
                 root.querySelector('[data-wall]').innerHTML=
                     '<div class="connection-line">'+input('socket','Socket Reference'+(power?' (Optional)':''),'','list="socket-list"')+
-                    button('inline','Add Socket')+'</div><datalist id="socket-list">'+sockets.map(p=>option(p.label,occupied(p,data)?'Connected':'Available')).join('')+
-                    '</datalist><p data-socket-state></p>';
+                    '</div><datalist id="socket-list">'+sockets.map(p=>option(p.label,occupied(p,data)?'Connected':'Available')).join('')+
+                    '</datalist><p data-socket-state aria-live="polite">Choose an existing reference or type a new one.</p>';
             }
             function peerFields(){
                 const peer=peers[value(root,'peer')];
@@ -406,32 +537,25 @@ const connections = (() => {
                     }
                 }
             }
-            root.addEventListener('click',event=>{
-                if(event.target.closest('[data-connect="inline"]')){
-                    const field=control(root,'socket');
-                    field.dataset.create='true';
-                    field.removeAttribute('list');
-                    field.value='';
-                    field.focus();
-                    root.querySelector('[data-socket-state]').textContent='Enter a new socket reference. Saving the equipment will add it to this Location.';
-                }
-            });
             root.addEventListener('input',event=>{
-                if(event.target===control(root,'socket')&&!event.target.dataset.create){
-                    const ref=value(root,'socket').toLowerCase();
-                    const point=saved.sockets.find(p=>p.kind===kind&&p.location===value(root,'location')&&p.label.toLowerCase()===ref);
-                    root.querySelector('[data-socket-state]').textContent=point?(occupied(point,data)?'Connected':'Available'):'';
-                }
+                if(event.target!==control(root,'socket'))return;
+                const reference=value(root,'socket');
+                const point=socket(root);
+                root.querySelector('[data-socket-state]').textContent=point?(occupied(point,data)?'Connected':'Available'):
+                    reference?'Save adds this socket to the selected Location.':'Choose an existing reference or type a new one.';
             });
             root.addEventListener('change',event=>{
                 const key=event.target.dataset.input;
                 if(key==='poe')root.querySelector('[data-poe] [role="status"]')?.remove();
                 if(key==='mode')source();
-                if(key==='location')wall();
+                if(key==='location'){
+                    location=value(root,'location');
+                    wall();
+                }
                 if(key==='peer')peerFields();
                 if(key==='connector')toggleNumber(root);
                 if(key==='number'||key==='connector')poe();
-                if(key==='interface')control(root,'label').parentElement.hidden=!!value(root,key);
+                if(key==='interface')displayPortFields(root);
                 if(key==='channel'){
                     const peer=peers[value(root,'peer')];
                     changeChannel(root,lookup(peer),peer,data);
@@ -445,23 +569,29 @@ const connections = (() => {
                 if(changed)poe();
             };
         }
+        function socket(root){
+            const location=value(root,'location'),reference=value(root,'socket').toLowerCase();
+            return saved.sockets.find(p=>p.kind===kind&&p.location===location&&p.label.toLowerCase()===reference);
+        }
         function read(root) {
             const mode=value(root,'mode');
-            if(!mode)return {};
+            if(!mode||optional&&mode==='equipment'&&!value(root,'peer'))return {};
             let remote;
             if(mode==='wall'){
-                const location=value(root,'location'),label=value(root,'socket'),create=!!control(root,'socket').dataset.create;
+                const location=value(root,'location'),label=value(root,'socket');
                 if(!location)return error(root,'location','Choose a Location.');
-                const existing=saved.sockets.find(p=>p.kind===kind&&p.location===location&&p.label.toLowerCase()===label.toLowerCase());
-                if(!label&&(!power||create)||label&&!existing&&!create)return error(root,'socket','Choose a saved socket or use Add Socket.');
-                if(existing&&create||existing&&occupied(existing,data))return error(root,'socket','Choose an available socket reference.');
-                remote={kind,location,label:existing?.label||label,create};
+                if(!label&&!power)return error(root,'socket','Choose or enter a socket reference.');
+                const existing=socket(root);
+                if(existing&&occupied(existing,data))return error(root,'socket','Choose an available socket reference.');
+                remote={kind,location,label:existing?.label||label,create:!!label&&!existing};
             }else{
                 const peer=peers[value(root,'peer')];
                 if(!peer)return error(root,'peer','Choose equipment.');
                 remote=readConnector(root,peer,power?'powerOutput':'network');
-                if(!power&&!remote.socket&&!remote.number&&!remote.interface&&!remote.label)return error(root,control(root,'number')?'number':'label','Choose or enter a port.');
-                if((remote.number||!power)&&!available(remote,data))return error(root,remote.interface?'interface':control(root,'number')?'number':'label','Choose an available connector.');
+                if(!power&&!remote.socket&&!remote.number&&!remote.interface&&!remote.label)return error(root,portField(root),'Choose or enter a port.');
+                const issue=portError(remote,data);
+                if(issue)return error(root,portField(root),issue);
+                if((remote.number||!power)&&!available(remote,data))return error(root,portField(root),'Choose an available connector.');
             }
             const poe=!!control(root,'poe')?.checked;
             if((local.socket||remote.socket)&&(poe||local.kind==='poeOut'||remote.kind==='poeOut'))
@@ -554,6 +684,36 @@ const connections = (() => {
             form.refreshHardwareVisibility?.();
             form.presentModelFacts?.();
         }
+        // Keep the saved result out of the equipment form's pending changes.
+        async function saveRelationship(table,addition,ports,memberships){
+            const peers={};
+            const devices=table==='links'?[addition?.source.device,addition?.target.device]:[addition.provider];
+            for(const id of devices)if(id&&id!==current.device)peers[id]=expected[id];
+            const connections={[table]:addition?[addition]:[],revisions:peers};
+            if(ports)connections.memberships=memberships;
+            const result=accessory?await post('/api/inventory/connections/save',{
+                accessoryId:current.accessory,expectedRecord:record,connections
+            }):await form.saveRelationship(connections,ports);
+            for(const id of Object.keys(peers))revisions[id]=++expected[id];
+            if(result.item){
+                original[table].push(result.item);
+                saved[table].push(result.item);
+            }
+            for(const item of memberships||[]){
+                saved.memberships=saved.memberships.filter(row=>!same(row.port,item.port));
+                if(item.native!==null||item.tags!==null)saved.memberships.push(item);
+            }
+            for(const socket of result.sockets)if(!saved.sockets.some(item=>item.id===socket.id))saved.sockets.push(socket);
+            if(!form.isConnected)return;
+            const field=control(powerCard,'input');
+            if(addition?.kind==='power'&&field)field.value='';
+            render();
+            form.refreshHardwareVisibility?.();
+            form.presentModelFacts?.();
+            return result.portInventory;
+        }
+        const saveFirst='<p>Save the '+(accessory?'accessory':'Device')+' before adding connections.</p>';
+        const savedType=row=>record?.id&&record.type===row.type&&isVirtual(record)===isVirtual(row);
         function ports(numbers) {
             const points=numbers.map(number=>({...current,kind:'network',number}));
             const local=points[0],row=readRow(),model=data();
@@ -565,32 +725,66 @@ const connections = (() => {
                 bind(root){cable?.bind(root);bindMembership(root,points,state);},
                 validate(root){
                     const result=cable?.read(root);
-                    return result?.message?result:membershipChanges(root,points,state);
+                    if(result?.message)return result;
+                    const rows=membershipChanges(root,points,state);
+                    if(rows.message)return rows;
                 },
-                apply(root){
+                save(root,updates,adopt){
                     const link=cable?.read(root).link;
-                    if(link)state.links.push(link);
-                    const assigned=membershipChanges(root,points,state,true);
-                    if(link||assigned)changed();
+                    const memberships=membershipChanges(root,points,state);
+                    if(!link&&!memberships.length&&!Object.keys(updates).length)return;
+                    return saveRelationship('links',link,{numbers,updates,adopt},memberships);
                 }
             };
         }
-        function openNetwork(trigger,row,management=false){
+        function patchPorts(row){
+            const drawing=CaffootEquipmentGraphics.svg({type:'patch',portCount:row.portCount});
+            if(!drawing)return;
+            const face=document.createElement('div');
+            face.className='equipment-face patch-ports';
+            face.setAttribute('role','group');
+            face.setAttribute('aria-label',name(row)+' ports');
+            face.innerHTML=drawing;
+            face.firstElementChild.removeAttribute('aria-hidden');
+            const model=data();
+            for(const port of face.querySelectorAll('[data-art-port]')){
+                const number=Number(port.dataset.artPort);
+                const count=occupied({...current,kind:'network',number},model);
+                port.setAttribute('role','button');
+                port.setAttribute('aria-label','Port '+number+' · '+count+' of 2 connections');
+                if(count>=2){
+                    port.setAttribute('aria-disabled','true');
+                    continue;
+                }
+                port.dataset.connect='network:'+number;
+                port.dataset.endpoint=number;
+                port.setAttribute('tabindex','0');
+                port.onkeydown=event=>{
+                    if(!['Enter',' '].includes(event.key))return;
+                    event.preventDefault();
+                    openNetwork(port,row,false,number);
+                };
+            }
+            host.querySelector('.connection-actions').before(face);
+        }
+        function openNetwork(trigger,row,management=false,number){
             const field=connectorFields(row,current,data());
             const root=modal(trigger,'Network Connection','<p>'+html(name(row))+'</p><div data-local>'+field+'</div><div data-remote></div>',dialog=>{
-                state.links.push(dialog.cable.read(dialog.querySelector('[data-remote]')).link);
-                changed();
+                return saveRelationship('links',dialog.cable.read(dialog.querySelector('[data-remote]')).link);
             },dialog=>{
                 const point=readConnector(dialog.querySelector('[data-local]'),current,'network');
                 const local=dialog.querySelector('[data-local]');
-                const key=point.interface?'interface':control(local,'number')?'number':'label';
+                const key=portField(local);
                 if(!point.socket&&!point.number&&!point.label&&!point.interface)return error(local,key,'Select or enter a port.');
+                const issue=portError(point,data());
+                if(issue)return error(local,key,issue);
                 if(!available(point,data()))return error(local,key,'Choose an available port.');
                 const remote=dialog.querySelector('[data-remote]');
                 const result=dialog.cable.read(remote);
                 if(result.message)return result;
-            },managementInfo(row)?'Apply To Draft':'Save');
+            });
             const remote=root.querySelector('[data-remote]'),localRoot=root.querySelector('[data-local]');
+            if(number)control(localRoot,'number').value=number;
             if(management){
                 (control(localRoot,'connector')||control(localRoot,'number')).value='management';
                 if(control(localRoot,'connector'))toggleNumber(localRoot);
@@ -606,7 +800,7 @@ const connections = (() => {
                 if(event.target.dataset.input==='connector')toggleNumber(localRoot);
                 if(event.target.dataset.input==='channel')changeChannel(localRoot,row,current,data());
                 const point=readLocal();
-                if(control(localRoot,'interface'))control(localRoot,'label').parentElement.hidden=!!point.interface;
+                if(event.target.dataset.input==='interface')displayPortFields(localRoot);
                 updateLocal(point);
             });
         }
@@ -614,15 +808,10 @@ const connections = (() => {
             const local={...current,kind:'powerInput',...(number?{number}:{})};
             const editor=linkEditor(local,row,data(),true);
             const root=modal(trigger,'Power Connection','<p>'+html(name(row)+' · '+(number?portName(local):'Power Input'))+'</p>'+editor.markup,
-                dialog=>{
-                    state.links.push(editor.read(dialog).link);
-                    const field=control(powerCard,'input');
-                    if(field)field.value='';
-                    changed();
-                },dialog=>{
+                dialog=>saveRelationship('links',editor.read(dialog).link),dialog=>{
                     const result=editor.read(dialog);
                     if(result.message)return result;
-                },'Apply To Draft');
+                });
             editor.bind(root);
         }
         function dependency(trigger) {
@@ -631,10 +820,8 @@ const connections = (() => {
                 select('category','Dependency Type (Optional)',option('','Select Dependency Type')+
                     ['Storage','Network Infrastructure','DNS Service','DHCP Service','Authentication','Application Service','Other'].map(x=>option(x,x)).join(''))+
                 '<label>Notes (Optional)<textarea rows="3" placeholder="Enter Notes" data-input="notes"></textarea></label>',
-                root=>{
-                    state.dependencies.push({device:current.device,provider:value(root,'provider'),category:value(root,'category'),notes:value(root,'notes')});
-                    changed();
-                },root=>{
+                root=>saveRelationship('dependencies',{device:current.device,provider:value(root,'provider'),
+                    category:value(root,'category'),notes:value(root,'notes')}),root=>{
                     if(!value(root,'provider'))return error(root,'provider','Choose equipment.');
                     if(data().dependencies.some(item=>item.device===current.device&&item.provider===value(root,'provider')&&item.category===value(root,'category')))
                         return error(root,'provider','This dependency is already recorded.');
@@ -644,7 +831,7 @@ const connections = (() => {
             const slot={...current,kind:'network',socket:'management'};
             const index=rows.findIndex(({item})=>item.source&&(same(item.source,slot)||same(item.target,slot)));
             const link=rows[index]?.item;
-            const info=managementInfo(row);
+            const info=savedType(row)&&managementInfo(record)&&managementInfo(row);
             const panel=form.querySelector('#device-detail-fields-panel');
             const dialog=form.closest('.device-editor-dialog');
             const old=dialog.querySelector('[data-management-port]');
@@ -709,20 +896,26 @@ const connections = (() => {
             const physical=!isVirtual(row);
             const inputs=Number(row.typeDetails?.powerInputCount)||0;
             const power=physical&&powerTypes.includes(type);
-            const network=physical&&(!accessory||type==='patch');
+            const network=physical&&(accessory?type==='patch':hasNetworkPort(savedType(row)?record:row));
             const deps=!accessory&&logical.includes(type);
-            const connect=network?button('network','Network Connection'):'';
+            const recorded=savedType(row);
+            const connect=network&&recorded&&(accessory||!portsFull(current.device,data()))?button('network','Network Connection'):'';
+            const pending=!accessory&&!network&&['Ethernet','Fibre'].includes(row.typeDetails.networkConnection);
+            const guidance=pending||!recorded&&(network||deps)?saveFirst:'';
             const ports=Array.from({length:inputs>32?0:inputs||1},(_,i)=>inputs?i+1:0);
             const previous=control(powerCard,'input');
-            const feeds=power?(inputs>32?input('input','Power Input','','type="number" min="1" max="'+inputs+'"')+button('power','Power Connection'):
+            const recordedInputs=Number(record?.typeDetails?.powerInputCount)||0;
+            const needsSave=power&&(!recorded||inputs!==recordedInputs);
+            const feeds=needsSave?saveFirst:power?(inputs>32?input('input','Power Input','','type="number" min="1" max="'+inputs+'"')+button('power','Power Connection'):
                 ports.filter(number=>available({...current,kind:'powerInput',number:number||undefined},data())).map(number=>
                     button('power:'+number,number?'Connect '+(type==='Server - Physical'?'PSU ':'Input ')+number:'Power Connection')).join('')):'';
             powerHost.hidden=accessory||!type||!(feeds||groups.power);
             powerHost.innerHTML=powerHost.hidden?'':'<h4>Power Connections</h4>'+
                 groups.feedLines+(feeds?'<div class="connection-actions">'+feeds+'</div>':'');
-            host.hidden=!type||!(body||connect||(accessory&&feeds)||deps);
-            host.innerHTML='<h3>Connections</h3><div class="connection-actions">'+connect+(accessory?feeds:'')+
-                (deps?button('depend','Add Dependency'):'')+'</div>'+body;
+            host.hidden=!type||!(body||guidance||connect||(accessory&&feeds)||deps);
+            host.innerHTML='<h3>Connections</h3>'+guidance+'<div class="connection-actions">'+connect+(accessory?feeds:'')+
+                (deps&&recorded?button('depend','Add Dependency'):'')+'</div>'+body;
+            if(accessory&&connect&&Number(row.portCount)===record.portCount)patchPorts(record);
             const field=control(powerCard,'input');
             function powerError(){
                 const number=Number(field.value);
@@ -744,7 +937,7 @@ const connections = (() => {
                 const trigger=event.target.closest('[data-connect]');
                 if(!trigger)return;
                 const [action,index]=trigger.dataset.connect.split(':');
-                if(action==='network')openNetwork(trigger,readRow());
+                if(action==='network')openNetwork(trigger,record,false,Number(index));
                 if(action==='power'){
                     if(field&&!checkPower(true))return;
                     const number=Number(index??field?.value);

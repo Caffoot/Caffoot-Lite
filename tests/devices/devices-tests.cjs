@@ -2997,6 +2997,7 @@ async function checkPersistedTabletHardware({page,context,address,python,tmp}) {
   await disclosure.locator('summary').click();
   assert.equal(await disclosure.locator('#device-detail-graphics').inputValue(),'Recorded graphics');
   assert.equal(await disclosure.locator('#device-detail-network-card').inputValue(),'Recorded network');
+  assert.ok(await disclosure.locator('#device-detail-network-card').evaluate(el=>el.readOnly));
   await disclosure.locator('#device-detail-graphics').fill('Corrected graphics');
   await save();
   const corrected=await read();
@@ -3254,13 +3255,14 @@ async function checkSwitchPoe({page,context,address,python,tmp}) {
       assert.equal(await page.locator('#device-detail-fields-panel .device-network-pair').count(),0);
     }
     if(id==='poe-firewall'){
-      assert.deepEqual(hardware,[...ports,'powerInputCount','networkConnection','networkCard']);
+      assert.deepEqual(hardware,[...ports,'powerInputCount','networkConnection']);
       assert.ok(await page.locator('#device-detail-fields-panel details[open] summary').filter({hasText:'Recorded Adapter Details'}).isVisible());
-      assert.ok(await page.getByLabel('Network Card',{exact:true}).isVisible());
+      assert.equal(await page.getByLabel('Network Card',{exact:true}).count(),0);
       assert.ok(await page.getByLabel('Connection Method',{exact:true}).isVisible());
-      const card=await page.locator('#device-detail-network-card').boundingBox();
+      assert.equal(await page.locator('.saved-adapter').innerText(),'Recorded Adapter · Fictional Ethernet (Read Only)');
+      const card=await page.locator('.saved-adapter').boundingBox();
       const method=await page.locator('#device-detail-network-connection').boundingBox();
-      assert.ok(method.x<card.x&&Math.abs(method.y-card.y)<1&&method.height===card.height);
+      assert.ok(card.y>=method.y+method.height);
     }
     const support=page.locator('#device-detail-poe-support'),count=page.locator('#device-detail-poe-port-count');
     assert.equal(await page.locator('#device-port-count-help').innerText(),'Count shared Ethernet sockets once. Blank means unknown.');

@@ -311,13 +311,23 @@ You need Racks Read. The file reflects the saved data visible to your account. I
 
 ### Prepare A Cable Schedule
 
-Edit the patch panel to record up to two cables per numbered port. Edit a horizontal or vertical PDU to record its outlets and supply. For a Device connection you also need Devices Edit. Save the accessory, then check the [Topology Connection List](Devices.md#prepare-the-installation-list).
+Edit the patch panel to record up to two cables per numbered port. Select a port on the 24 or 48 port drawing, or choose **Network Connection** and select a port from the list. Choose the other equipment and an available port. If a Device has used all its [recorded ports](Devices.md#connect-a-device), check its existing connections. **Save** records the cable at both ends and in **Topology**. A second cable on the same panel port completes the path. Edit a horizontal or vertical PDU to record its outlets and supply. Save a new accessory or a new port before connecting it. You need Racks Edit and, for a Device or wall socket, Devices Edit.
+
+![Patch panel Port 12 listed with a cable to Switch 1 Port 5 and another to Server Port 1](screenshots/patch-panel-two-connections.png)
+
+*Port 12 has both cables recorded. A third cable cannot be added to that port.*
 
 In **Power Connection**, choose the **Power Source** and the supplying equipment. Open **Outlet**. If a search box appears, type the number and [choose the matching outlet](Devices.md#choose-from-a-searchable-list). An outlet already in use may not appear. Check the existing cable rather than selecting a different outlet. Leave an unknown number as **Not Recorded**.
 
 ![Outlet 12 in the search results for Workshop PDU above the vertical accessory editor](screenshots/find-rack-supply-outlet.png)
 
-*Select Outlet 12, choose Apply To Draft and then Save Changes in the accessory editor. Cancel in Power Connection leaves the previous connection in place.*
+*Choose Outlet 12 and check that it appears beside the PDU when the list closes.*
+
+For a wall supply, select **Wall Socket**. The rack’s saved **Location** appears automatically. Choose the socket’s Location if it differs or you see **Select Location**. Select an existing reference, leave an unknown reference blank or type a new one. **Save** adds any new socket and the cable together.
+
+Choose **Save** in **Power Connection** or **Network Connection** to record the cable and any new socket together. Choose **Cancel** to leave both unchanged. **Save Changes** is for separate edits to the accessory. Discarding those edits keeps the saved connection.
+
+Check the supplying outlet and the [Topology Connection List](Devices.md#prepare-the-installation-list). If a save fails, check the connection at both ends before trying again.
 
 <a id="if-something-looks-wrong"></a>
 

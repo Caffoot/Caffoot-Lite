@@ -1114,6 +1114,13 @@ html:root body :is(#discard-dialog button[data-action=discard-device-form-change
 html:root body :is(#discard-dialog button[data-action=discard-device-form-changes],button[data-action=users-discard-editor],button[data-action=reset-smtp-settings])::after{box-shadow:none!important;filter:none!important;text-shadow:none!important}
 :root .device-port-body .port-membership>.tagged-members{padding:0;min-width:0;border:none;margin:0}
 :root .device-port-body .tagged-members legend{padding:0;margin:0 0 5px;font-weight:700;font-size:13px;color:var(--editor-ink)}
+.device-port-body [data-tag-trigger] span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#modal-container #modal-content .tagged-members [data-tag-trigger]::after{content:"";flex:none;width:12px;height:8px;padding:0;background-position:center}
+html:root #modal-container #modal-content .tagged-members [data-tag-trigger][aria-expanded=true]{border-color:var(--selection-edge)}
+.device-port-body [data-tag-trigger][aria-expanded=true]::after{transform:rotate(180deg)}
+.device-port-body .tagged-members .caffoot-search-popup{padding-block:1px;min-width:0;overflow-y:auto;overscroll-behavior:contain}
+.device-port-body .tagged-members .connection-check:hover{background:var(--picker-hover)}
+.device-port-body .tagged-members .connection-check input{flex:none}
 :root .device-port-body .tagged-members :is([data-tag-options],.tag-states){display:grid;grid-template-columns:1fr;gap:0}
 :root .device-port-body .tagged-members .connection-check{width:100%;margin:0;gap:10px;display:flex;align-items:center;min-height:34px;line-height:1.4}
 :root .device-port-body .tagged-members input[type=checkbox]{width:20px;height:20px;min-height:20px;padding:0;margin:0 0 0 5px}

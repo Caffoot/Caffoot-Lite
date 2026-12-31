@@ -195,3 +195,27 @@ async function observePendingValidation(page, url, submit, feedback) {
   }
 }
 module.exports.observePendingValidation=observePendingValidation;
+
+// Restore the parent draft shape used before the general hardware action was removed.
+async function resumeInterfaces(page,names){
+  await page.evaluate(async names=>{
+    const draft=captureDeviceFormDraft();
+    const network=draft.networkingDraft||{};
+    if(!network.networkInterfaces){
+      network.networkInterfaces=[];
+      if(draft.primaryIp){
+        const address={id:newInventoryChildId(),address:draft.primaryIp,family:4,mode:'managed',
+          subnetId:draft.subnetId||getSubnetForIp(draft.primaryIp).id};
+        network.networkInterfaces.push({id:newInventoryChildId(),name:null,addresses:[address]});
+        network.primaryAddressId=address.id;
+      }
+    }
+    for(const name of names)network.networkInterfaces.push({id:newInventoryChildId(),name,addresses:[]});
+    draft.networkingDraft=network;
+    deviceFormDraft=draft;
+    await openDeviceModal(draft.deviceId,draft);
+  },names);
+  await page.locator('#device-interface-hardware [data-network-interface]').first().waitFor({state:'attached'});
+  assert.equal(await page.locator('#device-interface-hardware [data-network-edit="add-interface"]').count(),0);
+}
+module.exports.resumeInterfaces=resumeInterfaces;

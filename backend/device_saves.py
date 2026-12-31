@@ -345,7 +345,7 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
                            if supplier is not UNCHANGED_SUPPLIER else None)
         candidate = reconstruct_inventory(connection)
         previous = next(device for device in candidate["devices"] if device["id"] == device_id)
-        original_ports = candidate.batch1.get('devices', {}).get(device_id, {}).get('portInventory')
+        previous_network = candidate.batch1.get('devices', {}).get(device_id, {})
         record = preserve_device_collisions(record, previous)
         if _is_vm(previous):
             record = preserve_virtual_disk_history(record, previous)
@@ -539,7 +539,8 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
         if connections is not None and section != 'Devices':
             raise PermissionError('Use the Device editor to change connections.')
         save_connections(connection, account_id, record, connections)
-        check_equipment(connection, previous, record, original=original_ports)
+        check_equipment(connection, previous, record, original=previous_network.get('portInventory'),
+                        previous_network=previous_network)
         consume_device_reservation(connection, account_id, device_id, verifier)
         connection.commit()
         return revision + 1

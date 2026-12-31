@@ -1,6 +1,6 @@
 // Measure the Hardware and Networking actions in their approved panels.
 const assert=require('node:assert/strict');
-const {run,persisted,state}=require('../fixtures/browser-session.cjs');
+const {run,persisted,state,resumeInterfaces}=require('../fixtures/browser-session.cjs');
 const {layoutSuite}=require('../fixtures/ui-layout.cjs');
 
 async function checkNetworkActionSpacing({page}){
@@ -103,9 +103,9 @@ async function checkNetworkActionSpacing({page}){
     assert.equal(await networking.locator('[data-network-edit="enable"],[data-network-edit="add-interface"],[data-network-edit="remove-interface"],[data-network-edit="add-port-group"],[data-field="name"],[data-field="mac"]').count(),0);
   };
 
-  await page.evaluate(()=>openDeviceModal('visual-device-2'));
+  await page.evaluate(()=>openDeviceModal('visual-device-0'));
   await tab('Hardware');
-  await page.locator('.named-interfaces summary').click();
+  assert.ok(await hardware.getByRole('heading',{name:'Named Interfaces (Optional)'}).isVisible());
   await hardwareActions(0);await layout.measure(page,'hardware-start');
   await action(identity,'Add Network Interface').click();
   await focused(identity.getByLabel('Interface Name',{exact:true}));
@@ -170,8 +170,10 @@ async function checkNetworkActionSpacing({page}){
   await page.evaluate(()=>{closeModal(true);openDeviceModal();});
   await page.locator('#dev-type').selectOption('Router');
   await tab('Hardware');
-  await action(identity,'Add Network Interface').click();
-  await identity.getByLabel('Interface Name',{exact:true}).fill('Fictional Uplink');
+  assert.equal(await action(identity,'Add Network Interface').count(),0);
+  await resumeInterfaces(page,['Fictional Uplink']);
+  await tab('Hardware');
+  assert.equal(await identity.getByLabel('Interface Name',{exact:true}).inputValue(),'Fictional Uplink');
   const groups=hardware.locator('#device-port-groups');
   for(let index=0;index<2;index++){
     await action(groups,'Add Port Group').click();

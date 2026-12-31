@@ -29,7 +29,7 @@ from .inventory import (LegacyTypeConflict, ProtectedDeviceConflict, ReviewedInv
 from .device_inventory_views import (read_inventory_views, save_inventory_view,
                                       unique_view_fields, InventoryViewConflict, InventoryViewInputError)
 from .inventory_projection import project_inventory_response
-from .infrastructure import project_connections, change_sockets
+from .infrastructure import project_connections, change_sockets, save_relationship
 from .device_duplication import (preview_duplication, duplicate_devices,
                                  DuplicationConflict, DuplicationRowError)
 from .equipment_lifecycle import UNCHANGED_LIFECYCLE, read_lifecycle_settings, save_lifecycle_settings
@@ -667,7 +667,7 @@ class Handler(BaseHTTPRequestHandler):
                          "/api/ipam/network-groups/save", "/api/ipam/subnets/save", "/api/ipam/subnets/delete", "/api/ipam/pools/review",
                          "/api/inventory/rack-shelves/remove", "/api/inventory/record/save",
                          "/api/inventory/record/delete", "/api/inventory/settings/save",
-                         "/api/inventory/device-catalogue/change", "/api/inventory/sockets", "/api/inventory/reset",
+                         "/api/inventory/device-catalogue/change", "/api/inventory/sockets", "/api/inventory/connections/save", "/api/inventory/reset",
                          "/api/inventory/ipam/repair"):
             self.handle_user_mutation()
             return
@@ -1595,6 +1595,7 @@ class Handler(BaseHTTPRequestHandler):
                                "/api/devices/delete": unique_feature_fields,
                                "/api/inventory/record/save": unique_feature_fields,
                                "/api/inventory/sockets": unique_feature_fields,
+                               "/api/inventory/connections/save": unique_feature_fields,
                                "/api/ipam/subnets/save": unique_feature_fields,
                                "/api/ipam/allocation/save": unique_feature_fields,
                                "/api/ipam/allocation/bulk": unique_feature_fields,
@@ -1649,6 +1650,8 @@ class Handler(BaseHTTPRequestHandler):
                     reset_inventory(connection, actor,
                                     session_token=read_session_cookie(self.headers.get("Cookie")))
                     result = {"status": "reset"}
+                elif self.path == "/api/inventory/connections/save":
+                    result = save_relationship(connection, actor, payload, read_session_cookie(self.headers.get("Cookie")))
                 elif self.path == "/api/inventory/sockets":
                     change_sockets(connection, actor, payload)
                     result = {"status": "saved"}

@@ -1,7 +1,7 @@
 // Check advanced networking and virtual drives using a disposable application and SQLite database.
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
-const {run, persisted, state} = require('../fixtures/browser-session.cjs');
+const {run, persisted, state, resumeInterfaces} = require('../fixtures/browser-session.cjs');
 
 const {layoutSuite}=require('../fixtures/ui-layout.cjs');
 const one={count:1}, two={count:2};
@@ -225,11 +225,10 @@ if (require.main===module) run(async session => {
   await page.getByRole('tab',{name:'General',exact:true}).waitFor();
   const interfaces = page.locator('#device-interface-editor'), interfaceHardware=page.locator('#device-interface-hardware');
   await page.getByRole('tab',{name:'Hardware',exact:true}).click();
-  await page.locator('.named-interfaces summary').click();
-  await interfaceHardware.getByRole('button',{name:'Add Network Interface'}).click();
-  await interfaceHardware.getByLabel('Interface Name').fill('Management');
-  await interfaceHardware.getByLabel('MAC Address').fill('00-11-22-AA-BB-CC');
-  await interfaceHardware.getByRole('button',{name:'Add Network Interface',exact:true}).click();
+  assert.ok(await interfaceHardware.isHidden());
+  await resumeInterfaces(page,['Management','Guest access']);
+  await page.locator('#device-form-tab-hardware').click();
+  await interfaceHardware.getByLabel('MAC Address').first().fill('00-11-22-AA-BB-CC');
   const second = interfaceHardware.locator('[data-network-interface]').nth(1);
   await second.getByLabel('Interface Name').fill('Guest access');
   const mac = second.locator('[data-field="mac"]');
@@ -476,8 +475,8 @@ with sqlite3.connect(sys.argv[1]) as db:
   await form.locator('#dev-location').selectOption('Office');
   const editor = form.locator('#device-interface-editor');
   await page.getByRole('tab',{name:'Hardware',exact:true}).click();
-  await interfaceHardware.getByRole('button',{name:'Add Network Interface'}).click();
-  await interfaceHardware.getByLabel('Interface Name').fill('Internet');
+  assert.ok(await interfaceHardware.isHidden());
+  await resumeInterfaces(page,['Internet']);
   await page.getByRole('tab',{name:'Networking',exact:true}).click();
   if(!await editor.locator('..').evaluate(node=>node.open)) await editor.locator('..').locator('summary').click();
   await editor.getByRole('button',{name:'Add WAN Connection'}).click();
@@ -570,11 +569,11 @@ with sqlite3.connect(sys.argv[1]) as db:
   assert.equal(await page.locator('#device-form-tab-networking').getAttribute('aria-selected'),'true');
   assert.equal(await form.locator('[data-network-wan]').count(),2);
   await page.getByRole('tab',{name:'Hardware',exact:true}).click();
-  await interfaceHardware.getByRole('button',{name:'Add Network Interface',exact:true}).click();
-  const newInterface = interfaceHardware.locator('[data-network-interface] [data-field="name"]').last();
-  await newInterface.fill('Training Secondary Uplink');
-  await newInterface.press('Tab');
-  await page.getByRole('tab',{name:'Networking',exact:true}).click();
+  assert.equal(await interfaceHardware.getByRole('button',{name:'Add Network Interface',exact:true}).count(),0);
+  await page.locator('#device-form-tab-networking').click();
+  await form.locator('[data-network-wan]').last().getByRole('button',{name:'Add Named Interface'}).click();
+  await page.locator('dialog[open] [data-new-name]').fill('Training Secondary Uplink');
+  await page.locator('dialog[open] [data-prompt-edit="apply"]').click();
   const shortcutWan = form.locator('[data-network-wan]').last().locator('[data-field="interfaceId"]');
   await shortcutWan.selectOption({label:'Training Secondary Uplink'});
   assert.equal(await shortcutWan.locator('option:checked').textContent(),'Training Secondary Uplink');
@@ -623,8 +622,9 @@ async function checkRepeatedDeviceValidation({page,context,address}){
   await page.evaluate(()=>openDeviceModal('visual-device-2'));
   await page.locator('#device-form-tab-hardware').click();
   const hardware=page.locator('#device-port-groups'),interfaces=page.locator('#device-interface-hardware');
-  await page.locator('.named-interfaces summary').click();
-  for(let i=0;i<2;i++){await hardware.getByRole('button',{name:'Add Port Group',exact:true}).click();await interfaces.getByRole('button',{name:'Add Network Interface',exact:true}).click();}
+  await resumeInterfaces(page,['First','Second']);
+  await page.locator('#device-form-tab-hardware').click();
+  for(let i=0;i<2;i++)await hardware.getByRole('button',{name:'Add Port Group',exact:true}).click();
   const groups=hardware.locator('[data-network-port-group]'),macs=interfaces.locator('[data-field="mac"]');
   await groups.nth(0).locator('[data-field="count"]').fill('bad');
   await groups.nth(1).locator('[data-field="count"]').fill('-1');
@@ -670,10 +670,12 @@ async function checkRepeatedDeviceValidation({page,context,address}){
   const wan=page.locator('[data-network-wan] [data-field="interfaceId"]');
   await submit();for(let i=0;i<2;i++)await errors(wan.nth(i),'Select an interface for this WAN Connection.');
   await page.locator('#device-form-tab-hardware').click();
-  await interfaces.getByRole('button',{name:'Add Network Interface',exact:true}).click();
-  await interfaces.locator('[data-field="name"]').fill('Fictional Uplink');await interfaces.locator('[data-field="name"]').press('Tab');
+  assert.ok(await interfaces.isHidden());
   await page.locator('#device-form-tab-networking').click();
-  await wan.nth(0).selectOption({label:'Fictional Uplink'});
+  await page.locator('[data-network-wan]').first().getByRole('button',{name:'Add Named Interface'}).click();
+  await page.locator('dialog[open] [data-new-name]').fill('Fictional Uplink');
+  await page.locator('dialog[open] [data-prompt-edit="apply"]').click();
+  assert.equal(await wan.nth(0).locator('option:checked').innerText(),'Fictional Uplink');
   assert.equal(await wan.nth(0).getAttribute('aria-invalid'),null);
   await errors(wan.nth(1),'Select an interface for this WAN Connection.');
   assert.equal(writes,0);
@@ -767,9 +769,8 @@ async function checkPrimaryAdapterAndReservedChoices({page,python,tmp}) {
   await page.evaluate(()=>openDeviceModal('visual-device-2'));
   await tab('hardware');
   const hardware=page.locator('#device-interface-hardware');
-  await page.locator('.named-interfaces summary').click();
-  await hardware.getByRole('button',{name:'Add Network Interface',exact:true}).click();
-  await hardware.getByLabel('Interface Name').fill('Fictional Management');
+  assert.ok(await hardware.isHidden());
+  await resumeInterfaces(page,['Fictional Management']);
   await tab('networking');
   assert.equal(await editor.locator('..').evaluate(details=>details.open),true);
   await editor.locator('..').locator('summary').click();
@@ -817,7 +818,11 @@ async function checkNumberedPorts({page,python,tmp}) {
   const pick=(field,label)=>page.selectOption('#dev-'+field,{label},{force:true});
   const tab=name=>page.locator('#device-form-tab-'+name).click();
   const prompt=page.locator('.device-port-prompt[open]');
-  const apply=()=>prompt.locator('[data-prompt-edit="apply"]').click();
+  const apply=async()=>{
+    const action=prompt.locator('[data-prompt-edit="apply"]');
+    await action.click();
+    await page.locator('.device-port-prompt[aria-busy="true"]').waitFor({state:'hidden'});
+  };
   const cancel=()=>prompt.locator('[data-prompt-edit="cancel"]').click();
   const close=prompt.getByRole('button',{name:'Close dialog'});
   const focused=async field=>{
@@ -863,15 +868,18 @@ async function checkNumberedPorts({page,python,tmp}) {
   };
   await device('Switch','Stores 01');
   await pick('model-select','USW-24-POE');
+  const created=await save('Stores 01');
+  await page.evaluate(id=>openDeviceModal(id),created.record.id);
   await tab('hardware');
   const physical=page.locator('[data-physical-hardware]').filter({has:page.locator('#device-detail-port-count')});
   assert.equal(await physical.locator('h3').first().innerText(),'Physical Ports & PoE');
   assert.equal(await physical.locator('.device-numbered-ports').count(),1);
   assert.equal(await physical.locator('#device-interface-hardware').count(),0);
   const interfaces=page.locator('#device-interface-hardware');
-  const disclosure=page.locator('.named-interfaces summary');
-  assert.equal(await disclosure.innerText(),'Named Interfaces (Optional)');
+  assert.equal(await page.locator('.named-interfaces,[data-network-edit="add-interface"]').count(),0);
   assert.ok(await interfaces.isHidden());
+  await resumeInterfaces(page,['Office']);
+  await tab('hardware');
   const numbers=button('Select By Number');
   await numbers.click();
   const numberList=prompt.locator('input');
@@ -929,10 +937,11 @@ async function checkNumberedPorts({page,python,tmp}) {
     });
     assert.ok(ratios.length>=11&&ratios.every(value=>value>=4.5),theme+' '+JSON.stringify(ratios));
   }
-  await button('Apply To Draft').click();
-  await disclosure.click();
-  await interfaces.locator('[data-network-edit="add-interface"]').click();
-  await interfaces.locator('[data-field="name"]').fill('Office');
+  assert.equal(await prompt.locator('[data-prompt-edit="apply"]').innerText(),'Save');
+  await apply();
+  const immediate=(await state(page)).batch1.devices[created.record.id].portInventory;
+  assert.deepEqual(immediate.network.overrides,{'10':{maxSpeed:'100 Mb/s'}});
+  assert.equal(await interfaces.locator('[data-field="name"]').inputValue(),'Office');
   const assign=interfaces.locator('[data-port-edit="map"]');
   await assign.click();
   const number=prompt.locator('input').first(),medium=prompt.locator('input').last();
@@ -1002,6 +1011,7 @@ async function checkNumberedPorts({page,python,tmp}) {
   await page.locator('[data-endpoint="10"]').press('Space');
   await button('Edit Selected Ports').click();
   await button('Reset Selected Ports').click();
+  await apply();
   const reset=await save('Stores 01');
   assert.deepEqual(reset.details.portInventory.network.overrides,{});
   await page.evaluate(id=>duplicateDevice(id),record.id);
@@ -1021,7 +1031,8 @@ async function checkNumberedPorts({page,python,tmp}) {
   };
   await device('Switch','Desk Mini');
   await pick('model-select','USW-Flex-Mini');
-  await tab('hardware');
+  const savedMini=await save('Desk Mini');
+  await reopen(savedMini.record.id);
   const preview=page.locator('.device-editor-dialog .equipment-preview');
   const fallback=/Generic schematic · physical order unverified/;
   assert.doesNotMatch(await preview.innerText(),fallback);
@@ -1074,6 +1085,7 @@ async function checkNumberedPorts({page,python,tmp}) {
   await apply();
   await editPort(1);
   await button('Reset Selected Ports').click();
+  await apply();
   const inherited=await save('Desk Mini');
   assert.deepEqual(inherited.details.portInventory,{...baseline,network:{...baseline.network,overrides:{}}});
   await reopen(mini.record.id);

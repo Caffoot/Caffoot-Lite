@@ -174,7 +174,8 @@ html{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sa
 /* Native Safari menu chrome ignores parts of the approved field treatment.
    Keep real selects and their existing sizes, using one predictable chevron. */
 #app #main-content select:not([multiple]):not([size]),
-#modal-container #modal-content select:not([multiple]):not([size]) {
+#modal-container #modal-content select:not([multiple]):not([size]),
+#modal-container #modal-content [data-tag-trigger]::after {
  -webkit-appearance:none;appearance:none;
  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23647b91' stroke-width='1.5'/%3E%3C/svg%3E");
  background-repeat:no-repeat;background-position:right 11px center;background-size:12px 8px;
@@ -248,7 +249,8 @@ html{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sa
 }
 /* Keep the original chevron shape and use the shared control border for contrast. */
 @media(forced-colors:none){
- html.dark :is(#app #main-content,#modal-container #modal-content) select:not([multiple],[size],.caffoot-search-native) {
+ html.dark :is(#app #main-content,#modal-container #modal-content) select:not([multiple],[size],.caffoot-search-native),
+ html.dark #modal-container #modal-content [data-tag-trigger]::after {
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%238ea5bd' stroke-width='1.5'/%3E%3C/svg%3E")
  }
  :is(#app #main-content,#modal-container #modal-content) :is(.caffoot-search-trigger, select:not([multiple],[size],.caffoot-search-native)):enabled:not([aria-invalid=true]):not(:hover,:focus) {border-color:var(--theme-control-border)}
@@ -340,6 +342,7 @@ html.dark #app .switch-row.account-status-control[data-account-status="disabled"
 
 /* 42px comes from the pinned Device, IPAM and Users controls, not a new global size.
    Limit it to ordinary form controls; textareas, checkboxes and specialised widgets keep their sizes. */
+#modal-content .device-port-body [data-tag-trigger],
 #modal-content :is(.device-review-dialog,.ipam-modal,.catalog-modal,.rack-modal) :is(input:not([type]),input[type="text"],input[type="email"],input[type="password"],input[type="number"],input[type="search"],select),
 #main-content :is(.users-management-modal,.users-sections,.account-screen,.settings-screen) :is(input:not([type]),input[type="text"],input[type="email"],input[type="password"],input[type="number"],input[type="search"],select) {
  box-sizing:border-box;min-width:0;width:100%;height:42px;min-height:42px;
@@ -1086,6 +1089,9 @@ html.dark .equipment-face.compact {background:#ccd7e2}
 .equipment-preview:has(.compact:not([data-key="unassigned-connectors"]))::after {content:"";position:absolute;left:139px;right:25px;margin-top:-35px;height:1px;background:var(--line)}
 .equipment-face[role=group] {pointer-events:auto;user-select:none}
 .equipment-face[role=group] svg {filter:none}
+.connection-card .patch-ports {justify-content:flex-start;overflow-x:auto;max-width:100%;margin-block:10px}
+.patch-ports [aria-disabled=true] rect {fill:#626970}
+.patch-ports [data-endpoint]:is(:hover,:focus-visible) rect {stroke:#fff;stroke-width:3}
 .equipment-face [data-endpoint] {cursor:pointer;outline:0}
 .equipment-face [data-endpoint] text {font-weight:700}
 .equipment-face .hit {fill:transparent;pointer-events:all}
@@ -1400,6 +1406,7 @@ html:root.dark #my-account-mfa-setup-qr{color:#38526b}
 }
 :root #device-editor-form .device-network-pair.inapplicable-adapter:has(.spec-option),
 #device-editor-form :is(.empty-hardware,.inapplicable-adapter,.has-bank-summary),
+#device-editor-form .device-network-pair .device-review-field[hidden],
 #device-editor-form [data-interface-card] [hidden],
 #device-editor-form [data-interface-card][hidden],
 #device-editor-form .empty-catalogue > p,
@@ -1407,8 +1414,7 @@ html:root.dark #my-account-mfa-setup-qr{color:#38526b}
 #device-editor-form .empty-catalogue [data-review-picker="software"] > :is(.device-review-field,.device-review-inline-count,.device-review-checklist,p),
 #device-editor-form .empty-catalogue .device-review-inline-tools .device-review-field {display:none!important}
 #device-editor-form .empty-catalogue .device-review-inline-tools {display:flex;justify-content:flex-start}
-#device-editor-form [data-interface-card]:has(.named-interfaces:not([open],[hidden])) {padding-block:5px}
-#device-editor-form .named-interfaces summary:focus-visible,.management-jack:focus-visible {outline:2px solid currentColor;outline-offset:2px}
+.management-jack:focus-visible {outline:2px solid currentColor;outline-offset:2px}
 #device-editor-form .device-supply-choice select {width:100%;min-width:0}
 #device-editor-form p.device-port-banks {padding:10px 12px;margin:8px 0;font-size:14px;font-weight:600;line-height:1.5;color:var(--editor-ink);background:var(--editor-light);border-left:3px solid var(--editor-edge);border-radius:2px 6px 6px 2px;white-space:pre-wrap}
 :root #device-editor-form .device-numbered-ports > p.device-port-banks {flex:0 0 100%;min-width:0;margin:0;color:var(--editor-ink)}

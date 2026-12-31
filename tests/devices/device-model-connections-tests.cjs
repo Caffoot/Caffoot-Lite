@@ -1,6 +1,6 @@
 // Use the real Dashboard pickers, the application renderer and the disposable HTTPS inventory.
 const assert = require('node:assert/strict');
-const {run,state} = require('../fixtures/browser-session.cjs');
+const {run,state,resumeInterfaces} = require('../fixtures/browser-session.cjs');
 
 async function choose(page,id,label,expected=label) {
   const field=page.locator('#dev-'+id);
@@ -101,7 +101,9 @@ async function checkDeviceModels({page,context,address}){
     assert.match(await page.locator('.device-port-mapping:visible').innerText(),/QSFP/);
     await page.evaluate(()=>closeModal(true,null,true));
     await page.locator('#device-editor-form').waitFor({state:'hidden'});
-    assert.deepEqual((await state(page)).devices.find(d=>d.id===row.id),row);
+    const closed=await state(page);
+    assert.deepEqual(closed.devices.find(d=>d.id===row.id),row);
+    assert.equal(closed.batch1.devices[row.id].portInventory.network.overrides['1'].portType,'QSFP');
   }
 
   await add();
@@ -144,9 +146,8 @@ async function checkDeviceModels({page,context,address}){
   assert.equal(await page.locator('.device-network-pair').count(),0);
   assert.ok(await page.locator('.peripheral-methods [data-network-method]').isVisible());
   assert.ok(await page.locator('.peripheral-methods').getByRole('button',{name:'Ethernet'}).isVisible());
-  await page.locator('.named-interfaces summary').click();
-  await page.locator('[data-network-edit=add-interface]:visible').click();
-  assert.ok(await page.locator('#device-interface-hardware [data-field=name]').evaluate(e=>e===document.activeElement));
+  assert.equal(await page.locator('.named-interfaces,[data-network-edit=add-interface]').count(),0);
+  assert.ok(await page.locator('#device-interface-hardware').isHidden());
   await page.evaluate(()=>closeModal(true,null,true));
   await page.locator('#device-editor-form').waitFor({state:'hidden'});
 
@@ -154,6 +155,17 @@ async function checkDeviceModels({page,context,address}){
   await model('Layer 3 Switch','HPE','FlexNetwork 5140 HI R9L61A');
   await tab('hardware');
   const jack=page.locator('[data-management-port]');
+  assert.equal(await jack.count(),0);
+  assert.equal(await page.locator('[data-connect="network"]').count(),0);
+  assert.match(await page.locator('.connection-card').allInnerTexts().then(lines=>lines.join(' ')),/Save the Device/);
+  await tab('general');
+  await select('mount-type','On A Desk');
+  const saved=await save('Fictional core');
+  await reopen(saved,front);
+  // The front jack moves into the rack artwork. This placement change must stay local.
+  await tab('general');
+  await select('mount-type','Rack Mounted');
+  await tab('hardware');
   await page.locator('.equipment-face [data-management-port]').waitFor();
   assert.equal(await page.locator('.equipment-face [data-endpoint]').count(),28);
   await checkBanks(front);
@@ -173,11 +185,9 @@ async function checkDeviceModels({page,context,address}){
   await prompt.getByRole('listbox').getByRole('option',{name:portLabel,exact:true}).click();
   assert.equal(await remotePort.inputValue(),'26');
   assert.equal(await prompt.locator('[data-input=poe],[data-tag-options]').count(),0);
-  await prompt.locator('[data-prompt-edit=apply]').click();
   assert.ok(!(await state(page)).connections.links.some(l=>l.source.socket));
-  await tab('general');
-  await select('mount-type','On A Desk');
-  const saved=await save('Fictional core');
+  await prompt.getByRole('button',{name:'Save',exact:true}).click();
+  await prompt.waitFor({state:'hidden'});
   const cable=(await state(page)).connections.links.find(l=>l.source.device===saved.id);
   assert.deepEqual(cable.source,{device:saved.id,kind:'network',socket:'management'});
   assert.equal(cable.target.device,peer.id);
@@ -189,6 +199,12 @@ async function checkDeviceModels({page,context,address}){
       graph.list.rows.filter(row=>row[1]==='VLAN Membership'&&row[2].includes('Management · Front')).length];
   }));
   assert.deepEqual(views,[[1,0],[1,0],[0,0]]);
+  assert.deepEqual((await state(page)).devices.find(d=>d.id===saved.id),saved);
+  await page.evaluate(()=>closeModal(true,null,true));
+  await page.locator('#device-editor-form').waitFor({state:'hidden'});
+  await page.reload();
+  await page.locator('#app[aria-busy=false]').waitFor();
+  assert.ok((await state(page)).connections.links.some(l=>l.id===cable.id));
   await reopen(saved,front);
   await jack.click();
   assert.equal(await page.evaluate(()=>document.activeElement.innerText),'Disconnect');
@@ -230,7 +246,8 @@ async function checkPeripheralMethods({page},capture=async()=>{}){
     await form.locator('#dev-type').selectOption(type);
     await form.locator('#dev-location').selectOption('Office');
     await tab('hardware');
-    assert.equal(await methods.locator('legend').innerText(),type+' Connection Method');
+    assert.equal(await methods.locator('legend').innerText(),type);
+    assert.deepEqual(await methods.locator('[role="group"] > span').allTextContents(),['Connection Method','Network']);
     assert.equal(await form.locator('.device-network-pair,[data-device-detail-field=networkCard]').count(),0);
     assert.match(await methods.innerText(),/Not Recorded/);
     assert.equal(await methods.getByRole('group').count(),2);
@@ -307,10 +324,13 @@ async function checkPeripheralMethods({page},capture=async()=>{}){
   assert.equal(await form.locator('.named-interfaces:visible').count(),0);
   const interfaces=form.locator('#device-interface-hardware');
   const add=interfaces.getByRole('button',{name:'Add Network Interface',exact:true});
-  await add.waitFor();
+  assert.equal(await add.count(),0);
+  assert.ok(await interfaces.isHidden());
   await capture(page,'access-point');
-  await add.press('Enter');
+  await resumeInterfaces(page,['Existing']);
+  await tab('hardware');
   const input=interfaces.locator('[data-field=name]');
+  await input.focus();
   assert.ok(await input.evaluate(e=>e===document.activeElement));
   await input.fill('Management');
   const mac=interfaces.locator('[data-field=mac]');
@@ -325,6 +345,18 @@ async function checkPeripheralMethods({page},capture=async()=>{}){
   await tab('hardware');
   assert.equal(await input.inputValue(),'Management');
   await capture(page,'saved-interface');
+  await close();
+  await open(null);
+  await form.locator('#dev-type').selectOption('Desktop');
+  await choose(page,'manufacturer-select','Dell');
+  for(const [model,expandable] of [['OptiPlex Micro 7010',false],['OptiPlex Tower 7010',true]]){
+    await choose(page,'model-select',model);
+    await tab('hardware');
+    assert.equal(await form.locator('#device-detail-network-card').isVisible(),expandable);
+    assert.equal(await form.locator('[data-network-edit="add-interface"]').count(),Number(expandable));
+    assert.ok(await form.locator('#device-detail-network-connection').isVisible());
+    await tab('general');
+  }
   await close();
   console.log('Printer, Scanner, historical methods, duplicate isolation and Access Point passed.');
 }

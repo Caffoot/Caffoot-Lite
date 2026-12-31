@@ -419,29 +419,29 @@ You need **Devices Edit** and **IPAM Read**. If no VLANs are listed, check your 
 
 1. Edit the physical Switch, Layer 3 Switch, Router or Firewall. On **Hardware**, choose **Edit Ports & VLAN Membership** beside a [mapped Port Group](Devices.md#record-port-groups). For one port, click it. For several, [select their numbers](Devices.md#edit-numbered-ports) and choose **Edit Selected Ports**. You can assign VLANs without a Port Group.
 2. Under **Untagged VLAN (Native)** choose one main VLAN, such as Engineering. Choose **Not A Member** for a known absence of a native VLAN, or **Not Recorded** if unsure.
-3. Under **Tagged VLANs** tick each additional VLAN directly. The native VLAN is excluded. Switching the native VLAN removes it from the tags. Check the remaining ticks before applying.
-4. Untick the last tagged VLAN to remove the tagged assignments. A port with no ticks has no assigned tags. If the original information was unknown, leaving the boxes untouched preserves that distinction. On a mixed selection, leave **Keep Mixed Values** selected to retain each port’s own settings.
-5. Choose **Apply To Draft**, then **Save Device**. Check the individual ports in **Topology → Network → Port Detail**.
+3. Open **Tagged VLANs** and tick any additional VLANs, such as Phones and Lab. The list stays open so you can choose several. It excludes the native VLAN. If you change the native VLAN, check the remaining ticks.
+4. Close the dropdown by clicking the field again or pressing **Escape**. The field shows the selected VLANs or, if space is short, the number selected. Reopen it to see every name. Clearing the last tick records **No Tagged VLANs**. Leave **Not Recorded** untouched if the assignments are unknown.
+5. Choose **Save**. This records the selected ports, their VLANs and any connector or cable changes together. Other Device edits stay open. Check the individual ports in **Topology → Network → Port Detail**.
 
-![Ports 21 to 24 with Engineering as the native VLAN and Phones and Lab ticked directly](screenshots/direct-tagged-vlans.png)
+![Tagged VLANs list open with Phones and Lab ticked and Engineering selected as the native VLAN](screenshots/tagged-vlan-choices.png)
 
-*Engineering is absent from the tag list. Phones and Lab are the two tagged VLANs.*
+*In this separate four-port example, Engineering is the native VLAN and is absent from the tagged choices. Phones and Lab are selected.*
 
 #### Change One Port In A Group
 
 1. Reopen Office Switch and click port 23 on the drawing. Check the number in **Edit Port 23**.
-2. Choose **Phones** as the native VLAN. Phones disappears from the tags. Leave **Lab** ticked and **Engineering** clear.
-3. Choose **Apply To Draft**, then **Save Device**. Reopen **Details → Network**. Under **VLAN Membership**, check that ports 21, 22 and 24 still have their original settings.
+2. Choose **Phones** as the native VLAN. Open **Tagged VLANs**. Phones has disappeared from the choices. Leave **Lab** ticked and **Engineering** clear.
+3. Choose **Save**. Reopen **Details → Network**. Under **VLAN Membership**, check that ports 21, 22 and 24 still have their original settings.
 
-![Port 23 with Phones selected as native and only Lab ticked](screenshots/native-port-change.png)
+The former native VLAN becomes available as a tag. It is not ticked automatically.
 
-*The former native VLAN becomes available as a tag. It is not ticked automatically.*
+When ports have different tags, **Keep Existing VLANs** lets you change the speed without changing each port’s tags. Open **Tagged VLANs** to see which assignments differ. A tick means all selected ports carry the tag. A dash means only some do.
 
-![Port Group 1 with mixed native settings, a partial tick for Phones and a full tick for Lab](screenshots/mixed-membership.png)
+![Tagged VLANs showing Phones ticked, Lab partly selected and Keep Existing VLANs ticked](screenshots/tagged-vlan-mixed.png)
 
-*A dash means some ports carry the tag. A tick means all of them do.*
+*Keep Existing VLANs retains each port’s individual tags.*
 
-To leave different assignments in place, retain **Keep Mixed Values**. If you change the tagged checkboxes, check the proposed common set carefully. Select **Keep Mixed Values** again to restore each port’s tags, or cancel the editor. Changing the native VLAN still removes that VLAN from the tags on each affected port. Adding a port to the group later leaves its existing assignments alone.
+Changing a tick gives every selected port the same set of tags. To undo that choice before saving, tick **Keep Existing VLANs** again. Changing the native VLAN still removes it from the tags on each affected port. Adding a port to the group later leaves its existing assignments alone.
 
 #### Check Which Ports Use A VLAN
 

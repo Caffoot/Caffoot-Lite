@@ -6,7 +6,7 @@ import unittest
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
 from backend.collection_saves import change_inventory_record, change_ipam_subnet_and_vlan_records
 from backend.device_saves import create_device
-from backend.infrastructure import project_connections, change_sockets
+from backend.infrastructure import project_connections, change_sockets, save_relationship
 from backend.inventory import reconstruct_inventory, require_legacy_replacement_compatible, ImportRejected
 from backend.mfa import code_at
 from backend.schema import initialise_database
@@ -199,6 +199,138 @@ class ConnectedEquipmentTests(unittest.TestCase):
         change_inventory_record(self.db, self.actor, 'rackAccessories', 'panel', dict(panel, portCount=48))
         self.assertEqual(self.view()['links'], links)
 
+    def test_ordinary_hardware_ports(self):
+        from backend.connection_points import ordinary_ports, physical_interfaces
+        from backend.device_types import PROFILES
+        for kind in [*PROFILES, 'Server - Physical', 'Desktop', 'NAS', 'IP Camera', 'IP Phone',
+                     'Wireless LAN Controller', 'Laptop', 'Tablet', 'Access Point', 'Printer', 'Scanner',
+                     'UPS', 'PDU', 'Unknown']:
+            if kind == '__caffoot_builtin_poe_injector__':
+                continue
+            with self.subTest(kind=kind):
+                device = dict(type=kind, typeDetails=dict(networkConnection='Ethernet'))
+                self.assertEqual(ordinary_ports(device, {}), 1)
+                self.assertEqual(ordinary_ports(dict(device, isVirtual=True), {}), 0)
+                device['typeDetails']['networkConnection'] = 'Wi-Fi'
+                self.assertEqual(ordinary_ports(device, {}), 0)
+        for kind in ['Server - Physical', 'Desktop', 'NAS', 'Wireless LAN Controller', 'Access Point']:
+            self.assertEqual(ordinary_ports(dict(type=kind), {}), 1)
+        for kind in ['Printer', 'Scanner', 'Laptop', 'Tablet', 'Unknown', 'UPS', 'PDU']:
+            self.assertEqual(ordinary_ports(dict(type=kind), {}), 0)
+        group = dict(portType='rj45', count=6)
+        active = dict(portGroups=[group, dict(portType='USB', count=5)])
+        self.assertEqual(ordinary_ports(dict(type='Access Point'), active), 6)
+        self.assertEqual(ordinary_ports(dict(type='Access Point', typeDetails=dict(portCount=8)), active), 8)
+        groups = dict(portGroups=[dict(id='optical',portType='SFP+',count=2),dict(id='dock',portType='USB',count=4)],
+                      networkInterfaces=[dict(id='wired',name='Uplink',portGroupId='optical'),
+                                         dict(id='direct',name='Dock',portGroupId='dock')])
+        self.assertEqual(ordinary_ports(dict(type='Access Point'), groups, recorded_only=True), 2)
+        self.assertEqual(physical_interfaces(dict(type='Access Point'), groups), ['wired'])
+        storage = dict(type='__caffoot_builtin_drive_array__', typeDetails=dict(controllerCount=2,
+                       storagePortGroups={'iSCSI':[dict(count=3, countAppliesTo='Each Controller')]}))
+        self.assertEqual(ordinary_ports(storage, {}), 6)
+        for key, kind, details in [('server','Server - Physical',dict(networkConnection='Ethernet')),
+                                   ('ap','Access Point',dict(portCount=2)),
+                                   ('printer','Printer',dict(networkConnection='Ethernet')),
+                                   ('scanner','Scanner',dict(networkConnection='Wi-Fi'))]:
+            create_device(self.db, self.actor, dict(id=key, name=key.upper(), type=kind,
+                          typeDetails=details, location='Office', primaryIp='', status='Active'))
+        counts = self.view()['ordinaryPorts']
+        self.assertEqual(counts, {'server':1, 'ap':2, 'printer':1})
+        self.assertNotIn('ordinaryPorts', self.view(Devices=False))
+        self.save('server', links=[dict(kind='network', source=port('server',1), target=port('ap',2))])
+        self.save('printer', links=[dict(kind='network', source=dict(device='printer', kind='network', label='Port 1'),
+                                         target=port('a',1))])
+        before = self.view()['links']
+        self.assertIn(port('server',1), [item['source'] for item in before])
+        for peer in [port('server',1), port('server',2), port('ap',3), port('printer',1), port('scanner',1),
+                     dict(device='scanner',kind='network',label='LAN'),
+                     dict(device='server',kind='network',label='Port 1')]:
+            with self.subTest(peer=peer), self.assertRaises(ValueError):
+                self.save('b', links=[dict(kind='network',source=port('b',1),target=peer)])
+        with self.assertRaises(ValueError):
+            self.save('ap', fields={'typeDetails':dict(portCount=1)})
+        self.assertEqual(self.view()['links'], before)
+
+    def test_counted_custom_ports_share_capacity_at_both_ends(self):
+        create_device(self.db, self.actor, dict(id='ap', name='Access Point', type='Access Point',
+                      typeDetails=dict(portCount=2), location='Office', primaryIp='', status='Active'))
+        custom = dict(device='ap', kind='network', label='Studio LAN')
+        link = dict(kind='network', source=port('a', 1), target=custom)
+        first = dict(link, source=port('a', 2), target=port('ap', 1))
+        for label in ['Port 3', 'port 0003', 'Port 0', 'PORT  01']:
+            with self.subTest(label=label), self.assertRaisesRegex(ValueError, 'connector'):
+                self.save('a', links=[first, dict(link, target=dict(custom, label=label))])
+            self.assertFalse(self.view()['links'])
+            self.assertFalse(self.db.execute('SELECT 1 FROM connection_points').fetchone())
+        self.save('a', links=[first, link])
+        saved = self.view()['links']
+        self.assertEqual(len(saved), 2)
+        self.assertIn(custom, [item['target'] for item in saved])
+        for extra in [port('ap', 2), dict(custom, label='New LAN'), dict(custom, label='Port 3')]:
+            with self.subTest(extra=extra), self.assertRaisesRegex(ValueError, 'available connector'):
+                self.save('b', links=[dict(link, source=extra, target=port('b', 1))])
+        with self.assertRaisesRegex(ValueError, 'documented connections'):
+            self.save('ap', fields={'typeDetails':dict(portCount=1)})
+        self.assertEqual(self.view()['links'], saved)
+        self.save('ap', remove=[dict(table='links', id=saved[0]['id'])],
+                  links=[dict(link, target=dict(custom, label='Uplink'), source=port('a', 3))])
+        self.assertEqual(len(self.view()['links']), 2)
+        # A historical label beyond the total remains available for review and disconnect.
+        with self.db:
+            self.db.execute("UPDATE connection_points SET slot='label:port 3',label='Port 3' WHERE device='ap' AND label='Uplink'")
+        prior = self.view()['links']
+        self.save('ap', fields={'name':'Reception AP'})
+        self.assertEqual(self.view()['links'], prior)
+        self.assertTrue(any(link['target'].get('label')=='Port 3' for link in prior))
+
+    def test_wired_interfaces_and_earlier_connections(self):
+        from uuid import uuid4
+        from backend.connection_points import equipment
+        entries = [dict(id='new-' + uuid4().hex, name=name, portType=name, addresses=[])
+                   for name in ('USB','Wi-Fi','Bluetooth','HDMI','Cellular','RJ45','SFP+')]
+        create_device(self.db, self.actor, dict(id='ap', name='Office AP', type='Access Point',
+                      typeDetails=dict(portCount=2), location='Office', primaryIp='', status='Active'),
+                      networking=dict(details=dict(networkInterfaces=entries), reviews={}))
+        active = equipment(self.db, 'ap')[1]
+        ids = {item['name']:item['id'] for item in active['networkInterfaces']}
+        self.assertEqual(set(self.view()['physicalInterfaces']['ap']), {ids['RJ45'],ids['SFP+']})
+        self.assertNotIn('physicalInterfaces', self.view(Devices=False))
+        self.assertNotIn('portLimits', self.view(Devices=False))
+        def cable(name, number):
+            return dict(kind='network', source=port('a', number),
+                        target=dict(device='ap', kind='network', interface=ids[name]))
+        for name in ('USB','Wi-Fi','Bluetooth','HDMI','Cellular'):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'physical network interface'):
+                self.save('a', links=[cable(name, 1)])
+        self.save('a', links=[cable('RJ45', 1),dict(kind='network',source=port('a', 2),target=port('ap', 2))])
+        with self.assertRaisesRegex(ValueError, 'available connector'):
+            self.save('a', links=[cable('SFP+', 3)])
+        saved = self.view()['links']
+        record = equipment(self.db, 'ap')[0]
+        for item in active['networkInterfaces']:
+            if item['name']=='RJ45':
+                item['portType']='USB'
+        revision = self.grants.reserve('ap', self.actor)
+        with self.assertRaisesRegex(ValueError, 'documented connections'):
+            self.grants.save(self.db, self.actor, 'ap', revision, record,
+                             networking=dict(details=active, reviews={}))
+        self.assertEqual(self.view()['links'], saved)
+        self.assertIn(ids['RJ45'], self.view()['physicalInterfaces']['ap'])
+        # Simulate a pre-correction link to a now ineligible interface. Keep its original ID and endpoints.
+        with self.db:
+            self.db.execute('UPDATE connection_points SET slot=? WHERE device=? AND slot=?',
+                            ('interface:' + ids['USB'], 'ap', 'interface:' + ids['RJ45']))
+        prior = self.view()['links']
+        self.save('ap', fields={'name':'Renamed AP'})
+        self.assertEqual(self.view()['links'], prior)
+        old = next(row for row in prior if row['target'].get('interface') == ids['USB'])
+        self.save('a', remove=[dict(table='links', id=old['id'])])
+        with self.assertRaises(ValueError):
+            self.save('a', links=[cable('USB', 1)])
+        self.save('a', links=[cable('SFP+', 1)])
+        self.assertEqual(len(self.view()['links']), 2)
+
     def test_patch_and_occupancy(self):
         rack = dict(id='r', name='Office', heightU=12, location='Office')
         panel = dict(id='panel', type='patch', rackId='r', face='front', portCount=12, startU=2, heightU=1)
@@ -217,6 +349,137 @@ class ConnectedEquipmentTests(unittest.TestCase):
             require_legacy_replacement_compatible(self.db)
         self.save('a', remove=[dict(table='links', id=self.view()['links'][0]['id'])])
         self.assertEqual(len(self.view()['links']), 1)
+
+    def test_port_save_requires_ipam_read_for_membership_but_not_speed(self):
+        from backend.permissions import create_user
+        self.vlan('red', 101)
+        editor = create_user(self.db, self.actor, 'hardware-editor', 'Fictional password')
+        with self.db:
+            self.db.execute('UPDATE accounts SET mfa_confirmed=1,mfa_secret=(SELECT mfa_secret FROM accounts WHERE id=?) WHERE id=?',
+                            (self.actor, editor))
+            self.db.execute("INSERT INTO account_permission_overrides VALUES(?,'Devices','edit')", (editor,))
+        revision = self.grants.reserve('a', editor)
+        session = self.grants.session(editor)
+        settings = dict(maxSpeed='100 Mb/s')
+        changes = dict(revisions={}, links=[], memberships=[dict(port=port('a', 2), native='red', tags=[])])
+        request = dict(deviceId='a', revision=revision, reservationId=self.grants.identities[editor, 'a'],
+                       ports=dict(numbers=[2], updates=settings), connections=changes)
+        before = list(self.db.iterdump())
+        with self.assertRaises(PermissionError):
+            save_relationship(self.db, editor, request, session)
+        self.assertEqual(list(self.db.iterdump()), before)
+        changes['memberships'] = []
+        result = save_relationship(self.db, editor, request, session)
+        self.assertEqual(result['portInventory']['network']['overrides'], {'2':settings})
+        self.assertEqual(self.view()['memberships'], [])
+
+    def test_selected_port_save_is_atomic_and_limited_to_selected_numbers(self):
+        self.vlan('red', 101)
+        self.vlan('blue', 102)
+        session = self.grants.session(self.actor)
+        revision = self.grants.reserve('a', self.actor)
+        local = port('a', 1)
+        settings = dict(portType='RJ45', maxSpeed='1 Gb/s')
+        membership = dict(port=local, native='red', tags=['blue'])
+        wall = dict(location='Office', kind='wallNetwork', label='LAN 1', create=True)
+        cable = dict(kind='network', source=local, target=wall)
+        request = dict(deviceId='a', revision=revision, reservationId=self.grants.identities[self.actor, 'a'],
+                       ports=dict(numbers=[1], updates=settings),
+                       connections=dict(revisions={}, links=[cable], memberships=[membership]))
+        before = list(self.db.iterdump())
+        for selection in ([True], [2], [1, 2], [1, 1], [5]):
+            with self.assertRaises(ValueError):
+                save_relationship(self.db, self.actor, dict(request, ports=dict(numbers=selection, updates=settings)), session)
+        # Reject the VLAN after the port settings, socket and link have been written in the transaction.
+        membership['tags'] = ['missing']
+        with self.assertRaisesRegex(ValueError, 'current VLAN'):
+            save_relationship(self.db, self.actor, request, session)
+        self.assertEqual(list(self.db.iterdump()), before)
+        membership['tags'] = ['blue']
+        saved = save_relationship(self.db, self.actor, request, session)
+        self.assertEqual(saved['portInventory']['network']['overrides'], {'1':settings})
+        self.assertEqual(self.view()['links'], [saved['item']])
+        self.assertEqual(self.view()['memberships'], [membership])
+        self.assertEqual(self.view()['sockets'][0]['label'], 'LAN 1')
+        request['revision'] += 1
+        snapshot = list(self.db.iterdump())
+        settings['maxSpeed'] = '10 Gb/s'
+        wall['label'] = 'LAN 2'
+        membership['tags'] = []
+        with self.assertRaises(ValueError):
+            save_relationship(self.db, self.actor, request, session)
+        self.assertEqual(list(self.db.iterdump()), snapshot)
+        request['connections']['links'] = []
+        settings['portType'] = 'SFP'
+        with self.assertRaises(ValueError):
+            save_relationship(self.db, self.actor, request, session)
+        self.assertEqual(list(self.db.iterdump()), snapshot)
+
+    def test_independent_connection_save_holds_reservation_and_rolls_back_conflicts(self):
+        session = self.grants.session(self.actor)
+        revision = self.grants.reserve('u', self.actor)
+        request = dict(deviceId='u', revision=revision, reservationId=self.grants.identities[self.actor, 'u'])
+        wall = dict(kind='wallPower', location='Office', label='Bench A', create=True)
+        link = dict(kind='power', source=wall, target=port('u', 1, 'powerInput'))
+        request['connections'] = dict(links=[link], revisions={})
+        before = reconstruct_inventory(self.db)['devices']
+        result = save_relationship(self.db, self.actor, request, session)
+        self.assertEqual(self.view()['links'], [result['item']])
+        self.assertEqual(self.view()['sockets'], result['sockets'])
+        self.assertEqual(result['sockets'][0]['label'], 'Bench A')
+        self.assertEqual(reconstruct_inventory(self.db)['devices'], before)
+        with self.assertRaisesRegex(ValueError, 'changed since'):
+            save_relationship(self.db, self.actor, request, session)
+        request['revision'] += 1
+        wall['label'] = 'Bench B'
+        snapshot = list(self.db.iterdump())
+        # Creating the inline socket must roll back when the target is occupied.
+        with self.assertRaises(ValueError):
+            save_relationship(self.db, self.actor, request, session)
+        self.assertEqual(list(self.db.iterdump()), snapshot)
+        link['target']['number'] = 2
+        for invalid in (dict(request, record={}), dict(request, reservationId='0'*64),
+                        dict(request, connections=dict(request['connections'], remove=[]))):
+            with self.assertRaises(ValueError):
+                save_relationship(self.db, self.actor, invalid, session)
+        self.assertEqual(list(self.db.iterdump()), snapshot)
+        peer = self.grants.reserve('p', self.actor)
+        link['source'] = port('p', 1, 'powerOutput')
+        request['connections']['revisions']['p'] = peer
+        with self.assertRaisesRegex(ValueError, 'Connections changed'):
+            save_relationship(self.db, self.actor, request, session)
+        self.assertEqual(len(self.view()['links']), 1)
+        record = next(d for d in before if d['id'] == 'u')
+        self.grants.save(self.db, self.actor, 'u', revision+1, dict(record, name='Renamed UPS'))
+        self.assertEqual(self.view()['links'], [result['item']])
+
+    def test_connection_save_checks_saved_accessory_and_both_permissions(self):
+        from backend.permissions import create_user
+        rack = dict(id='r', name='Office', heightU=42, location='Office')
+        rail = dict(id='rail', type='pdu_vertical', rackId='r', face='rear', side='left',
+                    startU=1, heightU=4, pduOutletCount=12, name='Workshop')
+        for table, row in [('racks',rack), ('rackAccessories',rail)]:
+            change_inventory_record(self.db, self.actor, table, row['id'], row)
+        link = dict(kind='power', source=port('p', 2, 'powerOutput'),
+                    target=dict(kind='powerInput', accessory='rail'))
+        revision, = self.db.execute("SELECT revision FROM inventory_devices WHERE id='p'").fetchone()
+        request = dict(accessoryId='rail', expectedRecord=rail, connections=dict(links=[link], revisions={'p':revision}))
+        editor = create_user(self.db, self.actor, 'rack-editor', 'Fictional password')
+        with self.db:
+            self.db.execute('UPDATE accounts SET mfa_confirmed=1,mfa_secret=(SELECT mfa_secret FROM accounts WHERE id=?) WHERE id=?',
+                            (self.actor, editor))
+            self.db.execute("INSERT INTO account_permission_overrides VALUES(?,'Racks','edit')", (editor,))
+        with self.assertRaises(PermissionError):
+            save_relationship(self.db, editor, request, self.grants.session(editor))
+        session = self.grants.session(self.actor)
+        for invalid in (dict(request, expectedRecord=dict(rail, name='Earlier')),
+                        dict(request, connections=dict(links=[link], revisions={'p':revision-1}))):
+            with self.assertRaises(ValueError):
+                save_relationship(self.db, self.actor, invalid, session)
+        self.assertEqual(self.view()['links'], [])
+        saved = save_relationship(self.db, self.actor, request, session)
+        self.assertEqual(self.view()['links'], [saved['item']])
+        self.assertEqual(self.view(Racks=False)['links'], [])
 
     def test_reciprocal_power_cycles_and_atomic_save(self):
         def feed(source,target):
