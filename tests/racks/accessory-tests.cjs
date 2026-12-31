@@ -697,6 +697,7 @@ async function preparePortLimits({context,address}){
   await make('limit-radio','Radio Only','Scanner',{networkConnection:'Wi-Fi'},[['Printer','USB'],['Wireless','Wi-Fi']]);
   await make('mobile','Mobile Handset','IP Phone',{ipPhoneType:'Mobile',powerInput:'Battery'});
   await make('unspecified','Unclassified Handset','IP Phone',{});
+  await make('untyped','Unconfirmed Dock','IP Phone',{ipPhoneType:'Mobile',powerInput:'Battery'},[['Dock']]);
   await make('tablet','Office Tablet','Tablet',{});
   await make('desk','Desk Phone','IP Phone',{ipPhoneType:'Desktop'});
   await make('wired','Wired Handset','IP Phone',{ipPhoneType:'Mobile',networkConnection:'Ethernet'});
@@ -719,7 +720,7 @@ async function checkPortLimits({page},capture=async()=>{}){
   await open('limit-radio');
   assert.equal(await connect.count(),0);
   await closeEditor(page);
-  for(const id of ['mobile','unspecified','tablet']){
+  for(const id of ['mobile','unspecified','untyped','tablet']){
     await open(id);
     assert.equal(await connect.count(),0,id);
     if(id!=='tablet')await capture(page,id+'-networking');
@@ -787,7 +788,7 @@ async function checkPortLimits({page},capture=async()=>{}){
   await open('desk');
   await connect.click();
   await port.selectOption({label:'Port 1'});
-  assert.doesNotMatch(await field('peer').innerText(),/Mobile Handset|Unclassified Handset|Office Tablet/);
+  assert.doesNotMatch(await field('peer').innerText(),/Mobile Handset|Unclassified Handset|Office Tablet|Unconfirmed Dock/);
   await peer('Wired Handset');
   await other.selectOption({label:'Port 1'});
   await capture(page,'desk-to-wired');

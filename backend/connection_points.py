@@ -125,18 +125,18 @@ def physical_interfaces(record, active):
     if record.get('isVirtual') or record.get('type') in NETWORK | {INJECTOR, 'Virtual Machine', 'Server - Virtual'}:
         return []
     groups = {group['id']: group.get('portType') for group in active.get('portGroups', []) if group.get('id')}
-    details = record.get('typeDetails') or {}
-    wireless_or_direct = (details.get('networkConnection') in ('Wi-Fi', 'Cellular') or
-                          details.get('printerConnectionMethod') or details.get('scannerConnectionMethod'))
     result = []
     for item in active.get('networkInterfaces', []):
         if not item.get('name') or 'adapterNumber' in item:
             continue
         media = [v for v in (item.get('portType'), groups.get(item.get('portGroupId'))) if v]
-        if not media and wireless_or_direct and not ordinary_ports(record, active):
+        # A name alone can identify an existing port but cannot establish Ethernet.
+        if media:
+            if not all(wired_medium(value) for value in media):
+                continue
+        elif not ordinary_ports(record, active):
             continue
-        if all(wired_medium(value) for value in media):
-            result.append(item['id'])
+        result.append(item['id'])
     return result
 
 

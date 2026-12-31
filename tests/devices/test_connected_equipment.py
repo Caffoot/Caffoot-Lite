@@ -268,8 +268,19 @@ class ConnectedEquipmentTests(unittest.TestCase):
                                                  dict(id='usb', name='USB', portType='USB')])
                 self.assertEqual(physical_interfaces(phone, active), ['dock'])
                 self.assertEqual(physical_interfaces(dict(phone, isVirtual=True), active), [])
+                untyped = dict(networkInterfaces=[dict(id='one', name='One')])
+                self.assertEqual(physical_interfaces(phone, untyped), ['one'] if variant.get('ipPhoneType') == 'Desktop' else [])
+                self.assertEqual(physical_interfaces(dict(phone, typeDetails=dict(variant, portCount=1)), untyped), ['one'])
 
     def test_both_writers_require_hardware_before_creating_a_cable_or_socket(self):
+        from uuid import uuid4
+        from backend.connection_points import equipment
+        create_device(self.db, self.actor, dict(id='untyped', name='Dock', type='IP Phone',
+                      typeDetails=dict(ipPhoneType='Mobile', powerInput='Battery'), mountType='Not Applicable',
+                      location='Office', primaryIp='', status='Active'),
+                      networking=dict(details=dict(networkInterfaces=[dict(id='new-' + uuid4().hex,
+                                      name='Dock', addresses=[])]), reviews={}))
+        interface = equipment(self.db, 'untyped')[1]['networkInterfaces'][0]['id']
         for key, kind, details in [('mobile', 'IP Phone', dict(ipPhoneType='Mobile', powerInput='Battery')),
                                    ('unknown', 'IP Phone', {}), ('tablet', 'Tablet', {}), ('printer', 'Printer', {})]:
             create_device(self.db, self.actor, dict(id=key, name=key.upper(), type=kind,
@@ -277,12 +288,19 @@ class ConnectedEquipmentTests(unittest.TestCase):
                           typeDetails=details, location='Office', primaryIp='', status='Active'))
         wall = dict(location='Office', kind='wallNetwork', label='Bench', create=True)
         session = self.grants.session(self.actor)
-        for key in ('mobile', 'unknown', 'tablet', 'printer', 'u'):
+        for key in ('mobile', 'unknown', 'untyped', 'tablet', 'printer', 'u'):
             self.assertNotIn(key, self.view()['ordinaryPorts'])
+            if key == 'untyped':
+                self.assertEqual(self.view()['physicalInterfaces'][key], [])
+            else:
+                self.assertNotIn(key, self.view()['physicalInterfaces'])
             revision = self.grants.reserve(key, self.actor)
             record = next(d for d in reconstruct_inventory(self.db)['devices'] if d['id'] == key)
             before = list(self.db.iterdump())
-            for point in (port(key, 1), dict(device=key, kind='network', label='Desk LAN')):
+            points = [port(key, 1), dict(device=key, kind='network', label='Desk LAN')]
+            if key == 'untyped':
+                points.append(dict(device=key, kind='network', interface=interface))
+            for point in points:
                 for source, target in ((wall, point), (point, wall)):
                     edits = dict(links=[dict(kind='network', source=source, target=target)], revisions={})
                     request = dict(deviceId=key, revision=revision, reservationId=self.grants.identities[self.actor, key],
