@@ -1447,6 +1447,9 @@ async function checkConnectedInstallation({page,context,address}) {
     assert.ok(await add.evaluate(el=>el===document.activeElement));
     await add.press('Enter');
     assert.ok(await field.evaluate(el=>el===document.activeElement));
+    const guidance=dialog.locator('[data-socket-state]');
+    assert.ok(await guidance.isVisible());
+    assert.equal(await guidance.innerText(),'Enter a new socket reference. Saving the connection adds it to this location.',action);
     for(const width of [viewport.width,320]){
       await page.setViewportSize({width,height:viewport.height});
       if(width===320)await dialog.locator('[data-prompt-edit="apply"]').click();

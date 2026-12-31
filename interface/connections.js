@@ -480,7 +480,7 @@ const connections = (() => {
                     field.removeAttribute('list');
                     field.value='';
                     field.focus();
-                    root.querySelector('[data-socket-state]').textContent='Enter a new socket reference. Saving the equipment will add it to this Location.';
+                    root.querySelector('[data-socket-state]').textContent='Enter a new socket reference. Saving the connection adds it to this location.';
                 }
             });
             root.addEventListener('input',event=>{

@@ -217,11 +217,11 @@ To correct one cable, choose **Disconnect** for that cable. Check the confirmati
 
 #### If The Socket Is Missing
 
-Choose **Add Socket**, enter the new **Socket Reference** and select **Save**. This records the socket and cable together. You can also prepare one reference or a numbered range under **Locations → Manage Sockets**.
+In **Network Connection** or **Power Connection**, choose **Add Socket** and enter the new **Socket Reference**. Choose **Save** to record the connection and add the socket to the selected location. **Cancel** leaves both unchanged. You can also prepare one reference or a numbered range under **Locations → Manage Sockets**.
 
 ![Earlier Network Connection layout with Add Socket beside the new Desk-02 reference in the Office](screenshots/connected-add-socket.png)
 
-*Earlier layout: Office Switch port 2 leads to Desk-02. The field shown as Connection Type is now called Connect To. Check the Location and the label on the socket.*
+*This earlier layout shows Office Switch port 2 connected to Desk-02. **Connection Type** is now **Connect To**. Check the location and socket reference, then choose **Save** in **Network Connection**. You no longer need to save the Device separately.*
 
 #### Follow A Cable Through A Patch Panel Or Injector
 
