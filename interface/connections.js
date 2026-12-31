@@ -85,7 +85,7 @@ const connections = (() => {
         return left===right || (Array.isArray(left)&&Array.isArray(right)&&left.length===right.length&&
             left.every(id=>right.includes(id)));
     }
-    // One native choice, direct IPAM checkboxes and the existing explicit states.
+    // Keep the native choice separate from the set of IPAM tags.
     function membershipControls(ports,draft) {
         if(!rights.IPAM)return '';
         const rows=ports.map(port=>readMembership(port,draft)), first=rows[0];
@@ -94,17 +94,74 @@ const connections = (() => {
         const labels=new Set(vlans.map(v=>vlanName(v.id)));
         const describe=id=>vlanName(id,labels.size!==vlans.length);
         const native=mixed('native')?null:first.native;
-        const keep=mixed('tags') ? '<div class="tag-states"><label class="connection-check">'+
-            '<input type="checkbox" data-tag-state="keep" checked>Keep Mixed Values</label></div>' : '';
+        const different=mixed('tags');
+        const keep=different ? '<div class="tag-states"><label class="connection-check">'+
+            '<input type="checkbox" data-tag-state="keep" checked>Keep Existing VLANs</label></div>' : '';
         return '<h4>VLAN Membership</h4><div class="port-membership">'+
             select('native','Untagged VLAN (Native)',(mixed('native')?option('keep','Keep Mixed Values',true):'')+
                 option('unknown','Not Recorded',!mixed('native')&&native===null)+option('none','Not A Member',native===false)+
                 vlans.map(v=>option('id:'+v.id,describe(v.id),native===v.id)).join(''))+
-            '<fieldset class="tagged-members"><legend>Tagged VLANs</legend><div data-tag-options>'+
+            '<fieldset class="tagged-members"><legend id="tagged-label">Tagged VLANs</legend>'+
+            '<button type="button" class="caffoot-search-trigger" data-tag-trigger aria-expanded="false" '+
+            'aria-controls="tagged-choices" aria-labelledby="tagged-label tagged-caption"><span id="tagged-caption"></span></button>'+
+            '<div id="tagged-choices" class="caffoot-search-popup" hidden><div data-tag-options>'+
             vlans.map(v=>'<label class="connection-check"><input type="checkbox" data-vlan="'+html(v.id)+'" '+
-                (!mixed('tags')&&first.tags?.includes(v.id)?'checked':'')+'>'+html(describe(v.id))+'</label>').join('')+'</div>'+
+                (!different&&first.tags?.includes(v.id)?'checked':'')+'>'+html(describe(v.id))+'</label>').join('')+'</div>'+keep+'</div>'+
             (!vlans.length?'<p>Define VLANs in IPAM first.</p>':'')+
-            keep+'</fieldset></div>';
+            '</fieldset></div>';
+    }
+    function bindTaggedDropdown(root,refreshCaption) {
+        const field=root.querySelector('.tagged-members');
+        const trigger=field.querySelector('[data-tag-trigger]');
+        const popup=field.querySelector('#tagged-choices');
+        function close(restore=false) {
+            if(popup.hidden)return;
+            popup.hidden=true;
+            trigger.setAttribute('aria-expanded','false');
+            if(restore)trigger.focus({preventScroll:true});
+        }
+        function open() {
+            const rect=trigger.getBoundingClientRect();
+            const below=root.querySelector('[data-prompt-edit="cancel"]').getBoundingClientRect().top-rect.bottom-5;
+            const above=rect.top-8;
+            popup.style.width=rect.width+'px';
+            popup.style.left=rect.left+'px';
+            popup.style.maxHeight=Math.min(270,Math.max(above,below))+'px';
+            popup.hidden=false;
+            const height=popup.offsetHeight;
+            popup.style.top=(height<=below?rect.bottom+4:rect.top-height-4)+'px';
+            trigger.setAttribute('aria-expanded','true');
+        }
+        trigger.addEventListener('click',()=>{
+            // WebKit can leave focus on the dialogue after a pointer click.
+            trigger.focus({preventScroll:true});
+            if(popup.hidden)open();
+            else close();
+        });
+        field.addEventListener('keydown',event=>{
+            if(event.key==='Escape'&&!popup.hidden){
+                event.preventDefault();
+                close(true);
+            }
+            if(event.key!=='ArrowDown'&&event.key!=='ArrowUp')return;
+            event.preventDefault();
+            if(popup.hidden)open();
+            const choices=[...popup.querySelectorAll('input:enabled')];
+            const index=choices.indexOf(event.target);
+            const next=event.key==='ArrowDown'?index+1:index<0?choices.length-1:index-1;
+            choices[next]?.focus();
+        });
+        root.addEventListener('click',event=>{if(!field.contains(event.target))close();},true);
+        root.addEventListener('focusin',event=>{
+            if(event.target!==root&&!field.contains(event.target))close();
+        });
+        root.querySelector('.device-port-body').addEventListener('scroll',()=>close(popup.contains(document.activeElement)));
+        const observer=new ResizeObserver(()=>{
+            refreshCaption();
+            if(!popup.hidden)open();
+        });
+        observer.observe(trigger);
+        root.addEventListener('close',()=>observer.disconnect(),{once:true});
     }
     function bindMembership(root,ports,draft) {
         const native=control(root,'native');
@@ -112,6 +169,18 @@ const connections = (() => {
         const boxes=[...root.querySelectorAll('[data-vlan]')];
         const mixed=root.querySelector('[data-tag-state="keep"]');
         const rows=ports.map(port=>readMembership(port,draft));
+        const trigger=root.querySelector('[data-tag-trigger]');
+        const caption=trigger.querySelector('span');
+        const options=root.querySelector('[data-tag-options]');
+        function refreshCaption() {
+            const names=boxes.filter(box=>box.checked).map(box=>box.parentElement.textContent);
+            const unknown=rows[0].tags===null&&!options.dataset.edited;
+            caption.textContent=mixed?.checked?'Keep Existing VLANs':names.length?names.join(', '):
+                unknown?'Not Recorded':'No Tagged VLANs';
+            trigger.disabled=!mixed&&!boxes.some(box=>!box.disabled);
+            if(!mixed?.checked&&names.length&&caption.scrollWidth>caption.clientWidth)
+                caption.textContent=names.length+(names.length===1?' VLAN Selected':' VLANs Selected');
+        }
         function update(event) {
             const src=event?.target;
             if(mixed && src===mixed)mixed.checked=true;
@@ -136,8 +205,10 @@ const connections = (() => {
                 }
             }
             if(src?.hasAttribute('data-vlan') || (src===native && removed && !keep))
-                root.querySelector('[data-tag-options]').dataset.edited='true';
+                options.dataset.edited='true';
+            refreshCaption();
         }
+        bindTaggedDropdown(root,refreshCaption);
         root.addEventListener('change',update);
         update();
     }
@@ -145,7 +216,7 @@ const connections = (() => {
         if(!control(root,'native'))return [];
         const selected=[...root.querySelectorAll('[data-vlan]:checked')].map(box=>box.dataset.vlan);
         const state=root.querySelector('[data-tag-state]:checked')?.dataset.tagState;
-        const first=root.querySelector('[data-tag-options] label:not([hidden]) input, [data-tag-state]');
+        const first=root.querySelector('[data-tag-trigger]');
         const nativeMode=value(root,'native');
         const edited=root.querySelector('[data-tag-options]').dataset.edited==='true';
         const known=id=>appState.vlans.some(v=>v.id===id);
