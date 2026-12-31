@@ -1,4 +1,4 @@
-// One draft belongs to the existing equipment form. Only Save Device or Save Changes persists it.
+// Connection dialogues save independently. Keep unrelated equipment edits in the open form.
 const connections = (() => {
     const switches = ['Switch','Layer 3 Switch','Router','Firewall'];
     const infrastructure = [...switches,'Server - Physical','Access Point','Wireless LAN Controller','NAS'];
@@ -554,14 +554,37 @@ const connections = (() => {
             form.refreshHardwareVisibility?.();
             form.presentModelFacts?.();
         }
+        // Only the selected addition crosses the wire. Never replay it on a later equipment save.
+        async function saveRelationship(table,addition){
+            const peers={};
+            const devices=table==='links'?[addition.source.device,addition.target.device]:[addition.provider];
+            for(const id of devices)if(id&&id!==current.device)peers[id]=expected[id];
+            const connections={[table]:[addition],revisions:peers};
+            const result=accessory?await post('/api/inventory/connections/save',{
+                accessoryId:current.accessory,expectedRecord:record,connections
+            }):await form.saveRelationship(connections);
+            for(const id of Object.keys(peers))revisions[id]=++expected[id];
+            original[table].push(result.item);
+            saved[table].push(result.item);
+            for(const socket of result.sockets)if(!saved.sockets.some(item=>item.id===socket.id))saved.sockets.push(socket);
+            if(!form.isConnected)return;
+            const field=control(powerCard,'input');
+            if(addition.kind==='power'&&field)field.value='';
+            render();
+            form.refreshHardwareVisibility?.();
+            form.presentModelFacts?.();
+        }
+        const saveFirst='<p>Save the '+(accessory?'accessory':'Device')+' before adding connections.</p>';
+        const savedType=row=>record?.id&&record.type===row.type&&isVirtual(record)===isVirtual(row);
         function ports(numbers) {
             const points=numbers.map(number=>({...current,kind:'network',number}));
             const local=points[0],row=readRow(),model=data();
-            const cable=points.length===1&&available(local,model)?linkEditor(local,row,model,false,true):null;
+            const recorded=savedType(row)&&numbers[0]<=Number(record.typeDetails?.portCount);
+            const cable=recorded&&points.length===1&&available(local,model)?linkEditor(local,row,model,false,true):null;
             const existing=points.length===1?model.links.filter(l=>same(local,l.source)||same(local,l.target)):[];
             return {
                 body:existing.map(link=>'<h4>Network Connection</h4><p>'+html(caption(same(local,link.source)?link.target:link.source))+'</p>').join('')+
-                    (cable?.markup||'')+membershipControls(points,state),
+                    (cable?.markup||(!recorded&&points.length===1?saveFirst:''))+membershipControls(points,state),
                 bind(root){cable?.bind(root);bindMembership(root,points,state);},
                 validate(root){
                     const result=cable?.read(root);
@@ -578,8 +601,7 @@ const connections = (() => {
         function openNetwork(trigger,row,management=false){
             const field=connectorFields(row,current,data());
             const root=modal(trigger,'Network Connection','<p>'+html(name(row))+'</p><div data-local>'+field+'</div><div data-remote></div>',dialog=>{
-                state.links.push(dialog.cable.read(dialog.querySelector('[data-remote]')).link);
-                changed();
+                return saveRelationship('links',dialog.cable.read(dialog.querySelector('[data-remote]')).link);
             },dialog=>{
                 const point=readConnector(dialog.querySelector('[data-local]'),current,'network');
                 const local=dialog.querySelector('[data-local]');
@@ -589,7 +611,7 @@ const connections = (() => {
                 const remote=dialog.querySelector('[data-remote]');
                 const result=dialog.cable.read(remote);
                 if(result.message)return result;
-            },managementInfo(row)?'Apply To Draft':'Save');
+            });
             const remote=root.querySelector('[data-remote]'),localRoot=root.querySelector('[data-local]');
             if(management){
                 (control(localRoot,'connector')||control(localRoot,'number')).value='management';
@@ -614,15 +636,10 @@ const connections = (() => {
             const local={...current,kind:'powerInput',...(number?{number}:{})};
             const editor=linkEditor(local,row,data(),true);
             const root=modal(trigger,'Power Connection','<p>'+html(name(row)+' · '+(number?portName(local):'Power Input'))+'</p>'+editor.markup,
-                dialog=>{
-                    state.links.push(editor.read(dialog).link);
-                    const field=control(powerCard,'input');
-                    if(field)field.value='';
-                    changed();
-                },dialog=>{
+                dialog=>saveRelationship('links',editor.read(dialog).link),dialog=>{
                     const result=editor.read(dialog);
                     if(result.message)return result;
-                },'Apply To Draft');
+                });
             editor.bind(root);
         }
         function dependency(trigger) {
@@ -631,10 +648,8 @@ const connections = (() => {
                 select('category','Dependency Type (Optional)',option('','Select Dependency Type')+
                     ['Storage','Network Infrastructure','DNS Service','DHCP Service','Authentication','Application Service','Other'].map(x=>option(x,x)).join(''))+
                 '<label>Notes (Optional)<textarea rows="3" placeholder="Enter Notes" data-input="notes"></textarea></label>',
-                root=>{
-                    state.dependencies.push({device:current.device,provider:value(root,'provider'),category:value(root,'category'),notes:value(root,'notes')});
-                    changed();
-                },root=>{
+                root=>saveRelationship('dependencies',{device:current.device,provider:value(root,'provider'),
+                    category:value(root,'category'),notes:value(root,'notes')}),root=>{
                     if(!value(root,'provider'))return error(root,'provider','Choose equipment.');
                     if(data().dependencies.some(item=>item.device===current.device&&item.provider===value(root,'provider')&&item.category===value(root,'category')))
                         return error(root,'provider','This dependency is already recorded.');
@@ -644,7 +659,7 @@ const connections = (() => {
             const slot={...current,kind:'network',socket:'management'};
             const index=rows.findIndex(({item})=>item.source&&(same(item.source,slot)||same(item.target,slot)));
             const link=rows[index]?.item;
-            const info=managementInfo(row);
+            const info=savedType(row)&&managementInfo(record)&&managementInfo(row);
             const panel=form.querySelector('#device-detail-fields-panel');
             const dialog=form.closest('.device-editor-dialog');
             const old=dialog.querySelector('[data-management-port]');
@@ -711,18 +726,22 @@ const connections = (() => {
             const power=physical&&powerTypes.includes(type);
             const network=physical&&(!accessory||type==='patch');
             const deps=!accessory&&logical.includes(type);
-            const connect=network?button('network','Network Connection'):'';
+            const recorded=savedType(row);
+            const connect=network&&recorded?button('network','Network Connection'):'';
+            const guidance=!recorded&&(network||deps)?saveFirst:'';
             const ports=Array.from({length:inputs>32?0:inputs||1},(_,i)=>inputs?i+1:0);
             const previous=control(powerCard,'input');
-            const feeds=power?(inputs>32?input('input','Power Input','','type="number" min="1" max="'+inputs+'"')+button('power','Power Connection'):
+            const recordedInputs=Number(record?.typeDetails?.powerInputCount)||0;
+            const needsSave=power&&(!recorded||inputs!==recordedInputs);
+            const feeds=needsSave?saveFirst:power?(inputs>32?input('input','Power Input','','type="number" min="1" max="'+inputs+'"')+button('power','Power Connection'):
                 ports.filter(number=>available({...current,kind:'powerInput',number:number||undefined},data())).map(number=>
                     button('power:'+number,number?'Connect '+(type==='Server - Physical'?'PSU ':'Input ')+number:'Power Connection')).join('')):'';
             powerHost.hidden=accessory||!type||!(feeds||groups.power);
             powerHost.innerHTML=powerHost.hidden?'':'<h4>Power Connections</h4>'+
                 groups.feedLines+(feeds?'<div class="connection-actions">'+feeds+'</div>':'');
-            host.hidden=!type||!(body||connect||(accessory&&feeds)||deps);
-            host.innerHTML='<h3>Connections</h3><div class="connection-actions">'+connect+(accessory?feeds:'')+
-                (deps?button('depend','Add Dependency'):'')+'</div>'+body;
+            host.hidden=!type||!(body||guidance||connect||(accessory&&feeds)||deps);
+            host.innerHTML='<h3>Connections</h3>'+guidance+'<div class="connection-actions">'+connect+(accessory?feeds:'')+
+                (deps&&recorded?button('depend','Add Dependency'):'')+'</div>'+body;
             const field=control(powerCard,'input');
             function powerError(){
                 const number=Number(field.value);
@@ -744,7 +763,7 @@ const connections = (() => {
                 const trigger=event.target.closest('[data-connect]');
                 if(!trigger)return;
                 const [action,index]=trigger.dataset.connect.split(':');
-                if(action==='network')openNetwork(trigger,readRow());
+                if(action==='network')openNetwork(trigger,record);
                 if(action==='power'){
                     if(field&&!checkPower(true))return;
                     const number=Number(index??field?.value);

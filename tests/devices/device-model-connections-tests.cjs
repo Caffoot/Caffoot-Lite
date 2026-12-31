@@ -154,6 +154,17 @@ async function checkDeviceModels({page,context,address}){
   await model('Layer 3 Switch','HPE','FlexNetwork 5140 HI R9L61A');
   await tab('hardware');
   const jack=page.locator('[data-management-port]');
+  assert.equal(await jack.count(),0);
+  assert.equal(await page.locator('[data-connect="network"]').count(),0);
+  assert.match(await page.locator('.connection-card').allInnerTexts().then(lines=>lines.join(' ')),/Save the Device/);
+  await tab('general');
+  await select('mount-type','On A Desk');
+  const saved=await save('Fictional core');
+  await reopen(saved,front);
+  // The front jack moves into the rack artwork. This placement change must stay local.
+  await tab('general');
+  await select('mount-type','Rack Mounted');
+  await tab('hardware');
   await page.locator('.equipment-face [data-management-port]').waitFor();
   assert.equal(await page.locator('.equipment-face [data-endpoint]').count(),28);
   await checkBanks(front);
@@ -173,11 +184,9 @@ async function checkDeviceModels({page,context,address}){
   await prompt.getByRole('listbox').getByRole('option',{name:portLabel,exact:true}).click();
   assert.equal(await remotePort.inputValue(),'26');
   assert.equal(await prompt.locator('[data-input=poe],[data-tag-options]').count(),0);
-  await prompt.locator('[data-prompt-edit=apply]').click();
   assert.ok(!(await state(page)).connections.links.some(l=>l.source.socket));
-  await tab('general');
-  await select('mount-type','On A Desk');
-  const saved=await save('Fictional core');
+  await prompt.getByRole('button',{name:'Save',exact:true}).click();
+  await prompt.waitFor({state:'hidden'});
   const cable=(await state(page)).connections.links.find(l=>l.source.device===saved.id);
   assert.deepEqual(cable.source,{device:saved.id,kind:'network',socket:'management'});
   assert.equal(cable.target.device,peer.id);
@@ -189,6 +198,12 @@ async function checkDeviceModels({page,context,address}){
       graph.list.rows.filter(row=>row[1]==='VLAN Membership'&&row[2].includes('Management · Front')).length];
   }));
   assert.deepEqual(views,[[1,0],[1,0],[0,0]]);
+  assert.deepEqual((await state(page)).devices.find(d=>d.id===saved.id),saved);
+  await page.evaluate(()=>closeModal(true,null,true));
+  await page.locator('#device-editor-form').waitFor({state:'hidden'});
+  await page.reload();
+  await page.locator('#app[aria-busy=false]').waitFor();
+  assert.ok((await state(page)).connections.links.some(l=>l.id===cable.id));
   await reopen(saved,front);
   await jack.click();
   assert.equal(await page.evaluate(()=>document.activeElement.innerText),'Disconnect');

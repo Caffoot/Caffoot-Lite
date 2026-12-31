@@ -6,7 +6,7 @@ import unittest
 from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
 from backend.collection_saves import change_inventory_record, change_ipam_subnet_and_vlan_records
 from backend.device_saves import create_device
-from backend.infrastructure import project_connections, change_sockets
+from backend.infrastructure import project_connections, change_sockets, save_relationship
 from backend.inventory import reconstruct_inventory, require_legacy_replacement_compatible, ImportRejected
 from backend.mfa import code_at
 from backend.schema import initialise_database
@@ -217,6 +217,72 @@ class ConnectedEquipmentTests(unittest.TestCase):
             require_legacy_replacement_compatible(self.db)
         self.save('a', remove=[dict(table='links', id=self.view()['links'][0]['id'])])
         self.assertEqual(len(self.view()['links']), 1)
+
+    def test_independent_connection_save_holds_reservation_and_rolls_back_conflicts(self):
+        session = self.grants.session(self.actor)
+        revision = self.grants.reserve('u', self.actor)
+        request = dict(deviceId='u', revision=revision, reservationId=self.grants.identities[self.actor, 'u'])
+        wall = dict(kind='wallPower', location='Office', label='Bench A', create=True)
+        link = dict(kind='power', source=wall, target=port('u', 1, 'powerInput'))
+        request['connections'] = dict(links=[link], revisions={})
+        before = reconstruct_inventory(self.db)['devices']
+        result = save_relationship(self.db, self.actor, request, session)
+        self.assertEqual(self.view()['links'], [result['item']])
+        self.assertEqual(self.view()['sockets'], result['sockets'])
+        self.assertEqual(result['sockets'][0]['label'], 'Bench A')
+        self.assertEqual(reconstruct_inventory(self.db)['devices'], before)
+        with self.assertRaisesRegex(ValueError, 'changed since'):
+            save_relationship(self.db, self.actor, request, session)
+        request['revision'] += 1
+        wall['label'] = 'Bench B'
+        snapshot = list(self.db.iterdump())
+        # Creating the inline socket must roll back when the target is occupied.
+        with self.assertRaises(ValueError):
+            save_relationship(self.db, self.actor, request, session)
+        self.assertEqual(list(self.db.iterdump()), snapshot)
+        link['target']['number'] = 2
+        for invalid in (dict(request, record={}), dict(request, reservationId='0'*64),
+                        dict(request, connections=dict(request['connections'], remove=[]))):
+            with self.assertRaises(ValueError):
+                save_relationship(self.db, self.actor, invalid, session)
+        self.assertEqual(list(self.db.iterdump()), snapshot)
+        peer = self.grants.reserve('p', self.actor)
+        link['source'] = port('p', 1, 'powerOutput')
+        request['connections']['revisions']['p'] = peer
+        with self.assertRaisesRegex(ValueError, 'Connections changed'):
+            save_relationship(self.db, self.actor, request, session)
+        self.assertEqual(len(self.view()['links']), 1)
+        record = next(d for d in before if d['id'] == 'u')
+        self.grants.save(self.db, self.actor, 'u', revision+1, dict(record, name='Renamed UPS'))
+        self.assertEqual(self.view()['links'], [result['item']])
+
+    def test_connection_save_checks_saved_accessory_and_both_permissions(self):
+        from backend.permissions import create_user
+        rack = dict(id='r', name='Office', heightU=42, location='Office')
+        rail = dict(id='rail', type='pdu_vertical', rackId='r', face='rear', side='left',
+                    startU=1, heightU=4, pduOutletCount=12, name='Workshop')
+        for table, row in [('racks',rack), ('rackAccessories',rail)]:
+            change_inventory_record(self.db, self.actor, table, row['id'], row)
+        link = dict(kind='power', source=port('p', 2, 'powerOutput'),
+                    target=dict(kind='powerInput', accessory='rail'))
+        revision, = self.db.execute("SELECT revision FROM inventory_devices WHERE id='p'").fetchone()
+        request = dict(accessoryId='rail', expectedRecord=rail, connections=dict(links=[link], revisions={'p':revision}))
+        editor = create_user(self.db, self.actor, 'rack-editor', 'Fictional password')
+        with self.db:
+            self.db.execute('UPDATE accounts SET mfa_confirmed=1,mfa_secret=(SELECT mfa_secret FROM accounts WHERE id=?) WHERE id=?',
+                            (self.actor, editor))
+            self.db.execute("INSERT INTO account_permission_overrides VALUES(?,'Racks','edit')", (editor,))
+        with self.assertRaises(PermissionError):
+            save_relationship(self.db, editor, request, self.grants.session(editor))
+        session = self.grants.session(self.actor)
+        for invalid in (dict(request, expectedRecord=dict(rail, name='Earlier')),
+                        dict(request, connections=dict(links=[link], revisions={'p':revision-1}))):
+            with self.assertRaises(ValueError):
+                save_relationship(self.db, self.actor, invalid, session)
+        self.assertEqual(self.view()['links'], [])
+        saved = save_relationship(self.db, self.actor, request, session)
+        self.assertEqual(self.view()['links'], [saved['item']])
+        self.assertEqual(self.view(Racks=False)['links'], [])
 
     def test_reciprocal_power_cycles_and_atomic_save(self):
         def feed(source,target):

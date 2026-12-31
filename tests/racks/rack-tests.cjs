@@ -1664,6 +1664,11 @@ async function checkConnectionPrompts({page,context,address}) {
   await page.locator('#device-form-tab-hardware').click();
   await page.locator('[data-device-detail-field="powerInputCount"]').fill('33');
   await page.locator('#device-detail-power-input-count').blur();
+  assert.equal(await page.locator('[data-connect^="power"]').count(),0);
+  assert.match(await page.locator('.device-input-feeds').innerText(),/Save the Device/);
+  await save();
+  await edit('office');
+  await page.locator('#device-form-tab-hardware').click();
   assert.equal(await page.locator('#device-form-panel-networking [data-connect^="power"]').count(),0);
   assert.ok(await number.isVisible());
   const validate=async(value,pattern)=>{
@@ -1727,6 +1732,10 @@ async function checkConnectionPrompts({page,context,address}) {
   await dialog.locator('[data-prompt-edit="cancel"]').press('Enter');
   await focus('network');
   await page.locator('#device-form-tab-hardware').click();
+  await action('power:1').click();
+  await wall('Unconfirmed');
+  await dialog.locator('[data-prompt-edit="cancel"]').click();
+  assert.deepEqual((await state(page)).connections,saved.connections);
   for(const input of [1,2]){
     await action('power:'+input).press('Enter');
     await wall();
@@ -1734,8 +1743,10 @@ async function checkConnectionPrompts({page,context,address}) {
     if(input===1)await focus('power:2');
     else await page.waitForFunction(()=>document.activeElement?.dataset.deviceDetailField==='powerInputCount');
   }
+  const committed=(await state(page)).connections;
+  assert.equal(committed.links.filter(l=>l.target.device==='studio'&&l.source.kind==='wallPower').length,2);
   await closeEditor(page);
-  assert.deepEqual((await state(page)).connections,saved.connections);
+  assert.deepEqual((await state(page)).connections,committed);
   await edit('injector');
   await action('network').click();
   const channel=dialog.locator('[data-local] [data-input="channel"]');
@@ -1763,7 +1774,7 @@ async function checkConnectionPrompts({page,context,address}) {
   await page.keyboard.press('Escape');
   await focus('network');
   await closeEditor(page);
-  assert.deepEqual((await state(page)).connections,saved.connections);
+  assert.deepEqual((await state(page)).connections,committed);
   await page.evaluate(()=>switchTab('ipam'));
   await page.locator('[data-action="select-ipam-section"][data-view="manage"]:visible').first().click();
   await action('vlan:').press('Enter');

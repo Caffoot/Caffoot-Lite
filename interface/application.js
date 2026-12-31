@@ -12451,6 +12451,7 @@ function openIpModal(ip) {
                 target?.focus();
             });
             dialog.addEventListener('click',event=>{
+                if(dialog.getAttribute('aria-busy')==='true')return;
                 const task=event.target.closest('[data-prompt-edit]')?.dataset.promptEdit;
                 if(task==='cancel'||task==='close')dialog.close();
                 if(task!=='apply'&&task!=='reset')return;
@@ -12476,8 +12477,10 @@ function openIpModal(ip) {
                 const result=submit(dialog,task);
                 if(!result?.then){dialog.close();return;}
                 const apply=dialog.querySelector('[data-prompt-edit="apply"]');
+                dialog.setAttribute('aria-busy','true');
                 apply.disabled=true;
                 result.then(()=>dialog.close()).catch(exception=>{
+                    dialog.removeAttribute('aria-busy');
                     apply.disabled=false;
                     const message=dialog.querySelector('[data-port-feedback]');
                     message.hidden=false;
@@ -12485,6 +12488,9 @@ function openIpModal(ip) {
                     message.setAttribute('role','alert');
                     message.focus();
                 });
+            });
+            dialog.addEventListener('cancel',event=>{
+                if(dialog.getAttribute('aria-busy')==='true')event.preventDefault();
             });
             dialog.showModal();
             dialog.querySelector('input,select,[data-prompt-edit="cancel"]')?.focus();
@@ -16483,6 +16489,10 @@ void (async () => {
     }
   },true);
   document.addEventListener('focusin',event=>{
+    // A press can focus the owning dialog before the option receives its click.
+    // The outside click handler still dismisses the list on a genuine outside press.
+    if(openSearchPopup&&event.target.matches('dialog')&&
+       event.target.querySelector(':scope > .caffoot-search-popup:not([hidden])'))return;
     if(openSearchPopup && !event.target.closest('.caffoot-search-popup,.caffoot-select-host'))openSearchPopup();
   });
   // A fixed popup must not stay detached from its field when the form scrolls or resizes.
@@ -17024,6 +17034,26 @@ void (async () => {
         originalOpenDeviceModal(deviceId);
         const form=document.querySelector('[data-device-form="true"]');
         form.editReservation=grant;
+        form.saveRelationship=async connections=>{
+          const current=form.editReservation;
+          if(activeEdit!==current||form.editReservationBlocked||!form.isConnected)
+            throw Error('Reopen the Device and check its saved details.');
+          try{
+            const result=await postInventory('/api/inventory/connections/save',{
+              deviceId,reservationId:current.reservationId,revision:current.revision,connections
+            });
+            if(activeEdit===current){
+              activeEdit=Object.freeze({...current,revision:current.revision+1});
+              form.editReservation=activeEdit;
+              deviceRevisions[deviceId]=activeEdit.revision;
+            }
+            return result;
+          }catch(error){
+            if(error.outcomeUnknown||error.code==='stale_device_reservation'||/changed since editing began/i.test(error.message))
+              form.editReservationBlocked=true;
+            throw error;
+          }
+        };
         form.editReservationDirty=!!returningDraft?.hasUnsavedChanges;
         applyDeviceFormSectionPermissions(deviceId);
         installDeviceSupplier(deviceId,supplierDraft);

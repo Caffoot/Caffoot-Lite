@@ -7,7 +7,8 @@ from .advanced_inventory_storage import read_advanced_inventory
 from .audit_events import record_actor_event
 from .connection_points import (DEPENDENCIES, NVR, POINTS, NETWORK, equipment,
                                 identity, point_details, resolve_point, text, wall_point)
-from .device_edit_reservations import active_device_reservation
+from .device_edit_reservations import (active_device_reservation, require_device_reservation,
+                                       require_reservation_access)
 from .infrastructure_schema import has_infrastructure
 from .permissions import can_access
 from .vlan_membership import assign_membership, prune_points
@@ -106,7 +107,9 @@ def save_link(connection, change, check_owner):
     if connection.execute('SELECT 1 FROM physical_links WHERE source=? AND target=? OR source=? AND target=?',
                           (*ends, *ends[::-1])).fetchone():
         raise ValueError('This connection is already recorded.')
-    connection.execute('INSERT INTO physical_links VALUES(?,?,?,?,?)', (identity(), kind, *ends, poe))
+    key = identity()
+    connection.execute('INSERT INTO physical_links VALUES(?,?,?,?,?)', (key, kind, *ends, poe))
+    return key
 
 
 def check_power_paths(connection):
@@ -138,8 +141,10 @@ def save_dependency(connection, change, check_owner):
     if connection.execute('SELECT 1 FROM equipment_dependencies WHERE device=? AND provider=? AND category=?',
                           (device,provider,category)).fetchone():
         raise ValueError('This dependency is already recorded.')
+    key = identity()
     connection.execute('INSERT INTO equipment_dependencies VALUES(?,?,?,?,?)',
-                       (identity(),device,provider,category,notes.strip()))
+                       (key,device,provider,category,notes.strip()))
+    return key
 
 
 def save_connections(connection, account_id, record, edits, *, accessory=False):
@@ -185,10 +190,8 @@ def save_connections(connection, account_id, record, edits, *, accessory=False):
             else:
                 check_owner(found['source'], found['target'])
                 connection.execute('DELETE FROM physical_links WHERE id=?', (found['id'],))
-    for link in edits.get('links', []):
-        save_link(connection, link, check_owner)
-    for dependency in edits.get('dependencies', []):
-        save_dependency(connection, dependency, check_owner)
+    added = [save_link(connection, link, check_owner) for link in edits.get('links', [])]
+    added.extend(save_dependency(connection, item, check_owner) for item in edits.get('dependencies', []))
     if edits.get('links'):
         check_power_paths(connection)
     for item in edits.get('memberships', []):
@@ -212,6 +215,60 @@ def save_connections(connection, account_id, record, edits, *, accessory=False):
         record_actor_event(connection, account_id, kind='Rack' if accessory else 'Device', action='Updated',
                            label=record.get('name') or 'Equipment', reason='Documented connections updated',
                            fields=['Connections'])
+    return added
+
+
+def save_relationship(connection, actor, payload, session_token):
+    """Save just one addition against the saved equipment, retaining its open editor."""
+    edits = payload.get('connections')
+    if not isinstance(edits, dict) or set(edits) not in ({'links', 'revisions'}, {'dependencies', 'revisions'}):
+        raise ValueError(STALE)
+    table = 'links' if 'links' in edits else 'dependencies'
+    if not isinstance(edits[table], list) or len(edits[table]) != 1:
+        raise ValueError(STALE)
+    accessory = 'accessoryId' in payload
+    required = {'accessoryId', 'expectedRecord'} if accessory else {'deviceId', 'reservationId', 'revision'}
+    if set(payload) != required | {'connections'}:
+        raise ValueError(STALE)
+    key = text(payload['accessoryId' if accessory else 'deviceId'])
+    connection.execute('BEGIN IMMEDIATE')
+    try:
+        if accessory:
+            if not can_access(connection, actor, 'Racks', edit=True):
+                raise PermissionError('Racks Edit is required.')
+            record = equipment(connection, None, key)[0]
+            if record != payload['expectedRecord']:
+                raise ValueError(STALE)
+        else:
+            require_reservation_access(connection, actor, session_token, 'Devices')
+            revision = payload['revision']
+            if type(revision) is not int or revision < 0:
+                raise ValueError(STALE)
+            row = connection.execute('SELECT revision FROM inventory_devices WHERE id=?', (key,)).fetchone()
+            verifier = require_device_reservation(connection, actor, key, session_token,
+                                                  payload['reservationId'], revision, row[0] if row else None)
+            record = equipment(connection, key)[0]
+        added, = save_connections(connection, actor, record, edits, accessory=accessory)
+        if not accessory:
+            # Keep the same owner, session and expiry. Older requests must still fail.
+            connection.execute('UPDATE inventory_devices SET revision=revision+1 WHERE id=?', (key,))
+            if connection.execute('''UPDATE device_edit_reservations SET base_revision=base_revision+1
+                    WHERE device_id=? AND account_id=? AND reservation_hash=? AND base_revision=?''',
+                    (key, actor, verifier, revision)).rowcount != 1:
+                raise ValueError(STALE)
+        visible = project_connections(connection, {section: can_access(connection, actor, section)
+                                                   for section in ('Devices', 'Racks', 'IPAM')})
+        item = next((item for item in visible[table] if item['id'] == added), None)
+        if not item:
+            raise ValueError(STALE)
+        ends = (item['source'], item['target']) if table == 'links' else ()
+        sockets = [socket for socket in visible['sockets']
+                   if any(dict(end, id=socket['id']) == socket for end in ends)]
+        connection.commit()
+        return {'item': item, 'sockets': sockets}
+    except BaseException:
+        connection.rollback()
+        raise
 
 
 def change_sockets(connection, actor, payload):

@@ -198,9 +198,14 @@ async function prepareConnectionChoices({context,address}) {
     side:'left',startU:1,heightU:4,portCount:null,pduOutletCount:12};
   await send('/api/inventory/record/save',{collection:'rackAccessories',id:record.id,record});
   await send('/api/inventory/sockets',{kind:'wallPower',location:'Bay 2',references:['Bench A']});
+  for(const [id,startU,name] of [['backup',6,'Backup Rail'],['wall',11,'Wall Rail']]){
+    await send('/api/inventory/record/save',{collection:'rackAccessories',id,record:{...record,id,startU,name}});
+  }
+  await send('/api/devices/create',{record:{id:'desk',name:'Desk Switch',location:'Office',type:'Switch',
+    status:'Active',primaryIp:'',mountType:'On A Desk',typeDetails:{portCount:12,powerInputCount:2}}});
 }
 
-async function checkConnectionChoices({page}) {
+async function checkConnectionChoices({page},capture=async()=>{}) {
   const dialog=page.locator('dialog.device-port-prompt[open]');
   const field=key=>dialog.locator('[data-input="'+key+'"]');
   const trigger=key=>dialog.locator('[data-input="'+key+'"] + .caffoot-select-host .caffoot-search-trigger');
@@ -236,6 +241,34 @@ async function checkConnectionChoices({page}) {
     assert.equal(await field(key).locator('option:checked').innerText(),name);
     assert.ok(await button.evaluate(e=>e===document.activeElement));
   };
+  // Exercise a real press/release with the owning dialog receiving focus in between.
+  // Selecting on press alone would also break dragging away to cancel.
+  const pointer=async(key,name)=>{
+    const button=trigger(key);
+    await button.click();
+    const popup=dialog.locator('.caffoot-search-popup:visible');
+    const option=popup.getByRole('option',{name,exact:true});
+    await option.scrollIntoViewIfNeeded();
+    const box=await option.boundingBox();
+    const previous=await field(key).inputValue();
+    await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+    await page.mouse.down();
+    await dialog.evaluate(d=>d.focus({preventScroll:true}));
+    assert.ok(await dialog.evaluate(d=>document.activeElement===d));
+    assert.equal(await field(key).inputValue(),previous);
+    await page.mouse.up();
+    await popup.waitFor({state:'hidden'});
+    assert.equal(await field(key).locator('option:checked').innerText(),name);
+    assert.equal(await button.innerText(),name);
+    assert.equal(await button.getAttribute('aria-expanded'),'false');
+    assert.ok(await button.evaluate(e=>document.activeElement===e));
+  };
+  const commit=async()=>{
+    assert.equal(await apply.innerText(),'Save');
+    await apply.click();
+    await dialog.waitFor({state:'hidden'});
+    return state(page);
+  };
   const wall=async()=>{
     await field('mode').press('w');
     assert.equal(await field('mode').inputValue(),'wall');
@@ -248,8 +281,15 @@ async function checkConnectionChoices({page}) {
   await trigger('number').click();
   await page.keyboard.press('Escape');
   assert.ok(await trigger('number').evaluate(e=>e===document.activeElement));
+  await pointer('number','Outlet 2');
+  await capture(page,'outlet');
   await choose('number','Outlet 12',false);
-  await apply.click();
+  const immediate=await commit();
+  const feed=immediate.connections.links.find(l=>l.target.accessory==='rail');
+  assert.equal(feed.source.device,'supply');
+  assert.equal(feed.source.number,12);
+  assert.ok(await page.evaluate(id=>topology.project({view:'Power',detail:true}).edges.some(e=>e.item?.id===id),feed.id));
+  await capture(page,'accessory');
   await saveAccessoryForm(page,page.locator('#rack-accessory-form'),200);
   const saved=await reload();
   assert.ok(saved.links.some(l=>l.source.device==='supply'&&l.source.number===12&&l.target.accessory==='rail'));
@@ -265,10 +305,16 @@ async function checkConnectionChoices({page}) {
   await cancel.click();
   assert.deepEqual((await state(page)).connections.links,saved.links);
   await connect('power:1').click();
-  await wall();
+  await field('mode').press('w');
+  await apply.click();
+  assert.equal(await field('location').getAttribute('aria-invalid'),'true');
+  await pointer('location','Bay 2');
+  assert.notEqual(await field('location').getAttribute('aria-invalid'),'true');
+  await capture(page,'location');
   await field('socket').pressSequentially('Bench A');
   assert.equal(await dialog.locator('[data-socket-state]').innerText(),'Available');
-  await apply.click();
+  const first=await commit();
+  assert.ok(first.connections.links.some(l=>l.target.device==='office'&&l.source.label==='Bench A'));
   await connect('power:2').click();
   await wall();
   await field('socket').fill('Bench A');
@@ -276,7 +322,11 @@ async function checkConnectionChoices({page}) {
   assert.equal(await field('socket').getAttribute('aria-invalid'),'true');
   await connect('inline').click();
   await field('socket').fill('Bench B');
-  await apply.click();
+  await capture(page,'inline');
+  const second=await commit();
+  assert.ok(second.connections.sockets.some(s=>s.location==='Bay 2'&&s.label==='Bench B'));
+  assert.ok(second.connections.links.some(l=>l.target.device==='office'&&l.target.number===2&&l.source.label==='Bench B'));
+  await capture(page,'device');
   await page.locator('#device-form-tab-networking').click();
   await connect('network').click();
   await choose('number','Port 11',false);
@@ -284,7 +334,8 @@ async function checkConnectionChoices({page}) {
   await choose('location','Bay 2',false);
   await connect('inline').click();
   await field('socket').fill('Network C');
-  await apply.click();
+  const network=await commit();
+  assert.ok(network.connections.links.some(l=>l.source.device==='office'&&l.target.label==='Network C'));
   await page.locator('button[form="device-editor-form"][type="submit"]').click();
   await page.locator('#modal-container').waitFor({state:'hidden'});
   const result=await reload();
@@ -311,6 +362,67 @@ async function checkConnectionChoices({page}) {
   await cancel.click();
   await dialog.waitFor({state:'hidden'});
   assert.ok(await connect('sockets').evaluate(e=>e===document.activeElement));
+  await reload();
+  const rail=async(id,start)=>{
+    await openRack(page,'rack-1','rear');
+    await page.evaluate(([id,start])=>openRackAccessoryEditor('rack-1',start,id),[id,start]);
+    await connect('power:0').click();
+  };
+  await rail('backup',6);
+  await field('mode').press('u');
+  await field('peer').press('w');
+  await choose('number','Outlet 13',true);
+  await apply.press('Enter');
+  await dialog.waitFor({state:'hidden'});
+  const backup=(await state(page)).connections.links.find(l=>l.target.accessory==='backup');
+  assert.equal(backup.source.device,'battery');
+  assert.equal(backup.source.number,13);
+  await closeEditor(page);
+  await rail('wall',11);
+  await field('mode').press('w');
+  await pointer('location','Bay 2');
+  await connect('inline').click();
+  await field('socket').fill('Shelf A');
+  await capture(page,'wall-rail');
+  const outlet=(await commit()).connections.links.find(l=>l.target.accessory==='wall');
+  assert.equal(outlet.source.label,'Shelf A');
+  await closeEditor(page);
+  await page.evaluate(()=>{switchTab('devices');openDeviceModal('desk');});
+  await page.locator('#dev-name').fill('Unrelated edit');
+  await page.locator('#device-form-tab-hardware').click();
+  await connect('power:1').click();
+  await field('peer').press('w');
+  await pointer('number','Outlet 10');
+  const desk=await commit();
+  assert.equal(desk.devices.find(d=>d.id==='desk').name,'Desk Switch');
+  assert.equal(await page.locator('#dev-name').inputValue(),'Unrelated edit');
+  await connect('power:2').click();
+  await field('mode').press('u');
+  await field('peer').press('w');
+  assert.equal(await field('number').locator('option[value="13"]').count(),0);
+  await choose('number','Outlet 11',true);
+  await capture(page,'ups');
+  await apply.press('Enter');
+  await dialog.waitFor({state:'hidden'});
+  const feeds=(await state(page)).connections.links.filter(l=>l.target.device==='desk');
+  assert.deepEqual(feeds.map(l=>[l.target.number,l.source.device,l.source.number]),[[1,'supply',10],[2,'battery',11]]);
+  await page.evaluate(()=>closeModal(true,null,true));
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  const after=await reload();
+  assert.equal((await state(page)).devices.find(d=>d.id==='desk').name,'Desk Switch');
+  for(const link of [backup,outlet,...feeds]){
+    assert.deepEqual(after.links.find(item=>item.id===link.id),link);
+    assert.ok(await page.evaluate(id=>topology.project({view:'Power',detail:true}).edges.some(e=>e.item?.id===id),link.id));
+  }
+  for(const [id,labels] of [['desk',['Outlet 10','Outlet 11']],['battery',['Backup Rail','Desk Switch']],
+                           ['supply',['Rear Supply','Desk Switch']]]){
+    await page.evaluate(id=>{switchTab('devices');openDeviceModal(id);},id);
+    await page.locator('#device-form-tab-hardware').click();
+    const text=await page.locator('.device-input-feeds').innerText();
+    for(const label of labels)assert.ok(text.includes(label),text);
+    if(id==='battery')await capture(page,'reciprocal');
+    await closeEditor(page);
+  }
   console.log('Interactive outlet, wall, occupancy and saved connection checks passed.');
 }
 
