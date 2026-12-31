@@ -513,6 +513,7 @@ async function chooseOptionByKey(page,select,key){
 }
 
 async function checkIpDevices({page}, capture=async()=>{}) {
+  const officePhone=page.locator('.equipment-face[data-key="ip-phone"] svg');
   const form=page.locator('#device-editor-form');
   const type=form.locator('#dev-type'), placement=form.locator('#dev-mount-type');
   const power=form.locator('#device-detail-power-input'), camera=form.locator('#device-detail-camera-type');
@@ -571,6 +572,7 @@ async function checkIpDevices({page}, capture=async()=>{}) {
       await placement.selectOption('Wall Mounted');
       await subtype.selectOption('Mobile');
       assert.ok(await placement.isHidden());
+      await officePhone.waitFor({state:'visible'});
     }else{
       await chooseOptionByKey(page,placement,'End');
     }
@@ -610,7 +612,11 @@ async function checkIpDevices({page}, capture=async()=>{}) {
     assert.ok(!record.primaryIp&&!record.rackId&&!record.rackShelfAccessoryId);
     await page.evaluate(id=>openDeviceDetailView(id),record.id);
     const overview=page.locator('#device-details-panel-overview');
-    if(phone){assert.doesNotMatch(await overview.innerText(),/Camera Type/i);assert.match(await overview.innerText(),/IP Phone Type\s+Mobile/i);}
+    if(phone){
+      assert.doesNotMatch(await overview.innerText(),/Camera Type/i);
+      assert.match(await overview.innerText(),/IP Phone Type\s+Mobile/i);
+      await officePhone.waitFor({state:'visible'});
+    }
     else {
       assert.match(await overview.innerText(),/Camera Type\s+PTZ Camera/i);
       await capture(page,'camera-overview',overview.getByText('PTZ Camera',{exact:true}));
@@ -622,7 +628,8 @@ async function checkIpDevices({page}, capture=async()=>{}) {
     if(!phone)await capture(page,'camera-details-hardware',page.locator('#device-details-panel-hardware').getByText('PoE',{exact:true}));
     await page.evaluate(()=>closeModal(true));
     await page.evaluate(id=>openDeviceModal(id),record.id);
-    if(!phone){
+    if(phone)await officePhone.waitFor({state:'visible'});
+    else{
       await camera.waitFor({state:'visible'});
       assert.equal(await camera.inputValue(),'PTZ Camera');
       await capture(page,'camera-edit',camera);

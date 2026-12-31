@@ -1252,8 +1252,12 @@ async function checkConnectedInstallation({page,context,address}) {
       for(const mount of profile.placements)add(type,mount,{poeChannelCount:4,powerInputCount:1});
     for(const cameraType of ['Bullet Camera','Dome Camera','Turret Camera','PTZ Camera'])
       for(const mount of deviceHardwarePolicy.placements['IP Camera'])add('IP Camera',mount,{cameraType});
+    const desktop=fixtures.length;
     add('IP Phone','On A Desk',{ipPhoneType:'Desktop'});
-    add('IP Phone','Not Applicable',{ipPhoneType:'Mobile'});
+    const mobile=fixtures.length;
+    add('IP Phone','Not Applicable',{ipPhoneType:'Mobile',powerInput:'Battery'});
+    const unknown=fixtures.length;
+    add('IP Phone','Unknown');
     add('Printer','On A Desk',{printerType:'Label Printer'});
     add('Printer','Floor Standing',{printerType:'Multifunction'});
     add('Scanner','Not Applicable',{scannerType:'Handheld'});
@@ -1276,10 +1280,16 @@ async function checkConnectedInstallation({page,context,address}) {
         return descriptor?caffootEquipmentPreview.drawing(descriptor,false):{svg:null};
       });
       const mismatch=fixtures.filter((row,i)=>nodes.get(row.id)!==expected[i].svg);
-      return {mismatch,keys:[...new Set(expected.map(item=>item.key))]};
+      return {mismatch,keys:[...new Set(expected.map(item=>item.key))],
+        desktop:expected[desktop].key,mobile:expected[mobile].key,unknown:expected[unknown].key,
+        samePhone:expected[desktop].svg===expected[mobile].svg};
     }finally{appState.devices.length=length;}
   });
   assert.deepEqual(art.mismatch,[]);
+  assert.equal(art.desktop,'ip-phone');
+  assert.equal(art.mobile,'ip-phone');
+  assert.ok(art.samePhone);
+  assert.equal(art.unknown,'generic-unknown');
   for(const key of ['camera-dome','camera-turret','camera-ptz','ip-phone','generic-unknown'])
     assert.ok(art.keys.includes(key),key);
   // Measure the image actually loaded by Overall against the approved Review 04 switch faces (#608).
