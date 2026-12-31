@@ -327,6 +327,12 @@ class ImportAndRecoveryTests(unittest.TestCase):
             mountType='Not Applicable', location='Office', primaryIp='',
             typeDetails={'legacyNote': 'Unrelated virtual detail', 'portCount': 10}) for kind in ('Router', 'Firewall')]
         self.backup['devices'].extend([
+            dict(id='old-printer', name='Earlier printer', type='Printer', mountType='On A Desk',
+                 location='Office', primaryIp='', typeDetails={'printerConnectionMethod': 'USB',
+                 'networkConnection': 'Ethernet', 'networkCard': 'Original adapter'}),
+            dict(id='old-scanner', name='Earlier scanner', type='Scanner', mountType='On A Desk',
+                 location='Office', primaryIp='', typeDetails={'scannerConnectionMethod': 'Parallel',
+                 'networkConnection': 'Local bridge', 'networkCard': 'Earlier card'}),
             dict(id='old-phone', name='Existing phone', type='IP Phone', mountType='Mobile',
                  location='Office', primaryIp='', typeDetails={'powerInput': 'Battery'}),
             dict(id='old-camera', name='Existing camera', type='IP Camera', mountType='Pole Mounted',

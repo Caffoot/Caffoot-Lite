@@ -310,7 +310,8 @@ async function checkConditionalHardware({page},capture=async()=>{}){
   assert.equal(await mount.inputValue(),'Unknown');
   await tab('hardware');
   assert.equal(await field('scanner-adf').count(),0);
-  await field('scanner-connection-method').selectOption('USB');
+  await form.locator('.peripheral-methods').getByRole('button',{name:'USB',exact:true}).click();
+  assert.equal(await field('scanner-connection-method').inputValue(),'USB');
   const scanner=await save('Office Scanner');
   assert.equal(scanner.typeDetails.scannerAdf,undefined);
   assert.equal(scanner.typeDetails.scannerConnectionMethod,'USB');
@@ -332,8 +333,10 @@ async function checkConditionalHardware({page},capture=async()=>{}){
   await close();
   await add('Printer','Desk Printer');
   await tab('hardware');
-  await field('printer-connection-method').selectOption('Wi-Fi');
-  await capture(page,'printer-direct',field('printer-connection-method'),1440,'light');
+  const direct=form.getByRole('button',{name:'Wi-Fi / Wi-Fi Direct',exact:true});
+  await direct.click();
+  assert.equal(await field('printer-connection-method').inputValue(),'Wi-Fi');
+  await capture(page,'printer-direct',direct,1440,'light');
   const printer=await save('Desk Printer');
   assert.equal(printer.typeDetails.printerConnectionMethod,'Wi-Fi');
   assert.ok(!printer.primaryIp);

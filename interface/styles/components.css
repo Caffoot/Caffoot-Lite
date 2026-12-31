@@ -1364,6 +1364,24 @@ html:root:not(.dark) #app #ipam-select-network:enabled:not(:hover,[aria-invalid=
 html:root.dark #my-account-mfa-setup-qr{color:#38526b}
 
 /* Optional hardware stays in the editor so expanding it keeps the draft intact. */
+#device-editor-form .peripheral-methods {min-width:0;border:0;padding:0;margin:0 0 16px}
+#device-editor-form .peripheral-methods legend {font-size:16px;font-weight:750;margin-bottom:10px}
+#device-editor-form .peripheral-methods [hidden] {display:none!important}
+.peripheral-method-row {padding:7px 0}
+.peripheral-method-row [role="group"] {display:grid;grid-template-columns:133px 1fr;gap:12px;align-items:center}
+.peripheral-method-row [role="group"] > span {font-size:13px;font-weight:700;color:var(--muted)}
+.peripheral-method-row [role="group"] > div {display:flex;flex-wrap:wrap;gap:8px}
+#device-editor-form .peripheral-methods button {min-height:42px;font-size:14px;overflow-wrap:anywhere}
+#device-editor-form .peripheral-methods [aria-pressed=true] {
+    color:var(--heading);background:var(--selection-fill);border-color:var(--selection-edge);
+    box-shadow:inset 0 0 0 1px var(--selection-edge)
+}
+#device-editor-form .peripheral-methods [aria-pressed=true]::before {content:'✓' / '';color:var(--selection-edge)}
+#device-editor-form .peripheral-methods [data-recorded-method] {padding:6px 12px;border-radius:9px}
+@media(max-width:720px){
+    .peripheral-method-row [role="group"] {grid-template-columns:1fr;gap:5px}
+    .peripheral-method-row [role="group"] button {flex:1 1 118px}
+}
 :root #device-editor-form .device-network-pair.inapplicable-adapter:has(.spec-option),
 #device-editor-form :is(.empty-hardware,.inapplicable-adapter,.has-bank-summary),
 #device-editor-form [data-interface-card] [hidden],

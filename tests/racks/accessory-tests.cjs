@@ -297,6 +297,15 @@ async function checkConnectionChoices({page}) {
   // Manage Sockets listens for input. Choosing the location must refresh the saved list immediately.
   await page.evaluate(()=>{switchTab('devices');openManageLocationsModal();});
   await connect('sockets').press('Enter');
+  // Deliver the catalogue scroll after the nested list opens, even on a fast browser.
+  await trigger('location').press('Enter');
+  const search=dialog.getByRole('searchbox');
+  await search.waitFor();
+  await connect('sockets').evaluate(e=>e.closest('.modal-scroll-body').dispatchEvent(new Event('scroll')));
+  assert.ok(await search.evaluate(e=>document.activeElement===e));
+  await dialog.locator('.device-port-body').evaluate(e=>e.dispatchEvent(new Event('scroll')));
+  await search.waitFor({state:'hidden'});
+  assert.ok(await trigger('location').evaluate(e=>document.activeElement===e));
   await choose('location','Bay 2',true);
   assert.match(await dialog.locator('[data-sockets]').innerText(),/Network C\s+Connected/);
   await cancel.click();
