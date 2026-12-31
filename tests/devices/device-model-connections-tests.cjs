@@ -81,6 +81,8 @@ async function checkDeviceModels({page,context,address}){
       'poe-port-count':poe?'24':'','poe-budget':''})){
       assert.equal(await page.locator('#device-detail-'+key).inputValue(),expected,key);
     }
+    // The Hardware fields are ready before the next frame makes the ports interactive.
+    await page.locator('.equipment-face [data-endpoint="1"]').waitFor();
     assert.equal(await page.locator('.equipment-face [data-endpoint]').count(),26);
     assert.equal(await page.locator('[data-management-port],#device-editor-form .device-model-specifications').count(),0);
     await checkBanks(ubiquiti);
