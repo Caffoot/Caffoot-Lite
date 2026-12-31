@@ -180,6 +180,12 @@ async function checkOrganisation({page, context, address}) {
   await page.getByRole('tab',{name:'Networking',exact:true}).click();
   assert.ok(await page.locator('#dev-subnet').evaluate(subnet=>!!(subnet.compareDocumentPosition(document.getElementById('dev-block'))&Node.DOCUMENT_POSITION_FOLLOWING)));
   await page.locator('#dev-block').selectOption(block.id);
+  const blockBox=await page.locator('#dev-block').boundingBox();
+  for(const key of ['#dev-vlan','[data-action="device-show-all-networks"]']){
+    const control=await page.locator(key).boundingBox();
+    assert.equal(control.y,blockBox.y);
+    assert.equal(control.height,blockBox.height);
+  }
   await page.locator('[data-action="device-show-all-networks"]').click();
   assert.equal(await page.locator('#dev-block').inputValue(),'');
   await page.locator('#dev-subnet').selectOption(ungrouped.subnets.find(n=>n.gatewayState==='unknown').id);

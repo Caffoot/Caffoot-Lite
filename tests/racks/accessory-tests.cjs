@@ -184,6 +184,127 @@ async function checkRestrictedAvailability(session) {
   console.log('Racks Edit without Devices Read, both rails and centre, occupied and free saves passed.');
 }
 
+// Nine or more choices use the searchable control, including inside a modal dialog.
+async function prepareConnectionChoices({context,address}) {
+  const send=(route,data)=>post(context,address,route,data);
+  for(let i=1;i<=8;i++)await send('/api/inventory/device-catalogue/change',{
+    kind:'location',operation:'add',oldName:'',newName:'Bay '+i,expectedDevices:[],expectedRacks:[]});
+  for(const [id,type,typeDetails] of [['supply','PDU',{pduOutletCount:16}],['battery','UPS',{powerOutlets:14}],
+    ['office','Switch',{portCount:12,powerInputCount:2}]]){
+    await send('/api/devices/create',{record:{name:'Workshop '+type,id,location:'Office',type,status:'Active',
+      primaryIp:'',mountType:'On A Desk',typeDetails}});
+  }
+  const record={id:'rail',rackId:'rack-1',type:'pdu_vertical',name:'Rear Supply',face:'rear',
+    side:'left',startU:1,heightU:4,portCount:null,pduOutletCount:12};
+  await send('/api/inventory/record/save',{collection:'rackAccessories',id:record.id,record});
+  await send('/api/inventory/sockets',{kind:'wallPower',location:'Bay 2',references:['Bench A']});
+}
+
+async function checkConnectionChoices({page}) {
+  const dialog=page.locator('dialog.device-port-prompt[open]');
+  const field=key=>dialog.locator('[data-input="'+key+'"]');
+  const trigger=key=>dialog.locator('[data-input="'+key+'"] + .caffoot-select-host .caffoot-search-trigger');
+  const apply=dialog.locator('[data-prompt-edit="apply"]');
+  const cancel=dialog.locator('[data-prompt-edit="cancel"]');
+  const connect=key=>page.locator('[data-connect="'+key+'"]');
+  const reload=async()=>{
+    await page.reload();
+    await page.locator('#app[aria-busy="false"]').waitFor();
+    return (await state(page)).connections;
+  };
+  const choose=async(key,name,keyboard)=>{
+    const button=trigger(key);
+    if(keyboard)await button.press('Enter');
+    else await button.click();
+    const picker=dialog.locator('.caffoot-search-popup:visible');
+    const search=picker.getByRole('searchbox');
+    await search.waitFor();
+    assert.ok(await search.evaluate(e=>e===document.activeElement));
+    await search.fill(name);
+    const option=picker.getByRole('option',{name,exact:true});
+    await option.scrollIntoViewIfNeeded();
+    assert.ok(await option.evaluate(el=>{
+      const box=el.getBoundingClientRect();
+      return document.elementFromPoint(box.x+box.width/2,box.y+box.height/2)===el;
+    }));
+    if(keyboard){
+      await search.press('ArrowDown');
+      assert.ok(await option.evaluate(e=>e===document.activeElement));
+      await page.keyboard.press('Enter');
+    } else await option.click();
+    await picker.waitFor({state:'hidden'});
+    assert.equal(await field(key).locator('option:checked').innerText(),name);
+    assert.ok(await button.evaluate(e=>e===document.activeElement));
+  };
+  const wall=async()=>{
+    await field('mode').press('w');
+    assert.equal(await field('mode').inputValue(),'wall');
+    await choose('location','Bay 2',true);
+  };
+  await openRack(page,'rack-1','rear');
+  await page.evaluate(()=>openRackAccessoryEditor('rack-1',1,'rail'));
+  await connect('power:0').click();
+  await field('peer').press('w');
+  await trigger('number').click();
+  await page.keyboard.press('Escape');
+  assert.ok(await trigger('number').evaluate(e=>e===document.activeElement));
+  await choose('number','Outlet 12',false);
+  await apply.click();
+  await saveAccessoryForm(page,page.locator('#rack-accessory-form'),200);
+  const saved=await reload();
+  assert.ok(saved.links.some(l=>l.source.device==='supply'&&l.source.number===12&&l.target.accessory==='rail'));
+
+  await page.evaluate(()=>{switchTab('devices');openDeviceModal('office');});
+  await page.locator('#device-form-tab-hardware').click();
+  await connect('power:1').click();
+  await field('peer').press('w');
+  assert.equal(await field('number').locator('option[value="12"]').count(),0);
+  await field('mode').press('u');
+  await field('peer').press('w');
+  await choose('number','Outlet 13',true);
+  await cancel.click();
+  assert.deepEqual((await state(page)).connections.links,saved.links);
+  await connect('power:1').click();
+  await wall();
+  await field('socket').pressSequentially('Bench A');
+  assert.equal(await dialog.locator('[data-socket-state]').innerText(),'Available');
+  await apply.click();
+  await connect('power:2').click();
+  await wall();
+  await field('socket').fill('Bench A');
+  await apply.click();
+  assert.equal(await field('socket').getAttribute('aria-invalid'),'true');
+  await connect('inline').click();
+  await field('socket').fill('Bench B');
+  await apply.click();
+  await page.locator('#device-form-tab-networking').click();
+  await connect('network').click();
+  await choose('number','Port 11',false);
+  await field('mode').press('w');
+  await choose('location','Bay 2',false);
+  await connect('inline').click();
+  await field('socket').fill('Network C');
+  await apply.click();
+  await page.locator('button[form="device-editor-form"][type="submit"]').click();
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  const result=await reload();
+  assert.equal(result.links.length,saved.links.length+3);
+  assert.ok(result.links.some(l=>l.source.device==='office'&&l.source.number===11&&l.target.label==='Network C'));
+  for(const [number,label] of [[1,'Bench A'],[2,'Bench B']]){
+    assert.ok(result.links.some(l=>l.target.device==='office'&&l.target.number===number&&
+      l.source.location==='Bay 2'&&l.source.label===label));
+  }
+  // Manage Sockets listens for input. Choosing the location must refresh the saved list immediately.
+  await page.evaluate(()=>{switchTab('devices');openManageLocationsModal();});
+  await connect('sockets').press('Enter');
+  await choose('location','Bay 2',true);
+  assert.match(await dialog.locator('[data-sockets]').innerText(),/Network C\s+Connected/);
+  await cancel.click();
+  await dialog.waitFor({state:'hidden'});
+  assert.ok(await connect('sockets').evaluate(e=>e===document.activeElement));
+  console.log('Interactive outlet, wall, occupancy and saved connection checks passed.');
+}
+
 async function checkAccessoryReview(session) {
   await checkSavedAccessories(session);
   await checkRestrictedAvailability(session);
@@ -191,6 +312,7 @@ async function checkAccessoryReview(session) {
 
 // Share the existing placement checks across the two timed Rack files.
 run(checkAccessoryReview, {profile:'placement', prepare:prepareAccessoryReview})
+  .then(() => run(checkConnectionChoices, {prepare:prepareConnectionChoices}))
   .then(() => run(checkRackStartSelection, {profile: 'placement'}))
   .then(() => run(checkRackPendingSave, {profile: 'placement'}))
   .then(async()=>{for(const mode of ['success','precommit','failure','unknown'])await run(session=>checkShelfRemovalCompletion(session,mode),{profile:'placement'});})

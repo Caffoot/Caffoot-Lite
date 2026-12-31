@@ -16230,7 +16230,8 @@ void (async () => {
       results.className='caffoot-search-options';
       results.setAttribute('role','listbox');
       popup.append(search,results);
-      document.body.append(popup);
+      // A modal dialog makes the rest of the document inert, including popups on the body.
+      (select.closest('dialog') || document.body).append(popup);
       popupSources.set(popup,select);
       select.insertAdjacentElement('afterend',host);
       host.append(trigger);
@@ -16248,6 +16249,8 @@ void (async () => {
       }
       function choose(option){
         select.value=option.value;
+        // Connector previews and socket availability listen for native input before change.
+        if(select.closest('dialog'))select.dispatchEvent(new Event('input',{bubbles:true}));
         select.dispatchEvent(new Event('change',{bubbles:true}));
         sync();close();if(trigger.isConnected)trigger.focus();
       }

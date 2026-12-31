@@ -162,7 +162,12 @@ async function checkDeviceModels({page,context,address}){
   const peer=(await state(page)).devices.find(d=>d.name==='Fictional US-24');
   const peerField=prompt.locator('[data-input=peer]');
   await peerField.selectOption(await peerField.locator('option').filter({hasText:'Fictional US-24 ·'}).first().getAttribute('value'));
-  await prompt.locator('[data-peer] [data-input=number]').selectOption('26');
+  const remotePort=prompt.locator('[data-peer] [data-input=number]');
+  const portLabel=await remotePort.locator('option[value="26"]').innerText();
+  await prompt.locator('[data-peer] [data-input=number] + .caffoot-select-host .caffoot-search-trigger').click();
+  await prompt.getByRole('searchbox').fill(portLabel);
+  await prompt.getByRole('listbox').getByRole('option',{name:portLabel,exact:true}).click();
+  assert.equal(await remotePort.inputValue(),'26');
   assert.equal(await prompt.locator('[data-input=poe],[data-tag-options]').count(),0);
   await prompt.locator('[data-prompt-edit=apply]').click();
   assert.ok(!(await state(page)).connections.links.some(l=>l.source.socket));

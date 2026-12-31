@@ -2143,6 +2143,8 @@ async function checkServerSoftwareQuickAdd(session) {
       await page.evaluate(theme=>caffootSetTheme(theme),theme);
       await page.mouse.move(0,0);
       const add=manager.locator('[data-action="add-'+kind+'"]');
+      assert.equal(await manager.evaluate(el=>getComputedStyle(el).backgroundColor),
+        theme==='light'?'rgb(255, 255, 255)':'rgb(34, 52, 72)');
       assert.ok(await add.evaluate(el=>el.classList.contains('btn-primary')));
       const done=manager.getByRole('button',{name:'Done',exact:true});
       assert.ok(await done.evaluate(el=>el.classList.contains('btn-outline')));
