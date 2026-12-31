@@ -186,10 +186,12 @@ Save new equipment and any new connectors before adding a connection. Reopen the
 You need Devices Edit for a Device or wall socket. You also need Racks Edit for a rack accessory. You can start at either end without an IP address or Port Group.
 
 1. Open **Details → Edit Device → Networking**. In **Connections**, select **Network Connection**.
-2. Choose the local **Port**. Recorded counts give numbered choices. Equipment with built-in Ethernet or a saved Ethernet method offers **Port 1** when there is no count. You can choose a saved interface or use **Record A Port** for a custom reference. On a switch, you can click a numbered port in **Hardware** to open its editor.
+2. Choose the local **Port**. Recorded counts give numbered choices. Equipment with built-in Ethernet or a saved Ethernet method offers **Port 1** when there is no count. Choose a saved wired interface or use **Record A Port** for the reference printed on the equipment. On a switch, you can click a numbered port in **Hardware** to open its editor.
 3. Set **Connect To** to **Equipment**. Under **Equipment**, select the other Device or patch panel, then choose its port. For a wall connection, choose **Wall Socket**, check the saved **Location** and choose the **Socket Reference**. Choose another Location if the socket is elsewhere.
 4. Tick **Provides PoE Power** only if the cable carries power. Check which end supplies it. If you correct the local port, check the other end again. The form keeps compatible choices. If the new connector cannot supply power, check the power source before saving.
 5. Choose **Save** in the connection or port editor. Check the cable at both ends. Other Device edits stay on the form. Cancelling those edits leaves the cable in place.
+
+Numbered ports, named interfaces and custom references share the recorded total. If a Device has two ports, you cannot enter **Port 3** or use a different name to add a third cable. When both ports are in use, check **Network Connections** before changing a cable. USB and wireless interfaces are unavailable for Ethernet cables.
 
 For example, click **Port 5** on Switch 1 in **Hardware**. Choose the patch panel and **Port 12**, then **Save**. On the Server, open **Networking → Network Connection**, choose **Port 1**, the same panel and **Port 12**, then **Save**. **Topology** shows both cables through Port 12. That port is now full. An ordinary port holds one cable.
 

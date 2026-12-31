@@ -311,7 +311,7 @@ You need Racks Read. The file reflects the saved data visible to your account. I
 
 ### Prepare A Cable Schedule
 
-Edit the patch panel to record up to two cables per numbered port. Select a port on the 24 or 48 port drawing, or choose **Network Connection** and select a port from the list. Choose the other equipment and an available port. **Save** records the cable at both ends and in **Topology**. A second cable on the same panel port completes the path. Edit a horizontal or vertical PDU to record its outlets and supply. Save a new accessory or a new port before connecting it. You need Racks Edit and, for a Device or wall socket, Devices Edit.
+Edit the patch panel to record up to two cables per numbered port. Select a port on the 24 or 48 port drawing, or choose **Network Connection** and select a port from the list. Choose the other equipment and an available port. If a Device has used all its [recorded ports](Devices.md#connect-a-device), check its existing connections. **Save** records the cable at both ends and in **Topology**. A second cable on the same panel port completes the path. Edit a horizontal or vertical PDU to record its outlets and supply. Save a new accessory or a new port before connecting it. You need Racks Edit and, for a Device or wall socket, Devices Edit.
 
 In **Power Connection**, choose the **Power Source** and the supplying equipment. Open **Outlet**. If a search box appears, type the number and [choose the matching outlet](Devices.md#choose-from-a-searchable-list). An outlet already in use may not appear. Check the existing cable rather than selecting a different outlet. Leave an unknown number as **Not Recorded**.
 
