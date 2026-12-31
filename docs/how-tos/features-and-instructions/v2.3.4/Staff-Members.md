@@ -145,13 +145,19 @@ For example, the Staff record for fictional Taylor Cole might still show Taylor 
 
 The native save confirmation asks **“Save the selected personal details to both the Staff record and Caffoot account?”** If you choose the Staff email to replace the account email, it adds **“The account email must be verified before it can be used for password recovery.”** Read the complete message before confirming.
 
+### If The Selected Department Has Been Archived
+
+You can keep an existing membership when you edit a Staff Member. If someone archives a Department while you are adding a new membership, the save stops and the **Department** field shows the reason. Caffoot Lite tries to refresh the choices and keeps your entries in the form.
+
+1. Open **Department** again.
+2. Choose an available Department or **No Department**. If the list could not be refreshed, check with the person who manages Departments before choosing a different one.
+3. Select **Save Staff Member** and check the Department in **Staff Details**.
+
 ### Recover From A Stale Edit
 
 1. Read the message when the Staff Member was changed elsewhere. Your entries and any selected resolutions stay in the form.
 2. Note any non-sensitive edits you still need. Choose **Refresh Current Details** and confirm to replace your unsaved entries, including any login fields, with the current saved values. Cancel the confirmation to keep editing.
 3. Review the new values and Department choices, reapply the necessary changes and select any resolutions again before saving.
-
-An existing archived Department membership can be retained during an edit. An archived Department is unavailable for a new membership.
 
 Refresh Current Details asks **“Refresh this Staff Member? This will replace your unsaved details, including any login fields, with the current saved values.”** Cancel keeps your current form entries.
 
@@ -202,7 +208,7 @@ A linked person opens **My Equipment** for limited personal/shared information w
 | Manage Permissions is unavailable | Sign in as an active administrator with MFA, and check that the Staff Member has a linked login. |
 | Create Login is unavailable | Check administrator authority, Staff Members Edit and whether the record already has a login. |
 | The initial password is rejected | Follow the password rules, match both entries and check that the username is unused. Retry on the same Staff record. |
-| A Department is missing | Check whether it is archived; do not create a duplicate Department. |
+| A Department is missing | [Check whether it is archived](#if-the-selected-department-has-been-archived) before creating another Department. |
 | Equipment is absent | Check independent Devices/IT Assets permissions and switches, then the actual holder. A restricted panel does not prove no equipment exists. |
 | A leaver can still sign in | Check the saved employment and login statuses with an administrator. Left Company disables a linked login; a rejected change leaves both records unchanged. |
 | The connection fails during save | Reopen the record to establish what was saved before retrying. A missing success message does not prove failure. |

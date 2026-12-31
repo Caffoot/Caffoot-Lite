@@ -28,6 +28,14 @@ class StaleDepartmentEdit(FileExistsError):
     """Keep a newer Department record when an older form is submitted."""
 
 
+class ArchivedDepartment(FileExistsError):
+    """A new membership cannot be added to an archived Department."""
+
+
+class DepartmentInUse(FileExistsError):
+    """Current or historical links prevent permanent deletion."""
+
+
 class DuplicateStaffLoginUsername(ValueError):
     """The authorised Staff login save conflicts with an existing username."""
 
@@ -296,7 +304,7 @@ def save_staff_member(connection, actor_id, session_token, payload, *, staff_id=
             department = payload.get('departmentId', before.get('departmentId'))
             if department is not None and department != before.get('departmentId'):
                 if _department_record(connection, department)['archived']:
-                    raise FileExistsError('Archived Department cannot receive new Staff associations')
+                    raise ArchivedDepartment('Archived Department cannot receive new Staff associations')
             if creating:
                 staff_id = connection.execute('INSERT INTO staff_members DEFAULT VALUES RETURNING id').fetchone()[0]
             columns = {STAFF_FIELDS[name][0]: value for name, value in values.items()}
@@ -353,7 +361,7 @@ def save_department(connection, actor_id, session_token, payload, *, department_
             if creating:
                 raise ValueError('Department is required')
             if department_has_associations(connection, department_id):
-                raise FileExistsError('Department has current or historical associations; archive it instead')
+                raise DepartmentInUse('Department has current or historical associations; archive it instead')
             connection.execute('DELETE FROM departments WHERE id=?', (department_id,))
             result = {'id': department_id, 'deleted': True}
         else:

@@ -330,6 +330,9 @@ function hierarchyParseCidr(value,{minPrefix=0,maxPrefix=32}={}) {
   const size=2**(32-prefix),start=Math.floor(raw/size)*size;
   return {family:4,prefix,start,end:start+size-1,size,aligned:raw===start,canonical:hierarchyIpString(start)+'/'+prefix};
 }
+function strictlyInsideBlock(child,parent) {
+  return child.family===parent.family&&parent.start<=child.start&&child.end<=parent.end&&child.size<parent.size;
+}
 function hierarchyValidate(subnets) {
   const errors=[];
   if(!Array.isArray(subnets)) return ['Subnets must be an array.'];
@@ -359,7 +362,7 @@ function hierarchyValidate(subnets) {
     if(!p) {errors.push('Missing parent '+parentId+' for '+s.id);continue;}
     if(p.kind!=='container') errors.push('Parent must be a container: '+parentId);
     const child=ranges.get(s.id),parent=ranges.get(parentId);
-    if(parent&&!(parent.family===child.family&&parent.start<=child.start&&child.end<=parent.end&&child.size<parent.size))
+    if(parent&&!strictlyInsideBlock(child,parent))
       errors.push('Child '+s.id+' is not strictly inside parent '+parentId);
     const seen=new Set([s.id]);
     let cursor=p;
@@ -382,7 +385,7 @@ function hierarchyValidate(subnets) {
   }
   function independentNetworkInsideBlock(block,network,blockRange,networkRange) {
     return block.kind==='container'&&(network.kind===undefined||network.kind==='network')&&!network.parentId&&
-      blockRange.start<=networkRange.start&&networkRange.end<=blockRange.end&&networkRange.size<blockRange.size;
+      strictlyInsideBlock(networkRange,blockRange);
   }
   for(let i=0;i<subnets.length;i++) for(let j=i+1;j<subnets.length;j++) {
     const a=subnets[i],b=subnets[j];
@@ -598,7 +601,7 @@ function hierarchyValidateTypes(subnets) {
                 const trigger=select.nextElementSibling?.querySelector('.caffoot-search-trigger');
                 if (!trigger) continue;
                 const style=getComputedStyle(select);
-                Object.assign(trigger.style,{color:style.color,backgroundColor:style.backgroundColor,borderColor:style.borderColor});
+                Object.assign(trigger.style,{color:style.color,backgroundColor:style.backgroundColor});
             }
             document.getElementById('theme-icon')?.setAttribute('class', isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon');
         }
@@ -4964,7 +4967,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                     if(labelText&&!field.hasAttribute('aria-labelledby')&&!field.hasAttribute('aria-label')){
                         labelText.id ||= field.id+'-label';field.setAttribute('aria-labelledby',labelText.id);
                     }
-                    target.after(hint);
+                    (target.closest('.caffoot-select-host')||target).after(hint);
                 },reveal:field=>{
                     for(let section=field.closest('details');section;section=section.parentElement.closest('details'))section.open=true;
                 }});
@@ -4976,6 +4979,28 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             form.querySelectorAll('.ipam-field-error').forEach(hint=>{hint.releaseValidationError?.();hint.remove();});
             form.querySelectorAll('[aria-invalid]:not([data-validation-invalid])').forEach(field=>{field.removeAttribute('aria-invalid');const ids=(field.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&id!==field.id+'-error');if(ids.length)field.setAttribute('aria-describedby',ids.join(' '));else field.removeAttribute('aria-describedby');});
             const summary=form.querySelector('[data-form-error]');if(summary){summary.textContent='';summary.classList.remove('is-visible');}
+        }
+        // Recheck the draft without generating rows or changing the saved hierarchy.
+        function subnetParentFeedback(field) {
+            const batch=field.id==='subnet-batch-existing';
+            const read=id=>field.form.elements.namedItem('subnet-batch-'+id).value.trim();
+            if(batch?read('organisation')!=='existing':!field.value)return '';
+            const block=appState.subnets.find(item=>item.id===field.value&&item.kind==='container');
+            const parent=block&&hierarchyParseCidr(block.cidr);
+            if(!parent?.aligned)return 'Select an existing IP Address Block.';
+            if(!batch){
+                const cidr=field.form.elements.namedItem('sub-cidr').value.trim();
+                const child=hierarchyParseCidr(cidr);
+                if(child?.aligned&&strictlyInsideBlock(child,parent))return '';
+                return 'The subnet must be strictly inside Address Block '+block.cidr+'. Choose a containing block or No IP Address Block.';
+            }
+            const first=hierarchyParseCidr(read('start')+'/'+read('prefix'),{minPrefix:23,maxPrefix:30});
+            const count=Number(read('count')),spacing=read('spacing');
+            if(first?.family===4&&first.aligned&&Number.isInteger(count)&&count>=1&&count<=50&&spacing!=='custom'){
+                const end=subnetBatchEnd(first,count,spacing);
+                if(strictlyInsideBlock({...first,end},parent))return '';
+            }
+            return 'Every subnet must be strictly inside Address Block '+block.cidr+'. Check the block and ranges, then select Preview Subnets.';
         }
         function showSubnetFormError(message, fieldId, inferField = true, scope = null) {
             const form=scope||document.querySelector('#modal-content form');if(!form)return;
@@ -4991,18 +5016,42 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             }
             if (field?.closest('#sub-optional-details')) updateSubnetDhcpForm();
             if(field&&form.contains(field)&&!field.disabled){
-                const details=field.closest('details');if(details)details.open=true;
                 const labelText = field.closest('label')?.querySelector(':scope > span');
                 if (labelText && !field.hasAttribute('aria-labelledby') && !field.hasAttribute('aria-label')) {
                     labelText.id ||= field.id+'-label';
                     field.setAttribute('aria-labelledby',labelText.id);
                 }
-                const hint=document.createElement('small');hint.id=field.id+'-error';hint.className='ipam-field-error';hint.setAttribute('role','alert');hint.setAttribute('data-validation-message','');hint.textContent=text;field.after(hint);
-                hint.releaseValidationError=associateValidationError(field,hint);field.focus();
+                const hint=document.createElement('small');hint.id=field.id+'-error';hint.className='ipam-field-error';hint.setAttribute('role','alert');hint.setAttribute('data-validation-message','');hint.textContent=text;
+                showFieldValidationError(field,hint);
+                const related={
+                    'sub-parent':'#sub-parent,#sub-cidr',
+                    'subnet-batch-existing':'#subnet-batch-existing,#subnet-batch-organisation,#subnet-batch-start,'+
+                        '#subnet-batch-prefix,#subnet-batch-count,#subnet-batch-spacing,#subnet-batch-pool',
+                    'sub-network-group':'#sub-network-group'
+                }[field.id];
+                if(related){
+                    const rejected=field.value,release=hint.releaseValidationError;
+                    const changed=event=>{
+                        if(!event.target.matches(related))return;
+                        let feedback='';
+                        if(field.id==='sub-network-group'){
+                            // Only the server can confirm that a replacement group still exists.
+                            if(field.value===rejected)feedback=text;
+                            else if(field.value)feedback='Select Save Subnet to check this Network Group, or choose No Network Group.';
+                        }else feedback=subnetParentFeedback(field);
+                        if(feedback){
+                            if(hint.textContent!==feedback)hint.textContent=feedback;
+                            return;
+                        }
+                        hint.releaseValidationError();hint.remove();
+                    };
+                    hint.releaseValidationError=()=>{form.removeEventListener('change',changed);release();};
+                    form.addEventListener('change',changed);
+                }
             }else if(summary){summary.textContent=text;summary.classList.add('is-visible');summary.setAttribute('tabindex','-1');summary.focus();}
         }
         function formatSubnetValidationMessage(message, records=[]) {
-            const all=[...appState.subnets,...(subnetBatchDraft?.parent?[subnetBatchDraft.parent]:[]),...records];
+            const all=[...records,...appState.subnets,...(subnetBatchDraft?.parent?[subnetBatchDraft.parent]:[])];
             let text=String(message||'The subnet could not be saved. Review the highlighted fields.');
             if(text.startsWith('Child ')&&text.includes('not strictly inside parent')){
                 const child=all.find(r=>text.startsWith('Child '+r.id+' ')),parent=all.find(r=>text.endsWith('parent '+r.id));
@@ -5081,6 +5130,10 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             return {capacity,spacedCapacity,suggestedPrefix,parentPrefix:parent.prefix,
                 fits:validCount&&prefix>parent.prefix&&count<=spacedCapacity};
         }
+        function subnetBatchEnd(first,count,spacing) {
+            const stride=spacing==='tenth'?10:1;
+            return first.start+first.size*((count-1)*stride+1)-1;
+        }
         function updateSubnetCapacityGuidance() {
             const form=document.getElementById('subnet-batch-generator');if(!form)return;
             const read=id=>document.getElementById('subnet-batch-'+id).value.trim();
@@ -5096,8 +5149,8 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             if(Number.isInteger(count)&&count>=1&&count<=50){
                 text+=result.suggestedPrefix!==undefined?' For '+count+' subnets with this spacing, /'+result.suggestedPrefix+' or a longer prefix can fit in principle.':' This count and spacing cannot fit using /23–/30 children; use a broader range or fewer subnets.';
                 if(!result.fits)text+=' The selected /'+prefix+' does not fit this count/spacing as strictly smaller children.';
-                const start=hierarchyParseCidr(read('start')+'/'+prefix),parent=hierarchyParseCidr(cidr),stride=spacing==='tenth'?10:1;
-                if(spacing!=='custom'&&start?.aligned&&(start.start<parent.start||start.start+start.size*((count-1)*stride+1)-1>parent.end))text+=' The actual starting address and spacing extend outside this range; change the start, count or prefix.';
+                const start=hierarchyParseCidr(read('start')+'/'+prefix),parent=hierarchyParseCidr(cidr);
+                if(spacing!=='custom'&&start?.family===4&&start.aligned&&(start.start<parent.start||subnetBatchEnd(start,count,spacing)>parent.end))text+=' The actual starting address and spacing extend outside this range; change the start, count or prefix.';
             }
             hint.textContent=text+' This is capacity, not free space. Preview checks existing networks and allocations. Your selected prefix has not been changed.';
         }
@@ -5132,7 +5185,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             const records=draft.rows.map(row=>({id:row.id,kind:'network',cidr:row.cidr,...(parent?{parentId:parent.id}:{})}));
             const parentRange=parent?hierarchyParseCidr(parent.cidr):null,pool=draft.pool?hierarchyParseCidr(draft.pool):null;
             for(const record of records){const range=hierarchyParseCidr(record.cidr);
-                if(spacing!=='custom'&&parentRange&&(!range||range.start<parentRange.start||range.end>parentRange.end||range.size>=parentRange.size))reject('Subnet '+record.cidr+' must be strictly inside Address Block '+parent.cidr+'. Choose a broader block such as /16 or no block.','parent-cidr');
+                if(spacing!=='custom'&&parentRange&&(!range||!strictlyInsideBlock(range,parentRange)))reject('Subnet '+record.cidr+' must be strictly inside Address Block '+parent.cidr+'. Choose a containing block or change the starting address, size or count.',draft.organisation==='existing'?'existing':'parent-cidr');
                 if(spacing!=='custom'&&pool&&(!range||range.start<pool.start||range.end>pool.end))reject('Generated subnets must stay within the selected quick-fill range.','pool');
             }
             const issues=hierarchyValidate([...appState.subnets,...(draft.organisation==='new'?[parent]:[]),...records]);
@@ -16252,12 +16305,25 @@ void (async () => {
     }
     for(const select of document.querySelectorAll('#main-content select,#modal-content select')){
       if(select.closest('.service-desk-page,.service-desk-dialog') ||
-         select.dataset.caffootSearch || select.multiple || select.disabled ||
-         [...select.options].filter(o=>!o.hidden).length<9)continue;
-      // Keep the approved select's appearance when adding the existing search popup.
+         select.dataset.caffootSearch || select.multiple || select.disabled)continue;
+      if([...select.options].filter(o=>!o.hidden).length<9){
+        // Give the native picker a caption box so long option text cannot paint over its arrow.
+        if(select.options.length===1&&!select.value)continue; // Only the empty placeholder is available.
+        if(window.HTMLSelectedContentElement&&!select.querySelector('button')&&
+           select.matches('#staff-form-department,#sub-parent,#sub-network-group,#subnet-batch-organisation,'+
+             '#subnet-batch-existing,#subnet-batch-group,#ipam-select-network,#rack-location,#dev-location,'+
+             '[data-service-row] [data-field="reference"]')){
+          const button=document.createElement('button');
+          button.type='button';
+          button.append(document.createElement('selectedcontent'));
+          select.prepend(button);
+        }
+        continue;
+      }
+      // Match the native dimensions. The visible trigger owns its theme, focus and error borders.
       const selectStyle=getComputedStyle(select);
       const presentation=Object.fromEntries(['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing',
-        'color','backgroundColor','border','borderRadius','padding','margin','height','minHeight']
+        'color','backgroundColor','borderWidth','borderStyle','borderRadius','padding','margin','height','minHeight']
         .map(property=>[property,selectStyle[property]]));
       select.dataset.caffootSearch='true';
       select.classList.add('caffoot-search-native');
@@ -16288,6 +16354,11 @@ void (async () => {
         select.getAttribute('aria-label')||labels.map(labelText).filter(Boolean).join(' ')||'Select Option';
       if(labelledBy.length)trigger.setAttribute('aria-labelledby',labelledBy.join(' '));
       else trigger.setAttribute('aria-label',name);
+      // A theme redraw can restore a draft with an outstanding field error.
+      if(select.getAttribute('aria-invalid')==='true'){
+        trigger.setAttribute('aria-invalid','true');
+        if(select.hasAttribute('data-validation-invalid'))trigger.setAttribute('data-validation-invalid','');
+      }
       const description=select.getAttribute('aria-describedby');
       caption.id='search-select-value-'+(++searchCaptionSequence);
       trigger.setAttribute('aria-describedby',[caption.id,description].filter(Boolean).join(' '));

@@ -106,7 +106,7 @@ from .staff_directory import (require_directory_access, list_directory,
                                read_staff_member, read_staff_photo, read_department,
                                save_staff_member, save_department, unique_directory_fields,
                                DuplicateDepartmentName, DuplicateStaffLoginUsername, StaleStaffEdit, StaleDepartmentEdit,
-                               list_staff_department_choices)
+                               ArchivedDepartment, DepartmentInUse, list_staff_department_choices)
 
 DB_PATH = Path(os.environ.get("CAFFOOT_DB_PATH", "/data/caffoot.sqlite3"))
 HOST = os.environ.get("CAFFOOT_HOST", "0.0.0.0")
@@ -1400,6 +1400,13 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(409, {'error': str(exc), 'code': 'duplicate_username'})
         except DuplicateDepartmentName as exc:
             self.respond(409, {'error': str(exc), 'code': 'duplicate_department_name'})
+        except ArchivedDepartment:
+            self.respond(409, {'code': 'archived_department',
+                               'error': 'This Department is archived. Choose an available Department or No Department.'})
+        except DepartmentInUse:
+            self.respond(409, {'code': 'department_in_use',
+                               'error': 'This Department has current or historical links and cannot be deleted. '
+                                        'Refresh the current details and review them. Use Archive if it is still active.'})
         except (FileExistsError, sqlite3.IntegrityError):
             self.respond(409, {'error': 'Directory record conflict'})
         except (ValueError, TypeError) as exc:

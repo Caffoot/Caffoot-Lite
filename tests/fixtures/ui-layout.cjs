@@ -841,3 +841,23 @@ async function checkControlAppearance(page, controls, name, nextControl) {
   }
 }
 module.exports.checkControlAppearance=checkControlAppearance;
+
+// A fitting outer box can still let the selected text cover the background arrow.
+async function checkNativeSelectCaption(select,expected) {
+  const result=await select.evaluate(control=>{
+    const style=getComputedStyle(control),box=control.getBoundingClientRect();
+    const caption=control.querySelector('selectedcontent');
+    const bounds=caption?.getBoundingClientRect();
+    const end=box.right-parseFloat(style.borderRightWidth)-parseFloat(style.paddingRight);
+    return {
+      label:control.selectedOptions[0].textContent,
+      arrow:style.backgroundImage!=='none'&&parseFloat(style.paddingRight)>=32,
+      contained:control.scrollWidth<=control.clientWidth+1,
+      clipped:style.appearance!=='base-select'||!!caption&&caption.textContent===control.selectedOptions[0].textContent&&
+        bounds.width>0&&bounds.height>0&&bounds.left>=box.left&&bounds.right<=end+1&&
+        getComputedStyle(caption).overflow==='hidden'&&getComputedStyle(caption).textOverflow==='ellipsis'
+    };
+  });
+  assert.deepEqual(result,{label:expected,arrow:true,contained:true,clipped:true});
+}
+module.exports.checkNativeSelectCaption=checkNativeSelectCaption;

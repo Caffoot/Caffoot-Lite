@@ -68,6 +68,8 @@ Use your own network plan. This example records a fictional **Lab Network** on `
 
 If validation fails, correct each field beside its message. Focus moves to the first invalid visible control; entered values remain. The Network Range message identifies the CIDR problem and clears when the value is valid. Correcting it does not remove an unrelated Gateway IP or other field error. A permission, conflict or save failure appears in the form without a duplicate toast. After a connection failure, check saved inventory before retrying rather than creating another network.
 
+If **Network Group** is no longer available, choose another group or **No Network Group** and select **Save Subnet** again. If the message appears beside **Parent IP Address Block**, [check that the subnet fits inside the block](#fix-a-subnet-containment-error).
+
 ![Add Subnet with network name and CIDR fields.](screenshots/add-a-subnet.png)
 
 *This form shows a separate network. For Lab Network, check that the range is 192.0.2.0/24 before saving.*
@@ -137,7 +139,7 @@ IP Address Blocks are for planning. They do not add to the Dashboard subnet coun
 
 ## Read The Active Subnet And Address Status
 
-In **IP Addresses**, select the Active Subnet. Its summary includes CIDR, VLAN, Purpose, Gateway, IP Address Block, Subnet Mask and Usable Range. Use the **Allocation Status** filter and text labels, not colour alone. Available is neutral, Static Address purple, Reserved amber, DHCP Pool blue and DHCP Reservation teal. These figures describe saved inventory, not live traffic.
+In **IP Addresses**, select **Active Subnet**. If the selected name is shortened, open the list to check the full name and CIDR. In a searchable list, type part of the name or address to narrow the choices. The subnet summary includes CIDR, VLAN, Purpose, Gateway, IP Address Block, Subnet Mask and Usable Range. Use the **Allocation Status** filter and text labels to check each address. Available is neutral, Static Address purple, Reserved amber, DHCP Pool blue and DHCP Reservation teal. These figures describe the saved inventory.
 
 ![IP Addresses view with the subnet and address controls.](screenshots/ipam-addresses.png)
 
@@ -190,6 +192,8 @@ If the save is rejected, read the reason and correct the preview. If Caffoot Lit
 For a small fictional example, generate two consecutive /26 networks starting at `198.51.100.0`: `198.51.100.0/26` and `198.51.100.64/26`. Name them *Training A* and *Training B*, explicitly choose LAN and Gateway Configured, and enter or review the first usable gateways `.1` and `.65`. They may be standalone, or explicitly linked to the broader `198.51.100.0/24` block. This example creates 62 usable addresses per child, not 254.
 
 ### Check Block Membership
+
+If **Preview Subnets** highlights **Existing IP Address Block**, check the range of every proposed subnet. Choose a block that contains them all, or correct the starting address, size, spacing or number of subnets. Select **Preview Subnets** again. No networks are saved at this step.
 
 An Address Block can contain the entire range of an independent subnet without making it a member of that block. The subnet stays independent, with its name, VLAN, allocations and devices unchanged. It remains under **Unassigned Networks**. Any new subnet linked to the block must avoid every existing network. Caffoot Lite rejects equal or partially overlapping ranges, overlaps with unrelated blocks and conflicting ownership. Editing or deleting a block never adds or deletes independent networks. A block with explicitly linked subnets cannot be deleted.
 

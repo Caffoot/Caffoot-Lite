@@ -188,7 +188,8 @@ Permanent deletion is more restricted:
 1. Open the Department editor and look for **Delete Department**. It is offered only when the server reports no current or historical associations.
 2. Confirm that this is an unused record intended for removal.
 3. Choose **Delete Department** and accept the permanent-deletion prompt. Cancel the prompt to retain it.
-4. If deletion is rejected because an association exists or was added meanwhile, archive instead. Do not delete Staff or equipment to force deletion.
+4. If someone links a record to the Department before you confirm, the editor explains why deletion stopped. Select **Refresh Current Details** and check the Department again. **Delete Department** is no longer available.
+5. If the Department is active and you want to stop new memberships, select **Archive** and confirm. Otherwise close the editor. Refreshing the details leaves the Department and its history intact. Do not delete Staff or equipment to force deletion.
 
 Moving all current Staff out of a Department does not necessarily make it deletable: historical memberships and equipment relationships are protected too. A deleted record cannot be restored with Reactivate, which applies only to retained archived records.
 
