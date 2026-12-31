@@ -311,7 +311,7 @@ You need Racks Read. The file reflects the saved data visible to your account. I
 
 ### Prepare A Cable Schedule
 
-Edit the patch panel to record up to two cables per numbered port. Edit a horizontal or vertical PDU to record its outlets and supply. Save a new accessory or a new port before connecting it. You need Racks Edit and, for a Device or wall socket, Devices Edit.
+Edit the patch panel to record up to two cables per numbered port. Select a port on the 24 or 48 port drawing, or choose **Network Connection** and select a port from the list. Choose the other equipment and an available port. **Save** records the cable at both ends and in **Topology**. A second cable on the same panel port completes the path. Edit a horizontal or vertical PDU to record its outlets and supply. Save a new accessory or a new port before connecting it. You need Racks Edit and, for a Device or wall socket, Devices Edit.
 
 In **Power Connection**, choose the **Power Source** and the supplying equipment. Open **Outlet**. If a search box appears, type the number and [choose the matching outlet](Devices.md#choose-from-a-searchable-list). An outlet already in use may not appear. Check the existing cable rather than selecting a different outlet. Leave an unknown number as **Not Recorded**.
 
@@ -319,7 +319,7 @@ In **Power Connection**, choose the **Power Source** and the supplying equipment
 
 *Choose Outlet 12 and check that it appears beside the PDU when the list closes.*
 
-For a wall supply, select **Wall Socket**. The rack’s saved **Location** appears automatically. Choose the socket’s Location if it differs or you see **Select Location**. Select an existing reference, leave an unknown reference blank or choose **Add Socket** and enter a new reference.
+For a wall supply, select **Wall Socket**. The rack’s saved **Location** appears automatically. Choose the socket’s Location if it differs or you see **Select Location**. Select an existing reference, leave an unknown reference blank or type a new one. **Save** adds any new socket and the cable together.
 
 Choose **Save** in **Power Connection** or **Network Connection** to record the cable and any new socket together. Choose **Cancel** to leave both unchanged. **Save Changes** is for separate edits to the accessory. Discarding those edits keeps the saved connection.
 

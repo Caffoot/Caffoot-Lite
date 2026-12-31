@@ -199,6 +199,54 @@ class ConnectedEquipmentTests(unittest.TestCase):
         change_inventory_record(self.db, self.actor, 'rackAccessories', 'panel', dict(panel, portCount=48))
         self.assertEqual(self.view()['links'], links)
 
+    def test_ordinary_hardware_ports(self):
+        from backend.connection_points import ordinary_ports
+        from backend.device_types import PROFILES
+        for kind in [*PROFILES, 'Server - Physical', 'Desktop', 'NAS', 'IP Camera', 'IP Phone',
+                     'Wireless LAN Controller', 'Laptop', 'Tablet', 'Access Point', 'Printer', 'Scanner',
+                     'UPS', 'PDU', 'Unknown']:
+            if kind == '__caffoot_builtin_poe_injector__':
+                continue
+            with self.subTest(kind=kind):
+                device = dict(type=kind, typeDetails=dict(networkConnection='Ethernet'))
+                self.assertEqual(ordinary_ports(device, {}), 1)
+                self.assertEqual(ordinary_ports(dict(device, isVirtual=True), {}), 0)
+                device['typeDetails']['networkConnection'] = 'Wi-Fi'
+                self.assertEqual(ordinary_ports(device, {}), 0)
+        for kind in ['Server - Physical', 'Desktop', 'NAS', 'Wireless LAN Controller', 'Access Point']:
+            self.assertEqual(ordinary_ports(dict(type=kind), {}), 1)
+        for kind in ['Printer', 'Scanner', 'Laptop', 'Tablet', 'Unknown', 'UPS', 'PDU']:
+            self.assertEqual(ordinary_ports(dict(type=kind), {}), 0)
+        group = dict(portType='rj45', count=6)
+        active = dict(portGroups=[group, dict(portType='USB', count=5)])
+        self.assertEqual(ordinary_ports(dict(type='Access Point'), active), 6)
+        self.assertEqual(ordinary_ports(dict(type='Access Point', typeDetails=dict(portCount=8)), active), 8)
+        storage = dict(type='__caffoot_builtin_drive_array__', typeDetails=dict(controllerCount=2,
+                       storagePortGroups={'iSCSI':[dict(count=3, countAppliesTo='Each Controller')]}))
+        self.assertEqual(ordinary_ports(storage, {}), 6)
+        for key, kind, details in [('server','Server - Physical',dict(networkConnection='Ethernet')),
+                                   ('ap','Access Point',dict(portCount=2)),
+                                   ('printer','Printer',dict(networkConnection='Ethernet')),
+                                   ('scanner','Scanner',dict(networkConnection='Wi-Fi'))]:
+            create_device(self.db, self.actor, dict(id=key, name=key.upper(), type=kind,
+                          typeDetails=details, location='Office', primaryIp='', status='Active'))
+        counts = self.view()['ordinaryPorts']
+        self.assertEqual(counts, {'server':1, 'ap':2, 'printer':1})
+        self.assertNotIn('ordinaryPorts', self.view(Devices=False))
+        self.save('server', links=[dict(kind='network', source=port('server',1), target=port('ap',2))])
+        self.save('printer', links=[dict(kind='network', source=dict(device='printer', kind='network', label='Port 1'),
+                                         target=port('a',1))])
+        before = self.view()['links']
+        self.assertIn(port('server',1), [item['source'] for item in before])
+        for peer in [port('server',1), port('server',2), port('ap',3), port('printer',1), port('scanner',1),
+                     dict(device='scanner',kind='network',label='LAN'),
+                     dict(device='server',kind='network',label='Port 1')]:
+            with self.subTest(peer=peer), self.assertRaises(ValueError):
+                self.save('b', links=[dict(kind='network',source=port('b',1),target=peer)])
+        with self.assertRaises(ValueError):
+            self.save('ap', fields={'typeDetails':dict(portCount=1)})
+        self.assertEqual(self.view()['links'], before)
+
     def test_patch_and_occupancy(self):
         rack = dict(id='r', name='Office', heightU=12, location='Office')
         panel = dict(id='panel', type='patch', rackId='r', face='front', portCount=12, startU=2, heightU=1)

@@ -1429,7 +1429,7 @@ async function checkConnectedInstallation({page,context,address}) {
   await page.keyboard.press('Escape');
   await page.locator('#modal-container').waitFor({state:'hidden'});
 
-  // The label can wrap. Keep Add Socket level with the input and the feedback below both.
+  // Save resolves the socket. Keep feedback below the field even when its label wraps.
   await page.evaluate(()=>openDeviceModal('visual-device-3'));
   await page.locator('#device-form-tab-networking').click();
   const dialog=page.locator('.device-port-prompt[open]');
@@ -1439,31 +1439,35 @@ async function checkConnectedInstallation({page,context,address}) {
     if(action==='power:0')await page.locator('#device-form-tab-hardware').click();
     const trigger=page.locator('[data-connect="'+action+'"]');
     await trigger.click();
-    if(action==='network')await dialog.locator('[data-local] [data-input="label"]').fill('LAN');
+    if(action==='network'){
+      await dialog.locator('[data-local] [data-input="interface"]').selectOption('custom');
+      await dialog.locator('[data-local] [data-input="label"]').fill('LAN');
+    }
     await dialog.locator('[data-input="mode"]').selectOption('wall');
     await dialog.locator('[data-input="location"]').selectOption('Office');
     await field.focus();
-    await page.keyboard.press('Tab');
-    assert.ok(await add.evaluate(el=>el===document.activeElement));
-    await add.press('Enter');
+    assert.equal(await add.count(),0);
     assert.ok(await field.evaluate(el=>el===document.activeElement));
     const guidance=dialog.locator('[data-socket-state]');
     assert.ok(await guidance.isVisible());
-    assert.equal(await guidance.innerText(),'Enter a new socket reference. Saving the connection adds it to this location.',action);
+    assert.equal(await guidance.innerText(),'Choose an existing reference or type a new one.',action);
     for(const width of [viewport.width,320]){
       await page.setViewportSize({width,height:viewport.height});
-      if(width===320)await dialog.locator('[data-prompt-edit="apply"]').click();
-      const input=await field.boundingBox(),button=await add.boundingBox();
-      const below=button.y>=input.y+input.height;
-      if(width===viewport.width)assert.ok(!below);
-      if(!below)assert.ok(Math.abs(button.y+button.height-input.y-input.height)<1,action);
+      const input=await field.boundingBox();
+      assert.ok((await guidance.boundingBox()).y>=input.y+input.height);
       assert.ok(await dialog.locator('.device-port-body').evaluate(el=>el.scrollWidth<=el.clientWidth));
-      if(width===320){
+      if(width===320&&action==='network'){
+        await dialog.locator('[data-prompt-edit="apply"]').click();
         const message=dialog.locator('[role="alert"]');
-        assert.match(await message.innerText(),/Choose a saved socket/);
-        assert.ok((await message.boundingBox()).y>=button.y+button.height);
+        assert.match(await message.innerText(),/Choose or enter a socket reference/);
+        const current=await field.boundingBox();
+        assert.ok((await message.boundingBox()).y>=current.y+current.height);
       }
     }
+    await field.fill('Cancelled reference');
+    assert.equal(await guidance.innerText(),'Save adds this socket to the selected Location.');
+    await field.press('Tab');
+    assert.ok(await dialog.evaluate(el=>el.contains(document.activeElement)));
     await page.setViewportSize(viewport);
     await page.keyboard.press('Escape');
     await dialog.waitFor({state:'hidden'});
@@ -1592,7 +1596,7 @@ async function checkPortDrafts({page,context,address},capture=async()=>{}){
   await socket(3).click();
   await field('mode').selectOption('wall');
   await field('location').selectOption('Office');
-  await dialog.locator('[data-connect="inline"]').click();
+  assert.equal(await dialog.locator('[data-connect="inline"]').count(),0);
   await field('socket').fill('Office-03');
   await dialog.locator('[data-choice="portType"]').filter({hasText:'RJ45'}).click();
   await dialog.locator('[data-choice="maxSpeed"]').filter({hasText:'1 Gb/s'}).click();
@@ -1694,7 +1698,7 @@ async function checkPortDrafts({page,context,address},capture=async()=>{}){
   await dialog.locator('[data-vlan="zone2"]').check();
   await field('mode').selectOption('wall');
   await field('location').selectOption('Office');
-  await dialog.locator('[data-connect="inline"]').click();
+  assert.equal(await dialog.locator('[data-connect="inline"]').count(),0);
   await field('socket').fill('Office-07');
   await capture(page,'combined-settings');
   await dialog.getByRole('button',{name:'Save',exact:true}).press('Enter');
@@ -1743,7 +1747,7 @@ async function checkConnectionPrompts({page,context,address}) {
     await field('mode').selectOption('wall');
     await field('location').selectOption('Office');
     if(reference){
-      await action('inline').click();
+      assert.equal(await action('inline').count(),0);
       await field('socket').fill(reference);
     }
   };
@@ -1831,6 +1835,7 @@ async function checkConnectionPrompts({page,context,address}) {
   await edit('studio');
   await action('network').press('Enter');
   const label=dialog.locator('[data-local] [data-input="label"]');
+  await dialog.locator('[data-local] [data-input="interface"]').selectOption('custom');
   await label.fill('LAN A');
   await peer('Office Switch');
   await field('number').selectOption('7');

@@ -3,13 +3,17 @@ import json
 from uuid import uuid4
 
 from .inventory import read_shared_location_names
-from .device_types import POWER_INPUT_TYPES
-from .port_inventory import quantities, quantity, endpoint, display_number, effective_port, original_model, size
+from .device_types import HARDWARE_POLICY, POWER_INPUT_TYPES
+from .port_inventory import MAX_NUMBER, quantities, quantity, endpoint, display_number, effective_port, original_model, size
 
 NETWORK = {'Switch', 'Layer 3 Switch', 'Router', 'Firewall'}
 INFRASTRUCTURE = NETWORK | {'Server - Physical', 'NAS', 'Access Point', 'Wireless LAN Controller'}
 INJECTOR = '__caffoot_builtin_poe_injector__'
 NVR = '__caffoot_builtin_nvr__'
+BUILT_IN_NETWORK = {'Server - Physical', 'Desktop', 'NAS', 'Access Point', 'Wireless LAN Controller',
+                    'IP Phone', '__caffoot_builtin_ip_intercom__', '__caffoot_builtin_wireless_bridge__',
+                    '__caffoot_builtin_media_converter__', '__caffoot_builtin_voip_gateway__',
+                    '__caffoot_builtin_print_server__', '__caffoot_builtin_access_control_controller__', NVR}
 POWER = POWER_INPUT_TYPES
 DEPENDENCIES = INFRASTRUCTURE | {'Server - Virtual', 'Virtual Machine'}
 RACK_SUPPLIES = {'pdu_vertical', 'pdu_horizontal'}
@@ -66,6 +70,31 @@ def wall_point(connection, name, kind, reference, *, create=False):
     return key
 
 
+def ordinary_ports(record, active):
+    """Count physical ports separately from IP addresses and virtual adapters."""
+    model = record.get('type')
+    if record.get('isVirtual') or model in NETWORK | {INJECTOR, 'Server - Virtual', 'Virtual Machine'}:
+        return 0
+    details = record.get('typeDetails') or {}
+    total = quantity(details.get('portCount'))
+    if total:
+        return total
+    groups = active.get('portGroups') or []
+    total = sum(quantity(row.get('count')) for row in groups
+                if str(row.get('portType', '')).strip().lower() in HARDWARE_POLICY['ethernetLabels'])
+    for row in (details.get('storagePortGroups') or {}).get('iSCSI', []):
+        controllers = quantity(details.get('controllerCount')) if row.get('countAppliesTo') == 'Each Controller' else 1
+        total += quantity(row.get('count')) * controllers
+    if total:
+        return total if total <= MAX_NUMBER else 0
+    method = details.get('networkConnection')
+    if not method and model in BUILT_IN_NETWORK:
+        return 1
+    if method in ('Ethernet', 'Fibre') or details.get('powerInput') in ('PoE', 'PoE+', 'PoE++', 'Passive PoE'):
+        return 1
+    return 0
+
+
 def connector(record, active, accessory, kind, number, interface, label):
     """Translate the displayed number once. A bound interface is never a second port."""
     model = record['type']
@@ -82,13 +111,21 @@ def connector(record, active, accessory, kind, number, interface, label):
         if accessory and model != 'patch':
             raise ValueError(REVIEW)
         if not count and not accessory and model not in NETWORK | {INJECTOR}:
+            if number is not None:
+                if interface or label or type(number) is not int or not 1 <= number <= ordinary_ports(record, active):
+                    raise ValueError('Choose a recorded connector number.')
+                name = 'Port ' + str(number)
+                if any((item.get('name') or '').casefold() == name.casefold()
+                       for item in active.get('networkInterfaces', [])):
+                    raise ValueError('Select the saved interface.')
+                return str(number), ''
             if interface:
                 if not any(item.get('id') == interface and 'adapterNumber' not in item and item.get('name')
                            for item in active.get('networkInterfaces', [])):
                     raise ValueError(REVIEW)
                 return 'interface:' + text(interface), ''
             name = text(label)
-            if any(item.get('name','').casefold() == name.casefold() for item in active.get('networkInterfaces', [])):
+            if any((item.get('name') or '').casefold() == name.casefold() for item in active.get('networkInterfaces', [])):
                 raise ValueError('Select the saved interface.')
             return 'label:' + name.casefold(), name
     elif kind == 'poeOut':
@@ -169,6 +206,22 @@ def resolve_point(connection, spec):
     else:
         slot, label = connector(record, active, accessory, kind, spec.get('number'),
                                 spec.get('interface'), spec.get('label'))
+    if device and kind == 'network' and record['type'] not in NETWORK | {INJECTOR}:
+        if label and not ordinary_ports(record, active) and not active.get('networkInterfaces'):
+            details = record.get('typeDetails') or {}
+            if (details.get('networkConnection') in ('Wi-Fi', 'Cellular') or
+                    details.get('printerConnectionMethod') or details.get('scannerConnectionMethod')):
+                raise ValueError(REVIEW)
+        # A pre-existing manual Port N and a generated Port N refer to one socket.
+        if slot.isdigit():
+            alias = 'label:port ' + slot
+        elif slot.startswith('label:port ') and slot.removeprefix('label:port ').isdigit():
+            alias = slot.removeprefix('label:port ')
+        else:
+            alias = None
+        if alias and connection.execute("SELECT 1 FROM connection_points WHERE device=? AND kind=? AND slot=?",
+                                        (device, kind, alias)).fetchone():
+            raise ValueError('Choose an available connector.')
     row = connection.execute("""SELECT id FROM connection_points WHERE device IS ? AND accessory IS ?
                                 AND kind=? AND slot=?""", (device, accessory, kind, slot)).fetchone()
     if row:
@@ -194,7 +247,7 @@ def point_details(row, active):
     elif slot != 'unknown':
         space = 'powerOutput' if kind == 'poeOut' else kind
         inventory = active.get('portInventory')
-        spec['number'] = display_number(inventory[space], int(slot)) if inventory else int(slot)
+        spec['number'] = display_number(inventory[space], int(slot)) if inventory and size(inventory[space]) else int(slot)
     return spec
 
 
@@ -229,7 +282,7 @@ def check_equipment(connection, previous, record, *, accessory=False, original=N
                 raise ValueError('Disconnect the unnumbered feed before assigning numbered inputs.')
             continue
         slot, _ = connector(record, active, accessory, row[4], spec.get('number'), spec.get('interface'), row[6])
-        if original and row[4] == 'network' and slot.isdigit() and active.get('portInventory'):
+        if original and row[4] == 'network' and slot.isdigit() and quantities(record)['network'] and active.get('portInventory'):
             before = effective_port(original, int(slot)).get('portType')
             after = effective_port(active['portInventory'], int(slot)).get('portType')
             if before and before != after:

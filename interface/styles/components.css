@@ -1089,6 +1089,9 @@ html.dark .equipment-face.compact {background:#ccd7e2}
 .equipment-preview:has(.compact:not([data-key="unassigned-connectors"]))::after {content:"";position:absolute;left:139px;right:25px;margin-top:-35px;height:1px;background:var(--line)}
 .equipment-face[role=group] {pointer-events:auto;user-select:none}
 .equipment-face[role=group] svg {filter:none}
+.connection-card .patch-ports {justify-content:flex-start;overflow-x:auto;max-width:100%;margin-block:10px}
+.patch-ports [aria-disabled=true] rect {fill:#626970}
+.patch-ports [data-endpoint]:is(:hover,:focus-visible) rect {stroke:#fff;stroke-width:3}
 .equipment-face [data-endpoint] {cursor:pointer;outline:0}
 .equipment-face [data-endpoint] text {font-weight:700}
 .equipment-face .hit {fill:transparent;pointer-events:all}

@@ -186,10 +186,12 @@ Save new equipment and any new connectors before adding a connection. Reopen the
 You need Devices Edit for a Device or wall socket. You also need Racks Edit for a rack accessory. You can start at either end without an IP address or Port Group.
 
 1. Open **Details → Edit Device → Networking**. In **Connections**, select **Network Connection**.
-2. Choose the local port. For equipment without numbered ports, select a saved interface or enter the reference printed beside the socket. You can also click a numbered port on **Hardware** to open the port editor for that port.
+2. Choose the local **Port**. Recorded counts give numbered choices. Equipment with built-in Ethernet or a saved Ethernet method offers **Port 1** when there is no count. You can also choose a saved interface or use **Record A Port** for a custom reference. You can also click a numbered port on **Hardware** to open the port editor for that port.
 3. Set **Connect To** to **Equipment**. Under **Equipment**, select the other Device or patch panel, then choose its port. For a wall connection, choose **Wall Socket**, check the saved **Location** and choose the **Socket Reference**. Choose another Location if the socket is elsewhere.
 4. Tick **Provides PoE Power** only if the cable carries power. Check which end supplies it. If you correct the local port, check the other end again. The form keeps compatible choices. If the new connector cannot supply power, check the power source before saving.
-5. Choose **Save** in **Network Connection**. Check the cable at both ends.
+5. Choose **Save** in the connection or port editor. Check the cable at both ends. Other Device edits stay on the form. Cancelling those edits leaves the cable in place.
+
+For example, click **Port 5** on Switch 1 in **Hardware**. Choose the patch panel and **Port 12**, then **Save**. On the Server, open **Networking → Network Connection**, choose **Port 1**, the same panel and **Port 12**, then **Save**. **Topology** shows both cables through Port 12. That port is now full. An ordinary port holds one cable.
 
 <a id="choose-from-a-searchable-list"></a>
 
@@ -217,11 +219,11 @@ To correct one cable, choose **Disconnect** for that cable. Check the confirmati
 
 #### If The Socket Is Missing
 
-In **Network Connection** or **Power Connection**, choose **Add Socket** and enter the new **Socket Reference**. Choose **Save** to record the connection and add the socket to the selected location. **Cancel** leaves both unchanged. You can also prepare one reference or a numbered range under **Locations → Manage Sockets**.
+In **Network Connection** or **Power Connection**, choose the **Location** and select or type the **Socket Reference**. **Save** uses the available socket or creates it and records the cable together. An occupied socket cannot be reused. A network cable needs a reference. **Cancel** leaves both unchanged. You can also prepare one reference or a numbered range under **Locations → Manage Sockets**.
 
 ![Earlier Network Connection layout with Add Socket beside the new Desk-02 reference in the Office](screenshots/connected-add-socket.png)
 
-*This earlier layout shows Office Switch port 2 connected to Desk-02. **Connection Type** is now **Connect To**. Check the location and socket reference, then choose **Save** in **Network Connection**. You no longer need to save the Device separately.*
+*This earlier layout shows Office Switch port 2 connected to Desk-02. The current form uses **Connect To** and has no separate **Add Socket** button. Check the location and socket reference, then choose **Save** in **Network Connection**. You no longer need to save the Device separately.*
 
 #### Follow A Cable Through A Patch Panel Or Injector
 
@@ -255,7 +257,7 @@ If the socket is missing, check the exact model, port count and any existing map
    - For more than 32 inputs, enter the number in **Power Input** first, then select **Power Connection**.
    - Use a whole number from 1 to the number of inputs recorded in Hardware. If that input is already connected, check the existing cable before choosing another input.
 3. Under **Power Source**, choose the UPS, PDU or wall socket. For a UPS or PDU, choose the actual outlet or leave **Not Recorded** if you do not know it. If it is occupied, check the saved connection first.
-4. For **Wall Socket**, check the Device’s saved **Location**. Choose a different one if needed. If you see **Select Location**, choose where the socket is. Your choice stays in place if you switch sources and return to **Wall Socket**. Choose an existing reference or use **Add Socket** to enter a new one. If you cannot identify the socket, leave **Socket Reference (Optional)** blank without selecting **Add Socket**.
+4. For **Wall Socket**, check the Device’s saved **Location**. Choose a different one if needed. If you see **Select Location**, choose where the socket is. Your choice stays in place if you switch sources and return to **Wall Socket**. Choose an existing reference or type a new one. If you cannot identify the socket, leave **Socket Reference (Optional)** blank.
 5. Choose **Save**. Check the supply beside the input. Record a second supply against its own input. Trace each cable back to its source. Use **Network Racks** to edit a rack PDU.
 
 To remove a feed, find its **Power Connections** entry on **Hardware**. Choose **Disconnect**, check the confirmation and save the Device.
@@ -502,7 +504,7 @@ With **Devices Edit**, open **Hardware → Physical Ports & PoE** on a physical 
 2. If using numbers, enter a list or range such as **1, 3–5**. Choose **Select Ports**. If **Port Numbers** is highlighted, check each number against the total and put ranges in ascending order.
 3. Check the selection beside **Edit Selected Ports**.
 4. Choose **Edit Selected Ports** if the port editor is closed. Check the numbers and group. A tick identifies a selected type or speed. Moving the pointer over an option leaves the value alone. To enter another value, use **Custom Type** or **Custom Speed**.
-5. For one available socket on a saved Device, use **Connect Port → Connect To**. Leave **No New Connection** selected for a specification change alone. For an uplink choose **Equipment**, the destination switch and its free port. If there is a saved cable, review its endpoints first.
+5. For one available socket on a saved Device, use **Connect Port → Connect To**. Leave the equipment blank for a specification change alone. For an uplink choose the destination switch and its free port. If there is a saved cable, review its endpoints first.
 6. To [set VLAN membership](IPAM.md#choose-the-ports), choose one **Untagged VLAN (Native)** and open **Tagged VLANs** to tick any additional VLANs. If the ports have different tags, leave **Keep Existing VLANs** ticked to keep each port’s own assignments.
 7. Choose **Save**. The connector type, speed, VLAN settings and any new cable or socket are saved together. A rejected change leaves the whole selection unchanged. Correct the problem and try again.
 

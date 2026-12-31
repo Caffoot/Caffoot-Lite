@@ -198,6 +198,7 @@ async function prepareConnectionChoices({context,address}) {
     side:'left',startU:1,heightU:4,portCount:null,pduOutletCount:12};
   await send('/api/inventory/record/save',{collection:'rackAccessories',id:record.id,record});
   await send('/api/inventory/sockets',{kind:'wallPower',location:'Bay 2',references:['Bench A']});
+  await send('/api/inventory/sockets',{kind:'wallNetwork',location:'Bay 2',references:['Existing Network']});
   for(const [id,startU,name] of [['backup',6,'Backup Rail'],['wall',11,'Wall Rail']]){
     await send('/api/inventory/record/save',{collection:'rackAccessories',id,record:{...record,id,startU,name}});
   }
@@ -327,7 +328,7 @@ async function checkConnectionChoices({page},capture=async()=>{}) {
   await field('socket').fill('Bench A');
   await apply.click();
   assert.equal(await field('socket').getAttribute('aria-invalid'),'true');
-  await connect('inline').click();
+  assert.equal(await connect('inline').count(),0);
   await field('socket').fill('Bench B');
   await capture(page,'inline');
   const second=await commit();
@@ -340,14 +341,29 @@ async function checkConnectionChoices({page},capture=async()=>{}) {
   await field('mode').press('w');
   assert.equal(await field('location').inputValue(),'Office');
   await choose('location','Bay 2',false);
-  await connect('inline').click();
+  assert.equal(await connect('inline').count(),0);
   await field('socket').fill('Network C');
+  await capture(page,'new-network');
   const network=await commit();
   assert.ok(network.connections.links.some(l=>l.source.device==='office'&&l.target.label==='Network C'));
+  await connect('network').click();
+  await choose('number','Port 12',true);
+  await wall();
+  await apply.click();
+  assert.equal(await field('socket').getAttribute('aria-invalid'),'true');
+  await field('socket').fill(' network c ');
+  await apply.click();
+  assert.equal(await field('socket').getAttribute('aria-invalid'),'true');
+  assert.deepEqual((await state(page)).connections,network.connections);
+  await field('socket').fill(' existing network ');
+  assert.equal(await dialog.locator('[data-socket-state]').innerText(),'Available');
+  const reused=await commit();
+  assert.equal(reused.connections.sockets.length,network.connections.sockets.length);
+  assert.ok(reused.connections.links.some(l=>l.source.number===12&&l.target.label==='Existing Network'));
   await page.locator('button[form="device-editor-form"][type="submit"]').click();
   await page.locator('#modal-container').waitFor({state:'hidden'});
   const result=await reload();
-  assert.equal(result.links.length,saved.links.length+3);
+  assert.equal(result.links.length,saved.links.length+4);
   assert.ok(result.links.some(l=>l.source.device==='office'&&l.source.number===11&&l.target.label==='Network C'));
   for(const [number,label] of [[1,'Bench A'],[2,'Bench B']]){
     assert.ok(result.links.some(l=>l.target.device==='office'&&l.target.number===number&&
@@ -391,11 +407,18 @@ async function checkConnectionChoices({page},capture=async()=>{}) {
   assert.equal(await field('location').inputValue(),'Server Room');
   await capture(page,'rack-default');
   await pointer('location','Bay 2');
-  await connect('inline').click();
+  assert.equal(await connect('inline').count(),0);
   await field('socket').fill('Shelf A');
   await capture(page,'wall-rail');
   const outlet=(await commit()).connections.links.find(l=>l.target.accessory==='wall');
   assert.equal(outlet.source.label,'Shelf A');
+  await closeEditor(page);
+  await page.evaluate(()=>{switchTab('devices');openDeviceModal('visual-device-5');});
+  await page.locator('#device-form-tab-hardware').click();
+  await connect('power:0').click();
+  await field('mode').selectOption('wall');
+  assert.equal(await trigger('location').innerText(),'Select Location');
+  await cancel.click();
   await closeEditor(page);
   await page.evaluate(()=>{switchTab('devices');openDeviceModal('desk');});
   await page.locator('#dev-name').fill('Unrelated edit');
@@ -436,6 +459,147 @@ async function checkConnectionChoices({page},capture=async()=>{}) {
   console.log('Interactive outlet, wall, occupancy and saved connection checks passed.');
 }
 
+async function preparePatchPath({context,address}){
+  for(const [id,name,type,typeDetails] of [
+    ['path-switch','Switch 1','Switch',{portCount:24}],
+    ['path-server','Server','Server - Physical',{}],
+    ['path-printer','Printer','Printer',{networkConnection:'Ethernet'}],
+    ['path-scanner','Scanner','Scanner',{networkConnection:'Wi-Fi'}],
+    ['path-ap','Test AP','Access Point',{portCount:2}],
+    ['path-router','Test Router','Router',{portCount:12}],
+    ['path-nas','Test NAS','NAS',{networkConnection:'Ethernet'}],
+    ['path-pc','Workstation','Desktop',{networkConnection:'Ethernet'}],
+    ['path-firewall','Firewall','Firewall',{portCount:4}],
+    ['path-layer','Layer 3','Layer 3 Switch',{portCount:24}],
+    ['path-usb','Corded','Printer',{printerConnectionMethod:'USB'}]
+  ])await post(context,address,'/api/devices/create',{record:{id,name,type,typeDetails,location:'Office',
+    status:'Active',primaryIp:'',mountType:'Unknown'}});
+  const record={id:'path-panel',rackId:'rack-1',type:'patch',name:'Patch Panel',face:'front',startU:1,heightU:1,portCount:24};
+  await post(context,address,'/api/inventory/record/save',{collection:'rackAccessories',id:record.id,record});
+}
+
+async function checkPatchPath({page,context,address},capture=async()=>{}){
+  const dialog=page.locator('dialog[open]');
+  const field=(key,scope=dialog)=>scope.locator('[data-input="'+key+'"]');
+  const local=dialog.locator('[data-local]'),remote=dialog.locator('[data-peer-fields]');
+  const connect=page.locator('[data-connect="network"]');
+  const card=page.locator('.connection-card').filter({has:connect});
+  const open=async(id,tab='networking')=>{
+    await page.evaluate(id=>{switchTab('devices');openDeviceModal(id);},id);
+    await page.locator('#device-form-tab-'+tab).click();
+  };
+  const patch=async()=>{
+    await openRack(page,'rack-1','front');
+    await page.evaluate(()=>openRackAccessoryEditor('rack-1',1,'path-panel'));
+    await card.waitFor();
+  };
+  const search=async(key,match,scope=dialog)=>{
+    const target=field(key,scope);
+    const text=await target.locator('option').filter({hasText:match}).innerText();
+    await scope.locator('[data-input="'+key+'"] + .caffoot-select-host .caffoot-search-trigger').click();
+    const picker=dialog.locator('.caffoot-search-popup:visible');
+    await picker.getByRole('searchbox').fill(text.split(' · ')[0]);
+    await picker.getByRole('option',{name:text,exact:true}).click();
+    assert.equal(await target.locator('option:checked').innerText(),text);
+  };
+  const save=async count=>{
+    await dialog.getByRole('button',{name:'Save',exact:true}).click();
+    await dialog.waitFor({state:'hidden'});
+    const saved=await state(page);
+    assert.equal(saved.connections.links.length,count);
+    return saved;
+  };
+  const reload=async()=>{
+    await page.reload();
+    await page.locator('#app[aria-busy="false"]').waitFor();
+  };
+  await page.setViewportSize({width:1440,height:950});
+  await open('path-switch','hardware');
+  await page.locator('.equipment-face [data-endpoint="5"]').click();
+  assert.equal(await field('mode').inputValue(),'equipment');
+  await search('peer',/^Patch Panel/);
+  await search('number',/^Port 12$/,remote);
+  await capture(page,'switch-5');
+  const first=await save(1);
+  assert.equal(first.connections.links[0].source.number,5);
+  assert.equal(first.connections.links[0].target.number,12);
+  await closeEditor(page);
+  await reload();
+  await open('path-server','general');
+  await page.locator('#dev-name').fill('Unrelated edit');
+  await page.locator('#device-form-tab-networking').click();
+  await connect.click();
+  assert.equal(await field('label',local).isVisible(),false);
+  await field('interface',local).selectOption({label:'Port 1'});
+  assert.doesNotMatch(await field('peer').innerText(),/Scanner|Corded|App-VM/);
+  await search('peer',/^Patch Panel/);
+  await search('number',/^Port 12$/,remote);
+  await capture(page,'server-1');
+  const second=await save(2);
+  assert.equal(second.devices.find(d=>d.id==='path-server').name,'Server');
+  assert.equal(await page.locator('#dev-name').inputValue(),'Unrelated edit');
+  assert.match(await card.innerText(),/Port 1 ↔ Patch Panel · Port 12/);
+  await page.evaluate(()=>closeModal(true,null,true));
+  await reload();
+  const snapshot=await state(page);
+  assert.deepEqual(snapshot.connections.links,second.connections.links);
+  assert.equal(snapshot.devices.find(d=>d.id==='path-server').name,'Server');
+  for(const [id,n] of [['path-switch',5],['path-server',1]]){
+    await open(id);
+    assert.ok((await card.innerText()).includes('Port '+n+' ↔ Patch Panel · Port 12'));
+    await capture(page,id);
+    await connect.click();
+    assert.equal(await local.locator('option').filter({hasText:new RegExp('^Port '+n+'$')}).count(),0);
+    await dialog.getByRole('button',{name:'Cancel'}).click();
+    await closeEditor(page);
+  }
+  await patch();
+  assert.match(await card.innerText(),/Port 12 ↔ Server · Port 1/);
+  assert.match(await card.innerText(),/Port 12 ↔ Switch 1 · Port 5/);
+  assert.equal(await card.locator('[data-art-port="12"]').getAttribute('aria-disabled'),'true');
+  await capture(page,'panel-12');
+  await card.locator('[data-endpoint="14"]').press('Enter');
+  assert.equal(await field('number',local).inputValue(),'14');
+  await search('peer',/^Printer ·/);
+  await field('interface',remote).selectOption({label:'Port 1'});
+  await capture(page,'panel-reverse');
+  await save(3);
+  await closeEditor(page);
+  await reload();
+  await open('path-printer');
+  assert.match(await card.innerText(),/Port 1 ↔ Patch Panel · Port 14/);
+  await closeEditor(page);
+  for(const id of ['path-scanner','path-usb','visual-device-1']){
+    await open(id);
+    assert.equal(await connect.count(),0);
+    await closeEditor(page);
+  }
+  await open('path-ap');
+  await connect.click();
+  await field('interface',local).selectOption({label:'Port 2'});
+  await search('peer',/^Patch Panel/);
+  assert.equal(await field('number',remote).locator('option[value="12"]').count(),0);
+  await dialog.getByRole('button',{name:'Cancel'}).click();
+  await closeEditor(page);
+  const current=await state(page);
+  const panel=current.rackAccessories.find(a=>a.id==='path-panel');
+  const link={kind:'network',source:{accessory:panel.id,kind:'network',number:12},
+    target:{device:'path-ap',kind:'network',number:2}};
+  const denial=await post(context,address,'/api/inventory/connections/save',{accessoryId:panel.id,expectedRecord:panel,
+    connections:{links:[link],revisions:{'path-ap':current.deviceRevisions['path-ap']}}},false);
+  assert.match(JSON.stringify(denial),/available connector/);
+  assert.deepEqual((await state(page)).connections,current.connections);
+  await page.evaluate(()=>switchTab('topology'));
+  const canvas=page.locator('.topology-canvas');
+  await canvas.waitFor();
+  const graph=await page.evaluate(()=>topology.project({view:'Network',detail:true}).edges.filter(e=>e.kind==='network').map(e=>e.item));
+  assert.deepEqual(graph.filter(l=>l.target.accessory===panel.id&&l.target.number===12)
+    .map(l=>[l.source.device,l.source.number]).sort(),[['path-server',1],['path-switch',5]]);
+  for(const label of ['Port 5 ↔ Port 12','Port 1 ↔ Port 12','Switch 1','Patch Panel','Server'])assert.ok((await canvas.innerText()).includes(label),label);
+  await capture(page,'topology');
+  console.log('Switch, Server, patch, reverse, third-cable refusal, reopening and Topology passed.');
+}
+
 async function checkAccessoryReview(session) {
   await checkSavedAccessories(session);
   await checkRestrictedAvailability(session);
@@ -444,6 +608,7 @@ async function checkAccessoryReview(session) {
 // Share the existing placement checks across the two timed Rack files.
 run(checkAccessoryReview, {profile:'placement', prepare:prepareAccessoryReview})
   .then(() => run(checkConnectionChoices, {prepare:prepareConnectionChoices}))
+  .then(() => run(checkPatchPath, {prepare:preparePatchPath}))
   .then(() => run(checkRackStartSelection, {profile: 'placement'}))
   .then(() => run(checkRackPendingSave, {profile: 'placement'}))
   .then(async()=>{for(const mode of ['success','precommit','failure','unknown'])await run(session=>checkShelfRemovalCompletion(session,mode),{profile:'placement'});})
