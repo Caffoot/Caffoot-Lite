@@ -309,6 +309,78 @@ with sqlite3.connect(sys.argv[1]) as db:
   }
   console.log('Network Group field focus, draft retry and Inventory Safety Check regressions passed.');
 }
-if(require.main===module)run(checkGroupCorrections).then(()=>run(checkOrganisation))
+
+async function checkSearchableNetworkChoices({page,context,address}){
+  const session=await (await context.request.get(address+'/api/session')).json();
+  const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  const save=async(path,data)=>{
+    const response=await context.request.post(address+'/api/ipam/'+path+'/save',{headers,data});
+    assert.equal(response.status(),200,await response.text());
+  };
+  const name='Fictional Long Branch Office Infrastructure Management ';
+  const blocks=Array.from({length:10},(_,index)=>({
+    id:'block-'+index,kind:'container',cidr:'10.'+(100+index)+'.0.0/16',name:name+(100+index)
+  }));
+  await save('subnets',{changes:blocks.map(record=>({collection:'subnets',id:record.id,record,expected:null})),expectedVlans:[]});
+  await page.setViewportSize({width:320,height:844});
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>{switchTab('ipam');openSubnetModal();});
+  const button=id=>page.locator('#'+id+' + .caffoot-select-host button');
+  const choose=async(id,text)=>{
+    await button(id).scrollIntoViewIfNeeded();
+    await button(id).click();
+    const search=page.locator('.caffoot-search-input:visible');
+    await search.fill(text);await search.press('ArrowDown');await page.keyboard.press('Enter');
+  };
+  const checkError=async id=>{
+    const trigger=button(id);
+    await page.locator('#'+id+'-error').waitFor();
+    assert.equal(await page.locator('#'+id).getAttribute('aria-invalid'),'true');
+    assert.equal(await trigger.getAttribute('aria-invalid'),'true');
+    assert.ok(await trigger.evaluate((control,id)=>{
+      const label=control.closest('label').getBoundingClientRect(),edge=control.getBoundingClientRect();
+      const hint=control.parentElement.nextElementSibling;
+      return document.activeElement===control&&hint.id===id+'-error'&&
+        control.getAttribute('aria-describedby').split(' ').includes(hint.id)&&
+        control.getAttribute('aria-describedby').split(' ').includes(control.querySelector('span').id)&&
+        edge.right<=label.right+1&&control.querySelector('svg').getBoundingClientRect().right<=edge.right&&
+        control.querySelector('svg').getBoundingClientRect().height>=12;
+    },id));
+    assert.equal(await page.locator('#modal-content .ipam-field-error').count(),1);
+    assert.equal(await page.locator('#modal-content [data-form-error]').textContent(),'');
+  };
+  await page.fill('#sub-name','Fictional Branch');
+  await page.fill('#sub-cidr','10.200.0.0/24');
+  await page.selectOption('#sub-purpose','LAN');await page.selectOption('#sub-gateway-state','none');
+  await page.click('#sub-optional-details > summary');
+  await choose('sub-parent',blocks[0].name);
+  // Compare the ordinary borders after a theme change, away from hover and focus.
+  await page.mouse.move(1,1);
+  await page.locator('#sub-name').focus();
+  for(const theme of ['dark','light']){
+    await page.evaluate(theme=>caffootSetTheme(theme),theme);
+    const border=control=>getComputedStyle(control).borderTopColor;
+    assert.equal(await button('sub-parent').evaluate(border),await page.locator('#sub-purpose').evaluate(border));
+  }
+  await page.click('#modal-content [type="submit"]');
+  await checkError('sub-parent');
+  await page.fill('#sub-name','Fictional Office');
+  assert.match(await page.textContent('#sub-parent-error'),/strictly inside/);
+  await choose('sub-parent','No IP Address Block');
+  assert.equal(await button('sub-parent').getAttribute('aria-invalid'),null);
+  assert.equal(await page.locator('#sub-parent-error').count(),0);
+  await page.click('#modal-content [type="submit"]');
+  await persisted(page,s=>s.subnets.some(item=>item.cidr==='10.200.0.0/24'&&!item.parentId&&item.name==='Fictional Office'),'Corrected parent');
+  await page.locator('#modal-container').waitFor({state:'hidden'});
+  await page.evaluate(()=>openMultipleSubnets());
+  await page.fill('#subnet-batch-start','10.201.0.0');await page.fill('#subnet-batch-count','2');
+  await page.click('#subnet-batch-generator summary');
+  await page.selectOption('#subnet-batch-organisation','existing');
+  await choose('subnet-batch-existing',blocks[0].name);
+  await page.click('#subnet-batch-generator [type="submit"]');
+  await checkError('subnet-batch-existing');
+  assert.equal(await page.locator('#subnet-batch-preview').count(),0);
+}
+if(require.main===module)run(checkGroupCorrections).then(()=>run(checkOrganisation)).then(()=>run(checkSearchableNetworkChoices))
   .catch(error=>{console.error(error);process.exitCode=1;});
-module.exports={checkOrganisation,checkGroupCorrections};
+module.exports={checkOrganisation,checkGroupCorrections,checkSearchableNetworkChoices};

@@ -143,6 +143,15 @@ function visibleValidationControl(field) {
     return field;
 }
 
+// Keep the native field beside its searchable control so both describe the same error.
+function showFieldValidationError(field,hint){
+    const target=visibleValidationControl(field);
+    (target.closest('.caffoot-select-host')||target).after(hint);
+    const releases=[...new Set([field,target])].map(control=>associateValidationError(control,hint));
+    hint.releaseValidationError=()=>releases.forEach(release=>release());
+    target.focus();
+}
+
 function localFieldErrors(form,messageFor=(field)=>field.validationMessage,trimRequired=()=>false) {
     return [...form.elements].filter(field=>field.willValidate&&
         (!field.validity.valid||(trimRequired(field)&&!field.value.trim()))).map(field=>({

@@ -598,7 +598,7 @@ function hierarchyValidateTypes(subnets) {
                 const trigger=select.nextElementSibling?.querySelector('.caffoot-search-trigger');
                 if (!trigger) continue;
                 const style=getComputedStyle(select);
-                Object.assign(trigger.style,{color:style.color,backgroundColor:style.backgroundColor,borderColor:style.borderColor});
+                Object.assign(trigger.style,{color:style.color,backgroundColor:style.backgroundColor});
             }
             document.getElementById('theme-icon')?.setAttribute('class', isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon');
         }
@@ -4964,7 +4964,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
                     if(labelText&&!field.hasAttribute('aria-labelledby')&&!field.hasAttribute('aria-label')){
                         labelText.id ||= field.id+'-label';field.setAttribute('aria-labelledby',labelText.id);
                     }
-                    target.after(hint);
+                    (target.closest('.caffoot-select-host')||target).after(hint);
                 },reveal:field=>{
                     for(let section=field.closest('details');section;section=section.parentElement.closest('details'))section.open=true;
                 }});
@@ -4991,14 +4991,23 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             }
             if (field?.closest('#sub-optional-details')) updateSubnetDhcpForm();
             if(field&&form.contains(field)&&!field.disabled){
-                const details=field.closest('details');if(details)details.open=true;
                 const labelText = field.closest('label')?.querySelector(':scope > span');
                 if (labelText && !field.hasAttribute('aria-labelledby') && !field.hasAttribute('aria-label')) {
                     labelText.id ||= field.id+'-label';
                     field.setAttribute('aria-labelledby',labelText.id);
                 }
-                const hint=document.createElement('small');hint.id=field.id+'-error';hint.className='ipam-field-error';hint.setAttribute('role','alert');hint.setAttribute('data-validation-message','');hint.textContent=text;field.after(hint);
-                hint.releaseValidationError=associateValidationError(field,hint);field.focus();
+                const hint=document.createElement('small');hint.id=field.id+'-error';hint.className='ipam-field-error';hint.setAttribute('role','alert');hint.setAttribute('data-validation-message','');hint.textContent=text;
+                showFieldValidationError(field,hint);
+                if(field.matches('select')){
+                    const rejected=field.value;
+                    const release=hint.releaseValidationError;
+                    const changed=()=>{
+                        if(field.value===rejected)return;
+                        hint.releaseValidationError();hint.remove();
+                    };
+                    hint.releaseValidationError=()=>{field.removeEventListener('change',changed);release();};
+                    field.addEventListener('change',changed);
+                }
             }else if(summary){summary.textContent=text;summary.classList.add('is-visible');summary.setAttribute('tabindex','-1');summary.focus();}
         }
         function formatSubnetValidationMessage(message, records=[]) {
@@ -5132,7 +5141,7 @@ function openSubnetModal(subnetId = null, createKind = 'network') {
             const records=draft.rows.map(row=>({id:row.id,kind:'network',cidr:row.cidr,...(parent?{parentId:parent.id}:{})}));
             const parentRange=parent?hierarchyParseCidr(parent.cidr):null,pool=draft.pool?hierarchyParseCidr(draft.pool):null;
             for(const record of records){const range=hierarchyParseCidr(record.cidr);
-                if(spacing!=='custom'&&parentRange&&(!range||range.start<parentRange.start||range.end>parentRange.end||range.size>=parentRange.size))reject('Subnet '+record.cidr+' must be strictly inside Address Block '+parent.cidr+'. Choose a broader block such as /16 or no block.','parent-cidr');
+                if(spacing!=='custom'&&parentRange&&(!range||range.start<parentRange.start||range.end>parentRange.end||range.size>=parentRange.size))reject('Subnet '+record.cidr+' must be strictly inside Address Block '+parent.cidr+'. Choose a containing block or change the starting address, size or count.',draft.organisation==='existing'?'existing':'parent-cidr');
                 if(spacing!=='custom'&&pool&&(!range||range.start<pool.start||range.end>pool.end))reject('Generated subnets must stay within the selected quick-fill range.','pool');
             }
             const issues=hierarchyValidate([...appState.subnets,...(draft.organisation==='new'?[parent]:[]),...records]);
@@ -16254,10 +16263,10 @@ void (async () => {
       if(select.closest('.service-desk-page,.service-desk-dialog') ||
          select.dataset.caffootSearch || select.multiple || select.disabled ||
          [...select.options].filter(o=>!o.hidden).length<9)continue;
-      // Keep the approved select's appearance when adding the existing search popup.
+      // Match the native dimensions. The visible trigger owns its theme, focus and error borders.
       const selectStyle=getComputedStyle(select);
       const presentation=Object.fromEntries(['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing',
-        'color','backgroundColor','border','borderRadius','padding','margin','height','minHeight']
+        'color','backgroundColor','borderWidth','borderStyle','borderRadius','padding','margin','height','minHeight']
         .map(property=>[property,selectStyle[property]]));
       select.dataset.caffootSearch='true';
       select.classList.add('caffoot-search-native');
@@ -16288,6 +16297,11 @@ void (async () => {
         select.getAttribute('aria-label')||labels.map(labelText).filter(Boolean).join(' ')||'Select Option';
       if(labelledBy.length)trigger.setAttribute('aria-labelledby',labelledBy.join(' '));
       else trigger.setAttribute('aria-label',name);
+      // A theme redraw can restore a draft with an outstanding field error.
+      if(select.getAttribute('aria-invalid')==='true'){
+        trigger.setAttribute('aria-invalid','true');
+        if(select.hasAttribute('data-validation-invalid'))trigger.setAttribute('data-validation-invalid','');
+      }
       const description=select.getAttribute('aria-describedby');
       caption.id='search-select-value-'+(++searchCaptionSequence);
       trigger.setAttribute('aria-describedby',[caption.id,description].filter(Boolean).join(' '));

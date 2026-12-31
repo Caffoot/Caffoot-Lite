@@ -425,6 +425,93 @@ async function checkDepartmentStaleConfirmations({page,context,address,python,tm
     }
     console.log('Department stale rename, archive, reactivate and delete passed: '+theme+' '+width);
   }
+
+  // A new membership can block a reviewed deletion without changing the Department revision.
+  const linked=(await save('/api/departments',{name:'Fictional Repairs'})).department;
+  const path='/api/departments/'+linked.id;
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>switchTab('departments'));
+  await page.locator('[data-staff-action="department-edit"][data-id="'+linked.id+'"]').press('Enter');
+  await form.waitFor();
+  await save('/api/staff-members',{firstName:'Alex',lastName:'Example',departmentId:linked.id});
+  const before=dump();
+  page.once('dialog',dialog=>dialog.accept());
+  const deletion=page.waitForResponse(response=>response.url()===address+path+'/delete');
+  await form.getByRole('button',{name:'Delete Department'}).press('Enter');
+  const rejected=await deletion;
+  assert.equal(rejected.status(),409);
+  assert.equal((await rejected.json()).code,'department_in_use');
+  await refresh.waitFor();
+  assert.equal(dump(),before);
+  assert.match(await form.locator('#staff-department-feedback:focus').textContent(),/historical links.*Archive/);
+  assert.equal(await form.locator('[data-staff-action="department-delete"]').count(),0);
+  await refresh.press('Enter');await refresh.waitFor({state:'detached'});
+  assert.equal(await form.locator('[data-staff-action="department-delete"]').count(),0);
+  assert.equal((await current(linked.id)).archived,false);
+  page.once('dialog',dialog=>dialog.accept());
+  await form.getByRole('button',{name:'Archive',exact:true}).press('Enter');
+  await form.waitFor({state:'detached'});
+  assert.equal((await current(linked.id)).archived,true);
+
+  for(const count of [2,12]){
+    await page.setViewportSize({width:count===2?320:1440,height:950});
+    const choices=[];
+    for(let i=0;i<count;i++)choices.push((await save('/api/departments',{name:count===12&&i===0?'Fictional'+'Branch'.repeat(15):'Fictional Long Branch Office Infrastructure Management Team '+count+' '+i})).department);
+    await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+    await page.evaluate(()=>switchTab('staff'));
+    await page.locator('[data-staff-action="staff-add"]').click();
+    await page.fill('#staff-form-first-name','Sam');
+    await page.fill('#staff-form-surname','Example');
+    const department=page.locator('#staff-form-department');
+    const target=count===2?department:page.locator('#staff-form-department + .caffoot-select-host button');
+    const choose=async item=>{
+      if(count===2)return department.selectOption(item.id);
+      await target.scrollIntoViewIfNeeded();await target.click();
+      const search=page.locator('.caffoot-search-input:visible');
+      await search.fill(item.name);
+      await search.press('ArrowDown');
+      const option=page.locator('.caffoot-search-options [role="option"]:focus');
+      assert.equal(await option.textContent(),item.name);
+      assert.ok(await option.evaluate(button=>button.scrollWidth<=button.clientWidth+1));
+      await page.keyboard.press('Enter');
+    };
+    await choose(choices[0]);
+    await save('/api/departments/'+choices[0].id,{archived:true,revision:choices[0].revision});
+    const snapshot=dump();
+    const submit=page.locator('#staff-record-form [type="submit"]');
+    const conflict=page.waitForResponse(response=>response.url()===address+'/api/staff-members'&&response.request().method()==='POST');
+    await submit.press('Enter');
+    const response=await conflict;
+    assert.equal(response.status(),409);
+    assert.equal((await response.json()).code,'archived_department');
+    await page.locator('#staff-field-error').waitFor();
+    assert.equal(dump(),snapshot);
+    assert.ok(await target.evaluate(control=>control===document.activeElement));
+    assert.equal(await target.getAttribute('aria-invalid'),'true');
+    assert.match(await target.getAttribute('aria-describedby'),/\bstaff-field-error\b/);
+    assert.equal(await department.inputValue(),choices[0].id);
+    if(count===12){
+      assert.match(await target.textContent(),/Archived/);
+      assert.ok(await target.evaluate(button=>{
+        const edge=button.getBoundingClientRect(),field=button.closest('.record-form-field').getBoundingClientRect();
+        return edge.right<=field.right+1&&button.contains(document.elementFromPoint(edge.right-8,edge.top+20));
+      }));
+    }
+    assert.equal(await page.inputValue('#staff-form-first-name'),'Sam');
+    await page.fill('#staff-form-job-title','Engineer');
+    assert.match(await page.locator('#staff-field-error').textContent(),/archived.*No Department/);
+    await choose(choices[1]);
+    assert.equal(await page.locator('#staff-field-error').count(),0);
+    assert.equal(await target.getAttribute('aria-invalid'),null);
+    const success=page.waitForResponse(result=>result.url()===address+'/api/staff-members'&&result.request().method()==='POST');
+    await submit.press('Enter');
+    const saved=await success;
+    assert.equal(saved.status(),200);
+    const person=(await saved.json()).staffMember;
+    assert.equal(person.departmentId,choices[1].id);
+    assert.equal(person.jobTitle,'Engineer');
+    await submit.waitFor({state:'detached'});
+  }
 }
 if (require.main === module) run(checkDepartments, {prepare: prepareStaffEquipment}).then(()=>run(checkDepartmentLongListFocus)).then(()=>run(checkDepartmentStaleConfirmations)).catch(error => {console.error(error); process.exitCode = 1;});
 module.exports.checkDepartmentLongListFocus=checkDepartmentLongListFocus;
