@@ -16308,6 +16308,7 @@ void (async () => {
          select.dataset.caffootSearch || select.multiple || select.disabled)continue;
       if([...select.options].filter(o=>!o.hidden).length<9){
         // Give the native picker a caption box so long option text cannot paint over its arrow.
+        if(select.options.length===1&&!select.value)continue; // Only the empty placeholder is available.
         if(window.HTMLSelectedContentElement&&!select.querySelector('button')&&
            select.matches('#staff-form-department,#sub-parent,#sub-network-group,#subnet-batch-organisation,'+
              '#subnet-batch-existing,#subnet-batch-group,#ipam-select-network,#rack-location,#dev-location,'+
