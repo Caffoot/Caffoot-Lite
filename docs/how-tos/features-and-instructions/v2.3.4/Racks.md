@@ -313,7 +313,7 @@ You need Racks Read. The file reflects the saved data visible to your account. I
 
 Edit the patch panel to record up to two cables per numbered port. Edit a horizontal or vertical PDU to record its outlets and supply. For a Device connection you also need Devices Edit. Save the accessory, then check the [Topology Connection List](Devices.md#prepare-the-installation-list).
 
-In **Power Connection**, choose the **Power Source** and the supplying equipment. Open **Outlet**. If a search box appears, type the number and choose the matching outlet. Check the existing cable if the outlet is in use. Leave an unknown number as **Not Recorded**.
+In **Power Connection**, choose the **Power Source** and the supplying equipment. Open **Outlet**. If a search box appears, type the number and [choose the matching outlet](Devices.md#choose-from-a-searchable-list). An outlet already in use may not appear. Check the existing cable rather than selecting a different outlet. Leave an unknown number as **Not Recorded**.
 
 ![Outlet 12 in the search results for Workshop PDU above the vertical accessory editor](screenshots/find-rack-supply-outlet.png)
 

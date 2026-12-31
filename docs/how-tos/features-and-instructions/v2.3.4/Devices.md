@@ -91,9 +91,7 @@ If you have permission to create a missing subnet, you can do it without leaving
 
 A subnet can have a known static address, a fixed DHCP reservation or a DHCP association even when its gateway is unknown. Selecting a subnet supplies no gateway and assigns no individual address to a **DHCP Assigned** Device.
 
-![The Networking tab of a physical device in Edit Device.](screenshots/switch-addresses.png)
-
-*Check the addressing method before choosing a subnet or entering an address.*
+Check the addressing method before choosing a subnet or entering an address.
 
 ## Find Equipment And Understand Your Inventory
 
@@ -189,7 +187,9 @@ You need Devices Edit for a Device or wall socket. You also need Racks Edit for 
 4. Tick **Provides PoE Power** only if the cable carries power. Check which end supplies it. If you correct the local port, check the other end again. The form keeps compatible choices. If the new connector cannot supply power, check the power source before saving.
 5. In **Network Connection**, choose **Apply To Draft** or **Save**, whichever appears. In both cases select **Save Device**. Discarding the Device draft loses the proposed cable.
 
-When a long list opens with a search box, type part of the location, port or outlet name. Click a result or press **Down Arrow** and then **Enter**. Press **Escape** to close the list without changing your selection.
+<a id="choose-from-a-searchable-list"></a>
+
+When a long list opens with a search box, type part of the location, port or outlet name. Click the correct result, or press **Down Arrow** to enter the results, use **Down Arrow** and **Up Arrow** to highlight the correct result, then press **Enter**. Press **Escape** to close the list without changing your selection.
 
 ![Location search showing Bay 2 in Network Connection for Workshop Switch port 11](screenshots/find-wall-socket-location.png)
 
@@ -215,9 +215,9 @@ To correct one cable, choose **Disconnect** for that cable. Check the confirmati
 
 Choose **Add Socket**, enter the new **Socket Reference** and select **Save**. Select **Save Device** to store the socket and cable together. You can also prepare one reference or a numbered range under **Locations → Manage Sockets**.
 
-![Network Connection with Add Socket beside the new Desk-02 reference in the Office](screenshots/connected-add-socket.png)
+![Earlier Network Connection layout with Add Socket beside the new Desk-02 reference in the Office](screenshots/connected-add-socket.png)
 
-*Check the Location and the label on the socket. Here Office Switch port 2 leads to Desk-02.*
+*Earlier layout: Office Switch port 2 leads to Desk-02. The field shown as Connection Type is now called Connect To. Check the Location and the label on the socket.*
 
 #### Follow A Cable Through A Patch Panel Or Injector
 
@@ -392,9 +392,9 @@ Use **Networking → Add IP Address** to record more than one IP address on a De
 4. Leave **Network Interface** on **Device-Level Address** if the address does not belong to a recorded interface. With IPAM disabled, basic addresses are recorded without creating allocations.
 5. Select **Primary IP** beside the address you want shown in the inventory. Select **Save Device** and review any applicable address change or DHCP reservation before confirming.
 
-![Two IP address entries on Networking with separate subnet choices.](screenshots/multiple-ip-assignments.png)
+![Earlier Networking layout showing two IP address entries with separate subnet choices.](screenshots/multiple-ip-assignments.png)
 
-*Check the network for each address and which one is primary.*
+*Earlier layout: check the network for each address and which one is primary. The field shown as Choose An Available IP Address is now called Available IPs.*
 
 ### Record Named Network Interfaces
 

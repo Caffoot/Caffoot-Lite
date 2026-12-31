@@ -63,7 +63,7 @@ Employees can report equipment problems or raise general IT requests. Technician
 
 ## History And Everyday Use
 
-The **Audit Trail** helps you see who changed a record and when, within your permissions. Administrators can check **Server Health** for current container resource use, available storage and the running version. Caffoot Lite supports light and dark themes, keyboard navigation and built-in help.
+The **Audit Trail** helps you see who changed a record and when, within your permissions. Administrators can check **Server Health** for processor use, system memory visible to the installation, available container readings, storage and the running version. Caffoot Lite supports light and dark themes, keyboard navigation and built-in help.
 
 Enable or disable optional features to suit your installation. Switching a feature off retains its data and permissions.
 
