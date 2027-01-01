@@ -27,7 +27,7 @@ from backend.staff_employment import reconcile_employment_logins
 
 from backend.shared_device_schema import migrate_shared_devices, validate_relationships
 
-SCHEMA_VERSION = 38
+SCHEMA_VERSION = 41
 
 DDL = """
 CREATE TABLE IF NOT EXISTS inventory_devices (
@@ -76,9 +76,9 @@ CREATE TABLE IF NOT EXISTS inventory_change_history (
 
 def initialise_database(connection: sqlite3.Connection) -> None:
     """Apply schema changes in one transaction; fail closed on newer versions."""
-    # SQLite's table-rebuild procedure requires changing FK enforcement before
-    # beginning the transaction. The writer lock and final FK check cover both
-    # rebuilt tables and their unchanged dependants.
+    # SQLite requires us to pause checks on links between tables before
+    # starting the rebuild. We prevent other writes and check all links,
+    # including those from unchanged tables, before saving the result.
     has_migrations = connection.execute(
         "SELECT 1 FROM sqlite_schema WHERE name='schema_migrations' AND type='table'"
     ).fetchone()
@@ -392,6 +392,27 @@ def _initialise_database(connection):
                 migrate_device_edit_reservations(connection)
                 connection.execute('INSERT INTO schema_migrations(version) VALUES(38)')
             validate_device_edit_reservation_storage(connection)
+        if SCHEMA_VERSION >= 39:
+            # The marker keeps older writers away from stable endpoint identities.
+            # Existing inventory has no adopted map and needs no conversion.
+            if 39 not in versions:
+                connection.execute('INSERT INTO schema_migrations(version) VALUES(39)')
+            if connection.execute("""SELECT 1 FROM inventory_batch1_devices
+                    WHERE json_type(details, '$.portInventory') IS NOT NULL AND
+                    (json_type(details, '$.portInventory.version') IS NOT 'integer'
+                    OR json_extract(details, '$.portInventory.version') != 1) LIMIT 1""").fetchone():
+                raise RuntimeError('Unsupported Device port inventory version')
+        if SCHEMA_VERSION >= 40:
+            from .infrastructure_schema import migrate_infrastructure, validate_infrastructure_storage
+            if 40 not in versions:
+                migrate_infrastructure(connection)
+                connection.execute('INSERT INTO schema_migrations(version) VALUES(40)')
+            validate_infrastructure_storage(connection)
+        if SCHEMA_VERSION >= 41 and 41 not in versions:
+            # A separate management socket uses the existing text slot. Earlier
+            # readers expect a number. End their sessions before accepting links.
+            connection.execute('DELETE FROM account_sessions')
+            connection.execute('INSERT INTO schema_migrations(version) VALUES(41)')
         connection.commit()
     except BaseException:
         connection.rollback()

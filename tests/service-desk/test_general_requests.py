@@ -48,6 +48,7 @@ class GeneralRequestTests(unittest.TestCase):
         for identity in (personal, behalf):
             ticket = read_ticket(self.database, self.employee, 'personal', identity)
             self.assertEqual(ticket['ticketKind'], 'general')
+            self.assertNotIn('preview', ticket)
             self.assertTrue(all(ticket[field] is None for field in ('equipmentKind','equipmentId','equipmentLabel','equipmentType','affectedSoftware')))
             self.assertEqual(ticket['employee'], 'Morgan Reed')
             self.assertEqual(read_ticket(self.database, self.owner, 'it', identity)['id'], identity)
@@ -61,6 +62,22 @@ class GeneralRequestTests(unittest.TestCase):
         self.assertTrue(all(set(row) == {'id','name'} for row in choices['requesters']))
         own_staff = self.database.execute('SELECT id FROM staff_members WHERE account_id=?', (self.owner,)).fetchone()[0]
         self.assertIn(own_staff, [row['id'] for row in choices['requesters']])
+
+    def test_unnamed_requester_remains_distinct_from_creator_for_readers(self):
+        with self.database:
+            self.database.execute("UPDATE staff_members SET first_name='',last_name='' WHERE id=?", (self.staff_id(),))
+        reader, _ = self.create_it_reader()
+        for identity in (self.general(), self.general(self.owner, 'it', requesterStaffId=self.staff_id()),
+                         self.write(self.owner, 'it', self.payload)['id']):
+            ticket = read_ticket(self.database, reader, 'it', identity)
+            self.assertFalse(ticket['canEdit'])
+            self.assertEqual(ticket['employee'], '')
+            personal = read_ticket(self.database, self.employee, 'personal', identity)
+            self.assertEqual(personal['employee'], '')
+            self.assertEqual(ticket['author'], personal['author'])
+            event = read_ticket(self.database, reader, 'it', identity, 'history')['history'][0]
+            self.assertEqual(event['author'], ticket['author'])
+        self.assertEqual(ticket['author'], 'owner')
 
     def test_forged_and_mixed_payloads_preserve_database(self):
         for scope, extra in [('personal', {'requesterStaffId': self.staff_id()}), ('department', {}),

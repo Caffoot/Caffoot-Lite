@@ -135,8 +135,9 @@
     const controller = new AbortController(), token = generation;
     pending.add(controller);
     // No persistent server cache/session token, keepalive, retry queue or beacons.
-    // Aborting on withdrawal cancels in-flight work where the browser permits it;
-    // a request already received by a server cannot be retroactively withdrawn.
+    // Do not keep analytics requests alive after a visitor leaves the page or retry them later.
+    // When consent is withdrawn, abort outstanding requests where the browser permits;
+    // a request already received by the server cannot be recalled.
     try {
       Promise.resolve(window.fetch(CONFIG.endpoint, {method: 'POST', credentials: 'omit',
         referrerPolicy: 'no-referrer', cache: 'no-store', signal: controller.signal,

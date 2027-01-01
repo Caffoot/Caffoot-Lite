@@ -100,7 +100,7 @@ def seed_review():
             'data': {'title': 'Example delivery issue', 'description': 'Fictional packing damage'},
         })
         # Match the save contract to the image's database schema.
-        if db.execute('SELECT max(version) FROM schema_migrations').fetchone() == (38,):
+        if db.execute('SELECT max(version) FROM schema_migrations').fetchone() in ((38,), (39,), (40,), (41,)):
             from backend.device_edit_reservations import start_device_reservation
             grant=start_device_reservation(db,1,token,'restore-device')
             save_reserved_device(db,1,'restore-device',revision,json.loads(record),

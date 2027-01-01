@@ -22,11 +22,14 @@ from .ipam_saves import change_independent_allocation, change_bulk_allocations
 from .collection_saves import (StaleIpamReview, change_inventory_record, remove_linked_rack_shelf,
                                change_ipam_subnet_and_vlan_records,
                                delete_subnet_with_dependencies)
+from .server_health import read_server_health
 from .settings_saves import save_inventory_setting
-from .inventory import ProtectedDeviceConflict, ReviewedInventoryConflict, reconstruct_inventory
+from .inventory import (LegacyTypeConflict, ProtectedDeviceConflict, ReviewedInventoryConflict,
+                        reconstruct_inventory)
 from .device_inventory_views import (read_inventory_views, save_inventory_view,
                                       unique_view_fields, InventoryViewConflict, InventoryViewInputError)
 from .inventory_projection import project_inventory_response
+from .infrastructure import project_connections, change_sockets, save_relationship
 from .device_duplication import (preview_duplication, duplicate_devices,
                                  DuplicationConflict, DuplicationRowError)
 from .equipment_lifecycle import UNCHANGED_LIFECYCLE, read_lifecycle_settings, save_lifecycle_settings
@@ -46,7 +49,7 @@ from .email_templates import (MAX_BRANDING_REQUEST_BYTES, mutate_email_templates
 from .permissions import _admin
 from .smtp_settings import (config_path as smtp_config_path, public_settings as smtp_public_settings,
                             save_settings as save_smtp_settings, send_test_email)
-from .device_catalogue import change_device_catalogue
+from .device_catalogue import change_device_catalogue, seed_device_types
 from .reset_inventory import reset_inventory
 from .service_desk import (read_ticket, read_ticket_assignment_choices, read_ticket_attachment,
                            read_ticket_categories, read_ticket_equipment_choices, read_ticket_list,
@@ -68,7 +71,7 @@ from .account_email import (MAIL_REQUESTS, REQUEST_MESSAGE, issue_email_proof,
 from .profiles import (read_profile, save_profile, read_profile_photo,
                        save_profile_photo, remove_profile_photo, reconcile_saved_staff_profiles,
                        StaleProfileEdit, MAX_PHOTO_BYTES)
-from .schema import initialise_database as migrate_database
+from .schema import SCHEMA_VERSION, initialise_database as migrate_database
 from .accounts import ReservedAccountName, bootstrap_first_admin, confirm_admin_mfa, verify_password, hash_password
 from .authentication import MFACodeRequired, MFAEnrolmentRequired
 from .account_security import (begin_mfa_enrolment, complete_mfa_enrolment,
@@ -102,8 +105,8 @@ from .device_handovers import reassign_device
 from .staff_directory import (require_directory_access, list_directory,
                                read_staff_member, read_staff_photo, read_department,
                                save_staff_member, save_department, unique_directory_fields,
-                               DuplicateDepartmentName, DuplicateStaffLoginUsername, StaleStaffEdit,
-                               list_staff_department_choices)
+                               DuplicateDepartmentName, DuplicateStaffLoginUsername, StaleStaffEdit, StaleDepartmentEdit,
+                               ArchivedDepartment, DepartmentInUse, list_staff_department_choices)
 
 DB_PATH = Path(os.environ.get("CAFFOOT_DB_PATH", "/data/caffoot.sqlite3"))
 HOST = os.environ.get("CAFFOOT_HOST", "0.0.0.0")
@@ -131,7 +134,9 @@ INTERFACE_FILES = {
     "/interface/" + str(path.relative_to(INTERFACE_ROOT)): path
     for path in INTERFACE_ROOT.rglob("*")
     if path.is_file() and (path.suffix in (".html", ".css", ".js")
-                           or path == INTERFACE_ROOT / "installed-software-catalogue.json")
+                           or path == INTERFACE_ROOT / "installed-software-catalogue.json"
+                           or path == INTERFACE_ROOT / "device-model-facts.json"
+                           or path == INTERFACE_ROOT / "device-type-profiles.json")
 }
 
 IMPORT_DRAFTS = ImportDrafts()
@@ -172,6 +177,9 @@ def initialise_database():
         migrate_database(connection)
         reconcile_saved_staff_profiles(connection)
         activate_application_release(connection, APPLICATION_RELEASE)
+        connection.execute("BEGIN IMMEDIATE")
+        seed_device_types(connection)
+        connection.commit()
 
 
 def profile_email_notice_recipients(connection, account_id):
@@ -339,7 +347,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(data)
                 return
-        elif self.path == "/api/settings/email":
+        elif self.path in ("/api/settings/email", "/api/settings/server-health"):
             with connect() as connection:
                 account_id = authenticated_account(connection, self.headers.get("Cookie"))
                 if account_id is None:
@@ -351,6 +359,9 @@ class Handler(BaseHTTPRequestHandler):
                 ).fetchone()
                 if admin != (1, 1, 1):
                     self.respond(403, {"error": "forbidden"})
+                    return
+                if self.path == "/api/settings/server-health":
+                    self.respond(200, read_server_health(DB_PATH.parent))
                     return
                 try:
                     safe_settings = smtp_public_settings(smtp_config_path(DB_PATH))
@@ -519,6 +530,13 @@ class Handler(BaseHTTPRequestHandler):
                     "SELECT key,value_json FROM inventory_settings"
                 )}
                 result["changeHistory"] = visible_change_history(connection, account_id)
+                result["connections"] = project_connections(connection, sections)
+                result["connectionSchema"] = SCHEMA_VERSION
+                if self.headers.get('X-Caffoot-Connections') != str(SCHEMA_VERSION) and any(
+                        'socket' in end for link in result['connections']['links']
+                        for end in (link['source'], link['target'])):
+                    self.respond(409, {"error": "Reload the application to read management connections."})
+                    return
                 self.respond(200, project_inventory_response(connection, account_id, result))
         elif self.path == "/api/inventory/settings":
             with connect() as connection:
@@ -649,7 +667,7 @@ class Handler(BaseHTTPRequestHandler):
                          "/api/ipam/network-groups/save", "/api/ipam/subnets/save", "/api/ipam/subnets/delete", "/api/ipam/pools/review",
                          "/api/inventory/rack-shelves/remove", "/api/inventory/record/save",
                          "/api/inventory/record/delete", "/api/inventory/settings/save",
-                         "/api/inventory/device-catalogue/change", "/api/inventory/reset",
+                         "/api/inventory/device-catalogue/change", "/api/inventory/sockets", "/api/inventory/connections/save", "/api/inventory/reset",
                          "/api/inventory/ipam/repair"):
             self.handle_user_mutation()
             return
@@ -1374,12 +1392,21 @@ class Handler(BaseHTTPRequestHandler):
             self.respond(404, {'error': str(exc)})
         except StaleStaffEdit as exc:
             self.respond(409, {'error': str(exc), 'code': 'stale_staff_edit'})
+        except StaleDepartmentEdit as exc:
+            self.respond(409, {'error': str(exc), 'code': 'stale_department_edit'})
         except ReservedAccountName as exc:
             self.respond(400, {'error': str(exc), 'code': 'reserved_name'})
         except DuplicateStaffLoginUsername as exc:
             self.respond(409, {'error': str(exc), 'code': 'duplicate_username'})
         except DuplicateDepartmentName as exc:
             self.respond(409, {'error': str(exc), 'code': 'duplicate_department_name'})
+        except ArchivedDepartment:
+            self.respond(409, {'code': 'archived_department',
+                               'error': 'This Department is archived. Choose an available Department or No Department.'})
+        except DepartmentInUse:
+            self.respond(409, {'code': 'department_in_use',
+                               'error': 'This Department has current or historical links and cannot be deleted. '
+                                        'Refresh the current details and review them. Use Archive if it is still active.'})
         except (FileExistsError, sqlite3.IntegrityError):
             self.respond(409, {'error': 'Directory record conflict'})
         except (ValueError, TypeError) as exc:
@@ -1567,6 +1594,8 @@ class Handler(BaseHTTPRequestHandler):
                                "/api/devices/views": unique_view_fields,
                                "/api/devices/delete": unique_feature_fields,
                                "/api/inventory/record/save": unique_feature_fields,
+                               "/api/inventory/sockets": unique_feature_fields,
+                               "/api/inventory/connections/save": unique_feature_fields,
                                "/api/ipam/subnets/save": unique_feature_fields,
                                "/api/ipam/allocation/save": unique_feature_fields,
                                "/api/ipam/allocation/bulk": unique_feature_fields,
@@ -1581,6 +1610,10 @@ class Handler(BaseHTTPRequestHandler):
                 )
                 if actor is None:
                     self.respond(403, {"error": "forbidden"})
+                    return
+                if (inventory_path and 'connections' in payload
+                        and self.headers.get('X-Caffoot-Connections') != str(SCHEMA_VERSION)):
+                    self.respond(409, {"error": "Reload the application before editing connections."})
                     return
                 if security_change:
                     target = payload.get("userId", actor)
@@ -1617,6 +1650,11 @@ class Handler(BaseHTTPRequestHandler):
                     reset_inventory(connection, actor,
                                     session_token=read_session_cookie(self.headers.get("Cookie")))
                     result = {"status": "reset"}
+                elif self.path == "/api/inventory/connections/save":
+                    result = save_relationship(connection, actor, payload, read_session_cookie(self.headers.get("Cookie")))
+                elif self.path == "/api/inventory/sockets":
+                    change_sockets(connection, actor, payload)
+                    result = {"status": "saved"}
                 elif self.path == "/api/inventory/device-catalogue/change":
                     required = {"kind", "operation", "oldName", "newName", "expectedDevices"}
                     if set(payload) != required and not (payload.get("kind") == "location" and
@@ -1643,6 +1681,8 @@ class Handler(BaseHTTPRequestHandler):
                         if payload["collection"] == "subnets":
                             expected |= {"expectedVlans"}
                     rack_write = payload.get("collection") in ("racks", "rackAccessories")
+                    if payload.get("collection") == "rackAccessories" and "connections" in payload:
+                        expected |= {"connections", "expectedRecord"}
                     if rack_write and ("expectedRecord" in payload or self.path.endswith("/delete")):
                         expected |= {"expectedRecord"}
                     if set(payload) - ({"poolReview", "gatewayReview", "serviceEdit"} if payload.get("collection") == "subnets" else set()) != expected and not rack_location_review:
@@ -1657,7 +1697,7 @@ class Handler(BaseHTTPRequestHandler):
                            if rack_location_review else {}),
                         expected_record=payload.get("expectedRecord"), expected_vlans=payload.get("expectedVlans"),
                         pool_review=payload.get("poolReview"), gateway_review=payload.get("gatewayReview"),
-                        service_edit=payload.get("serviceEdit"), reviewed=rack_write,
+                        service_edit=payload.get("serviceEdit"), reviewed=rack_write, connections=payload.get("connections"),
                     )
                     result = {"status": "saved"}
                 elif self.path in ("/api/ipam/allocation/save", "/api/ipam/allocation/delete"):
@@ -1729,16 +1769,16 @@ class Handler(BaseHTTPRequestHandler):
                     operation = preview_duplication if self.path.endswith('/preview') else duplicate_devices
                     result = operation(connection, actor, read_session_cookie(self.headers.get("Cookie")), payload)
                 elif self.path == "/api/devices/create":
-                    if set(payload) - {"addressReview", "networking", "virtualDrives"} not in ({"record"}, {"record", "supplier"}):
+                    if set(payload) - {"addressReview", "networking", "virtualDrives", "connections"} not in ({"record"}, {"record", "supplier"}):
                         raise ValueError("Invalid device create request")
                     if 'virtualDrives' in payload and not isinstance(payload['virtualDrives'], list):
                         raise ValueError('Virtual Drives must be a list')
                     result = {"revision": create_device(connection, actor, payload["record"],
                                                         supplier=payload.get("supplier", UNCHANGED_SUPPLIER), address_review=payload.get("addressReview"), networking=payload.get("networking"),
-                                                        virtual_drives=payload.get("virtualDrives"))}
+                                                        connections=payload.get("connections"), virtual_drives=payload.get("virtualDrives"))}
                 elif self.path == "/api/devices/edit/save":
                     required = {"deviceId", "revision", "record", "reservationId"}
-                    if not required <= set(payload) <= required | {"section", "relatedDevices", "supplier", "lifecycle", "addressReview", "networking", "virtualDrives", "honeypotEdits"}:
+                    if not required <= set(payload) <= required | {"section", "relatedDevices", "supplier", "lifecycle", "addressReview", "networking", "virtualDrives", "honeypotEdits", "connections"}:
                         raise ValueError("Invalid device save request")
                     if 'virtualDrives' in payload and not isinstance(payload['virtualDrives'], list):
                         raise ValueError('Virtual Drives must be a list')
@@ -1748,7 +1788,7 @@ class Handler(BaseHTTPRequestHandler):
                         payload.get("relatedDevices"), session_token=read_session_cookie(self.headers.get("Cookie")),
                         reservation_id=payload["reservationId"], supplier=payload.get("supplier", UNCHANGED_SUPPLIER),
                         lifecycle=payload.get("lifecycle", UNCHANGED_LIFECYCLE), address_review=payload.get("addressReview"), networking=payload.get("networking"),
-                        virtual_drives=payload.get("virtualDrives"), honeypot_edits=payload.get("honeypotEdits"))}
+                        connections=payload.get("connections"), virtual_drives=payload.get("virtualDrives"), honeypot_edits=payload.get("honeypotEdits"))}
                 elif self.path == "/api/devices/edit/start":
                     required = {"deviceId", "reservationVersion"}
                     if (set(payload) not in (required, required | {"section"})
@@ -2154,8 +2194,8 @@ class Handler(BaseHTTPRequestHandler):
         except PermissionError:
             self.respond(403, {"error": "forbidden"})
             return
-        except ProtectedDeviceConflict as exc:
-            self.respond(400, {"error": str(exc), "code": "protected_devices"})
+        except (LegacyTypeConflict, ProtectedDeviceConflict) as exc:
+            self.respond(400, {"error": str(exc), "code": exc.code})
             return
         except (ValueError, TypeError) as exc:
             self.respond(400, {"error": str(exc)})

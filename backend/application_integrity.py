@@ -1,7 +1,7 @@
-"""Detached published v1.3.3 validateApplicationState parity.
+"""Check inventory in memory using the order of checks in v1.3.3.
 
-Returns diagnostics in the exact source stage order. This is not an import
-approval or persistence API.
+Report problems in the same order as validateApplicationState.
+These checks neither approve an import nor save any records.
 """
 from backend.dhcp_claims import expected_status
 from backend.device_addresses import is_basic_address, basic_address_errors, dhcp_device_errors, dhcp_relationships
@@ -61,7 +61,7 @@ def validate_detached_application_state(candidate, *, allow_basic=False):
         domain = subnet.get("parentId") or "__unassigned__"
         key = (domain, number)
         if (not number.is_integer() or number < 1 or number > 4094 or
-                key in vlan_numbers):
+                (not allow_basic and key in vlan_numbers)):
             errors.append(
                 f"Invalid or duplicate VLAN {subnet.get('vlan')} in this IP Address Block."
             )
@@ -79,7 +79,7 @@ def validate_detached_application_state(candidate, *, allow_basic=False):
         )
         if mount not in RECOGNISED_MOUNTS:
             errors.append(
-                f"Device {name} has an incompatible mounting type for {device.get('type')}."
+                f"Device {name} has an incompatible placement for {device.get('type')}."
             )
         if device.get("location") == "Blank":
             errors.append(f"Device {name} still uses the retired Blank location.")

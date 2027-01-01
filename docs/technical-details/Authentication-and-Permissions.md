@@ -1,14 +1,20 @@
 # Authentication, MFA And Permissions
 
-> **v2.3.3 uses [schema 38](Database.md#device-edit-reservation-ownership--schema-38); v2.3.2 uses [schema 37](Database.md#device-duplication-and-personal-inventory-views--schema-37). v2.3.1 uses schema 32.** The earlier schema 33 changes covered IPAM organisation. See [Batch 1 networking and virtual drives](Function-and-Code-Reference.md#batch-1-advanced-networking-and-virtual-drives) and [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+[Trace a sign-in](#account-and-sign-in-path) · [Check roles and overrides](#roles-and-permissions) · [Check session behaviour after an upgrade](#application-release-changes--v230) · [Trace an email code](#email-proofs-and-optional-delivery)
+
+> v2.3.4 uses [schema 41 for connected infrastructure](Database.md#dedicated-management-connections--schema-41). See the [database schema history](Database.md), [Batch 1 networking and virtual drives](Function-and-Code-Reference.md#batch-1-advanced-networking-and-virtual-drives) and [development status and remaining checks](../development-guide/Development-Status.md).
 
 The schema number identifies the structure of the database. The dated v2.2.1 records below describe earlier behaviour and verification, not the current release.
+
+## Connected Infrastructure
+
+Topology follows IT workspace access. The state response checks Read for both ends of each link. Devices owns wall sockets and dependencies. Rack accessories need Racks. A connection change requires Edit on each affected section. Port membership needs Devices Edit and IPAM Read. IPAM Edit controls definitions and also requires Devices Edit to remove affected port assignments. Deletion rechecks references and active reservations under the write lock.
 
 ## In Simple Terms
 
 The first person deploying Caffoot Lite chooses an administrator username and password, then enrols an authenticator app before gaining access. That administrator can create users and decide which inventory sections they can view or edit. There is **no public sign-up**. Any wider Read or Edit access requires MFA, including preserved legacy Read grants. Account administration uses Staff Details → Manage Permissions, while reusable roles are under Staff → Permissions. See [Shared Roles And Account Permissions](Role-Permissions.md).
 
-MFA (multi-factor authentication) adds an authenticator code to the password check. The authenticator uses TOTP, a time-based one-time password. A host or phone clock that is out of sync can invalidate a current code; changing the display time zone does not synchronise the clock. See the [host and phone time checks](../how-tos/features-and-instructions/v2.3.3/Roles-Section-Permissions-and-MFA.md#if-an-authenticator-code-is-rejected) before considering credential recovery. HTTPS encrypts the browser connection using TLS (Transport Layer Security). An origin is the exact scheme, hostname and port of the browser address; cross-site request forgery (CSRF) checks help stop another website from submitting changes through a signed-in browser.
+MFA (multi-factor authentication) adds an authenticator code to the password check. The authenticator uses TOTP, a time-based one-time password. A host or phone clock that is out of sync can invalidate a current code; changing the display time zone does not synchronise the clock. See the [host and phone time checks](../how-tos/features-and-instructions/v2.3.4/Roles-Section-Permissions-and-MFA.md#if-an-authenticator-code-is-rejected) before considering credential recovery. HTTPS encrypts the browser connection using TLS (Transport Layer Security). An origin is the exact scheme, hostname and port of the browser address; cross-site request forgery (CSRF) checks help stop another website from submitting changes through a signed-in browser.
 
 ## Account And Sign-In Path
 
@@ -72,7 +78,13 @@ The shared source of truth for role decisions is [`role_policy.py`](../../backen
 | Administrator, wider reader/editor or enabled additional role without completed MFA | Cannot obtain an ordinary session or exercise inventory access until MFA requirements are met |
 | Inactive account | No inventory access |
 
-Section grants cover Devices, IPAM, Racks, Staff Members, Departments, IT Assets, Suppliers and Service Desk. The backend checks the right for the **specific operation**, including cross-section dependencies. Ordinary device properties require Devices Edit; changing a primary IP or its reservation requires IPAM Edit; changing rack/U placement or rack mounting requires Racks Edit. Adding an address-free or eligible basic-IP Device requires Devices Edit; managed IP changes additionally require IPAM Edit, and rack placement requires Racks Edit. A Racks-only editor may move a device but not change its unrelated properties, and an IPAM-only editor cannot bypass Devices permissions through the shared save API. The mixed-permission Device form shows IP/rack fields read-only when the respective rights are absent; the backend independently enforces these boundaries.
+Section grants cover Devices, IPAM, Racks, Staff Members, Departments, IT Assets, Suppliers and Service Desk. The backend checks the operation and any related changes separately.
+
+- **Devices Edit** allows ordinary Device changes, including adding a Device without an address or editing an eligible basic address. A basic address stays on the Device without an IPAM allocation. Enabling IPAM does not link it.
+- **IPAM Edit** is also required to change a managed address or its reservation in the Device editor. Linking a basic address to IPAM requires both Edit grants. An IPAM editor using the IPAM route can change only permitted address fields.
+- **Racks Edit** is also required to change rack placement, rack units or rack mounting in the Device editor. An editor working through Racks can change placement only.
+
+The form protects fields outside the user’s access. The [Device save checks](../../backend/device_saves.py) enforce the limits independently. See [Optional Features And Link To IPAM](../how-tos/features-and-instructions/v2.3.4/Optional-Features-and-Link-To-IPAM.md) for the address choices.
 
 Only administrators can manage other users. The code prevents administrators from deleting, disabling or demoting themselves and protects the last active administrator. `permissions.set_administrator` requires the recipient's enrolled MFA and verified saved email and rejects promotion with a pending mandatory password change. Account activation separately calls `require_active_staff_login` to prevent enabling the login of someone marked Left Company. Confirmed role/override changes may configure Read or Edit before enrolment; the shared policy blocks its use until MFA is complete. Session rows are cleared after relevant security-sensitive account changes.
 
@@ -86,13 +98,15 @@ Personal **My Tickets** authorisation is independent of equipment navigation. Ge
 
 ## My Account, Users And Settings
 
+[Server Health](Function-and-Code-Reference.md#server-health) rechecks the current session, active administrator status and confirmed MFA on every read. A failed check returns 401 or 403 before collection. The public `/health` response contains only the database availability status.
+
 Individual account controls are in Staff Details → Manage Permissions; shared
 role controls are under Staff → Permissions. Settings and other-account
 administration require an active, MFA-confirmed administrator. My Account holds
 the signed-in person's profile, photo, security, appearance and Help/About
 controls. Sign-in, live sessions and MFA operations reuse the shared policy.
 See the [route contract](Role-Permissions.md#existing-account-mfa-operations) and
-[v2.3.3 account, permissions and MFA procedures](../how-tos/features-and-instructions/v2.3.3/Roles-Section-Permissions-and-MFA.md).
+[v2.3.4 account, permissions and MFA procedures](../how-tos/features-and-instructions/v2.3.4/Roles-Section-Permissions-and-MFA.md).
 
 ### Browser Sign-In And Temporary Passwords
 
@@ -143,7 +157,7 @@ the original archive during a test rehearsal. Verify normal password and require
 MFA sign-in after starting the restored copy. The accepted ARM64 rehearsal covered
 a restored v2.2.1 copy upgraded to v2.3.0; additional manual revocation on the older
 restored database and off-host verification were not completed. Follow the
-[recovery limits for your installation](../how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits). See the [v2.3.0 evidence and limits](../how-tos/features-and-instructions/v2.3.0/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits) for the earlier rehearsal.
+[recovery limits for your installation](../how-tos/features-and-instructions/v2.3.4/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits). See the [v2.3.0 evidence and limits](../how-tos/features-and-instructions/v2.3.0/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits) for the earlier rehearsal.
 
 ### Email Proofs And Optional Delivery
 
@@ -167,8 +181,8 @@ The local-host-only [`recover_admin.py`](../../backend/recover_admin.py) is a
 separate recovery command. It has no HTTP endpoint and requires the exact sole
 active administrator identity and the matching schema build. Its transaction
 retains identity/data, replaces credentials, revokes sessions/reservations/email
-proofs and requires fresh authenticator enrolment. Follow [Recover Administrator Access](../how-tos/features-and-instructions/v2.3.3/Roles-Section-Permissions-and-MFA.md#recover-administrator-access)
-for v2.3.3, or the guide for the installed release. The [original v2.1 recovery instructions](../development-guide/Account-Recovery.md)
+proofs and requires fresh authenticator enrolment. Follow [Recover Administrator Access](../how-tos/features-and-instructions/v2.3.4/Roles-Section-Permissions-and-MFA.md#recover-administrator-access)
+for v2.3.4, or the guide for the installed release. The [original v2.1 recovery instructions](../development-guide/Account-Recovery.md)
 are retained for historical reference. This source description is not a verified recovery rehearsal.
 
 ## Administrator Audit History
@@ -194,7 +208,7 @@ history access. Stored events and their order remain unchanged.
 
 Never take an account ID, role or permission from a request body as proof of authority. Do not depend on hiding a button for security. Route modifications must require the existing session, trusted origin and CSRF proof before writing. Do not add public registration, extra roles, alternate authentication or recovery mechanisms unless explicitly approved.
 
-Profiles/photos are protected by session ownership checks. Verification requires the current password; recovery requires a saved verified email, retained MFA and a single-use expiring challenge. SMTP administration remains administrator-only and public responses remain neutral. Security events remain protected Audit Trail data. For the guided flow, see [Recover Your Password From Sign-In](../how-tos/features-and-instructions/v2.3.3/Roles-Section-Permissions-and-MFA.md#recover-your-password-from-sign-in).
+Profiles/photos are protected by session ownership checks. Verification requires the current password; recovery requires a saved verified email, retained MFA and a single-use expiring challenge. SMTP administration remains administrator-only and public responses remain neutral. Security events remain protected Audit Trail data. For the guided flow, see [Recover Your Password From Sign-In](../how-tos/features-and-instructions/v2.3.4/Roles-Section-Permissions-and-MFA.md#recover-your-password-from-sign-in).
 
 ### Related Reading
 

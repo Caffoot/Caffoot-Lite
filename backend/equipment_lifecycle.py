@@ -4,6 +4,8 @@ from datetime import date, datetime, timezone
 import json
 
 from .audit_events import record_actor_event
+from .device_types import (IP_DEVICE_TYPES, MANUAL_COLLISIONS, PROFILES, check_type_claims,
+                           device_type_references, display_type)
 from .permissions import _admin, can_access, feature_enabled
 from .sessions import session_account
 
@@ -76,8 +78,22 @@ def lifecycle_configuration(connection):
     return dict(warrantyDays=warranty, replacementDays=replacement, revision=revision)
 
 
-def display_type(name):
-    return {'Server - Physical': 'Server', 'Desktop': 'Workstation PC'}.get(name, name)
+def device_type_actions(name, original):
+    """An origin survives a rename. A matching display label proves nothing."""
+    system = name.casefold() == 'unknown' or name in VIRTUAL_TYPES
+    builtin = original in DEFAULT_LIFESPANS or original in IP_DEVICE_TYPES or original in PROFILES
+    return dict(canRenameOrDelete=not (system or builtin), canArchive=not system)
+
+
+def validate_device_type_name(name, available, previous=None):
+    check_type_claims([name])
+    if not name or name.strip() != name or len(name) > 100:
+        raise ValueError('Enter a Device Type name of up to 100 characters.')
+    reserved = DEFAULT_LIFESPANS.keys() | VIRTUAL_TYPES
+    if (name.casefold() in MANUAL_COLLISIONS or
+            any(name.casefold() == value.casefold() for value in reserved) or
+            any(value != previous and value.casefold() == name.casefold() for value in available)):
+        raise ValueError('That name already exists.')
 
 
 def lifecycle_types(connection):
@@ -97,36 +113,48 @@ def lifecycle_types(connection):
     names = dict.fromkeys(name for name in (*canonical, *managed, *discovered)
                           if isinstance(name, str) and name and name not in VIRTUAL_TYPES)
     return [
-        dict(name=name, label='Server (Custom)' if name == 'Server' and 'Server - Physical' in names else display_type(name),
+        dict(name=name, label=display_type(name),
              years=rows.get(name, (None, False, None))[0], archived=rows.get(name, (None, False, None))[1])
         for name in names
     ]
 
 
-def device_type_availability(connection):
-    archived, renamed = [], []
+def device_type_availability(connection, names=()):
+    archived, renamed, actions = [], [], {}
     for name, is_archived, original in connection.execute(
             'SELECT name,archived,original_name FROM equipment_lifecycle_types'):
+        actions[name] = device_type_actions(name, original)
         if is_archived:
             archived.append(name)
         if original is not None and original != name:
             renamed.append(original)
-    return dict(archived=archived, renamed=renamed)
+    for name in (*VIRTUAL_TYPES, *names):
+        if isinstance(name, str) and name not in actions:
+            actions[name] = device_type_actions(name, None)
+    return dict(archived=archived, renamed=renamed, actions=actions)
 
 
-def require_selectable_device_type(connection, device_type, previous=None):
-    if device_type == previous:
+def require_selectable_device_type(connection, record, previous=None):
+    device_type = record.get('type')
+    unchanged = previous is not None and device_type == previous.get('type')
+    if unchanged and record.get('previousTypeDetails') == previous.get('previousTypeDetails'):
         return
     availability = device_type_availability(connection)
-    if isinstance(device_type, str) and any(
-            name.casefold() == device_type.casefold() for name in availability['archived']):
+    check_type_claims(device_type_references(record), availability['actions'])
+    if unchanged:
+        return
+    archived = availability['archived']
+    if device_type in archived:
         raise ValueError('Choose a Device Type that is available for new selections.')
-    if device_type in availability['renamed']:
+    # A separately managed case variant has its own availability. An invented
+    # spelling must not bypass an archived type or restore a previous name.
+    if isinstance(device_type, str) and any(name.casefold() == device_type.casefold()
+                                            for name in (*archived, *availability['renamed'])):
         row = connection.execute(
             "SELECT value_json FROM inventory_settings WHERE key='deviceTypes'"
         ).fetchone()
         if row is None or device_type not in json.loads(row[0]):
-            raise ValueError('Choose the current name of this Device Type.')
+            raise ValueError('Choose a Device Type that is available for new selections.')
 
 
 def read_lifecycle_settings(connection, actor):

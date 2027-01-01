@@ -1,5 +1,7 @@
 # Dependencies And Licences
 
+[Check the runtime](#application-runtime) · [Find browser libraries](#browser-components) · [Check optional services](#installation-and-optional-services) · [Find development tools](#build-test-and-maintenance-tools)
+
 Caffoot Lite is released under the [MIT licence](../../LICENSE). This page explains the main software and services the project uses, why they are needed and how their versions are determined. It distinguishes installed application components from tools used only to build the website or test and release the software.
 
 ## Application Runtime
@@ -61,7 +63,7 @@ The Font Awesome and Inter requests go to external browser resource providers. T
 
 ## Installation And Optional Services
 
-Docker Engine and the Compose plugin, or Portainer with Docker, are host-side deployment requirements, not libraries shipped in Caffoot Lite. For v2.3.3, follow the [installation guide](../how-tos/features-and-instructions/v2.3.3/Installation.md) after verifying the release image is available for your host. GitHub’s source archives are not required for installation. Docker Engine and Compose have upstream Apache 2.0 projects ([Engine](https://github.com/moby/moby), [Compose](https://github.com/docker/compose)); Portainer is a separate product with edition-specific terms ([Portainer](https://www.portainer.io/)). The user's chosen host versions are not pinned here.
+Docker Engine and the Compose plugin, or Portainer with Docker, are host-side deployment requirements, not libraries shipped in Caffoot Lite. For v2.3.4, follow the [installation guide](../how-tos/features-and-instructions/v2.3.4/Installation.md) after verifying the release image is available for your host. GitHub’s source archives are not required for installation. Docker Engine and Compose have upstream Apache 2.0 projects ([Engine](https://github.com/moby/moby), [Compose](https://github.com/docker/compose)); Portainer is a separate product with edition-specific terms ([Portainer](https://www.portainer.io/)). The user's chosen host versions are not pinned here.
 
 An administrator may configure an external SMTP mail service for verification, account security messages and Service Desk notifications. The application uses Python's standard-library SMTP and TLS support, not an installed third-party mail package. The selected mail service has its own configuration, version and terms.
 

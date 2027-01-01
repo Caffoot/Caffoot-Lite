@@ -72,7 +72,7 @@ def validate_normalisation_devices(candidate):
         )
         if mount not in RECOGNISED_MOUNTS:
             raise ValueError(
-                f"Device {name} has an incompatible mounting type for {device.get('type')}."
+                f"Device {name} has an incompatible placement for {device.get('type')}."
             )
         from .advanced_inventory_storage import active_records
         advanced = 'networkInterfaces' in active_records(candidate, 'devices').get(device['id'], {})

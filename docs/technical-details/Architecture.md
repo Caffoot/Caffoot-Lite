@@ -1,6 +1,12 @@
 # Architecture
 
-> **v2.3.3 uses [schema 38](Database.md#device-edit-reservation-ownership--schema-38); v2.3.2 uses [schema 37](Database.md#device-duplication-and-personal-inventory-views--schema-37). v2.3.1 uses schema 32.** The earlier schema 33 changes covered IPAM organisation. See [Batch 1 networking and virtual drives](Function-and-Code-Reference.md#batch-1-advanced-networking-and-virtual-drives) and [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+[Follow a browser request](#a-request-through-the-application) · [Find the components](#the-implemented-pieces) · [Check where data lives](#persistence-and-deployment)
+
+> v2.3.4 uses [schema 41 for connected infrastructure](Database.md#dedicated-management-connections--schema-41). See the [database schema history](Database.md), [Batch 1 networking and virtual drives](Function-and-Code-Reference.md#batch-1-advanced-networking-and-virtual-drives) and [development status and remaining checks](../development-guide/Development-Status.md).
+
+## Connected Infrastructure
+
+The existing inventory read returns the relationships the signed-in account is allowed to see. The browser uses those records to build the Overall and focused views and the installation list. The layout and downloaded files are derived locally. No graph database, remote diagram service or extra runtime dependency is involved.
 
 ## In Simple Terms
 
@@ -22,7 +28,7 @@ The published [v2.2.1 release](https://github.com/Caffoot/Caffoot-Lite/releases/
 | --- | --- | --- |
 | Container image | [`Dockerfile`](../../Dockerfile) | Python 3.12 Alpine image, copies the backend, browser pages and selected assets; runs as UID/GID 10001 |
 | Local build/Compose | [`compose.yaml`](../../compose.yaml) | Builds the application, maps a configurable host port and mounts persistent `/data` |
-| Portainer installation example | [`portainer-v2.3.3.yaml`](../../portainer-v2.3.3.yaml) | Uses the v2.3.3 image after verifying availability for AMD64 or ARM64; retains persistent `/data` storage and uses an IANA time zone, such as `Europe/London`. [Previous Portainer examples](../historical/portainer/) remain available, including [v2.3.1](../historical/portainer/portainer-v2.3.1.yaml). |
+| Portainer installation example | [`portainer-v2.3.4.yaml`](../../portainer-v2.3.4.yaml) | Uses the v2.3.4 image after verifying availability for AMD64 or ARM64; retains persistent `/data` storage and uses an IANA time zone, such as `Europe/London`. [Previous Portainer examples](../historical/portainer/) remain available, including [v2.3.1](../historical/portainer/portainer-v2.3.1.yaml). |
 | HTTP/HTTPS server | [`backend/server.py`](../../backend/server.py) | Python standard-library `ThreadingHTTPServer`, route dispatch, SQLite connections |
 | Pages | [`setup.html`](../../setup.html) and [`inventory.html`](../../inventory.html) | Account setup/sign-in and familiar inventory screens |
 | Backend domain modules | [`backend/`](../../backend/) | Authentication, authorisation, inventory operations, validation and import |
@@ -50,6 +56,12 @@ requests and state. The [frontend guide](Frontend-and-Backend.md) explains loadi
 and requests; the [code reference](Function-and-Code-Reference.md) traces domain
 journeys.
 
+After access and unsaved changes have been checked, `enterWorkspaceTab` compares
+the destination with the current section before rendering it. A different
+section opens at the top after rendering. Same-section redraws and routes
+such as Back and Forward skip this reset. My Tickets always starts at the top.
+A Device location or IPAM block can still bring its own target into view.
+
 The loader also wraps `window.fetch`. After an API or interface request returns
 401 or 403, it probes `/api/session` before redirecting to sign-in. A permission
 denial alone does not prove that the session has ended. A pending probe is shared
@@ -59,6 +71,8 @@ from calling the wrapper recursively.
 The server listens on **HTTPS on internal port 8080**. `CAFFOOT_PORT` controls the **host-published port** in the Compose/Portainer deployment. They are different settings.
 
 ## A Request Through The Application
+
+[Server Health](Function-and-Code-Reference.md#server-health) reads the running environment on demand for administrators. Only the visible page requests updates. The application stores no samples in SQLite, runs no monitoring service and uses no Docker socket or additional host mounts. The public Docker health check still tests database availability.
 
 Caffoot Lite shares account access and MFA decisions through `backend/role_policy.py`. The server, permissions, authentication, sessions and recovery call that policy over the four schema-11 role tables. The old permission table is historical only. See [Shared Roles And Account Permissions](Role-Permissions.md). Existing-account pre-login enrolment and voluntary MFA removal reuse the account services, shared policy, TOTP verifier and SQLite write transactions; they create no restricted session or separate authentication system. `backend/roles.py` uses that same policy for administrator impact previews and confirmation. Preview simulation is rolled back; confirmed values, history and affected revocation commit together. Optional existing security email is queued only afterwards. The interface integrates those services into sign-in, My Account and Staff account administration. Its authenticated `/account` entry reuses My Account for Staff-only users; it loads own-account data and packaged static resources while inventory and administrator APIs retain their independent checks.
 
@@ -82,7 +96,7 @@ The browser still maintains temporary display/form state and personal appearance
 - `CAFFOOT_PORT` defaults to 8080 for the host-published port; the container remains on port 8080.
 - A first-start self-signed certificate is generated and persisted; installers must verify its identity/fingerprint and establish trust. A reverse proxy must also connect to the backend over HTTPS, with upstream certificate trust handled explicitly.
 
-See the [v2.3.3 installation and certificate instructions](../how-tos/features-and-instructions/v2.3.3/Installation.md); for v2.3.2 use the [v2.3.2 guide](../how-tos/features-and-instructions/v2.3.2/Installation.md).
+See the [v2.3.4 installation and certificate instructions](../how-tos/features-and-instructions/v2.3.4/Installation.md); for v2.3.3 use the [v2.3.3 guide](../how-tos/features-and-instructions/v2.3.3/Installation.md); for v2.3.2 use the [v2.3.2 guide](../how-tos/features-and-instructions/v2.3.2/Installation.md).
 
 ## Boundaries Worth Preserving
 

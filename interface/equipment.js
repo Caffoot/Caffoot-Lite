@@ -100,7 +100,7 @@
       const result=await request('/api/equipment/assignments?staffId='+encodeURIComponent(id));
       if(!host.isConnected)return;
       const rows=result.current.map(item=>`<tr><td>${escapeHtml(item.deviceName)}</td><td>Device</td><td>${escapeHtml(dateLabel(item.assignedAt))}</td><td>${button('View Device','view-device',item.deviceId)}</td></tr>`).join('')+(result.assetCurrent||[]).map(item=>`<tr><td>${escapeHtml(item.name)}${typeof item.specification?.category==='string'&&item.specification.category.trim()?'<div class="device-detail">'+escapeHtml(item.specification.category)+'</div>':''}</td><td>IT Asset · Quantity: ${item.outstanding}</td><td>${escapeHtml(dateLabel(item.issuedOn))}</td><td>${result.canIssueStock?button('Return Equipment','return-stock',String(item.id)):'Read Only'}</td></tr>`).join('');
-      host.innerHTML=`<section class="card" aria-label="Current Equipment Assignments"><div class="staff-assignment-top"><div><h3>Assigned Equipment</h3><p class="sub">Current equipment assigned to this Staff Member.</p></div>${result.canAssign&&host.dataset.active==='true'?button('Assign Equipment','assign-staff',id):''}${result.canIssueStock&&host.dataset.active==='true'?button('Issue Equipment','issue-stock-staff',id):''}</div>${host.dataset.active!=='true'?'<p class="staff-assignment-tip">This staff member has left the company. Outstanding assignments are retained. New assignments are unavailable.</p>':''}<div class="staff-assign-table table-scroll"><table class="small-table"><thead><tr><th>Equipment</th><th>Tracking</th><th>Issue Date</th><th>Manage</th></tr></thead><tbody>${rows||'<tr><td colspan="4">No assigned equipment.</td></tr>'}</tbody></table></div><div class="staff-assign-foot">Current assignments only. Equipment history remains on its original record.</div></section><div class="staff-detail-stack"><section class="card staff-detail-card" aria-label="Assignment History"><h3>Assignment History</h3><p class="sub">The same canonical history shown on each Device.</p><div class="divider"></div>${assignmentHistory(result.history)}${assetMovementHistory(result.assetMovements)}</section><section class="card staff-detail-card"><h3>How Assignments Work</h3><p class="sub">Assign existing Devices here or from Device Details. Both actions record the same relationship.</p><div class="divider"></div><p class="staff-assignment-tip">Return Equipment records physical returns and preserves outstanding quantities. Device reissue remains a separate workflow.</p></section></div>`;
+      host.innerHTML=`<section class="card" aria-label="Current Equipment Assignments"><div class="staff-assignment-top"><div><h3>Assigned Equipment</h3><p class="sub">Current equipment assigned to this Staff Member.</p></div>${result.canAssign&&host.dataset.active==='true'?button('Assign Equipment','assign-staff',id):''}${result.canIssueStock&&host.dataset.active==='true'?button('Issue Equipment','issue-stock-staff',id):''}</div>${host.dataset.active!=='true'?'<p class="staff-assignment-tip">This staff member has left the company. Outstanding assignments are retained. New assignments are unavailable.</p>':''}<div class="staff-assign-table table-scroll"><table class="small-table"><thead><tr><th>Equipment</th><th>Tracking</th><th>Issue Date</th><th>Manage</th></tr></thead><tbody>${rows||'<tr><td colspan="4">No assigned equipment.</td></tr>'}</tbody></table></div><div class="staff-assign-foot">Current assignments only. Equipment history remains on its original record.</div></section><div class="staff-detail-stack"><section class="card staff-detail-card" aria-label="Assignment History"><h3>Assignment History</h3><p class="sub">The same canonical history shown on each Device.</p><div class="divider"></div>${assignmentHistory(result.history)}${assetMovementHistory(result.assetMovements)}</section><section class="card staff-detail-card"><h3>How Assignments Work</h3><p class="sub">Assignments also appear in Device Details.</p><div class="divider"></div><p class="staff-assignment-tip">Returns keep outstanding quantities. Reissue devices separately.</p></section></div>`;
     }catch(error){if(host.isConnected)host.innerHTML='<p class="card cardpad" role="status">'+escapeHtml(error.message)+'</p>';}
   }
   async function loadDeviceEquipment(deviceId){
@@ -150,7 +150,7 @@
       <div class="device-table-card" data-${scope}-equipment><p class="device-empty" role="status">Loading equipment…</p></div></section>`;
     return `<div class="account-page my-equipment"><div class="main"><div class="header"><div><h1>My Equipment</h1><p>Your personally assigned Devices and equipment shared with your current Department.</p></div></div>
       <section class="device-toolbar" aria-labelledby="my-equipment-filter-heading"><div class="device-toolbar-head"><div><h2 id="my-equipment-filter-heading">Search &amp; Filter Equipment</h2><p>Narrow your equipment by name, hardware or type.</p></div><button type="button" class="btn btn-outline" data-equipment-clear disabled>Clear Filters</button></div>
-      <div><label class="device-search-label" for="my-equipment-search">Search Equipment</label><div class="device-search-wrap"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg><input class="device-search" id="my-equipment-search" type="search" autocomplete="off" placeholder="Search by name, type, manufacturer, model or operating system" disabled></div></div>
+      <div><label class="device-search-label" for="my-equipment-search">Search Equipment</label><div class="device-search-wrap"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg><input class="device-search" id="my-equipment-search" type="search" autocomplete="off" placeholder="Name, type, make, model or OS" disabled></div></div>
       <div class="device-filters"><label class="device-filter">Equipment Type<select data-equipment-type disabled><option value="">All Types</option></select></label><label class="device-filter">Equipment Kind<select data-equipment-kind disabled><option value="">All Equipment</option><option>Device</option><option>IT Asset</option></select></label></div></section>
       <div class="my-equipment-error" data-equipment-error hidden role="alert">Equipment could not be loaded. Please try again. <button type="button" class="btn btn-outline" data-equipment-retry>Try Again</button></div>
       <div data-equipment-sections>${section('personal','Assigned To Me')}${section('shared','Shared With My Department','<p>Shared equipment remains assigned to your Department.</p>')}</div>
@@ -210,8 +210,9 @@
       }
       placeEquipmentActions();
     }
-    async function refresh(){
+    async function refresh(trigger=null){
       if(loading)return;
+      const restore=trigger?captureRecoveryFocus(trigger):null;
       loading=true;controls(true);
       try{
         const next=await read();if(!root.isConnected)return;
@@ -221,7 +222,7 @@
         type.value=types.includes(previous)?previous:'';
         error.hidden=true;sections.hidden=false;controls(false);render();
       }catch(err){if(root.isConnected){data={personal:[],department:[]};Object.values(hosts).forEach(host=>host.replaceChildren());sections.hidden=true;error.hidden=false;}}
-      finally{loading=false;}
+      finally{loading=false;restore?.(root.isConnected?(error.hidden?search:trigger):null);}
     }
     function closeDetails(){++detailGeneration;if(dialog.open)dialog.close();dialog.querySelector('[data-equipment-detail-body]').replaceChildren();dialog.querySelector('[data-equipment-detail-report]').replaceChildren();}
     async function openDetails(trigger){
@@ -245,7 +246,7 @@
     }
     search.addEventListener('input',render);type.addEventListener('change',render);kind.addEventListener('change',render);
     clear.addEventListener('click',()=>{search.value=type.value=kind.value='';render();});
-    error.querySelector('[data-equipment-retry]').addEventListener('click',refresh);
+    error.querySelector('[data-equipment-retry]').addEventListener('click',event=>void refresh(event.currentTarget));
     root.addEventListener('click',event=>{
       const trigger=event.target.closest('[data-my-equipment-detail]');
       if(trigger)void openDetails(trigger);

@@ -48,6 +48,23 @@ async function checkDashboard(session) {
   const {page, context, address} = session;
   const before = await state(page);
   await checkNativeDashboard(session,layout);
+  // The inset identifies the active horizontal tab. The sidebar keeps its blue fill and orange icon.
+  const sidebar=page.locator('#sidebar .nav-item.current[data-tab="dashboard"]');
+  for (const theme of ['dark','light']) {
+    await page.evaluate(value=>caffootSetTheme(value),theme);
+    await page.keyboard.press('Tab');
+    await sidebar.focus();
+    const selected=await sidebar.evaluate(button=>{
+      const style=getComputedStyle(button);
+      return [style.boxShadow,style.backgroundColor,getComputedStyle(button.querySelector('svg')).color,
+        button.matches(':focus-visible'),style.outlineStyle,parseFloat(style.outlineWidth)];
+    });
+    assert.deepEqual(selected.slice(0,5),['none',theme==='dark'?'rgb(48, 70, 92)':'rgb(46, 70, 94)',
+      'rgb(255, 161, 100)',true,'solid']);
+    assert.ok(selected[5]>=2);
+    const tab=page.getByRole('tab',{name:'Overview',exact:true,selected:true});
+    assert.match(await tab.evaluate(button=>getComputedStyle(button).boxShadow),/0px 0px 0px 1px inset/);
+  }
   await page.getByRole('tab',{name:'Network Insights',exact:true}).click();
   await page.getByRole('heading',{name:'Rack Capacity By Face',exact:true}).waitFor();
   const rackCard=page.locator('#dashboard-panel-insights .db-card').filter({has:page.getByRole('heading',{name:'Rack Capacity By Face',exact:true})});
@@ -276,5 +293,23 @@ async function checkDashboard(session) {
   layout.finish();
 }
 
+async function checkActivityPublicLabels({page,context,address}) {
+  const session=await(await context.request.get(address+'/api/session')).json();
+  for(const feature of ['suppliers','equipment_lifecycle','it_assets']){
+    const response=await context.request.post(address+'/api/settings/features',{headers:{Origin:address,'X-CSRF-Token':session.csrf_token},data:{feature,enabled:true}});
+    assert.equal(response.status(),200,await response.text());
+  }
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+  const before=await state(page);
+  await page.evaluate(()=>switchTab('dashboard'));
+  await page.getByRole('tab',{name:'Activity & Alerts'}).click();await waitForDashboardTab(page,'activity');
+  for(const label of ['Suppliers','Equipment Lifecycle','IT Assets'])assert.ok((await page.locator('.db-slimrow').allTextContents()).some(text=>text.includes('Updated Settings '+label)),label);
+  assert.equal(await page.locator('.db-slimrow').filter({hasText:/it_assets|equipment_lifecycle/}).count(),0);
+  await page.evaluate(()=>switchTab('audit'));
+  for(const label of ['Suppliers','Equipment Lifecycle','IT Assets'])assert.ok((await page.locator('#main-content').innerText()).includes(label),label);
+  assert.deepEqual(await state(page),before);
+  console.log('Actual feature-setting audit events use recorded public names on Dashboard and Audit Trail; original stored history unchanged.');
+}
+module.exports.checkActivityPublicLabels=checkActivityPublicLabels;
 module.exports.runNative = () => run(checkNativeDashboard);
-if (require.main === module) run(checkDashboard).catch(error => {console.error(error); process.exitCode = 1;});
+if (require.main === module) run(checkDashboard).then(()=>run(checkActivityPublicLabels)).catch(error => {console.error(error); process.exitCode = 1;});

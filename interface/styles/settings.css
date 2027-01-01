@@ -139,3 +139,47 @@
 .safety-result ol{list-style:decimal;padding-left:22px;margin:8px 0}
 
 #smtp-settings-form .account-form-feedback,#smtp-test-form .account-form-feedback{margin:5px 0}
+
+/* Server Health keeps the Settings cards and controls in place while readings change. */
+#server-health {font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}
+#server-health .section-heading {align-items:flex-start;margin-bottom:16px}
+#server-health .section-heading h2 {font-size:21px;color:var(--heading)}
+#server-health .section-heading p {font-size:14px;margin:0;color:var(--muted)}
+#server-health .sub,.health-details dt {color:var(--muted);font-size:13px}
+#server-health .card-head {margin-bottom:16px;flex-wrap:nowrap}
+#server-health h3 {font-size:17px;color:var(--heading)}
+#server-health .iconwrap svg {width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+html:not(.dark) #server-health .iconwrap {color:#456683}
+.health-refresh,.health-values {display:flex;align-items:baseline;flex-wrap:wrap;gap:12px}
+.health-refresh {align-items:center;justify-content:flex-end;min-width:min(260px,100%)}
+.health-refresh button {white-space:nowrap}
+/* Allow room for Stale without moving Refresh when a reading fails. */
+#health-updated {min-width:min(20em,100%);text-align:right}
+.health-metric + .health-metric {border-top:1px solid var(--line);margin-top:17px;padding-top:17px}
+.health-values {justify-content:space-between;font-weight:650}
+.health-values .sub {font-weight:400}
+.health-values strong {display:block;color:var(--heading)}
+.health-values > strong {font-size:24px;line-height:29px}
+.health-metric {container-type:inline-size}
+@container (max-width:320px){
+  .health-values:has(> strong) {flex-direction:column;gap:4px}
+  .health-values:not(:has(> strong)) {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow-wrap:anywhere}
+}
+.health-track {height:10px;border-radius:6px;background:var(--tab-surface);margin:10px 0}
+.health-track span {display:block;height:100%;border-radius:inherit;width:0;background:#477ba4}
+html.dark .health-track {background:var(--theme-disabled)}
+html.dark .health-track span {background:var(--theme-focus)}
+.health-details {margin:0}
+.health-details div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:10px 0;border-top:1px solid var(--line);align-items:baseline}
+.health-details dd {margin:0;text-align:right;font-weight:650;overflow-wrap:anywhere}
+#server-health .health-note {margin-top:12px}
+#server-health > .health-note {margin-top:17px}
+@media(max-width:720px){
+  #server-health .section-heading {flex-direction:column;gap:10px}
+  .health-refresh {justify-content:flex-start}
+  #health-updated {text-align:left}
+  .health-details div {gap:8px}
+}
+@media(max-width:360px){
+  #health-updated {min-height:2lh}
+}

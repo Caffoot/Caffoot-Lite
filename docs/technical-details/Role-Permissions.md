@@ -1,5 +1,7 @@
 # Shared Roles And Account Permissions
 
+[Check section access](#section-permissions) · [Check MFA requirements](#access-and-mfa) · [Trace an administrator’s role change](#administrator-role-operations) · [Review rollback requirements](#backup-and-rollback)
+
 ## Section Permissions
 
 <a id="current-development--section-permissions"></a>
@@ -183,7 +185,7 @@ password and eligible MFA controls concern the signed-in account.
 
 Authenticated `/account` serves the existing interface without requiring inventory
 grants. `/inventory` requires an administrator or effective Read access to one
-of Devices, IPAM, Racks, Staff Members, Departments, IT Assets or Suppliers.
+of Devices, IPAM, Racks, Staff Members, Departments, IT Assets, Suppliers or Service Desk.
 Packaged authenticated templates contain code and presentation, while data APIs
 retain their own permission checks. The browser loads account/session data and
 only the inventory/directory data allowed by its current access. Service Desk
@@ -197,8 +199,8 @@ session-expiry handling.
 
 ## Backup And Rollback
 
-Use the [v2.3.3 complete-installation recovery instructions](../how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#restore-a-complete-installation)
-or [Recover Administrator Access](../how-tos/features-and-instructions/v2.3.3/Roles-Section-Permissions-and-MFA.md#recover-administrator-access)
+Use the [v2.3.4 complete-installation recovery instructions](../how-tos/features-and-instructions/v2.3.4/Legacy-Import-and-Docker-Upgrade.md#restore-a-complete-installation)
+or [Recover Administrator Access](../how-tos/features-and-instructions/v2.3.4/Roles-Section-Permissions-and-MFA.md#recover-administrator-access)
 if only the administrator sign-in needs recovery. Backups must retain SQLite and
 its supporting SMTP, proof-key and TLS files with the matching application image.
 Rollback requires the complete pre-upgrade directory and matching earlier image.

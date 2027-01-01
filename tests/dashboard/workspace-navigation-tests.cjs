@@ -19,6 +19,34 @@ run(async ({page, context, address}) => {
     await page.evaluate(value => caffootSetTheme(value), theme);
     for (const width of [1440,390,320]) {
       await page.setViewportSize({width,height:900});
+      await page.evaluate(() => switchTab('dashboard'));
+      for (const [section, title] of [['racks','Network Racks'], ['dashboard','Dashboard']]) {
+        const button = page.locator('#sidebar [data-tab="'+section+'"]');
+        await page.evaluate(() => window.scrollTo({top:400, behavior:'instant'}));
+        assert.equal(await page.evaluate(() => scrollY), 400);
+        const refreshed = page.waitForResponse(response => response.url().endsWith('/api/inventory/state'));
+        if (section === 'racks') {
+          await button.click();
+        } else {
+          await page.keyboard.press('Tab');
+          await button.focus();
+          assert.ok(await button.evaluate(item => item === document.activeElement && item.matches(':focus-visible')));
+          await page.keyboard.press('Enter');
+        }
+        assert.ok((await refreshed).ok());
+        await page.waitForFunction(title => document.getElementById('page-title').textContent === title, title);
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        assert.equal(await page.evaluate(() => scrollY), 0, theme+' '+width+' '+title);
+        assert.ok(await page.locator('#page-title').evaluate(item => {
+          const box = item.getBoundingClientRect();
+          return box.top >= 0 && box.bottom <= innerHeight && box.height > 0;
+        }));
+      }
+      await page.evaluate(() => {
+        window.scrollTo({top:200, behavior:'instant'});
+        switchTab('dashboard');
+      });
+      assert.equal(await page.evaluate(() => scrollY), 200);
       for (const section of ['dashboard','devices','racks','ipam','it-assets','suppliers','users','settings','audit']) {
         await page.evaluate(section => switchTab(section), section);
         if (section === 'it-assets') await page.locator('nav[aria-label="IT Assets"]').waitFor();
@@ -69,4 +97,39 @@ run(async ({page, context, address}) => {
       }
     }
   }
+
+  await page.setViewportSize({width:1440,height:700});
+  await page.evaluate(() => switchTab('account'));
+  const email = page.locator('#account-email');
+  await email.fill('draft@example.invalid');
+  await page.evaluate(() => scrollTo({top:200, behavior:'instant'}));
+  const racks = page.locator('#sidebar [data-tab="racks"]');
+  await racks.click();
+  await page.locator('#discard-dialog').waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await email.inputValue(), 'draft@example.invalid');
+  assert.deepEqual(await page.evaluate(() => [currentTab, scrollY]), ['account', 200]);
+  await racks.click();
+  await page.locator('#discard-dialog [data-action="discard-device-form-changes"]').click();
+  await page.waitForFunction(() => currentTab === 'racks');
+  assert.equal(await page.evaluate(() => scrollY), 0);
+
+  await page.evaluate(() => {
+    history.replaceState(null, '', '#racks');
+    scrollTo({top:200, behavior:'instant'});
+  });
+  await page.locator('#sidebar [data-tab="dashboard"]').click();
+  await page.waitForFunction(() => currentTab === 'dashboard');
+  await page.evaluate(() => scrollTo({top:300, behavior:'instant'}));
+  await page.goBack();
+  await page.waitForFunction(() => currentTab === 'racks' && scrollY === 200);
+  await page.goForward();
+  await page.waitForFunction(() => currentTab === 'dashboard' && scrollY === 300);
+
+  await page.evaluate(() => navigateToDeviceRack('visual-device-0'));
+  await page.locator('[data-rack-device="visual-device-0"].rack-located-device:focus').waitFor();
+  await page.waitForFunction(() => {
+    const box = document.activeElement.getBoundingClientRect();
+    return scrollY > 0 && box.top >= 0 && box.bottom <= innerHeight;
+  });
 }).catch(error => { console.error(error); process.exitCode = 1; });

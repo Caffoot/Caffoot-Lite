@@ -8,7 +8,8 @@ from uuid import uuid4
 import test_devices
 from backend.device_inventory_views import (read_inventory_views,save_inventory_view,InventoryViewConflict,unique_view_fields)
 from backend.collection_saves import change_inventory_record
-from backend.device_catalogue import change_device_catalogue
+from backend.device_types import PROFILES
+from backend.device_catalogue import change_device_catalogue, seed_device_types
 from backend.normalisation_pipeline import PUBLISHED_DEFAULTS
 from backend.settings_saves import save_inventory_setting
 from backend.inventory import reconstruct_inventory
@@ -164,19 +165,45 @@ class InventoryViewTests(unittest.TestCase):
 
     def test_fresh_builtin_and_renamed_type_options_match_inventory(self):
         # An empty inventory still offers built-in types in its normal selector.
-        for kind in PUBLISHED_DEFAULTS['deviceTypes']:
+        seed_device_types(self.database)
+        self.database.commit()
+        for kind in (*PUBLISHED_DEFAULTS['deviceTypes'], 'IP Camera', 'IP Phone', *PROFILES):
             document=self.save('create',name='Empty '+kind,filters=filters(type=kind))
             self.assertEqual(document['views'][-1]['unavailable'],[])
+            if kind in PROFILES:
+                self.save('delete',viewId=document['views'][-1]['id'])
         saved=next(view for view in self.read()['views'] if view['filters']['type']=='Switch')
-        change_device_catalogue(self.database,self.owner,'type','rename','Switch','Fictional Edge Switch',[])
+        with self.assertRaises(ValueError):
+            change_device_catalogue(self.database,self.owner,'type','rename','Switch','Fictional Edge Switch',[])
+        # Recreate a rename made before built-in protection was introduced.
+        names=reconstruct_inventory(self.database)['deviceTypes']
+        with self.database:
+            self.database.execute("UPDATE inventory_settings SET value_json=? WHERE key='deviceTypes'",
+                                  (json.dumps(['Fictional Edge Switch' if n=='Switch' else n for n in names]),))
+            self.database.execute("UPDATE equipment_lifecycle_types SET name='Fictional Edge Switch' WHERE name='Switch'")
+            seed_device_types(self.database)
+        for operation in ('rename','delete'):
+            with self.assertRaises(ValueError):
+                change_device_catalogue(self.database,self.owner,'type',operation,'Fictional Edge Switch','Switch',[])
         current=next(view for view in self.read()['views'] if view['id']==saved['id'])
         self.assertEqual(current['filters']['type'],'Switch');self.assertEqual(current['unavailable'],['type'])
         with self.assertRaises(ValueError):self.save('create',name='Old Type',filters=filters(type='Switch'))
         current=self.save('create',name='Renamed Type',filters=filters(type='Fictional Edge Switch'))
         self.assertEqual(current['views'][-1]['unavailable'],[])
-        self.device('legacy-server',type='Server',mountType='Desktop')
+        self.device('legacy-server',type='Server',mountType='Unknown')
         current=self.save('create',name='Recorded Legacy Server',filters=filters(type='Server'))
         self.assertEqual(current['views'][-1]['unavailable'],[])
+
+    def test_local_entries_hide_colliding_filter_defaults(self):
+        for field, title, key, hidden in (
+                ('installedSoftware', 'Pi hole', 'customSoftware_dns', 'catalogSoftware_pi_hole'),
+                ('serverFunctions', 'MAIL SERVER', 'customServerFunction_mail', 'serverService_Mail')):
+            with self.database:
+                self.database.execute('INSERT OR REPLACE INTO inventory_settings VALUES(?,?)',
+                                      (field, json.dumps([dict(key=key, label=title)])))
+            self.assertEqual(self.save('create', name=title, filters=filters(service=key))['views'][-1]['unavailable'], [])
+            with self.assertRaises(ValueError):
+                self.save('create', name='Hidden', filters=filters(service=hidden))
 
     def test_current_catalogue_and_legacy_option_parity(self):
         save_inventory_setting(self.database,self.owner,'installedSoftware',[
@@ -184,8 +211,11 @@ class InventoryViewTests(unittest.TestCase):
             dict(key='customSoftware_archived',label='Archived Tool',archived=True)])
         save_inventory_setting(self.database,self.owner,'serverFunctions',[
             dict(key='customService_fictional',label='Fictional Service')])
-        self.device('legacy',type='Desktop',location='Office',mountType='Desktop',
+        self.device('legacy',type='Desktop',location='Office',mountType='Unknown',
                     typeDetails={'softwarePlatform':'Windows','softwareVersion':'11','Swan':True})
+        self.database.execute("UPDATE inventory_devices SET record_json=json_set(record_json, "
+                              "'$.mountType','Desktop') WHERE id='legacy'")
+        self.database.commit()
         for key,value in [('type','Desktop'),('status','Active'),('location','Mobile Working'),
                           ('os','Windows'),('hardware',{'field':'mountType','value':'Free Standing'}),
                           ('service','customSoftware_fictional'),('service','customService_fictional'),

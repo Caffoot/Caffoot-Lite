@@ -148,28 +148,146 @@ body{font-size:14px}
 @media(max-width:720px){#sidebar .department-nav-row{grid-template-columns:minmax(0,1fr) 20px;gap:1px}
  #sidebar .department-nav-row .nav-item{padding-inline:0}}
 
-/* Make secondary tabs recognisable without competing with primary actions. */
-:is(#app,#modal-container) nav.outlined-subnav {
-    flex-wrap:wrap; gap:8px; overflow:visible; padding:3px 0 8px;
-}
-:is(#app,#modal-container) nav.outlined-subnav > [role="tab"] {
-    display:inline-flex; align-items:center; gap:6px; min-height:44px; max-width:100%;
-    padding:6px 12px; border:1px solid var(--theme-control-border,var(--line));
-    border-radius:8px; white-space:normal; color:var(--ink); background:var(--white);
-}
-:is(#app,#modal-container) nav.outlined-subnav > [role="tab"][aria-selected="true"] {
-    border-color:var(--theme-focus,var(--light-selected));
-    box-shadow:inset 0 0 0 1px var(--theme-focus,var(--light-selected));
-    background:var(--soft); color:var(--ink);
-}
-
-@media(max-width:520px) {
-    :is(#app,#modal-container) nav.outlined-subnav {
-        display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));
-    }
-    :is(#app,#modal-container) nav.outlined-subnav > [role="tab"] {
-        justify-content:center; text-align:center;
-    }
-}
-
 .interface-load-error{margin:24px;color:var(--theme-danger-text,#a52626);font-weight:650}
+
+@media(min-width:701px) {html:not(:has(#modal-container.ipam-modal-overlay:not(.hidden))) {scrollbar-gutter:stable}}
+
+/* Keep the heading, section choices and first summary aligned across workspaces. */
+#app .main {padding-top:26px}
+#app .main .header {padding:0;margin:0;gap:12px;align-items:flex-start}
+#app .main .header h1 {font-size:29px;line-height:36px;letter-spacing:-.95px;font-weight:760;color:var(--heading);margin:0}
+#app .main .header>div:first-child>p {font:450 14px/21px Inter,system-ui,sans-serif;color:var(--muted);margin:6px 0 0}
+#app .main .section-page-header {margin:0;padding-bottom:0}
+#app .main .header+:is(.card,.stock-panel,.section,.device-toolbar,.users-list-shell,.context,.service-desk-workload-heading),
+#app .main .section-page-header+:is(.card,.stock-panel,.section,.users-list-shell) {margin-top:16px}
+#app .main :is(.intelligence-heading,.rack-overview-section .racks-hub-bar) {margin:0 0 12px}
+#app .main :is(.intelligence-heading,.rack-overview-section .racks-hub-bar) p {color:var(--muted)}
+#app .sidebar :is(.nav-label,.brand-sub) {color:#b5c7d9}
+#app .sidebar .nav-item {font-weight:550}
+#app .topbar {min-height:62px}
+#app .top-right {flex-shrink:0}
+#app .topbar .crumb {min-width:0}
+#app .topbar .crumb b {line-height:1.3}
+@media(min-width:1100px) {
+    #app .main :is(.intelligence-heading,.rack-overview-section .racks-hub-bar) {min-height:48px}
+}
+@media(max-width:800px) {
+    #app .main {padding:19px 14px 38px}
+    #app .main .header {flex-direction:column;align-items:stretch}
+    #app .main .header h1 {font-size:24px;line-height:29px}
+    #app .main .header>div:first-child>p {font-size:13px;line-height:19px}
+    #app .topbar {padding:0 12px;min-height:56px;gap:6px}
+    #app .top-right {gap:6px}
+    #app .topbar .crumb>span {display:none}
+}
+
+/* Tabs wrap in reading order. An inset line shows selection without moving the labels. */
+:is(#app #main-content,#modal-container #modal-content) :is(nav.tabs,.rack-subtabs,[role=tablist]):not([hidden]) {
+    display:flex;align-items:stretch;flex-wrap:wrap;gap:3px;max-width:100%;height:auto;
+    overflow:visible;border:0;border-radius:10px;background:var(--tab-surface);
+    box-shadow:inset 0 0 0 1px var(--line);
+}
+:is(#app #main-content,#modal-container #modal-content) :is(nav.tabs,.rack-subtabs,[role=tablist]) > button:not([hidden]) {
+    display:inline-flex;justify-content:center;align-items:center;gap:7px;min-width:0;
+    border:0;border-radius:9px;box-shadow:none;background:transparent;color:var(--muted);
+    padding:4px 11px;min-height:44px;height:auto;line-height:1.25;white-space:normal;text-align:center;
+}
+:is(#app #main-content,#modal-container #modal-content) :is(nav.tabs,.rack-subtabs,[role=tablist]) > button :is(svg,i) {
+    color:currentColor;flex:none;
+}
+:is(#app #main-content,#modal-container #modal-content) :is(nav.tabs,.rack-subtabs,[role=tablist]) > button:enabled:hover {
+    background:var(--control-hover);color:var(--heading);box-shadow:inset 0 0 0 1px var(--theme-control-border);
+}
+:is(#app #main-content,#modal-container #modal-content) :is(nav.tabs,.rack-subtabs,[role=tablist]) > button:is([aria-selected=true],[aria-current=page],[aria-pressed=true],.active):not([hidden]) {
+    color:var(--heading);background:var(--selection-fill);box-shadow:inset 0 0 0 1px var(--selection-edge);
+}
+:is(#app #main-content,#modal-container #modal-content) :is(nav.tabs,.rack-subtabs,[role=tablist]) > button:focus-visible:not([hidden]) {
+    outline:2px solid var(--theme-focus);outline-offset:-5px;
+}
+#app #main-content :is(.subnav,.ipam-tabs,.racks-tabs,.section-page-header>nav,.stock-live>nav.tabs,.users-live>nav.tabs,.employee-ticket-tabs,.audit-tabs) {
+    padding:0;margin:16px 0 0;min-height:44px;
+}
+#app #main-content :is(.subnav,.ipam-tabs,.racks-tabs,.section-page-header>nav,.stock-live>nav.tabs,.users-live>nav.tabs,.employee-ticket-tabs,.audit-tabs)>button {
+    font-size:13px;font-weight:625;
+}
+#app #main-content :is(.intelligence-pills,.rack-subtabs,.outlined-subnav,nav[aria-label="Notes and Issues Views"]):not([hidden]) {
+    background:var(--white);border:1px solid var(--line);box-shadow:none;
+}
+#app #main-content :is(.intelligence-pills,.rack-subtabs) {padding:6px;margin:0 0 16px}
+#app #main-content .stock-live:not(.supplier-live)>nav.tabs>button:not([hidden]) {padding-inline:8px;flex:1 0 auto}
+@media(min-width:701px) {
+    #app #main-content :is(.intelligence-pills,.rack-subtabs)>button:enabled:not([hidden]) {min-height:41px;font-weight:620}
+}
+@media(max-width:1100px) {
+    #app .main :is(.device-tabs,.stock-live>nav.tabs,.subnav)>button {flex:1 1 auto;max-width:100%}
+}
+@media(max-width:700px) {
+    #app .main .header {gap:8px}
+    #app .main .header>div:first-child {flex-basis:auto}
+    #app .main :is(.intelligence-heading,.rack-overview-section .racks-hub-bar) {margin-bottom:8px}
+    #app .main :is(.intelligence-heading,.rack-overview-section .racks-hub-bar) p {font-size:12px;line-height:1.45}
+    #app #main-content :is(.subnav,.ipam-tabs,.racks-tabs,.section-page-header>nav,.stock-live>nav.tabs,.employee-ticket-tabs,.audit-tabs) {margin-top:12px}
+    #app #main-content :is(.intelligence-pills,.rack-overview-section .rack-subtabs) {margin-bottom:10px}
+    :is(#app #main-content,#modal-container #modal-content) :is(nav.tabs,.rack-subtabs,[role=tablist]):not([hidden]) {
+        gap:2px;padding:0;width:100%;margin-inline:0;
+    }
+    :is(#app #main-content,#modal-container #modal-content) :is(nav.tabs,.rack-subtabs,[role=tablist]) > button:not([hidden]),
+    #app #main-content .stock-live:not(.supplier-live)>nav.tabs>button:not([hidden]) {
+        flex:1 1 90px;font-size:12px;gap:3px;padding:5px 2px;width:auto;overflow-wrap:anywhere;max-width:100%;text-wrap:balance;
+    }
+    :is(#app #main-content,#modal-container #modal-content) :is(nav.tabs,.rack-subtabs,[role=tablist]) > button :is(svg,i)[aria-hidden=true],
+    #app #main-content :is(nav.tabs,.rack-subtabs,[role=tablist]) > button :is(svg,.section-tab-icon) {display:none}
+}
+@media(forced-colors:active) {
+    :is(#app #main-content,#modal-container #modal-content) :is(nav.tabs,.rack-subtabs,[role=tablist]) > button:is([aria-selected=true],[aria-current=page],[aria-pressed=true],.active):not([hidden]),
+    [role=listbox] [role=option][aria-selected=true] {border:2px solid Highlight}
+    [role=listbox] [role=option]:hover {text-decoration:underline}
+}
+
+/* Use the width left by the sidebar when arranging summary cards. */
+#app .main :is(.db-summary,.ipam-stats,.racks-grid,.intelligence-metrics,.service-desk-workload,.stock-report-metrics) {gap:16px}
+#app .main :is(.db-metric,.ipam-stat,.rack-stat,.intelligence-metric,.service-desk-workload-card,.stock-report-metric) {
+    border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 16px #142b4305;
+}
+#app .main :is(.db-metric strong,.ipam-stat strong,.rack-stat strong,.intelligence-metric strong,.service-desk-workload-card strong,.stock-report-metric .statnum) {font-variant-numeric:tabular-nums}
+#app .main :is(.db-metric-head,.stathead,.metric-name,.metric-label,.service-desk-stat-head) {font-size:13px;font-weight:660}
+#app .main :is(.db-muted,.card-head .sub,.db-metric small,.metric-label,.device-detail) {color:var(--muted)}
+#app .main .db-metric {align-content:space-between}
+#app .main .db-metric:hover {border-color:var(--selection-edge);transform:none}
+#app .main .service-desk-workload-card:is([aria-pressed=true],:hover) {border-color:var(--selection-edge);box-shadow:0 0 0 1px var(--selection-edge)}
+#app .main .service-desk-workload-card[aria-pressed=true] {background:var(--selection-fill)}
+@media(min-width:1100px) {
+    #app .main :is(.db-metric,.ipam-stat,.rack-stat,.intelligence-metric,.service-desk-workload-card) {min-height:136px}
+}
+@media(max-width:1100px) {
+    #app .main :is(.db-summary,.ipam-stats,.intelligence-grid:has(>.intelligence-metric),.racks-grid:has(>.rack-stat),.service-desk-workload,.service-desk-report-metrics,.stock-report-metrics,.audit-stats,.stock-metrics,.supplier-metrics,.account-metrics) {
+        display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,158px),1fr));gap:10px;
+    }
+    #app .main :is(.db-metric,.ipam-stat,.rack-stat,.intelligence-metric,.service-desk-workload-card,.stock-report-metric,.audit-stat,.stock-metrics>.stat,.account-metrics>.stat) {
+        min-width:0;white-space:normal;height:auto;overflow-wrap:break-word;
+    }
+    #app .main :is(.metric-label,.db-metric-head,.service-desk-stat-head,.stathead,.ipam-stat small,.rack-stat small) {white-space:normal;line-height:1.35}
+}
+@media(max-width:435px) {
+    #app .main :is(.db-metric,.ipam-stat,.rack-stat,.intelligence-metric,.service-desk-workload-card,.stock-report-metric,.audit-stat,.stock-metrics>.stat,.account-metrics>.stat) {
+        padding:13px 15px;min-height:0;
+    }
+}
+
+#main-content :is(#staff-record-form,form.aligned-record-form) {max-width:1030px;margin-inline:auto}
+#app .main .db-slimrow strong {font-size:13px}
+#app .main :is(.db-slimrow,.db-muted,.db-metric small,.sub) {font-size:12px}
+#app .main :is(.stock-report-controls,.stock-form-actions,.racks-hub-bar) {gap:12px}
+#app .main :is(.rack-subtabs,.intelligence-pills) {margin:0 0 16px}
+#app .main :is(.intelligence-overview-box>span,.quality-caption,.rack-editor-field dt,.users-live .optional,
+    .my-equipment-detail-head .eyebrow,.formhint:not([role=alert])),#modal-container .ipam-hint,
+:is(#app,#modal-container) .users-management-modal :is(.optional,.danger-zone>p,.switch-row small) {color:var(--muted)}
+#modal-container .ipam-hint {font-size:12px}
+html:not(.dark) #app .main .rack-directory-item>.iconwrap.orange {color:var(--selection-edge)}
+
+/* Keep editor colours local to these controls in both themes. */
+:root {--editor-quiet:#45617c;--editor-ink:#183855;--editor-edge:#647f9b;--editor-line:#d5e0e9;--editor-surface:#fff;--editor-light:#eff4f8;--editor-focus:#1d4ed8}
+:root.dark {--editor-quiet:#bccedf;--editor-ink:#edf5fe;--editor-edge:#829db8;--editor-line:#435d76;--editor-surface:#152a41;--editor-light:#203b55;--editor-focus:#81bbff}
+/* Contain option scrolling without locking the document or the surrounding editor. */
+:root :is(.caffoot-search-popup,.caffoot-search-options,[role=listbox],.caffoot-uk-date-picker,select[multiple],select[size]:not([size="1"]),[role=menu],dialog[open] .device-port-body){overscroll-behavior:contain}
+:root .caffoot-search-options{scrollbar-gutter:stable}

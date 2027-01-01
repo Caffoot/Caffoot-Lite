@@ -78,6 +78,44 @@ async function withPendingFormControls(form, action) {
     }
 }
 
+// Return focus after an explicit recovery only if the user has not moved on.
+function captureRecoveryFocus(trigger = document.activeElement) {
+    let ownsFocus = trigger === document.activeElement;
+    const moved = event => { if (event.target !== trigger) ownsFocus = false; };
+    const events = ['focusin', 'pointerdown', 'input'];
+    for (const event of events) document.addEventListener(event, moved, true);
+    return target => {
+        for (const event of events) document.removeEventListener(event, moved, true);
+        if (!ownsFocus || !target?.isConnected ||
+                ![trigger, document.body, target].includes(document.activeElement)) return;
+        focusRecoveryControl(target);
+    };
+}
+// Remember a newer control so a necessary redraw can keep the user's place.
+function captureNewerRecoveryControl(root, trigger) {
+    const focused=document.activeElement;
+    if(!root?.contains(focused)||focused===trigger)return ()=>{};
+    let selector=focused.id?'#'+CSS.escape(focused.id):'';
+    if(!selector){
+        const attributes=['data-staff-action','data-id','data-account-tab','data-action','data-stock-action','data-tab','name']
+            .filter(name=>focused.hasAttribute(name));
+        selector=attributes.map(name=>'['+name+'="'+CSS.escape(focused.getAttribute(name))+'"]').join('');
+    }
+    if(!selector||root.querySelectorAll(selector).length!==1)return ()=>{};
+    return replacement=>{
+        if(!focused.isConnected&&document.activeElement===document.body)
+            focusRecoveryControl(replacement?.querySelector(selector));
+    };
+}
+function focusRecoveryControl(target) {
+    const control = target && visibleValidationControl(target);
+    if (!control?.isConnected || control.matches(':disabled') || !control.getClientRects().length ||
+            control.closest('[hidden],[inert]')) return;
+    if (control.matches('h1,h2,h3') && !control.hasAttribute('tabindex')) control.tabIndex = -1;
+    control.focus({preventScroll:true});
+    control.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+
 // Keep field descriptions and invalid state independent of the visible focus ring.
 function associateValidationError(control, message, styleError = true) {
     const invalid = control.getAttribute('aria-invalid');
@@ -103,6 +141,15 @@ function visibleValidationControl(field) {
     if(field.classList.contains('caffoot-uk-date-source'))
         return field.parentElement.querySelector('.caffoot-uk-date-text') || field;
     return field;
+}
+
+// Keep the native field beside its searchable control so both describe the same error.
+function showFieldValidationError(field,hint){
+    const target=visibleValidationControl(field);
+    (target.closest('.caffoot-select-host')||target).after(hint);
+    const releases=[...new Set([field,target])].map(control=>associateValidationError(control,hint));
+    hint.releaseValidationError=()=>releases.forEach(release=>release());
+    target.focus();
 }
 
 function localFieldErrors(form,messageFor=(field)=>field.validationMessage,trimRequired=()=>false) {
@@ -221,18 +268,24 @@ async function loadInterfaceText(path) {
     if (!response.ok) throw new Error('Unable to load the interface. Please sign in again.');
     return response.text();
 }
-let installedSoftwareCatalogue;
+let installedSoftwareCatalogue, deviceTypeProfiles, deviceHardwarePolicy, deviceModelFacts;
 async function initialiseInterface() {
     const screenNames = [
         'audit-trail', 'dashboard', 'migration', 'my-account', 'users',
         'settings', 'racks', 'ipam', 'device-management', 'device-details',
         'devices', 'device-inventory', 'service-desk', 'shared'
     ];
-    const [catalogueText, ...files] = await Promise.all([
+    const [catalogueText, profilesText, factsText, ...files] = await Promise.all([
         loadInterfaceText('installed-software-catalogue.json'),
+        loadInterfaceText('device-type-profiles.json'),
+        loadInterfaceText('device-model-facts.json'),
         ...screenNames.map(name => loadInterfaceText('screens/' + name + '.html'))
     ]);
     installedSoftwareCatalogue = JSON.parse(catalogueText);
+    deviceModelFacts = JSON.parse(factsText);
+    if (deviceModelFacts.version !== 1) throw new Error('Unsupported Device model facts.');
+    deviceHardwarePolicy = JSON.parse(profilesText);
+    deviceTypeProfiles = deviceHardwarePolicy.profiles;
     for (const text of files) {
         for (const match of text.matchAll(/<!-- interface-template:([^ ]+) -->([\s\S]*?)<!-- \/interface-template -->/g)) {
             if (interfaceTemplates.has(match[1])) throw new Error('Duplicate interface template: ' + match[1]);

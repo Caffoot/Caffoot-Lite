@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from backend.audit_events import attribute_event, audit_subject
 
 from backend.import_review import (
-    prepare_published_export_review, confirm_detached_import_review,
+    prepare_published_export_review, confirm_detached_import_review, require_unambiguous_legacy_types,
 )
 from backend.inventory import (
     stage_inventory, reconstruct_inventory, preview_inventory_counts, retain_protected_devices,
@@ -48,6 +48,7 @@ def replace_from_published_export(connection, raw_bytes, *,
         )
         if actor is None:
             raise PermissionError('Inventory import permission was revoked')
+        require_unambiguous_legacy_types(locked_connection, candidate)
         groups = reconstruct_inventory(locked_connection)['networkGroups']
         if groups != (expected_groups or []):
             raise ValueError('Network Groups changed or were not reviewed. Begin the import again before replacing them.')
@@ -58,24 +59,26 @@ def replace_from_published_export(connection, raw_bytes, *,
             locked_connection.execute('INSERT INTO inventory_change_history(record_json) VALUES(?)',
                                       (json.dumps(attribute_event(locked_connection, actor, event), ensure_ascii=False),))
 
-    stage_inventory(connection, candidate, pre_write_check=require_current_permission)
+    from .device_catalogue import seed_device_types
+    stage_inventory(connection, candidate, pre_write_check=require_current_permission,
+                    update_catalogue=seed_device_types)
     return True
 
 
 def preview_published_export(connection, raw_bytes, *,
                              cookie_header, origin, allowed_origin,
                              csrf_header, access_point_choices=None, now=None):
-    """Read-only, authenticated preparation for the published import reviews.
+    """Check the signed-in user’s access and preview an import without saving it.
 
-    Access Point decisions come first. Only a fully validated candidate gets
-    replacement counts. This returns no approval and never persists inventory.
-    The eventual HTTP workflow must retain original bytes server-side.
+    Resolve Access Point choices before showing how many records would change.
+    The server keeps the original file so it can repeat the checks when the
+    user confirms the replacement. A preview alone cannot approve a change.
     """
     if authorised_inventory_import(
         connection, cookie_header, origin, allowed_origin, csrf_header, now=now
     ) is None:
         raise PermissionError("Authenticated full inventory edit access required")
-    review = prepare_published_export_review(raw_bytes, access_point_choices)
+    review = prepare_published_export_review(raw_bytes, access_point_choices, connection=connection)
     if review.get("requiresAccessPointMountReview"):
         return {
             "requiresAccessPointMountReview": True,

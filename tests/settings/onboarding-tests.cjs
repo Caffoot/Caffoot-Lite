@@ -46,11 +46,46 @@ async function checkOnboarding({page, address, context}) {
   await page.waitForFunction(()=>document.querySelectorAll('#onboarding-form input:not(:checked)').length===6);
   const endpoint='**/api/settings/onboarding';
   await page.route(endpoint,route=>route.request().method()==='GET'?route.abort('failed'):route.continue());
-  await form.locator('[data-onboarding-reload]').click();
-  await form.getByText('Unable to load feature choices. Reload the feature choices to try again.',{exact:true}).waitFor();
+  const reloadChoices=form.locator('[data-onboarding-reload]');
+  for(const width of [1440,390,320])for(const theme of ['light','dark']){
+    await page.setViewportSize({width,height:950});await page.evaluate(theme=>caffootSetTheme(theme),theme);
+    await reloadChoices.focus();await reloadChoices.press('Enter');
+    await form.getByText('Unable to load feature choices. Reload the feature choices to try again.',{exact:true}).waitFor();
+    await page.waitForFunction(()=>!document.querySelector('[data-onboarding-reload]').dataset.loading);
+    assert.ok(await reloadChoices.evaluate(el=>el===document.activeElement&&el.matches(':focus-visible')));
+  }
   await page.unroute(endpoint);
-  await form.locator('[data-onboarding-reload]').click();
-  await page.waitForFunction(()=>document.querySelector('#onboarding-form [role="status"]')?.textContent==='');
+  await reloadChoices.focus();await reloadChoices.press('Enter');
+  await page.waitForFunction(()=>document.querySelector('#onboarding-form [role="status"]')?.textContent===''&&document.activeElement.matches('#onboarding-form input.switch'));
+  // A later choice belongs to the user, not to an earlier held recovery read.
+  let release,started,done;
+  const held=new Promise(r=>release=r),seen=new Promise(r=>started=r),finished=new Promise(r=>done=r);
+  const delay=async route=>{const response=await route.fetch();started();await held;await route.fulfill({response});done();};
+  await page.route(endpoint,delay);
+  await reloadChoices.focus();await reloadChoices.press('Enter');await seen;
+  await form.locator('[name="suppliers"]').check();
+  release();await finished;
+  await page.waitForFunction(()=>!document.querySelector('[data-onboarding-reload]').dataset.loading);
+  assert.ok(await form.locator('[name="suppliers"]').isChecked());
+  assert.ok(await form.locator('[name="suppliers"]').evaluate(el=>el===document.activeElement));
+  await page.unroute(endpoint,delay);
+  let releaseAway,startedAway,doneAway;
+  const holdAway=new Promise(r=>releaseAway=r),seenAway=new Promise(r=>startedAway=r),finishedAway=new Promise(r=>doneAway=r);
+  const away=async route=>{const response=await route.fetch();startedAway();await holdAway;await route.fulfill({response});doneAway();};
+  await page.route(endpoint,away);
+  await reloadChoices.focus();await reloadChoices.press('Enter');await seenAway;
+  await page.evaluate(()=>switchTab('staff'));
+  const staff=page.locator('#staff-directory-search');await staff.focus();
+  await page.evaluate(()=>{window.onboardingNewView=document.querySelector('#main-content').firstElementChild;});
+  releaseAway();await finishedAway;await page.waitForTimeout(250);
+  assert.ok(await staff.evaluate(el=>el===document.activeElement));
+  assert.ok(await page.evaluate(()=>window.onboardingNewView===document.querySelector('#main-content').firstElementChild));
+  await page.unroute(endpoint,away);
+  await page.evaluate(()=>switchTab('dashboard'));await form.waitFor();
+  await reloadChoices.focus();await reloadChoices.press('Enter');
+  await page.waitForFunction(()=>document.activeElement.matches('#onboarding-form input.switch'));
+  assert.equal(await form.locator('input:checked').count(),0);
+  console.log('Onboarding reload: six failed-read focus settings, successful recovery, newer choice and navigation preserved.');
 
   await page.route(endpoint,route=>route.request().method()==='POST'
     ?route.fulfill({status:409,json:{error:'Fictional stale selection'}}):route.continue());

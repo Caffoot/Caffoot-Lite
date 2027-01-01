@@ -18,9 +18,12 @@ class InventoryCompletenessTests(unittest.TestCase):
         return device_documentation_reasons(dict(devices=[record], **state), racks_visible=True)['device']
 
     def test_network_matrix_and_optional_information(self):
+        self.assertEqual(self.reasons(self.record(typeDetails={'management': 'Unmanaged'})), [])
+        self.assertEqual(self.reasons(self.record(typeDetails={'management': 'Managed'})), ['ip'])
+        self.assertEqual(self.reasons(self.record('Printer', typeDetails={'printerConnectionMethod': 'Wi-Fi'})), [])
         for kind in ('Router', 'Firewall', 'Switch', 'Layer 3 Switch', 'Access Point', 'AP',
                      'Wireless Access Point', 'Wireless LAN Controller', 'Print Server',
-                     'Print Servers', 'NAS', 'Server', 'Server - Physical', 'Physical Server',
+                     'Print Servers', '__caffoot_builtin_print_server__', 'NAS', 'Server', 'Server - Physical', 'Physical Server',
                      'Server - Virtual', 'Virtual Server'):
             with self.subTest(kind=kind):
                 self.assertEqual(self.reasons(self.record(kind)), ['ip'])
@@ -45,6 +48,20 @@ class InventoryCompletenessTests(unittest.TestCase):
             {'addresses':[], 'dhcpAssigned':True}, {'addresses':[]}]}}}), [])
         self.assertEqual(self.reasons(self.record(primaryIp='192.0.2.2', dhcpAssigned=True),
             batch1={'devices':{'device':{'networkInterfaces':[{'addresses':[]}]}}}), ['ip'])
+
+    def test_mounted_host_and_guest_follow_current_rack_even_with_old_locations(self):
+        host = self.record('Server - Physical', id='server', location='Old', rackId='rack',
+                           typeDetails={'serverService_Hypervisor': True})
+        guest = self.record('Desktop', isVirtual=True, virtualHostId='server', location='Old')
+        rack = dict(id='rack', location='Unknown')
+        state = dict(devices=[host, guest], racks=[rack])
+        before = copy.deepcopy(state['devices'])
+        for visible, reason in ((True, ['location']), (False, [])):
+            result = device_documentation_reasons(state, racks_visible=visible)
+            self.assertEqual(result, {'device': reason, 'server': [*reason, 'ip']})
+        rack['location'] = 'Studio'
+        self.assertEqual(device_documentation_reasons(state, racks_visible=True), {'device': [], 'server': ['ip']})
+        self.assertEqual(state['devices'], before)
 
     def test_location_inheritance_and_retired_records(self):
         rack={'id':'rack','location':'Office'}

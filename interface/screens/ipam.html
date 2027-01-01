@@ -17,7 +17,7 @@
 
 <!-- interface-template:ipam/render-ipam-manage-1 --><section class="ipam-panel active ipam-manage" data-panel="manage" data-ipam-panel="manage" role="tabpanel">
     <div class="ipam-card">
-      <div class="ipam-card-title"><div><h2>Organise Networks</h2><p class="ipam-subtitle">Create groups and address blocks, and organise existing networks.</p></div><div class="ipam-manage-actions"><button class="btn btn-outline" data-action="bulk-ip" data-id="{{slot:0}}" {{slot:1}}>Bulk Edit Range</button><button class="btn btn-primary" type="button" data-action="create-ipam-block">Create IP Address Block</button><button class="btn btn-outline" type="button" data-action="create-network-group">Create Network Group</button></div></div>
+      <div class="ipam-card-title"><div><h2>Organise Networks</h2><p class="ipam-subtitle">Create groups and address blocks, and organise existing networks.</p></div><div class="ipam-manage-actions">{{slot:10}}<button class="btn btn-outline" data-action="bulk-ip" data-id="{{slot:0}}" {{slot:1}}>Bulk Edit Range</button><button class="btn btn-primary" type="button" data-action="create-ipam-block">Create IP Address Block</button><button class="btn btn-outline" type="button" data-action="create-network-group">Create Network Group</button></div></div>
       <div id="ipam-manage-filter-note" class="ipam-warning {{slot:2}}" style="margin:0 0 10px">{{slot:3}}</div>
       <div class="ipam-manage-actions" role="group" aria-label="Organise Networks View"><button class="btn btn-outline" type="button" data-action="ipam-group-view" data-view="groups">Network Groups</button><button class="btn btn-outline" type="button" data-action="ipam-group-view" data-view="blocks">IP Address Blocks</button></div>
       <div id="ipam-managed-blocks">{{slot:4}}</div>
@@ -395,7 +395,7 @@
                         <select id="sub-purpose">{{slot:12}}</select>
                     </label>
                     <label class="ipam-field wide" for="sub-gateway-state" data-network-only>Default Gateway *
-                        <select id="sub-gateway-state" required aria-describedby="sub-gateway-state-hint"><option value="">Select A Gateway State...</option><option value="configured">Gateway Configured</option><option value="none">No Gateway</option><option value="unknown">Not Yet Known</option></select>
+                        <select id="sub-gateway-state" required aria-describedby="sub-gateway-state-hint"><option value="">Select Gateway…</option><option value="configured">Gateway Configured</option><option value="none">No Gateway</option><option value="unknown">Not Yet Known</option></select>
                         <small id="sub-gateway-state-hint"></small>
                     </label>
                     <label class="ipam-field wide" for="sub-gw" data-network-only><span>Gateway IP <span id="sub-gw-required">*</span></span>
@@ -411,7 +411,7 @@
                         <select id="sub-parent">
                             <option value="">No IP Address Block</option>
                             {{slot:9}}
-                        </select><small>Choose a block that contains the whole range, or leave it unassigned. Creating a block never adopts existing networks.</small>
+                        </select><small>Use a containing block or leave unassigned. New blocks never adopt existing networks.</small>
                     </label>
                     <label class="ipam-field wide" for="sub-desc">Description
                         <input type="text" id="sub-desc" value="{{slot:10}}" placeholder="Purpose or department">

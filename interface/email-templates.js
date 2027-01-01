@@ -729,7 +729,11 @@ window.caffootEmailTemplates = (() => {
         panel.dataset.emailTemplatesLoaded = 'true';
         const feedback = panel.querySelector('#email-template-loading');
         const retry = panel.querySelector('#email-template-retry');
-        async function loadEmailTemplates() {
+        let loading=false;
+        async function loadEmailTemplates(trigger=null) {
+            if(loading)return;
+            loading=true;
+            const restore=trigger?captureRecoveryFocus(trigger):null;
             setEmailFeedback(feedback, 'Loading Email Templates…');
             retry.hidden = true;
             try {
@@ -739,10 +743,13 @@ window.caffootEmailTemplates = (() => {
                 setEmailFeedback(feedback);
             } catch (error) {
                 setEmailFeedback(feedback, error.message, true);
-                retry.hidden = false;
+                if(panel.isConnected)retry.hidden = false;
+            } finally {
+                loading=false;
+                restore?.(panel.isConnected?(retry.hidden?panel.querySelector('#email-editor-tab'):retry):null);
             }
         }
-        retry.addEventListener('click', () => void loadEmailTemplates());
+        retry.addEventListener('click', () => void loadEmailTemplates(retry));
         await loadEmailTemplates();
     }
 

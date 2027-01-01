@@ -1,8 +1,12 @@
 # Optional Features
 
-Caffoot Lite has six optional feature switches: Devices, IPAM, Network Racks, Suppliers, Equipment Lifecycle and IT Assets. Staff Members, Departments and Service Desk do not have an organisation-wide on/off switch. Switching a feature on does not change which accounts have permission to use it. Equipment Lifecycle uses Devices rights for physical Device information and administrator rights for settings/manual replacement overrides; it has no separate permission column.
+If someone cannot see a section, check [the organisation’s saved choices](#storage-and-upgrade) and [the account’s effective access](#effective-access-and-response-filtering). Enabling a feature leaves account permissions unchanged.
 
-See the [administrator guide](../how-tos/features-and-instructions/v2.3.3/Optional-Features-and-Link-To-IPAM.md) for procedures. Source ownership is [feature_settings.py](../../backend/feature_settings.py), [permissions.py](../../backend/permissions.py), [inventory_projection.py](../../backend/inventory_projection.py) and [application.js](../../interface/application.js).
+The six switches control Devices, IPAM, Network Racks, Suppliers, Equipment Lifecycle and IT Assets. Staff Members, Departments and Service Desk have no organisation-wide switch.
+
+Equipment Lifecycle uses Devices permissions for physical Device information. Settings and manual replacement overrides require administrator rights. There is no separate Lifecycle permission column.
+
+See the [administrator guide](../how-tos/features-and-instructions/v2.3.4/Optional-Features-and-Link-To-IPAM.md) for procedures. Source ownership is [feature_settings.py](../../backend/feature_settings.py), [permissions.py](../../backend/permissions.py), [inventory_projection.py](../../backend/inventory_projection.py) and [application.js](../../interface/application.js).
 
 ## Storage And Upgrade
 
@@ -48,7 +52,7 @@ Read APIs use a single SQLite snapshot. Disabled collections, revision/editor me
 
 A device's existing primary address and placement references remain device-owned data; no hidden subnet, allocation collection or rack record is included in its response. Unrelated Device saves retain hidden relationships and leave disabled IPAM allocations untouched. Forged relationship changes and operations which would remove hidden relationships are refused. Omitted-field Rack form merging is described below. Optional/basic IP workflows are covered below.
 
-The existing shell, navigation guards and permission display use effective access. An all-off administrator enters the existing Settings screen; ordinary users retain My Account. The Optional Features tab, statistic, Link control and Rack form integration are described below.
+With all six switches off, an administrator opening the inventory lands on **Dashboard → Your Workspace**. **My Account** remains available independently. The Dashboard and **Audit Trail** navigation use Read access to Devices, IPAM or Racks. Administrators can open the Dashboard without those grants. The [history API](../../backend/history_permissions.py) can still return authorised account, role and security summaries to an active administrator with confirmed MFA when the Audit Trail entry is hidden.
 
 ## Optional Device Addresses And Explicit Linking
 

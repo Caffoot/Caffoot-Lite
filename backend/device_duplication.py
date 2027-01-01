@@ -2,16 +2,20 @@
 import copy
 import hashlib
 import json
-import re
 import time
 import uuid
-from pathlib import Path
 
 from .advanced_inventory_storage import active_records
+from .device_types import LEGACY_SERVICES, POWER_INPUT_TYPES, POE_TYPES, PROFILES, PORT_GROUP_TYPES, TYPE_GROUPS
+from .device_placement import placement_options
+from .device_hardware import (inactive_hardware_fields, power_inputs, hardware_count, PROFILE_COUNTS,
+                              OTHER_COUNTS, validate_storage_ports)
 from .device_saves import create_device_in_transaction, _is_vm
 from .inventory import reconstruct_inventory
+from .inventory_completeness import mounted_location
 from .permissions import can_access, feature_enabled
 from .sessions import session_account
+from .ticket_software import CATALOGUE, available_defaults
 
 
 class DuplicationConflict(ValueError):
@@ -32,9 +36,6 @@ ROW_FIELDS = {'name', 'serialNumber', 'location', 'mountType', 'rackId', 'rackSh
               'networking', 'addressReview', 'status'}
 STORAGE_FIELDS = {'driveType','name','description','poolName','driveCount','capacity','unit',
                   'method','raidLevel','configuration','capacityMeaning'}
-SERVICE_KEYS = {'ActiveDirectory','DNS','DHCP','printserver','BackupSoftware','serverService_File',
-                'serverService_Web','serverService_Database','serverService_Hypervisor',
-                'serverService_RemoteDesktop','serverService_Monitoring','serverService_VPN'}
 
 
 def digest(value):
@@ -51,37 +52,53 @@ def source_context(connection, source_id):
     state = reconstruct_inventory(connection)
     source = next((device for device in state['devices'] if device['id'] == source_id), None)
     if source is None:
-        raise DuplicationConflict('The source is unavailable. Reload and review the source.')
+        raise DuplicationConflict('The source Device is unavailable.')
     revision = connection.execute('SELECT revision FROM inventory_devices WHERE id=?', (source_id,)).fetchone()[0]
     active = active_records(state, 'devices').get(source_id, {})
-    return state, source, active, revision, digest({'record':source, 'active':active})
+    # Catalogue changes can alter the copies without changing the source Device.
+    specifications = shared_specifications(source, state)
+    fingerprint = digest({'record': source, 'active': active, 'specifications': specifications})
+    return state, source, active, revision, specifications, fingerprint
 
 
 def copied_detail_fields(source, state):
     """Use the approved current type profiles, excluding identities and history."""
     kind, virtual = source.get('type', ''), _is_vm(source)
-    group = TYPE_GROUPS.get(kind.strip().lower())
+    group = {'IP Camera': 'camera', 'IP Phone': 'ipPhone'}.get(kind, TYPE_GROUPS.get(kind.strip().lower()))
     allowed = set(DETAIL_PROFILES.get(group, ()))
-    software = json.loads((Path(__file__).resolve().parents[1] / 'interface/installed-software-catalogue.json').read_text())
+    software = CATALOGUE
     allowed -= set(software['legacyLabels']) | LEGACY_SERVICES | {'windowsLicence'}
     if group != 'nas':allowed -= {'storage','storageUnit','raid'}
     if group not in ('nas','tape'):allowed.discard('driveCount')
+    details = source.get('typeDetails') or {}
+    if kind in PROFILES and not virtual:
+        allowed.update(DETAIL_PROFILES['network'], PROFILES[kind]['fields'])
+    if not virtual:
+        allowed.update({'Switch': ('management',), 'Printer': ('printerConnectionMethod',),
+                        'Wireless LAN Controller': ('powerInput',),
+                        'NAS': ('driveBayCount', 'installedDriveCount')}.get(kind, ()))
+        if kind == 'NAS':
+            allowed.discard('driveCount')
+        if kind in POE_TYPES:
+            allowed.add('poeBudget')
+    if kind in POWER_INPUT_TYPES and not virtual:
+        allowed.add('powerInputCount')
+    allowed -= inactive_hardware_fields(kind, details)
+    if details.get('powerInput') not in power_inputs(kind, details):
+        allowed.discard('powerInput')
     allowed |= {'softwarePlatform','softwareVersion'}
     saved = state.get('installedSoftware', [])
-    configured_keys = {row['key'] for row in saved}
-    configured_names = {row.get('label','').strip().casefold() for row in saved}
     entries = [row for row in saved if not row.get('archived')]
-    for row in software['suggestions']:
-        key = 'catalogSoftware_' + re.sub(r'[^a-z0-9]+', '_', row['name'].lower()).strip('_')
-        if key not in configured_keys and row['name'].casefold() not in configured_names and kind not in state.get('softwareTypeExclusions',{}).get(row['name'],[]):
-            entries.append({'key':key, 'deviceTypes':row['types']})
+    for key, row in available_defaults(saved, True).items():
+        if kind not in state.get('softwareTypeExclusions', {}).get(row['name'], []):
+            entries.append({'key': key, 'deviceTypes': row['types']})
     choices = {row['key'] for row in entries if not row.get('deviceTypes') or
                kind.casefold() in [value.casefold() for value in row['deviceTypes']]}
     if group == 'server':
         if kind == 'Server - Physical':
             allowed.add('storageType')
         services = state.get('serverFunctions', [])
-        choices |= SERVICE_KEYS - {row['key'] for row in services}
+        choices.update(available_defaults(services, False))
         choices |= {row['key'] for row in services if not row.get('archived')}
     if group == 'computer':
         if kind in ('Desktop','Laptop'):
@@ -90,17 +107,27 @@ def copied_detail_fields(source, state):
             allowed -= {'graphics','networkCard'}
     if group in ('computer','server'):
         allowed.add('os')
-    if not virtual and kind in ('Switch','Layer 3 Switch','Router','Firewall'):
+    if not virtual and kind in POE_TYPES:
         allowed |= {'portCount','poeSupport','poePortCount'}
     if virtual:
-        allowed -= {'wifiGeneration','uplinkSpeed','powerInput','pduType','scannerType',
+        allowed -= {'wifiGeneration','uplinkSpeed','powerInput','cameraType','pduType','scannerType','printerType','scannerConnectionMethod',
                     'scannerDocumentSize','scannerAdf','scannerDuplex','upsRatingVA','upsRatingW',
                     'pduCurrentRating','pduOutletCount','storageType'}
         allowed |= {'vmVcpu','vmRamGb','vmNicCount'}
     if kind == 'Server - Physical':
         allowed |= {'hypervisorProduct','hypervisorVersion'}
-    details = source.get('typeDetails') or {}
     result = {key:copy.deepcopy(value) for key,value in details.items() if key in allowed}
+    for key in result.keys() & (PROFILE_COUNTS.keys() | OTHER_COUNTS.keys() | {'portCount', 'poePortCount', 'pduOutletCount'}):
+        zero = key == 'installedDriveCount' or OTHER_COUNTS.get(key, ('', False))[1] and kind not in PROFILES
+        try:
+            hardware_count(result[key], key, zero=zero)
+        except ValueError:
+            del result[key]
+    if 'poePortCount' in result and (result.get('poeSupport') != 'some' or not result.get('portCount')
+                                     or int(result['poePortCount']) >= int(result['portCount'])):
+        del result['poePortCount']
+    if 'storagePortGroups' in result:
+        validate_storage_ports(result, 'controllerCount' in PROFILES[kind]['fields'])
     for key in choices:
         value = details.get(key, source.get(key))
         if type(value) is bool:
@@ -145,19 +172,30 @@ def shared_specifications(source, state):
         record['mountType'] = 'Not Applicable'
         record.pop('rackUHeight', None)
     record['typeDetails'] = copied_detail_fields(source, state)
+    if source['type'] == 'IP Phone' and not _is_vm(source):
+        record['typeDetails']['ipPhoneType'] = 'Desktop'
+    options = placement_options(record)
+    if record.get('mountType') not in options:
+        record['mountType'] = 'Unknown' if 'Unknown' in options else options[0]
+        record.pop('rackUHeight', None)
     return record
 
 
-def empty_network(active):
+def empty_network(active, source):
+    if source.get('type') not in PORT_GROUP_TYPES or _is_vm(source):
+        active = {key: value for key, value in active.items() if key != 'portGroups'}
     named_interfaces = [row for row in active.get('networkInterfaces', []) if row.get('name') is not None and 'adapterNumber' not in row]
-    if not named_interfaces and not active.get('portGroups'):
+    if not named_interfaces and not active.get('portGroups') and not active.get('portInventory'):
         return None
     groups = {row['id']:'new-'+str(uuid.uuid4()) for row in active.get('portGroups', [])}
     result = {'networkInterfaces':[], 'portGroups':[], 'wanConnections':[]}
     for row in active.get('portGroups', []):
         result['portGroups'].append(dict(id=groups[row['id']], **{key:row[key] for key in ('portType','maxSpeed','count') if key in row}))
+    if active.get('portInventory'):
+        result['portInventory'] = {'version': 1, 'copyFrom': source['id'],
+                                   'copyGroups': {key: groups[key] for key in active['portInventory']['groups']}}
     if not named_interfaces:
-        return {'portGroups':result['portGroups']}
+        return {key: value for key, value in result.items() if value}
     for row in named_interfaces:
         result['networkInterfaces'].append(dict(id='new-'+str(uuid.uuid4()), addresses=[],
             **{key:row[key] for key in ('name','portType','maxSpeed') if key in row},
@@ -186,12 +224,15 @@ def preview_duplication(connection, actor, token, payload):
     connection.execute('BEGIN')
     try:
         require_editor(connection, actor, token)
-        state, source, active, revision, fingerprint = source_context(connection, payload['sourceId'])
-        specifications = shared_specifications(source,state)
+        state, source, active, revision, specifications, fingerprint = source_context(connection, payload['sourceId'])
+        room = None
+        if can_access(connection, actor, 'Racks'):
+            room = mounted_location(source, {row['id']: row for row in state['devices']},
+                                    {row['id']: row for row in state['racks']})
         # Preview carries no custody, notes, source addresses, MAC or private history.
         result = {'sourceId':source['id'], 'sourceName':source['name'], 'sourceRevision':revision,
                   'sourceFingerprint':fingerprint, 'specifications':specifications,
-                  'location':source.get('location') or 'Unknown', 'networking':empty_network(active),
+                  'location':room or source.get('location') or 'Unknown', 'networking':empty_network(active, source),
                   'virtualDrives':[{key:row[key] for key in ('name','purpose','capacity','unit') if key in row}
                                    for row in active.get('typeDetails',{}).get('virtualDrives',[])]}
         connection.commit()
@@ -246,7 +287,7 @@ def duplicate_devices(connection, actor, token, payload):
         receipt = connection.execute('SELECT request_digest,result_ids FROM device_duplication_operations WHERE account_id=? AND operation_id=?', (actor,payload['operationId'])).fetchone()
         if receipt:
             if receipt[0] != request_digest:
-                raise DuplicationConflict('This operation identifier was already used. Reload and review the operation.')
+                raise DuplicationConflict('This operation identifier was already used.')
             ids = json.loads(receipt[1])
             visible = []
             for identity in ids:
@@ -256,13 +297,12 @@ def duplicate_devices(connection, actor, token, payload):
                     visible.append(identity)
             connection.commit()
             return {'deviceIds':visible, 'completed':True}
-        state, source, active, revision, fingerprint = source_context(connection,payload['sourceId'])
+        state, source, active, revision, specifications, fingerprint = source_context(connection, payload['sourceId'])
         if revision != payload['sourceRevision'] or fingerprint != payload['sourceFingerprint']:
-            raise DuplicationConflict('The source changed. Reload it and review the copies again.')
+            raise DuplicationConflict('The source changed.')
         names = {str(device.get('name') or '').strip().casefold() for device in state['devices']}
         serials = {str(device.get('serialNumber') or '').strip().casefold() for device in state['devices'] if str(device.get('serialNumber') or '').strip()}
         ids = []
-        specifications = shared_specifications(source,state)
         for index,row in enumerate(rows):
             for key,seen in (('name',names),('serialNumber',serials)):
                 value = row[key]
@@ -281,7 +321,7 @@ def duplicate_devices(connection, actor, token, payload):
             if _is_vm(source) and row.get('status') not in ('Powered On', 'Powered Off'):
                 raise DuplicationRowError(index,'status','Choose Powered On or Powered Off.')
             if not _is_vm(source) and 'status' in row:
-                raise DuplicationRowError(index,'status','Physical copies start as Active.')
+                raise DuplicationRowError(index,'status','New physical Devices start as Active.')
             if _is_vm(source):
                 host = next((device for device in state['devices'] if device['id'] == record.get('virtualHostId')), None)
                 if host:
@@ -297,7 +337,7 @@ def duplicate_devices(connection, actor, token, payload):
             networking = copy.deepcopy(row.get('networking'))
             if networking is not None and (not isinstance(networking,dict) or set(networking) != {'details','reviews'}):
                 raise DuplicationRowError(index,'networking','Review the network address inputs.')
-            shared_network = empty_network(active)
+            shared_network = empty_network(active, source)
             if shared_network is not None:
                 if networking is None:
                     networking = {'details':shared_network, 'reviews':{}}
@@ -306,6 +346,11 @@ def duplicate_devices(connection, actor, token, payload):
                 if actual['portGroups'] != expected['portGroups'] or (
                         expected['networkInterfaces'] and actual['networkInterfaces'] != expected['networkInterfaces']):
                     raise DuplicationRowError(index,'networking','Shared network specifications must match the source. Edit the source separately.')
+            if active.get('portInventory'):
+                intent = networking['details'].get('portInventory', {})
+                if (not isinstance(intent, dict) or intent.keys() != {'version', 'copyFrom', 'copyGroups'}
+                        or intent.get('copyFrom') != source['id']):
+                    raise DuplicationRowError(index, 'networking', 'Review the numbered ports on the source Device.')
             drives = [dict(id='new-'+str(uuid.uuid4()), **{key:entry[key] for key in ('name','purpose','capacity','unit') if key in entry})
                       for entry in active.get('typeDetails',{}).get('virtualDrives',[])] if _is_vm(source) else None
             try:
@@ -325,7 +370,7 @@ def duplicate_devices(connection, actor, token, payload):
 
 # These keys describe the hardware that can be copied for each Device profile.
 DETAIL_PROFILES = {'network': ['networkCard', 'networkConnection'],
- 'printer': ['networkCard', 'networkConnection', 'printerColour', 'printerDesign'],
+ 'printer': ['printerType', 'networkCard', 'networkConnection', 'printerColour', 'printerDesign'],
  'computer': ['windowsLicence',
               'os',
               'networkCard',
@@ -387,39 +432,16 @@ DETAIL_PROFILES = {'network': ['networkCard', 'networkConnection'],
  'phone': ['handsetCount'],
  'ups': ['powerOutlets', 'serialPort', 'usbPort', 'upsRatingVA', 'upsRatingW'],
  'tape': ['networkCard', 'networkConnection', 'driveCount'],
+ 'camera': ['networkCard', 'networkConnection', 'cameraType', 'powerInput'],
+ 'ipPhone': ['networkCard', 'networkConnection', 'powerInput'],
  'ap': ['wifiGeneration', 'uplinkSpeed', 'powerInput'],
  'switch': ['portCount', 'networkCard', 'networkConnection'],
  'router': ['portCount', 'networkConnection'],
  'scanner': ['networkCard',
              'networkConnection',
              'scannerType',
+             'scannerConnectionMethod',
              'scannerDocumentSize',
              'scannerAdf',
              'scannerDuplex'],
  'pdu': ['pduType', 'pduCurrentRating', 'pduOutletCount']}
-TYPE_GROUPS = {'switch': 'switch',
- 'router': 'router',
- 'firewall': 'network',
- 'print servers': 'network',
- 'printer': 'printer',
- 'scanner': 'scanner',
- 'desktop': 'computer',
- 'laptop': 'computer',
- 'tablet': 'computer',
- 'server': 'server',
- 'server - virtual': 'server',
- 'server - physical': 'server',
- 'physical server': 'server',
- 'virtual server': 'server',
- 'pdu': 'pdu',
- 'nas': 'nas',
- 'phone system': 'phone',
- 'ups': 'ups',
- 'tape drive': 'tape',
- 'access point': 'ap',
- 'ap': 'ap',
- 'print server': 'network',
- 'wireless access point': 'ap',
- 'wireless lan controller': 'network',
- 'layer 3 switch': 'network'}
-LEGACY_SERVICES = frozenset(['SwanServer', 'SQLServer', 'TMSServer', 'printserver', 'keriserver', 'ActiveDirectory', 'AntivirusSoftware', 'DNS', 'DHCP', 'ExchangeServer', 'BackupSoftware', 'PlanetDB', 'SystemsDatabaseBackEndTables', 'PDASystem'])

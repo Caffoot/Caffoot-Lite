@@ -31,6 +31,12 @@ class ImportRejected(ValueError):
 
 class ProtectedDeviceConflict(ImportRejected):
     """An inventory replacement would remove or change protected Devices."""
+    code = 'protected_devices'
+
+
+class LegacyTypeConflict(ImportRejected):
+    """A legacy type reference could inherit a built-in identity."""
+    code = 'legacy_type_conflict'
 
 
 class ReviewedInventoryConflict(FileExistsError):
@@ -361,6 +367,10 @@ def _write_detached(connection: sqlite3.Connection, data, *, clean_start=False):
             "INSERT INTO inventory_ip_allocations(ip,record_json) VALUES(?,?)",
             (ip, _json(record)),
         )
+    if not clean_start:
+        from .infrastructure_schema import adopt_subnet_vlans, has_infrastructure
+        if has_infrastructure(connection):
+            adopt_subnet_vlans(connection)
     # Preserve optional and historical top-level inventory settings.
     # Backup metadata is not authoritative inventory state.
     for key, value in data.items():
@@ -371,7 +381,7 @@ def _write_detached(connection: sqlite3.Connection, data, *, clean_start=False):
             )
 
 
-def stage_inventory(connection: sqlite3.Connection, data, *, pre_write_check=None):
+def stage_inventory(connection: sqlite3.Connection, data, *, pre_write_check=None, update_catalogue=None):
     """Save already-reviewed inventory as one complete database transaction.
 
     The protected import service calls this after its permission and review checks.
@@ -381,6 +391,8 @@ def stage_inventory(connection: sqlite3.Connection, data, *, pre_write_check=Non
         if pre_write_check is not None:
             pre_write_check(connection)
         _write_detached(connection, data)
+        if update_catalogue:
+            update_catalogue(connection)
         connection.commit()
     except BaseException:
         connection.rollback()
@@ -391,6 +403,10 @@ def require_legacy_replacement_compatible(connection):
     """An older backup cannot represent current network and virtual drive relationships."""
     if not has_advanced_inventory_schema(connection):
         return
+    from .infrastructure_schema import TABLES, has_infrastructure
+    if has_infrastructure(connection) and any(connection.execute(
+            f'SELECT 1 FROM {table} LIMIT 1').fetchone() for table in TABLES):
+        raise ImportRejected('This older export cannot replace documented connections or VLAN relationships. Restore a complete backup with the matching application.')
     has_active_data = any(connection.execute(f'SELECT 1 FROM {table} LIMIT 1').fetchone()
                           for table, _, _ in ADVANCED_INVENTORY_TABLES.values())
     has_ipv6 = connection.execute("""

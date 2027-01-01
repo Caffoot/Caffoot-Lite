@@ -25,21 +25,22 @@ Audit Trail and legacy JSON inventory import are not complete Docker backups.
 - [Departments And Shared Equipment](https://caffoot.co.uk/documentation/departments-and-shared-equipment/): Manage Department membership and shared equipment.
 - [Device Assignments And My Equipment](https://caffoot.co.uk/documentation/device-assignments-and-my-equipment/): Understand custody and employee equipment visibility.
 - [Device Stock Registration And Reissue](https://caffoot.co.uk/documentation/device-stock-registration-and-reissue/): Register computers from stock and retain Device identity.
-- [Devices: Creating, Editing And Managing Equipment](https://caffoot.co.uk/documentation/devices/): Record physical Devices and virtual machines, including guest decisions before host deletion.
+- [Devices: Creating, Editing And Managing Equipment](https://caffoot.co.uk/documentation/devices/): Record physical equipment and virtual machines, hardware, network and power connections, dependencies and rack placement.
 - [Email Templates And Company Branding](https://caffoot.co.uk/documentation/email-templates-and-company-branding/): Preview, test and publish email templates and configure branding.
 - [Equipment Lifecycle](https://caffoot.co.uk/documentation/equipment-lifecycle/): Review warranty, service dates and replacement warnings.
 - [Equipment Supplier Integration](https://caffoot.co.uk/documentation/equipment-supplier-integration/): Link suppliers to Devices and original stock receipts.
 - [Installation](https://caffoot.co.uk/documentation/installation/): Understand isolated Docker installation, persistent storage, time zone and initial setup.
-- [IPAM: Subnets, VLANs And Individual Addresses](https://caffoot.co.uk/documentation/ipam/): Manage subnets, address blocks, reservations and allocations.
-- [Correct Movement](https://caffoot.co.uk/documentation/it-assets-correct-movement/): Correct eligible movement errors while retaining history.
+- [IPAM: Subnets, VLANs And Individual Addresses](https://caffoot.co.uk/documentation/ipam/): Record subnets and VLANs, manage IPv4 allocations, document DHCP pools and record individual IPv6 addresses.
+- [Correct Stock Movement](https://caffoot.co.uk/documentation/it-assets-correct-movement/): Correct eligible movement errors while retaining history.
 - [IT Assets Overview And Reporting](https://caffoot.co.uk/documentation/it-assets-dashboard/): Read held and ready stock, movement reporting and low-stock warnings.
 - [Issue, Return And Write Off](https://caffoot.co.uk/documentation/it-assets-issue-return-and-write-off/): Record issues, returns, preparation and write-offs.
 - [Receive Stock And Stock Inventory](https://caffoot.co.uk/documentation/it-assets-stock-intake/): Receive deliveries and inspect stock readiness.
-- [Import Legacy Inventory Or Upgrade Docker](https://caffoot.co.uk/documentation/legacy-import-and-docker-upgrade/): Understand legacy import, upgrade rehearsals and complete-installation recovery.
-- [Network Racks](https://caffoot.co.uk/documentation/network-racks/): Document rack elevations, equipment placement, shelves, capacity and accessory removal.
+- [Import Legacy Inventory Or Upgrade Docker](https://caffoot.co.uk/documentation/legacy-import-and-docker-upgrade/): Rehearse an upgrade, back up and restore your complete Docker installation, or import inventory from standalone v1.3.3.
+- [Network Racks](https://caffoot.co.uk/documentation/network-racks/): Create rack elevations, place equipment and accessories, check available rack units and prepare a cable schedule.
 - [Optional Features, Basic IPv4 And IPv6, And Link To IPAM](https://caffoot.co.uk/documentation/optional-features-and-link-to-ipam/): Enable optional sections, record basic IPv4 or IPv6 addresses and link eligible addresses to IPAM.
 - [Personal Details In Manage Permissions](https://caffoot.co.uk/documentation/personal-details/): Save or discard Personal Details edits in Manage Permissions.
 - [Roles, Section Permissions And MFA](https://caffoot.co.uk/documentation/roles-section-permissions-and-mfa/): Understand roles, overrides, MFA and account recovery.
+- [Check Server Health](https://caffoot.co.uk/documentation/server-health/): Check processor use, available data storage, system memory and the running application version in Server Health.
 - [Administer The Service Desk](https://caffoot.co.uk/documentation/service-desk-administration/): Configure access, working hours, categories and email settings.
 - [Service Desk Tickets](https://caffoot.co.uk/documentation/service-desk-tickets/): Raise, manage and follow support requests, including IT Close Window and employee Send Reply.
 - [Set The Service Desk Time Zone](https://caffoot.co.uk/documentation/service-desk-time-zone/): Set or correct the installation time zone.
@@ -48,12 +49,12 @@ Audit Trail and legacy JSON inventory import are not complete Docker backups.
 - [Supplier Issues And Purchasing](https://caffoot.co.uk/documentation/supplier-issues-and-purchasing/): Record supplier issues and contact handovers.
 - [Supplier Management](https://caffoot.co.uk/documentation/supplier-management/): Manage companies, contacts, categories and notes.
 - [Frequently Asked Questions About Caffoot Lite](https://caffoot.co.uk/faq/): Find answers about getting started, managing your IT equipment and keeping your data safe. Choose the documentation for your installed version for detailed instructions.
-- [IT Device Inventory Management Software](https://caffoot.co.uk/features/device-inventory/): Record computers, servers, virtual machines, hardware, software and equipment locations with free, self-hosted Caffoot Lite Device Inventory.
+- [IT Device Inventory Management Software](https://caffoot.co.uk/features/device-inventory/): Record physical equipment, virtual machines, hardware, locations, network addresses, physical connections and infrastructure dependencies; view recorded relationships in Topology.
 - [IT Equipment Lifecycle Management](https://caffoot.co.uk/features/equipment-lifecycle/): Review IT equipment purchase, first-service, warranty and planned replacement dates in Caffoot Lite, with configurable warnings and retained physical Device history.
-- [Free, Self-Hosted IP Address Management (IPAM)](https://caffoot.co.uk/features/ip-address-management/): Document IPv4 subnets, VLANs, reservations and allocations with free, self-hosted Caffoot Lite IPAM. Link addresses to your Device inventory. Record DHCP pools and fixed reservations, not live leases.
+- [Free, Self-Hosted IP Address Management (IPAM)](https://caffoot.co.uk/features/ip-address-management/): Document IPv4 subnets, VLANs, reservations and allocations and record individual IPv6 addresses. Link eligible addresses to device inventory; DHCP records are not live leases.
 - [Open-Source IT Asset And Stock Management](https://caffoot.co.uk/features/it-assets-and-stock/): Track IT stock receipts, readiness, equipment issues, returns and write-offs with self-hosted Caffoot Lite. Keep permanent Device identities and accurate custody history.
 - [Self-Hosted IT Service Desk & Support Ticketing Software](https://caffoot.co.uk/features/it-service-desk/): Connect employee equipment requests to a permission-controlled IT Service Desk in Caffoot Lite, with ticket history, shared updates, internal notes and working-time reports.
-- [Network Rack Management And Documentation](https://caffoot.co.uk/features/network-racks/): Document network racks, front and rear elevations, rack units, accessories and shelf-mounted equipment in free, self-hosted Caffoot Lite.
+- [Network Rack Management And Documentation](https://caffoot.co.uk/features/network-racks/): Document front and rear rack elevations, equipment positions, accessories and available rack units; download rack elevations as PDF.
 - [Staff And IT Equipment Assignment](https://caffoot.co.uk/features/staff-and-departments/): Organise Staff Members, Departments and personal or shared IT equipment assignments in Caffoot Lite, with separate account permissions and safe self-service views.
 - [IT Supplier And Purchasing Management](https://caffoot.co.uk/features/suppliers-and-purchasing/): Keep IT Supplier contacts, delivery issues and original equipment supply together in Caffoot Lite, with independent permissions and retained purchasing history.
 - [User Management, Roles And Permissions](https://caffoot.co.uk/features/users-and-permissions/): Manage IT inventory accounts, reusable roles, individual permissions and multi-factor authentication with self-hosted Caffoot Lite.

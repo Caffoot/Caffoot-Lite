@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const {run} = require('../fixtures/browser-session.cjs');
 const {layoutSuite,ticketState,createState} = require('../fixtures/ticket-layout.cjs');
 
-async function checkGeneralRequests({page, context, browser, address, errors}) {
+async function checkGeneralRequests({page, context, browser, address, errors, python, tmp}) {
   const layout=layoutSuite({
     'employee-general':createState('employee',true),
     'employee-category-invalid':createState('employee',true,2),
@@ -70,6 +70,8 @@ async function checkGeneralRequests({page, context, browser, address, errors}) {
     await personal.getByRole('heading',{name:'General IT Request',exact:true}).waitFor();
     await personal.getByRole('heading',{name:'Original Request',exact:true}).waitFor();
     await layout.measure(personal,'employee-overview');
+    assert.equal(await personal.locator('.service-desk-dialog dt:text-is("Requester")').count(),0);
+    assert.equal(await personal.locator('.service-desk-dialog dt:text-is("Created By")').count(),1);
     assert.equal(await personal.getByText('Linked To IT Inventory',{exact:true}).count(),0);
     await personal.getByRole('tab',{name:/^Updates/}).click();
     await personal.getByText('Follow replies and updates shared with you by IT.',{exact:true}).waitFor();
@@ -101,10 +103,18 @@ async function checkGeneralRequests({page, context, browser, address, errors}) {
     const behalfResponse = await onBehalf;
     assert.equal(behalfResponse.status(),201,await behalfResponse.text());
     const behalfTicket = await behalfResponse.json();
-    await page.locator('[data-ticket-open="'+behalfTicket.id+'"]').first().click();
+    const onBehalfRow=page.locator('[data-ticket-rows] tr').filter({has:page.locator('[data-ticket-open="'+behalfTicket.id+'"]')});
+    const creator=onBehalfRow.locator('td').nth(1);
+    await creator.waitFor();
+    assert.equal(await creator.locator('.service-desk-person > span:last-child').innerText(),'owner');
+    assert.doesNotMatch(await creator.innerText(),/General Requester|Created By/);
+    assert.equal(await creator.locator('.context-profile-avatar').innerText(),'o');
+    await onBehalfRow.locator('[data-ticket-open]').first().click();
     await page.getByRole('heading',{name:'General IT Request',exact:true}).waitFor();
     await page.getByRole('heading',{name:'Original Request',exact:true}).waitFor();
-    assert.ok(await page.getByText('General Requester',{exact:true}).count()>0);
+    const ticketDetails=async id=>(await context.request.get(address+'/api/service-desk/it/tickets/'+id)).json();
+    assert.equal((await ticketDetails(behalfTicket.id)).employee,'General Requester');
+    assert.equal(await page.locator('.service-desk-dialog').getByText('General Requester',{exact:true}).count(),0);
     assert.ok(await page.locator('.service-desk-dialog').getByText('owner',{exact:true}).count()>0);
     for (const theme of ['light','dark']) for (const width of [1440,390]) {
       await page.setViewportSize({width,height:900});
@@ -113,6 +123,39 @@ async function checkGeneralRequests({page, context, browser, address, errors}) {
     }
     await page.getByRole('button',{name:'Close Window',exact:true}).click();
     layout.finish();
+    await page.setViewportSize({width:1440,height:950});
+    await page.evaluate(()=>caffootSetTheme('light'));
+    const categories=await (await context.request.get(address+'/api/service-desk/it/categories')).json();
+    // The same requester can have no saved name or share the creator's display name.
+    for(const name of ['', 'owner']){
+      python(`import sqlite3,sys
+with sqlite3.connect(sys.argv[1]+'/inventory.sqlite3') as db:
+    db.execute("UPDATE staff_members SET first_name=?,last_name='' WHERE id=?",sys.argv[2:])`,[tmp,name,staff.id]);
+      const response=await context.request.post(address+'/api/service-desk/it/tickets',{headers,
+        data:{ticketKind:'general',requesterStaffId:staff.id,categoryId:categories.categories[0].id,
+          subject:'Help with a new account',description:'Please check the account settings.'}});
+      assert.equal(response.status(),201,await response.text());
+      const saved=await ticketDetails((await response.json()).id);
+      const requester=name||'Unnamed Staff Member';
+      for(const view of [page,personal]){
+        await view.goto(address+(view===page?'/inventory#service-desk':'/account#my-tickets'));
+        await view.reload();
+        await view.locator('[data-ticket-rows] [data-ticket-open="'+saved.id+'"]').first().click();
+        const facts=view.locator('.service-desk-dialog');
+        await facts.locator('dt:text-is("Created By")').waitFor();
+        assert.equal(saved.employee || 'Unnamed Staff Member',requester);
+        assert.equal(await facts.locator('dt:text-is("Requester")').count(),0);
+        assert.equal(await facts.locator('dt:text-is("Created By")').count(),1);
+        assert.equal(await facts.locator('dt:text-is("Created By") + dd .service-desk-person > span:last-child').innerText(),'owner');
+        if(view===page){
+          const subtitle=facts.locator('[data-ticket-subtitle]');
+          assert.ok(await subtitle.isHidden());
+          await facts.locator('[data-ticket-tab="History"]').click();
+          assert.equal(await subtitle.innerText(),saved.status+' · '+saved.priority+' Priority');
+        }
+        await view.getByRole('button',{name:'Close Window',exact:true}).click();
+      }
+    }
   } finally { await employee.close(); }
 }
 run(checkGeneralRequests).catch(error=>{console.error(error);process.exitCode=1;});

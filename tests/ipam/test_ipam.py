@@ -112,7 +112,7 @@ class IpamTests(unittest.TestCase):
         self.assertEqual(validate_subnet_types(state['subnets']), [])
 
     def test_bulk_and_device_owned_addresses(self):
-        record = dict(id='desktop', name='Workstation', type='Desktop', mountType='Desktop',
+        record = dict(id='desktop', name='Workstation', type='Desktop', mountType='Unknown',
                       primaryIp='10.64.0.10', location='Office')
         create_device(self.database, self.owner, record)
         allocation = reconstruct_inventory(self.database)['ipAllocations']['10.64.0.10']
@@ -158,7 +158,7 @@ class IpamTests(unittest.TestCase):
 
     def test_subnet_deletion_respects_same_account_edit(self):
         from backend.device_edit_reservations import start_device_reservation, cancel_device_reservation
-        record=dict(id='locked-printer',name='Locked Printer',type='Printer',mountType='Desktop',
+        record=dict(id='locked-printer',name='Locked Printer',type='Printer',mountType='Unknown',
                     location='Office',primaryIp='10.64.0.40')
         create_device(self.database,self.owner,record)
         current=reconstruct_inventory(self.database)
@@ -207,7 +207,7 @@ class IpamTests(unittest.TestCase):
     def test_pool_review_permission_boundary_and_forged_markers(self):
         from backend.permissions import can_access, create_user
         from backend.dhcp_claims import reviewed_pool_rows
-        record=dict(id='private',name='Fictional hidden identity',type='Printer',mountType='Desktop',location='Office',primaryIp='10.64.0.100')
+        record=dict(id='private',name='Fictional hidden identity',type='Printer',mountType='Unknown',location='Office',primaryIp='10.64.0.100')
         create_device(self.database,self.owner,record)
         actor=create_user(self.database,self.owner,'ipam-reviewer','Fictional password')
         self.database.execute("INSERT INTO account_permission_overrides VALUES(?,'IPAM','edit')",(actor,))
@@ -245,7 +245,7 @@ class IpamTests(unittest.TestCase):
         from backend.dhcp_claims import reviewed_pool_rows
 
         from unittest.mock import patch
-        device=dict(id='fixed',name='Fictional printer',type='Printer',location='Office',mountType='Desktop',primaryIp='10.64.0.100')
+        device=dict(id='fixed',name='Fictional printer',type='Printer',location='Office',mountType='Unknown',primaryIp='10.64.0.100')
         create_device(self.database,self.owner,device)
         change_independent_allocation(self.database,self.owner,'10.64.0.101',dict(status='Reserved',notes='Preserve address note',hostname='Fictional static'))
         before=reconstruct_inventory(self.database)
@@ -295,7 +295,7 @@ class IpamTests(unittest.TestCase):
         fixed=dict(status='DHCP Reservation',hostname='Fictional standalone',notes='Retain')
         self.reject_unchanged(ValueError,change_independent_allocation,self.database,self.owner,ip,fixed)
         change_independent_allocation(self.database,self.owner,ip,fixed,expected=None,confirmation={'confirmed':True})
-        device=dict(id='new-fixed',name='Fictional Device',type='Printer',mountType='Desktop',location='Office',primaryIp=ip,dhcpReservation=True)
+        device=dict(id='new-fixed',name='Fictional Device',type='Printer',mountType='Unknown',location='Office',primaryIp=ip,dhcpReservation=True)
         self.reject_unchanged(ValueError,create_device,self.database,self.owner,device)
         review=dict(oldIp='',newIp=ip,expectedOld=None,expectedNew=fixed,confirmed=True,claimReservation=True)
         create_device(self.database,self.owner,device,address_review=review)
@@ -368,11 +368,11 @@ class IpamTests(unittest.TestCase):
 
         pool=dict(self.network,dhcpPool={'mode':'custom','from':'10.64.0.100','to':'10.64.0.110'})
         self.save_subnets(pool)
-        device=dict(id='fixed-move',name='Fictional Fixed Device',type='Printer',mountType='Desktop',location='Office',
+        device=dict(id='fixed-move',name='Fictional Fixed Device',type='Printer',mountType='Unknown',location='Office',
                     primaryIp='10.64.0.100',dhcpReservation=True)
         create_device(self.database,self.owner,device,address_review=dict(oldIp='',newIp=device['primaryIp'],
                       expectedOld=None,expectedNew=None,confirmed=True))
-        other=dict(id='other',name='Fictional Other Device',type='Printer',mountType='Desktop',location='Office',primaryIp='')
+        other=dict(id='other',name='Fictional Other Device',type='Printer',mountType='Unknown',location='Office',primaryIp='')
         create_device(self.database,self.owner,other)
         blocked='10.64.0.102'
         claim=dict(status='DHCP Reservation',reservedForDeviceId='other',hostname='Other equipment',notes='Keep other note')
@@ -422,7 +422,7 @@ class IpamTests(unittest.TestCase):
         self.database.execute("UPDATE organisation_features SET enabled=0 WHERE feature='ipam'")
         self.database.commit()
         create_device(self.database,self.owner,dict(id='basic-block',name='Fictional basic',type='Printer',
-                      mountType='Desktop',location='Office',primaryIp='10.64.0.99'))
+                      mountType='Unknown',location='Office',primaryIp='10.64.0.99'))
         self.database.execute("UPDATE organisation_features SET enabled=1 WHERE feature='ipam'")
         self.database.commit()
         previous=reconstruct_inventory(self.database)['subnets'][0]
@@ -444,7 +444,7 @@ class IpamTests(unittest.TestCase):
         unknown=dict(status='Historical status',notes='Preserve')
         self.database.execute('UPDATE inventory_ip_allocations SET record_json=? WHERE ip=?',
                               (json.dumps(unknown),ip));self.database.commit()
-        device=dict(id='historical-claim',name='Fictional claim',type='Printer',mountType='Desktop',
+        device=dict(id='historical-claim',name='Fictional claim',type='Printer',mountType='Unknown',
                     location='Office',primaryIp=ip,dhcpReservation=True)
         self.reject_unchanged(ValueError,create_device,self.database,self.owner,device,
             address_review=dict(oldIp='',newIp=ip,expectedOld=None,expectedNew=unknown,confirmed=True))
@@ -464,7 +464,7 @@ class IpamTests(unittest.TestCase):
         pool = {'mode': 'custom', 'from': '10.64.0.100', 'to': '10.64.0.200'}
         configured = dict(self.network, dhcpPool=pool)
         record = dict(id='dhcp', name='DHCP workstation', type='Desktop',
-                      mountType='Desktop', primaryIp='', location='Office',
+                      mountType='Unknown', primaryIp='', location='Office',
                       dhcpAssigned=True, dhcpSubnetId='network')
         self.save_subnets(configured)
         create_device(self.database, self.owner, record)
@@ -485,7 +485,7 @@ class IpamTests(unittest.TestCase):
                               self.owner, [dict(ip='10.64.0.150', record={'status': 'Reserved'})])
         self.reject_unchanged(ValueError, create_device, self.database, self.owner,
                               dict(id='static', name='Static conflict', type='Desktop',
-                                   mountType='Desktop', location='Office', primaryIp='10.64.0.150'))
+                                   mountType='Unknown', location='Office', primaryIp='10.64.0.150'))
         change_independent_allocation(self.database, self.owner, '10.64.0.150',
                                       {'status': 'Available', 'notes': 'Keep'})
         change_independent_allocation(self.database, self.owner, '10.64.0.20',
@@ -503,7 +503,7 @@ class IpamTests(unittest.TestCase):
         self.assertEqual(state['ipAllocations']['10.64.0.150']['notes'], 'Keep')
 
     def test_repair_preview_and_explicit_basic_address_link(self):
-        record = dict(id='desktop', name='Workstation', type='Desktop', mountType='Desktop',
+        record = dict(id='desktop', name='Workstation', type='Desktop', mountType='Unknown',
                       primaryIp='10.64.0.10', location='Office')
         create_device(self.database, self.owner, record)
         self.database.execute("UPDATE inventory_ip_allocations SET record_json=? WHERE ip='10.64.0.10'",

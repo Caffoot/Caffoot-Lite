@@ -1,10 +1,14 @@
 """Transactional inventory collection changes for published IPAM and Racks workflows."""
 import json
+from .vlan_membership import stage_catalogue, save_associations
+from .connection_points import check_equipment
+from .infrastructure import save_connections
 from .audit_events import attribute_event, safe_inventory_differences, audit_subject, record_actor_event
 import time
 from datetime import datetime, timezone
 
 from .application_integrity import validate_live_application_state as validate_detached_application_state
+from .device_placement import validate_new_device_placement
 from .inventory import ReviewedInventoryConflict, COLLECTIONS, reconstruct_inventory, shared_location_names, retain_location_names
 from .device_saves import require_host_guests_resolved
 from .device_edit_reservations import active_device_reservation
@@ -18,7 +22,7 @@ from .dhcp_claims import apply_pool_review, persist_pool_claims, RESERVATION
 from .normalisation_validation import (_number, validate_normalisation_devices,
                                         validate_normalisation_vlans)
 from .permissions import can_access, feature_enabled
-from .rack_validation import find_rack_import_conflicts
+from .rack_validation import find_rack_import_conflicts, validate_accessory_edit
 
 SECTIONS = {"subnets": "IPAM", "vlans": "IPAM",
             "racks": "Racks", "rackAccessories": "Racks"}
@@ -63,7 +67,7 @@ def persist_subnet_services(connection, account_id, identity, name, services):
 
 def change_inventory_record(connection, account_id, collection, record_id, record,
                             expected_location=UNCHANGED_LOCATION, new_location=None, *,
-                            expected_record=None, expected_vlans=None, pool_review=None, gateway_review=None, service_edit=None, reviewed=False):
+                            expected_record=None, expected_vlans=None, pool_review=None, gateway_review=None, service_edit=None, reviewed=False, connections=None):
     """Create, update or delete one source-shaped record without replacing other inventory."""
     section = SECTIONS.get(collection)
     if section is None or not can_access(connection, account_id, section, edit=True):
@@ -136,6 +140,14 @@ def change_inventory_record(connection, account_id, collection, record_id, recor
             elif pool_review is not None:
                 raise ValueError("Unexpected DHCP pool review")
             validate_subnet_mutation(record, existing, state)
+        operations = [(collection, record_id, record, existing)]
+        related = stage_catalogue(connection, account_id, state, operations)
+        if collection == 'rackAccessories':
+            if connections is not None and (not reviewed or not record):
+                raise ValueError('Review the Rack accessory first.')
+            if record is not None:
+                validate_accessory_edit(record, existing)
+            check_equipment(connection, existing, record, accessory=True)
         validate_normalisation_vlans(state)
         validate_normalisation_devices(state)
         errors = validate_detached_application_state(state)
@@ -176,6 +188,11 @@ def change_inventory_record(connection, account_id, collection, record_id, recor
                 "UPDATE " + table + " SET record_json=? WHERE id=?",
                 (json.dumps(record, ensure_ascii=False, allow_nan=False), record_id),
             )
+        if collection == 'rackAccessories' and record:
+            save_connections(connection, account_id, record, connections, accessory=True)
+        for _, key, subnet, _ in related:
+            connection.execute('UPDATE inventory_subnets SET record_json=? WHERE id=?', (json.dumps(subnet),key))
+        save_associations(connection, state, operations)
         if collection == "racks":
             # Retain historic Rack-only names even after the last Rack moves or is removed.
             retain_location_names(connection, state, previous_names)
@@ -290,7 +307,8 @@ def change_ipam_subnet_and_vlan_records(connection, account_id, changes, *, expe
         if len(created_networks) > 50:
             raise ValueError("Create between 1 and 50 subnets per operation.")
 
-        # The published VLAN removal workflow refuses to remove a linked VLAN.
+        operations.extend(stage_catalogue(connection, account_id, state, operations))
+        # Refuse unresolved subnet references before deleting a VLAN.
         for collection, identifier, record, existing in operations:
             if collection != "vlans" or record is not None or existing is None:
                 continue
@@ -364,6 +382,7 @@ def change_ipam_subnet_and_vlan_records(connection, account_id, changes, *, expe
                             **audit_subject({"subnets":"Subnet", "vlans":"VLAN"}[collection], identifier, (record or existing).get("name")),
                             "fields": [],
                             **safe_inventory_differences(existing, record, collection, network_groups=state["networkGroups"])})
+        save_associations(connection, state, operations)
         if changed:
             reason = "Inventory saved"
             subnet_batch = None
@@ -465,12 +484,9 @@ def delete_subnet_with_dependencies(connection, account_id, subnet_id,
         if (len(linked) > 1 or
                 (network and not linked and any(
                     _number(v.get("vlanId")) == _number(subnet.get("vlan")) and
-                    not v.get("parentId") for v in state["vlans"])) or
-                (subnet.get("vlan") not in (None, "") and any(s["id"] != subnet_id and
-                    (not s.get("kind") or s.get("kind") == "network") and
-                    _number(s.get("vlan")) == _number(subnet.get("vlan")) and
-                    (s.get("parentId") or "__unassigned__") == domain
-                    for s in state["subnets"]))):
+                    not v.get("parentId") and not connection.execute(
+                        "SELECT 1 FROM vlan_definitions WHERE vlan=?", (v["id"],)).fetchone()
+                    for v in state["vlans"]))):
             raise ValueError("VLAN ownership changed; deletion cancelled.")
 
         now = int(time.time())
@@ -487,8 +503,6 @@ def delete_subnet_with_dependencies(connection, account_id, subnet_id,
             require_honeypot_release(state, ip)
             del state["ipAllocations"][ip]
         state["subnets"] = [s for s in state["subnets"] if s["id"] != subnet_id]
-        if linked:
-            state["vlans"] = [v for v in state["vlans"] if v["id"] != linked[0]["id"]]
         validate_normalisation_vlans(state)
         validate_normalisation_devices(state)
         errors = validate_detached_application_state(state)
@@ -502,9 +516,9 @@ def delete_subnet_with_dependencies(connection, account_id, subnet_id,
             )
         for ip in ips:
             connection.execute("DELETE FROM inventory_ip_allocations WHERE ip=?", (ip,))
+        stage_catalogue(connection, account_id, state, [('subnets', subnet_id, None, subnet)])
+        connection.execute("DELETE FROM subnet_vlans WHERE subnet=?", (subnet_id,))
         connection.execute("DELETE FROM inventory_subnets WHERE id=?", (subnet_id,))
-        if linked:
-            connection.execute("DELETE FROM inventory_vlans WHERE id=?", (linked[0]["id"],))
         changes = [{"action": "Updated", "kind": "Device",
                     "label": str(d["name"])[:100],
                     **audit_subject("Device", d["id"], d["name"]),
@@ -515,11 +529,6 @@ def delete_subnet_with_dependencies(connection, account_id, subnet_id,
                         "label": str(subnet.get("name") or subnet_id)[:100],
                         **audit_subject("Subnet", subnet_id, subnet.get("name")),
                         "fields": []})
-        if linked:
-            changes.append({"action": "Deleted", "kind": "IPAM",
-                            "label": str(linked[0].get("name") or linked[0]["id"])[:100],
-                            **audit_subject("VLAN", linked[0]["id"], linked[0].get("name")),
-                            "fields": []})
         event = {"at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
                  "reason": "Inventory saved", "changes": changes[:60],
                  "omitted": max(0, len(changes) - 60)}
@@ -589,6 +598,7 @@ def remove_linked_rack_shelf(connection, account_id, shelf_id, expected_shelf, d
                         or not item["rackId"] or not item["shelfId"] or item["shelfId"] == shelf_id):
                     raise ValueError("Choose another existing rack shelf for reassignment")
                 record.update(rackId=item["rackId"], rackShelfAccessoryId=item["shelfId"])
+                validate_new_device_placement(record, previous)
             # Shelf placement is always derived, including when retiring a linked device.
             record.update(face=None, rackUStart=None, rackUEnd=None, rackUHeight=None)
             updates[identifier] = record

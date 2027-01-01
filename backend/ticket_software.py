@@ -9,6 +9,29 @@ OTHER_SOFTWARE_LABEL = 'Other / Not Listed'
 SOFTWARE_CATALOGUE = Path(__file__).resolve().parent.parent / 'interface' / 'installed-software-catalogue.json'
 
 
+def catalogue_identity(label, software):
+    """Match the browser's permanent software keys, including punctuation variants."""
+    name = label.strip().lower()
+    normalised = re.sub(r'[^a-z0-9]+', '_', name).strip('_')
+    return 'catalogSoftware_' + normalised if software and normalised else name
+
+
+# The packaged file is fixed for the lifetime of this application version.
+CATALOGUE = json.loads(SOFTWARE_CATALOGUE.read_text(encoding='utf-8'))
+SOFTWARE = {catalogue_identity(row['name'], True): row for row in CATALOGUE['suggestions']}
+SERVICES = {row['key']: row for row in CATALOGUE['serverServices']}
+
+
+def available_defaults(configured, software):
+    """An archived local choice still owns its name and key."""
+    keys = {entry.get('key') for entry in configured}
+    names = {catalogue_identity(entry.get('label') or '', software) for entry in configured}
+    defaults = SOFTWARE if software else SERVICES
+    field = 'name' if software else 'label'
+    return {key: row for key, row in defaults.items()
+            if key not in keys and catalogue_identity(row[field], software) not in names}
+
+
 def ticket_software_choices(connection, equipment_id):
     """Match the Device Details inventory flags, including older saved records."""
     record = json.loads(connection.execute(
@@ -30,8 +53,22 @@ def employee_installed_software(connection, record):
     ))
 
 
+def recorded_software_label(key):
+    """Describe a previously recorded key without inventing a missing custom name."""
+    if key.startswith('customSoftware_'):
+        return 'Previously Recorded Software (Name Not Recorded)'
+    recorded = key.removeprefix('catalogSoftware_')
+    words = re.sub(r'([A-Z])([A-Z][a-z])', r'\g<1> \g<2>', recorded)
+    words = re.sub(r'([a-z0-9])([A-Z])', r'\g<1> \g<2>', words)
+    words = re.sub(r'[_-]+', ' ', words).strip()
+    acronyms = set('sql ip dns dhcp vpn it vm ram cpu usb os api ssh http https db nas mfa pda tms'.split())
+    return re.sub(r'[A-Za-z][A-Za-z0-9]*',
+                  lambda match: match[0].upper() if match[0].lower() in acronyms
+                  else match[0][:1].upper() + match[0][1:], words) or 'Previously Recorded Field (Name Not Recorded)'
+
+
 def _recorded_choices(connection, record, *, include_orphans):
-    catalogue = json.loads(SOFTWARE_CATALOGUE.read_text(encoding='utf-8'))
+    catalogue = CATALOGUE
     row = connection.execute(
         "SELECT value_json FROM inventory_settings WHERE key='installedSoftware'",
     ).fetchone()
@@ -44,10 +81,8 @@ def _recorded_choices(connection, record, *, include_orphans):
                 if (include_orphans or entry['key'].startswith(('catalogSoftware_', 'customSoftware_'))
                         or entry['key'] in catalogue['legacyLabels']):
                     entries.setdefault(entry['key'], entry['label'])
-    for suggestion in catalogue['suggestions']:
-        name = suggestion['name']
-        key = 'catalogSoftware_' + re.sub(r'[^a-z0-9]+', '_', name.lower()).strip('_')
-        entries.setdefault(key, name)
+    for key, item in SOFTWARE.items():
+        entries.setdefault(key, item['name'])
     for key, name in catalogue['legacyLabels'].items():
         entries.setdefault(key, name)
     details = record.get('typeDetails')
@@ -56,7 +91,7 @@ def _recorded_choices(connection, record, *, include_orphans):
     if include_orphans:
         for key in record.keys() | details.keys():
             if key.startswith(('catalogSoftware_', 'customSoftware_')):
-                entries.setdefault(key, key.split('_', 1)[1].replace('_', ' '))
+                entries.setdefault(key, recorded_software_label(key))
     choices = [{'key': key, 'label': label} for key, label in entries.items()
                if key != OTHER_SOFTWARE_KEY and label.strip()
                and (include_orphans or label.strip().casefold() != OTHER_SOFTWARE_LABEL.casefold())

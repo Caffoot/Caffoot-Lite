@@ -8,6 +8,7 @@ from .honeypots import require_honeypot_release
 from .network_interfaces import (NETWORK_FIELDS, ROUTING_TYPES, SUMMARY_FIELDS, address_summary,
                                  canonical_ip, derive_primary, effective_addresses, validate_interface_input)
 from .permissions import can_access, feature_enabled
+from .port_inventory import keep_inventory
 
 
 def stage_independent_port_groups(connection, actor, state, record, request, section):
@@ -15,7 +16,7 @@ def stage_independent_port_groups(connection, actor, state, record, request, sec
     if not isinstance(request, dict) or set(request) != {'details', 'reviews'}:
         return None
     details = request['details']
-    if not isinstance(details, dict) or set(details) != {'portGroups'}:
+    if not isinstance(details, dict) or not details or not details.keys() <= {'portGroups', 'portInventory'}:
         return None
     if section != 'Devices' or not can_access(connection, actor, 'Devices', edit=True):
         raise PermissionError('Devices edit permission required for Port Groups')
@@ -27,7 +28,10 @@ def stage_independent_port_groups(connection, actor, state, record, request, sec
         raise ValueError('Keep the recorded Network Interfaces when updating Port Groups')
     updated = dict(previous)
     updated.pop('portGroups', None)
-    updated.update(validate_interface_input(record, previous, details))
+    source = next((item for item in state['devices'] if item['id'] == record['id']), None)
+    if 'portGroups' not in details:
+        details = dict(details, portGroups=previous.get('portGroups', []))
+    updated.update(validate_interface_input(record, previous, details, source, actor=actor, state=state))
     if updated:
         devices[record['id']] = updated
     else:
@@ -39,6 +43,8 @@ def prepare_interface_save(connection, actor, state, previous, record, request, 
     """Stage trusted Device data and allocation changes in the existing transaction."""
     devices = active_records(state, 'devices')
     old = devices.get(record['id'], {})
+    if request is None:
+        keep_inventory(record, old)
     if request is None and 'networkInterfaces' not in old:
         return None
     new = dict(old)
@@ -47,7 +53,7 @@ def prepare_interface_save(connection, actor, state, previous, record, request, 
         if any(record.get(key) != previous.get(key) for key in SUMMARY_FIELDS):
             raise ValueError('Edit addresses through the recorded network interface')
         # Existing hardware rights must still hold if VM or Device type changes.
-        validate_interface_input(record, old, {key: old[key] for key in NETWORK_FIELDS & old.keys()})
+        validate_interface_input(record, old, {key: old[key] for key in (NETWORK_FIELDS & old.keys()) - {'portInventory'}}, previous)
         reviews = {}
     else:
         if not isinstance(request, dict) or set(request) != {'details', 'reviews'}:
@@ -59,7 +65,9 @@ def prepare_interface_save(connection, actor, state, previous, record, request, 
             raise PermissionError('Devices edit permission required')
         for key in NETWORK_FIELDS:
             new.pop(key, None)
-        new.update(validate_interface_input(record, old, request['details']))
+        if section == 'IPAM' and isinstance(request['details'], dict) and 'portInventory' in request['details']:
+            raise PermissionError('IPAM edit permission allows managed address changes only')
+        new.update(validate_interface_input(record, old, request['details'], previous, actor=actor, state=state))
         if 'networkInterfaces' not in new:
             if 'networkInterfaces' in old:
                 raise ValueError('Remove individual interfaces and review their addresses first')
@@ -69,7 +77,7 @@ def prepare_interface_save(connection, actor, state, previous, record, request, 
                 return [{k: v for k, v in row.items() if k != 'addresses'}
                         for row in active.get('networkInterfaces', [])]
             if ('networkInterfaces' not in old or hardware(new) != hardware(old)
-                    or any(new.get(k) != old.get(k) for k in ('portGroups', 'wanConnections'))):
+                    or any(new.get(k) != old.get(k) for k in ('portGroups', 'wanConnections', 'portInventory'))):
                 raise PermissionError('IPAM edit permission allows managed address changes only')
             def unmanaged(active):
                 return [(row['id'], a) for row in active['networkInterfaces']

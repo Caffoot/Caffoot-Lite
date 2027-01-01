@@ -65,9 +65,15 @@ def save_support_calendar(connection, actor, payload):
         label, fields = 'Working Hours', ['Working Hours']
         before, after = hours, updated_hours
     elif action in ('add-date', 'remove-date'):
-        required = {'action', 'date', 'reason'} if action == 'add-date' else {'action', 'date'}
+        required = {'action', 'date', 'reason'} if action == 'add-date' else {'action', 'date', 'calendarRevision'}
         if payload.keys() != required:
             raise ValueError('Enter the details for this excluded date.')
+        if action == 'remove-date':
+            expected_revision = payload['calendarRevision']
+            if type(expected_revision) is not int or expected_revision <= 0:
+                raise ValueError('Invalid support calendar revision.')
+            if expected_revision != revision:
+                raise FileExistsError('The support calendar has changed. Refresh the current details before removing the date.')
         day = parse_support_date(payload['date']).isoformat()
         updated_hours, updated_exclusions = hours, exclusions.copy()
         if action == 'add-date':
@@ -99,7 +105,8 @@ def save_ticket_category(connection, actor, payload):
         if payload.keys() != {'action', 'name'}:
             raise ValueError('Enter a category name.')
     else:
-        expected = {'action', 'id', 'name', 'previousName'} if action == 'rename-category' else {'action', 'id'}
+        expected = ({'action', 'id', 'name', 'previousName'} if action == 'rename-category'
+                    else {'action', 'id', 'previousName', 'previousHidden'})
         if payload.keys() != expected or type(payload['id']) is not int or not 0 < payload['id'] <= 2**63 - 1:
             raise ValueError('Select a ticket category.')
         if payload['id'] == OTHER_TICKET_CATEGORY_ID:
@@ -110,6 +117,13 @@ def save_ticket_category(connection, actor, payload):
             raise ValueError('This category no longer exists.')
         if action == 'rename-category' and payload['previousName'] != previous[1]:
             raise FileExistsError('This category has been renamed. Reload Settings before saving.')
+        if action in ('hide-category', 'restore-category'):
+            reviewed_name = payload['previousName']
+            if (not isinstance(reviewed_name, str) or not reviewed_name.strip()
+                    or len(reviewed_name) > 90 or type(payload['previousHidden']) is not bool):
+                raise ValueError('Review the saved category name and status before continuing.')
+            if reviewed_name != previous[1] or payload['previousHidden'] != bool(previous[2]):
+                raise FileExistsError('This category has changed. Refresh the current details before continuing.')
     name = ticket_text(payload['name'], 'Category Name', 90) if action in ('add-category', 'rename-category') else previous[1]
     if any(name.casefold() == existing.casefold() and (previous is None or identity != previous[0])
            for identity, existing in connection.execute('SELECT id,name FROM service_desk_categories')):

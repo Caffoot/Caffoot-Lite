@@ -1,8 +1,8 @@
 # SQLite Database
 
-> **v2.3.3 uses schema 38; v2.3.2 uses schema 37; v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
+> **v2.3.4 uses schema 41 for dedicated management connections, v2.3.3 uses schema 38; v2.3.2 uses schema 37; v2.3.1 uses schema 32.** See [Development Status](../development-guide/Development-Status.md) for evidence and remaining limitations.
 
-[Find current tables and their responsibilities](#current-tables-and-responsibilities) · [Understand schema 38](#device-edit-reservation-ownership--schema-38) · [See what a backup must include](#supporting-files-and-backup-boundary)
+[Find current tables and their responsibilities](#current-tables-and-responsibilities) · [Understand schema 41](#dedicated-management-connections--schema-41) · [Understand schema 40](#connected-infrastructure--schema-40) · [Understand schema 39](#numbered-device-ports--schema-39) · [See what a backup must include](#supporting-files-and-backup-boundary)
 
 ## In Simple Terms
 
@@ -24,6 +24,34 @@ New addressable subnets require `gatewayState`: `configured`, `none` or `unknown
 Group mutations compare the expected group and complete member snapshots inside `BEGIN IMMEDIATE`, recheck IPAM Edit and commit storage and audit together. Deletion removes the group reference from each member, preserving all subnet identities, parent links, VLANs, Devices and allocations. Subnet mutation paths validate group references through live integrity checks. Both subnet save routes compare effective DHCP bounds and the actual excluded gateway, and require reviewed address types if eligibility changes. Releasing a prior gateway's implicit protection requires explicit confirmation tied to the expected subnet. Existing owners and real claims are retained, with conflicting new gateways rejected.
 
 Reconstruction and IPAM/state projections include the collection only for IPAM readers. Device-only accounts do not receive group records or IPAM audit events. Clean Start clears groups and records their removal while preserving existing history. The v1.3.3 importer keeps its original supported format: it rejects new-format group/state fields. Replacement preview discloses affected groups; server-held snapshots are rechecked under the write lock, and confirmed replacement removes the reviewed groups atomically with appended removal events. Matching-image stopped-volume backup/recovery remains the recovery route; schema 33 is not compatible with a schema-32 image.
+
+## Dedicated Management Connections — Schema 41
+
+[Migration 41](../../backend/schema.py) ends earlier sessions and records a compatibility marker inside the upgrade transaction. The schema 40 tables and existing connections remain intact. The previous reader expects numeric network slots. Stop older processes before upgrading. Sign in again and reload open browsers. Never share the database between versions or lower the marker. Roll back with the complete stopped pre-upgrade backup and its matching image.
+
+For an eligible Device, [the point resolver](../../backend/connection_points.py) accepts exactly `{"device":"d1","kind":"network","socket":"management"}`. The unique point uses the literal text slot `management` and an empty label. One network cable may use it. It has no numbered ordinal, interface binding, PoE feed or VLAN membership. Wall references remain independent. Startup checks the reserved slot and its link. Existing links stay readable if an administrator later hides the model. Resolve the connection before changing the chassis identity or network count.
+
+## Connected Infrastructure — Schema 40
+
+[Migration 40](../../backend/infrastructure_schema.py) adds eight tables in the existing upgrade transaction. It preserves the Device port ordinals introduced at schema 39. It creates no cables, port memberships, feeds or dependencies from quantities, addresses or capabilities.
+
+| Tables | Ownership and constraints |
+| --- | --- |
+| `socket_locations`, `connection_points` | A point belongs to exactly one Device, rack accessory or named Location. The owner's connector kind and slot identify it. Slots use the saved ordinal, interface identity or explicit reference. Each new wall supply without a socket reference has a separate internal slot. Its public reference stays blank. A Location rename retains its socket IDs. |
+| `physical_links` | One cable or feed references two points. A single cable can also supply PoE. Save checks enforce endpoint capacity and detect circular power paths. An unlabelled wall supply uses its own link identity for display, even if older schema 40 entries share one blank point. A named socket can supply only one input. |
+| `equipment_dependencies` | Directed Device and provider pair with category and notes. Existing VM host IDs stay on Devices. |
+| `vlan_definitions`, `subnet_vlans` | Definition markers distinguish reviewed IPAM entries from unresolved legacy ownership. Each subnet can reference one IPAM identity. Migration requires one unambiguous match in the same scope. |
+| `port_memberships`, `port_tags` | A point has an optional native VLAN and unique additional tags. Explicit absence is distinct from an unknown value. Removing a main VLAN clears the whole membership in the same transaction. |
+
+Use a complete stopped-volume backup before upgrading. An image predating this migration refuses schema 40. Roll back by restoring the matching older image and its complete pre-upgrade backup together. A legacy JSON file cannot represent the new relationships.
+
+## Numbered Device Ports — Schema 39
+
+This compatibility marker prevents schema 38 writers from removing numbered ports. It leaves existing records and quantity-only groups alone. A Device has no map until its first authorised save with numbered connectors. The optional version 1 `portInventory` lives in the active details of `inventory_batch1_devices`. A historical inventory property with that name remains separate. Startup and saves reject unsupported versions.
+
+[Numbered ports](../../backend/port_inventory.py) use the Device ID, namespace and a permanent ordinal. Network, power output and power input each allocate compact runs and retire removed ordinals. Reinstating a display number allocates a fresh ordinal. The saved baseline, its evidence and per-field differences resolve a connector once. A missing field inherits its baseline value. An explicit null records an unknown. Resetting a field or entering its baseline value removes that difference. Removing the last difference drops the override entry and preserves the allocated ordinal. Existing hardware quantities remain authoritative. Only explicit group membership and physical interface choices create mappings. An incompatible new binding is rejected. **Use Port Specification** applies only to an existing link on the same ordinal and medium. Resolution records the previous interface values, actor and time.
+
+The reserved Device save owns these changes. IPAM can change authorised addresses only. Racks cannot change connector specifications. Duplication translates eligible group membership to fresh IDs and leaves bindings and history behind. Existing whole-volume backup and matching-image rollback requirements apply. An older image must use its complete pre-upgrade backup.
 
 ## Device Edit Reservation Ownership — Schema 38
 
@@ -53,7 +81,7 @@ Schema 34 adds the optional Mobile Working location once without rewriting exist
 
 The migration rebuilds `service_desk_tickets` with immutable `ticket_kind` and `requester_account_id`. Existing tickets migrate as equipment tickets without changing IDs, attribution, categories, dependent messages/attachments/closures/read receipts or the AUTOINCREMENT high-water mark. Equipment still requires exactly one canonical equipment reference; general requests require a Staff requester and prohibit equipment, custody and affected-software references. The historical account snapshot does not add a live-account foreign key. The rebuild retains the established foreign-key-safe transaction, post-copy foreign-key/integrity checks and rollback on failure. The **General Question** category is added only if no case-insensitive match exists; existing IDs and custom or hidden matches remain unchanged.
 
-See [Service Desk](Service-Desk-Foundation.md#general-it-requests-and-requester-identity) for access rules and [upgrade and recovery](../how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#rehearse-an-upgrade-from-v231) for the matching-image boundary.
+See [Service Desk](Service-Desk-Foundation.md#general-it-requests-and-requester-identity) for access rules and [upgrade and recovery](../how-tos/features-and-instructions/v2.3.4/Legacy-Import-and-Docker-Upgrade.md#rehearse-an-upgrade-from-v233) for the matching-image boundary.
 
 ## Current Tables And Responsibilities
 
@@ -124,7 +152,7 @@ roll back. Helpers whose names end in `_in_transaction` participate in their
 caller's operation; they must not commit an incomplete outer operation.
 
 `schema.initialise_database` delegates to `_initialise_database`. The latter
-starts a write transaction, rejects a migration version newer than the supported schema (37), applies
+starts a write transaction, rejects a migration version newer than the supported schema (41), applies
 missing numbered changes and validates retained domain safeguards. It commits
 only when all required work succeeds and rolls back on any `BaseException`.
 From v2.3.0, the server separately uses SQLite's application-owned
@@ -231,8 +259,8 @@ and its supporting files, using the installation's external stopped-volume or
 container backup process. An inventory JSON export cannot restore accounts,
 tickets, photos, stock history or these private files.
 
-See the [v2.3.3 installation instructions](../how-tos/features-and-instructions/v2.3.3/Installation.md) and the
-[complete-installation backup procedure](../how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
+See the [v2.3.4 installation instructions](../how-tos/features-and-instructions/v2.3.4/Installation.md) and the
+[complete-installation backup procedure](../how-tos/features-and-instructions/v2.3.4/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
 Do not delete persistent storage to reset certificates or repair a database.
 
 ## Existing Checks

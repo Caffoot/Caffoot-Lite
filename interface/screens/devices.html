@@ -78,7 +78,7 @@
                         <article class="intelligence-card"><div class="intelligence-card-head"><span class="iconwrap orange"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="18"><use href="#i-box"></use></svg></span><div><h3>Manufacturers</h3><p>Manufacturer values recorded on devices.</p></div></div><div class="divider"></div><div class="intelligence-chart" id="insight-manufacturers">{{slot:19}}</div></article>
                         <article class="intelligence-card"><div class="intelligence-card-head"><span class="iconwrap"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="18"><use href="#i-box"></use></svg></span><div><h3>Models</h3><p>Equipment models entered in inventory.</p></div></div><div class="divider"></div><div class="intelligence-chart" id="insight-models">{{slot:20}}</div></article>
                         </div>
-                        <div class="intelligence-section"><article class="intelligence-card"><div class="intelligence-card-head"><span class="iconwrap"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="18"><use href="#i-rack"></use></svg></span><div><h3>Mounting Methods</h3><p>Recorded device mounting arrangements. Virtual machines are not physically racked.</p></div></div><div class="divider"></div><div class="intelligence-chart" id="insight-mounting">{{slot:21}}</div></article></div>
+                        <div class="intelligence-section"><article class="intelligence-card"><div class="intelligence-card-head"><span class="iconwrap"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24" width="18"><use href="#i-rack"></use></svg></span><div><h3>Placement</h3><p>Recorded device placements. Virtual machines are not physically racked.</p></div></div><div class="divider"></div><div class="intelligence-chart" id="insight-mounting">{{slot:21}}</div></article></div>
                         </div>
                                                 <div class="intelligence-panel" data-insight-panel="os" {{slot:22}}>
                         <div class="intelligence-two">
@@ -216,6 +216,7 @@
                   <div class="device-review-inline-types" data-review-associated-types="software">{{slot:0}}</div><!-- /interface-template -->
 
 <!-- interface-template:devices/render-inline-device-picker-3 --><div class="device-review-inline-pick" data-review-picker="{{slot:0}}">
+              {{slot:24}}
               <div class="device-review-inline-tools">
                 <div class="device-review-field"><label for="review-search-{{slot:1}}">Search {{slot:2}}</label>
                   <input id="review-search-{{slot:3}}" type="search" data-review-search="{{slot:4}}" placeholder="Search available {{slot:5}}…" autocomplete="off"></div>

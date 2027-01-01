@@ -44,7 +44,9 @@ def project_inventory_response(connection, account_id, result):
     if sections["Devices"] and "devices" in result and feature_enabled(connection, "Suppliers"):
         result["deviceSuppliers"] = read_device_suppliers(connection, account_id)
     if sections['Devices'] and 'devices' in result:
-        result['deviceTypeAvailability'] = device_type_availability(connection)
+        names = [*result.get('settings', {}).get('deviceTypes', []),
+                 *(device.get('type') for device in result['devices'])]
+        result['deviceTypeAvailability'] = device_type_availability(connection, names)
         if feature_enabled(connection, 'Equipment Lifecycle'):
             result['equipmentLifecycle'] = project_device_lifecycle(connection, result['devices'])
     if has_advanced_inventory_schema(connection):

@@ -2,7 +2,8 @@
 
 The authenticated import service checks source compatibility, review and
 permissions before using this transaction. Account data is preserved."""
-from backend.import_review import prepare_published_export_review
+from backend.device_catalogue import seed_device_types
+from backend.import_review import prepare_published_export_review, require_unambiguous_legacy_types
 from backend.inventory import (
     _write_detached, reconstruct_inventory, preview_inventory_counts,
 )
@@ -30,12 +31,13 @@ def restore_reviewed_export_offline(connection, raw_bytes, *,
         legacy_mount_approved=legacy_mount_approved,
     )
     if review.get("requiresAccessPointMountReview"):
-        raise RestoreCancelled("Access Point mounting review is required.")
+        raise RestoreCancelled("Access Point placement review is required.")
     if review["requiresLegacyMountReview"] and not legacy_mount_approved:
-        raise RestoreCancelled("Legacy mounting review is required.")
+        raise RestoreCancelled("Legacy placement review is required.")
     candidate = review["candidate"]
     connection.execute("BEGIN IMMEDIATE")
     try:
+        require_unambiguous_legacy_types(connection, candidate)
         current = reconstruct_inventory(connection)
         if current["networkGroups"] != (expected_groups or []):
             raise ValueError("Review the current Network Groups before replacing inventory.")
@@ -46,6 +48,7 @@ def restore_reviewed_export_offline(connection, raw_bytes, *,
                     if key != "caffootBackup"}
         if restored != expected:
             raise RuntimeError("Saved import verification failed.")
+        seed_device_types(connection)
         connection.commit()
         return summary
     except BaseException:

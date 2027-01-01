@@ -6,7 +6,9 @@ import json
 from .application_integrity import validate_detached_application_state
 from .audit_events import attribute_event, audit_subject
 from .equipment_lifecycle_schema import seed_equipment_lifecycle_defaults
+from .infrastructure_schema import TABLES as INFRASTRUCTURE_TABLES
 from .inventory import _write_detached, reconstruct_inventory
+from .device_types import IP_DEVICE_TYPES, PROFILES
 from .normalisation_pipeline import PUBLISHED_DEFAULTS
 from .permissions import _admin, can_access
 from .sessions import session_account
@@ -16,7 +18,7 @@ from .supplier_schema import INITIAL_CATEGORIES
 
 # Ticket detail rows cascade with their ticket. Other dependants are removed
 # before their parents, apart from the cycles in the stock and assignment ledger.
-OPERATIONAL_TABLES = (
+OPERATIONAL_TABLES = INFRASTRUCTURE_TABLES + (
     'service_desk_tickets', 'service_desk_categories',
     'device_equipment_associations', 'device_suppliers', 'receipt_suppliers',
     'device_lifecycle', 'it_asset_stock_entries', 'device_assignment_departments', 'device_assignments',
@@ -51,6 +53,9 @@ def _restore_operational_defaults(connection, tables):
                                    ((name, name.casefold()) for name in names))
     if 'equipment_lifecycle_settings' in tables:
         seed_equipment_lifecycle_defaults(connection)
+        connection.executemany(
+            "INSERT INTO equipment_lifecycle_types(name,original_name) VALUES(?,?)",
+            ((name, name) for name in (*IP_DEVICE_TYPES, *PROFILES)))
 
 
 def _clear_operational_records(connection):
@@ -95,6 +100,7 @@ def _clear_operational_records(connection):
 def reset_inventory(connection, account_id, *, session_token):
     """Reset operational data and retain accounts and central Change History."""
     clean = copy.deepcopy(PUBLISHED_DEFAULTS)
+    clean['deviceTypes'].extend((*IP_DEVICE_TYPES, *PROFILES))
     clean['deviceLocations'].append('Mobile Working')
     clean["managedOptionsCleared"] = True
     clean["stateVersion"] = 3

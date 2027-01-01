@@ -1,6 +1,6 @@
 // Measure the Hardware and Networking actions in their approved panels.
 const assert=require('node:assert/strict');
-const {run,persisted,state}=require('../fixtures/browser-session.cjs');
+const {run,persisted,state,resumeInterfaces}=require('../fixtures/browser-session.cjs');
 const {layoutSuite}=require('../fixtures/ui-layout.cjs');
 
 async function checkNetworkActionSpacing({page}){
@@ -35,8 +35,8 @@ async function checkNetworkActionSpacing({page}){
     [hardwareRow]:{count,css:rowStyle},
     [hardwareRow+' > .device-review-form-grid']:{count:count*2,siblings:gridGap(width)},
     ...(count?fieldRules(hardwareRow):{}),
-    [hardwareRow+' > .device-interface-port-fields > button']:{count,size:{height:40},reachable:true,text:'Remove Interface'},
-    '#device-interface-hardware > button':{count:1,size:{height:40},reachable:true,text:'Add Network Interface'},
+    [hardwareRow+' > .device-interface-port-fields > button']:{count,size:{height:42},reachable:true,text:'Remove Interface'},
+    '#device-interface-hardware > button':{count:1,size:{height:42},reachable:true,text:'Add Network Interface'},
     ...footer(width)
   }));
   const addressState=count=>fixture('#device-interface-editor','Devices Networking address actions',width=>({
@@ -44,10 +44,10 @@ async function checkNetworkActionSpacing({page}){
     [networkingRow+' > .device-network-actions']:{count:2,
       css:{columnGap:'10px',rowGap:'12px',marginTop:'12px',flexWrap:'wrap'},
       siblings:{selector:':scope > button',count:1,column:10,row:12}},
-    [networkingRow+' > .device-network-actions > button']:{count:2,size:{height:40},reachable:true,text:'Add IP Address'},
+    [networkingRow+' > .device-network-actions > button']:{count:2,size:{height:42},reachable:true,text:'Add IP Address'},
     [networkingRow+' '+addresses]:{count:0},
     [directRow]:{count,css:rowStyle},
-    [directRow+' > button']:{count,size:{height:40},reachable:true,text:'Remove Address'},
+    [directRow+' > button']:{count,size:{height:42},reachable:true,text:'Remove Address'},
     ...(count?{
       [directRow+' > .device-review-form-grid']:{siblings:gridGap(width)},
       ...fieldRules(directRow)
@@ -62,25 +62,27 @@ async function checkNetworkActionSpacing({page}){
         count:1,css:{columnGap:'10px',rowGap:'12px',marginTop:'12px',flexWrap:'wrap'},
         siblings:{selector:':scope > button',count:2,column:10,row:12}
       },
-      '#device-address-editor .device-network-actions > button':{count:2,size:{height:40},reachable:true}
+      '#device-address-editor .device-network-actions > button':{count:2,size:{height:42},reachable:true}
     })),
     'direct-populated':fixture(directRow,'Devices Networking direct address fields',width=>({
       [directRow]:{count:1,css:rowStyle},
       [directRow+' > .device-review-form-grid']:{siblings:gridGap(width)},
       ...fieldRules(directRow),
-      [directRow+' > button']:{count:1,size:{height:40},reachable:true,text:'Remove Address'}
+      [directRow+' > button']:{count:1,size:{height:42},reachable:true,text:'Remove Address'}
     })),
     ...Object.fromEntries(['port-group','wan'].map(kind=>{
       const row=(kind==='port-group'?'#device-port-groups':'#device-interface-editor')+' [data-network-'+kind+']';
       return [kind,fixture(row,'Devices editor '+kind+' rows',width=>({
         ...(kind==='port-group'?{
-          '#device-port-groups':{css:{marginTop:width<=700?'12px':'16px'}},
-          '#device-form-panel-hardware :has(+ #device-port-groups)':{next:'#device-port-groups',gap:width<=700?12:16}
+          '#device-port-groups':{count:1,css:{marginTop:width<=700?'12px':'16px'}},
+          '#details-section #device-detail-fields-panel > .device-numbered-ports[hidden]':{present:1,count:0},
+          '#device-form-panel-hardware #details-section:has(+ #device-port-groups)':{count:1,next:'#device-port-groups',gap:width<=700?12:16}
         }:{}),
         [row]:{count:2,css:rowStyle},
-        [row+' > .device-review-form-grid']:{siblings:gridGap(width),...(kind==='wan'?{next:':scope > button',gap:12}:{})},
+        [row+' > .device-review-form-grid']:{siblings:gridGap(width),...(kind==='wan'?{next:':scope > :is(p,button)',gap:12}:{})},
+        ...(kind==='wan'?{[row+' > p']:{count:1,next:':scope > button',gap:12}}:{}),
         ...fieldRules(row),
-        [row+(kind==='port-group'?' > .device-port-group-fields > button':' > button')]:{count:2,size:{height:40},reachable:true}
+        [row+(kind==='port-group'?' > .device-port-group-fields > button':' > button')]:{count:2,size:{height:42},reachable:true}
       }))];
     }))
   });
@@ -101,11 +103,12 @@ async function checkNetworkActionSpacing({page}){
     assert.equal(await networking.locator('[data-network-edit="enable"],[data-network-edit="add-interface"],[data-network-edit="remove-interface"],[data-network-edit="add-port-group"],[data-field="name"],[data-field="mac"]').count(),0);
   };
 
-  await page.evaluate(()=>openDeviceModal('visual-device-2'));
+  await page.evaluate(()=>openDeviceModal('visual-device-0'));
   await tab('Hardware');
+  assert.ok(await hardware.getByRole('heading',{name:'Named Interfaces (Optional)'}).isVisible());
   await hardwareActions(0);await layout.measure(page,'hardware-start');
   await action(identity,'Add Network Interface').click();
-  await focused(action(identity,'Add Network Interface'));
+  await focused(identity.getByLabel('Interface Name',{exact:true}));
   await hardwareActions(1);await layout.measure(page,'empty');
   await identity.getByLabel('Interface Name',{exact:true}).fill('Fictional First Interface');
   await action(identity,'Add Network Interface').click();
@@ -167,8 +170,10 @@ async function checkNetworkActionSpacing({page}){
   await page.evaluate(()=>{closeModal(true);openDeviceModal();});
   await page.locator('#dev-type').selectOption('Router');
   await tab('Hardware');
-  await action(identity,'Add Network Interface').click();
-  await identity.getByLabel('Interface Name',{exact:true}).fill('Fictional Uplink');
+  assert.equal(await action(identity,'Add Network Interface').count(),0);
+  await resumeInterfaces(page,['Fictional Uplink']);
+  await tab('Hardware');
+  assert.equal(await identity.getByLabel('Interface Name',{exact:true}).inputValue(),'Fictional Uplink');
   const groups=hardware.locator('#device-port-groups');
   for(let index=0;index<2;index++){
     await action(groups,'Add Port Group').click();
@@ -186,7 +191,16 @@ async function checkNetworkActionSpacing({page}){
   for(let index=0;index<2;index++){
     const wan=wans.nth(index);
     await wan.locator('[data-field="provider"]').fill('Fictional ISP '+index);
-    await wan.locator('[data-field="interfaceId"]').selectOption({label:'Fictional Uplink'});
+    const link=wan.locator('[data-field="interfaceId"]');
+    await link.selectOption({label:'Fictional Uplink'});
+    if(index===1){
+      const confirm=page.getByRole('dialog',{name:'Share Interface',exact:true});
+      await confirm.getByRole('button',{name:'Cancel',exact:true}).click();
+      assert.equal(await link.inputValue(),'');
+      await link.selectOption({label:'Fictional Uplink'});
+      await confirm.getByRole('button',{name:'Share Interface',exact:true}).click();
+      assert.equal(await link.inputValue(),await wans.first().locator('[data-field="interfaceId"]').inputValue());
+    }
   }
   assert.equal(await action(panel,'Remove WAN Connection').count(),2);
   await layout.measure(page,'wan');
@@ -239,7 +253,7 @@ async function checkAddressPresentationParity({page}){
     await simple.locator('#dev-ip').fill('10.0.10.75');
     const labels=await inputs(simple);
     const reservations=await choices(simple.locator('#dev-reservation'));
-    assert.deepEqual(labels,['Choose An Available IP Address','IP Address','Reservation']);
+    assert.deepEqual(labels,['Available IPs','IP Address','Reservation']);
     assert.deepEqual(reservations,['None','Reserved','DHCP Reservation']);
     const entry=[...await simple.locator('.device-address-entry :is(input,select:not(.caffoot-search-native),.caffoot-search-trigger)').evaluateAll(fields=>fields.map(field=>{
       const {top,height}=field.getBoundingClientRect();

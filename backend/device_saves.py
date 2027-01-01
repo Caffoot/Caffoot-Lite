@@ -9,18 +9,22 @@ from .interface_address_saves import (change_address_ownership, prepare_interfac
                                       persist_interface_allocations)
 from .virtual_drives import preserve_virtual_disk_history, stage_virtual_drives, persist_virtual_drives
 from .honeypots import require_honeypot_release, stage_device_designations
-from .network_interfaces import SUMMARY_FIELDS, canonical_ip, effective_addresses
+from .network_interfaces import SUMMARY_FIELDS, canonical_ip, effective_addresses, validate_port_groups
 from .application_integrity import validate_live_application_state as validate_detached_application_state
 from .device_addresses import prepare_device_address, prepare_device_dhcp, is_basic_address
-from .device_rack_fields import prepare_device_rack_fields
+from .device_rack_fields import directly_mounted, prepare_device_rack_fields, rack_room
 from .device_placement import validate_new_device_placement
 from .dhcp_claims import require_address_review, pool_networks, expected_status, STATIC_CONFIRMATION, RESERVATION
 from .device_storage import validate_device_storage
-from .device_hardware import validate_device_hardware
+from .device_types import LEGACY_SERVICES, POE_TYPES, TYPE_GROUPS
+from .ticket_software import SERVICES
+from .connection_points import check_equipment
+from .infrastructure import save_connections
+from .device_hardware import preserve_hardware_history, validate_device_hardware
 from .equipment_lifecycle import (UNCHANGED_LIFECYCLE, require_selectable_device_type,
                                   write_device_lifecycle)
 from .equipment_suppliers import device_supplier_values, write_device_supplier
-from .inventory import reconstruct_inventory, shared_location_names
+from .inventory import ReviewedInventoryConflict, reconstruct_inventory, shared_location_names
 from .normalisation_validation import validate_normalisation_devices
 from .permissions import can_access, feature_enabled
 from .device_edit_reservations import (active_device_reservation, consume_device_reservation,
@@ -71,12 +75,12 @@ def validate_device_poe(record, previous=None):
         return
     if not any(key in details for key in keys):
         return
-    if record.get('type') not in ('Switch', 'Layer 3 Switch', 'Router', 'Firewall') or _is_vm(record):
+    if record.get('type') not in POE_TYPES or _is_vm(record):
         if previous is not None and record.get('type') == previous.get('type') and _is_vm(record) == _is_vm(previous) and all(
                 (key in details, type(details.get(key)), details.get(key)) ==
                 (key in older, type(older.get(key)), older.get(key)) for key in keys):
             return
-        raise ValueError('PoE output details are only available for physical Switch, Layer 3 Switch, Router and Firewall devices.')
+        raise ValueError('PoE output details are only available for supported physical Devices.')
     support = details.get('poeSupport')
     if support not in ('none', 'all', 'some'):
         raise ValueError('Select a valid PoE capability, or leave it Not Recorded.')
@@ -225,7 +229,7 @@ def _prepare_related_guests(connection, candidate, host_id, related_devices, acc
                    if previous.get(key) != record.get(key)}
         if not changed or not changed.issubset(_GUEST_FIELDS):
             raise ValueError("Unsupported related device change")
-        require_selectable_device_type(connection, record.get('type'), previous.get('type'))
+        require_selectable_device_type(connection, record, previous)
         _validate_device_identity_change(connection, previous, record)
         row = connection.execute(
             "SELECT revision FROM inventory_devices WHERE id=?", (guest_id,)
@@ -254,16 +258,68 @@ def _persist_related_guests(connection, updates):
     return changes
 
 
+def validate_new_device_services(record, state):
+    """Check a new Device against its final type without changing older inventory."""
+    kind = record.get('type') or ''
+    details = record.get('typeDetails')
+    sources = (record, details) if isinstance(details, dict) else (record,)
+    if kind != 'Server - Physical' or _is_vm(record):
+        if any(source.get(key) for source in sources for key in ('hypervisorProduct', 'hypervisorVersion')):
+            raise ValueError('Only a physical Server can record a hosting product or version.')
+    if TYPE_GROUPS.get(kind.strip().lower()) == 'server':
+        return
+    services = SERVICES.keys() | LEGACY_SERVICES
+    services.update(entry['key'] for entry in state.get('serverFunctions') or []
+                    if isinstance(entry, dict) and isinstance(entry.get('key'), str))
+    for source in sources:
+        if any(value is True and (key in services or key.startswith(('serverService_', 'customServerFunction_')))
+               for key, value in source.items()):
+            raise ValueError('Only a Server can record Server Services.')
+
+
+def validate_device_catalogue_selections(record, previous, state):
+    """Under the write lock, allow archived choices only on Devices that already recorded them."""
+    details = record.get("typeDetails") if isinstance(record.get("typeDetails"), dict) else {}
+    saved = previous.get("typeDetails") if isinstance(previous.get("typeDetails"), dict) else {}
+    for catalogue in ("installedSoftware", "serverFunctions"):
+        for entry in state.get(catalogue) or []:
+            if not isinstance(entry, dict) or not entry.get("archived"):
+                continue
+            key = entry.get("key")
+            if not isinstance(key, str) or not key:
+                continue
+            # Older Devices can store a selection directly on the record.
+            if saved.get(key) is True or previous.get(key) is True:
+                continue
+            if details.get(key) is True or record.get(key) is True:
+                raise ReviewedInventoryConflict(
+                    "A selected software title or server service has been archived. "
+                    "Review your selections before saving the Device again.")
+
+
 def validate_device_location(record, previous, state):
     """Keep an unchanged location and check new choices against the saved catalogue."""
     location = record.get("location")
+    if directly_mounted(record):
+        # A placement change cannot overwrite the independent value kept for release.
+        # Read the current rack under the same write lock as the new Device.
+        if previous:
+            if location != previous.get('location'):
+                raise ValueError('Location comes from the Rack. Reopen the Device to check its placement.')
+            return
+        rack = next((row for row in state['racks'] if row['id'] == record['rackId']), None)
+        if rack is not None:
+            if location not in (None, '', 'Unknown', rack_room(rack)):
+                raise ValueError('The Rack Location has changed. Check the Rack and try again.')
+            record['location'] = rack_room(rack)
+            return
     if location != previous.get("location") and location not in (None, ""):
         if not isinstance(location, str) or location not in shared_location_names(state):
             raise ValueError("The selected Location Area has changed. Reopen the Device editor and select an available location.")
 
 
 def save_reserved_device(connection, account_id, device_id, revision, record, section="Devices", related_devices=None,
-                         *, session_token, reservation_id, supplier=UNCHANGED_SUPPLIER, lifecycle=UNCHANGED_LIFECYCLE, address_review=None, networking=None, virtual_drives=None, honeypot_edits=None):
+                         *, session_token, reservation_id, supplier=UNCHANGED_SUPPLIER, lifecycle=UNCHANGED_LIFECYCLE, address_review=None, networking=None, virtual_drives=None, honeypot_edits=None, connections=None):
     """Commit one reserved device change only if its original revision still matches."""
     if section not in ("Devices", "IPAM", "Racks") or not can_access(
         connection, account_id, section, edit=True
@@ -289,6 +345,7 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
                            if supplier is not UNCHANGED_SUPPLIER else None)
         candidate = reconstruct_inventory(connection)
         previous = next(device for device in candidate["devices"] if device["id"] == device_id)
+        previous_network = candidate.batch1.get('devices', {}).get(device_id, {})
         record = preserve_device_collisions(record, previous)
         if _is_vm(previous):
             record = preserve_virtual_disk_history(record, previous)
@@ -305,7 +362,12 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
             if address_review is not None:
                 raise ValueError('Review each address through its network interface')
             record = advanced[0]
+        if networking is None and advanced is None:
+            groups = active_records(candidate, 'devices').get(device_id, {}).get('portGroups', [])
+            validate_port_groups(record, groups, previous, groups)
         validate_device_hardware(record, previous)
+        if section == 'Devices':
+            preserve_hardware_history(record, previous)
         validate_device_storage(record, previous)
         validate_device_poe(record, previous)
         changed = {key for key in set(previous) | set(record)
@@ -335,8 +397,9 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
             if (rack_placement_changed and
                     not can_access(connection, account_id, "Racks", edit=True)):
                 raise PermissionError("Racks edit permission required for rack placement changes")
+        validate_device_catalogue_selections(record, previous, candidate)
         validate_device_location(record, previous, candidate)
-        require_selectable_device_type(connection, record.get('type'), previous.get('type'))
+        require_selectable_device_type(connection, record, previous)
         _validate_device_identity_change(connection, previous, record)
         _validate_vm_record(candidate["devices"], record, previous)
         drives = stage_virtual_drives(connection, account_id, candidate, record,
@@ -473,6 +536,11 @@ def save_reserved_device(connection, account_id, device_id, revision, record, se
                     (json.dumps(attribute_event(connection, account_id, event), ensure_ascii=False),),
                 )
 
+        if connections is not None and section != 'Devices':
+            raise PermissionError('Use the Device editor to change connections.')
+        save_connections(connection, account_id, record, connections)
+        check_equipment(connection, previous, record, original=previous_network.get('portInventory'),
+                        previous_network=previous_network)
         consume_device_reservation(connection, account_id, device_id, verifier)
         connection.commit()
         return revision + 1
@@ -497,8 +565,15 @@ def create_device_in_transaction(connection, account_id, record, *, address_revi
         raise PermissionError("Racks edit permission required to add a rack-mounted device")
     if not can_access(connection, account_id, "Devices", edit=True):
         raise PermissionError("Section edit permission was revoked")
-    require_selectable_device_type(connection, record.get('type'))
+    require_selectable_device_type(connection, record)
     record = preserve_device_collisions(record, {})
+    # Only a new office phone gets the existing Desktop marker. An older blank
+    # classification must remain distinguishable on edit, import and recovery.
+    if record.get('type') == 'IP Phone':
+        details = record.get('typeDetails', {})
+        if not isinstance(details, dict):
+            raise ValueError('Check the Device details.')
+        record = dict(record, typeDetails={'ipPhoneType': 'Desktop', **details})
     record = prepare_device_rack_fields(connection, record)
     validate_new_device_placement(record)
     candidate = reconstruct_inventory(connection)
@@ -515,6 +590,8 @@ def create_device_in_transaction(connection, account_id, record, *, address_revi
     if (record.get("rackId") or record.get("mountType") == "Rack Mounted") and not can_access(
             connection, account_id, "Racks", edit=True):
         raise PermissionError("Racks edit permission required")
+    validate_device_catalogue_selections(record, {}, candidate)
+    validate_new_device_services(record, candidate)
     validate_device_location(record, {}, candidate)
     if any(device.get("id") == record["id"] for device in candidate["devices"]):
         raise ValueError("Device identifier already exists")
@@ -581,12 +658,13 @@ def create_device_in_transaction(connection, account_id, record, *, address_revi
     return 0
 
 
-def create_device(connection, account_id, record, *, supplier=UNCHANGED_SUPPLIER, address_review=None, networking=None, virtual_drives=None):
+def create_device(connection, account_id, record, *, supplier=UNCHANGED_SUPPLIER, address_review=None, networking=None, virtual_drives=None, connections=None):
     """Create a normal Device and commit all of its related changes together."""
     connection.execute("BEGIN IMMEDIATE")
     try:
         revision = create_device_in_transaction(connection, account_id, record, address_review=address_review, networking=networking,
                                                 virtual_drives=virtual_drives)
+        save_connections(connection, account_id, record, connections)
         if supplier is not UNCHANGED_SUPPLIER:
             values = device_supplier_values(connection, supplier)
             write_device_supplier(connection, account_id, record["id"], record["name"], *values)
@@ -623,6 +701,7 @@ def persist_advanced_network(connection, state, record, previous, active, alloca
         fields = [label for key, label in (
             ('networkInterfaces', 'Network Interfaces'), ('primaryAddressId', 'Primary IP'),
             ('portGroups', 'Port Groups'), ('wanConnections', 'WAN Connections'),
+            ('portInventory', 'Numbered Ports'),
         ) if previous.get(key) != active.get(key)]
         events.insert(0, {"action": "Updated", "kind": "Device", "label": record['name'][:100],
                           **audit_subject("Device", record['id'], record['name']), "fields": fields})
@@ -753,6 +832,7 @@ def delete_reserved_device(connection, account_id, device_id, revision, related_
         if active:
             write_advanced_inventory(connection, 'devices', device_id, {})
         consume_device_reservation(connection, account_id, device_id, verifier)
+        check_equipment(connection, previous, None)
         connection.execute("DELETE FROM inventory_devices WHERE id=?", (device_id,))
         for ip, (_, allocation) in allocation_updates.items():
             connection.execute(

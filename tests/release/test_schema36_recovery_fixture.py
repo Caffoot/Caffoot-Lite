@@ -50,6 +50,9 @@ class Schema36RecoveryFixtureTests(unittest.TestCase):
 
             records, active = expected['records'], expected['active']
             router = records['devices'][BATCH1_ROUTER]
+            self.assertEqual(router['mountType'], 'Unknown')
+            self.assertEqual(records['devices'][BATCH1_HOST]['mountType'], 'Unknown')
+            self.assertEqual(records['devices'][BATCH1_GUEST]['mountType'], 'Not Applicable')
             self.assertEqual(router['networkInterfaces'], [{'id':'historical-lan','name':'Historical LAN'}])
             self.assertEqual(router['wanConnections'], 'Historical WAN description')
             self.assertEqual(router['primaryIp'], BATCH1_IPV4)

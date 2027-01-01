@@ -3,14 +3,19 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const {run,state}=require('../fixtures/browser-session.cjs');
-async function checkInventoryCompleteness({page,context,address}) {
+async function checkInventoryCompleteness({page,context,address,tmp}) {
   const session=await(await context.request.get(address+'/api/session')).json();
   const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
   const create=async record=>{const r=await context.request.post(address+'/api/devices/create',{headers,data:{record}});assert.equal(r.status(),200,await r.text());};
   const common={status:'Active',location:'Office',primaryIp:'',mountType:'On A Desk'};
   await create({...common,id:'hardware-ap',name:'Fictional Access Point',type:'Access Point',typeDetails:{wifiGeneration:'Wi-Fi 6E',uplinkSpeed:'2.5 Gbps',powerInput:'PoE+'}});
-  await create({...common,id:'hardware-scanner',name:'Fictional Scanner',type:'Scanner',typeDetails:{scannerType:'Flatbed with Feeder',scannerDocumentSize:'A3',scannerAdf:'yes',scannerDuplex:'no',printerColour:'Colour'}});
-  await create({...common,id:'hardware-pdu',name:'Fictional Vertical PDU',type:'PDU',mountType:'Rack Mounted',pduMountingOrientation:'Vertical (0U)',rackId:'rack-0',rackSide:'left',face:'front',rackUStart:1,rackUHeight:8,rackUEnd:8,typeDetails:{pduType:'Metered',pduCurrentRating:'16',pduOutletCount:'12'}});
+  await create({...common,id:'hardware-scanner',name:'Fictional Scanner',type:'Scanner',typeDetails:{scannerType:'Flatbed with Feeder',scannerDocumentSize:'A3',scannerDuplex:'no',printerColour:'Colour'}});
+  await create({...common,id:'hardware-pdu',location:'Server Room',name:'Fictional Vertical PDU',type:'PDU',mountType:'Rack Mounted',pduMountingOrientation:'Vertical (0U)',rackId:'rack-0',rackSide:'left',face:'front',rackUStart:1,rackUHeight:8,rackUEnd:8,typeDetails:{pduType:'Metered',pduCurrentRating:'16',pduOutletCount:'12'}});
+  assert.equal((await state(page)).devices.find(d=>d.id==='hardware-pdu').location,'Server Room');
+  // Model an earlier independent room. Moving the PDU must not rewrite it.
+  require('node:child_process').execFileSync('python3',['-c',`import sqlite3,sys
+with sqlite3.connect(sys.argv[1]) as database:
+    database.execute("UPDATE inventory_devices SET record_json=json_set(record_json,'$.location','Office') WHERE id='hardware-pdu'")`,path.join(tmp,'inventory.sqlite3')]);
   await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
   await page.evaluate(()=>switchTab('devices'));
   await page.evaluate(()=>openDeviceDetailView('hardware-ap'));
@@ -27,6 +32,7 @@ async function checkInventoryCompleteness({page,context,address}) {
   await page.evaluate(()=>openDeviceModal('hardware-scanner'));
   await page.locator('#device-form-tab-hardware').click();
   assert.equal(await page.locator('#device-detail-printer-colour').count(),0);
+  assert.equal(await page.locator('#device-detail-scanner-adf').count(),0);
   await page.locator('#device-detail-scanner-duplex').selectOption('yes');
   await page.locator('button[form="device-editor-form"][type="submit"]').click();
   await page.locator('#modal-container').waitFor({state:'hidden'});
@@ -125,13 +131,12 @@ async function checkInventoryCompleteness({page,context,address}) {
   assert.equal(remounted.rackId,'rack-0');assert.equal(remounted.face,'rear');assert.equal(remounted.rackSide,'left');
   assert.equal(remounted.rackUStart,1);assert.equal(remounted.rackUHeight,8);assert.equal(remounted.rackUEnd,8);
   assert.equal(remounted.pduMountingOrientation,'Vertical (0U)');assert.equal(placed.rackAccessories.length,usage.count);
-  const printable=await page.evaluate(()=>{
-    const original=window.open;let html='';
-    try{window.open=()=>({document:{open(){},write(value){html=value;},close(){}},focus(){},print(){}});
-      printRackElevation('rack-0');return new DOMParser().parseFromString(html,'text/html').body.innerText||new DOMParser().parseFromString(html,'text/html').body.textContent;
-    }finally{window.open=original;}
-  });
-  assert.equal((printable.match(/Fictional Vertical PDU · PDU Device/g)||[]).length,1);
+  const elevation=page.waitForEvent('download');
+  await page.evaluate(()=>printRackElevation('rack-0'));
+  const rackPdf=fs.readFileSync(await(await elevation).path(),'latin1');
+  assert.ok(rackPdf.startsWith('%PDF-'));
+  const rail=Buffer.from('Fictional Vertical PDU · PDU Device · Left side · U1–U8','utf16le').swap16().toString('hex');
+  assert.equal(rackPdf.split(rail).length-1,1);
   const download=page.waitForEvent('download');await page.evaluate(()=>downloadInventoryReportCsv('devices'));
   const csv=fs.readFileSync(await(await download).path(),'utf8');
   const rows=csv.split('\r\n').filter(row=>row.startsWith('"Fictional Vertical PDU",'));
@@ -151,7 +156,7 @@ async function checkInventoryCompleteness({page,context,address}) {
   current=(await state(page)).devices.find(d=>d.id==='hardware-pdu');
   assert.equal(current.pduMountingOrientation,'Vertical (0U)');assert.equal(current.rackSide,'left');
   assert.equal((await state(page)).rackAccessories.length,usage.count);
-  console.log('#573 optional hardware Details/history, SAS choices, single Device rail rendering/movement, zero central capacity, reviewed cancellation, unmount, existing-Device placement, print/CSV and deliberate orientation changes passed.');
+  console.log('#573 optional hardware Details/history, SAS choices, single Device rail rendering/movement, zero central capacity, reviewed cancellation, unmount, existing-Device placement, PDF/CSV and deliberate orientation changes passed.');
 }
 if(require.main===module)run(checkInventoryCompleteness).then(()=>run(checkHardwareEditors)).catch(e=>{console.error(e);process.exitCode=1});
 module.exports={checkInventoryCompleteness};
@@ -164,10 +169,10 @@ async function checkHardwareEditors({page,context,address}){
   await page.locator('button[form="device-editor-form"][type="submit"]').click();await page.locator('#modal-container').waitFor({state:'hidden'});
   let saved=(await state(page)).devices.find(d=>d.name==='Fictional Custom Port Switch');assert.equal(saved.typeDetails.portCount,'10');assert.equal(saved.typeDetails.poePortCount,3);
   await page.evaluate(id=>openDeviceModal(id),saved.id);await page.locator('#device-form-tab-hardware').click();await page.locator('#device-detail-port-count').fill('0');await page.locator('button[form="device-editor-form"][type="submit"]').click();assert.equal((await state(page)).devices.find(d=>d.id===saved.id).typeDetails.portCount,'10');await page.evaluate(()=>closeModal(true));
-  await page.evaluate(()=>openDeviceModal());await page.locator('#dev-name').fill('Fictional Access Point Draft');await page.locator('#dev-type').selectOption('Switch');await page.locator('#device-form-tab-hardware').click();await page.locator('#device-detail-port-count').fill('17');await page.locator('#device-form-tab-general').click();await page.locator('#dev-type').selectOption('Access Point');await page.locator('#dev-location').selectOption('Office');await page.locator('#device-form-tab-hardware').click();await page.locator('#device-detail-wifi-generation').selectOption('Wi-Fi 6E');await page.locator('#device-detail-uplink-speed').selectOption('2.5 Gbps');await page.locator('#device-detail-power-input').selectOption('PoE+');
+  await page.evaluate(()=>openDeviceModal());await page.locator('#dev-name').fill('Fictional Access Point Draft');await page.locator('#dev-type').selectOption('Switch');await page.locator('#device-form-tab-hardware').click();await page.locator('#device-detail-port-count').fill('17');await page.locator('#device-detail-management').selectOption('Managed');await page.locator('#device-form-tab-general').click();await page.locator('#dev-type').selectOption('Access Point');await page.locator('#dev-location').selectOption('Office');await page.locator('#device-form-tab-hardware').click();await page.locator('#device-detail-wifi-generation').selectOption('Wi-Fi 6E');await page.locator('#device-detail-uplink-speed').selectOption('2.5 Gbps');await page.locator('#device-detail-power-input').selectOption('PoE+');
   await page.locator('#device-form-tab-general').click();await page.locator('#dev-type').selectOption('Switch');await page.locator('#device-form-tab-hardware').click();assert.equal(await page.locator('#device-detail-port-count').inputValue(),'17');await page.locator('#device-form-tab-general').click();await page.locator('#dev-type').selectOption('Access Point');await page.locator('#device-form-tab-hardware').click();assert.equal(await page.locator('#device-detail-wifi-generation').inputValue(),'Wi-Fi 6E');
   await page.locator('button[form="device-editor-form"][type="submit"]').click();await page.locator('#modal-container').waitFor({state:'hidden'});
-  saved=(await state(page)).devices.find(d=>d.name==='Fictional Access Point Draft');assert.equal(saved.typeDetails.wifiGeneration,'Wi-Fi 6E');assert.ok(!Object.hasOwn(saved.typeDetails,'portCount'));
+  saved=(await state(page)).devices.find(d=>d.name==='Fictional Access Point Draft');assert.equal(saved.typeDetails.wifiGeneration,'Wi-Fi 6E');assert.equal(saved.typeDetails.portCount,'17');assert.ok(!Object.hasOwn(saved.typeDetails,'management'));
   await page.evaluate(id=>openDeviceDetailView(id),saved.id);await page.locator('#device-details-tab-hardware').click();await capture('573-access-point-details-light-1440');await page.evaluate(()=>closeModal(true));
   await page.evaluate(id=>openDeviceModal(id),saved.id);await page.locator('#device-form-tab-hardware').click();await page.evaluate(()=>caffootSetTheme('dark'));await page.setViewportSize({width:390,height:950});await capture('573-edit-access-point-dark-390');await page.locator('#device-detail-wifi-generation').selectOption('');await page.locator('button[form="device-editor-form"][type="submit"]').click();await page.locator('#modal-container').waitFor({state:'hidden'});assert.ok(!Object.hasOwn((await state(page)).devices.find(d=>d.id===saved.id).typeDetails,'wifiGeneration'));
   // Use the existing Device editor rather than inventing separate hardware forms.

@@ -9,6 +9,7 @@
 <button aria-selected="false" data-tab="email" data-action="select-settings-tab" role="tab" type="button"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-mail"></use></svg> Email Settings</button>
 <button id="settings-email-templates-tab" aria-selected="false" data-tab="email-templates" data-action="select-settings-tab" role="tab" type="button"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><use href="#i-mail"></use></svg> Email Templates</button>
 <button aria-selected="false" data-tab="maintenance" data-action="select-settings-tab" role="tab" type="button"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-tool"></use></svg> System Maintenance</button>
+<button id="server-health-tab" aria-controls="server-health" aria-selected="false" data-tab="server-health" data-action="select-settings-tab" role="tab" type="button"><svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><use href="#i-rack"></use></svg> Server Health</button>
 <button aria-selected="false" data-tab="features" data-action="select-settings-tab" role="tab" type="button"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-grid"></use></svg> Optional Features</button>
 <button id="settings-service-desk-tab" aria-selected="false" data-tab="service-desk" data-action="select-settings-tab" role="tab" type="button"><svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><use href="#i-tool"></use></svg> Service Desk</button>
 </nav>
@@ -18,7 +19,7 @@
 <div class="card card-padded">
 <div class="card-head settings-badge-heading"><span class="iconwrap orange"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-database"></use></svg></span><div class="heading-fill"><h3>Back Up Your Docker Data</h3><p class="sub">Protect your saved Docker / SQLite data with a consistent backup.</p></div><span class="mini-tag">Storage-Based</span></div>
 <div class="divider"></div>
-<p class="card-copy">These commands back up the standard <code>/data</code> mount. If your database or TLS files are outside this mount, stop before running this example. Check the <a href="https://github.com/Caffoot/Caffoot-Lite/blob/b839cec1c9ec6356c08606c2074472f248fd821d/docs/how-tos/features-and-instructions/v2.3.3/Installation.md#choose-persistent-storage" target="_blank" rel="noopener noreferrer">installation storage guidance</a> and use a procedure that covers every persistent location and preserves ownership and permissions.</p>
+<p class="card-copy">These commands back up the standard <code>/data</code> mount. If your database or TLS files are outside this mount, stop before running this example. Check the <a href="https://github.com/Caffoot/Caffoot-Lite/blob/572331c09710d6d16a9a9177c52e5683f48a59ee/docs/how-tos/features-and-instructions/v2.3.4/Installation.md#choose-persistent-storage" target="_blank" rel="noopener noreferrer">installation storage guidance</a> and use a procedure that covers every persistent location and preserves ownership and permissions.</p>
 <ol class="steps">
 <li><span class="step-index">01</span><div><strong>Locate Your Data Mount</strong><p>On a rootful Linux Docker host, check the actual host path mounted at <code>/data</code> and the exact image. If your container has a different name, replace <code>caffoot-lite</code> in both examples. Confirm the mount is your intended installation. Save the matching image digest and architecture, stack or launch options, environment and settings privately.</p>
 <div class="command"><code id="cmd-list">sudo docker inspect --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Type}} {{.Source}}{{end}}{{end}}' caffoot-lite
@@ -85,7 +86,7 @@ sudo docker inspect --format '{{.Config.Image}} {{.Image}}' caffoot-lite</code><
 <label class="setting-field">Username <input autocomplete="off" name="username" maxlength="254" placeholder="SMTP username" type="text"/></label>
 <label class="setting-field">Password <input autocomplete="new-password" name="password" maxlength="1024" placeholder="Enter SMTP password" type="password"/></label>
 </div>
-<p class="muted-note secret-note">Saved SMTP passwords remain private on the Docker data volume and are never returned to the browser. Leave the password blank to keep an existing one.</p>
+<p class="muted-note secret-note">To keep a saved password, leave Password blank with SMTP Authentication on and the same username. If you change the username, enter its password. Saving with authentication off clears both credentials. The saved password stays on the Docker data volume and never returns to your browser.</p>
 <div class="divider"></div>
 <div class="mini-section">Sender Identity</div>
 <div class="form-grid smtp-fields">
@@ -121,6 +122,79 @@ sudo docker inspect --format '{{.Config.Image}} {{.Image}}' caffoot-lite</code><
 <div class="card card-padded"><div class="card-head"><span class="iconwrap red"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-alert"></use></svg></span><div><h3>Danger Zone</h3><p class="sub">Protected, destructive operations — use with care.</p></div></div><div class="divider"></div><div class="danger-panel"><div><strong>Clear System / Clean Start</strong><p>Review the protected confirmation steps before clearing operational records and restoring default catalogues.</p></div><button class="btn danger-button" data-action="clear-inventory-data" type="button">Review Clear System</button></div><p class="muted-note">Before considering this operation, make and verify a database backup. Clearing inventory cannot be treated as a reversible test.</p></div>
 <div class="card card-padded"><div class="card-head"><span class="iconwrap orange"><svg fill="none" stroke="currentColor" viewbox="0 0 24 24"><use href="#i-database"></use></svg></span><div><h3>Backups First</h3><p class="sub">Good backups make maintenance safer.</p></div></div><div class="divider"></div><button class="btn btn-outline full-button" data-action="select-settings-tab" data-tab="data" type="button">Review Backup Guidance</button></div>
 </div>
+</section>
+<section id="server-health" class="account-panel" data-section="server-health" role="tabpanel" aria-labelledby="server-health-tab" hidden>
+  <div class="section-heading">
+    <div><h2>Server Health</h2><p>View resources available to your Caffoot Lite installation.</p></div>
+    <div class="health-refresh">
+      <span class="sub" id="health-updated">Last Updated: Unavailable</span>
+      <button class="btn btn-outline" type="button" id="refresh-server-health" aria-describedby="health-updated"><span aria-hidden="true">↻</span> Refresh</button>
+      <span class="visually-hidden" role="status"></span>
+    </div>
+  </div>
+  <div class="settings-grid">
+    <div class="settings-stack">
+      <section class="card card-padded">
+        <div class="card-head"><span class="iconwrap" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/></svg></span><div><h3>Processor &amp; Memory</h3><p class="sub">CPU capacity and memory visible to this installation.</p></div></div>
+        <div class="health-metric">
+          <div class="health-values"><span>CPU Usage</span><strong data-health="cpu">Unavailable</strong></div>
+          <div class="health-track" aria-hidden="true"><span></span></div>
+          <p class="sub" data-health="cpu-limit">CPU Limit: Unavailable</p>
+        </div>
+        <div class="health-metric">
+          <div class="health-values"><span>System Memory Usage</span><strong data-health="system-memory" hidden></strong></div>
+          <div class="health-track" aria-hidden="true" hidden><span></span></div>
+          <div class="health-values" data-system-figures hidden>
+            <div><span class="sub">Used</span><strong data-health="system-used"></strong></div>
+            <div><span class="sub">Available</span><strong data-health="system-available"></strong></div>
+            <div><span class="sub">Total</span><strong data-health="system-total"></strong></div>
+          </div>
+          <p data-system-missing>This installation could not read a reliable total and available memory figure.</p>
+          <p class="sub health-note">Memory visible to this installation may include other containers and system services. It may differ from the server’s physical RAM.</p>
+        </div>
+        <div class="health-metric" hidden>
+          <div class="health-values"><span>Container Memory Usage</span><strong data-health="memory">Unavailable</strong></div>
+          <div class="health-track" aria-hidden="true"><span></span></div>
+          <p class="sub" data-health="memory-limit">Unavailable</p>
+        </div>
+      </section>
+      <section class="card card-padded">
+        <div class="card-head"><span class="iconwrap" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 13h18m-5 3h2"/></svg></span><div><h3>Data Storage</h3><p class="sub">Filesystem containing Caffoot Lite's persistent data.</p></div></div>
+        <div class="health-metric">
+          <div class="health-values"><span>Filesystem Usage</span><strong data-health="filesystem">Unavailable</strong></div>
+          <div class="health-track" aria-hidden="true"><span></span></div>
+          <div class="health-values">
+            <div><span class="sub">Used</span><strong data-health="used">Unavailable</strong></div>
+            <div><span class="sub">Available</span><strong data-health="available">Unavailable</strong></div>
+            <div><span class="sub">Total</span><strong data-health="total">Unavailable</strong></div>
+          </div>
+        </div>
+        <p class="sub health-note">This filesystem may be shared with other applications.</p>
+      </section>
+    </div>
+    <div class="settings-stack">
+      <section class="card card-padded">
+        <div class="card-head"><span class="iconwrap" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="7" rx="2"/><rect x="4" y="14" width="16" height="7" rx="2"/><path d="M7 6.5h.1M7 17.5h.1m4-11h6m-6 11h6"/></svg></span><div><h3>System Information</h3><p class="sub">Caffoot Lite's running environment.</p></div></div>
+        <dl class="health-details">
+          <div><dt>Application Version</dt><dd data-health="version">Unavailable</dd></div>
+          <div><dt>Operating System</dt><dd data-health="system">Unavailable</dd></div>
+          <div><dt>Architecture</dt><dd data-health="architecture">Unavailable</dd></div>
+          <div><dt>Linux Kernel</dt><dd data-health="kernel">Unavailable</dd></div>
+          <div><dt>Application Uptime</dt><dd data-health="uptime">Unavailable</dd></div>
+        </dl>
+      </section>
+      <section class="card card-padded">
+        <div class="card-head"><span class="iconwrap" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4m-6 4v-4h12v4"/></svg></span><div><h3>Network Information</h3><p class="sub">Interfaces visible inside the container.</p></div></div>
+        <dl class="health-details">
+          <div><dt>Interface</dt><dd data-health="name">Unavailable</dd></div>
+          <div><dt>Interface State</dt><dd data-health="state">Unavailable</dd></div>
+          <div><dt>Container IPv4 Address</dt><dd data-health="ipv4">Unavailable</dd></div>
+        </dl>
+        <p class="sub health-note">The container address may differ from the server address used in your browser.</p>
+      </section>
+    </div>
+  </div>
+  <p class="sub health-note">Information is read-only and limited to the resources visible to this installation. It is not a physical server hardware report.</p>
 </section>
 <section class="account-panel optional-features-panel" data-section="features" role="tabpanel" hidden>
 <div class="panel-heading"><div><h2>Optional Features</h2><p>Choose which sections your organisation uses. Features can be enabled independently, with permissions retained.</p></div></div>
@@ -296,6 +370,7 @@ sudo docker inspect --format '{{.Config.Image}} {{.Image}}' caffoot-lite</code><
         <p class="card-copy" data-support-confirm-description></p>
         <label class="service-desk-field" data-support-rename hidden>Category Name<input type="text" name="name" maxlength="90"></label>
         <p data-support-confirm-error role="alert" hidden></p>
+        <button type="button" class="btn btn-outline" data-support-refresh hidden>Refresh Current Details</button>
         <div class="service-desk-form-actions"><button type="button" class="btn btn-outline" data-support-cancel>Cancel</button>
           <button type="submit" class="btn btn-primary" data-support-confirm-button></button>
         </div>

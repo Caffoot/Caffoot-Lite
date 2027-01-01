@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const {observePendingValidation, run} = require('../fixtures/browser-session.cjs');
 
-const {layoutSuite, checkValidationAppearance} = require('../fixtures/ui-layout.cjs');
+const {layoutSuite, checkValidationAppearance, checkControlAppearance, checkNativeSelectCaption} = require('../fixtures/ui-layout.cjs');
 
 function departmentLayout(title, archive, deletion, error = false) {
   return {
@@ -42,8 +42,8 @@ async function prepareStaffEquipment(session) {
  const save=async(route,data)=>{const r=await context.request.post(address+route,{headers,data});assert.equal(r.status(),200,await r.text());return r.json();};
  const department=(await save('/api/departments',{name:'Fictional Operations'})).department;
  const person=(await save('/api/staff-members',{firstName:'Morgan',lastName:'Reed',email:'morgan@example.test',departmentId:department.id,login:{username:'morgan.reed',password:'Fictional-Password-2026!'}})).staffMember;
- const deviceId='correction-printer';await save('/api/devices/create',{record:{id:deviceId,name:'Fictional Shared Printer',type:'Printer',status:'Active',primaryIp:'',typeDetails:{},mountType:'Desktop'}});
- await save('/api/devices/create',{record:{id:'correction-laptop',name:'Fictional Personal Laptop',type:'Laptop',status:'Active',primaryIp:'',typeDetails:{},mountType:'Desktop'}});
+ const deviceId='correction-printer';await save('/api/devices/create',{record:{id:deviceId,name:'Fictional Shared Printer',type:'Printer',status:'Active',primaryIp:'',typeDetails:{},mountType:'Unknown'}});
+ await save('/api/devices/create',{record:{id:'correction-laptop',name:'Fictional Personal Laptop',type:'Laptop',status:'Active',primaryIp:'',typeDetails:{},mountType:'Not Applicable'}});
  await save('/api/equipment/assignments',{recipientKind:'staff',recipientId:person.id,devices:[{id:'correction-laptop',revision:0}]});
 
 Object.assign(session,{department,person,deviceId});
@@ -222,6 +222,7 @@ async function checkDepartments({page, context, address, department, deviceId}) 
   await page.evaluate(id => openDeviceDetailView(id), deviceId);
   await page.locator('#device-details-tab-assigned').click();
   await page.locator('[data-equipment-action="return-device-stock"]').click();
+  const returnedOn=await page.locator('#stock-return-form [name="returnedOn"]').inputValue();
   await page.locator('#stock-return-form [type="submit"]').click();
   await page.locator('#stock-return-form').waitFor({state: 'detached'});
   await page.evaluate(() => {closeModal(true); switchTab('departments');});
@@ -229,6 +230,22 @@ async function checkDepartments({page, context, address, department, deviceId}) 
   await page.getByText('No Current Shared Equipment', {exact: true}).waitFor();
   await page.locator('#department-tab-history').click();
   await page.locator('#department-panel-history').getByText('Device Returned', {exact: true}).first().waitFor();
+  // Reopen the saved return west of UTC. Midnight conversion would show the previous calendar day.
+  const west=await context.browser().newContext({ignoreHTTPSErrors:true,storageState:await context.storageState(),
+    timezoneId:'America/Los_Angeles',locale:'en-US'});
+  try {
+    await west.route(/https:\/\/(fonts\.googleapis|fonts\.gstatic|cdnjs\.cloudflare)\.com\//,route=>route.abort());
+    const view=await west.newPage();
+    await view.goto(address+'/inventory');
+    await view.locator('#app[aria-busy="false"]').waitFor();
+    await view.evaluate(()=>switchTab('departments'));
+    await view.locator('[data-staff-action="department-details"][data-id="'+other.id+'"]').click();
+    await view.locator('#department-tab-history').click();
+    const returned=view.locator('#department-panel-history tr').filter({hasText:'Device Returned'}).first();
+    assert.equal(await returned.locator('td').first().innerText(),returnedOn.split('-').reverse().join('/'));
+  } finally {
+    await west.close();
+  }
   await page.getByRole('button', {name: 'Manage Department', exact: true}).click();
   await page.getByRole('dialog', {name: 'Manage Department', exact: true}).waitFor();
   assert.equal(await page.locator('[data-staff-action="department-delete"]').count(), 0);
@@ -320,7 +337,187 @@ async function checkDepartmentLongListFocus({page,context,address}){
   console.log('Department long-list Edit/Archive/Reactivate/Delete passed: '+JSON.stringify({theme,width,...result}));
  }
 }
-if (require.main === module) run(checkDepartments, {prepare: prepareStaffEquipment}).then(()=>run(checkDepartmentLongListFocus)).catch(error => {console.error(error); process.exitCode = 1;});
+
+// Exercise all four stale requests through the real API and Manage Department.
+async function checkDepartmentStaleConfirmations({page,context,address,python,tmp}){
+  const session=await(await context.request.get(address+'/api/session')).json();
+  const headers={Origin:address,'X-CSRF-Token':session.csrf_token};
+  const save=async(path,data,status=200)=>{
+    const response=await context.request.post(address+path,{headers,data});
+    assert.equal(response.status(),status,await response.text());return response.json();
+  };
+  const current=async id=>(await(await context.request.get(address+'/api/departments/'+id)).json()).department;
+  const dump=()=>python('import sqlite3,sys; print(chr(10).join(sqlite3.connect(sys.argv[1]).iterdump()))',[tmp+'/inventory.sqlite3']);
+  const name=page.locator('#staff-department-name'),form=page.locator('#staff-department-form');
+  const refresh=page.getByRole('button',{name:'Refresh Current Details',exact:true});
+  for(const [width,theme] of [[1440,'light'],[390,'dark'],[320,'light'],[1440,'dark'],[390,'light'],[320,'dark']]){
+    await page.setViewportSize({width,height:950});
+    await page.evaluate(theme=>{caffootSetTheme(theme);switchTab('departments');},theme);
+    const created=(await save('/api/departments',{name:'Fictional Review '+width})).department;
+    const id=created.id,path='/api/departments/'+id;
+    // Old request bodies fail safely even when the user is authorised.
+    for(const [suffix,payload] of [['',{name:'Unreviewed'}],['',{archived:true}],['/delete',{}]]){
+      const before=dump();await save(path+suffix,payload,400);assert.equal(dump(),before);
+    }
+    await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+    await page.evaluate(()=>switchTab('departments'));
+    const manage=page.locator('[data-staff-action="department-edit"][data-id="'+id+'"]');
+    if(width===390){
+      await page.locator('[data-staff-action="department-details"][data-id="'+id+'"]').press('Enter');
+      await page.getByRole('button',{name:'Manage Department',exact:true}).waitFor();
+    }
+    const open=async()=>{await manage.press('Enter');await form.waitFor();};
+    const conflict=async(action,updated)=>{
+      const before=dump(),response=page.waitForResponse(r=>r.url()===address+path+(action==='Delete Department'?'/delete':'')&&r.request().method()==='POST');
+      if(action!=='Save Department')page.once('dialog',dialog=>dialog.accept());
+      await form.getByRole('button',{name:action,exact:true}).press('Enter');
+      const rejected=await response;assert.equal(rejected.status(),409);
+      assert.equal((await rejected.json()).code,'stale_department_edit');
+      await refresh.waitFor();
+      assert.equal(dump(),before);assert.equal((await current(id)).revision,updated.revision);
+      assert.ok(await page.locator('#staff-department-feedback').evaluate(el=>el===document.activeElement));
+      const bounds=await refresh.evaluate(el=>{const b=el.getBoundingClientRect();return {left:b.left,right:b.right,width:innerWidth,height:b.height};});
+      assert.ok(bounds.left>=0&&bounds.right<=bounds.width&&bounds.height>=40,JSON.stringify(bounds));
+    };
+    const refreshCurrent=async(edited=false)=>{
+      if(edited)page.once('dialog',dialog=>dialog.accept());
+      await refresh.press('Enter');await refresh.waitFor({state:'detached'});
+      assert.ok(await name.evaluate(el=>el===document.activeElement));
+    };
+    await open();await name.fill('Fictional draft '+width);
+    let updated=(await save(path,{name:'Fictional concurrent '+width,revision:created.revision})).department;
+    await conflict('Save Department',updated);
+    assert.equal(await name.inputValue(),'Fictional draft '+width);
+    // Cancelling and an unsuccessful explicit refresh keep the draft and conflict action.
+    page.once('dialog',dialog=>dialog.dismiss());await refresh.press('Enter');
+    assert.equal(await name.inputValue(),'Fictional draft '+width);
+    assert.ok(await refresh.evaluate(el=>el===document.activeElement));
+    await page.route('**'+path,route=>route.request().method()==='GET'?route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Fictional refresh unavailable'})}):route.continue());
+    page.once('dialog',dialog=>dialog.accept());await refresh.press('Enter');
+    await page.getByText('Fictional refresh unavailable',{exact:true}).waitFor();
+    assert.equal(await name.inputValue(),'Fictional draft '+width);
+    assert.ok(await refresh.evaluate(el=>el===document.activeElement));
+    await page.unroute('**'+path);
+    if(width===1440&&theme==='light'&&process.env.CAFFOOT_VALIDATION_SCREENSHOTS){
+      await page.locator('.staff-department-modal [role="dialog"]').screenshot({animations:'disabled',path:process.env.CAFFOOT_VALIDATION_SCREENSHOTS+'/department-stale-confirmation-1440-light.png'});
+    }
+    if(width===1440&&theme==='light')await checkControlAppearance(page,{'Refresh Current Details':refresh},'department-conflict');
+    await refreshCurrent(true);assert.equal(await name.inputValue(),updated.name);
+    await name.fill('Fictional reviewed '+width);await form.getByRole('button',{name:'Save Department',exact:true}).press('Enter');
+    await form.waitFor({state:'detached'});await page.locator('[data-staff-action="department-edit"][data-id="'+id+'"]:focus').waitFor();
+    for(const action of ['Archive','Reactivate','Delete Department']){
+      await open();const reviewed=await current(id);
+      updated=(await save(path,{name:reviewed.name+' newer',revision:reviewed.revision})).department;
+      await conflict(action,updated);await refreshCurrent();assert.equal(await name.inputValue(),updated.name);
+      // Reconfirm the current action rather than silently replaying the original request.
+      page.once('dialog',dialog=>{
+        assert.ok(dialog.message().includes(updated.name));return dialog.accept();
+      });
+      await form.getByRole('button',{name:action,exact:true}).press('Enter');
+      await form.waitFor({state:'detached'});
+      if(action==='Delete Department'){
+        assert.equal((await context.request.get(address+path)).status(),404);
+        await page.locator('[data-staff-action="department-add"]:focus').waitFor();
+      }else{
+        assert.equal((await current(id)).archived,action==='Archive');
+        await page.locator('[data-staff-action="department-edit"][data-id="'+id+'"]:focus').waitFor();
+      }
+    }
+    console.log('Department stale rename, archive, reactivate and delete passed: '+theme+' '+width);
+  }
+
+  // A new membership can block a reviewed deletion without changing the Department revision.
+  const linked=(await save('/api/departments',{name:'Fictional Repairs'})).department;
+  const path='/api/departments/'+linked.id;
+  await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(()=>switchTab('departments'));
+  await page.locator('[data-staff-action="department-edit"][data-id="'+linked.id+'"]').press('Enter');
+  await form.waitFor();
+  await save('/api/staff-members',{firstName:'Alex',lastName:'Example',departmentId:linked.id});
+  const before=dump();
+  page.once('dialog',dialog=>dialog.accept());
+  const deletion=page.waitForResponse(response=>response.url()===address+path+'/delete');
+  await form.getByRole('button',{name:'Delete Department'}).press('Enter');
+  const rejected=await deletion;
+  assert.equal(rejected.status(),409);
+  assert.equal((await rejected.json()).code,'department_in_use');
+  await refresh.waitFor();
+  assert.equal(dump(),before);
+  assert.match(await form.locator('#staff-department-feedback:focus').textContent(),/historical links.*Archive/);
+  assert.equal(await form.locator('[data-staff-action="department-delete"]').count(),0);
+  await refresh.press('Enter');await refresh.waitFor({state:'detached'});
+  assert.equal(await form.locator('[data-staff-action="department-delete"]').count(),0);
+  assert.equal((await current(linked.id)).archived,false);
+  page.once('dialog',dialog=>dialog.accept());
+  await form.getByRole('button',{name:'Archive',exact:true}).press('Enter');
+  await form.waitFor({state:'detached'});
+  assert.equal((await current(linked.id)).archived,true);
+
+  for(const count of [2,12]){
+    await page.setViewportSize({width:count===2?320:1440,height:950});
+    const choices=[];
+    for(let i=0;i<count;i++)choices.push((await save('/api/departments',{name:count===12&&i===0?'Fictional'+'Branch'.repeat(15):'Fictional Long Branch Office Infrastructure Management Team '+count+' '+i})).department);
+    await page.reload();await page.locator('#app[aria-busy="false"]').waitFor();
+    await page.evaluate(()=>switchTab('staff'));
+    await page.locator('[data-staff-action="staff-add"]').click();
+    await page.fill('#staff-form-first-name','Sam');
+    await page.fill('#staff-form-surname','Example');
+    const department=page.locator('#staff-form-department');
+    const target=count===2?department:page.locator('#staff-form-department + .caffoot-select-host button');
+    const choose=async item=>{
+      if(count===2)return department.selectOption(item.id);
+      await target.scrollIntoViewIfNeeded();await target.click();
+      const search=page.locator('.caffoot-search-input:visible');
+      await search.fill(item.name);
+      await search.press('ArrowDown');
+      const option=page.locator('.caffoot-search-options [role="option"]:focus');
+      assert.equal(await option.textContent(),item.name);
+      assert.ok(await option.evaluate(button=>button.scrollWidth<=button.clientWidth+1));
+      await page.keyboard.press('Enter');
+    };
+    await choose(choices[0]);
+    await save('/api/departments/'+choices[0].id,{archived:true,revision:choices[0].revision});
+    const snapshot=dump();
+    const submit=page.locator('#staff-record-form [type="submit"]');
+    const conflict=page.waitForResponse(response=>response.url()===address+'/api/staff-members'&&response.request().method()==='POST');
+    await submit.press('Enter');
+    const response=await conflict;
+    assert.equal(response.status(),409);
+    assert.equal((await response.json()).code,'archived_department');
+    await page.locator('#staff-field-error').waitFor();
+    assert.equal(dump(),snapshot);
+    assert.ok(await target.evaluate(control=>control===document.activeElement));
+    assert.equal(await target.getAttribute('aria-invalid'),'true');
+    assert.match(await target.getAttribute('aria-describedby'),/\bstaff-field-error\b/);
+    assert.equal(await department.inputValue(),choices[0].id);
+    if(count===2)await checkNativeSelectCaption(department,choices[0].name+' · Archived');
+    if(count===12){
+      assert.match(await target.textContent(),/Archived/);
+      assert.ok(await target.evaluate(button=>{
+        const edge=button.getBoundingClientRect(),field=button.closest('.record-form-field').getBoundingClientRect();
+        return edge.right<=field.right+1&&button.contains(document.elementFromPoint(edge.right-8,edge.top+20));
+      }));
+    }
+    assert.equal(await page.inputValue('#staff-form-first-name'),'Sam');
+    await page.fill('#staff-form-job-title','Engineer');
+    assert.match(await page.locator('#staff-field-error').textContent(),/archived.*No Department/);
+    await choose(choices[1]);
+    if(count===2)await checkNativeSelectCaption(department,choices[1].name);
+    assert.equal(await page.locator('#staff-field-error').count(),0);
+    assert.equal(await target.getAttribute('aria-invalid'),null);
+    const success=page.waitForResponse(result=>result.url()===address+'/api/staff-members'&&result.request().method()==='POST');
+    await submit.press('Enter');
+    const saved=await success;
+    assert.equal(saved.status(),200);
+    const person=(await saved.json()).staffMember;
+    assert.equal(person.departmentId,choices[1].id);
+    assert.equal(person.jobTitle,'Engineer');
+    await submit.waitFor({state:'detached'});
+  }
+}
+if (require.main === module) run(checkDepartments, {prepare: prepareStaffEquipment}).then(()=>run(checkDepartmentLongListFocus)).then(()=>run(checkDepartmentStaleConfirmations)).catch(error => {console.error(error); process.exitCode = 1;});
 module.exports.checkDepartmentLongListFocus=checkDepartmentLongListFocus;
 module.exports.checkDepartments=checkDepartments;
 module.exports.prepareStaffEquipment=prepareStaffEquipment;
+
+module.exports.checkDepartmentStaleConfirmations=checkDepartmentStaleConfirmations;

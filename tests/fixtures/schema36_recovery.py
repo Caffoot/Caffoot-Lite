@@ -56,9 +56,9 @@ def seed_batch1_recovery(db, actor):
         change_inventory_record(db, actor, 'subnets', subnet['id'], subnet, expected_vlans=[])
 
     router = dict(id=BATCH1_ROUTER, name='Fictional Batch 1 Router', type='Router',
-                  status='Active', mountType='Desktop', location='Unknown', primaryIp=BATCH1_IPV4)
+                  status='Active', mountType='Unknown', location='Unknown', primaryIp=BATCH1_IPV4)
     host = dict(id=BATCH1_HOST, name='Fictional Batch 1 Hypervisor', type='Server - Physical',
-                status='Active', mountType='Desktop', location='Unknown',
+                status='Active', mountType='Unknown', location='Unknown',
                 typeDetails=dict(serverService_Hypervisor=True, hypervisorProduct='KVM'))
     guest = dict(id=BATCH1_GUEST, name='Fictional Batch 1 VM', type='Server - Virtual',
                  isVirtual=True, status='Powered Off', mountType='Not Applicable', location='Unknown',

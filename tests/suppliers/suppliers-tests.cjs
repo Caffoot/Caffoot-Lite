@@ -32,7 +32,7 @@ async function checkSuppliers({page, context, address}) {
     'issue-category':supplierFixture('Add Category','Add Category',{'#supplier-name':{count:1}}),
     assignment:supplierFixture('Assign Supplier','Confirm Assignment',{'[role="combobox"]':{count:1}}),
     'supplier-add':supplierFixture('Add Supplier','Add Supplier',{
-      '.staff-fields':{count:2,css:{rowGap:'17px',columnGap:'16px'}},
+      '.staff-fields':{count:2,css:{rowGap:'12px',columnGap:'16px'}},
       '.record-form-field':{count:7,css:{rowGap:'7px'}},
       '.record-form-field > label':{count:7,css:{fontSize:'11px',fontWeight:'750',lineHeight:'16px'}},
       ...Object.fromEntries(['name','website','address','city','postcode','country'].map(name=>['#supplier-'+name,{count:1,size:{height:42}}])),
@@ -48,10 +48,10 @@ async function checkSuppliers({page, context, address}) {
       '[data-supplier-contact-entry] input[name$="-name"]':{count:3},
       '#supplier-contact-entries':{siblings:{selector:':scope > [data-supplier-contact-entry]',count:3,column:17,row:17}},
       '[data-supplier-contact-entry]':{count:3,siblings:{selector:':scope > .supplier-row,:scope > .staff-fields',column:0,row:0}},
-      '[data-supplier-contact-entry] .staff-fields':{siblings:{selector:':scope > div',column:16,row:17}},
+      '[data-supplier-contact-entry] .staff-fields':{siblings:{selector:':scope > div',column:16,row:12}},
       '[data-supplier-contact-entry] input':{size:{height:42}},
       '[data-supplier-contact-entry] .record-form-field':{fieldGap:7},
-      '[data-supplier-contact-entry] [data-supplier-action="remove-entry"]':{count:3,size:{height:40},reachable:true}
+      '[data-supplier-contact-entry] [data-supplier-action="remove-entry"]':{count:3,size:{height:42},reachable:true}
     }),
     'supplier-contact-error':supplierFixture('Add Supplier','Add Supplier',{
       '[data-supplier-contact-entry]':{count:3},'#supplier-field-error':{count:1}
@@ -211,7 +211,7 @@ async function checkSuppliers({page, context, address}) {
   const savedDevice = await context.request.post(address + '/api/devices/create', {
     headers: {Origin: address, 'X-CSRF-Token': session.csrf_token},
     data: {record: {id: deviceId, name: 'Fictional Purchasing Laptop', type: 'Laptop', status: 'Active',
-      primaryIp: '', typeDetails: {}, mountType: 'Desktop'}}});
+      primaryIp: '', typeDetails: {}, mountType: 'Not Applicable'}}});
   assert.equal(savedDevice.status(), 200, await savedDevice.text());
   await page.reload();
   await page.locator('#app[aria-busy="false"]').waitFor();

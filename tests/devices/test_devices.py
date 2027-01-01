@@ -1,4 +1,5 @@
 """Check Device editing, physical identity, custody and optional recorded details."""
+import json
 import sqlite3
 import time
 import unittest
@@ -10,20 +11,23 @@ from backend.accounts import bootstrap_first_admin, confirm_admin_mfa
 from backend.advanced_inventory_storage import active_records
 from backend.device_assignments import assign_devices, my_equipment, read_assignments
 from backend.collection_saves import change_ipam_subnet_and_vlan_records
-from backend.device_catalogue import change_device_catalogue
+from backend.device_catalogue import change_device_catalogue, seed_device_types
+from backend.device_types import PROFILES
 from backend.device_handovers import device_handover_context, reassign_device
 from backend.device_saves import DeviceIdentityConflict, create_device
 from backend.device_stock import device_stock_sources, register_stock_device, reissue_stock_device
 from backend.equipment_associations import add_associated_equipment, read_equipment_associations
 from backend.equipment_lifecycle import project_device_lifecycle
-from backend.inventory import reconstruct_inventory
+from backend.inventory import ReviewedInventoryConflict, reconstruct_inventory
 from backend.mfa import code_at
 from backend.schema import initialise_database
 from backend.sessions import login_session
+from backend.settings_saves import save_inventory_setting
 from backend.shared_devices import manage_departments
 from backend.staff_directory import save_department, save_staff_member
 from backend.stock_circulation import canonical_device_choice, return_stock, stock_issue_records
 from backend.stock_intake import receive_stock, stock_item
+from backend.ticket_software import employee_installed_software, ticket_software_choices
 from enabled_inventory import DeviceReservationFixtures, enable_inventory_features
 
 
@@ -43,8 +47,10 @@ class DeviceTests(unittest.TestCase):
         self.reservations = DeviceReservationFixtures(self.database, {self.owner: self.token})
 
     def device(self, identity='desktop', **values):
-        record = dict(id=identity, name=identity, type='Desktop', status='Active', mountType='Desktop',
+        record = dict(id=identity, name=identity, type='Desktop', status='Active', mountType='Unknown',
                       location='Office', primaryIp='', notes='Private device note', typeDetails={})
+        if values.get('type') in ('Laptop', 'Tablet') or values.get('isVirtual'):
+            record['mountType'] = 'Not Applicable'
         record.update(values)
         create_device(self.database, self.owner, record)
         return next(item for item in reconstruct_inventory(self.database)['devices'] if item['id'] == identity)
@@ -85,7 +91,6 @@ class DeviceTests(unittest.TestCase):
         self.assertEqual([(row['name'], row['addresses']) for row in interfaces], [('Management', [])])
 
     def test_quick_add_catalogues_keep_devices_edit_and_name_limits(self):
-        from backend.settings_saves import save_inventory_setting
         for field in ('installedSoftware','serverFunctions'):
             before=list(self.database.iterdump())
             with self.assertRaises(PermissionError):
@@ -95,14 +100,235 @@ class DeviceTests(unittest.TestCase):
                 save_inventory_setting(self.database,self.owner,field,[dict(key='fictional',label='x'*101)])
             self.assertEqual(list(self.database.iterdump()),before)
 
+    def test_catalogue_removal_rechecks_assignments_after_review(self):
+        for field, custom, built_in, label in (
+                ('installedSoftware', 'customSoftware_tool', 'catalogSoftware_libreoffice', 'LibreOffice'),
+                ('serverFunctions', 'customServerFunction_role', 'DNS', 'DNS Server')):
+            with self.subTest(field=field):
+                entry = dict(key=custom, label='Fictional choice')
+                suggestion = dict(key=built_in, label=label)
+                reviewed = [entry]
+                save_inventory_setting(self.database, self.owner, field, reviewed)
+                # Another editor assigns both choices without changing the reviewed list.
+                self.device(field, type='Server - Physical' if field == 'serverFunctions' else 'Desktop',
+                            typeDetails={custom: True}, **{built_in: True})
+                for proposed in ([], [dict(entry, archived=True)], [entry, dict(suggestion, archived=True)]):
+                    self.reject_unchanged(ReviewedInventoryConflict, save_inventory_setting,
+                                          self.database, self.owner, field, proposed, reviewed=True, expected=reviewed)
+                override = dict(suggestion, label='Fictional override')
+                save_inventory_setting(self.database, self.owner, field, [entry, override],
+                                       reviewed=True, expected=reviewed)
+                self.reject_unchanged(ReviewedInventoryConflict, save_inventory_setting,
+                                      self.database, self.owner, field, [entry, dict(override, archived=True)])
+                self.reject_unchanged(ReviewedInventoryConflict, save_inventory_setting,
+                                      self.database, self.owner, field, [entry, override], reviewed=True, expected=reviewed)
+
+    def test_catalogue_names_and_recovery_leave_older_rows_intact(self):
+        for field, built_in, label in (('installedSoftware', 'catalogSoftware_libreoffice', 'LibreOffice'),
+                                       ('serverFunctions', 'serverService_File', 'File Server')):
+            with self.subTest(field=field):
+                original = dict(key=built_in, label=label)
+                renamed = dict(original, label='Fictional option')
+                other = dict(key='other_key', label='Another option')
+                save_inventory_setting(self.database, self.owner, field, [original, other])
+                save_inventory_setting(self.database, self.owner, field, [renamed, other])
+                for name in (' ', '  ' + label.upper(), 'fictional OPTION ', '😀' * 51):
+                    self.reject_unchanged(ValueError, save_inventory_setting, self.database, self.owner,
+                                          field, [renamed, dict(other, label=name)])
+                archived = dict(renamed, archived=True)
+                save_inventory_setting(self.database, self.owner, field, [archived, other])
+                for proposed in ([other], None, [archived, other, dict(other, label='Repeated key')],
+                                 [archived, other, dict(key='new', label='FICTIONAL OPTION')]):
+                    self.reject_unchanged(ValueError, save_inventory_setting, self.database, self.owner, field, proposed)
+                save_inventory_setting(self.database, self.owner, field, [renamed, other])
+                self.assertEqual(reconstruct_inventory(self.database)[field], [renamed, other])
+                # An earlier version allowed a second key with a built-in name.
+                legacy = [dict(key='old', label=label, archived=True), dict(key='long', label='x' * 101),
+                          dict(key='duplicate', label=' another OPTION ')]
+                self.database.execute('UPDATE inventory_settings SET value_json=? WHERE key=?',
+                                      (json.dumps(legacy + [other]), field))
+                self.database.commit()
+                saved = legacy + [other, dict(key='fresh', label='Fresh entry')]
+                save_inventory_setting(self.database, self.owner, field, saved)
+                self.assertEqual(reconstruct_inventory(self.database)[field], saved)
+                self.reject_unchanged(ValueError, save_inventory_setting, self.database, self.owner, field,
+                                      [dict(saved[0], archived=False), *saved[1:]])
+
+    def test_software_names_reserve_the_generated_key_before_and_after_rename(self):
+        original = dict(key='catalogSoftware_google_chrome', label='Edited Browser')
+        save_inventory_setting(self.database, self.owner, 'installedSoftware', [original])
+        for label in (' Google-Chrome ', 'EDITED_BROWSER', 'edited.browser'):
+            proposed = [original, dict(key='customSoftware_extra', label=label)]
+            self.reject_unchanged(ValueError, save_inventory_setting, self.database, self.owner,
+                                  'installedSoftware', proposed, reviewed=True, expected=[original])
+
+    def test_pre_existing_local_names_survive_catalogue_expansion(self):
+        for field, local, builtin, label in (
+                ('installedSoftware', 'customSoftware_pi', 'catalogSoftware_pi_hole', 'Pi hole'),
+                ('installedSoftware', 'customSoftware_dns', 'catalogSoftware_adguard_home', 'AdGuard Home'),
+                ('serverFunctions', 'customServerFunction_mail', 'serverService_Mail', ' Mail SERVER ')):
+            with self.subTest(label=label):
+                entry = dict(key=local, label=label, archived=True)
+                if field == 'installedSoftware':
+                    entry['deviceTypes'] = ['Laptop']
+                with self.database:
+                    self.database.execute('INSERT OR REPLACE INTO inventory_settings VALUES(?,?)',
+                                          (field, json.dumps([entry])))
+                active = dict(entry, archived=False)
+                self.reject_unchanged(PermissionError, save_inventory_setting, self.database, 2, field, [active])
+                self.reject_unchanged(ValueError, save_inventory_setting, self.database, self.owner,
+                                      field, [dict(active, label='Replaced')])
+                save_inventory_setting(self.database, self.owner, field, [active], reviewed=True, expected=[entry])
+                self.assertEqual(reconstruct_inventory(self.database)[field], [active])
+                for other in (dict(key='new', label=label.strip()), dict(key=builtin, label='Renamed default')):
+                    self.reject_unchanged(ValueError, save_inventory_setting, self.database, self.owner,
+                                          field, [active, other])
+                self.reject_unchanged(ReviewedInventoryConflict, save_inventory_setting, self.database,
+                                      self.owner, field, [entry], reviewed=True, expected=[entry])
+                if field == 'serverFunctions':
+                    # This laptop predates the rule that limits new service assignments to Servers.
+                    record = self.device(local, type='Laptop', typeDetails={local: False})
+                    record[local] = True
+                    with self.database:
+                        self.database.execute('UPDATE inventory_devices SET record_json=? WHERE id=?',
+                                              (json.dumps(record), local))
+                else:
+                    record = self.device(local, type='Laptop', typeDetails={local: False}, **{local: True})
+                self.assertEqual(employee_installed_software(self.database, record), [])
+                self.reject_unchanged(ReviewedInventoryConflict, save_inventory_setting, self.database,
+                                      self.owner, field, [entry], reviewed=True, expected=[active])
+
+    def test_device_save_rechecks_archives_and_keeps_the_reservation_for_retry(self):
+        record = self.device()
+        revision = self.reserve(record['id'])
+        for field, key, name in (('installedSoftware', 'customSoftware_tool', 'Fictional Tool'),
+                                 ('serverFunctions', 'DNS', 'DNS Server')):
+            with self.subTest(field=field):
+                entry = dict(key=key, label=name)
+                save_inventory_setting(self.database, self.owner, field, [dict(entry, archived=True)])
+                for selection in ({key: True}, {'typeDetails': {key: True}}):
+                    proposed = dict(record, notes='Draft note', **selection)
+                    self.reject_unchanged(ReviewedInventoryConflict, self.reservations.save, self.database,
+                                          self.owner, record['id'], revision, proposed)
+                    self.reject_unchanged(ReviewedInventoryConflict, create_device, self.database, self.owner,
+                                          dict(proposed, id='new', name='New Device'))
+        self.reservations.save(self.database, self.owner, record['id'], revision, dict(record, notes='Draft note'))
+        self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['notes'], 'Draft note')
+        save_inventory_setting(self.database, self.owner, 'serverFunctions', [dict(key='DNS', label='DNS Server')])
+        self.reject_unchanged(ValueError, self.device, 'desktop-with-service', typeDetails={'DNS': True})
+        self.assertTrue(self.device('restored', type='Server - Physical', typeDetails={'DNS': True})['typeDetails']['DNS'])
+
+    def test_new_service_assignments_follow_the_final_type_in_both_storage_locations(self):
+        save_inventory_setting(self.database, self.owner, 'serverFunctions',
+                               [dict(key='localRole', label='Fictional Server Role')])
+        for key, value in (('serverService_Hypervisor', True), ('serverService_Mail', True),
+                           ('DNS', True), ('customServerFunction_example', True), ('localRole', True),
+                           ('hypervisorProduct', 'KVM'), ('hypervisorVersion', '1')):
+            for fields in ({key: value}, {'typeDetails': {key: value}}):
+                with self.subTest(key=key, fields=fields):
+                    self.reject_unchanged(ValueError, self.device, 'wrong', type='Switch', **fields)
+        self.device('host', type='Server - Physical',
+                    typeDetails=dict(serverService_Hypervisor=True, hypervisorProduct='KVM', localRole=True))
+        guest = dict(isVirtual=True, virtualHostId='host', virtualPlatform='KVM', status='Powered On')
+        roles = dict(serverService_Hypervisor=True, serverService_Mail=True, localRole=True)
+        for purpose in ('Desktop', 'NAS', 'Firewall', 'Router', 'Wireless LAN Controller'):
+            self.reject_unchanged(ValueError, self.device, 'wrong', type=purpose, typeDetails=roles, **guest)
+        for key in ('hypervisorProduct', 'hypervisorVersion'):
+            self.reject_unchanged(ValueError, self.device, 'wrong', type='Server - Virtual',
+                                  typeDetails={key: 'physical only'}, **guest)
+        saved = self.device('guest', type='Server - Virtual', typeDetails=roles, **guest)
+        self.assertEqual(saved['typeDetails'], roles)
+        self.assertEqual(saved['virtualPlatform'], 'KVM')
+        self.assertEqual(saved['virtualHostId'], 'host')
+
+    def test_inapplicable_service_cannot_consume_ready_stock(self):
+        receipt = self.receipt('Laptop', 'Fictional Laptop')
+        source = device_stock_sources(self.database, self.owner)['sources'][0]
+        details = dict(serverService_Mail=True, processor='Fictional CPU')
+        record = dict(id='new', name='Stock Laptop', type='Laptop', status='Active', mountType='Not Applicable',
+                      primaryIp='', location='Office', typeDetails=details)
+        payload = dict(operationId=uuid4().hex, stockItemId=receipt['stockItemId'], version=source['version'], record=record)
+        self.reject_unchanged(ValueError, register_stock_device, self.database, self.owner, self.token, payload)
+        del details['serverService_Mail']
+        self.assertEqual(register_stock_device(self.database, self.owner, self.token, payload)['deviceId'], 'new')
+        self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['typeDetails']['processor'], 'Fictional CPU')
+
+    def test_archived_selection_cannot_consume_stock(self):
+        receipt = self.receipt('Laptop', 'Fictional Laptop')
+        source = device_stock_sources(self.database, self.owner)['sources'][0]
+        entry = dict(key='customSoftware_tool', label='Fictional Tool', archived=True)
+        save_inventory_setting(self.database, self.owner, 'installedSoftware', [entry])
+        record = dict(id='new', name='Stock Laptop', type='Laptop', status='Active', mountType='Not Applicable',
+                      primaryIp='', location='Office', typeDetails={entry['key']: True})
+        payload = dict(operationId=uuid4().hex, stockItemId=receipt['stockItemId'],
+                       version=source['version'], record=record)
+        self.reject_unchanged(ReviewedInventoryConflict, register_stock_device, self.database, self.owner,
+                              self.token, payload)
+        record['typeDetails'].clear()
+        self.assertEqual(register_stock_device(self.database, self.owner, self.token, payload)['deviceId'], 'new')
+
+    def test_archived_installations_keep_their_equipment_and_ticket_names(self):
+        entry = dict(key='customSoftware_archive', label='Fictional archive')
+        archived = dict(entry, archived=True)
+        save_inventory_setting(self.database, self.owner, 'installedSoftware', [archived])
+        save_inventory_setting(self.database, self.owner, 'serverFunctions',
+                               [dict(key='DNS', label='DNS Server', archived=True)])
+        # Seed genuine historical flags directly. Normal Device creation must reject them now.
+        record = self.device(MicrosoftOffice=True)
+        record.update(typeDetails={entry['key']: True}, DNS=True)
+        self.database.execute('UPDATE inventory_devices SET record_json=? WHERE id=?',
+                              (json.dumps(record), record['id']))
+        self.database.commit()
+        revision = self.reserve(record['id'])
+        self.reservations.save(self.database, self.owner, record['id'], revision, dict(record, notes='New note'))
+        record = reconstruct_inventory(self.database)['devices'][0]
+        self.assertTrue(record['DNS'])
+        self.assertTrue(record['typeDetails'][entry['key']])
+        save_inventory_setting(self.database, self.owner, 'installedSoftware',
+                               [archived, dict(key='another', label='Another title')])
+        self.reject_unchanged(ReviewedInventoryConflict, save_inventory_setting, self.database, self.owner,
+                              'installedSoftware', [])
+        self.assertEqual(employee_installed_software(self.database, record), ['Fictional archive', 'Microsoft Office'])
+        self.assertIn(entry, ticket_software_choices(self.database, record['id']))
+        revision = self.reserve(record['id'])
+        self.reservations.save(self.database, self.owner, record['id'], revision, dict(record, typeDetails={}, DNS=False))
+        self.reject_unchanged(ReviewedInventoryConflict, self.reservations.save, self.database, self.owner,
+                              record['id'], self.reserve(record['id']), record)
+
+    def test_recorded_only_ticket_software_names_preserve_keys_and_visibility(self):
+        record = self.device('historical-software')
+        record['typeDetails'] = {'catalogSoftware_microsoft_sql_server': True,
+                                 'catalogSoftware_retired_sql_tool': True,
+                                 'customSoftware_random_a123': True, 'MicrosoftOffice': True}
+        self.database.execute('UPDATE inventory_devices SET record_json=? WHERE id=?',
+                              (json.dumps(record), record['id']))
+        self.database.commit()
+        before = list(self.database.iterdump())
+        self.assertEqual(dict((item['key'], item['label']) for item in
+                              ticket_software_choices(self.database, record['id'])),
+                         {'catalogSoftware_microsoft_sql_server': 'Microsoft SQL Server',
+                          'catalogSoftware_retired_sql_tool': 'Retired SQL Tool',
+                          'customSoftware_random_a123': 'Previously Recorded Software (Name Not Recorded)',
+                          'MicrosoftOffice': 'Microsoft Office', 'other': 'Other / Not Listed'})
+        self.assertEqual(employee_installed_software(self.database, record),
+                         ['Microsoft Office', 'Microsoft SQL Server'])
+        self.assertEqual(list(self.database.iterdump()), before)
+
     def test_optional_physical_hardware_preserves_history_and_rejects_invalid_saves(self):
-        from backend.device_hardware import HARDWARE_CHOICES, HARDWARE_NUMBERS, validate_device_hardware
-        for key, (kind, choices) in HARDWARE_CHOICES.items():
+        from backend.device_hardware import HARDWARE_CHOICES, HARDWARE_NUMBERS, POWER_INPUTS_BY_TYPE, validate_device_hardware
+        with self.database:
+            seed_device_types(self.database)
+        fields = [*HARDWARE_CHOICES.items(), *(('powerInput', item) for item in POWER_INPUTS_BY_TYPE.items())]
+        for key, (kind, choices) in fields:
+            subtype = {'scannerType': 'Handheld'} if key == 'scannerConnectionMethod' else {}
+            mount = 'Unknown' if kind in PROFILES or kind == 'IP Phone' else 'On A Desk'
             for index, value in enumerate(choices):
-                record = self.device(f'{key}-{index}', type=kind, typeDetails={key:value, 'custom':'Retain'})
+                placement = 'Not Applicable' if subtype or value in ('Handheld', 'Mobile') else mount
+                record = self.device(f'{kind}-{key}-{index}', type=kind, mountType=placement,
+                                     typeDetails={key:value, 'custom':'Retain', **subtype})
                 self.assertEqual(record['typeDetails'][key], value)
             for value in ('', None, True, 'Unexpected'):
-                self.reject_unchanged(ValueError, self.device, 'invalid-'+key, type=kind, typeDetails={key:value})
+                self.reject_unchanged(ValueError, self.device, 'invalid-'+key, type=kind, mountType=mount, typeDetails={key:value, **subtype})
             self.reject_unchanged(ValueError, self.device, 'unsupported-'+key, type='Desktop', typeDetails={key:choices[0]})
             old = dict(type=kind, typeDetails={key:'Historical custom value'})
             validate_device_hardware(dict(old, notes='Unrelated edit'), old)
@@ -310,6 +536,10 @@ class DeviceTests(unittest.TestCase):
         initialise_database(db)
         row=db.execute('SELECT * FROM device_edit_reservations').fetchone()
         self.assertEqual(row[:4],(record['id'],owner,expiry,0))
+        # The upgrade ends the older session without releasing its reservation.
+        with self.assertRaises(PermissionError):
+            cancel_device_reservation(db,owner,token,record['id'],row[4])
+        token=login_session(db,'migration-owner','Fictional password',mfa_code=code_at(secret,time.time()))
         before=list(db.iterdump())
         # Even revealing the stored verifier would not make it an issued raw proof.
         self.assertEqual(cancel_device_reservation(db,owner,token,record['id'],row[4]),{'status':'not_current'})
@@ -459,12 +689,283 @@ with sqlite3.connect(values["path"]) as db:
         self.assertEqual(state['ipAllocations'], allocations)
         self.assertTrue(next(d for d in state['devices'] if d['id']=='unlinked')['dhcpAssigned'])
 
+    def test_ip_device_types_and_existing_catalogues(self):
+        from backend.equipment_lifecycle import lifecycle_types
+        from backend.normalisation_pipeline import PUBLISHED_DEFAULTS
+
+        seed_device_types(self.database)
+        before = list(self.database.iterdump())
+        seed_device_types(self.database)
+        self.assertEqual(before, list(self.database.iterdump()))
+        for name in ('IP Phone', 'IP Camera'):
+            self.assertNotIn(name, PUBLISHED_DEFAULTS['deviceTypes'])
+            self.assertEqual(reconstruct_inventory(self.database)['deviceTypes'].count(name), 1)
+            self.assertIsNone(next(row['years'] for row in lifecycle_types(self.database) if row['name'] == name))
+        self.database.commit()
+        self.reject_unchanged(ValueError, change_device_catalogue, self.database, self.owner,
+                              'type', 'rename', 'IP Phone', 'Office Handset', [])
+        change_device_catalogue(self.database, self.owner, 'type', 'add', '', 'Handset', [])
+        change_device_catalogue(self.database, self.owner, 'type', 'rename', 'Handset', 'Office Handset', [])
+        change_device_catalogue(self.database, self.owner, 'type', 'archive', 'IP Camera', '', [])
+        seed_device_types(self.database)
+        types = {row['name']: row for row in lifecycle_types(self.database)}
+        self.assertIn('Office Handset', types)
+        self.assertIn('IP Phone', types)
+        self.assertNotIn('Handset', types)
+        self.assertTrue(types['IP Camera']['archived'])
+        self.reject_unchanged(ValueError, self.device, 'archived', type='IP Camera', mountType='On A Desk')
+
+    def test_ip_catalogue_preserves_case_and_custom_settings(self):
+        self.database.execute("INSERT INTO inventory_settings VALUES('deviceTypes', ?)",
+                              (json.dumps(['Phone System', 'ip phone', 'Custom']),))
+        self.database.execute("INSERT INTO equipment_lifecycle_types(name,years,archived) VALUES('ip phone',8,1)")
+        seed_device_types(self.database)
+        self.assertEqual(reconstruct_inventory(self.database)['deviceTypes'],
+                         ['Phone System', 'ip phone', 'Custom', 'IP Camera', *PROFILES])
+        self.assertEqual(self.database.execute(
+            "SELECT name,years,archived FROM equipment_lifecycle_types WHERE lower(name)='ip phone'"
+        ).fetchall(), [('ip phone', 8, 1)])
+
+    def test_registered_and_manual_lifespans_are_independent(self):
+        from backend.device_catalogue import seed_device_types, change_device_catalogue
+        from backend.device_types import PROFILES
+        from backend.equipment_lifecycle import read_lifecycle_settings, save_lifecycle_settings
+        for name in ('NVR', 'nVr', 'Server', 'Workstation PC'):
+            self.database.execute('INSERT INTO equipment_lifecycle_types(name) VALUES(?)', (name,))
+        self.database.execute("INSERT INTO inventory_settings VALUES('deviceTypes',?)",
+                              (json.dumps(['NVR', 'nVr', 'Server', 'Workstation PC']),))
+        seed_device_types(self.database)
+        self.database.commit()
+        key = '__caffoot_builtin_nvr__'
+        settings = read_lifecycle_settings(self.database, self.owner)
+        years = {key: 6, 'NVR': 3, 'nVr': 4}
+        settings['types'] = [dict(name=row['name'], years=years.get(row['name'], row['years']))
+                             for row in settings['types']]
+        save_lifecycle_settings(self.database, self.owner, self.token, settings)
+        change_device_catalogue(self.database, self.owner, 'type', 'archive', 'NVR', '', [])
+        self.reject_unchanged(ValueError, self.device, 'forged', type='nvr')
+        for index, name in enumerate((key, 'nVr')):
+            self.device(str(index), type=name, mountType='On A Desk')
+        types = {row['name']: row for row in read_lifecycle_settings(self.database, self.owner)['types']}
+        self.assertEqual(types[key]['label'], 'NVR')
+        for name in ('NVR', 'nVr', 'Server', 'Workstation PC'):
+            self.assertEqual(types[name]['label'], name + ' (Manually Added)')
+        for name, value in years.items():
+            self.assertEqual(types[name]['years'], value)
+            self.assertEqual(types[name]['archived'], name == 'NVR')
+        for name in PROFILES.keys() - {key}:
+            self.assertIsNone(types[name]['years'])
+
+    def test_management_uses_origin_and_keeps_archive_separate(self):
+        from backend.equipment_lifecycle import device_type_availability, lifecycle_types
+        seed_device_types(self.database)
+        self.database.commit()
+        names = reconstruct_inventory(self.database)['deviceTypes']
+        self.assertEqual(len(set(names)), 31)
+        actions = device_type_availability(self.database)['actions']
+        self.assertNotIn('Server - Virtual', [row['name'] for row in lifecycle_types(self.database)])
+        for name in names:
+            with self.subTest(name=name):
+                self.assertFalse(actions[name]['canRenameOrDelete'])
+                for operation in ('rename', 'delete'):
+                    self.reject_unchanged(ValueError, change_device_catalogue, self.database, self.owner,
+                                          'type', operation, name, 'Other Type', [])
+                self.reject_unchanged(PermissionError, change_device_catalogue, self.database, 2,
+                                      'type', 'archive', name, '', [])
+                for operation in ('archive', 'unarchive'):
+                    args = (self.database, self.owner, 'type', operation, name, '', [])
+                    if name in ('Unknown', 'Server - Virtual'):
+                        self.assertFalse(actions[name]['canArchive'])
+                        self.reject_unchanged(ValueError, change_device_catalogue, *args)
+                    else:
+                        self.assertTrue(actions[name]['canArchive'])
+                        change_device_catalogue(*args)
+                        self.assertEqual(name in device_type_availability(self.database)['archived'],
+                                         operation == 'archive')
+        self.reject_unchanged(ValueError, save_inventory_setting, self.database, self.owner,
+                              'deviceTypes', names[:-1])
+        for key, profile in PROFILES.items():
+            self.reject_unchanged(ValueError, self.device, 'history',
+                                  previousTypeDetails=[{'type': key.upper(), 'details': {}}])
+            for name in (key.upper(), profile['label'].swapcase()):
+                self.reject_unchanged(ValueError, change_device_catalogue, self.database, self.owner,
+                                      'type', 'add', '', name, [])
+
+    def test_manual_type_reservations_rename_and_delete(self):
+        change_device_catalogue(self.database, self.owner, 'type', 'add', '', 'Recorder', [])
+        self.device('manual', type='Recorder')
+        self.reserve('manual')
+        for operation in ('rename', 'delete', 'archive'):
+            self.reject_unchanged(ValueError, change_device_catalogue, self.database, self.owner,
+                                  'type', operation, 'Recorder', 'Old Recorder', ['manual'])
+        with self.database:
+            self.database.execute("DELETE FROM device_edit_reservations")
+        for operation in ('archive', 'unarchive', 'rename'):
+            change_device_catalogue(self.database, self.owner, 'type', operation, 'Recorder', 'Old Recorder', ['manual'])
+        self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['type'], 'Old Recorder')
+        change_device_catalogue(self.database, self.owner, 'type', 'delete', 'Old Recorder', '', ['manual'])
+        self.assertEqual(reconstruct_inventory(self.database)['devices'][0]['type'], 'Unknown')
+        self.assertNotIn('Old Recorder', reconstruct_inventory(self.database)['deviceTypes'])
+
+    def test_simple_raid_levels_round_trip_without_inferred_storage(self):
+        seed_device_types(self.database)
+        self.database.commit()
+        for kind in ('NAS', '__caffoot_builtin_drive_array__', '__caffoot_builtin_nvr__'):
+            for level in ('RAID 50', 'RAID 60'):
+                details = {'raid': level}
+                record = self.device(kind + level, type=kind, typeDetails=details)
+                self.assertEqual(record['typeDetails'], details)
+                revision = self.reserve(record['id'])
+                self.reservations.save(self.database, self.owner, record['id'], revision,
+                                       dict(record, notes='Unrelated edit'))
+                self.assertEqual(next(d['typeDetails'] for d in reconstruct_inventory(self.database)['devices']
+                                      if d['id'] == record['id']), details)
+
+    def test_physical_profiles_and_incompatible_fields(self):
+        seed_device_types(self.database)
+        self.database.commit()
+        keys = {value['label']: key for key, value in PROFILES.items()}
+        for key, profile in PROFILES.items():
+            self.reject_unchanged(ValueError, self.device, 'virtual', type=key, isVirtual=True,
+                                  mountType='Unknown')
+            self.reject_unchanged(ValueError, self.device, 'wrong', type=key, mountType='Mobile')
+            for mount in profile['placements']:
+                if mount != 'Rack Mounted':
+                    self.device(key + mount, type=key, mountType=mount)
+        for label, details in (
+                ('Drive Array', dict(installedDriveCount=4, driveBayCount=3)),
+                ('Drive Array', dict(storageConnectionMethods=['SAS', 'SAS'])),
+                ('Drive Array', dict(storageConnectionMethods=['USB'])),
+                ('Drive Array', dict(controllerCount=0)), ('Drive Array', dict(installedDriveCount=-1)),
+                ('Drive Array', dict(raid='RAID 70')), ('Tape Drive', dict(tapeSlotCount=5)),
+                ('PoE Injector', dict(powerInputCount=0)), ('PoE Injector', dict(poeChannelCount=1.5)),
+                ('NVR', dict(cameraChannelCount=9007199254740992)),
+                ('NVR', dict(portCount=8, poeSupport='some', poePortCount=8)),
+                ('Modem', dict(modemType='Dial-up')), ('Wireless Bridge', dict(powerInput='Battery')),
+                ('Environmental Sensor', dict(sensorType='Noise')), ('Printer', dict(printerType='Laser')),
+                ('Scanner', dict(scannerType='Handheld', scannerDocumentSize='A4')),
+                ('Scanner', dict(scannerType='Portable', scannerConnectionMethod='Serial'))):
+            with self.subTest(label=label, details=details):
+                self.reject_unchanged(ValueError, self.device, 'invalid', type=keys.get(label, label),
+                                      mountType='Unknown' if label != 'Scanner' else 'On A Desk', typeDetails=details)
+        for label in ('NVR', 'Modem', 'Tape Drive'):
+            self.device(label, type=label, mountType='Unknown')
+            self.reject_unchanged(ValueError, self.device, 'manual', type=label,
+                                  mountType='On A Desk', typeDetails={'cameraChannelCount': 4})
+
+    def test_physical_ip_device_choices_and_historical_values(self):
+        for placement, camera in zip(('On A Desk', 'Ceiling Mounted', 'Wall Mounted', 'Pole Mounted'),
+                                     ('Bullet Camera', 'Dome Camera', 'Turret Camera', 'PTZ Camera')):
+            self.device(camera, type='IP Camera', mountType=placement,
+                        typeDetails=dict(cameraType=camera, powerInput='PoE+'))
+        for kind in ('IP Phone', 'IP Camera'):
+            new = self.device(kind, type=kind, mountType='Unknown')
+            self.assertEqual(new['typeDetails'], {'ipPhoneType':'Desktop'} if kind == 'IP Phone' else {})
+            for extra in (dict(mountType='Rack Mounted'), dict(mountType='Shelf Mounted'),
+                          dict(rackId='rack'), dict(rackShelfAccessoryId='shelf'), dict(isVirtual=True),
+                          dict(virtualHostId='host'), dict(typeDetails={'powerInput': 'Solar'})):
+                self.reject_unchanged(ValueError, self.device, 'invalid', type=kind,
+                                      **dict({'mountType': 'Unknown'}, **extra))
+        for kind, details in [('IP Camera', {'cameraType': 'Other'}), ('IP Phone', {'cameraType': 'PTZ Camera'}),
+                              ('IP Camera', {'powerInput': 'Battery'}), ('Access Point', {'powerInput': 'Battery'})]:
+            self.reject_unchanged(ValueError, self.device, 'invalid', type=kind, mountType='On A Desk',
+                                  typeDetails=details)
+        for mount in ('On A Desk', 'Wall Mounted'):
+            office = self.device(mount, type='IP Phone', mountType=mount, typeDetails=dict(powerInput='PoE'))
+            self.assertEqual(office['typeDetails'], dict(ipPhoneType='Desktop', powerInput='PoE'))
+        for details in [dict(ipPhoneType='Mobile'), dict(powerInput='Battery'), dict(ipPhoneType='Mobile', powerInput='Battery')]:
+            self.reject_unchanged(ValueError, self.device, 'invalid', type='IP Phone', mountType='Unknown', typeDetails=details)
+        self.device('old', type='IP Phone', mountType='Unknown')
+        self.database.execute("UPDATE inventory_devices SET record_json=json_set(record_json, "
+                              "'$.mountType','Mobile','$.typeDetails.powerInput','Legacy') WHERE id='old'")
+        self.database.commit()
+        old = next(d for d in reconstruct_inventory(self.database)['devices'] if d['id'] == 'old')
+        revision = self.reserve('old')
+        self.reservations.save(self.database, self.owner, 'old', revision, dict(old, notes='Kept'))
+        saved = next(d for d in reconstruct_inventory(self.database)['devices'] if d['id'] == 'old')
+        self.assertEqual(saved, dict(old, notes='Kept'))
+
+    def test_historical_phone_classification_and_battery_survive_edits(self):
+        for key, classification, mount in [('mobile', 'Mobile', 'Not Applicable'), ('unclassified', None, 'Mobile'),
+                                           ('desk', 'Desktop', 'Wall Mounted')]:
+            self.device(key, type='IP Phone', mountType='Unknown')
+            details = {'powerInput': 'Battery'}
+            if classification:
+                details['ipPhoneType'] = classification
+            with self.database:
+                self.database.execute("UPDATE inventory_devices SET record_json=json_set(record_json,"
+                                      "'$.typeDetails',json(?),'$.mountType',?) WHERE id=?", (json.dumps(details), mount, key))
+            old = next(d for d in reconstruct_inventory(self.database)['devices'] if d['id'] == key)
+            revision = self.reserve(key)
+            change = dict(old, typeDetails=dict(details, ipPhoneType='Desktop' if classification != 'Desktop' else 'Mobile'))
+            self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner, key, revision, change)
+            self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner, key, revision,
+                                  dict(old, typeDetails=['Mobile']))
+            self.reservations.save(self.database, self.owner, key, revision, dict(old, notes='Reviewed'))
+            saved = next(d for d in reconstruct_inventory(self.database)['devices'] if d['id'] == key)
+            self.assertEqual(saved, dict(old, notes='Reviewed'))
+
+    def test_placement_counts_and_output_eligibility(self):
+        from backend.device_hardware import validate_device_hardware
+        from backend.device_placement import validate_new_device_placement
+        from backend.network_interfaces import validate_interface_input
+        from backend.device_types import PORT_GROUP_TYPES, POE_TYPES
+        for kind, placement, details in [
+                ('Desktop', 'Desktop', {}), ('Scanner', 'Pole Mounted', {}), ('Laptop', 'On A Desk', {}),
+                ('IP Phone', 'Mobile', {}), ('IP Phone', 'On A Desk', {}),
+                ('Scanner', 'Shelf Mounted', {'scannerType': 'Handheld'}),
+                ('Scanner', 'Not Applicable', {'scannerType': 'Sheet-fed'}),
+                ('__caffoot_builtin_modem__', 'Not Applicable', {'modemType': 'DSL'})]:
+            old = dict(type=kind, mountType=placement, typeDetails=details)
+            validate_new_device_placement(old, old)
+            with self.assertRaises(ValueError):
+                validate_new_device_placement(old)
+        for kind, key, minimum in [('NAS', 'installedDriveCount', 0), ('NAS', 'driveBayCount', 1),
+                                   ('UPS', 'powerOutlets', 1), ('Phone System', 'handsetCount', 0),
+                                   ('Tape Drive', 'driveCount', 0)]:
+            for value in (minimum - 1, True, 1.5, '1.5', '1e2', 2**53):
+                old = dict(type=kind, typeDetails={key: value})
+                validate_device_hardware(old, old)
+                with self.assertRaises(ValueError):
+                    validate_device_hardware(old)
+            for value in (minimum, 5):
+                validate_device_hardware(dict(type=kind, typeDetails={key: value}))
+        for kind in POE_TYPES:
+            validate_device_hardware(dict(type=kind, typeDetails=dict(poeSupport='all', poeBudget=12.5)))
+            for value in (True, 0, -1, 'Infinity'):
+                with self.assertRaises(ValueError):
+                    validate_device_hardware(dict(type=kind, typeDetails=dict(poeSupport='some', poeBudget=value)))
+        for kind, details in [
+                ('Scanner', dict(scannerType='Flatbed with Feeder', scannerAdf='yes')),
+                ('NAS', dict(driveCount=1)), ('NAS', dict(driveBayCount=1, installedDriveCount=2)),
+                ('Switch', dict(management='Unmanaged', networkConnection='Ethernet')),
+                ('Switch', dict(poeSupport='none', poeBudget=1)), ('Layer 3 Switch', dict(management='Managed')),
+                ('Desktop', dict(networkConnection='Cellular')), ('UPS', dict(serialPort=1)),
+                ('Printer', dict(powerOutlets=3)), ('Printer', dict(handsetCount=2)),
+                ('Printer', dict(networkConnection='USB')),
+                ('__caffoot_builtin_modem__', dict(modemType='DSL', powerInput='USB'))]:
+            with self.assertRaises(ValueError):
+                validate_device_hardware(dict(type=kind, typeDetails=details))
+        def check(kind, *groups):
+            validate_interface_input(dict(type=kind, typeDetails=dict(portCount=5)), {}, dict(
+                portGroups=[dict(id='new-'+str(uuid4()), portType=label, count=n) for label, n in groups]))
+        for kind in PORT_GROUP_TYPES:
+            check(kind, ('RJ45', 3), ('RJ45', 4), ('FXS', 8), ('Console', 9), ('Combo', 10))
+        with self.assertRaises(ValueError):
+            check('Switch', ('RJ45', 8))
+        with self.assertRaises(ValueError):
+            check('__caffoot_builtin_drive_array__', ('SAS', 2))
+
     def test_mounting_values_preserve_existing_records(self):
         # New desk and standalone shelf records and all retired historical values stay intact.
         for index, mount in enumerate(('On A Desk', 'Shelf Mounted', 'Tabletop / Shelf Mounted',
                                       'Under-Desk Mounted', 'Tower / Floor Standing', 'Mobile', 'Not Applicable')):
             identity = 'mount-' + str(index)
-            record = self.device(identity, mountType=mount)
+            self.device(identity, mountType='Unknown')
+            self.database.execute("UPDATE inventory_devices SET record_json=json_set(record_json, "
+                                  "'$.mountType',?) WHERE id=?", (mount, identity))
+            self.database.commit()
+            record = next(d for d in reconstruct_inventory(self.database)['devices'] if d['id'] == identity)
             self.assertEqual(record['mountType'], mount)
             revision = self.reserve(identity)
             self.reservations.save(self.database, self.owner, identity, revision, dict(record, notes='Edited notes'))
@@ -512,7 +1013,7 @@ with sqlite3.connect(values["path"]) as db:
         self.assertEqual(copies['guest']['typeDetails']['virtualDrives'], original)
         self.assertNotEqual(copies['copy']['typeDetails']['virtualDrives'][0]['id'], original[0]['id'])
         self.reject_unchanged(ValueError, create_device, self.database, self.owner,
-                              dict(id='physical', name='physical', type='Desktop', location='Office', mountType='Desktop'),
+                              dict(id='physical', name='physical', type='Desktop', location='Office', mountType='Unknown'),
                               virtual_drives=rows)
         revision = self.reserve('guest')
         self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
@@ -744,7 +1245,7 @@ with sqlite3.connect(values["path"]) as db:
         self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
                               'workstation', revision, dict(workstation, typeDetails=dict(linked, zfsPools=[])))
         legacy = dict(storage='512', storageUnit='GB', storageType='NVMe SSD')
-        laptop = self.device('laptop', type='Laptop', mountType='On A Desk', typeDetails=legacy)
+        laptop = self.device('laptop', type='Laptop', mountType='Not Applicable', typeDetails=legacy)
         revision = self.reserve('laptop')
         self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner,
                               'laptop', revision, dict(laptop, typeDetails=details))
@@ -796,6 +1297,22 @@ with sqlite3.connect(values["path"]) as db:
         self.assertEqual(reassign_device(self.database, self.owner, self.token, payload), result)
         self.assertEqual(len(read_assignments(self.database, self.owner, device_id='printer')['history']), 2)
 
+    def test_stock_registration_checks_hardware_before_consuming_a_unit(self):
+        receipt = self.receipt('Laptop', 'Fictional Laptop')
+        source = device_stock_sources(self.database, self.owner)['sources'][0]
+        record = dict(id='cellular', name='Travel Laptop', type='Laptop', status='Active',
+                      mountType='Not Applicable', primaryIp='', location='Office',
+                      typeDetails=dict(networkConnection='Cellular', powerOutlets=1))
+        payload = dict(operationId=uuid4().hex, stockItemId=receipt['stockItemId'],
+                       version=source['version'], record=record)
+        self.reject_unchanged(ValueError, register_stock_device, self.database, self.owner, self.token, payload)
+        del record['typeDetails']['powerOutlets']
+        register_stock_device(self.database, self.owner, self.token, payload)
+        saved = next(row for row in reconstruct_inventory(self.database)['devices'] if row['id'] == 'cellular')
+        self.assertEqual(saved['typeDetails']['networkConnection'], 'Cellular')
+        self.assertEqual(device_stock_sources(self.database, self.owner)['sources'][0]['ready'], 1)
+        self.assertEqual(stock_item(self.database, receipt['stockItemId'])['balances']['physicallyHeld'], 2)
+
     def test_stock_registration_rejects_new_portable_placement_atomically(self):
         from backend.collection_saves import change_inventory_record
         rack = dict(id='stock-rack', name='Stock Rack', heightU=12, location='Office')
@@ -809,6 +1326,12 @@ with sqlite3.connect(values["path"]) as db:
                       mountType='Not Applicable', primaryIp='', location='Office', typeDetails={})
         payload = dict(operationId=uuid4().hex, stockItemId=receipt['stockItemId'],
                        version=source['version'], record=record)
+        with self.database:
+            seed_device_types(self.database)
+        for kind in ('IP Camera', 'IP Phone', *PROFILES):
+            incompatible = dict(record, type=kind, mountType='Unknown' if kind in PROFILES else 'On A Desk')
+            self.reject_unchanged(ValueError, register_stock_device, self.database, self.owner, self.token,
+                                  dict(payload, record=incompatible))
         for placement in (
             dict(mountType='Rack Mounted', rackId=rack['id'], face='front',
                  rackUStart=1, rackUEnd=1, rackUHeight=1),
@@ -842,7 +1365,7 @@ with sqlite3.connect(values["path"]) as db:
         source = device_stock_sources(self.database, self.owner)['sources'][0]
         payload = dict(operationId=uuid4().hex, stockItemId=receipt['stockItemId'], version=source['version'],
             record=dict(id='registered', name='Registered Laptop', type='Laptop', status='Active',
-                        mountType='Desktop', primaryIp='', location='Office', typeDetails={}))
+                        mountType='Not Applicable', primaryIp='', location='Office', typeDetails={}))
         registered = register_stock_device(self.database, self.owner, self.token, payload)
         self.assertEqual(register_stock_device(self.database, self.owner, self.token, payload), registered)
         self.assertEqual(stock_item(self.database, receipt['stockItemId'])['balances']['physicallyHeld'], 2)

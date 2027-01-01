@@ -1,4 +1,6 @@
 """Resolve the two ticket audiences against live permissions and custody."""
+from backend.device_hardware import HARDWARE_CHOICES
+from backend.device_types import HARDWARE_POLICY, PROFILES, display_type
 from backend.permissions import can_access, feature_enabled
 from backend.role_policy import SERVICE_DESK_SECTION, evaluate_role_policy
 from backend.stock_circulation import (associated_issue_custodies, current_stock_issues,
@@ -174,6 +176,47 @@ def ticket_equipment_for_creation(connection, actor_id, scope, kind, equipment_i
     return column, assignment_id, issue_id, movement_id, employee_id, association_id
 
 
+# Both queries have already resolved their audience. Never project the Device
+# document or accept an artwork descriptor from the ticket creator.
+TICKET_DEVICE_COLUMNS = "d.id,d.name," + ",".join(
+    f"CASE WHEN json_type(d.record_json,'$.{key}')='text' THEN json_extract(d.record_json,'$.{key}') END"
+    for key in ('type', 'manufacturer', 'model', 'mountType', 'typeDetails.printerType',
+                'typeDetails.scannerType', 'typeDetails.cameraType')
+)
+
+
+def ticket_device_choice(row, *, employee=False):
+    """Use the current public identity and only the variant needed by the shared drawing."""
+    identity, name, device_type, maker, model, mounting, printer, scanner, camera = row
+    choice = {'kind': 'device', 'id': identity, 'label': name or identity}
+    if employee:
+        choice['type'] = device_type or ''
+    if not name or not device_type:
+        return choice
+    if device_type.startswith('__caffoot_builtin_') and device_type not in PROFILES:
+        return choice
+    known = device_type in HARDWARE_POLICY['placements'] or device_type in PROFILES
+    art_type = {'IP Camera': '__caffoot_builtin_ip_camera__', 'IP Phone': '__caffoot_builtin_ip_phone__',
+                'Server - Virtual': 'Virtual Machine'}.get(device_type, device_type if known else 'Custom')
+    art = {'type': art_type}
+    if device_type not in ('Laptop', 'Desktop', 'Tablet', 'Server - Virtual'):
+        if mounting == 'Tower / Floor Standing':
+            mounting = 'Floor Standing'
+        if mounting in ('Rack Mounted', 'Floor Standing', 'On A Desk', 'Wall Mounted',
+                        'Pole Mounted', 'Ceiling Mounted', 'Shelf Mounted'):
+            art['mountType'] = mounting
+    for key, variant in (('printerType', printer), ('scannerType', scanner), ('cameraType', camera)):
+        kind, options = HARDWARE_CHOICES[key]
+        if device_type == kind and variant in options:
+            art[key] = variant.removesuffix(' Camera') if key == 'cameraType' else variant
+    preview = {'name': name, 'type': display_type(device_type), 'art': art}
+    for key, value in (('manufacturer', maker), ('model', model)):
+        if value and value.strip():
+            preview[key] = value.strip()
+    choice['preview'] = preview
+    return choice
+
+
 def employee_ticket_equipment(connection, actor_id, scope):
     """List only current equipment for this personal or Department audience."""
     ticket_scope_filter(connection, actor_id, scope)
@@ -188,9 +231,9 @@ def employee_ticket_equipment(connection, actor_id, scope):
         department = connection.execute('SELECT name FROM departments WHERE id=?', (identity,)).fetchone()
     if feature_enabled(connection, 'Devices'):
         choices.extend(
-            {'kind': 'device', 'id': device_id, 'label': label, 'type': device_type or ''}
-            for device_id, label, device_type in connection.execute(f"""
-                SELECT d.id,d.name,json_extract(d.record_json,'$.type')
+            ticket_device_choice(row, employee=True)
+            for row in connection.execute(f"""
+                SELECT {TICKET_DEVICE_COLUMNS}
                 FROM device_assignments a JOIN inventory_devices d ON d.id=a.device_id
                 WHERE a.ended_at IS NULL AND {device_recipient_filter(scope)}
             """, (identity,))

@@ -247,7 +247,33 @@ async function checkAccountValidationCorrections({page,context,address}) {
   console.log('IC013–IC015 account and role feedback passed in Chromium '+page.context().browser().version()+'.');
 }
 
+async function checkAccountCards({page}) {
+  const viewport=page.viewportSize();
+  await page.evaluate(()=>switchTab('users'));
+  const cards=page.locator('.account-metrics .stat');
+  await cards.first().waitFor();
+  for(const theme of ['light','dark'])for(const width of [320,390,430,480]){
+    await page.setViewportSize({width,height:900});
+    await page.evaluate(theme=>caffootSetTheme(theme),theme);
+    assert.deepEqual(await cards.locator('.stathead > span:first-child').allTextContents(),
+      ['Total Users','Administrators','Active Users','MFA Enrolled']);
+    const fits=await cards.evaluateAll(items=>items.every(card=>{
+      const bounds=card.getBoundingClientRect();
+      const children=card.querySelectorAll('.stathead > span,.stathead svg,.statnum,.statfoot');
+      return children.length===5&&[...children].every(item=>{
+        const box=item.getBoundingClientRect();
+        return box.width>0&&box.height>0&&box.left>=bounds.left&&box.right<=bounds.right&&
+          box.top>=bounds.top&&box.bottom<=bounds.bottom&&item.scrollWidth<=item.clientWidth+1;
+      });
+    }));
+    assert.ok(fits,theme+' '+width+' px');
+  }
+  await page.setViewportSize(viewport);
+  await page.evaluate(()=>caffootSetTheme('light'));
+}
+
 async function checkUsersAndPermissions(session) {
+  await checkAccountCards(session);
   await checkAccountValidationCorrections(session);
   const layout=userLayouts();
   const {page, context, address} = session;

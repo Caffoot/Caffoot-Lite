@@ -1,6 +1,8 @@
 # Modular Interface
 
-> **Current reference:** v2.3.3. Earlier implementation and verification checkpoints remain dated evidence. See [Development Status](../development-guide/Development-Status.md).
+[Find a screen template](#source-and-rendering) · [Trace a callback](#module-loading-and-shared-callbacks) · [Check dialogue behaviour](#navigation-dialogues-and-feedback) · [Check Device and Rack controls](#device-and-rack-compatibility-controls)
+
+> **Current reference:** v2.3.4. Earlier implementation and verification checkpoints remain dated evidence. See [Development Status](../development-guide/Development-Status.md).
 
 The browser application uses HTML templates, plain JavaScript and local stylesheets. [inventory.html](../../inventory.html) is the authenticated shell; [setup.html](../../setup.html) is the sign-in/first-run document. `/`, `/setup`, `/inventory`, `/account` and inventory fragment navigation retain their server-defined entry rules. Being able to load a template or stylesheet does not grant access to the API. See [Frontend And Backend](Frontend-and-Backend.md) for transport and [Function And Code Reference](Function-and-Code-Reference.md) for the connected journeys.
 
@@ -70,9 +72,9 @@ A successful queue admission, request or local calculation must not be labelled 
 
 [uk-date-controls.js](../../interface/uk-date-controls.js) enhances native date inputs using a MutationObserver. Visible text uses DD/MM/YYYY while the original input's ID, name, type and ISO value remain available to existing form and server code. It validates real calendar dates and min/max, retains invalid typed values, mirrors disabled/read-only state, and provides keyboard calendar navigation and focus restoration. Its `window.caffootUkDates` interface exposes conversion, sync, validation and focus helpers.
 
-The picker uses UTC arithmetic for date-only movement, but its Today default uses the browser's local calendar date. Lifecycle server calculations use UTC dates; Service Desk reporting uses persisted installation time zone rules. These have different responsibilities. Audit Trail timestamp display remains ISO-style UTC.
+The picker uses UTC arithmetic for date-only movement, but its Today default uses the browser's local calendar date. Lifecycle server calculations use UTC dates; Service Desk reporting uses persisted installation time zone rules. These have different responsibilities. Audit Trail shows event times in UTC as `DD/MM/YYYY HH:MM:SS`. The browser changes only the display. Stored timestamps and the authorised JSON export keep their original values.
 
-Search/filter/sort controls, unsaved form values, catalogue suggestions, tab scroll positions, navigation and print views can operate entirely in the browser over authorised data. They do not write SQLite simply because the screen redraws. Settings, inventory and domain writes require their explicit API operation.
+Search/filter/sort controls, unsaved form values, catalogue suggestions, tab scroll positions, navigation and PDF downloads can operate entirely in the browser over authorised data. They do not write SQLite simply because the screen redraws. Settings, inventory and domain writes require their explicit API operation.
 
 Published v2.2.2 defers the Lifecycle **Clear Filters** refresh with `setTimeout(..., 0)`. The [historical Chromium Dashboard journey](https://github.com/Caffoot/Caffoot-Lite/actions/runs/47194847145) verifies that scoped correction, not broader browser acceptance.
 
@@ -82,8 +84,8 @@ The five-tab Device editor retains type-specific hardware, custom OS/platform ve
 
 Rack dimension readers accept valid modern/legacy saved fields. Missing/invalid saved dimensions show Not Recorded; only a new Rack gets defaults. Shelf associations use stable shelf IDs and do not copy shelf U allocation into the Device. Vertical drops reuse `renderRackViewPreservingScrollPosition`.
 
-Same-tab printing remains an opt-in trial through `/inventory?rack-print=same-tab`. `printRackElevationInFrame` prints the generated local document outside the shell and retains the frame until the next trial or section navigation. Default `printRackElevation` uses the separate print view. No authenticated URL is framed. Native print/cancel/save acceptance remains distinct from source inspection and Chromium assertions.
+Both **Download PDF** buttons call `printRackElevation` in [application.js](../../interface/application.js). It prepares both faces and their side rails for `downloadRack` in [topology-exports.js](../../interface/topology-exports.js). The browser downloads the PDF directly. Open the saved file in a PDF reader to print it. The old `/inventory?rack-print=same-tab` address still opens inventory. It no longer selects a printing method.
 
 ## Static Test References
 
-[Template integrity tests](../../tests/release/test_template_integrity.py) check packaging/template relationships. Feature `.cjs` files under [tests](../../tests/) contain UI scenarios; the existing workflow selects full Chromium groups and a smaller Firefox group set, with a separate WebKit job for the retained native-select checks. Browser fixtures abort external fonts/CDN requests, so those checks cannot establish external presentation delivery. No test result, screenshot acceptance, screen-reader acceptance or native Safari acceptance follows from this static reference.
+[Template integrity tests](../../tests/release/test_template_integrity.py) check named templates, their includes and the existing call forms in all interface JavaScript files. At the #658 correction, 297 distinct literal targets, two alternative catalogue targets, four Users Overview icons and one included Device Inventory page account for all 304 named templates; no missing target was found. The checks resolve these known references, not arbitrary JavaScript expressions or runtime reachability. An uncovered definition is not evidence that it can be deleted. Feature `.cjs` files under [tests](../../tests/) contain UI scenarios; the existing workflow selects full Chromium groups and a smaller Firefox group set, with a separate WebKit job for the retained native-select checks. Browser fixtures abort external fonts/CDN requests, so those checks cannot establish external presentation delivery. No test result, screenshot acceptance, screen-reader acceptance or native Safari acceptance follows from this static reference.

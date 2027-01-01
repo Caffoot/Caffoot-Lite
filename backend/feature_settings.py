@@ -5,7 +5,6 @@ from backend.permissions import _admin
 from backend.sessions import session_account
 
 FEATURES = ('devices', 'ipam', 'racks', 'suppliers', 'equipment_lifecycle', 'it_assets')
-AVAILABLE_FEATURES = frozenset(('devices', 'ipam', 'racks', 'it_assets', 'suppliers', 'equipment_lifecycle'))
 
 
 def unique_feature_fields(pairs):
@@ -41,8 +40,6 @@ def save_feature_setting(connection, account_id, session_token, payload):
                 or ('confirmDisable' in payload and type(payload['confirmDisable']) is not bool)):
             raise ValueError("Invalid feature setting")
         feature, enabled = payload['feature'], payload['enabled']
-        if feature not in AVAILABLE_FEATURES:
-            raise ValueError("This feature is unavailable until Stage 4")
         if not enabled and payload.get('confirmDisable') is not True:
             raise ValueError("Disabling a feature requires confirmation")
         row = connection.execute(

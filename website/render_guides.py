@@ -196,7 +196,7 @@ def documentation_centre(data, guides, listing, body, top_anchors, old_heading):
 
     features = ''.join(guide_card(label, listing(ids), ident) for ident, label, ids in groups)
     admin_groups = (
-        ('System Administration', ('audit-trail',), (
+        ('System Administration', ('audit-trail', 'server-health') if 'server-health' in guides else ('audit-trail',), (
             ('Application Settings And Optional Features', current + 'optional-features-and-link-to-ipam/'),
             ('System Maintenance And Upgrades', recovery + '#upgrade-an-existing-installation'),
         )),
@@ -218,6 +218,7 @@ def documentation_centre(data, guides, listing, body, top_anchors, old_heading):
         ('Record An IP Address', '/documentation/ipam/#edit-an-individual-ip'),
         ('Create A Support Ticket', '/documentation/service-desk-tickets/'),
         ('Manage Stock Movements', '/documentation/it-assets-issue-return-and-write-off/'),
+        *((('Document A Network Or Power Connection', '/documentation/devices/#document-connections-and-prepare-an-installation-list'),) if 'server-health' in guides else ()),
     )
     administration = ''.join(guide_card(label, listing(ids, leading_links=links))
                              for label, ids, links in admin_groups)
@@ -436,15 +437,16 @@ def render(repo, output, *, private_preview=False):
         for i, token in enumerate(tokens):
             if token.type == 'inline':
                 # Permit only the existing standalone compatibility anchors, not arbitrary HTML.
-                anchor = re.fullmatch(r'<a id="([a-z0-9_-]+)"></a>', token.content)
+                anchor = re.fullmatch(r'<a id="[a-z0-9_-]+"></a>(?:\n<a id="[a-z0-9_-]+"></a>)*', token.content)
                 if anchor and i and tokens[i-1].type == 'paragraph_open' and tokens[i+1].type == 'paragraph_close':
-                    value = anchor[1]
-                    if value in ids:
-                        raise ValueError(f'Duplicate anchor: {source}#{value}')
-                    ids.add(value)
+                    values = re.findall(r'<a id="([a-z0-9_-]+)"></a>', token.content)
+                    for value in values:
+                        if value in ids:
+                            raise ValueError(f'Duplicate anchor: {source}#{value}')
+                        ids.add(value)
                     for t in (tokens[i-1], tokens[i+1]):
                         t.hidden = True
-                    token.type, token.content = 'html_inline', f'<a id="{value}"></a>'
+                    token.type, token.content = 'html_inline', ''.join(f'<a id="{value}"></a>' for value in values)
                 elif any(t.type == 'text' and re.search(r'<\s*/?[A-Za-z][^>]*>', t.content) for t in token.children or []):
                     raise ValueError(f'Unexpected raw HTML: {source}')
             if token.type == 'heading_open':
@@ -478,6 +480,13 @@ def render(repo, output, *, private_preview=False):
     } | {GITHUB+'issues/'+issue for issue in ('525', '526', '532', '534', '538', '231', '319', '574', '576')} | {GITHUB+'commit/b20a323984372f98e732a8ef1a2895dfc246adc5'}
     public_links.update(['https://github.com/Caffoot/Caffoot-Lite/issues/561', 'https://github.com/Caffoot/Caffoot-Lite/releases', 'https://github.com/Caffoot/Caffoot-Lite/pull/553#issuecomment-7521211428', 'https://github.com/Caffoot/Caffoot-Lite/commit/540e28d877351f12317b6d48571cddedc751752f', 'https://github.com/Caffoot/Caffoot-Lite/pull/553#issuecomment-7522817517'])
     public_links.add(GITHUB + 'commit/d69357ec5ce674492f153d4af9e00833bd3064a5')
+    # Exact references in the accepted v2.3.4 guides, not arbitrary remote URLs.
+    public_links.update(GITHUB + reference for reference in (
+        'tree/8e7e8815a59f56940c45c51d64949de67691252c/docs/how-tos/features-and-instructions/v2.3.4',
+        'actions/runs/53125677000',
+        'pull/581#issuecomment-7688547793',
+        'issues/585#issuecomment-7712277985',
+    ))
     public_links.add('https://www.freedesktop.org/software/systemd/man/latest/systemd.exec.html#NetworkNamespacePath=')
     # Preserve the exact accepted v2.3.3 screenshot provenance.
     public_links.add(GITHUB + 'blob/9061f79b86d81b3a0275550d74da47826db8c213/docs/how-tos/features-and-instructions/v2.3.3/README.md#screenshot-sources')
@@ -615,6 +624,16 @@ def render(repo, output, *, private_preview=False):
                     source_file(target)
                     t.attrSet(attr, GITHUB + 'blob/ff3b9cfc35b1cc1ff7bb3580ed5aefc1e903043f/' + target)
                     continue
+                if t.type == 'link_open' and v == '2.3.4' and (
+                    (target in {'docs/development-handovers/v2.3.4-Tests.md',
+                                'docs/historical/development-handovers/v2.3.3.md',
+                                'docs/historical/development-handovers/v2.3.2.md'} and not fragment)
+                    or (target == 'docs/technical-details/Optional-Features.md'
+                        and fragment == 'effective-access-and-response-filtering')
+                ):
+                    source_file(target)
+                    t.attrSet(attr, GITHUB + 'blob/' + guide_revision + '/' + target + ('#' + fragment if fragment else ''))
+                    continue
                 if t.type == 'link_open' and v == '2.3.3' and target in {
                     'docs/development-handovers/v2.3.3-Tests.md',
                     'docs/historical/development-handovers/v2.3.2.md',
@@ -688,7 +707,7 @@ def render(repo, output, *, private_preview=False):
             # while retaining the version-specific heading ID for existing bookmarks.
             body = re.sub(r'(<h2 id="rehearse-an-upgrade-from-v[0-9]+">)Rehearse An Upgrade From (v[0-9.]+)(</h2>)',
                           lambda match: '<a id="upgrade-an-existing-installation"></a>' +
-                          match[1] + f'Upgrade From {match[2]} To The Latest Version (v{CURRENT})' + match[3],
+                          match[1] + 'Upgrade Your Existing Installation' + match[3],
                           body, count=1)
 
         historical_bookmarks = {

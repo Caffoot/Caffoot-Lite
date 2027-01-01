@@ -37,7 +37,7 @@ def disable_employment_login(connection, account_id, *, actor_id=None):
             reason='Linked Staff Member marked as Left Company',
             subject=('Account', account_id, username))
     else:
-        # An upgrade has no signed-in actor. Keep that provenance explicit.
+        # An upgrade has no signed-in user. Record Application upgrade as the actor.
         values.update(audit_subject('Account', account_id, username))
         event = dict(at=datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z'),
                      actor='Application upgrade', outcome='Succeeded',

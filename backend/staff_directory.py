@@ -24,6 +24,18 @@ class StaleStaffEdit(FileExistsError):
     """Keep a newer Staff record when an older form is submitted."""
 
 
+class StaleDepartmentEdit(FileExistsError):
+    """Keep a newer Department record when an older form is submitted."""
+
+
+class ArchivedDepartment(FileExistsError):
+    """A new membership cannot be added to an archived Department."""
+
+
+class DepartmentInUse(FileExistsError):
+    """Current or historical links prevent permanent deletion."""
+
+
 class DuplicateStaffLoginUsername(ValueError):
     """The authorised Staff login save conflicts with an existing username."""
 
@@ -125,10 +137,25 @@ def department_has_associations(connection, department_id):
     """, (department_id, department_id)).fetchone() is not None
 
 
+def _department_revision(connection, record):
+    """Compare the saved Department and its latest own audit event, including changes back."""
+    row = connection.execute("""
+        SELECT h.id FROM inventory_change_history h
+        WHERE EXISTS (SELECT 1 FROM json_each(h.record_json,'$.changes') c
+            WHERE CASE WHEN c.type='object' THEN
+                json_extract(c.value,'$.kind')='Department'
+                AND json_extract(c.value,'$.label')=? END)
+        ORDER BY h.id DESC LIMIT 1
+    """, (record['id'],)).fetchone()
+    values = [record['id'], record['name'], record['archived'], row[0] if row else None]
+    return hashlib.sha256(json.dumps(values, ensure_ascii=False).encode('utf-8')).hexdigest()
+
+
 def read_department(connection, actor_id, department_id):
     require_directory_access(connection, actor_id, 'Departments')
     record = _department_record(connection, department_id)
     record['canDelete'] = not department_has_associations(connection, department_id)
+    record['revision'] = _department_revision(connection, record)
     return record
 
 
@@ -277,7 +304,7 @@ def save_staff_member(connection, actor_id, session_token, payload, *, staff_id=
             department = payload.get('departmentId', before.get('departmentId'))
             if department is not None and department != before.get('departmentId'):
                 if _department_record(connection, department)['archived']:
-                    raise FileExistsError('Archived Department cannot receive new Staff associations')
+                    raise ArchivedDepartment('Archived Department cannot receive new Staff associations')
             if creating:
                 staff_id = connection.execute('INSERT INTO staff_members DEFAULT VALUES RETURNING id').fetchone()[0]
             columns = {STAFF_FIELDS[name][0]: value for name, value in values.items()}
@@ -316,13 +343,25 @@ def save_department(connection, actor_id, session_token, payload, *, department_
         require_directory_access(connection, actor_id, 'Departments', edit=True)
         creating = department_id is None
         before = {} if creating else _department_record(connection, department_id)
-        if not isinstance(payload, dict) or set(payload) - {'name', 'archived'} or (delete and payload):
+        if not isinstance(payload, dict) or set(payload) - {'name', 'archived', 'revision'}:
             raise ValueError('Invalid Department fields')
+        if creating:
+            if 'revision' in payload:
+                raise ValueError('A new Department cannot have a saved revision')
+        else:
+            revision = payload.get('revision')
+            if (not isinstance(revision, str) or len(revision) != 64
+                    or any(character not in '0123456789abcdef' for character in revision)):
+                raise ValueError('Refresh the Department before saving; a valid saved revision is required')
+            if delete and set(payload) != {'revision'}:
+                raise ValueError('Invalid Department fields')
+            if revision != _department_revision(connection, before):
+                raise StaleDepartmentEdit('This Department was changed elsewhere. Refresh the current details before editing again.')
         if delete:
             if creating:
                 raise ValueError('Department is required')
             if department_has_associations(connection, department_id):
-                raise FileExistsError('Department has current or historical associations; archive it instead')
+                raise DepartmentInUse('Department has current or historical associations; archive it instead')
             connection.execute('DELETE FROM departments WHERE id=?', (department_id,))
             result = {'id': department_id, 'deleted': True}
         else:
@@ -352,6 +391,8 @@ def save_department(connection, actor_id, session_token, payload, *, department_
             subject=('Department', department_id, (before if delete else result).get('name')),
             before={key: before.get(key) for key in ('name', 'archived')},
             after={key: result.get(key) for key in ('name', 'archived')})
+        if not delete:
+            result['revision'] = _department_revision(connection, result)
         connection.commit()
         return result
     except BaseException:

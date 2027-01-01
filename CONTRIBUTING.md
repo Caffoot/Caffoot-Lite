@@ -2,6 +2,11 @@
 
 Thank you for helping improve Caffoot Lite. Whether you report a problem, suggest a feature, improve a guide or write code, you're welcome here. The same standards apply to maintainers and community contributors.
 
+- Found a possible security problem? [Report it privately](SECURITY.md). Keep sensitive details out of public issues.
+- Want to suggest a change? [Check the scope with Steve](#start-with-an-agreed-scope) before you start.
+- Improving a guide? Read the [writing standard](AGENTS.md#documentation-writing-standard) and [what each guide needs to cover](#mandatory-long-form-user-and-administrator-guides).
+- Preparing a contribution? [Check the affected work](#focused-development-checks-and-final-regression) and [prepare your pull request](#before-opening-a-pull-request).
+
 ## Who Is Caffoot Lite For?
 
 Caffoot Lite is designed for small businesses with up to 50 employees and home lab enthusiasts. It helps them document and manage their infrastructure, equipment and everyday work without the cost or complexity of an enterprise management platform. Large enterprises and data centres are not our target market. The employee figure describes our intended audience, not a software-enforced limit.
@@ -22,7 +27,9 @@ Read this section before reviewing a feature request, agreeing a design or start
 
 ## Start With An Agreed Scope
 
-For v2.3.3 acceptance and verification evidence, see the [historical acceptance record](docs/historical/development-handovers/v2.3.3.md). For release information and verified public availability, see [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases). To contribute, start with the [roadmap](ROADMAP.md) and [Development Status](docs/development-guide/Development-Status.md) to see what is published and what is planned.
+Start with the [roadmap](ROADMAP.md) and [Development Status](docs/development-guide/Development-Status.md). Check [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) to find out which versions you can download.
+
+For v2.3.4, see the [provisional development plan](https://github.com/Caffoot/Caffoot-Lite/issues/638) and [immutable test record](https://github.com/Caffoot/Caffoot-Lite/blob/1dacf8beffaa75a6f8dc610a4485dfedb25516f3/docs/development-handovers/v2.3.4-Tests.md). See the [v2.3.4 historical acceptance record](docs/historical/development-handovers/v2.3.4.md) and the [v2.3.3 acceptance record](docs/historical/development-handovers/v2.3.3.md) for their respective verification and limitations.
 
 Before making changes to the code or documentation, read the [project working instructions](AGENTS.md) and the [development guide](docs/development-guide/README.md). Familiarise yourself with the relevant code, tests and decisions already agreed for the work.
 
@@ -95,7 +102,7 @@ Review instructions against the actual application and approved screens. Check l
 
 ## Target-Version Branch And Release Preparation Standard
 
-Keep `main` as the only permanent branch. Agree the target version and scope with Steve, then follow the [release development branch policy and diagram](docs/standards/Security-Fixes-and-Releases.md#release-development-branch): one temporary version-named branch and one consolidated draft pull request for each application release. Complete all approved development, documentation, testing and release preparation on that branch before approval to merge. Separate approved documentation-only tasks may use temporary task branches. Keep active README, installation/configuration, guides, application help, About, roadmap, contributor and release information accurate for that target from the start. Keep protected main and published releases unchanged until separately authorised.
+Keep `main` as the only permanent branch. Agree the target version and scope with Steve, then follow the [release development branch policy and diagram](docs/standards/Security-Fixes-and-Releases.md#release-development-branch): one temporary version-named release branch and one final draft release PR into `main`. From v2.3.4 onwards, use one focused temporary issue branch and PR into the target release branch at a time. Keep the issue's decisions, review and acceptance there; link the PR and existing test evidence. For v2.3.4, remove each merged issue branch after verifying its accepted recovery checkpoint. From the next release, remove each completed temporary issue branch as part of the verified merge operation, and verify the integrated recovery checkpoint before subsequent development. The [repository-readiness gate](docs/standards/Security-Fixes-and-Releases.md#1-repository-preparation) also requires demonstrated end-to-end contributor capability and direct coordination, not routine handovers through Steve. Complete integrated verification and release preparation on the version branch before separate approval to merge into `main`. Separate approved documentation-only tasks may use temporary task branches. Keep active README, installation/configuration, guides, application help, About, roadmap, contributor and release information accurate for that target from the start. Keep protected main and published releases unchanged until separately authorised.
 
 Use the [release checklist](docs/standards/Security-Fixes-and-Releases.md). Prepare intended live documentation at branch creation, maintain it during development and apply the [permanent documentation checks](docs/standards/Security-Fixes-and-Releases.md#mandatory-documentation-checks-for-every-release) at final acceptance for every release. Keep intended release content separate from verified publication and image availability.
 
@@ -118,7 +125,7 @@ Report possible security weaknesses privately through [SECURITY.md](SECURITY.md)
 
 Use the [testing guide](docs/standards/Testing-and-Maintenance.md). Test affected functionality, permissions, security, persistence and accessibility as applicable. Reuse accepted evidence. Do not repeat passed tests or captures without a reason, poll CI during coding or invent results.
 
-Keep development pull requests draft. Request the affected application test groups in version-branch commit messages using the automatic selection described in the testing guide, and retain applicable results when Steve approves Ready For Review; that transition does not require another full application run. Keep required documentation and secret-scanning checks, and run Docker checks when deployment or persistence is affected. Full retained verification remains required at release. Verify the exact base and head before merging; repeat affected checks if the base or head changes materially. Use pull requests for integration changes. Exceptional authorised direct integration changes require the existing full backend, Docker and browser checks; never bypass required checks. Skipped or blocked checks are not passes.
+Keep development pull requests draft. Request the affected application test groups in version-prefixed issue-branch or release-branch commit messages using the automatic selection described in the testing guide, and retain applicable results when Steve approves Ready For Review; that transition does not require another full application run. Keep required documentation and secret-scanning checks, and run Docker checks when deployment or persistence is affected. Full retained verification remains required at release. Verify the exact base and head before merging; repeat affected checks if the base or head changes materially. Use pull requests for integration changes. Exceptional authorised direct integration changes require the existing full backend, Docker and browser checks; never bypass required checks. Skipped or blocked checks are not passes.
 
 ## Before Opening A Pull Request
 

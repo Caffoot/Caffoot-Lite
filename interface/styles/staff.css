@@ -237,3 +237,34 @@ html.dark #staff-create-login:focus-visible+.switch-slider{outline-color:var(--t
         }
     }
 }
+
+#app .main .staff-live .users-list-table-scroll:has(.record-row-actions){container-type:inline-size}
+#app .main .staff-live .users-list-table-scroll:has(.record-row-actions) :is(.list-header,.userrow) {
+ display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.9fr) minmax(0,1fr) minmax(0,1.25fr) 192px;
+ align-items:center;min-width:0;gap:12px
+}
+#app .main .staff-live .users-list-table-scroll .userrow>* {min-width:0;overflow-wrap:anywhere}
+#app .main .staff-live .users-list-table-scroll .list-header span:last-child {text-align:right}
+#app .main :is(.record-row-actions,.device-actions:has(>button+button),.inventory-view-actions,.ipam-subnet-row-actions){
+ display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%
+}
+#app .main :is(.record-row-actions,.device-actions:has(>button+button),.supplier-table-actions:has(>button+button),.ipam-subnet-row-actions)>button,
+#app .main #stock-panel .small-table td:has(>button+button)>button{
+ min-height:38px;height:auto;line-height:1.35;padding:8px 10px;white-space:normal
+}
+#app .main .record-row-actions{justify-self:end;justify-content:flex-end}
+#app .main .supplier-table-actions>button,#app .main #stock-panel .small-table td:has(>button+button)>button{margin:4px}
+@container (max-width:865px) {
+ #app .main .staff-live .users-list-table-scroll:has(.record-row-actions) .list-header{display:none}
+ #app .main .staff-live .users-list-table-scroll:has(.record-row-actions) .userrow {grid-template-columns:repeat(2,minmax(0,1fr));padding:16px;gap:9px}
+ #app .main .staff-live .users-list-table-scroll .userrow>:is(.who,.role-cell,.mfa-cell,.permissions-cell,.record-row-actions) {grid-column:auto;grid-row:auto;justify-self:stretch}
+ #app .main .staff-live .users-list-table-scroll .userrow>.record-row-actions {grid-column:1/-1;justify-content:flex-start;max-width:none;flex-wrap:wrap}
+}
+@container (max-width:510px) {
+ #app .main .staff-live .users-list-table-scroll:has(.record-row-actions) .userrow {grid-template-columns:minmax(0,1fr);padding:12px}
+ #app .main .staff-live .users-list-table-scroll .record-row-actions>button {min-height:44px;flex:1 1 auto}
+}
+@container (max-width:222px) {
+ #app .main .staff-live .users-list-table-scroll .record-row-actions>button {flex-basis:100%}
+}
+#app .main .staff-live .users-list-table-scroll .who .initial {color:var(--muted)}

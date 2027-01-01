@@ -1,5 +1,7 @@
 """Verify populated Batch 2 recovery preparation without claiming container recovery."""
 from contextlib import closing, redirect_stdout
+import ast
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -22,6 +24,185 @@ from backend.sessions import login_session, logout_session
 from fixtures.enabled_inventory import enable_inventory_features
 from fixtures.schema36_recovery import batch1_recovery_view, seed_batch1_recovery
 from fixtures.schema37_recovery import batch2_recovery_rows, batch2_replay_facts, seed_final_with_batch2
+
+
+class CatalogueRecoveryFixtureTests(unittest.TestCase):
+    """Check the two catalogue comparisons using disposable SQLite data only."""
+
+    def setUp(self):
+        from backend import server
+        from backend.inventory import stage_inventory
+        from backend.sessions import activate_application_release
+        from test_volume_recovery import VolumeRecoveryTests, assemble_recovery_fixture
+
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.enterContext(patch.object(server, 'DB_PATH', Path(folder.name) / 'caffoot.sqlite3'))
+        self.server = server
+        self.driver = VolumeRecoveryTests('test_complete_named_volume_recovery_and_matching_rollback')
+        self.fixture = {'__name__': 'fixture'}
+        exec(compile(assemble_recovery_fixture(), 'local catalogue fixture', 'exec'), self.fixture)
+        self.fixture['connect'] = server.connect
+
+        # Use the same replacement behaviour as the published fictional inventory.
+        # It supplies no saved Device Types or Locations.
+        with closing(server.connect()) as db:
+            with patch.object(schema, 'SCHEMA_VERSION', 38):
+                initialise_database(db)
+            activate_application_release(db, 'v2.3.3')
+            stage_inventory(db, {
+                'devices': [{'id': 'desk', 'name': 'Desk', 'type': 'Desktop'}],
+                'ipAllocations': {},
+            })
+
+    def tables(self):
+        # Include every column, including locations omitted by the earlier digest.
+        with closing(self.server.connect()) as db:
+            self.assertEqual(db.execute('PRAGMA integrity_check').fetchall(), [('ok',)])
+            self.assertEqual(db.execute('PRAGMA foreign_key_check').fetchall(), [])
+            facts = {}
+            for name, sql in db.execute("SELECT name,sql FROM sqlite_schema WHERE type='table'"):
+                keys = sorted((row[5], row[1]) for row in db.execute(f'PRAGMA table_info("{name}")') if row[5])
+                order = ','.join(f'"{key}"' for _, key in keys) if 'WITHOUT ROWID' in sql.upper() else 'rowid'
+                rows = db.execute(f'SELECT * FROM "{name}" ORDER BY {order}').fetchall()
+                facts[name] = self.row_facts(rows)
+            return facts
+
+    def row_facts(self, rows):
+        typed = [[['blob', value.hex()] if isinstance(value, bytes) else [type(value).__name__, value]
+                  for value in row] for row in rows]
+        return [len(rows), self.fixture['digest'](typed)]
+
+    def receipt_check(self):
+        # Read only the standalone comparison from the reconciled launcher.
+        # No shell, workflow or recovery phase runs in this regression.
+        launcher = Path(__file__).resolve().parents[2] / 'scripts/run_hosted_recovery.sh'
+        receipt = launcher.read_text().split("<<'PY_RECEIPT'\n", 1)[1].split('\nPY_RECEIPT\n', 1)[0]
+        comparison, = (node for node in ast.parse(receipt).body if isinstance(node, ast.FunctionDef)
+                       and node.name == 'verify_catalogue_receipts')
+        namespace = {'hashlib': hashlib, 'json': json}
+        exec(compile(ast.Module(body=[comparison], type_ignores=[]), str(launcher), 'exec'), namespace)
+        return namespace['verify_catalogue_receipts']
+
+    def test_startup_and_catalogue_comparisons(self):
+        from test_volume_recovery import recovery_catalogues
+
+        source = self.tables()
+        earlier = self.fixture['upgrade_facts']()
+        locations = self.fixture['upgrade_locations']()
+        self.server.initialise_database()
+        upgraded = self.tables()
+        current = self.fixture['upgrade_facts']()
+        self.assertEqual(self.fixture['upgrade_locations'](), locations)
+        self.assertEqual((len(source), len(upgraded)), (68, 76))
+        self.server.initialise_database()
+        stopped = self.tables()
+        self.assertEqual(stopped, upgraded)
+        expected = recovery_catalogues()[1]
+        check_receipt = self.receipt_check()
+
+        def check_early(before, after, old=earlier, new=current):
+            self.driver.verify_upgrade_table_facts(old, new, [], [], [], catalogue_snapshots=(before, after))
+
+        check_early(source, upgraded)
+        self.driver.verify_upgrade_snapshots(source, upgraded)
+        self.driver.check_catalogues(stopped, expected)
+        self.assertEqual(check_receipt(source, upgraded, stopped), expected)
+        # The legacy reservation comparison must still reject the same changes.
+        with self.assertRaisesRegex(AssertionError, 'inventory_settings'):
+            self.driver.verify_upgrade_table_facts(earlier, current, [], [], [])
+
+        for table in expected:
+            with self.subTest(table=table):
+                with self.assertRaises(AssertionError):
+                    check_early(source, upgraded, old={**earlier, table: '0' * 64})
+                with self.assertRaises(AssertionError):
+                    check_early(source, upgraded, new={**current, table: '0' * 64})
+                for bad in ([source[table][0] + 1, source[table][1]], [source[table][0], '0' * 64]):
+                    changed = {**source, table: bad}
+                    with self.assertRaises(AssertionError):
+                        check_early(changed, upgraded)
+                    with self.assertRaises(AssertionError):
+                        self.driver.verify_upgrade_snapshots(changed, upgraded)
+                    with self.assertRaises(AssertionError):
+                        check_receipt(changed, upgraded, stopped)
+
+        for reason, table, bad in self.changed_catalogues():
+            with self.subTest(change=reason):
+                changed = {**upgraded, table: bad}
+                with self.assertRaises(AssertionError):
+                    check_early(source, changed)
+                with self.assertRaises(AssertionError):
+                    self.driver.verify_upgrade_snapshots(source, changed)
+                with self.assertRaises(AssertionError):
+                    self.driver.check_catalogues(changed, expected)
+                with self.assertRaises(AssertionError):
+                    check_receipt(source, changed, stopped)
+                with self.assertRaises(AssertionError):
+                    check_receipt(source, upgraded, changed)
+
+    def changed_catalogues(self):
+        with closing(self.server.connect()) as db:
+            settings = db.execute('SELECT * FROM inventory_settings ORDER BY rowid').fetchall()
+            types = json.loads(dict(settings)['deviceTypes'])
+            lifespan = db.execute('SELECT * FROM equipment_lifecycle_types ORDER BY id').fetchall()
+        for reason, values in (
+            ('missing type', types[:-1]), ('duplicate type', types + types[-1:]),
+            ('wrong order', types[:-2] + types[-2:][::-1]), ('extra type', types + ['Extra']),
+            ('changed original type', ['Different'] + types[1:]),
+        ):
+            yield reason, 'inventory_settings', self.row_facts([('deviceTypes', json.dumps(values))])
+        for key, raw in (('deviceLocations', '["Unknown"]'), ('otherSetting', 'true')):
+            yield key, 'inventory_settings', self.row_facts(settings + [(key, raw)])
+        yield 'missing row', 'equipment_lifecycle_types', self.row_facts(lifespan[:-1])
+        yield 'extra row', 'equipment_lifecycle_types', self.row_facts(lifespan + [(31, 'Extra', None, 0, 'Extra')])
+        for reason, row, column, value in (
+            ('original ID', 0, 0, 99), ('original name', 0, 1, 'Other'), ('old lifespan', 0, 2, 9),
+            ('new lifespan', 16, 2, 9), ('archive flag', 17, 3, 1), ('registered key', 18, 4, 'Other'),
+        ):
+            changed = [list(entry) for entry in lifespan]
+            changed[row][column] = value
+            yield reason, 'equipment_lifecycle_types', self.row_facts(changed)
+
+    def test_startup_preserves_existing_catalogues(self):
+        from test_volume_recovery import CATALOGUE_ADDITIONS
+
+        managed = ['Desktop', 'My Router', 'NVR', 'ip PhOnE']
+        additions = [key for key in CATALOGUE_ADDITIONS if key != 'IP Phone']
+        locations = '["Unknown", "Office", "Mobile Working"]'
+        with closing(self.server.connect()) as db, db:
+            db.executemany('INSERT INTO inventory_settings VALUES(?,?)', [
+                ('deviceTypes', json.dumps(managed)), ('deviceLocations', locations), ('managedOptionsCleared', 'true')])
+            db.execute("UPDATE equipment_lifecycle_types SET name='My Router', years=12 WHERE name='Router'")
+            db.executemany('INSERT INTO equipment_lifecycle_types(name,years,archived) VALUES(?,?,1)',
+                           [('NVR', 6), ('ip PhOnE', 11)])
+            original = db.execute('SELECT * FROM equipment_lifecycle_types ORDER BY id').fetchall()
+        before = self.tables()
+        self.server.initialise_database()
+        with closing(self.server.connect()) as db:
+            settings = dict(db.execute('SELECT * FROM inventory_settings'))
+            types = json.loads(settings.pop('deviceTypes'))
+            self.assertEqual(settings, {'deviceLocations': locations, 'managedOptionsCleared': 'true'})
+            self.assertEqual(types, managed + additions)
+            saved = db.execute('SELECT * FROM equipment_lifecycle_types ORDER BY id').fetchall()
+            self.assertEqual(saved[:len(original)], original)
+            extra = [(i, key, None, 0, key) for i, key in enumerate(additions, len(original) + 1)]
+            self.assertEqual(saved[len(original):], extra)
+        after = self.tables()
+        self.assertEqual(after['inventory_devices'], before['inventory_devices'])
+        self.server.initialise_database()
+        self.assertEqual(self.tables(), after)
+
+    def test_reserved_key_stops_registration(self):
+        with closing(self.server.connect()) as db, db:
+            db.execute("INSERT INTO inventory_settings VALUES('deviceTypes', ?)",
+                       (json.dumps(['Desktop', '__caffoot_builtin_nvr__']),))
+        before = self.tables()
+        with self.assertRaisesRegex(ValueError, 'reserved Device Type identifier'):
+            self.server.initialise_database()
+        after = self.tables()
+        for name in ('inventory_settings', 'equipment_lifecycle_types', 'inventory_devices'):
+            self.assertEqual(after[name], before[name], name)
 
 
 class Schema37RecoveryFixtureTests(unittest.TestCase):

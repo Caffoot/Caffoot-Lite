@@ -1,6 +1,14 @@
 # Inventory Behaviour And v1.3.3 Migration
 
-The v2.3.3 database uses [schema 38](Database.md#device-edit-reservation-ownership--schema-38); migration 38 changes only Device edit reservation ownership, not the inventory JSON format. Schema 33, 35 and 36 below identify when individual migrations were introduced, not the schema to use when checking a complete v2.3.3 backup.
+[Check the v1.3.3 export format](#supported-export-format) · [Trace a one-way import](#supported-one-way-import) · [Check what an import leaves out](#what-the-import-is-not) · [Investigate a failed import](#draft-lifetime-and-failure-behaviour)
+
+To recover a Docker installation, use the [complete restore procedure](../how-tos/features-and-instructions/v2.3.4/Legacy-Import-and-Docker-Upgrade.md#restore-a-complete-installation). An inventory export cannot restore accounts, tickets or a complete installation.
+
+The v2.3.4 database uses [schema 41](Database.md#dedicated-management-connections--schema-41). Numbered connectors belong to the active Device record. The one-way legacy import does not assign numbered connectors or change its file format. Schema 33, 35 and 36 below identify when individual migrations were introduced, not the schema to use when checking a complete v2.3.4 backup.
+
+## Connected Infrastructure
+
+A schema 40 upgrade adopts unambiguous scoped subnet references. Resolve disputed historical entries in IPAM. A replacement legacy import is refused when the inventory contains protected connection data. Clean Start clears these operational rows in child-first order. A full stopped-volume restore includes the relationship tables.
 
 ## Network Organisation Compatibility — v2.3.2
 
@@ -8,7 +16,7 @@ The v2.3.3 database uses [schema 38](Database.md#device-edit-reservation-ownersh
 
 The supported one-way v1.3.3 import does not accept `networkGroups`, `networkGroupId` or `gatewayState` fields, and does not promise a new JSON export/import format. Its full replacement review discloses existing groups that will be removed. Server-held group snapshots are checked again inside the final transaction; changed or unreviewed groups reject the replacement. Explicitly confirmed replacement clears those reviewed groups and memberships with the replaced subnets, retaining historical events and adding group-removal events. Existing protected Device and DHCP restrictions still apply. Use a complete stopped-volume backup with its matching image. Do not run an older image against an upgraded database.
 
-General IT Requests in schema 35 are stored Service Desk records, not equipment links. Legacy JSON import is not a backup or recovery path for those requests, conversations or attachments. Use the [complete stopped backup and matching-image procedure](../how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
+General IT Requests in schema 35 are stored Service Desk records, not equipment links. Legacy JSON import is not a backup or recovery path for those requests, conversations or attachments. Use the [complete stopped backup and matching-image procedure](../how-tos/features-and-instructions/v2.3.4/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation).
 
 ## In Simple Terms
 
@@ -61,7 +69,7 @@ In **v2.3.0**, the importer rejects an unsupported address-allocation status and
 
 The Docker application does not manage complete installation backups or restores. Back up the deployed SQLite data and supporting persistent files with an existing external container/volume backup tool. Do not add pre-import snapshots, browser recovery keys or reverse-export machinery without express approval.
 
-For Docker backup and recovery, follow the [v2.3.3 stopped-volume procedure](../how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation) or use the guide for the release you run. Check [which recovery paths have been verified](../how-tos/features-and-instructions/v2.3.3/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits) and read the [session safeguards for rollback](Authentication-and-Permissions.md#application-release-changes--v230-candidate) before restoring.
+For Docker backup and recovery, follow the [v2.3.4 stopped-volume procedure](../how-tos/features-and-instructions/v2.3.4/Legacy-Import-and-Docker-Upgrade.md#back-up-a-complete-installation) or use the guide for the release you run. Check [which recovery paths have been verified](../how-tos/features-and-instructions/v2.3.4/Legacy-Import-and-Docker-Upgrade.md#version-and-recovery-limits) and read the [session safeguards for rollback](Authentication-and-Permissions.md#application-release-changes--v230-candidate) before restoring.
 
 ## Draft Lifetime And Failure Behaviour
 

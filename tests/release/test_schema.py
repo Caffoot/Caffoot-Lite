@@ -32,6 +32,72 @@ class SchemaTests(unittest.TestCase):
         from backend.inventory import read_shared_location_names
         self.assertEqual(read_shared_location_names(self.connection), ['Unknown', 'Mobile Working'])
 
+    def test_management_marker_preserves_schema_40_and_refuses_older_readers(self):
+        db = self.connection
+        with patch.object(schema, 'SCHEMA_VERSION', 40):
+            initialise_database(db)
+        before = list(db.iterdump())
+        initialise_database(db)
+        upgraded = list(db.iterdump())
+        self.assertEqual([line for line in upgraded if not line.startswith(
+            'INSERT INTO "schema_migrations" VALUES(41,')], before)
+        with patch.object(schema, 'SCHEMA_VERSION', 40), self.assertRaisesRegex(RuntimeError, 'newer'):
+            initialise_database(db)
+        self.assertEqual(list(db.iterdump()), upgraded)
+        clone = sqlite3.connect(':memory:')
+        self.addCleanup(clone.close)
+        db.backup(clone)
+        initialise_database(clone)
+        self.assertEqual(list(clone.iterdump()), upgraded)
+
+    def test_schema_40_adopts_only_scoped_unique_matches(self):
+        db = self.connection
+        with patch.object(schema, 'SCHEMA_VERSION', 39):
+            initialise_database(db)
+        for ordinal, parent in enumerate(['a', 'b', 'b', 'c']):
+            record = dict(id=str(ordinal), parentId=parent, vlan=10)
+            db.execute('INSERT INTO inventory_subnets VALUES(?,?,?)', (str(ordinal), json.dumps(record), ordinal))
+        for ordinal, parent in enumerate(['a', 'b', '']):
+            record = dict(id=parent or 'legacy', parentId=parent, vlanId=10, name='Office')
+            db.execute('INSERT INTO inventory_vlans VALUES(?,?,?)', (record['id'], json.dumps(record), ordinal))
+        db.commit()
+        before = db.execute('SELECT * FROM inventory_subnets').fetchall()
+        self.assertEqual(SCHEMA_VERSION, 41)
+        initialise_database(db)
+        initialise_database(db)
+        self.assertEqual(db.execute('SELECT * FROM subnet_vlans').fetchall(), [('0','a')])
+        self.assertEqual(db.execute('SELECT * FROM inventory_subnets').fetchall(), before)
+        self.assertFalse(db.execute('SELECT * FROM physical_links').fetchall())
+        with patch.object(schema, 'SCHEMA_VERSION', 39), self.assertRaisesRegex(RuntimeError, 'newer'):
+            initialise_database(db)
+
+    @patch.object(schema, 'SCHEMA_VERSION', 39)
+    def test_marker_39_preserves_records_and_refuses_older_writers(self):
+        db = self.connection
+        with patch.object(schema, 'SCHEMA_VERSION', 38):
+            initialise_database(db)
+        db.execute("INSERT INTO inventory_devices(id,name,record_json,ordinal) VALUES('a','A',?,0)",
+                   ('{"id":"a","name":"A","portInventory":"historical"}',))
+        db.execute("INSERT INTO inventory_batch1_devices VALUES('a',?)", ('{"portGroups":[]}',))
+        db.commit()
+        before = list(db.iterdump())
+        initialise_database(db)
+        self.assertEqual(schema.SCHEMA_VERSION, 39)
+        after = list(db.iterdump())
+        applied = db.execute('SELECT applied_at FROM schema_migrations WHERE version=39').fetchone()[0]
+        self.assertRegex(applied, r'^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$')
+        self.assertEqual([line for line in after if line not in before],
+                         [f'''INSERT INTO "schema_migrations" VALUES(39,'{applied}');'''])
+        self.assertTrue(all(line in after for line in before))
+        with patch.object(schema, 'SCHEMA_VERSION', 38), self.assertRaisesRegex(RuntimeError, 'newer'):
+            initialise_database(db)
+        initialise_database(db)
+        self.assertEqual(list(db.iterdump()), after)
+        db.execute("UPDATE inventory_batch1_devices SET details=?", ('{"portInventory":{"version":2}}',))
+        db.commit()
+        with self.assertRaisesRegex(RuntimeError, 'port inventory version'):
+            initialise_database(db)
+
     def test_reservation_schema_38_copy_repeat_cascade_and_rollback(self):
         db = self.connection
         with patch.object(schema, 'SCHEMA_VERSION', 37):
@@ -62,13 +128,18 @@ class SchemaTests(unittest.TestCase):
         other_before=other_tables()
         markers=db.execute('SELECT * FROM schema_migrations ORDER BY version').fetchall()
         initialise_database(db)
-        self.assertEqual(other_tables(),other_before)
+        from backend.infrastructure_schema import TABLES
+        other_after = other_tables()
+        self.assertEqual(set(other_after) - set(other_before), set(TABLES))
+        for table in TABLES:
+            self.assertEqual(other_after.pop(table)[1], [])
+        self.assertEqual(other_after, other_before)
         self.assertEqual(db.execute('SELECT * FROM schema_migrations WHERE version<38 ORDER BY version').fetchall(),markers)
         rows=db.execute("SELECT * FROM device_edit_reservations ORDER BY device_id").fetchall()
         self.assertEqual([row[:4] for row in rows],[('a',5,2000000000,2),('b',5,0,3)])
         self.assertEqual(len({row[4] for row in rows}),2)
         for row in rows:self.assertRegex(row[4],r'^[0-9a-f]{64}$')
-        self.assertEqual(db.execute('SELECT max(version) FROM schema_migrations').fetchone(),(38,))
+        self.assertEqual(db.execute('SELECT max(version) FROM schema_migrations').fetchone(),(SCHEMA_VERSION,))
         fresh=sqlite3.connect(':memory:')
         self.addCleanup(fresh.close)
         initialise_database(fresh)
@@ -169,7 +240,7 @@ class SchemaTests(unittest.TestCase):
                     self.assertEqual(db.execute('PRAGMA foreign_keys').fetchone(),(1,))
                     self.assertFalse(db.in_transaction)
         initialise_database(self.connection)
-        self.connection.execute('INSERT INTO schema_migrations(version) VALUES(39)')
+        self.connection.execute('INSERT INTO schema_migrations(version) VALUES(?)', (SCHEMA_VERSION + 1,))
         self.connection.commit()
         before=list(self.connection.iterdump())
         with self.assertRaisesRegex(RuntimeError,'newer'):

@@ -11,7 +11,7 @@ from backend.http_security import read_session_cookie
 from backend.import_service import (
     preview_published_export, replace_from_published_export,
 )
-from backend.inventory import ProtectedDeviceConflict
+from backend.inventory import LegacyTypeConflict, ProtectedDeviceConflict
 
 
 class ImportDrafts:
@@ -75,11 +75,11 @@ class ImportDrafts:
                     origin=origin, allowed_origin=allowed_origin,
                     csrf_header=csrf_header, access_point_choices=choices, now=now,
                 )
-            except ProtectedDeviceConflict:
+            except (LegacyTypeConflict, ProtectedDeviceConflict):
                 self._drafts.pop(draft_id)
                 raise
             if preview["requiresAccessPointMountReview"]:
-                raise ValueError("All Access Point mounting choices are required")
+                raise ValueError("All Access Point placement choices are required")
             draft["choices"] = list(choices)
             draft["ready"] = True
             draft["groups"] = preview.get("affectedNetworkGroups")
@@ -99,7 +99,7 @@ class ImportDrafts:
                 raise PermissionError("Authenticated import access required")
             draft = self._get(draft_id, cookie_header)
             if not draft["ready"]:
-                raise ValueError("Access Point mounting review is required")
+                raise ValueError("Access Point placement review is required")
             if not replacement_confirmed:
                 raise ValueError("Inventory replacement requires explicit confirmation.")
             # A confirmation attempt consumes the draft, including failures.
