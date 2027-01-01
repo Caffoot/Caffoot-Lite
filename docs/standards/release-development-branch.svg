@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 210" width="680" height="420" role="img" aria-labelledby="title desc">
-  <title id="title">Release development branch</title>
+  <title id="title">Branch lifecycle from the next release</title>
   <desc id="desc">Main remains stable. One temporary issue branch at a time starts from the release branch, merges reviewed work back into it, and is deleted as part of the verified merge from the next release. The integrated checkpoint is verified before the next issue. Only the final approved release PR merges into main.</desc>
   <rect width="340" height="210" rx="7" fill="#ffffff"/>
   <path d="M25 40 H315" stroke="#16a34a" stroke-width="3" fill="none"/>
@@ -9,9 +9,9 @@
   <g font-family="Arial, sans-serif" font-size="11" fill="#20242b">
     <text x="25" y="22" font-weight="bold">main — stable</text>
     <text x="295" y="60" text-anchor="end">Final release PR</text>
-    <text x="170" y="80" text-anchor="middle" font-weight="bold" fill="#2563eb">v2.3.4 release branch</text>
-    <text x="140" y="137" text-anchor="middle">#620 PR</text>
-    <text x="232" y="137" text-anchor="middle">#621 PR</text>
+    <text x="170" y="80" text-anchor="middle" font-weight="bold" fill="#2563eb">Next release branch</text>
+    <text x="140" y="137" text-anchor="middle">Issue A PR</text>
+    <text x="232" y="137" text-anchor="middle">Issue B PR</text>
     <text x="170" y="174" text-anchor="middle">Review · Test · Accept · Merge</text>
     <text x="170" y="190" text-anchor="middle">Delete on merge · Verify checkpoint</text>
   </g>
