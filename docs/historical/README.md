@@ -1,6 +1,6 @@
 # Caffoot Lite — Historical Documentation
 
-This directory preserves version-specific release material and completed website-release planning for reference. **Historical records do not authorise new development or release work.** The [v2.3.4 release notes](release-notes/Release-Notes-v2.3.4.md) are maintained for the target release. Check [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for availability.
+This directory preserves version-specific release material and completed website-release planning for reference. **Historical records do not authorise new development or release work.** The [v2.3.4 release notes](release-notes/Release-Notes-v2.3.4.md) describe the release published on 1 January 2027. Check [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) for availability.
 
 ## Archived Materials
 
