@@ -132,12 +132,15 @@ body.feature-mode #feature-pages{display:block}
         <p class="claim">Your&nbsp;<span>Infrastructure</span>. Your&nbsp;<span>Users</span>. Your&nbsp;<span>Data</span>.</p>
         <p class="lead">Free, open-source IT management software for small businesses and home labs. Run it on your own server.</p>
         <div class="actions"><a href="/install/" class="btn primary">Get Caffoot Lite</a><a href="#showcase" class="btn secondary" aria-label="Explore Features"><span>Explore&nbsp;</span>Features</a></div>
-        <p class="preview-film-status">Flagship film in production. This is the approved poster preview.</p>
+        <button type="button" class="watch" id="watch-film" aria-controls="film-stage" aria-expanded="false" aria-describedby="film-feedback" hidden><i><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 4.9Q6 2.4 8.2 3.6L21 11Q22.7 12 21 13L8.2 20.4Q6 21.6 6 19.1Z"/></svg></i>Watch Caffoot Lite In Action</button>
       </div>
     </div>
     <figure class="film">
-      <div class="rim"><img class="capture" src="/assets/v2.3.4/equipment-overall.png" width="1440" height="1068" alt="Overall Topology links the gateway, backup power, Core Switch, four devices and the Studio LAN. Port 5 powers the front door camera." fetchpriority="high"/></div>
-      <figcaption><span>Overall Topology</span></figcaption>
+      <div class="rim"><div class="film-stage" id="film-stage">
+        <img id="film-poster" class="capture" src="/assets/v2.3.4/equipment-overall.png" width="1440" height="1068" alt="Overall Topology links the gateway, backup power, Core Switch, four devices and the Studio LAN. Port 5 powers the front door camera." fetchpriority="high"/>
+        <video id="in-place-film" controls controlslist="nodownload" playsinline preload="none" width="1920" height="1080" tabindex="0" aria-label="Caffoot Lite In Action film" hidden></video>
+      </div></div>
+      <figcaption><span id="film-poster-caption">Overall Topology</span><button type="button" class="film-close" id="close-film" hidden>Stop Film</button><span id="film-feedback" class="film-feedback" role="status" aria-live="polite"></span></figcaption>
     </figure>
   </div>
 </section>
@@ -270,4 +273,4 @@ if(active){window.scrollTo(0,0);}else if(hash&&document.getElementById(hash)){re
 window.addEventListener("hashchange",route);
 route();
 })();
-</script><!-- shared-analytics-panel --><script src="assets/privacy.js" defer></script></body></html>
+</script><!-- shared-analytics-panel --><script src="assets/privacy.js" defer></script><script src="assets/film-player.js" defer></script></body></html>
