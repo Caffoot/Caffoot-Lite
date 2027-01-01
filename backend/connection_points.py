@@ -12,7 +12,7 @@ INFRASTRUCTURE = NETWORK | {'Server - Physical', 'NAS', 'Access Point', 'Wireles
 INJECTOR = '__caffoot_builtin_poe_injector__'
 NVR = '__caffoot_builtin_nvr__'
 BUILT_IN_NETWORK = {'Server - Physical', 'Desktop', 'NAS', 'Access Point', 'Wireless LAN Controller',
-                    'IP Phone', '__caffoot_builtin_ip_intercom__', '__caffoot_builtin_wireless_bridge__',
+                    '__caffoot_builtin_ip_intercom__', '__caffoot_builtin_wireless_bridge__',
                     '__caffoot_builtin_media_converter__', '__caffoot_builtin_voip_gateway__',
                     '__caffoot_builtin_print_server__', '__caffoot_builtin_access_control_controller__', NVR}
 POWER = POWER_INPUT_TYPES
@@ -90,7 +90,9 @@ def ordinary_ports(record, active, *, recorded_only=False):
     if recorded_only:
         return 0
     method = details.get('networkConnection')
-    if not method and model in BUILT_IN_NETWORK:
+    desktop_phone = (model == 'IP Phone' and details.get('ipPhoneType') == 'Desktop'
+                     and details.get('powerInput') != 'Battery' and record.get('mountType') != 'Mobile')
+    if not method and (model in BUILT_IN_NETWORK or desktop_phone):
         return 1
     if method in ('Ethernet', 'Fibre') or details.get('powerInput') in ('PoE', 'PoE+', 'PoE++', 'Passive PoE'):
         return 1
@@ -124,18 +126,18 @@ def physical_interfaces(record, active):
     if record.get('isVirtual') or record.get('type') in NETWORK | {INJECTOR, 'Virtual Machine', 'Server - Virtual'}:
         return []
     groups = {group['id']: group.get('portType') for group in active.get('portGroups', []) if group.get('id')}
-    details = record.get('typeDetails') or {}
-    wireless_or_direct = (details.get('networkConnection') in ('Wi-Fi', 'Cellular') or
-                          details.get('printerConnectionMethod') or details.get('scannerConnectionMethod'))
     result = []
     for item in active.get('networkInterfaces', []):
         if not item.get('name') or 'adapterNumber' in item:
             continue
         media = [v for v in (item.get('portType'), groups.get(item.get('portGroupId'))) if v]
-        if not media and wireless_or_direct and not ordinary_ports(record, active):
+        # A name alone can identify an existing port but cannot establish Ethernet.
+        if media:
+            if not all(wired_medium(value) for value in media):
+                continue
+        elif not ordinary_ports(record, active):
             continue
-        if all(wired_medium(value) for value in media):
-            result.append(item['id'])
+        result.append(item['id'])
     return result
 
 
@@ -151,11 +153,9 @@ def check_ordinary_port(connection, record, active, slot, label):
     interfaces = physical_interfaces(record, active)
     if slot.startswith('interface:') and slot[10:] not in interfaces:
         raise ValueError('Choose a physical network interface.')
-    if label and not ordinary_ports(record, active) and not interfaces:
-        details = record.get('typeDetails') or {}
-        if (details.get('networkConnection') in ('Wi-Fi', 'Cellular') or active.get('networkInterfaces')
-                or details.get('printerConnectionMethod') or details.get('scannerConnectionMethod')):
-            raise ValueError(REVIEW)
+    # A custom reference names a port on equipment already available in the picker.
+    if label and not (ordinary_ports(record, active) or interfaces):
+        raise ValueError(REVIEW)
     used = connected_ports(connection, record['id'])
     if limit and len(used) >= limit:
         raise ValueError('Choose an available connector.')
@@ -173,7 +173,7 @@ def check_ordinary_port(connection, record, active, slot, label):
         raise ValueError('Choose an available connector.')
 
 
-def connector(record, active, accessory, kind, number, interface, label):
+def connector(record, active, accessory, kind, number, interface, label, *, earlier_phone_port=False):
     """Translate the displayed number once. A bound interface is never a second port."""
     model = record['type']
     space = 'powerOutput' if kind == 'poeOut' else kind
@@ -190,7 +190,8 @@ def connector(record, active, accessory, kind, number, interface, label):
             raise ValueError(REVIEW)
         if not count and not accessory and model not in NETWORK | {INJECTOR}:
             if number is not None:
-                if interface or label or type(number) is not int or not 1 <= number <= ordinary_ports(record, active):
+                total = 1 if earlier_phone_port else ordinary_ports(record, active)
+                if interface or label or type(number) is not int or not 1 <= number <= total:
                     raise ValueError('Choose a recorded connector number.')
                 name = 'Port ' + str(number)
                 if any((item.get('name') or '').casefold() == name.casefold()
@@ -332,13 +333,26 @@ def check_equipment(connection, previous, record, *, accessory=False, original=N
             (key, record['virtualHostId'])).fetchone():
         raise ValueError('Resolve the existing dependency before selecting this host.')
     active = equipment(connection, None if accessory else key, key)[1]
+    earlier_phone_port = False
     if previous_network is not None and record['type'] not in NETWORK | {INJECTOR}:
         # Keep historical links readable and editable. A new hardware change must not strand a cable.
         limit = ordinary_ports(record, active, recorded_only=True)
         before = ordinary_ports(previous, previous_network, recorded_only=True)
-        lost = set(physical_interfaces(previous, previous_network)) - set(physical_interfaces(record, active))
-        if lost or limit and limit != before:
+        earlier_interfaces = set(physical_interfaces(previous, previous_network))
+        interfaces = set(physical_interfaces(record, active))
+        lost = earlier_interfaces - interfaces
+        earlier_ports = before or ordinary_ports(previous, previous_network)
+        ports = limit or ordinary_ports(record, active)
+        lost_hardware = bool(earlier_ports or earlier_interfaces) and not (ports or interfaces)
+        # Older phones could have Port 1 with no recorded method. Keep that cable
+        # on unrelated edits, but still check changes that remove a real port.
+        earlier_phone_port = (record['type'] == 'IP Phone' and not earlier_ports and not ports
+                              and not (previous.get('typeDetails') or {}).get('networkConnection')
+                              and not (record.get('typeDetails') or {}).get('networkConnection'))
+        if lost or lost_hardware or limit and limit != before:
             used = connected_ports(connection, key)
+            if lost_hardware and any(label for _, label in used):
+                raise ValueError(REVIEW)
             if any(slot.startswith('interface:') and slot[10:] in lost for slot, _ in used):
                 raise ValueError(REVIEW)
             if limit and limit != before and (len(used) > limit or any(
@@ -357,7 +371,8 @@ def check_equipment(connection, previous, record, *, accessory=False, original=N
             if row[4] == 'powerInput' and quantities(record).get('powerInput'):
                 raise ValueError('Disconnect the unnumbered feed before assigning numbered inputs.')
             continue
-        slot, _ = connector(record, active, accessory, row[4], spec.get('number'), spec.get('interface'), row[6])
+        slot, _ = connector(record, active, accessory, row[4], spec.get('number'), spec.get('interface'), row[6],
+                            earlier_phone_port=earlier_phone_port)
         if original and row[4] == 'network' and slot.isdigit() and quantities(record)['network'] and active.get('portInventory'):
             before = effective_port(original, int(slot)).get('portType')
             after = effective_port(active['portInventory'], int(slot)).get('portType')

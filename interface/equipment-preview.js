@@ -311,9 +311,9 @@
         if (desk && ['Environmental Sensor', 'Media Converter', 'Modem', 'VoIP Gateway'].includes(s.type))
             return s.type;
         if (desk && s.type === 'Printer' && s.printerType === 'Label Printer') return 'Label Printer';
-        if (s.mountType === 'Not Applicable') {
-            if (s.type === 'IP Phone' && s.ipPhoneType === 'Mobile') return 'Mobile IP Phone';
-            if (s.type === 'Scanner' && s.scannerType === 'Handheld') return 'Handheld Scanner';
+        // Keep the earlier Mobile IP Phone study for reference. Both phones now use the office drawing.
+        if (s.mountType === 'Not Applicable' && s.type === 'Scanner' && s.scannerType === 'Handheld') {
+            return 'Handheld Scanner';
         }
         // No inference of a directional enclosure from a pole or wall mount.
         if (s.type === 'Wireless Bridge' && s.directionalAerial && (wall || s.mountType === 'Pole Mounted'))
@@ -348,9 +348,9 @@
         const layout = net && approvedLayout(s, rack);
         const socket =
             s.socket || ((number) => ({ type: layout ? (number <= Number(layout.layout) ? 'RJ45' : 'SFP') : '' }));
+        const mobilePhone = s.ipPhoneType === 'Mobile' && s.mountType === 'Not Applicable';
         let type = s.key;
-        if (
-            (s.type === 'IP Phone' && s.ipPhoneType !== 'Desktop') ||
+        if ((s.type === 'IP Phone' && s.ipPhoneType !== 'Desktop' && !mobilePhone) ||
             (s.type === 'Printer' && s.printerType === 'Label Printer') ||
             (s.type === 'Scanner' && s.scannerType === 'Handheld') ||
             (loose && !connectors) || (s.type === 'Print Server' && rack) ||

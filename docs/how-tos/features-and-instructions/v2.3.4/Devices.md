@@ -136,9 +136,9 @@ The tabs you see depend on the Device type, saved details, enabled features and 
 
 See the [virtual and physical Device examples](Device-Assignments-and-My-Equipment.md#choose-the-correct-workflow) and [desktop navigation guidance](README.md#move-around-the-application). Missing related data is not proof that no relationship exists. **My Equipment** is a separate restricted employee view, not an alternative route into the IT Device Inventory.
 
-![Office Phone Overview showing Mobile under IP Phone Type and Not Applicable under Placement.](screenshots/device-phone-overview-1440-light.png)
+![Device Details for Office Phone shows IP Phone on Overview and Wall Mounted under Placement.](screenshots/office-ip-phone-overview.png)
 
-*Check the saved classification on Overview and the power source on Hardware. Editing and duplicating require Devices Edit.*
+*Check Placement on Overview and Power Input on Hardware. Editing or duplicating the phone requires Devices Edit.*
 
 ![Reception-PC on the Overview tab of Device Details.](screenshots/device-details-overview.png)
 
@@ -183,7 +183,7 @@ Save new equipment and any new connectors before adding a connection. Reopen the
 
 ### Connect A Device
 
-You need Devices Edit for a Device or wall socket. You also need Racks Edit for a rack accessory. You can start at either end without an IP address or Port Group.
+You need Devices Edit for a Device or wall socket. You also need Racks Edit for a rack accessory. You can start at either end without an IP address or Port Group. Each Device needs an available physical network port.
 
 1. Open **Details → Edit Device → Networking**. In **Connections**, select **Network Connection**.
 2. Choose the local **Port**. Recorded counts give numbered choices. Equipment with built-in Ethernet or a saved Ethernet method offers **Port 1** when there is no count. Choose a saved wired interface or use **Record A Port** for the reference printed on the equipment. On a switch, you can click a numbered port in **Hardware** to open its editor.
@@ -191,7 +191,7 @@ You need Devices Edit for a Device or wall socket. You also need Racks Edit for 
 4. Tick **Provides PoE Power** only if the cable carries power. Check which end supplies it. If you correct the local port, check the other end again. The form keeps compatible choices. If the new connector cannot supply power, check the power source before saving.
 5. Choose **Save** in the connection or port editor. Check the cable at both ends. Other Device edits stay on the form. Cancelling those edits leaves the cable in place.
 
-Numbered ports, named interfaces and custom references share the recorded total. If a Device has two ports, you cannot enter **Port 3** or use a different name to add a third cable. When both ports are in use, check **Network Connections** before changing a cable. USB and wireless interfaces are unavailable for Ethernet cables.
+Numbered ports, named interfaces and custom references share the recorded total. If a Device has two ports, you cannot enter **Port 3** or use a different name to add a third cable. When both ports are in use, check **Network Connections** before changing a cable. USB and wireless interfaces are unavailable for Ethernet cables. An interface name or custom port reference alone cannot establish that a Device has an Ethernet port. If **Network Connection** is unavailable, check the saved hardware details and existing cables before trying again.
 
 For example, click **Port 5** on Switch 1 in **Hardware**. Choose the patch panel and **Port 12**, then **Save**. On the Server, open **Networking → Network Connection**, choose **Port 1**, the same panel and **Port 12**, then **Save**. **Topology** shows both cables through Port 12. That port is now full. An ordinary port holds one cable.
 
@@ -436,9 +436,7 @@ Give the interface a name. Enter the MAC address, port type and maximum speed if
 2. **Network Configuration** appears below the address controls when there is an interface or WAN connection to configure. To document dynamic addressing, select **DHCP Assigned** on the relevant interface there. No static address is required. A managed address belongs to an IPAM subnet; a basic address is documentation without a managed allocation. IPv6 link-local addresses belong to their interface, not to a shared IPAM subnet.
 3. Select **Primary IP** for the address the inventory should show. To mark an eligible saved address as a **Honeypot**, use **Honeypot Designation** in **Networking**. Save and check the record in **Device Details → Network**.
 
-![A second named interface with a rejected MAC address.](screenshots/network-card-validation.png)
-
-*Check the highlighted interface. Correct its address or leave it empty if you cannot confirm it.*
+If **MAC Address** is highlighted, check the address on that interface. Enter all six pairs of characters, for example `02:11:22:33:44:55`, or leave the field empty if you cannot confirm the address.
 
 Give the interface a recognisable name. Map it to a socket only after checking the label.
 
@@ -827,7 +825,8 @@ If any row fails, nothing in the batch is saved. Your entries stay in the form. 
 - When you choose **Single Device** for a directly rack-mounted printer or scanner, the copy has no rack placement. Its default is **Unknown**, or **Not Applicable** for Handheld.
 - For an unlinked **Tabletop / Shelf Mounted** Device, the new Device starts with the current default.
 - If the source Device is linked to a rack shelf, the new Device keeps the shelf association, only where the new Device permits a shelf. Laptops, tablets, IP Cameras, IP Phones, Handheld scanners and IP Intercoms cannot take a new shelf association.
-- Both **Single Device** and **Multiple Devices** copy applicable classifications and specifications, including IP Phone Type, Camera Type, Power Input and independent Storage Port Groups. A historical Mobile placement alone does not classify a copy. Inactive values and invalid historical counts cannot become new specifications. Give each copy a unique name and review its addresses separately.
+- Both **Single Device** and **Multiple Devices** copy applicable specifications, including Camera Type, supported Power Input and independent Storage Port Groups. Inactive values and invalid historical counts cannot become new specifications. Give each copy a unique name and review its addresses separately.
+- Copying an **IP Phone** creates an office phone. The copy leaves out a historical **Mobile** classification and **Battery** power. If the old placement is unavailable for an office phone, the copy starts at **Unknown**. Check the placement and power source before saving. The original phone and its cables stay in place.
 - New or duplicated laptops and tablets have no rack or shelf association.
 - Virtual Machines retain **Not Applicable**.
 
@@ -902,7 +901,7 @@ The table gives starting values before you select a model. A [verified model](#c
 | Printer | Unknown | On A Desk, On A Shelf, Floor Standing |
 | Scanner | Unknown | On A Desk, On A Shelf, Floor Standing, Not Applicable for Portable. Handheld always uses Not Applicable. |
 | IP Camera | Unknown | On A Desk, Ceiling Mounted, Wall Mounted, Pole Mounted |
-| IP Phone | Unknown | Hidden until classified. Desktop offers On A Desk and Wall Mounted. Mobile uses Not Applicable. |
+| IP Phone | Unknown | On A Desk or Wall Mounted. |
 | Access Point | Unknown | Ceiling Mounted, Wall Mounted, Pole Mounted, On A Desk, On A Shelf |
 | Wireless LAN Controller | Unknown | Rack Mounted, On A Desk, Under A Desk, On A Shelf, Wall Mounted, DIN Rail Mounted |
 | PDU | Unknown | Rack Mounted, Under A Desk, On A Desk, On A Shelf, Wall Mounted, Floor Standing |
@@ -1053,23 +1052,25 @@ On **Hardware**, record **Power Input** if you know how the device receives powe
 
 For example, select **PoE** for a camera powered over Ethernet. Choosing a power input does not create a power connection or allocate an address.
 
-#### Phone Type And Placement
+#### Office Phone Placement
 
-For a phone, choose **General → Device Identity → IP Phone Type**. **Not Recorded** hides Placement and saves **Unknown** on a new phone. **Desktop** starts at **Unknown** and offers **On A Desk** or **Wall Mounted**. **Mobile** hides Placement and saves **Not Applicable** on a new phone. Historical desk or Mobile placements stay as recorded until deliberately changed. They do not set IP Phone Type.
+Choose **IP Phone** for a physical office telephone. On **General**, select **On A Desk** or **Wall Mounted** under **Placement & Location**. Leave **Placement** at **Unknown** if you are unsure. Choose the **Location** where you keep the phone.
 
-![Desktop IP Phone with Wall Mounted chosen under Placement and Location.](screenshots/form-phone-desktop.png)
+![Add New Device with IP Phone selected and Placement set to Wall Mounted in the Office.](screenshots/add-office-ip-phone.png)
 
-*Desktop describes the handset design. You can mount this one on a wall.*
+*The same office telephone can sit on a desk or hang on a wall. Choose its placement directly on General.*
 
-![Mobile IP Phone with Office as its Location and no Placement selector.](screenshots/form-phone-mobile.png)
+For a software phone, open the Device that runs it. Choose **Edit Device → Software & Firmware → Installed Software**, tick the [software title](#software-and-services) and choose **Save Device**. Mobile phones are outside the scope of **IP Phone**.
 
-*Choosing Mobile does not change Location to Mobile Working or select Battery.*
+When checking an older phone, open **Device Details → Overview** to see any **Mobile** or **Not Recorded** classification and the saved placement. Check **Hardware** for earlier **Battery** power. You can edit other details without changing these values.
 
 #### Power And Network Details
 
-For either type, **Power Input** is optional. Choose **PoE**, **PoE+**, **PoE++**, **Passive PoE**, **DC Adapter**, **AC Mains** or **Other**. IP Phones also offer **Battery**. To find Battery with the keyboard, focus the Power Input selector, press Enter, type *Battery* and press Enter again.
+For either type, **Power Input** is optional. Choose **PoE**, **PoE+**, **PoE++**, **Passive PoE**, **DC Adapter**, **AC Mains** or **Other**.
 
 Leave the selector blank if the power source is unknown. A new type has no assumed replacement lifespan.
+
+A new office IP Phone with no recorded connection method or port count offers **Port 1**. For an older phone with **Mobile** or **Not Recorded** as its type, a **Mobile** placement or **Battery** power, a new [Network Connection](#connect-a-device) needs recorded wired hardware, such as an Ethernet interface or a PoE input. Check the saved network details before connecting a cable. You can still review or remove an earlier cable. Once removed, you need eligible hardware to reconnect it.
 
 Record only known connection details. Use **Networking** for addresses and check the subnet and VLAN before saving. Choose **Save Device** and reopen **Device Details** to check **Camera Type** on **Overview** for a camera and **Power Input** on **Hardware** for either device.
 
@@ -1561,7 +1562,7 @@ Several records may have the same label. Check each Device and the actual instal
 
 - **Under-Desk Mounted** now appears as **Under A Desk**, and **Tower / Floor Standing** appears as **Floor Standing**. The saved legacy values are not automatically rewritten.
 - A historical **Tabletop / Shelf Mounted** record linked to a rack shelf, or a record already saved as **Shelf Mounted**, appears as **On A Shelf**. An old **Tabletop / Shelf Mounted** record with no shelf link keeps its original wording. The application cannot tell whether the item was on a desk or a shelf; change it only after checking where it really is.
-- **Mobile** is now an IP Phone Type. Older saved placements can still say Mobile. **Tower / Floor Standing** is a historical value. **Not Applicable** is recorded for new VMs, laptops and tablets. An existing recognised historical selection can be retained when editing. Older wording can still appear in exports and historical audit entries.
+- **Mobile** can still appear as an earlier IP Phone Type or placement. **Tower / Floor Standing** is a historical value. **Not Applicable** is recorded for new VMs, laptops and tablets. An existing recognised historical selection can be retained when editing. Older wording can still appear in exports and historical audit entries.
 
 ### Keep A Matching Backup Before An Upgrade
 

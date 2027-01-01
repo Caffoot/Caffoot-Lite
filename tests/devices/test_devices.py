@@ -859,7 +859,8 @@ with sqlite3.connect(values["path"]) as db:
             self.device(camera, type='IP Camera', mountType=placement,
                         typeDetails=dict(cameraType=camera, powerInput='PoE+'))
         for kind in ('IP Phone', 'IP Camera'):
-            self.assertEqual(self.device(kind, type=kind, mountType='Unknown')['typeDetails'], {})
+            new = self.device(kind, type=kind, mountType='Unknown')
+            self.assertEqual(new['typeDetails'], {'ipPhoneType':'Desktop'} if kind == 'IP Phone' else {})
             for extra in (dict(mountType='Rack Mounted'), dict(mountType='Shelf Mounted'),
                           dict(rackId='rack'), dict(rackShelfAccessoryId='shelf'), dict(isVirtual=True),
                           dict(virtualHostId='host'), dict(typeDetails={'powerInput': 'Solar'})):
@@ -869,7 +870,12 @@ with sqlite3.connect(values["path"]) as db:
                               ('IP Camera', {'powerInput': 'Battery'}), ('Access Point', {'powerInput': 'Battery'})]:
             self.reject_unchanged(ValueError, self.device, 'invalid', type=kind, mountType='On A Desk',
                                   typeDetails=details)
-        self.device('old', type='IP Phone', mountType='Unknown', typeDetails={'powerInput': 'Battery'})
+        for mount in ('On A Desk', 'Wall Mounted'):
+            office = self.device(mount, type='IP Phone', mountType=mount, typeDetails=dict(powerInput='PoE'))
+            self.assertEqual(office['typeDetails'], dict(ipPhoneType='Desktop', powerInput='PoE'))
+        for details in [dict(ipPhoneType='Mobile'), dict(powerInput='Battery'), dict(ipPhoneType='Mobile', powerInput='Battery')]:
+            self.reject_unchanged(ValueError, self.device, 'invalid', type='IP Phone', mountType='Unknown', typeDetails=details)
+        self.device('old', type='IP Phone', mountType='Unknown')
         self.database.execute("UPDATE inventory_devices SET record_json=json_set(record_json, "
                               "'$.mountType','Mobile','$.typeDetails.powerInput','Legacy') WHERE id='old'")
         self.database.commit()
@@ -878,6 +884,26 @@ with sqlite3.connect(values["path"]) as db:
         self.reservations.save(self.database, self.owner, 'old', revision, dict(old, notes='Kept'))
         saved = next(d for d in reconstruct_inventory(self.database)['devices'] if d['id'] == 'old')
         self.assertEqual(saved, dict(old, notes='Kept'))
+
+    def test_historical_phone_classification_and_battery_survive_edits(self):
+        for key, classification, mount in [('mobile', 'Mobile', 'Not Applicable'), ('unclassified', None, 'Mobile'),
+                                           ('desk', 'Desktop', 'Wall Mounted')]:
+            self.device(key, type='IP Phone', mountType='Unknown')
+            details = {'powerInput': 'Battery'}
+            if classification:
+                details['ipPhoneType'] = classification
+            with self.database:
+                self.database.execute("UPDATE inventory_devices SET record_json=json_set(record_json,"
+                                      "'$.typeDetails',json(?),'$.mountType',?) WHERE id=?", (json.dumps(details), mount, key))
+            old = next(d for d in reconstruct_inventory(self.database)['devices'] if d['id'] == key)
+            revision = self.reserve(key)
+            change = dict(old, typeDetails=dict(details, ipPhoneType='Desktop' if classification != 'Desktop' else 'Mobile'))
+            self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner, key, revision, change)
+            self.reject_unchanged(ValueError, self.reservations.save, self.database, self.owner, key, revision,
+                                  dict(old, typeDetails=['Mobile']))
+            self.reservations.save(self.database, self.owner, key, revision, dict(old, notes='Reviewed'))
+            saved = next(d for d in reconstruct_inventory(self.database)['devices'] if d['id'] == key)
+            self.assertEqual(saved, dict(old, notes='Reviewed'))
 
     def test_placement_counts_and_output_eligibility(self):
         from backend.device_hardware import validate_device_hardware

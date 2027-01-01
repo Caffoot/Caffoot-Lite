@@ -512,7 +512,8 @@ async function chooseOptionByKey(page,select,key){
   }
 }
 
-async function checkIpDevices({page}, capture=async()=>{}) {
+async function checkIpDevices({page,python,tmp}, capture=async()=>{}) {
+  const officePhone=page.locator('.equipment-face[data-key="ip-phone"] svg');
   const form=page.locator('#device-editor-form');
   const type=form.locator('#dev-type'), placement=form.locator('#dev-mount-type');
   const power=form.locator('#device-detail-power-input'), camera=form.locator('#device-detail-camera-type');
@@ -529,13 +530,18 @@ async function checkIpDevices({page}, capture=async()=>{}) {
     await form.locator('#dev-name').fill(name);
     await form.locator('#dev-location').selectOption('Office');
     if(!phone){
-      await type.selectOption('IP Phone');
-      await form.locator('#device-detail-ip-phone-type').selectOption('Mobile');
+      await type.selectOption('__caffoot_builtin_environmental_sensor__');
       await page.locator('#device-form-tab-hardware').click();
       await form.locator('#device-detail-power-input + .caffoot-select-host button').click();
       await page.keyboard.type('Battery');
       await page.keyboard.press('Enter');
       assert.equal(await power.inputValue(),'Battery');
+      await page.locator('#device-form-tab-general').click();
+      await type.selectOption('IP Phone');
+      assert.equal(await form.locator('#device-detail-ip-phone-type').count(),0);
+      await page.locator('#device-form-tab-hardware').click();
+      assert.equal(await power.inputValue(),'');
+      assert.deepEqual(await values(power),inputs);
       await page.locator('#device-form-tab-general').click();
       await type.selectOption('Access Point');
       assert.equal(await power.inputValue(),'');
@@ -563,33 +569,26 @@ async function checkIpDevices({page}, capture=async()=>{}) {
       await capture(page,'camera-add',camera);
     }
     if(phone){
-      const subtype=form.locator('#device-detail-ip-phone-type');
-      assert.equal(await subtype.inputValue(),'');
-      assert.ok(await placement.isHidden());
-      await subtype.selectOption('Desktop');
+      assert.equal(await form.locator('#device-detail-ip-phone-type').count(),0);
+      assert.ok(await placement.isVisible());
       assert.deepEqual(await values(placement),['','Unknown','On A Desk','Wall Mounted']);
       await placement.selectOption('Wall Mounted');
-      await subtype.selectOption('Mobile');
-      assert.ok(await placement.isHidden());
+      await officePhone.waitFor({state:'visible'});
     }else{
       await chooseOptionByKey(page,placement,'End');
     }
-    assert.equal(await placement.inputValue(),phone?'Not Applicable':'Pole Mounted');
+    assert.equal(await placement.inputValue(),phone?'Wall Mounted':'Pole Mounted');
     await capture(page,phone?'phone-placement':'camera-placement',placement);
     await page.locator('#device-form-tab-hardware').click();
     assert.equal(await power.inputValue(),'');
     assert.equal(await form.locator('#device-detail-network-connection').inputValue(),'');
-    assert.deepEqual(await values(power),phone?[...inputs,'Battery']:inputs);
+    assert.deepEqual(await values(power),inputs);
     assert.equal(await form.locator('#device-form-panel-hardware #device-detail-camera-type').count(),0);
-    const control=phone?form.locator('#device-detail-power-input + .caffoot-select-host button'):power;
+    const control=power;
     await control.focus();
     assert.ok(await control.evaluate(field=>field===document.activeElement));
-    if(phone){
-      await page.keyboard.press('Enter');
-      await page.keyboard.type('Battery');
-      await page.keyboard.press('Enter');
-    }else await chooseOptionByKey(page,control,'ArrowDown');
-    const selected=phone?'Battery':'PoE';
+    await chooseOptionByKey(page,control,phone?'End':'ArrowDown');
+    const selected=phone?'Other':'PoE';
     assert.equal(await power.inputValue(),selected);
     await capture(page,phone?'phone-hardware':'camera-hardware',control);
     if(!phone){
@@ -606,11 +605,17 @@ async function checkIpDevices({page}, capture=async()=>{}) {
     const record=(await state(page)).devices.find(d=>d.name===name);
     assert.equal(record.typeDetails.powerInput,selected);
     assert.equal(record.typeDetails.cameraType,phone?undefined:'PTZ Camera');
-    assert.equal(record.mountType,phone?'Not Applicable':'Pole Mounted');
+    assert.equal(record.mountType,phone?'Wall Mounted':'Pole Mounted');
     assert.ok(!record.primaryIp&&!record.rackId&&!record.rackShelfAccessoryId);
     await page.evaluate(id=>openDeviceDetailView(id),record.id);
     const overview=page.locator('#device-details-panel-overview');
-    if(phone){assert.doesNotMatch(await overview.innerText(),/Camera Type/i);assert.match(await overview.innerText(),/IP Phone Type\s+Mobile/i);}
+    if(phone){
+      assert.doesNotMatch(await overview.innerText(),/Camera Type/i);
+      assert.doesNotMatch(await overview.innerText(),/IP Phone Type/i);
+      assert.match(await overview.innerText(),/Placement\s+Wall Mounted/i);
+      assert.equal(record.typeDetails.ipPhoneType,'Desktop');
+      await officePhone.waitFor({state:'visible'});
+    }
     else {
       assert.match(await overview.innerText(),/Camera Type\s+PTZ Camera/i);
       await capture(page,'camera-overview',overview.getByText('PTZ Camera',{exact:true}));
@@ -622,7 +627,8 @@ async function checkIpDevices({page}, capture=async()=>{}) {
     if(!phone)await capture(page,'camera-details-hardware',page.locator('#device-details-panel-hardware').getByText('PoE',{exact:true}));
     await page.evaluate(()=>closeModal(true));
     await page.evaluate(id=>openDeviceModal(id),record.id);
-    if(!phone){
+    if(phone)await officePhone.waitFor({state:'visible'});
+    else{
       await camera.waitFor({state:'visible'});
       assert.equal(await camera.inputValue(),'PTZ Camera');
       await capture(page,'camera-edit',camera);
@@ -640,6 +646,7 @@ async function checkIpDevices({page}, capture=async()=>{}) {
     assert.notEqual(copy.id,record.id);
     assert.equal(copy.mountType,record.mountType);
     assert.equal(copy.typeDetails.cameraType,record.typeDetails.cameraType);
+    if(phone)assert.equal(copy.typeDetails.ipPhoneType,'Desktop');
     if(!phone){
       await page.evaluate(id=>openDeviceModal(id),copy.id);
       await camera.selectOption('');
@@ -649,6 +656,46 @@ async function checkIpDevices({page}, capture=async()=>{}) {
       await page.evaluate(()=>closeModal(true));
     }
   }
+  // Older Mobile/Battery values are still reviewable. New copies must use the office profile.
+  const legacy=(await state(page)).devices.find(d=>d.name==='Fictional IP Phone');
+  python(`
+import sqlite3, sys
+with sqlite3.connect(sys.argv[1]) as db:
+    db.execute("UPDATE inventory_devices SET record_json=json_set(record_json,'$.typeDetails.ipPhoneType','Mobile',"
+               "'$.typeDetails.powerInput','Battery','$.mountType','Not Applicable') WHERE id=?", (sys.argv[2],))
+`,[path.join(tmp,'inventory.sqlite3'),legacy.id]);
+  await page.reload();
+  await page.locator('#app[aria-busy="false"]').waitFor();
+  await page.evaluate(id=>{switchTab('devices');openDeviceDetailView(id);},legacy.id);
+  await officePhone.waitFor({state:'visible'});
+  assert.match(await page.locator('#device-details-panel-overview').innerText(),/IP Phone Type\s+Mobile/i);
+  await page.locator('#device-details-tab-hardware').click();
+  assert.match(await page.locator('#device-details-panel-hardware').innerText(),/Battery/);
+  await page.evaluate(()=>closeModal(true));
+  await page.evaluate(id=>openDeviceModal(id),legacy.id);
+  await officePhone.waitFor({state:'visible'});
+  assert.equal(await form.locator('#device-detail-ip-phone-type').count(),0);
+  assert.ok(await placement.isHidden());
+  assert.equal(await placement.inputValue(),'Not Applicable');
+  await form.locator('#dev-name').fill('Retained handset');
+  await page.locator('#device-form-tab-hardware').click();
+  assert.equal(await power.inputValue(),'Battery');
+  await save();
+  await page.evaluate(id=>duplicateDevice(id),legacy.id);
+  assert.equal(await placement.inputValue(),'Unknown');
+  assert.equal(await power.inputValue(),'');
+  assert.deepEqual(await values(power),inputs);
+  await placement.selectOption('On A Desk');
+  await form.locator('#dev-name').fill('New office telephone');
+  await save();
+  const saved=(await state(page)).devices;
+  const original=saved.find(d=>d.id===legacy.id),copy=saved.find(d=>d.name==='New office telephone');
+  assert.equal(original.typeDetails.ipPhoneType,'Mobile');
+  assert.equal(original.typeDetails.powerInput,'Battery');
+  assert.equal(original.mountType,'Not Applicable');
+  assert.equal(copy.typeDetails.ipPhoneType,'Desktop');
+  assert.equal(copy.typeDetails.powerInput,undefined);
+  assert.equal(copy.mountType,'On A Desk');
 }
 
 async function checkMountingDefaults({page}) {
@@ -683,7 +730,7 @@ async function checkMountingDefaults({page}) {
     NAS: ['Rack Mounted','On A Desk','Under-Desk Mounted','Shelf Mounted','Floor Standing','Unknown'],
     Printer: ['On A Desk','Shelf Mounted','Floor Standing','Unknown'],
     Scanner: ['On A Desk','Shelf Mounted','Floor Standing','Unknown'],
-    'IP Phone': ['Unknown'],
+    'IP Phone': ['Unknown','On A Desk','Wall Mounted'],
     'IP Camera': ['Unknown','On A Desk','Ceiling Mounted','Wall Mounted','Pole Mounted'],
     'Access Point': ['Ceiling Mounted','Wall Mounted','Pole Mounted','On A Desk','Shelf Mounted','Unknown'],
     'Wireless LAN Controller': ['Rack Mounted','On A Desk','Under-Desk Mounted','Shelf Mounted','Wall Mounted','DIN Rail Mounted','Unknown'],
@@ -698,7 +745,7 @@ async function checkMountingDefaults({page}) {
     assert.equal(await type.inputValue(), name);
     assert.equal(await mount.inputValue(), expected.includes('Unknown')?'Unknown':'Not Applicable', name);
     assert.deepEqual(await mount.locator('option').evaluateAll(options=>options.map(option=>option.value).filter(Boolean)), expected, name);
-    if(['Laptop','Tablet','IP Phone'].includes(name)){
+    if(['Laptop','Tablet'].includes(name)){
       assert.ok(await form.locator('#device-form-mounting-options').isHidden(),name);
       assert.ok(await form.locator('#dev-location').isVisible(),name);
       assert.equal(await form.locator('#device-recorded-rack-shelf').count(),0,name);
