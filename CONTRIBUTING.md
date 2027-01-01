@@ -29,7 +29,7 @@ Read this section before reviewing a feature request, agreeing a design or start
 
 Start with the [roadmap](ROADMAP.md) and [Development Status](docs/development-guide/Development-Status.md). Check [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) to find out which versions you can download.
 
-For v2.3.4, see the [provisional development plan](https://github.com/Caffoot/Caffoot-Lite/issues/638) and [current test record](docs/development-handovers/v2.3.4-Tests.md). The [historical acceptance record](docs/historical/development-handovers/v2.3.3.md) covers acceptance and verification for v2.3.3.
+For v2.3.4, see the [provisional development plan](https://github.com/Caffoot/Caffoot-Lite/issues/638) and [immutable test record](https://github.com/Caffoot/Caffoot-Lite/blob/1dacf8beffaa75a6f8dc610a4485dfedb25516f3/docs/development-handovers/v2.3.4-Tests.md). See the [v2.3.4 historical acceptance record](docs/historical/development-handovers/v2.3.4.md) and the [v2.3.3 acceptance record](docs/historical/development-handovers/v2.3.3.md) for their respective verification and limitations.
 
 Before making changes to the code or documentation, read the [project working instructions](AGENTS.md) and the [development guide](docs/development-guide/README.md). Familiarise yourself with the relevant code, tests and decisions already agreed for the work.
 

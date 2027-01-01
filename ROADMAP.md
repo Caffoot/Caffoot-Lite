@@ -8,11 +8,7 @@ Caffoot Lite aims to be the best free, open-source, self-hosted IT management pl
 
 ## Available Now
 
-### v2.3.3 — Bug Fixes And Corrections
-
-Use the [v2.3.3 guides](docs/how-tos/features-and-instructions/v2.3.3/README.md), [installation instructions](docs/how-tos/features-and-instructions/v2.3.3/Installation.md) and [release notes](docs/historical/release-notes/Release-Notes-v2.3.3.md). Verify the release on [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) and confirm image availability for your host architecture before installing or upgrading. The release notes describe what is included; roadmap proposals do not establish delivery.
-
-## In Development
+Check [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) to confirm v2.3.4 and its matching image are available; until then, use v2.3.3.
 
 <a id="v234"></a>
 
@@ -22,7 +18,11 @@ Use the [v2.3.3 guides](docs/how-tos/features-and-instructions/v2.3.3/README.md)
 
 See [Development Status](docs/development-guide/Development-Status.md#current-boundary--v234) and the [Milestone 02 plan (#638)](https://github.com/Caffoot/Caffoot-Lite/issues/638). The twelve planned application issues are complete, including the Device catalogue, Device images and forms, numbered ports, connectivity, Topology, power, dependencies, VLAN membership and [Server Health](https://github.com/Caffoot/Caffoot-Lite/issues/632). The final audit identified an [approved corrective batch](https://github.com/Caffoot/Caffoot-Lite/issues/686). The earlier corrective increment and desktop designs are integrated at [checkpoint 13](https://github.com/Caffoot/Caffoot-Lite/tree/1e7c03f3ce41c599f39d1fa78ed4dc17ee2c6a6e). The twelve private acceptance corrections and the accepted guide updates in [#689](https://github.com/Caffoot/Caffoot-Lite/pull/689) are integrated at [checkpoint 14](https://github.com/Caffoot/Caffoot-Lite/tree/797b6e4d9c067a034ba261b619c167460596da74). [Steve approved the three corrections](https://github.com/Caffoot/Caffoot-Lite/issues/686#issuecomment-8254422589) from the [Final Application Standards Review](https://github.com/Caffoot/Caffoot-Lite/issues/686#issuecomment-8254253223). These cover IPAM validation, Staff and Department conflicts and long selections. [Steve accepted the reviewed #691 corrections](https://github.com/Caffoot/Caffoot-Lite/issues/686#issuecomment-8259838897), and [Alan verified their integration](https://github.com/Caffoot/Caffoot-Lite/issues/686#issuecomment-8259864699) at [`a4f09693`](https://github.com/Caffoot/Caffoot-Lite/commit/a4f0969355a5558f0f74c4a2665a3f5152346347). [Checkpoint 15 and guarded cleanup were independently verified](https://github.com/Caffoot/Caffoot-Lite/issues/686#issuecomment-8260322285). [Steve accepted #694](https://github.com/Caffoot/Caffoot-Lite/issues/686#issuecomment-8265297832), including the connection, port and hardware changes for #686 and #692. [Integration, checkpoint 16 and branch cleanup were verified](https://github.com/Caffoot/Caffoot-Lite/issues/686#issuecomment-8265535489).
 
-The [full audit of checkpoint 16](https://github.com/Caffoot/Caffoot-Lite/issues/686#issuecomment-8265857293) led to [accepted and integrated corrections in #695](https://github.com/Caffoot/Caffoot-Lite/issues/686#issuecomment-8275671785) at checkpoint 17, including physical Ethernet eligibility and office IP Phones. Software phones use Installed Software on the host Device. Historical phone records remain preserved. The private installation runs the checkpoint 17 application. [Checkpoint 18](https://github.com/Caffoot/Caffoot-Lite/tree/65c5e53588538067bb5b27f3528af5c4c982324b) preserves the corrected recovery tests. The [recovery rehearsal](https://github.com/Caffoot/Caffoot-Lite/actions/runs/53125677000) passed. See the [current test evidence and limitations](docs/development-handovers/v2.3.4-Tests.md#final-application-verification--1-january-2027). Steve accepted the application and documentation at [checkpoint 19](https://github.com/Caffoot/Caffoot-Lite/tree/74b1f602b7cf004d49dd7bf3982d152cfb5ff3d8). The approved [website work](https://github.com/Caffoot/Caffoot-Lite/issues/661#issuecomment-8284943176) and flagship film are separate; complete website acceptance and publication remain outstanding. [Guides](docs/how-tos/features-and-instructions/v2.3.4/README.md) and [release notes](docs/historical/release-notes/Release-Notes-v2.3.4.md) describe the maintained candidate. Publication remains pending.
+The [full audit of checkpoint 16](https://github.com/Caffoot/Caffoot-Lite/issues/686#issuecomment-8265857293) led to [accepted and integrated corrections in #695](https://github.com/Caffoot/Caffoot-Lite/issues/686#issuecomment-8275671785) at checkpoint 17, including physical Ethernet eligibility and office IP Phones. Software phones use Installed Software on the host Device. Historical phone records remain preserved. The private installation runs the checkpoint 17 application. [Checkpoint 18](https://github.com/Caffoot/Caffoot-Lite/tree/65c5e53588538067bb5b27f3528af5c4c982324b) preserves the corrected recovery tests. The [recovery rehearsal](https://github.com/Caffoot/Caffoot-Lite/actions/runs/53125677000) passed. See the [current test evidence and limitations](https://github.com/Caffoot/Caffoot-Lite/blob/1dacf8beffaa75a6f8dc610a4485dfedb25516f3/docs/development-handovers/v2.3.4-Tests.md#final-application-verification--1-january-2027). Steve accepted the application and documentation at [checkpoint 19](https://github.com/Caffoot/Caffoot-Lite/tree/74b1f602b7cf004d49dd7bf3982d152cfb5ff3d8). Steve accepted the [complete offline website and film](https://github.com/Caffoot/Caffoot-Lite/pull/701#issuecomment-8289013532), and [checkpoint 20 and branch cleanup were independently verified](https://github.com/Caffoot/Caffoot-Lite/pull/640#issuecomment-8290092336). Use the [v2.3.4 guides](docs/how-tos/features-and-instructions/v2.3.4/README.md), [release notes](docs/historical/release-notes/Release-Notes-v2.3.4.md) and [historical acceptance record](docs/historical/development-handovers/v2.3.4.md). Check [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) and confirm matching image availability before installing or upgrading.
+
+## In Development
+
+No new application development is authorised. See [Development Status](docs/development-guide/Development-Status.md) for the remaining release steps.
 
 <a id="what-comes-next"></a>
 
@@ -145,6 +145,10 @@ Earlier release chronology and instructions remain in [version history](https://
 
 ## Release History
 
+### v2.3.3 — Bug Fixes And Corrections
+
+Use the [v2.3.3 guides](docs/how-tos/features-and-instructions/v2.3.3/README.md), [installation instructions](docs/how-tos/features-and-instructions/v2.3.3/Installation.md) and [release notes](docs/historical/release-notes/Release-Notes-v2.3.3.md). Verify the release on [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) and confirm image availability for your host architecture before installing or upgrading. The release notes describe what is included; roadmap proposals do not establish delivery.
+
 <a id="provisional-milestone-02-release-plan"></a>
 
 ### v2.3.2 — Advanced Networking & Inventory
@@ -241,4 +245,4 @@ Please [report security vulnerabilities privately](SECURITY.md), not in public i
 
 ---
 
-*Updated: 17 December 2026.*
+*Updated: 1 January 2027.*
