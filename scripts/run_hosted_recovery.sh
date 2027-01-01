@@ -817,6 +817,52 @@ def snapshot_facts(path, version):
         assert (files[name]["mode"], files[name]["uid"], files[name]["gid"]) == (0o600, 10001, 10001)
     return snapshot
 
+# Derive both catalogues here on trusted main. The candidate supplies only
+# the observed counts and digests, never the rules for accepting them.
+def verify_catalogue_receipts(source, upgraded, candidate):
+    # The published fixture has no settings and 16 original lifespan rows.
+    published = [
+        ("Desktop", 3), ("Laptop", 3), ("Server - Physical", 5), ("Switch", 7),
+        ("Tablet", 4), ("Layer 3 Switch", 7), ("Router", 7), ("Firewall", 5),
+        ("NAS", 5), ("Printer", 5), ("Scanner", 5), ("Access Point", 5),
+        ("Wireless LAN Controller", 7), ("PDU", 7), ("UPS", 5), ("Unknown", None),
+    ]
+    # The saved list also includes the virtual server. The two IP types
+    # and twelve reserved keys follow the published defaults in this order.
+    defaults = [
+        "Server - Physical", "Server - Virtual", "Desktop", "Laptop", "Tablet",
+        "Switch", "Layer 3 Switch", "Router", "Firewall", "NAS", "Printer",
+        "Scanner", "Access Point", "Wireless LAN Controller", "PDU", "UPS", "Unknown",
+    ]
+    registered = [
+        "IP Camera", "IP Phone", "__caffoot_builtin_access_control_controller__",
+        "__caffoot_builtin_drive_array__", "__caffoot_builtin_environmental_sensor__",
+        "__caffoot_builtin_ip_intercom__", "__caffoot_builtin_media_converter__",
+        "__caffoot_builtin_modem__", "__caffoot_builtin_nvr__",
+        "__caffoot_builtin_poe_injector__", "__caffoot_builtin_print_server__",
+        "__caffoot_builtin_tape_drive__", "__caffoot_builtin_voip_gateway__",
+        "__caffoot_builtin_wireless_bridge__",
+    ]
+
+    def receipt(rows):
+        # Preserve the stored settings text inside the compact typed snapshot.
+        values = [[[type(item).__name__, item] for item in row] for row in rows]
+        raw = json.dumps(values, ensure_ascii=True, separators=(",", ":")).encode()
+        return [len(rows), hashlib.sha256(raw).hexdigest()]
+
+    def lifespans(entries):
+        return receipt([(index, key, years, 0, key) for index, (key, years) in enumerate(entries, 1)])
+
+    original = {"inventory_settings": receipt([]), "equipment_lifecycle_types": lifespans(published)}
+    expected = {
+        "inventory_settings": receipt([("deviceTypes", json.dumps(defaults + registered))]),
+        "equipment_lifecycle_types": lifespans(published + [(key, None) for key in registered]),
+    }
+    for tables, required in ((source, original), (upgraded, expected), (candidate, expected)):
+        for name, facts in required.items():
+            assert tables.get(name) == facts and type(tables[name][0]) is int, name
+    return expected
+
 snapshots = []
 for match, version in zip(archives, map(int, sys.argv[2:])):
     role, checksum = match.groups()
@@ -834,8 +880,9 @@ assert source["tables"].keys() | additional == upgraded["tables"].keys() == cand
 assert all(upgraded["tables"][table][0] == 0 for table in additional - {"subnet_vlans", "vlan_definitions"})
 assert upgraded["schema"] == candidate["schema"]
 assert upgraded["tables"]["account_sessions"][0] == 0
+catalogues = verify_catalogue_receipts(source["tables"], upgraded["tables"], candidate["tables"])
 for table in source["tables"].keys() - {"schema_migrations", "account_sessions"}:
-    assert source["tables"][table] == upgraded["tables"][table], table
+    assert upgraded["tables"][table] == catalogues.get(table, source["tables"][table]), table
 # The driver also proves that files other than SQLite do not change.
 def non_database_files(snapshot):
     return {name: facts for name, facts in snapshot["files"].items()
