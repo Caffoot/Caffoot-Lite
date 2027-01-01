@@ -758,6 +758,92 @@ class PublicationTests(unittest.TestCase):
         for name in ('../index.html', 'site/private.json', '/index.html', 'assets/.hidden'):
             self.assertFalse(public_path(name))
 
+    def test_only_the_two_approved_media_paths_are_public(self):
+        film = 'assets/film/in-place.mp4'
+        captions = 'assets/film/in-place.vtt'
+        for name in (film, captions):
+            self.assertTrue(public_path(name))
+        for name in (
+            'in-place.mp4', 'assets/in-place.mp4', 'assets/film/other.mp4',
+            'assets/film/other.vtt', 'assets/film/in-place.webm',
+            'assets/film/in-place.MP4', 'assets/film/in-place.VTT',
+            'assets/film/nested/in-place.mp4', 'features/in-place.vtt',
+            'assets/film/../film/in-place.mp4', '/assets/film/in-place.mp4',
+            'assets/film//in-place.mp4',
+        ):
+            with self.subTest(name=name):
+                self.assertFalse(public_path(name))
+        site = self.root / 'media-negative'
+        make_site(site, 'media')
+        (site / 'assets/film').mkdir()
+        unexpected = site / 'assets/film/other.mp4'
+        unexpected.write_bytes(b'unapproved media')
+        with self.assertRaisesRegex(ValueError, 'Unexpected public file'):
+            inventory(site)
+        unexpected.unlink()
+        (site / film).symlink_to(site / 'index.html')
+        with self.assertRaisesRegex(ValueError, 'Unexpected public file'):
+            inventory(site)
+
+    def test_media_package_preserves_checksums_and_rollback(self):
+        # Small byte fixtures test packaging, not media decoding or fidelity.
+        site = self.root / 'media'
+        make_site(site, 'approved media')
+        (site / 'assets/film').mkdir()
+        film, captions = 'assets/film/in-place.mp4', 'assets/film/in-place.vtt'
+        (site / film).write_bytes(b'fixture film bytes')
+        (site / captions).write_bytes(b'WEBVTT\n\n00:00:00.000 --> 00:00:01.000\n[Music]\n')
+        media = self.root / 'media.zip'
+        manifest = write_package(site, media, 'd' * 40, website_version='v1.1.0')
+        for name in (film, captions):
+            self.assertEqual(manifest['files'][name], sha256(site / name))
+        out = self.root / 'media-extracted'
+        out.mkdir()
+        self.assertEqual(extract_package(media, out, 'd' * 40), manifest)
+        self.assertEqual(inventory(out), inventory(site))
+
+        # A plausible archive cannot add a differently named media file or
+        # substitute changed bytes for the approved path.
+        invalid, tampered = self.root / 'unapproved-media.zip', self.root / 'tampered-media.zip'
+        with ZipFile(media) as source, ZipFile(invalid, 'w') as extra, ZipFile(tampered, 'w') as changed:
+            for entry in source.infolist():
+                data = source.read(entry)
+                extra.writestr(entry, data)
+                changed.writestr(entry, b'changed' if entry.filename == 'site/' + film else data)
+            extra.writestr('site/assets/film/other.mp4', b'unapproved')
+        for package, error in ((invalid, 'Unexpected ZIP path'), (tampered, 'checksum')):
+            with self.subTest(package=package.name), self.assertRaisesRegex(ValueError, error):
+                extract_package(package, self.root / package.stem, 'd' * 40)
+
+        home, live = self.root / 'media-home', self.root / 'media-live'
+        home.mkdir()
+        make_site(live, 'original')
+        target = LocalTarget(live)
+        current = home / 'Caffoot Live Website' / 'caffoot-website.zip'
+        previous = home / 'Caffoot Website Backups' / 'caffoot-website-backup.zip'
+        operate(target, home, acquire=lambda path: shutil.copyfile(self.a, path))
+        baseline = inventory(live, modes=True)
+        operate(target, home, acquire=lambda path: shutil.copyfile(media, path))
+        self.assertEqual(inventory(live, modes=True), manifest['files'])
+        self.assertEqual(sha256(current), sha256(media))
+        self.assertEqual(sha256(previous), sha256(self.a))
+        before = (inventory(live, modes=True), sha256(current), sha256(previous))
+        for package in (invalid, tampered):
+            with self.assertRaises(ValueError):
+                operate(target, home, acquire=lambda path: shutil.copyfile(package, path))
+            self.assertEqual((inventory(live, modes=True), sha256(current), sha256(previous)), before)
+        operate(target, home, rollback=True)
+        self.assertEqual(inventory(live, modes=True), baseline)
+        self.assertFalse((live / film).exists())
+        self.assertFalse((live / captions).exists())
+        self.assertEqual(sha256(current), sha256(self.a))
+        self.assertEqual(sha256(previous), sha256(media))
+        operate(target, home, rollback=True)
+        self.assertEqual(inventory(live, modes=True), manifest['files'])
+        self.assertEqual(sha256(current), sha256(media))
+        self.assertEqual(sha256(previous), sha256(self.a))
+        self.assertEqual(len(list(home.rglob('*.zip'))), 2)
+
     def test_first_publication_backs_up_actual_live_tree_without_retained_zips(self):
         self.assertIsNotNone(shutil.which('rsync'), 'Isolated publication tests require rsync.')
         home, live = self.root / 'first-home', self.root / 'first-live'

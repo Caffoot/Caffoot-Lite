@@ -16,6 +16,8 @@ COUNT = 5000
 ROOT_FILES = {'index.html', '404.html', 'favicon.ico', 'robots.txt', 'sitemap.xml', 'llms.txt'}
 PUBLIC_DIRS = {'about', 'assets', 'documentation', 'faq', 'features', 'install', 'privacy'}
 EXTENSIONS = {'.html', '.css', '.js', '.json', '.svg', '.png', '.webp', '.jpg', '.jpeg', '.ico', '.woff2', '.txt', '.xml'}
+# Only the approved homepage film and its music captions are public media.
+APPROVED_MEDIA_FILES = frozenset({'assets/film/in-place.mp4', 'assets/film/in-place.vtt'})
 UNBOUND_REVISION = '0' * 40  # A verified live tree without a bound source package.
 IDENTITY = re.compile(r'[0-9a-f]{40}')
 WEBSITE_VERSION = re.compile(r'v(?:0|[1-9][0-9]{0,8})(?:\.(?:0|[1-9][0-9]{0,8})){2}')
@@ -31,7 +33,8 @@ def public_path(name):
     parts = PurePosixPath(name).parts
     return (bool(parts) and '/'.join(parts) == name
             and all(PUBLIC_NAME.fullmatch(part) and not part.startswith('.') for part in parts)
-            and (name in ROOT_FILES or re.fullmatch(r'[a-f0-9]{32}\.txt', name)
+            and (name in ROOT_FILES or name in APPROVED_MEDIA_FILES
+                 or re.fullmatch(r'[a-f0-9]{32}\.txt', name)
                  or (len(parts) > 1 and parts[0] in PUBLIC_DIRS
                      and PurePosixPath(name).suffix.lower() in EXTENSIONS)))
 
