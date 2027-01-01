@@ -8,7 +8,7 @@ Caffoot Lite aims to be the best free, open-source, self-hosted IT management pl
 
 ## Available Now
 
-Check [GitHub Releases](https://github.com/Caffoot/Caffoot-Lite/releases) to confirm v2.3.4 and its matching image are available; until then, use v2.3.3.
+[v2.3.4 was published on 1 January 2027](https://github.com/Caffoot/Caffoot-Lite/releases/tag/v2.3.4). AMD64 and ARM64 image availability has been verified.
 
 <a id="v234"></a>
 
