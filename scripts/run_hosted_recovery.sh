@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run only from the exact, independently verified protected-main workflow.
-# See #619, comments 7962649252 and 7964227746.
+# The v2.3.4 contract in #686 requires separate approval before execution.
 set -euo pipefail
 umask 077
 
@@ -14,7 +14,7 @@ case "$phase" in prepare|rehearse|cleanup) ;; *) exit 1 ;; esac
    "$TRIGGERING_ACTOR" == sdelnevo && "$GITHUB_RUN_ATTEMPT" == 1 &&
    "$GITHUB_WORKFLOW_SHA" =~ ^[a-f0-9]{40}$ && "$GITHUB_WORKFLOW_SHA" == "$GITHUB_SHA" &&
    "$RUNNER_ENVIRONMENT" == github-hosted && "$RUNNER_OS" == Linux ]]
-[[ "$RELEASE_VERSION" == v2.3.3 && "$PLATFORM" =~ ^(amd64|arm64)$ &&
+[[ "$RELEASE_VERSION" == v2.3.4 && "$PLATFORM" =~ ^(amd64|arm64)$ &&
    "$GITHUB_RUN_ID" =~ ^[1-9][0-9]*$ ]]
 root=$(realpath -e -- "$RUNNER_TEMP")
 work=$RECOVERY_WORK
@@ -73,9 +73,9 @@ def get(path):
 
 version = os.environ["RELEASE_VERSION"]
 platform = os.environ["PLATFORM"]
-# The current target and its audit are approved; future targets need review.
-assert version == "v2.3.3"
-issue, expected_pr = 619, 612
+# Only a separately authorised rehearsal of the integrated release may use these inputs.
+assert version == "v2.3.4"
+issue, expected_pr = 686, 640
 repository = get("")
 name = "Caffoot/Caffoot-Lite"
 assert repository["full_name"] == name and repository["visibility"] == "public"
@@ -110,7 +110,7 @@ source_tag = release["tag_name"]
 def version_parts(tag):
     assert re.fullmatch(r"v[1-9][0-9]*\.[0-9]+\.[0-9]+", tag)
     return tuple(map(int, tag[1:].split(".")))
-assert version_parts(source_tag) < version_parts(version)
+assert source_tag == "v2.3.3" and version_parts(source_tag) < version_parts(version)
 assert release["draft"] is False and release["prerelease"] is False
 assert release["name"] == "Caffoot Lite " + source_tag and release["published_at"]
 assert type(release["id"]) is int and release["id"] > 0
@@ -148,7 +148,7 @@ def schema_at(revision):
     assert len(values) == 1 and type(values[0]) is int and values[0] > 0
     return values[0]
 source_schema, target_schema = schema_at(source_revision), schema_at(candidate)
-assert (source_schema, target_schema) == (37, 38), "Unsupported reviewed migration contract"
+assert (source_schema, target_schema) == (38, 41), "Unsupported reviewed migration contract"
 contract = f"{source_schema}-to-{target_schema}"
 
 # The public index was recorded when publication was verified. Check its
@@ -224,7 +224,7 @@ load_binding() {
     source_schema=${values[15]}
     target_schema=${values[16]}
     [[ "$BRANCH" == "$RELEASE_VERSION" && "${values[5]}" == "$PLATFORM" &&
-       "${values[6]}" == 37-to-38 && "$source_schema" == 37 && "$target_schema" == 38 &&
+       "${values[6]}" == 38-to-41 && "$source_schema" == 38 && "$target_schema" == 41 &&
        "$ISSUE" =~ ^[1-9][0-9]*$ && "$PULL_REQUEST" =~ ^[1-9][0-9]*$ &&
        "$REV" =~ ^[a-f0-9]{40}$ && "$approved_tree" =~ ^[a-f0-9]{40}$ &&
        "$source_rev" =~ ^[a-f0-9]{40}$ && "$source_tag" =~ ^v[1-9][0-9]*\.[0-9]+\.[0-9]+$ &&
@@ -334,8 +334,8 @@ engine_identity_matches() {
     [[ "$actual_id" == "$engine" && "$actual_root" == "$docker_root" ]]
 }
 
-# lstat succeeds or positively identifies ENOENT; other errors and symlinks
-# must not be interpreted as absence. Keep the path and output private.
+# Treat a path as missing only when the system confirms it is absent.
+# Reject symbolic links and other errors. Keep the path and result private.
 path_kind() {
     local path=$1
     shift
@@ -615,8 +615,8 @@ verify_namespace() {
             ;;
         *) isolation_failure namespace-mode 1; return 1 ;;
     esac
-    # Only the intended daemon/probe bridges and their enslaved veths,
-    # never a physical or peer uplink.
+    # Allow only the test network bridges and their attached virtual interfaces.
+    # Reject any link to a physical network or another environment.
     links=$(isolation_step namespace-link-list sudo -n ip -n "$ns" -j -d link show) || return "$?"
     isolation_step namespace-link-check python3 -I -c '
 import json, sys
@@ -775,8 +775,8 @@ def snapshot_facts(path, version):
         assert isinstance(snapshot[field], str) and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", snapshot[field])
     tables, files = snapshot["tables"], snapshot["files"]
     assert isinstance(tables, dict) and isinstance(files, dict)
-    # Both exact schemas in the reviewed 37-to-38 contract contain 68 tables.
-    assert version in (37, 38) and len(tables) == 68
+    # Schema 40 added the connection tables. Schema 41 reserves a text slot.
+    assert version in (38, 41) and len(tables) == (68 if version == 38 else 76)
     for name, facts in tables.items():
         assert name and isinstance(facts, list) and len(facts) == 2
         assert type(facts[0]) is int and facts[0] >= 0 and digest(facts[1])
@@ -824,12 +824,18 @@ for match, version in zip(archives, map(int, sys.argv[2:])):
         assert hashlib.file_digest(source, "sha256").hexdigest() == checksum
     snapshots.append(snapshot_facts(root / "release-pair" / f"{role}-stopped.json", version))
 
-# The reviewed migration retains the complete table set. Reconcile it with
-# the already recorded upgraded snapshot and keep the stopped reservation facts.
+# Check each new table by name and retain all stopped source tables.
 source, candidate = snapshots
 upgraded = snapshot_facts(root / "release-pair" / "candidate-upgraded.json", candidate["version"])
-assert source["tables"].keys() == upgraded["tables"].keys() == candidate["tables"].keys()
+additional = {"port_tags", "port_memberships", "subnet_vlans", "vlan_definitions",
+              "equipment_dependencies", "physical_links", "connection_points", "socket_locations"}
+assert source["tables"].keys().isdisjoint(additional)
+assert source["tables"].keys() | additional == upgraded["tables"].keys() == candidate["tables"].keys()
+assert all(upgraded["tables"][table][0] == 0 for table in additional - {"subnet_vlans", "vlan_definitions"})
 assert upgraded["schema"] == candidate["schema"]
+assert upgraded["tables"]["account_sessions"][0] == 0
+for table in source["tables"].keys() - {"schema_migrations", "account_sessions"}:
+    assert source["tables"][table] == upgraded["tables"][table], table
 # The driver also proves that files other than SQLite do not change.
 def non_database_files(snapshot):
     return {name: facts for name, facts in snapshot["files"].items()
@@ -1126,7 +1132,7 @@ if receipt:
     for index, label, pattern in (
         (1, "Audit issue", r"[1-9][0-9]*"), (2, "Release PR", r"[1-9][0-9]*"),
         (3, "Candidate", r"[a-f0-9]{40}"), (4, "Candidate tree", r"[a-f0-9]{40}"),
-        (6, "Recovery contract", r"37-to-38"),
+        (6, "Recovery contract", r"38-to-41"),
         (7, "Source release", r"v[1-9][0-9]*\.[0-9]+\.[0-9]+"),
         (8, "Source revision", r"[a-f0-9]{40}"),
         (9, "Source release ID", r"[1-9][0-9]*"),
@@ -1134,7 +1140,7 @@ if receipt:
         (11, "Source publication job", r"[1-9][0-9]*"),
         (12, "Source index", r"sha256:[a-f0-9]{64}"), (13, "Source manifest", r"sha256:[a-f0-9]{64}"),
         (14, "Source config", r"sha256:[a-f0-9]{64}"),
-        (15, "Source schema", r"37"), (16, "Candidate schema", r"38"),
+        (15, "Source schema", r"38"), (16, "Candidate schema", r"41"),
     ):
         assert re.fullmatch(pattern, values[index])
         print(f"- {label}: {values[index]}")
