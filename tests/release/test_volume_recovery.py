@@ -20,6 +20,49 @@ FUNCTIONAL_AUDIT = [('sign_in_failed', 'disabled')] + [('sign_in', name) for nam
                     ('restore-owner', 'reader-enrolled', 'editor', 'staff', 'staff-voluntary')]
 
 
+# Keep the approved storage keys in registration order (#620 and #621).
+CATALOGUE_ADDITIONS = (
+    'IP Camera', 'IP Phone', '__caffoot_builtin_access_control_controller__',
+    '__caffoot_builtin_drive_array__', '__caffoot_builtin_environmental_sensor__',
+    '__caffoot_builtin_ip_intercom__', '__caffoot_builtin_media_converter__',
+    '__caffoot_builtin_modem__', '__caffoot_builtin_nvr__', '__caffoot_builtin_poe_injector__',
+    '__caffoot_builtin_print_server__', '__caffoot_builtin_tape_drive__',
+    '__caffoot_builtin_voip_gateway__', '__caffoot_builtin_wireless_bridge__',
+)
+
+
+def recovery_catalogues():
+    """Build the two expected catalogues without consulting the application being tested."""
+    # The v2.3.3 fixture has no saved settings. Its 17 default types include a
+    # virtual server, which has no entry in the separate list of lifespans.
+    defaults = [
+        'Server - Physical', 'Server - Virtual', 'Desktop', 'Laptop', 'Tablet', 'Switch',
+        'Layer 3 Switch', 'Router', 'Firewall', 'NAS', 'Printer', 'Scanner', 'Access Point',
+        'Wireless LAN Controller', 'PDU', 'UPS', 'Unknown',
+    ]
+    lifespans = [
+        ('Desktop', 3), ('Laptop', 3), ('Server - Physical', 5), ('Switch', 7),
+        ('Tablet', 4), ('Layer 3 Switch', 7), ('Router', 7), ('Firewall', 5),
+        ('NAS', 5), ('Printer', 5), ('Scanner', 5), ('Access Point', 5),
+        ('Wireless LAN Controller', 7), ('PDU', 7), ('UPS', 5), ('Unknown', None),
+    ]
+
+    def table_facts(rows):
+        # The snapshot records each value's type as well as its contents.
+        typed = [[[type(value).__name__, value] for value in row] for row in rows]
+        data = json.dumps(typed, ensure_ascii=True, separators=(',', ':')).encode()
+        return [len(rows), hashlib.sha256(data).hexdigest()]
+
+    original = [(number, name, years, 0, name) for number, (name, years) in enumerate(lifespans, 1)]
+    extra = [(number, name, None, 0, name) for number, name in enumerate(CATALOGUE_ADDITIONS, 17)]
+    source = {'inventory_settings': table_facts([]), 'equipment_lifecycle_types': table_facts(original)}
+    upgraded = {
+        'inventory_settings': table_facts([('deviceTypes', json.dumps([*defaults, *CATALOGUE_ADDITIONS]))]),
+        'equipment_lifecycle_types': table_facts(original + extra),
+    }
+    return source, upgraded
+
+
 def assemble_recovery_fixture(revision=None, expected_schema=None):
     """Use the matching release's population functions and current source setup."""
     from backend.schema import SCHEMA_VERSION
@@ -113,7 +156,27 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
                                 for row in rows), 'Invalid stored reservation verifier')
             self.assertEqual(len({row[4] for row in rows}), len(rows), 'Duplicate reservation verifier')
 
-    def verify_upgrade_table_facts(self, legacy_facts, facts, legacy_projection, projection, rows):
+    def check_catalogues(self, tables, expected):
+        for name, entry in expected.items():
+            self.assertIn(name, tables)
+            self.assertEqual(tables[name], entry, name)
+            self.assertIs(type(tables[name][0]), int, name)
+
+    def verify_upgrade_table_facts(self, legacy_facts, facts, legacy_projection, projection, rows,
+                                   *, catalogue_snapshots=None):
+        # Only the 38 to 41 rehearsal registers the new types. The earlier
+        # reservation fixture still requires unchanged catalogue digests.
+        expected = dict(legacy_facts)
+        if catalogue_snapshots is not None:
+            source, upgraded = catalogue_snapshots
+            before, after = recovery_catalogues()
+            self.check_catalogues(source, before)
+            self.check_catalogues(upgraded, after)
+            for name in before:
+                self.assertIn(name, legacy_facts)
+                self.assertIn(name, facts)
+                self.assertEqual(legacy_facts[name], before[name][1], name)
+                expected[name] = after[name][1]
         # The original whole-table digests still cover every unaffected table.
         # Compare the four original facts separately for legacy fixtures and the full row on 38 → 41.
         exceptions = {'schema_migrations', 'sqlite_sequence', 'account_sessions', 'account_email_proofs'}
@@ -121,12 +184,26 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
             self.assertRegex(value, r'^[0-9a-f]{64}$')
             self.assertRegex(facts[name], r'^[0-9a-f]{64}$')
             if name not in exceptions | {'device_edit_reservations'}:
-                self.assertEqual(facts[name], value, name)
+                self.assertEqual(facts[name], expected[name], name)
         for result in (legacy_projection, projection):
             self.check_reservation_facts(result, False)
         self.check_reservation_facts(rows, True)
         self.assertTrue(legacy_projection == projection, 'Original reservation facts changed')
         self.assertTrue([row[:4] for row in rows] == projection, 'Complete reservation row projection changed')
+
+    def verify_upgrade_snapshots(self, source, upgraded):
+        from backend.infrastructure_schema import TABLES
+
+        self.assertEqual(upgraded['account_sessions'][0], 0)
+        self.assertEqual(set(upgraded), set(source) | set(TABLES))
+        for name in set(TABLES) - {'subnet_vlans', 'vlan_definitions'}:
+            self.assertEqual(upgraded[name][0], 0, name)
+        # Unlike the earlier digest, the complete snapshot includes saved locations.
+        before, after = recovery_catalogues()
+        self.check_catalogues(source, before)
+        self.check_catalogues(upgraded, after)
+        for name in source.keys() - {'schema_migrations', 'account_sessions'}:
+            self.assertEqual(upgraded[name], after.get(name, source[name]), name)
 
     def verify_populated_fixture(self, image, mount, snapshot, data):
         """Retain the populated-data assertions on both release images."""
@@ -461,18 +538,12 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
         audit41 = t.audit_facts(new, up)
         rows = t.read_reservation_facts(new, up, complete=True)
         t.verify_upgrade_table_facts(f38, json.loads(t.helper(new, up, "upgrade-facts")),
-                                     p38, t.read_reservation_facts(new, up), rows)
+                                     p38, t.read_reservation_facts(new, up), rows,
+                                     catalogue_snapshots=(b38["tables"], b41["tables"]))
         assert rows == original_rows, "Reservation verifiers changed during the marker upgrade"
         assert b41["version"] == t.target_schema and b41["tables"]["schema_migrations"][0] == t.target_schema
-        assert b41["tables"]["account_sessions"][0] == 0
         assert json.loads(t.helper(new, up, "upgrade-locations")) == loc38
-        from backend.infrastructure_schema import TABLES
-        assert set(b41["tables"]) == set(b38["tables"]) | set(TABLES)
-        for table in set(TABLES) - {'subnet_vlans', 'vlan_definitions'}:
-            assert b41["tables"][table][0] == 0, table
-        exceptions = {"schema_migrations", "account_sessions"}
-        for name in b38["tables"].keys()-exceptions:
-            assert b41["tables"][name] == b38["tables"][name], name
+        t.verify_upgrade_snapshots(b38["tables"], b41["tables"])
         assert {k:v for k,v in b41["files"].items() if not k.startswith("caffoot.sqlite3")} == {k:v for k,v in b38["files"].items() if not k.startswith("caffoot.sqlite3")}
         for key in ("mode","uid","gid"):
             assert b41["files"]["caffoot.sqlite3"][key] == b38["files"]["caffoot.sqlite3"][key]
@@ -524,6 +595,7 @@ class VolumeRecoveryTests(recovery.VolumeRecoveryChecks):
         self.assertEqual(saved41["tables"]["device_edit_reservations"][0], 0)
         self.assertEqual(saved41["tables"]["account_sessions"][0], 0)
         t.verify_populated_fixture(new, up, saved41, data)
+        t.check_catalogues(saved41["tables"], recovery_catalogues()[1])
         print("RECOVERY OPERATION candidate-backup", flush=True)
         t.record_json("candidate-stopped", saved41)
         t.retain_archive(new, up, "candidate", evidence)
