@@ -15,8 +15,8 @@
       </div>
     </div>
     <figure class="film">
-      <a class="rim" href="/assets/v2.3.4/ipam-network-overview.png"><img class="capture" src="/assets/v2.3.4/ipam-network-overview.png" width="1440" height="950" alt="IPAM Overview lists three subnets and 754 available IPv4 addresses out of 762 usable addresses in the recorded inventory." fetchpriority="high"/></a>
-      <figcaption><span>IPAM Overview</span><a href="/assets/v2.3.4/ipam-network-overview.png">View Full Image <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M4 14v6h6m10-16-6 6M4 20l6-6"/></svg></a></figcaption>
+      <div class="rim"><img class="capture" src="/assets/v2.3.4/ipam-network-overview.png" width="1440" height="950" alt="IPAM Overview lists three subnets and 754 available IPv4 addresses out of 762 usable addresses in the recorded inventory." fetchpriority="high"/></div>
+      <figcaption><span>IPAM Overview</span></figcaption>
     </figure>
   </div>
 </section>
@@ -30,8 +30,8 @@
       <p>In this example, the Management subnet uses VLAN 10. The gateway uses <strong>10.0.10.1</strong> and the switch uses <strong>10.0.10.2</strong>. The next available address in the records is <strong>10.0.10.3</strong>.</p>
     </section>
     <figure class="shot" id="preview">
-      <a class="screen" href="/assets/v2.3.4/ipam-addresses.png"><img class="capture" src="/assets/v2.3.4/ipam-addresses.png" width="1440" height="950" alt="The IP Addresses tab shows 10.0.10.0/24, VLAN 10, with four static addresses, one reserved and 249 available." loading="lazy"/></a>
-      <figcaption><span>IP Addresses</span><a href="/assets/v2.3.4/ipam-addresses.png">View Full Image <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M4 14v6h6m10-16-6 6M4 20l6-6"/></svg></a></figcaption>
+      <div class="screen"><img class="capture" src="/assets/v2.3.4/ipam-addresses.png" width="1440" height="950" alt="The IP Addresses tab shows 10.0.10.0/24, VLAN 10, with four static addresses, one reserved and 249 available." loading="lazy"/></div>
+      <figcaption><span>IP Addresses</span></figcaption>
     </figure>
     <aside class="notice">
       <strong>Before You Use An Address</strong>
@@ -41,8 +41,8 @@
       <h2>Link An Address To A Server</h2>
       <p>Which server uses <strong>10.0.10.20</strong>? The address record below links it to <strong>Hypervisor-01</strong>.</p>
       <figure class="shot">
-        <a class="screen" href="/assets/v2.3.4/device-owned-address.png"><img class="capture" src="/assets/v2.3.4/device-owned-address.png" width="1440" height="950" alt="The recorded static address 10.0.10.20 belongs to Hypervisor-01. The notice says to change the assignment on the Device form." loading="lazy"/></a>
-        <figcaption><span>Address Assignment</span><a href="/assets/v2.3.4/device-owned-address.png">View Full Image <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M4 14v6h6m10-16-6 6M4 20l6-6"/></svg></a></figcaption>
+        <div class="screen"><img class="capture" src="/assets/v2.3.4/device-owned-address.png" width="1440" height="950" alt="The recorded static address 10.0.10.20 belongs to Hypervisor-01. The notice says to change the assignment on the Device form." loading="lazy"/></div>
+        <figcaption><span>Address Assignment</span></figcaption>
       </figure>
       <p>To make that link in your home lab, make sure Devices and IPAM are enabled and you have permission to edit both. Open the server’s editor in <a href="/features/device-inventory/">Device Inventory</a>.</p>
       <p>Under <strong>Networking</strong>, choose the subnet, check the VLAN and enter the server’s address. Choose <strong>Save Device</strong>.</p>

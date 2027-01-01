@@ -51,8 +51,7 @@ em{color:#ff8d36;font-style:normal}
 .rim{padding:10px;display:block;background:linear-gradient(135deg,#ff9846 0,#c5d8f995 13%,#56759a99 26%,#2c455f 59%,#132339 82%,#ffa15b);border-radius:18px;box-shadow:0 28px 62px -23px #02132577,0 0 0 1px #ffffff70 inset,0 0 60px 5px #8abdfa1a}
 .capture{width:100%;height:auto}
 .rim .capture{outline:1px solid #11273966;box-shadow:0 2px 9px #0a152d66}
-figcaption{color:var(--text);font-size:14px;line-height:1.5;font-weight:650;display:flex;justify-content:space-between;gap:0 8px;align-items:center;flex-wrap:wrap;margin-top:12px}
-figcaption a{font-size:14px;min-height:44px;display:inline-flex;align-items:center;gap:7px;text-decoration:none}
+figcaption{color:var(--text);font-size:14px;line-height:1.5;font-weight:650;display:flex;justify-content:space-between;gap:0 8px;align-items:center;flex-wrap:wrap;margin-top:12px;min-height:44px}
 .film figcaption{margin-top:20px}
 h2{font-weight:700;letter-spacing:-.031em;font-size:clamp(34px,4vw,49px);line-height:1.12;text-wrap:balance}
 h3{font-size:24px;line-height:1.23;letter-spacing:-.033em}
@@ -63,7 +62,7 @@ h3{font-size:24px;line-height:1.23;letter-spacing:-.033em}
 .topic-links{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:18px}
 .topic-links a,.story a,.card .explore{display:inline-flex;align-items:center;gap:7px;text-decoration:none;font-weight:700;font-size:15px}
 .topic-links a,.story a{min-height:44px}
-.topic-links a:hover,.story a:hover,figcaption a:hover{text-decoration:underline}
+.topic-links a:hover,.story a:hover{text-decoration:underline}
 .arrow{height:18px;width:18px;flex-shrink:0;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round}
 
 #showcase,#team{position:absolute;top:0}
@@ -74,6 +73,7 @@ h3{font-size:24px;line-height:1.23;letter-spacing:-.033em}
 .narrative strong{display:block;color:var(--ink)}
 .story .narrative a{margin-top:12px}
 .story .shot{margin:0}
+.story .screen{display:inline-flex;align-items:center}
 .rack{color:white;background:var(--navy)}
 .rack:before{inset:0;background:linear-gradient(140deg,#0a172a14,#12213687 34%,#142232e8 78%,#14223260),url(caffoot-backdrop.png) center/cover}
 .rack .story-layout{grid-template-columns:62% 32%}
@@ -194,7 +194,7 @@ article .shot{margin-top:27px}
  .topic-links{display:grid}
  .topic-links a{justify-content:space-between;border-bottom:1px solid var(--line)}
  .friend{float:none;margin:0 0 18px;width:104px}
- figcaption,figcaption a{font-size:13px}
+ figcaption{font-size:13px}
  .article-grid .actions{display:grid;gap:12px}
  .feature .actions{display:grid;grid-template-columns:1fr}
  .hero .secondary span{display:none}
