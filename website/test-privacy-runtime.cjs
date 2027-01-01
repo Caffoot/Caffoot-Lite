@@ -73,7 +73,7 @@ function preference(choice = 'allow', savedAt = Date.UTC(2026, 10, 30, 12), expi
   return JSON.stringify({version, choice, savedAt, expiresAt});
 }
 
-test('analytics retains the tracked Guide Index compatibility route but not About', () => {
+test('analytics retains the tracked Guide Index compatibility route but not About or Server Health', () => {
   const sitemap = fs.readFileSync(path.join(__dirname, 'sitemap.xml'), 'utf8');
   const routes = [...sitemap.matchAll(/<loc>https:\/\/caffoot\.co\.uk([^<]+)<\/loc>/g)].map(match => match[1]);
   const allowed = JSON.parse(template.match(/const ROUTES = Object\.freeze\((\[[^\n]*\])\);/)[1]);
@@ -81,7 +81,13 @@ test('analytics retains the tracked Guide Index compatibility route but not Abou
   const legacyGuideIndex = '/documentation/guides/';
   assert.equal(routes.filter(route => route === legacyGuideIndex).length, 0);
   assert.equal(allowed.filter(route => route === legacyGuideIndex).length, 1);
-  assert.deepEqual(allowed.slice().sort(), [...routes.filter(route => route !== '/about/'), legacyGuideIndex].sort());
+  const serverHealth = '/documentation/server-health/';
+  assert.equal(routes.filter(route => route === serverHealth).length, 1);
+  assert.equal(allowed.filter(route => route === serverHealth).length, 0);
+  assert.deepEqual(allowed.slice().sort(), [...routes.filter(route => !['/about/', serverHealth].includes(route)), legacyGuideIndex].sort());
+  const health = fixture({active: true, initial: preference(), url: 'https://caffoot.co.uk' + serverHealth});
+  health.click();
+  assert.equal(health.requests.length, 0);
   const about = fixture({active: true, initial: preference(), url: 'https://caffoot.co.uk/about/'});
   about.click();
   assert.equal(about.requests.length, 0);

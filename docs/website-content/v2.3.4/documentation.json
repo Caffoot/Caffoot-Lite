@@ -93,7 +93,8 @@
           {
             "label": "Audit Trail",
             "guideIds": [
-              "audit-trail"
+              "audit-trail",
+              "server-health"
             ]
           },
           {
@@ -207,7 +208,8 @@
       "title": "Audit Trail",
       "description": "Understand recorded changes and authorised history.",
       "guideIds": [
-        "audit-trail"
+        "audit-trail",
+        "server-health"
       ]
     },
     {
@@ -255,7 +257,11 @@
       "title": "Devices: Creating, Editing And Managing Equipment",
       "seoTitle": "Devices: Creating, Editing And Managing Equipment | Caffoot Lite",
       "description": "Record physical equipment and virtual machines, including mounting, storage and recorded virtual machine power status.",
-      "categoryId": "infrastructure"
+      "categoryId": "infrastructure",
+      "seo": {
+        "title": "Devices: Creating, Editing And Managing Equipment | Caffoot Lite",
+        "description": "Record physical equipment and virtual machines, hardware, network and power connections, dependencies and rack placement."
+      }
     },
     {
       "id": "ipam",
@@ -264,7 +270,11 @@
       "title": "IPAM: Subnets, VLANs And Individual Addresses",
       "seoTitle": "IPAM: Subnets, VLANs And Individual Addresses | Caffoot Lite",
       "description": "Organise recorded networks and document DHCP pools alongside static addresses.",
-      "categoryId": "infrastructure"
+      "categoryId": "infrastructure",
+      "seo": {
+        "title": "IPAM: Subnets, VLANs And Individual Addresses | Caffoot Lite",
+        "description": "Record subnets and VLANs, manage IPv4 allocations, document DHCP pools and record individual IPv6 addresses."
+      }
     },
     {
       "id": "network-racks",
@@ -273,16 +283,24 @@
       "title": "Network Racks",
       "seoTitle": "Network Racks | Caffoot Lite",
       "description": "Record rack elevations, shelves and capacity, and choose an available Start U.",
-      "categoryId": "infrastructure"
+      "categoryId": "infrastructure",
+      "seo": {
+        "title": "Network Racks | Caffoot Lite",
+        "description": "Create rack elevations, place equipment and accessories, check available rack units and prepare a cable schedule."
+      }
     },
     {
       "id": "optional-features-and-link-to-ipam",
       "slug": "optional-features-and-link-to-ipam",
       "sourcePath": "docs/how-tos/features-and-instructions/v2.3.4/Optional-Features-and-Link-To-IPAM.md",
       "title": "Optional Features, Basic IPv4 And IPv6, And Link To IPAM",
-      "seoTitle": "Optional Features, Basic IPv4 And IPv6, And Link To IPAM | Caffoot Lite",
+      "seoTitle": "Optional Features: IPv4, IPv6 And IPAM | Caffoot Lite",
       "description": "Enable optional sections, record basic IPv4 or IPv6 addresses and link eligible addresses to IPAM.",
-      "categoryId": "infrastructure"
+      "categoryId": "infrastructure",
+      "seo": {
+        "title": "Optional Features: IPv4, IPv6 And IPAM | Caffoot Lite",
+        "description": "Enable optional sections, record basic IPv4 or IPv6 addresses and link eligible addresses to IPAM."
+      }
     },
     {
       "id": "staff-members",
@@ -376,10 +394,10 @@
       "slug": "it-assets-correct-movement",
       "sourcePath": "docs/how-tos/features-and-instructions/v2.3.4/IT-Assets-Correct-Movement.md",
       "title": "Correct Movement",
-      "seoTitle": "Correct Movement | Caffoot Lite",
+      "seoTitle": "Correct Stock Movement | Caffoot Lite",
       "description": "Correct eligible movement errors while retaining history.",
       "seo": {
-        "title": "Correct Movement | Caffoot Lite",
+        "title": "Correct Stock Movement | Caffoot Lite",
         "description": "Preview and correct eligible stock movement errors while preserving the original entry and its history."
       },
       "categoryId": "stock"
@@ -524,9 +542,13 @@
       "slug": "legacy-import-and-docker-upgrade",
       "sourcePath": "docs/how-tos/features-and-instructions/v2.3.4/Legacy-Import-and-Docker-Upgrade.md",
       "title": "Import Legacy Inventory Or Upgrade Docker",
-      "seoTitle": "Import Legacy Inventory Or Upgrade Docker | Caffoot Lite",
+      "seoTitle": "Docker Backup, Upgrade & Restore | Caffoot Lite",
       "description": "Understand legacy import, upgrade rehearsals and complete-installation recovery.",
-      "categoryId": "recovery"
+      "categoryId": "recovery",
+      "seo": {
+        "title": "Docker Backup, Upgrade & Restore | Caffoot Lite",
+        "description": "Rehearse an upgrade, back up and restore your complete Docker installation, or import inventory from standalone v1.3.3."
+      }
     },
     {
       "id": "connected-equipment-journey",
@@ -575,6 +597,15 @@
       "seoTitle": "Temporary Sign-In Restrictions | Caffoot Lite",
       "description": "Understand temporary sign-in restrictions, remaining wait and safe troubleshooting.",
       "categoryId": "security"
+    },
+    {
+      "id": "server-health",
+      "slug": "server-health",
+      "sourcePath": "docs/how-tos/features-and-instructions/v2.3.4/Server-Health.md",
+      "title": "Check Server Health",
+      "seoTitle": "Check Server Health | Caffoot Lite",
+      "description": "Check processor use, available data storage, system memory and the running application version in Server Health.",
+      "categoryId": "audit"
     }
   ]
 }

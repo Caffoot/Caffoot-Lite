@@ -136,7 +136,9 @@ To restore the previous verified website without downloading from GitHub, Steve 
 
 <a id="3-verify-the-live-website-and-analytics"></a>
 
-### 6. Live Verification
+<a id="6-live-verification"></a>
+
+### Live Verification
 
 Dave checks the website from outside the hosting network:
 
@@ -144,19 +146,25 @@ Dave checks the website from outside the hosting network:
 - Confirm that the Service Desk ticket-update screenshot loads, both favicon URLs return HTTP 200 with identical files, and an unknown URL returns actual HTTP 404 with Spiky’s approved page and a working homepage link.
 - Check that representative slashless current URLs stay on HTTPS. For each historical version covered by the proxy, check trailing-slash, slashless and `index.html` variants against the approved direct HTTP 301 targets and follow a bookmarked heading to GitHub. Reuse the full historical redirect evidence unless routing changes; then recheck the complete mapping.
 
-### 7. Analytics Verification
+<a id="7-analytics-verification"></a>
+
+### Analytics Verification
 
 Dave verifies the live Privacy Notice, preferences and authorised collection, using valid previous evidence for unchanged behaviour. Retain worldwide explicit opt-in, valid Declines, renewal where a previous Allow is invalid, six-month choices, Do Not Track and cross-tab withdrawal. Verify no collection before consent, after Decline or withdrawal, or with Do Not Track enabled even after Allow. Verify an opted-in page view in the correct Umami site. If the website has a repository link already marked for tracking, verify the approved GitHub repository click there as well. Release and download links are not tracked. Record GMT timestamps and restore Decline after testing.
 
 Separately verify recognised-bot exclusion, restricted administration and the manual process for clearing individual records within 90 days. Distinguish observed live behaviour from settings, approved policy and Steve’s confirmation. An offline test or a successful navigation alone is not proof of live collection, suppression or retention. Keep non-public hosting and analytics administration settings, credentials and private evidence out of public records.
 
-### 8. Search Engine Notification
+<a id="8-search-engine-notification"></a>
+
+### Search Engine Notification
 
 Dave verifies the deployed sitemap and handles Google Search Console resubmission where appropriate as a separate process. Review the live OpenSEO audit and add only eligible new priority URLs to its existing curated key pages after checking for duplicates. Sitemap discovery does not automatically add a monitored key page; monitoring is not proof of indexing. For IndexNow, compare the previous and new verified versions. Record only the new, updated, redirected and removed public URLs; use the original affected address for redirects and removals. Exclude unchanged URLs, preview URLs and the key file.
 
 Verify the deployed website and the exact public HTTPS key as described in the [Website Design And SEO Standards](../docs/standards/Website-Design-and-SEO-Standards.md#indexnow-verification-and-submission). Obtain Steve’s explicit approval for the affected URLs before submitting them through the existing no-credit OpenSEO integration. Record the submitted URLs, per-host results and any failures in the release test record. An accepted submission does not confirm indexing. Do not trigger IndexNow submission from Website Publish.
 
-### 9. Completion
+<a id="9-completion"></a>
+
+### Completion
 
 Dave consolidates actual results and any unresolved limitations in the existing release test record. Alan completes technical review and Steve gives final acceptance. Do not record a required check as passed without the evidence.
 
