@@ -15,12 +15,12 @@ from markdown_it import MarkdownIt
 
 from website_package import read_website_version
 
-CURRENT = '2.3.3'
-VERSIONS = ('2.2', '2.2.1', '2.2.2', '2.3.0', '2.3.1', '2.3.2', CURRENT)
+CURRENT = '2.3.4'
+VERSIONS = ('2.2', '2.2.1', '2.2.2', '2.3.0', '2.3.1', '2.3.2', '2.3.3', CURRENT)
 # The preview uses the accepted guide snapshot. Set the public pin only after
 # publication has been verified and Steve has approved the public website switch.
-PREVIEW_GUIDE_REVISION = 'b839cec1c9ec6356c08606c2074472f248fd821d'
-PUBLISHED_GUIDE_REVISION = 'b839cec1c9ec6356c08606c2074472f248fd821d'
+PREVIEW_GUIDE_REVISION = '572331c09710d6d16a9a9177c52e5683f48a59ee'
+PUBLISHED_GUIDE_REVISION = '572331c09710d6d16a9a9177c52e5683f48a59ee'
 BASE = 'docs/how-tos/features-and-instructions/'
 GITHUB = 'https://github.com/Caffoot/Caffoot-Lite/'
 INDEXNOW_KEY_FILE = 'b0da34391b0a4f3b9c82e765c63ac988.txt'
@@ -31,6 +31,7 @@ ARCHIVE_REVISIONS = {
     '2.3.0': 'ec9c9239c90d2da2d09582842377778a1b088a02',
     '2.3.1': '8791dfbef4d9041783dc92fd233f5e5827862108',
     '2.3.2': '4550b2188b82b14049448c84ea326cc57d1825fb',
+    '2.3.3': 'b839cec1c9ec6356c08606c2074472f248fd821d',
 }
 
 def archived_guide(version, source=None):
@@ -547,6 +548,45 @@ def render(repo, output, *, private_preview=False):
     search_entries = []
     # Move reader instructions in the old index to the guides where they are used.
     # Keep the accepted Markdown and its historical GitHub destinations untouched.
+    def deliver_guide_image(source, target, fragment, t, *, update_markup=True):
+        prefixes = tuple(BASE + f'v{x}/screenshots/' for x in VERSIONS)
+        if not target.startswith(prefixes + ('docs/development-handovers/evidence/',)) or fragment:
+            raise ValueError(f'Invalid screenshot: {target}')
+        raw = source_file(target).read_bytes()
+        if not raw.startswith(b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR') or (t.type == 'image' and not t.content.strip()):
+            raise ValueError(f'Invalid PNG or missing alt text: {target}')
+        if t.type == 'image' and update_markup:
+            t.attrSet('width', str(int.from_bytes(raw[16:20], 'big')))
+            t.attrSet('height', str(int.from_bytes(raw[20:24], 'big')))
+            t.attrSet('loading', 'lazy')
+            t.attrSet('decoding', 'async')
+        image_version = next((version for version, prefix in zip(VERSIONS, prefixes)
+                              if target.startswith(prefix)), '2.2')
+        key = raw if (image_version != '2.2' or target.startswith(prefixes[0]+'stage-6-7-approved/')) else target.encode()
+        destination = f'/assets/v{image_version}/guides/{hashlib.sha256(key).hexdigest()[:12]}-{Path(target).name}'
+        write(destination, raw)
+        return destination
+
+    # Retain previously published generated image URLs without rendering old guide pages.
+    # The outgoing v2.3.3 guides are immutable and all their originals remain available.
+    if CURRENT == '2.3.4':
+        for source, tokens in parsed.items():
+            if not source.startswith(BASE + 'v2.3.3/'):
+                continue
+            for t in walk(tokens):
+                if t.type not in ('link_open', 'image'):
+                    continue
+                value = t.attrGet('src' if t.type == 'image' else 'href')
+                if not value:
+                    continue
+                u = urlsplit(value)
+                if u.scheme or u.netloc or not u.path.lower().endswith('.png'):
+                    continue
+                target = posixpath.normpath(posixpath.join(posixpath.dirname(source), unquote(u.path)))
+                if u.query or target.startswith(('../', '/')) or '\\' in target:
+                    raise ValueError(f'Unsafe historical image link: {value}')
+                deliver_guide_image(source, target, unquote(u.fragment), t, update_markup=False)
+
     moved_index_sections = {
         'move-around-the-application': ('devices', 'find-equipment-and-understand-your-inventory'),
         'help--guides-and-about': ('installation', 'confirm-startup-and-persistence'),
@@ -602,22 +642,7 @@ def render(repo, output, *, private_preview=False):
                 if target == BASE + f'v{CURRENT}/README.md':
                     destination = '/documentation/' + ('#' + u.fragment if fragment else '')
             elif target.endswith('.png'):
-                prefixes = tuple(BASE + f'v{x}/screenshots/' for x in VERSIONS)
-                if not target.startswith(prefixes + ('docs/development-handovers/evidence/',)) or fragment:
-                    raise ValueError(f'Invalid screenshot: {target}')
-                raw = source_file(target).read_bytes()
-                if not raw.startswith(b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR') or (t.type == 'image' and not t.content.strip()):
-                    raise ValueError(f'Invalid PNG or missing alt text: {target}')
-                if t.type == 'image':
-                    t.attrSet('width', str(int.from_bytes(raw[16:20], 'big')))
-                    t.attrSet('height', str(int.from_bytes(raw[20:24], 'big')))
-                    t.attrSet('loading', 'lazy')
-                    t.attrSet('decoding', 'async')
-                image_version = next((version for version, prefix in zip(VERSIONS, prefixes)
-                                      if target.startswith(prefix)), '2.2')
-                key = raw if (image_version != '2.2' or target.startswith(prefixes[0]+'stage-6-7-approved/')) else target.encode()
-                destination = f'/assets/v{image_version}/guides/{hashlib.sha256(key).hexdigest()[:12]}-{Path(target).name}'
-                write(destination, raw)
+                destination = deliver_guide_image(source, target, fragment, t)
             else:
                 current_notes = f'docs/historical/release-notes/Release-Notes-v{v}.md'
                 if t.type == 'link_open' and target == 'docs/historical/development-handovers/v2.3.1.md' and not fragment:
@@ -682,7 +707,11 @@ def render(repo, output, *, private_preview=False):
         if not h1:
             raise ValueError(f'Missing guide heading: {source}')
         top_anchors = html[:h1.start()]
-        previous_guide_versions = ('2.3.1', '2.3.2') if v == '2.3.3' else ('2.3.1',) if v == '2.3.2' else ()
+        previous_guide_versions = {
+            '2.3.4': ('2.3.1', '2.3.2', '2.3.3'),
+            '2.3.3': ('2.3.1', '2.3.2'),
+            '2.3.2': ('2.3.1',),
+        }.get(v, ())
         preserved_anchors = set(anchors[source])
         for previous_version in previous_guide_versions:
             old_source = source.replace(f'/v{v}/', f'/v{previous_version}/', 1)
