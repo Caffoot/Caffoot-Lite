@@ -24,7 +24,7 @@ Choose the procedure for your installation. For a Docker recovery, you need the 
 
 ## Version And Recovery Limits
 
-**Before changing a live installation**, check the [release record](../../../historical/release-notes/Release-Notes-v2.3.4.md), public image and upgrade evidence for your starting version. The stopped-volume upgrade and rollback rehearsal from v2.3.3 (schema 38) to v2.3.4 (schema 41) is still outstanding. Earlier results apply only to the versions tested.
+**Before changing a live installation**, check the [release record](../../../historical/release-notes/Release-Notes-v2.3.4.md), public image and upgrade evidence for your starting version. The stopped-volume upgrade and rollback rehearsal from v2.3.3 (schema 38) to v2.3.4 (schema 41) passed on an isolated hosted AMD64 installation with fictional data on 1 January 2027. See the [recovery rehearsal](https://github.com/Caffoot/Caffoot-Lite/actions/runs/53125677000). This does not establish recovery on your own installation or a separate ARM64 recovery rehearsal. Earlier results apply only to the versions tested.
 
 1. Record your exact image, settings and actual `/data` mapping. Keep them with the [complete stopped backup](#back-up-a-complete-installation).
 2. [Restore the complete backup](#restore-a-complete-installation) to separate empty storage with the original image. Check the restored installation before changing anything.

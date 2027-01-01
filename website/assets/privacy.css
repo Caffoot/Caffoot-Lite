@@ -37,3 +37,13 @@
   margin: 16px auto; overflow: visible;
 }
 [data-privacy-layout="inline"] :is(a, button, h2) { scroll-margin-top: 110px; }
+
+/* #660 keeps the existing panel position, body, controls and breakpoints. */
+.privacy-panel{box-shadow:0 0 0 2px white,0 0 0 3px #142232aa,0 16px 45px #06111f57,0 4px 10px #06111f1c}
+.privacy-panel-header{border-radius:14px 14px 0 0;background:#ffb779;color:#142232}
+.privacy-panel-header img{box-shadow:0 0 0 2px #fff;border-radius:10px}
+.privacy-panel .privacy-close{color:#142232;background:#fff5e9;border:1px solid #142232;font:500 26px/1 Inter,system-ui;border-radius:10px}
+.privacy-panel-header .privacy-close:focus-visible{outline-color:#142232}
+.privacy-panel h2{letter-spacing:-.025em}
+.privacy-panel .privacy-status{color:#172635}
+.privacy-panel a{color:#93400d}
