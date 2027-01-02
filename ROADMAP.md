@@ -22,13 +22,13 @@ The [full audit of checkpoint 16](https://github.com/Caffoot/Caffoot-Lite/issues
 
 ## In Development
 
-No new application development is authorised. See [Development Status](docs/development-guide/Development-Status.md) for the remaining release steps.
+No new application development is authorised. Caffoot Lite v2.3.4 and the [website v1.1.0](https://caffoot.co.uk/) were published on 1 January 2027. Steve accepted the deployed website after live verification. See the [release acceptance and publication record](docs/historical/development-handovers/v2.3.4.md#publication-and-live-website-verification--1-january-2027) and [Development Status](docs/development-guide/Development-Status.md) for the remaining repository housekeeping.
 
 <a id="what-comes-next"></a>
 
 ## Coming Next
 
-Steve [brought #692 forward into v2.3.4](https://github.com/Caffoot/Caffoot-Lite/issues/638#issuecomment-8261102966). Its earlier next-release priority is superseded. After v2.3.4 publication, [#693](https://github.com/Caffoot/Caffoot-Lite/issues/693) will investigate contributor coordination before the next development cycle. The next release version and detailed application designs still need agreement.
+Steve [brought #692 forward into v2.3.4](https://github.com/Caffoot/Caffoot-Lite/issues/638#issuecomment-8261102966). Its earlier next-release priority is superseded. After v2.3.4 release closure, [#693](https://github.com/Caffoot/Caffoot-Lite/issues/693) will investigate contributor coordination before the next development cycle. The next release version and detailed application designs still need agreement.
 
 ### v2.4.0
 
